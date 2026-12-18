@@ -22,7 +22,7 @@ public partial class MainWindow
     private void AddMigrations()
     {
         MigrationsController controller = migrations = new MigrationsController(new MigrationsParts(Editors, Bottom, Dock, work, Say, () => session, () => buildRun,
-            AskAsync, (project, id, version, recording) => session.Packages.InstallAsync(project, id, version, recording),
+            AskAsync, AskOverAsync, (project, id, version, recording) => session.Packages.InstallAsync(project, id, version, recording),
             (project, packages, recording, alongside) => session.Packages.InstallSetAsync(project, packages, recording, alongside),
             () => session.Packages.FeedAsync(null), FollowWritten, OpenFile, () => StateFolder, ShowPendingModelChanges)
         {
@@ -426,4 +426,9 @@ public partial class MainWindow
     /// one chosen, or null.</summary>
     private Task<Words?> AskAsync(Words title, Words text, IReadOnlyList<Words> choices, Words? chosen) =>
         new ChoiceDialog(title, text, choices, chosen).ShowDialog<Words?>(this);
+
+    /// <summary>Asks whether to go on, what it is about given as a question's rows under it (<see cref="FormRows.Asked"/>),
+    /// Cancel the default: whether the person chose <paramref name="yes"/>.</summary>
+    private async Task<bool> AskOverAsync(Words title, Words text, IReadOnlyList<AskedRow> rows, Words yes) =>
+        await new ChoiceDialog(title, text, [yes], null, detail: [FormRows.Asked(rows)]).ShowDialog<Words?>(this) is not null;
 }

@@ -8,6 +8,10 @@ using Passenger.Editor;
 
 namespace Passenger.App;
 
+/// <summary>A row of a question's <see cref="FormRows.Asked"/>: its label, the words it reads, and their look (a style
+/// class), none for the plain.</summary>
+public readonly record struct AskedRow(Words Label, Words Words, [IdentifierOf(typeof(StyleClasses))] string? Look = null);
+
 /// <summary>A form's rows of a label and what it names (Run Configurations, Publish, a feed, Clone, a breakpoint, a
 /// refactoring), written one way: the labels in one column at the rows' left, as wide as the form's longest and wrapping
 /// past <see cref="LabelWidth"/>, each with no colon, and each field filling the rest, named by its label for a screen
@@ -68,6 +72,40 @@ public static class FormRows
     /// <summary>What a screen reader hears of a form's rows whose fields are words: each label, then its words.</summary>
     public static IEnumerable<string> Said(Panel form) =>
         form.Children.OfType<Grid>().Where(row => row.Children is [TextBlock, TextBlock]).Select(row => $"{((TextBlock)row.Children[0]).Text}: {((TextBlock)row.Children[1]).Text}");
+
+    /// <summary>A row of words to read where a form has a field (the source a comparison reads), laid out as a question's
+    /// rows are (<see cref="Asked"/>): the words whole, wrapping to the room and breaking a long address or name where they
+    /// must, there to select and copy, their label at their first line, heard as the label, then the words; a
+    /// <paramref name="look"/> (a style class: strong for what is new, muted for what was) gives them a look of their own.</summary>
+    public static Grid Read(Words label, Words words, [IdentifierOf(typeof(StyleClasses))] string? look = null)
+    {
+        SelectableWords value = new() { [ShownWords.TextProperty] = words, TextWrapping = TextWrapping.Wrap };
+        if (look is not null)
+        {
+            value.Classes.Add(look);
+        }
+        Grid row = Of(label, value, [], out TextBlock name, top: false);
+        name.VerticalAlignment = VerticalAlignment.Top;
+        return row;
+    }
+
+    /// <summary>The room between a question's rows, closer than a form's: they are read together, as one answer to what it
+    /// is about.</summary>
+    public const double AskedBetween = Gaps.Tight;
+
+    /// <summary>A question's rows of what it is about (the servers a sign-in goes to, what a deleted feed's packages come
+    /// to, a migration and its database), laid out one way: <see cref="Read"/> rows, <see cref="AskedBetween"/> apart in one
+    /// form, whose labels share their column. UiRulesTests fails a question's rows of words made otherwise.</summary>
+    public static StackPanel Asked(params IEnumerable<AskedRow> rows)
+    {
+        StackPanel form = new() { Spacing = AskedBetween };
+        Scope(form);
+        foreach (AskedRow row in rows)
+        {
+            form.Children.Add(Read(row.Label, row.Words, row.Look));
+        }
+        return form;
+    }
 
     /// <summary>A field's note, under it in its row: muted, at the caption's size, wrapping as every wrapping words do, or
     /// for a path (<paramref name="path"/>) on one line, cut short by its folders.</summary>

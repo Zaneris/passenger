@@ -20,12 +20,12 @@ public static partial class OutboundHttp
     /// for every other host.</summary>
     public static IWebProxy PassingThisMachineBy(IWebProxy proxy) => new ThisMachineDirect(proxy);
 
-    /// <summary>A client, to keep for the process, whose requests give up after <paramref name="timeout"/> (infinite where
-    /// the caller holds its own) and whose answers read whole may be <paramref name="most"/> bytes at most; with
-    /// <paramref name="anyCertificate"/>, one that takes a server's certificate unchecked, as a package feed's configuration
-    /// may ask; without <paramref name="followsRedirects"/>, one handing a redirect to its caller to judge; with
-    /// <paramref name="to"/>, one sending each request to the address it gives (a stand-in's in place of a host's).</summary>
-    public static HttpClient Client(TimeSpan timeout, long most, bool anyCertificate = false, bool followsRedirects = true, Func<Uri, Uri>? to = null)
+    /// <summary>A client kept for the process: its requests give up after <paramref name="timeout"/> (never where the caller
+    /// holds its own) and an answer read whole is <paramref name="most"/> bytes at most; with <paramref name="anyCertificate"/>
+    /// it takes a certificate unchecked; without <paramref name="followsRedirects"/> it hands a redirect to its caller; with
+    /// <paramref name="to"/> it sends each request where that says (a stand-in for a host); with <paramref name="signingIn"/>
+    /// it answers a host asking to sign in with what it holds for that host.</summary>
+    public static HttpClient Client(TimeSpan timeout, long most, bool anyCertificate = false, bool followsRedirects = true, Func<Uri, Uri>? to = null, CredentialCache? signingIn = null)
     {
         SocketsHttpHandler handler = new()
         {
@@ -35,6 +35,7 @@ public static partial class OutboundHttp
             // A host whose address changes is reached at its new one by a client kept for the process.
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             Proxy = Proxy,
+            Credentials = signingIn,
         };
         if (anyCertificate)
         {

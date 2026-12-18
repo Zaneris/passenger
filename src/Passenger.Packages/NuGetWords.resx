@@ -76,6 +76,14 @@
     <value>none in its nuget.config</value>
     <comment>Why a NuGet feed was sent no credentials, as a clause after "needs credentials (401 Unauthorized): ".</comment>
   </data>
+  <data name="AccountRefused" xml:space="preserve">
+    <value>none in its nuget.config, and it refused your account</value>
+    <comment>Why a NuGet feed was sent no credentials, as a clause after "needs credentials (401 Unauthorized): ": the account the person is signed in to the computer with was tried and not taken.</comment>
+  </data>
+  <data name="AccountUntrusted" xml:space="preserve">
+    <value>none in its nuget.config, and your account isn''t sent from a folder you haven''t trusted</value>
+    <comment>Why a NuGet feed was sent no credentials, as a clause after "needs credentials (401 Unauthorized): ": the account the person is signed in to the computer with goes to a feed only from a trusted folder.</comment>
+  </data>
   <data name="GivenRefused" xml:space="preserve">
     <value>{feed} refused the credentials given for it (401 Unauthorized)</value>
     <comment>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed.</comment>

@@ -276,7 +276,7 @@ public partial class MainWindow
         }
         Words what = FilesReplaced.Said(replacing);
         Words question = left is null ? WindowWords.ReplaceAsked(what, asked.Replacement) : WindowWords.ReplaceAskedLeaving(what, asked.Replacement, left);
-        if (await ConfirmAsync(ActionTitles.ReplaceInFiles.TrimmedEnd('…'), question, Navigation.NavigationWords.ReplaceAll, null))
+        if (await ConfirmAsync(ActionTitles.ReplaceInFiles.TrimmedEnd('…'), question, Navigation.NavigationWords.ReplaceAll, null, lasting: false))
         {
             FilesReplaced done = await ReplaceInFilesAsync(asked.Query, asked.Replacement, found);
             IReadOnlyList<SearchMatch> replaced = done.Replaced(found.Matches);

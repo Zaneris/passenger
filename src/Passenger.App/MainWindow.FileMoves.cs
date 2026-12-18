@@ -248,7 +248,7 @@ public partial class MainWindow
         bool replaced = false;
         if (!PathNames.Same(target, source) && (File.Exists(target) || Directory.Exists(target)))
         {
-            if (!await ConfirmAsync(WindowWords.FilesAlreadyExistTitle, WindowWords.FileAlreadyExistsAsked(Path.GetFileName(target), Path.GetFileName(into)), WindowWords.ReplaceAnswer, null)
+            if (!await ConfirmAsync(WindowWords.FilesAlreadyExistTitle, WindowWords.FileAlreadyExistsAsked(Path.GetFileName(target), Path.GetFileName(into)), WindowWords.ReplaceAnswer, null, lasting: false)
                 || !await DeleteAsync(target, asked: true, within: recording))
             {
                 return Words.Verbatim(string.Empty);
@@ -643,7 +643,7 @@ public partial class MainWindow
             [.. (redo ? command.Created.Select(c => c.Path) : command.Deleted.Select(d => d.Path))],
             [.. (redo ? command.Deleted.Select(d => d.Path) : command.Created.Select(c => c.Path))], [.. command.Parts.Select(p => p.Name)],
             [.. command.Copied.Select(c => c.Path)]);
-        if (asks && !await ConfirmAsync(verb, question, verb, null))
+        if (asks && !await ConfirmAsync(verb, question, verb, null, lasting: false))
         {
             if (left is not null)
             {

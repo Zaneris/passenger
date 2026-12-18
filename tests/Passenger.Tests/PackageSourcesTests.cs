@@ -99,7 +99,7 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Ui.Click(tab, settle: false);
         Ui.Landed(() => nuget.ShowsSources && nuget.Sources.Files.Count > 0, "the Sources tab");
 
-        ConfirmDialog confirm = AskToDelete();
+        ConfirmDialog confirm = DialogButtonsTests.Check(AskToDelete());
         // Each a row, its label before its patterns: past three, the first two and how many more.
         string[] said = [.. Descendants<TextBlock>(confirm).Select(text => text.Text ?? string.Empty)];
         (string Label, string Patterns)[] rows =

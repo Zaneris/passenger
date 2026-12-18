@@ -261,8 +261,8 @@
     <comment>A fix's button and a question's answer: writes the script again without idempotence.</comment>
   </data>
   <data name="AppliedAlready" xml:space="preserve">
-    <value>{migration} is applied to the database: update the database to the migration before it first</value>
-    <comment>A gap: removing a migration the database has applied.</comment>
+    <value>{migration} is applied to the database: roll it back first, by updating the database to the migration before it</value>
+    <comment>A gap: removing a migration the database has applied, and how to roll it back.</comment>
   </data>
   <data name="ToolsUnrestored" xml:space="preserve">
     <value>The folder's local tools are not restored</value>
@@ -399,6 +399,26 @@
   <data name="RollBackQuestion" xml:space="preserve">
     <value>{target, select, none {Updating the database to before the first migration runs the Down method of {names} against it, which can lose the data they hold.} other {Updating the database to {migration} runs the Down method of {names} against it, which can lose the data they hold.}}</value>
     <comment>The question asked before an update rolls migrations back ({names}, theirs): to before the first migration (none), or to the migration named.</comment>
+  </data>
+  <data name="RemoveAppliedQuestion" xml:space="preserve">
+    <value>This migration is applied to the database. Rolling it back can lose the data it holds.</value>
+    <comment>Remove Last Migration's question where the database has the migration: it is rolled back first, then removed; the migration, its context, the database and the environment follow as rows.</comment>
+  </data>
+  <data name="ChangedSinceAsked" xml:space="preserve">
+    <value>Nothing was rolled back or removed: what the question was about changed meanwhile</value>
+    <comment>Why Remove Last Migration did nothing after the person agreed to roll an applied migration back and remove it: the list of migrations, the context, a project or the environment changed while the question stood.</comment>
+  </data>
+  <data name="RollBackAndRemove" xml:space="preserve">
+    <value>Roll Back and Remove</value>
+    <comment>The answer to Remove Last Migration's question for a migration the database has: it is rolled back, then removed.</comment>
+  </data>
+  <data name="MigrationLabel" xml:space="preserve">
+    <value>Migration</value>
+    <comment>A row's label in a question about one migration: its name.</comment>
+  </data>
+  <data name="DatabaseLabel" xml:space="preserve">
+    <value>Database</value>
+    <comment>A row's label in a question about one migration: where the database is, as a running compose project or AppHost gives it.</comment>
   </data>
   <data name="RollBack" xml:space="preserve">
     <value>Roll Back</value>

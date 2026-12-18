@@ -202,7 +202,7 @@ public partial class MainWindow
         }
         using (adding)
         {
-            if (!await ConfirmAsync(MachineWords.AddToPathAsked, MachineWords.AddToPathSays(change.Change), MachineWords.AddToPath, null, Refusals.AgentChangesPath))
+            if (!await ConfirmAsync(MachineWords.AddToPathAsked, MachineWords.AddToPathSays(change.Change), MachineWords.AddToPath, null, lasting: false, Refusals.AgentChangesPath))
             {
                 Told(adding, false, MachineWords.PathLeft);
                 return;

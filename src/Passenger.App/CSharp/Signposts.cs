@@ -120,9 +120,9 @@ internal sealed class Signposts
         }
     }
 
-    /// <summary>A XAML file open was typed in, whose bindings are counted among the usages of the C# they name: the counts on
-    /// screen are asked again at the next pause, and those of a file not in sight as it is shown.</summary>
-    private void OnXamlChanged(object? sender, DocumentChangedEventArgs change)
+    /// <summary>A XAML or Razor file open was typed in, whose bindings and markup are counted among the usages of the C# they
+    /// name: the counts on screen are asked again at the next pause, and those of a file not in sight as it is shown.</summary>
+    private void OnMarkupChanged(object? sender, DocumentChangedEventArgs change)
     {
         generation++;
         stale = 0;
@@ -300,10 +300,10 @@ internal sealed class Signposts
 
     private void Track(OpenDocument document)
     {
-        if (document.Language == Language.Xaml)
+        if (document.Language == Language.Xaml || document.Language == Language.Razor)
         {
-            document.Text.Changed -= OnXamlChanged;
-            document.Text.Changed += OnXamlChanged;
+            document.Text.Changed -= OnMarkupChanged;
+            document.Text.Changed += OnMarkupChanged;
             return;
         }
         if (document.Language != Language.CSharp || kept.ContainsKey(document))
@@ -323,7 +323,7 @@ internal sealed class Signposts
 
     private void Forget(OpenDocument document)
     {
-        document.Text.Changed -= OnXamlChanged;
+        document.Text.Changed -= OnMarkupChanged;
         if (kept.Remove(document, out Kept? known))
         {
             document.Text.Changed -= known.OnChanged;

@@ -35,12 +35,11 @@
     <Thickness x:Key="Passenger.ToolTitleMargin">14,0,0,0</Thickness>
     <Thickness x:Key="Passenger.DialogFooterPadding">16,10</Thickness>
 
-    <!-- What each colour is read on, said once on Dark's and holding Light's too: read:Text the grounds its words read on
-         at WCAG AA's 4.5:1, read:Mark those an icon, ring or caret reads on at 3:1, read:Edge those a control's edge stands
-         between at 3:1 in Passenger's own themes (a ground laid over another named Ground/Under, else over Panel),
-         read:Apart those a ground of its own (a tag's) stands on, two steps of CIELAB's L* apart, and read:None why it
-         needs none. UiRulesTests holds every theme to them and tools/themes.py writes its themes to them, so a colour added
-         here says what it is read on. -->
+    <!-- What each colour is read on, said once on Dark's for Light's too: read:Text its words' grounds at WCAG AA's 4.5:1,
+         read:Mark an icon's, ring's or caret's at 3:1, read:Edge the grounds a control's edge stands between at 3:1 (one
+         laid over another named Ground/Under, else Panel), read:Apart those a tag's own ground stands on, two steps of
+         CIELAB's L* apart, read:None why it needs none. UiRulesTests holds every theme to them and tools/themes.py writes
+         to them, so a colour added here says what it is read on. -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
             <!-- The window's grounds: the frame round the edges (the stripes, the editor tabs' strip, the status bar, a

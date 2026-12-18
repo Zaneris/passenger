@@ -148,7 +148,7 @@ public sealed class AccessibilityTests : IDisposable
                 $"Add Aspire Orchestration refused with no solution open was heard as {Said(heard)}, not at once as \"{Refusals.NoSolution.Shown}\"");
 
             heard.Clear();
-            ConfirmDialog question = new("Delete", "Move notes.txt to the Trash?", "Delete") { ShowActivated = false };
+            ConfirmDialog question = new("Delete", "Move notes.txt to the Trash?", "Delete") { Lasting = false, ShowActivated = false };
             question.Show(window);
             Ui.Settle();
             question.Close();

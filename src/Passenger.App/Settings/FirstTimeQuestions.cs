@@ -120,7 +120,7 @@ public sealed class FirstTimeQuestions(Func<StateStore> store, Func<bool> unseen
             detail.Children.Add(more);
         }
         ConfirmDialog asking = new(question.Title, moment.Asked ?? question.Asked, moment.YesWords ?? question.Yes, question.No,
-            detail.Children.Count > 0 ? detail : null) { EnterAgrees = false };
+            detail.Children.Count > 0 ? detail : null) { Lasting = false, EnterAgrees = false };
         showing[question.Id] = asking;
         asking.Closed += (_, _) =>
         {

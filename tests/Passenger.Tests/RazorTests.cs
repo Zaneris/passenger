@@ -5,6 +5,8 @@ using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.CSharp;
 using Passenger.App.Debugging;
+using Passenger.App.Navigation;
+using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Dap;
@@ -271,7 +273,8 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
     }
 
     /// <summary>Go to Declaration from a component's markup opens its code-behind at the member; the markup completes the
-    /// code-behind's members and parameters and shows one misspelt as an error.</summary>
+    /// code-behind's members and parameters and shows one misspelt as an error; the code-behind's counts list its uses in
+    /// markup, a component's its tags, as Show Usages does.</summary>
     private void A_components_markup_goes_to_its_code_behinds_members_completes_them_and_its_parameters_and_shows_one_misspelt_as_an_error()
     {
         MainWindow window = app.Open("Components/Pages/Tally.razor");
@@ -282,7 +285,16 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "Tally.razor.cs", "the code-behind opened at the method");
         Assert.Equal(new TextPosition(11, "    private void ".Length), window.EditorArea.CodeEditor.CaretPosition);
 
-        window.OpenFile(app.PathOf("Components/Pages/Tally.razor"));
+        editor = window.EditorArea.CodeEditor;
+        Ui.WaitFor(() => editor.RowAbovePoint(11, 0, 0) is not null, "AddClick's usage count");
+        Ui.Click(editor, editor.RowAbovePoint(11, 0, 0)!.Value);
+        Ui.WaitFor(() => window.Popup is UsagesPopup, "the uses of AddClick from its signpost");
+        Usage usage = Assert.Single(((UsagesPopup)window.Popup!).Rows);
+        Assert.Equal(app.Named("Components/Pages/Tally.razor"), usage.Path);
+        Assert.False(usage.Generated);
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.EditorArea.Active?.Name == "Tally.razor", "the signpost leading back to the markup");
+        Assert.Equal(new TextPosition(6, "<button class=\"btn btn-primary\" @onclick=\"".Length), window.EditorArea.CodeEditor.CaretPosition);
         Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "@cli");
         Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
@@ -327,7 +339,44 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         window.KeyTextInput("<Tally ");
         Ui.Run(window, AppActions.Complete);
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Start"), "the code-behind's [Parameter] among the component's attributes");
+        Ui.Press(window, "ESCAPE");
+        window.KeyTextInput("Start=\"3\" />");
+
+        // The parameter set by the tag is used by code Razor writes of it: its count lists Show Usages' places but its declaration.
+        window.OpenFile(app.PathOf("Components/Pages/Tally.razor.cs"));
+        editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "public int Sta");
+        Ui.Run(window, AppActions.ShowUsages);
+        Ui.WaitFor(() => window.Popup is UsagesPopup popup && popup.Rows.Count == 4, () => $"Show Usages of Start, the tag's among them ({window.Status})");
+        string[] shown = [.. Listed().Where(place => place != "Tally.razor.cs:8")];
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => editor.RowAbovePoint(6, 0, 0) is not null, "Start's usage count");
+        Ui.Click(editor, editor.RowAbovePoint(6, 0, 0)!.Value);
+        Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"the uses of Start from its count ({window.Status})");
+        string[] counted = Listed();
+        Assert.True(counted.SequenceEqual(shown), $"Start's count lists [{string.Join(", ", counted)}], where Show Usages lists [{string.Join(", ", shown)}]");
+        Ui.Press(window, "ESCAPE");
+
+        // The component's count takes its tags, hidden code as Razor writes them (#3229), one typed elsewhere as it shows again (#3230).
+        Ui.WaitFor(() => Said(4) == "1 usage", () => $"Tally's count of its tag in Home, where it says '{Said(4)}'");
+        window.OpenFile(app.PathOf("Components/Pages/Styled.razor"));
+        Ui.Settle();
+        editor = window.EditorArea.CodeEditor;
+        editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.Length, 0, "\n<Tally />\n")]);
+        Ui.Settle();
+        window.OpenFile(app.PathOf("Components/Pages/Tally.razor.cs"));
+        editor = window.EditorArea.CodeEditor;
+        Ui.WaitFor(() => Said(4) == "2 usages", () => $"Tally's count once its tag was typed in Styled too, where it says '{Said(4)}'");
+        Ui.Click(editor, editor.RowAbovePoint(4, 0, 0)!.Value);
+        Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"the uses of Tally from its count ({window.Status})");
+        counted = Listed();
+        Assert.True(counted.Select(place => place.Split(':')[0]).Order(StringComparer.Ordinal).SequenceEqual(["Home.razor", "Styled.razor"]),
+            $"Tally's count lists [{string.Join(", ", counted)}], where its tags in Home and Styled use it");
         window.Close();
+
+        string[] Listed() => [.. ((UsagesPopup)window.Popup!).Rows.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}{(r.Generated ? " generated" : "")}")];
+
+        string Said(int line) => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text));
     }
 
     /// <summary>Renaming a component's parameter renames it where the markup sets it; renaming a code-behind's member renames

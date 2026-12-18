@@ -42,7 +42,7 @@ public partial class MainWindow
     public async Task AskDropStashAsync(StashInfo stash)
     {
         StashSaid said = StashSaid.Of(stash.Message);
-        if (await ConfirmAsync(VcsWords.DropStashTitle, VcsWords.DropStashAsked(said.Message, GitHashes.Short(stash.Commit)), VcsWords.DropAnswer, null))
+        if (await ConfirmAsync(VcsWords.DropStashTitle, VcsWords.DropStashAsked(said.Message, GitHashes.Short(stash.Commit)), VcsWords.DropAnswer, null, lasting: false))
         {
             await DropStashAsync(stash);
         }

@@ -251,31 +251,22 @@ public sealed class NuGetSourcesView : Panel
             ShowWriteProblem(failed);
             return;
         }
-        StackPanel moved = new() { Spacing = Gaps.Tight };
-        FormRows.Scope(moved);
+        // What becomes of the feed's packages, each a row of the patterns naming them.
+        List<AskedRow> moved = [];
         if (affected.Lost.Count > 0)
         {
-            moved.Children.Add(Row(ToolWindowWords.PackagesWithNoFeed, affected.Lost));
+            moved.Add(new(ToolWindowWords.PackagesWithNoFeed, FewNames.Of(affected.Lost)));
         }
         foreach (IGrouping<string, (string Pattern, IReadOnlyList<string> Feeds)> taken in affected.Reassigned.GroupBy(r => string.Join('\n', r.Feeds), StringComparer.Ordinal))
         {
-            moved.Children.Add(Row(ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(taken.First().Feeds))), [.. taken.Select(r => r.Pattern)]));
+            moved.Add(new(ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(taken.First().Feeds))), FewNames.Of([.. taken.Select(r => r.Pattern)])));
         }
         ConfirmDialog confirm = new(ToolWindowWords.DeletingFeed, ToolWindowWords.DeleteFeedQuestion(feed.Name), ToolWindowWords.DeleteFeed,
-            detail: moved.Children.Count == 0 ? null : moved);
+            detail: moved.Count == 0 ? null : FormRows.Asked(moved)) { Lasting = false };
         if (await confirm.ShowDialog<bool>(window))
         {
             await WriteAsync([file.Path], () => NuGetConfigEditor.Remove(file.Path, feed.Name), ToolWindowWords.DeleteFeed);
         }
-    }
-
-    /// <summary>A row of the delete question: what becomes of some packages, and the patterns naming them, the label at
-    /// their first line where they wrap.</summary>
-    private static Grid Row(Words label, IReadOnlyList<string> patterns)
-    {
-        Grid row = FormRows.Of(label, DialogFooter.Paragraph(FewNames.Of(patterns)), out TextBlock name);
-        name.VerticalAlignment = VerticalAlignment.Top;
-        return row;
     }
 
     private async Task<FeedEdit?> AskAsync(FeedDialog dialog) =>

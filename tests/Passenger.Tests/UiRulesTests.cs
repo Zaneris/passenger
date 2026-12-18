@@ -1575,7 +1575,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         PixelRect area = screen.WorkingArea;
         Size room = area.Size.ToSize(screen.Scaling);
         LargeWindow large = new() { Width = room.Width * 2, Height = room.Height * 2, MinWidth = 320, MinHeight = 200 };
-        ConfirmDialog tall = new("A long question", string.Join("\n\n", Enumerable.Repeat("A paragraph that goes on long enough to wrap.", 120)), "Go On");
+        ConfirmDialog tall = new("A long question", string.Join("\n\n", Enumerable.Repeat("A paragraph that goes on long enough to wrap.", 120)), "Go On") { Lasting = false };
         try
         {
             large.Show(window);
@@ -7916,6 +7916,96 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         Assert.True(found.Count == 0, $"{found.Count} forms lay out their labels beside their fields by hand, so a screen reader hears none of those fields by its label "
             + $"and their labels drift from every other form's: make each row with FormRows.Of, its form marked by FormRows.Scope:\n{string.Join("\n", found)}");
+    }
+
+    /// <summary>A label row of words to read, not a field (a question's servers, a migration's database), is FormRows.Read,
+    /// and a question's rows of them FormRows.Asked, so each wraps whole with its label at its first line, one spacing apart,
+    /// heard as the label then the words: FormRows.Of handed words (a TextBlock, SelectableWords, WrappingWords or a
+    /// paragraph made there), or FormRows.Read in a method that asks a question (one naming ConfirmDialog, ChoiceDialog or
+    /// the window's ConfirmAsync), fails here, naming its line (#3245).</summary>
+    [Fact]
+    public void Every_questions_rows_of_words_are_FormRows_Asked()
+    {
+        string[] words = ["TextBlock", "SelectableWords", "WrappingWords", "SelectableTextBlock"];
+        string[] questions = ["ConfirmDialog", "ChoiceDialog", "ConfirmAsync"];
+        List<string> found = [];
+        int rows = 0;
+        foreach ((string path, Microsoft.CodeAnalysis.SyntaxNode root) in UiSyntax(TestContext.Current.CancellationToken).Where(f => !f.Path.EndsWith("/FormRows.cs", StringComparison.Ordinal)))
+        {
+            foreach (Syntax.InvocationExpressionSyntax call in root.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
+            {
+                if (call.Expression is not Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "FormRows" }, Name.Identifier.ValueText: var made })
+                {
+                    continue;
+                }
+                rows += made is "Read" or "Asked" ? 1 : 0;
+                Microsoft.CodeAnalysis.SyntaxNode? field = call.ArgumentList.Arguments.ElementAtOrDefault(1)?.Expression;
+                bool ofWords = made == "Of" && (field is Syntax.ObjectCreationExpressionSyntax { Type: var type } && words.Contains(type.ToString())
+                    || field is Syntax.InvocationExpressionSyntax { Expression: Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "DialogFooter" }, Name.Identifier.ValueText: "Paragraph" } });
+                Microsoft.CodeAnalysis.SyntaxNode? method = call.Ancestors().FirstOrDefault(a => a is Syntax.BaseMethodDeclarationSyntax or Syntax.LocalFunctionStatementSyntax or Syntax.PropertyDeclarationSyntax);
+                bool inQuestion = made == "Read" && method is not null && method.DescendantNodes().OfType<Syntax.IdentifierNameSyntax>()
+                    .Any(n => questions.Contains(n.Identifier.ValueText));
+                if (ofWords || inQuestion)
+                {
+                    found.Add($"{path}:{call.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {call.ToString().Split('\n')[0]}");
+                }
+            }
+        }
+        Assert.True(rows >= 2, $"Only {rows} rows of words to read were found: the search no longer reads them");
+        Assert.True(found.Count == 0, $"{found.Count} label rows of words to read are made otherwise than FormRows.Read, or a question's otherwise than FormRows.Asked, "
+            + $"so their words cut at the dialog's edge or their labels stand and space apart as no other question's do:\n{string.Join("\n", found)}");
+    }
+
+    /// <summary>Every question says whether what it agrees to lasts past Undo (ConfirmDialog.Lasting, the window's
+    /// ConfirmAsync's lasting, written by name), so Enter never does what Undo cannot take back: a question saying nothing
+    /// fails here, naming its line, as does one of the actions that lasts (a remote's branch or tag deleted or replaced, a
+    /// force push, a hard reset, a remote removed, a merge or rebase aborted, a container pruned, a volume or a database
+    /// connection removed, a file replaced past Undo, Godot's unsaved scene written over) not saying it lasts (#3234).</summary>
+    [Fact]
+    public void Every_question_says_whether_what_it_agrees_to_lasts_past_Undo()
+    {
+        string[] lastingWords = ["VcsWords.DeleteRemoteBranchTitle", "VcsWords.DeleteRemoteTagTitle", "VcsWords.ReplaceRemoteTagTitle", "VcsWords.ForcePushTitle",
+            "VcsWords.ResetToHereTitle", "VcsWords.RemoveRemoteTitle", "VcsWords.NotFullyMergedTitle", "VcsWords.AbortAnswer", "ContainerWords.PruneTitle",
+            "ContainerWords.RemoveVolumeTitle", "DatabaseWords.RemoveConnectionTitle", "WindowWords.ReplacingForGoodAsked", "GodotWording.WriteOverAsked"];
+        List<string> found = [];
+        HashSet<string> seen = [];
+        int questions = 0;
+        foreach ((string path, Microsoft.CodeAnalysis.SyntaxNode root) in UiSyntax(TestContext.Current.CancellationToken))
+        {
+            foreach (Microsoft.CodeAnalysis.SyntaxNode node in root.DescendantNodes())
+            {
+                string? said = node switch
+                {
+                    Syntax.InvocationExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "ConfirmAsync" }, ArgumentList.Arguments.Count: >= 4 } call =>
+                        call.ArgumentList.Arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == "lasting")?.Expression.ToString(),
+                    Syntax.BaseObjectCreationExpressionSyntax created when (created is Syntax.ObjectCreationExpressionSyntax { Type: var type } ? type.ToString() == "ConfirmDialog"
+                        : created.Parent is Syntax.EqualsValueClauseSyntax { Parent.Parent: Syntax.VariableDeclarationSyntax { Type: var declared } } && declared.ToString() == "ConfirmDialog") =>
+                        created.Initializer?.Expressions.OfType<Syntax.AssignmentExpressionSyntax>().FirstOrDefault(a => a.Left.ToString() == "Lasting")?.Right.ToString(),
+                    _ => "-",
+                };
+                if (said == "-")
+                {
+                    continue;
+                }
+                questions++;
+                string at = $"{path}:{node.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
+                if (said is null)
+                {
+                    found.Add($"{at}: says nothing of whether Undo takes back what it agrees to");
+                }
+                else if (lastingWords.FirstOrDefault(w => node.ToString().Contains(w, StringComparison.Ordinal)) is { } lasts)
+                {
+                    seen.Add(lasts);
+                    if (said != "true")
+                    {
+                        found.Add($"{at}: {lasts} asks before what lasts past Undo, saying {said}");
+                    }
+                }
+            }
+        }
+        Assert.True(questions > 40, $"Only {questions} questions were found: the search no longer reads them");
+        Assert.True(seen.SetEquals(lastingWords), $"Questions before what lasts were not found: {string.Join(", ", lastingWords.Except(seen))}");
+        Assert.True(found.Count == 0, $"{found.Count} questions would let Enter do what Undo cannot take back, or say nothing of it:\n{string.Join("\n", found)}");
     }
 
     /// <summary>A form's label is its words alone, with no colon after them, as every Settings row's and run configuration's
