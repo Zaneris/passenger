@@ -4,10 +4,11 @@ using Passenger.Core;
 namespace Passenger.Text;
 
 /// <summary>What Find in Files keeps of a file's bytes between searches, so a file that cannot hold a query's run is passed
-/// over unread (<see cref="MatchFilter.MayHold"/>): whether they are UTF-8 as <see cref="MatchFilter.MayMatch"/> reads them
-/// (after a UTF-8 BOM, or with none and every byte UTF-8), and a set of <see cref="Bits"/> bits, one for each hash of three
-/// bytes in a row, an ASCII letter's taken in lower case. A run of three bytes or more whose every three are not all set is
-/// in none of the file's bytes, in either case; a set bit may stand for another three, so a file it lets through is read.</summary>
+/// over unread (<see cref="MatchFilter.MayHold"/>): whether they are binary (<see cref="FileText.LooksBinary"/>), which no
+/// query matches; whether they are UTF-8 as <see cref="MatchFilter.MayMatch"/> reads them (after a UTF-8 BOM, or with none
+/// and every byte UTF-8); and a set of <see cref="Bits"/> bits, one for each hash of three bytes in a row, an ASCII
+/// letter's taken in lower case. A run of three bytes or more whose every three are not all set is in none of the file's
+/// bytes, in either case; a set bit may stand for another three, so a file it lets through is read.</summary>
 public sealed class FileSummary
 {
     /// <summary>The bits in a summary: 512 bytes a file.</summary>
@@ -22,12 +23,17 @@ public sealed class FileSummary
 
     private readonly ulong[] bits;
 
-    private FileSummary(ulong[] bits, bool utf8, bool kelvin)
+    private FileSummary(ulong[] bits, bool binary, bool utf8, bool kelvin)
     {
         this.bits = bits;
+        Binary = binary;
         Utf8 = utf8;
         Kelvin = kelvin;
     }
+
+    /// <summary>Whether the bytes are binary, as every reader of the folder's files takes them (<see cref="FileText.LooksBinary"/>):
+    /// Find in Files reads none of them as text, so a file whose summary says so is passed over whatever the query.</summary>
+    public bool Binary { get; }
 
     /// <summary>Whether a run missing from the bytes means the file holds no match: false for UTF-16, UTF-32 and 8-bit
     /// text, which <see cref="MatchFilter.MayMatch"/> always reads.</summary>
@@ -39,6 +45,10 @@ public sealed class FileSummary
     /// <summary>The summary of a file's bytes.</summary>
     public static FileSummary Of(ReadOnlySpan<byte> file)
     {
+        if (FileText.LooksBinary(file))
+        {
+            return new FileSummary(new ulong[Bits / 64], binary: true, utf8: false, kelvin: false);
+        }
         bool utf8 = file.StartsWith(Utf8Bom) || (FileText.Bom(file) is null && System.Text.Unicode.Utf8.IsValid(file));
         ulong[] bits = new ulong[Bits / 64];
         bool kelvin = false;
@@ -53,7 +63,7 @@ public sealed class FileSummary
                 bits[bit >> 6] |= 1UL << bit;
             }
         }
-        return new FileSummary(bits, utf8, kelvin);
+        return new FileSummary(bits, binary: false, utf8, kelvin);
     }
 
     /// <summary>Whether every three bytes in a row of a run (its ASCII letters in either case) may be in the file's bytes;
@@ -115,6 +125,9 @@ public sealed class FileSummaries(long most, Func<DateTime>? now = null)
 
     /// <summary>Whether a summary is kept for a file, as it stood when it was made.</summary>
     public bool Knows(string path) => kept.ContainsKey(path);
+
+    /// <summary>Whether the summary kept for a file, as it stood when it was made, says it is binary.</summary>
+    public bool KnowsBinary(string path) => kept.TryGetValue(path, out Entry? each) && each.Summary.Binary;
 
     /// <summary>A file's summary, if one is kept for it as it stands (<paramref name="stamp"/>).</summary>
     public FileSummary? Of(string path, FileStamp stamp)

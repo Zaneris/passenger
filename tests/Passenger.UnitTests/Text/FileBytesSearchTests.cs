@@ -7,7 +7,7 @@ namespace Passenger.UnitTests.Text;
 /// <summary>Find in Files' look at a closed file's bytes (#3172) held to reading every file whole as the editor does: over
 /// random texts in each encoding a file is read in, random queries, cases, words and regexes, a file it reads as text holds
 /// exactly the text and matches the editor's reading and search of it give, and one it passes over, or its summary kept
-/// from an earlier search does (#3244), holds none; its look for an ASCII run in either case held to a byte at a time; and
+/// from an earlier search does (#3244), a binary file's for every query (#3285), holds none; its look for an ASCII run in either case held to a byte at a time; and
 /// what the summaries hold counted.</summary>
 public sealed class FileBytesSearchTests
 {
@@ -44,6 +44,7 @@ public sealed class FileBytesSearchTests
         List<string> differ = [];
         int passed = 0;
         int summed = 0;
+        int binaries = 0;
         int matched = 0;
         for (int i = 0; i < Drawn && differ.Count < 3; i++)
         {
@@ -55,6 +56,7 @@ public sealed class FileBytesSearchTests
             (bool searched, string? why) = Differs(text, encoding, stray, query, limit);
             passed += searched ? 0 : 1;
             summed += Summed(Bytes(text, encoding, stray), query) ? 0 : 1;
+            binaries += !FileSearchProblem(query) && FileSummary.Of(Bytes(text, encoding, stray)) is { Binary: true } ? 1 : 0;
             matched += Whole(Bytes(text, encoding, stray), query, limit).Matches.Count > 0 ? 1 : 0;
             if (why is not null)
             {
@@ -62,8 +64,8 @@ public sealed class FileBytesSearchTests
             }
         }
         Assert.True(differ.Count == 0, $"Seed {Seed}: a file's bytes are searched otherwise than reading it whole:\n{string.Join("\n", differ)}");
-        Assert.True(passed > Drawn / 10 && matched > Drawn / 10 && summed > Drawn / 20,
-            $"Of {Drawn} files, {passed} were passed over unread, {summed} by their summaries, and {matched} held a match: too few of any for the cases to tell a look at the bytes from a reading");
+        Assert.True(passed > Drawn / 10 && matched > Drawn / 10 && summed > Drawn / 20 && binaries > Drawn / 50,
+            $"Of {Drawn} files, {passed} were passed over unread, {summed} by their summaries, {binaries} of them binary, and {matched} held a match: too few of any for the cases to tell a look at the bytes from a reading");
     }
 
     [Fact]
@@ -104,7 +106,33 @@ public sealed class FileBytesSearchTests
     /// <summary>Whether a summary made of the bytes lets the file through to be read, holding it to the reading: one it
     /// passes over must hold no match.</summary>
     private static bool Summed(byte[] bytes, SearchQuery query) =>
-        FileSearchProblem(query) || MatchFilter.For(query)?.MayHold(FileSummary.Of(bytes)) != false;
+        FileSearchProblem(query) || MatchFilter.MayHold(MatchFilter.For(query), FileSummary.Of(bytes));
+
+    /// <summary>#3285: a binary file's summary says so, and passes it over for every query, one no summary's bits can answer
+    /// (shorter than three, a regex with no run) included, as reading it would; a UTF-16 file's NULs make it no binary.</summary>
+    [Fact]
+    public void A_binary_files_summary_passes_it_over_for_every_query_and_a_UTF_16_files_does_not()
+    {
+        byte[] blob = [.. "\x89PNG needle kelvin"u8, 0, 1, 2, .. "needle"u8];
+        byte[] wide = [.. Encoding.Unicode.GetPreamble(), .. Encoding.Unicode.GetBytes("// a needle in UTF-16")];
+        FileSummary binary = FileSummary.Of(blob);
+        FileSummary text = FileSummary.Of(wide);
+        Assert.True(binary.Binary && !text.Binary, $"The summary of a PNG's bytes says binary: {binary.Binary}; of UTF-16 text with its BOM: {text.Binary}");
+        SearchQuery[] queries =
+        [
+            new("needle", false, false, false), new("Needle", true, false, false), new("ne", false, false, false), new("k", false, false, false),
+            new("..", false, false, true), new(@"ne+dle\b", false, false, true), new("needle", false, true, false),
+        ];
+        foreach (SearchQuery query in queries)
+        {
+            MatchFilter? filter = MatchFilter.For(query);
+            Assert.True(!MatchFilter.MayHold(filter, binary) && (filter is null || !filter.MayHold(binary)),
+                $"For {query}, a binary file's summary let it through to be read again, where reading it passes it over");
+            Assert.True(new FileBytesSearch(SearchPattern.For(query, TextSearch.Apart), filter).Search(blob, () => null, TextSearch.MaxMatches) is null,
+                $"For {query}, the binary file's bytes were read as text, so its summary passing it over leaves out a match");
+            Assert.True(MatchFilter.MayHold(filter, text), $"For {query}, a UTF-16 file's summary passed it over, where it is always read");
+        }
+    }
 
     [Fact]
     public void An_ASCII_run_is_found_in_bytes_in_either_case_a_vector_at_a_time_where_a_byte_at_a_time_finds_it()

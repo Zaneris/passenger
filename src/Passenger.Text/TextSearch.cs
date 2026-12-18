@@ -1075,11 +1075,21 @@ public sealed class MatchFilter
         return Holds(file, strict: true, ref chars) ?? !FileText.LooksBinary(file);
     }
 
-    /// <summary>Whether a file a summary was made of may hold a match (<see cref="FileSummary"/>): false only where <see cref="MayMatch"/>
-    /// would find a run of bytes missing from its bytes, with no Kelvin sign standing for a k of it, so the file is
-    /// passed over unread as it would be read and passed over.</summary>
+    /// <summary>Whether a file a summary was made of may hold a match of a query (<see cref="FileSummary"/>), its filter
+    /// <paramref name="filter"/> (null where its matches hold no run to look for): false for a binary file, which no query
+    /// matches, and where the filter's <see cref="MayHold(FileSummary)"/> is, so the file is passed over unread as it would
+    /// be read and passed over.</summary>
+    public static bool MayHold(MatchFilter? filter, FileSummary summary) => !summary.Binary && (filter?.MayHold(summary) ?? true);
+
+    /// <summary>Whether a file a summary was made of may hold a match (<see cref="FileSummary"/>): false only for binary
+    /// bytes and where <see cref="MayMatch"/> would find a run of bytes missing from its bytes, with no Kelvin sign
+    /// standing for a k of it, so the file is passed over unread as it would be read and passed over.</summary>
     public bool MayHold(FileSummary summary)
     {
+        if (summary.Binary)
+        {
+            return false;
+        }
         if (!summary.Utf8)
         {
             return true;

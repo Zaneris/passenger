@@ -1611,7 +1611,8 @@ public sealed class FindInFilesBytesTests
     /// <summary>#3244: a file written since its summary was made is read again: a filler that comes to hold needle is found
     /// by the next search, though the search before passed it over by its summary; and no summary is kept of a file written
     /// a moment ago, so one written again at the same length within the grain of its last-write time, its stamp as it
-    /// was, is read and found too.</summary>
+    /// was, is read and found too. A binary file's summary passes it over for every query, one shorter than three
+    /// included (#3285).</summary>
     [AvaloniaFact]
     public void A_file_written_since_a_search_summed_it_up_is_read_again_and_found()
     {
@@ -1637,6 +1638,11 @@ public sealed class FindInFilesBytesTests
             string before = Search();
             Assert.True(popup.Found.Work.Passed >= 190 && !before.Contains("Filler7.cs", StringComparison.Ordinal),
                 $"Searched again, Find in Files passed over {popup.Found.Work.Passed} of 200 fillers by their summaries and found [{before}]");
+            _ = Search("ne");
+            string shortly = Search("ne");
+            Assert.True(popup.Found.Work.Passed == 1 && !shortly.Contains("Blob.bin", StringComparison.Ordinal),
+                $"Searched again for ne, shorter than any summary's bits answer, Find in Files passed over {popup.Found.Work.Passed} files and found [{shortly}], "
+                + "where Blob.bin's summary says it is binary and passes it over unread for every query (#3285), and every other file is read");
             File.AppendAllText(Path.Combine(root, "src", "Area0", "Filler7.cs"), "// a needle written since\n");
             string after = Search();
             Assert.True(after.Contains("Filler7.cs:84", StringComparison.Ordinal),

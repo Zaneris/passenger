@@ -272,7 +272,7 @@ public static class FileSearch
                 }
                 return new Searched(matches, found.Stopped);
             }
-            if (summed && filter is { AsksSummaries: true } && Unchanged(path) is { } summary && !filter.MayHold(summary))
+            if (summed && Unchanged(path, binaryOnly: filter is not { AsksSummaries: true }) is { } summary && !MatchFilter.MayHold(filter, summary))
             {
                 passed++;
                 return Searched.Nothing;
@@ -300,11 +300,12 @@ public static class FileSearch
             }
         }
 
-        /// <summary>The summary kept of a closed file as it stands, its stamp asked of the system only where one is kept; null
-        /// where none is, it was written since, or a save of it is still landing.</summary>
-        private static FileSummary? Unchanged(string path)
+        /// <summary>The summary kept of a closed file as it stands, its stamp asked of the system only where one is kept (and,
+        /// <paramref name="binaryOnly"/>, for a query whose runs no summary can answer, only where it says the file is
+        /// binary); null where none is, it was written since, or a save of it is still landing.</summary>
+        private static FileSummary? Unchanged(string path, bool binaryOnly)
         {
-            if (!FileSummaries.Kept.Knows(path) || FileText.Landed(path) is not null)
+            if (!(binaryOnly ? FileSummaries.Kept.KnowsBinary(path) : FileSummaries.Kept.Knows(path)) || FileText.Landed(path) is not null)
             {
                 return null;
             }
