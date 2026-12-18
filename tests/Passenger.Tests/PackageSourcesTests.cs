@@ -100,12 +100,12 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Ui.Landed(() => nuget.ShowsSources && nuget.Sources.Files.Count > 0, "the Sources tab");
 
         ConfirmDialog confirm = DialogButtonsTests.Check(AskToDelete());
-        // Each a row, its label before its patterns: past three, the first two and how many more.
+        // Each a row, its label before its patterns, which may wrap at their dots: past three, the first two and how many more.
         string[] said = [.. Descendants<TextBlock>(confirm).Select(text => text.Text ?? string.Empty)];
         (string Label, string Patterns)[] rows =
         [
-            (ToolWindowWords.PackagesWithNoFeed.Shown, WindowWords.TwoAndMore("Passenger.Sample", "Passenger.Tools", 2).Shown),
-            (ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(["private"]))).Shown, Plural.Listed(Words.Names(["Passenger.Shared.Example", "Passenger.Shared.Other"])).Shown),
+            (ToolWindowWords.PackagesWithNoFeed.Shown, TrimmedTip.Parted(WindowWords.TwoAndMore("Passenger.Sample", "Passenger.Tools", 2).Shown)),
+            (ToolWindowWords.PackagesNowFrom(Plural.Listed(Words.Names(["private"]))).Shown, TrimmedTip.Parted(Plural.Listed(Words.Names(["Passenger.Shared.Example", "Passenger.Shared.Other"])).Shown)),
         ];
         Assert.True(rows.All(row => Array.IndexOf(said, row.Label) is >= 0 and var at && at + 1 < said.Length && said[at + 1] == row.Patterns),
             $"Deleting the feed did not say first which patterns lose it and which the inherited feed takes ({string.Join("; ", rows.Select(row => $"{row.Label}: {row.Patterns}"))}):\n"
