@@ -75,8 +75,16 @@ internal static class SyntaxReads
 
     /// <summary>The name a call calls by, as <see cref="NameOf"/> reads it or after a <c>?.</c>; null for one named by none
     /// (a delegate's result called): what a reader checks before binding the call, as a method bound is called by its name.</summary>
-    public static string? CalledBy(InvocationExpressionSyntax call) =>
-        call.Expression is MemberBindingExpressionSyntax binding ? binding.Name.Identifier.ValueText : NameOf(call.Expression);
+    public static string? CalledBy(InvocationExpressionSyntax call) => CalledName(call)?.Identifier.ValueText;
+
+    /// <summary>The name node a call calls by (<see cref="CalledBy"/>'s), after its dot or its <c>?.</c>, or the name itself.</summary>
+    public static SimpleNameSyntax? CalledName(InvocationExpressionSyntax call) => call.Expression switch
+    {
+        MemberAccessExpressionSyntax member => member.Name,
+        MemberBindingExpressionSyntax binding => binding.Name,
+        SimpleNameSyntax simple => simple,
+        _ => null,
+    };
 
     /// <summary>What a method is called on: the expression before its dot, or an extension method's first argument when it
     /// is called as a static method; null for a static method's type.</summary>

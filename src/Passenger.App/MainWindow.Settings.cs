@@ -187,6 +187,7 @@ public partial class MainWindow
             FollowTerminalLook(panel, next, visualSettings);
         }
         session.CSharp?.Hints = (next.ParameterHints, next.TypeHints);
+        session.CSharp?.Interceptors = next.InterceptorHints;
         signposts?.Follow(next);
         session.Debug.ShowsElapsed = next.ShowElapsedAtStops;
         session.Debug.GreysAhead = next.GreyCodeAhead;

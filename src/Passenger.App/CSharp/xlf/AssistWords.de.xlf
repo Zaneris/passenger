@@ -3814,6 +3814,21 @@ Klicken, um die Inkremente am Zeilenende ein- oder auszublenden</target>
         <target state="translated" state-qualifier="leveraged-mt">{folder} ist schreibgeschützt, daher kann MSBuild die Dateien nicht schreiben, mit denen das Projekt geladen wird: Mache den Ordner beschreibbar, oder öffne eine Kopie davon an anderer Stelle ({error})</target>
         <note>A project load problem met where MSBuild cannot write: {folder} the folder, {error} the load's own error in MSBuild's words.</note>
       </trans-unit>
+      <trans-unit id="InterceptedBy">
+        <source>Intercepted by</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abgefangen von</target>
+        <note>A heading in the card of the mark after an intercepted call's name, over the name of the interceptor (a method a source generator writes) that takes the place of the call as the code compiles, shown as code and linking to it. A heading of its own, standing alone: no sentence goes on into the name under it.</note>
+      </trans-unit>
+      <trans-unit id="NoInterceptor">
+        <source>No interceptor takes the place of a call here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hier ersetzt kein Interceptor einen Aufruf</target>
+        <note>What Go to Interceptor says where the caret is on no call an interceptor (a method a source generator writes) takes the place of.</note>
+      </trans-unit>
+      <trans-unit id="WentToInterceptor">
+        <source>Went to the interceptor at {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zum Interceptor in {place} gewechselt</target>
+        <note>What Go to Interceptor says once it has gone to the interceptor (a method a source generator writes in a call's place). {place} is the file's name and line, as "Program.g.cs:12".</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

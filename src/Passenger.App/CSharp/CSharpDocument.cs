@@ -409,17 +409,29 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         }
     }
 
-    /// <summary>The file's inlay hints of the kinds the editors show, for the text as it stands, none asked for while they
-    /// show neither; whether the hints shown answer the text.</summary>
+    /// <summary>The file's inlay hints of the kinds the editors show, for the text as it stands, the server's none asked for
+    /// while they show neither; its intercepted calls' (<see cref="InterceptedHints"/>) while those are shown, the marks
+    /// standing kept where the server can't say; with its Godot paths', shown whatever the hints are set to. Whether the
+    /// hints shown answer the text.</summary>
     private async Task<bool> ShowHintsAsync(LspDocument lsp, CancellationToken cancel)
     {
-        if (!service.AsksHints)
+        int version = document.Text.Version;
+        bool interceptors = service.Interceptors;
+        if (!service.AsksHints && !interceptors)
         {
             // A path's node is what the text before it comes to, shown whatever the hints of the server's kinds are set to.
-            document.InlayHints = HintList.Of(GodotHints(document.Text.Version));
+            document.InlayHints = HintList.Of(GodotHints(version));
             return true;
         }
-        (IReadOnlyList<LspInlayHint> hints, int hinted) = await lsp.InlayHintsAsync(cancel);
+        // Sent from the thread pool, so its request costs the window's thread nothing but the wait.
+        Task<IReadOnlyList<Roslyn.Extension.Place>?>? intercepting = interceptors ? BackgroundWork.Run(() => InterceptedCallsAsync(lsp, cancel), cancel) : null;
+        Task<(IReadOnlyList<LspInlayHint>, int)> asking = service.AsksHints ? lsp.InlayHintsAsync(cancel) : Task.FromResult<(IReadOnlyList<LspInlayHint>, int)>(([], version));
+        if (intercepting is not null)
+        {
+            await Task.WhenAll(asking, intercepting);
+        }
+        (IReadOnlyList<LspInlayHint> hints, int hinted) = await asking;
+        IReadOnlyList<Roslyn.Extension.Place>? intercepted = intercepting is null ? [] : await intercepting;
         if (cancel.IsCancellationRequested || hinted != document.Text.Version)
         {
             return false;
@@ -433,8 +445,18 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         TextSnapshot text = document.Text.Snapshot;
         bool razor = lsp.IsRazor;
         IReadOnlyList<InlayHint> godot = GodotHints(hinted);
-        HintList shown = await BackgroundWork.Run(() => Shown(text, syntax, razor, hints, godot), cancel);
+        IReadOnlyList<InlayHint> standing = intercepted is null ? document.InlayHints : [];
+        HintList shown = await BackgroundWork.Run(() => Shown(text, syntax, razor, hints, godot, intercepted ?? [], InterceptedStanding(standing)), cancel);
         if (cancel.IsCancellationRequested || hinted != document.Text.Version)
+        {
+            return false;
+        }
+        if (interceptors && !service.Interceptors)
+        {
+            // Turned off as they were asked for: the other hints land, the marks not.
+            shown = HintList.Of([.. shown.Where(hint => hint.Data is not InterceptedCall)]);
+        }
+        else if (intercepted is null && document.InlayHints != standing)
         {
             return false;
         }
@@ -535,13 +557,17 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
 
     /// <summary>The hints shown of those the server gave for a text: parameter names but those that say nothing, and
     /// types where <see cref="TypeHints"/> puts them (by the text's <paramref name="syntax"/>), each kept with the
-    /// server's own for its hover card; with the scenes' hints of GetNode paths (<paramref name="godot"/>). Reads nothing
-    /// but what it is given, so it runs off the UI thread.</summary>
-    private static HintList Shown(TextSnapshot text, ParsedText? syntax, bool razor, IReadOnlyList<LspInlayHint> hints, IReadOnlyList<InlayHint> godot)
+    /// server's own for its hover card; with the scenes' hints of GetNode paths (<paramref name="godot"/>), the intercepted
+    /// calls' found (<paramref name="intercepted"/>) and those kept standing where the server couldn't say
+    /// (<paramref name="kept"/>). Reads nothing but what it is given, so it runs off the UI thread.</summary>
+    private static HintList Shown(TextSnapshot text, ParsedText? syntax, bool razor, IReadOnlyList<LspInlayHint> hints, IReadOnlyList<InlayHint> godot,
+        IReadOnlyList<Roslyn.Extension.Place> intercepted, IEnumerable<InlayHint> kept)
     {
         ServerLines lines = ServerLines.Of(text);
-        List<InlayHint> shown = new(hints.Count + godot.Count);
+        List<InlayHint> shown = new(hints.Count + godot.Count + intercepted.Count);
         shown.AddRange(godot);
+        shown.AddRange(InterceptedHints(lines, intercepted));
+        shown.AddRange(kept);
         foreach (LspInlayHint hint in hints)
         {
             string label = hint.Label.Trim();

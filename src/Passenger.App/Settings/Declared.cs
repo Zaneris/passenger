@@ -263,6 +263,9 @@ public static class Declared
     public static readonly ToggleSetting TypeHints = new(s => s.TypeHints, (s, v) => s with { TypeHints = v },
         new(D.AnalysisPage, SettingsWords.TypeHintsLabel, SettingsWords.TypeHintsWords));
 
+    public static readonly ToggleSetting InterceptorHints = new(s => s.InterceptorHints, (s, v) => s with { InterceptorHints = v },
+        new(D.AnalysisPage, SettingsWords.InterceptorHintsLabel, SettingsWords.InterceptorHintsWords));
+
     public static readonly ToggleSetting Signposts = new(s => s.Signposts, (s, v) => s with { Signposts = v },
         new(D.AnalysisPage, SettingsWords.SignpostsLabel, SettingsWords.SignpostsWords,
             SettingsWords.SignpostsNote));

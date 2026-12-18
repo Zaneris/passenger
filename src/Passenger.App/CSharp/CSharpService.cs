@@ -1078,6 +1078,36 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>Whether a file's pull asks the server for its inlay hints: while the editors show either kind.</summary>
     internal bool AsksHints => hints.Parameters || hints.Types;
 
+    private bool interceptors = true;
+
+    /// <summary>Whether the editors mark the calls an interceptor takes the place of (Settings' third kind of hint), which
+    /// Passenger's extension finds, no server option: no file asks for them while off, turned off their marks go at once,
+    /// and turned on every open file asks again.</summary>
+    public bool Interceptors
+    {
+        get => interceptors;
+        set
+        {
+            UiThread.Check();
+            if (interceptors == value)
+            {
+                return;
+            }
+            interceptors = value;
+            Each(document =>
+            {
+                if (value)
+                {
+                    document.RefreshHints();
+                }
+                else
+                {
+                    document.DropInterceptedHints();
+                }
+            });
+        }
+    }
+
     /// <summary>Roslyn's scope for its analyzers and compiler: every document with solution-wide analysis on, else its own.</summary>
     private static IReadOnlyDictionary<string, object> ScopeSettings(bool solutionWide) => solutionWide ? FullSolution : OwnScope;
 

@@ -1482,6 +1482,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ir a la implementación</target>
         <note>The title of the action app.code.goToImplementation, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="GoToInterceptor">
+        <source>Go to Interceptor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ir al interceptor</target>
+        <note>The title of the action app.code.goToInterceptor, as the menus, Find Action and its tips show it: it goes from a call to the interceptor (a method a source generator writes) that takes its place as the code compiles.</note>
+      </trans-unit>
       <trans-unit id="GoToTypeDeclaration">
         <source>Go to Type Declaration</source>
         <target state="translated" state-qualifier="leveraged-mt">Ir a la declaración del tipo</target>

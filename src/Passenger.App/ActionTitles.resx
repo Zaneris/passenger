@@ -1196,6 +1196,10 @@
     <value>Go to Implementation</value>
     <comment>The title of the action app.code.goToImplementation, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="GoToInterceptor" xml:space="preserve">
+    <value>Go to Interceptor</value>
+    <comment>The title of the action app.code.goToInterceptor, as the menus, Find Action and its tips show it: it goes from a call to the interceptor (a method a source generator writes) that takes its place as the code compiles.</comment>
+  </data>
   <data name="GoToTypeDeclaration" xml:space="preserve">
     <value>Go to Type Declaration</value>
     <comment>The title of the action app.code.goToTypeDeclaration, as the menus, Find Action and its tips show it.</comment>

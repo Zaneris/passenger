@@ -85,6 +85,7 @@ public sealed class SettingsPreview : IDisposable
         RainbowBraces = Shown(from.RainbowBraces, to.RainbowBraces, saved.RainbowBraces),
         ParameterHints = Shown(from.ParameterHints, to.ParameterHints, saved.ParameterHints),
         TypeHints = Shown(from.TypeHints, to.TypeHints, saved.TypeHints),
+        InterceptorHints = Shown(from.InterceptorHints, to.InterceptorHints, saved.InterceptorHints),
         Signposts = Shown(from.Signposts, to.Signposts, saved.Signposts),
         SignpostUsages = Shown(from.SignpostUsages, to.SignpostUsages, saved.SignpostUsages),
         SignpostInheriting = Shown(from.SignpostInheriting, to.SignpostInheriting, saved.SignpostInheriting),
