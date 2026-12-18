@@ -465,6 +465,18 @@ public sealed class CSharpHighlighter : IHighlighter, IBraceMatcher, IFoldFinder
     public BracePair? PairAt(TextSnapshot snapshot, int offset, bool far = false) =>
         tree is not null && ReferenceEquals(snapshot, document.Snapshot) ? BracePairs.At(Current.Root, offset) : null;
 
+    /// <summary>How many brackets are open before an offset, read from the newest parse as the brackets' colours are: the
+    /// offset carried back through the edits made since to the text it read.</summary>
+    public int? DepthAt(TextSnapshot snapshot, int offset)
+    {
+        if (tree is null || !ReferenceEquals(snapshot, text.Snapshot))
+        {
+            return null;
+        }
+        (int from, _) = CarriedSpans.Back(sinceTree, static b => b.Edits, offset, offset);
+        return CSharpClassifier.DepthAt(tree.GetRoot(), from);
+    }
+
     public bool ClosesWhole(TextSnapshot snapshot, int offset) =>
         tree is not null && ReferenceEquals(snapshot, document.Snapshot) && BracePairs.ClosesWhole(Current.Root, offset);
 

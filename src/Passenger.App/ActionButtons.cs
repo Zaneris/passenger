@@ -46,6 +46,13 @@ public static class ActionButtons
             ShownWords.Set(button, ToolTip.TipProperty, null);
         }
         ActionTips.Set(button, id, given ?? actions[id]?.Title ?? id);
+        Greys(button, id, actions);
+    }
+
+    /// <summary>Has a button that asks for its action its own way (a tool window's, made by ToolButtons.Of over the action,
+    /// its tip naming the action's keys already) grey as the action does and show its work, as a bound one does.</summary>
+    public static void Greys(Button button, string id, ActionRegistry actions)
+    {
         Show(button, id, actions);
         Bound.GetOrCreateValue(actions).Add((button, id));
     }
@@ -63,15 +70,20 @@ public static class ActionButtons
         ActionContext context = actions.Context();
         foreach ((Button button, string id) in bound)
         {
-            if (IsWorking(button))
+            if (!IsWorking(button))
             {
-                continue;
+                Grey(button, id, actions, context);
             }
-            Words? why = actions.WhyNot(id, context);
-            if (button.IsEnabled != (why is null) || !Equals(ToolButtons.WhyGreyed(button), why))
-            {
-                ToolButtons.Grey(button, why, ActionTips.Said(button));
-            }
+        }
+    }
+
+    /// <summary>One bound button greyed as its action is now in <paramref name="context"/>, set only where that changed.</summary>
+    private static void Grey(Button button, string id, ActionRegistry actions, ActionContext context)
+    {
+        Words? why = actions.WhyNot(id, context);
+        if (button.IsEnabled != (why is null) || !Equals(ToolButtons.WhyGreyed(button), why))
+        {
+            ToolButtons.Grey(button, why, ActionTips.Said(button));
         }
     }
 
@@ -104,6 +116,11 @@ public static class ActionButtons
             Words? words = ActionTips.Said(button) ?? tip;
             ShownWords.Set(button, ToolTip.TipProperty, under is null ? ToolButtons.Refusing(button, words) : WindowWords.WorkingTip(words ?? Words.Verbatim(string.Empty), under.Stage));
             Ring(button, under is not null);
+            // A bound button's work ended: greyed as its action is now, whichever heard the work's end first.
+            if (under is null && Bound.TryGetValue(actions, out List<(Button Button, string Id)>? bound) && bound.Contains((button, id)))
+            {
+                Grey(button, id, actions, actions.Context());
+            }
         }
         actions.Work.Changed += (_, change) =>
         {

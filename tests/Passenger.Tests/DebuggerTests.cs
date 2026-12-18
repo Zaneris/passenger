@@ -2596,6 +2596,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("what a program tells its debugger through Debug Trace and Debugger.Log shows faint in its console a burst of 10000 whole", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.What_a_program_tells_its_debugger_through_Debug_Trace_and_Debugger_Log_shows_faint_in_its_console_a_burst_of_10000_whole();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartLivedAsync<DebuggerTests>("debugged in the terminal a program stops on Main's first line reads what is typed there and stop ends it and what it started", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.Debugged_in_the_terminal_a_program_stops_on_Mains_first_line_reads_what_is_typed_there_and_stop_ends_it_and_what_it_started();
@@ -5531,6 +5537,41 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         }
     }
 
+    /// <summary>What a program debugged in the Debug window tells its debugger (Debug, Trace, Debugger.Log) shows in its
+    /// console faint and upright, apart from what it writes there itself and from a tracepoint's lines: a line for each
+    /// message, its category before it where it gives one; a burst of 10,000 of them comes whole and in order by its end.</summary>
+    private void What_a_program_tells_its_debugger_through_Debug_Trace_and_Debugger_Log_shows_faint_in_its_console_a_burst_of_10000_whole()
+    {
+        // Its console's one line written once the debugger has had every message, so none comes between them.
+        Write("Program.cs", "using System.Diagnostics;\n\nDebug.WriteLine(\"to its debugger\", \"Debug\");\n"
+            + "Trace.WriteLine(\"traced\");\nDebugger.Log(0, \"Switch\", \"logged\\r\\nin two lines\\r\\n\");\n"
+            + "for (int i = 0; i < 10_000; i++)\n{\n    Debug.WriteLine($\"burst {i}\");\n}\nConsole.WriteLine(\"done\");\n");
+        MainWindow window = Open();
+        OutputView console = window.BottomPanel.Debug.Console;
+        string Text() => console.Document.Snapshot.ToString();
+        try
+        {
+            StartDebugging(window);
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended && Text().Contains("burst 9999\n", StringComparison.Ordinal)
+                && Text().Contains("done\n", StringComparison.Ordinal), "the program to end with every line it told its debugger shown");
+            string text = Text();
+            Assert.True(text.Contains("Debug: to its debugger\ntraced\nSwitch: logged\nin two lines\n", StringComparison.Ordinal),
+                $"The lines the program told its debugger are not each a line of the console, their category before them:\n{text[..Math.Min(text.Length, 2000)]}");
+            int burst = text.IndexOf("burst 0\n", StringComparison.Ordinal);
+            string expected = string.Concat(Enumerable.Range(0, 10_000).Select(i => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"burst {i}\n")));
+            Assert.True(burst >= 0 && string.CompareOrdinal(text, burst, expected, 0, expected.Length) == 0,
+                $"The burst of 10,000 lines did not come whole and in order: {(burst < 0 ? "no first line" : $"from its first line the console shows \"{text[burst..Math.Min(text.Length, burst + 300)]}\"")}");
+            Assert.True(ConsoleColoursTests.LookAt(console, "burst 9999") is { Opacity: < 1, Style: LookStyle.None } && ConsoleColoursTests.LookAt(console, "done") is null,
+                $"A line told the debugger was drawn {ConsoleColoursTests.LookAt(console, "burst 9999")}, the program's own {ConsoleColoursTests.LookAt(console, "done")}");
+        }
+        finally
+        {
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+            window.Close();
+        }
+    }
+
     private void A_debugger_that_dies_with_an_exception_leaves_the_window_up_with_its_words_in_the_console_and_the_log()
     {
         // A folder in the engine log's place kills the adapter as it starts, its stack trace on standard error.
@@ -6070,6 +6111,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             && shown.Contains("Process finished with exit code 3.", StringComparison.Ordinal), $"The program's tab shows:\n{shown}");
         Assert.Equal(3, going.ExitCode);
         Ui.WaitFor(() => window.Status == "Debugging Sum in the terminal ended with exit code 3", $"the status bar to say how it ended, not \"{window.Status}\"");
+        // What it told its debugger through Debug and Trace shows in its Debug tab, faint and upright, never in its terminal.
+        OutputView debugConsole = window.BottomPanel.Debug.Console;
+        Ui.WaitFor(() => debugConsole.Document.Snapshot.ToString().Contains("Debug: read hello\ntraced as it ends\n", StringComparison.Ordinal),
+            () => $"the lines it told its debugger in its Debug tab, which shows:\n{debugConsole.Document.Snapshot}");
+        Assert.True(ConsoleColoursTests.LookAt(debugConsole, "Debug: read hello") is { Opacity: < 1, Style: LookStyle.None } && !shown.Contains("read hello", StringComparison.Ordinal),
+            $"Its Debug line was drawn {ConsoleColoursTests.LookAt(debugConsole, "Debug: read hello")}, where it should be faint and upright, apart from the program's own in its terminal");
 
         editor.GoTo(new TextPosition(0, 0));
         editor.Focus();

@@ -30,6 +30,7 @@ public partial class MainWindow
         {
             find = new FindView(path => Editors.TextOf(path)?.ToString(), path => Editors.Find(path) is { HoldsText: true } open ? open.Text : null,
                 path => Editors.ParseOptions(path)) { Alone = findSettings.UsagesAlone };
+            TakeEditorSettings(find.Preview, EditorSettingsTaken.Guides);
             find.GoToRequested += (_, usage) => NavigateTo(usage.Path, new TextPosition(usage.Line, usage.Column));
             find.ActionRequested += (_, action) => Request(action);
             // Kept for every later search: one who sets generated code aside wants it aside each time.

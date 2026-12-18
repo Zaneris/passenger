@@ -556,11 +556,11 @@ public partial class MainWindow
     public async Task<bool> DeleteAsync(IReadOnlyList<string> paths, bool asked = false, CommandHistory.Recording? within = null) =>
         (asked || await ConfirmAsync(VcsWords.DeleteAnswer, DeleteQuestion(paths, 0), VcsWords.DeleteAnswer, null, lasting: false)) && await TrashAsync(paths, within) is [];
 
-    /// <summary>Moves files and folders to the Trash, none inside another, said in the status bar; their open files are
-    /// saved first, and again just before they go with what was typed while it waited, so the Trash and Local History have
-    /// what the editor showed, and close once gone. The design-time builds of the projects in them are held off, those
-    /// running waited out. Each goes in the command given, else one of its own (Undo takes each back out of the Trash, with
-    /// a shared project's items and a project's Folder items). Each that stayed, with why; null where a file was not saved.</summary>
+    /// <summary>Moves files and folders to the Trash, none inside another, said in the status bar; their open files saved
+    /// first, and again just before they go, so the Trash and Local History have what the editor showed, then closed. The
+    /// builds of the projects in them are held off; a folder only another disk's Trash takes is carried off the window's
+    /// thread as its work, Stop leaving it and the rest where they were. Each goes in the command given, else one of its
+    /// own. Each that stayed, with why; null where a file was not saved.</summary>
     private async Task<IReadOnlyList<(string Path, Words Why)>?> TrashAsync(IReadOnlyList<string> paths, CommandHistory.Recording? within)
     {
         List<string> names = [.. paths.Select(Path.GetFileName).OfType<string>()];
@@ -571,13 +571,14 @@ public partial class MainWindow
         History.LocalHistory? keeping = session.LocalHistory;
         History.HistoryDeletion?[] taken = keeping is null ? new History.HistoryDeletion?[paths.Count] : await Task.WhenAll(paths.Select(keeping.CaptureAsync));
         using IDisposable releasing = await LetGoAsync(paths, WindowWords.WaitingToTrash(paths.Count, Plural.Listed(Words.Names(names))));
-        // Nothing is awaited from here to the moves, so what was typed while it waited goes with them.
+        // Nothing is awaited from here to the moves but a folder's carry, so what was typed while it waited goes with them.
         if (SavedFirst() is not { } typed)
         {
             return null;
         }
         List<string> gone = [];
         List<(string Path, string Why)> refused = [];
+        string? stopped = null;
         using CommandHistory.Recording? own = within is null ? Editors.Commands.Record(WindowWords.DeleteCommand(Plural.Listed(Words.Names(names)))) : null;
         CommandHistory.Recording recording = within ?? own!;
         for (int i = 0; i < paths.Count; i++)
@@ -589,7 +590,13 @@ public partial class MainWindow
             }
             try
             {
-                Trashed? went = Trash.Move(path);
+                string name = Path.GetFileName(path);
+                Trashed? went = await Trash.MoveAsync(path, () =>
+                {
+                    // Nothing can be saved into a folder on its way, so its tabs close as its carry begins.
+                    CloseUnder(path);
+                    return work.Begin(MadeFolders.Carrying, WindowWords.CarryingToTrash(name));
+                });
                 gone.Add(path);
                 recording.Deleted(path, went);
                 if (taken[i] is { } kept)
@@ -600,6 +607,11 @@ public partial class MainWindow
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 refused.Add((path, error.Message));
+            }
+            catch (OperationCanceledException)
+            {
+                stopped = path;
+                break;
             }
         }
         foreach (OpenDocument document in Editors.Documents.Where(d => gone.Any(path => PathNames.Within(d.Path, path))).ToList())
@@ -622,6 +634,12 @@ public partial class MainWindow
             why.Add((path, await HeldByAsync(path) is { } holders ? WindowWords.MessageHeld(message, holders) : Words.Verbatim(message)));
         }
         said.AddRange(why.GroupBy(r => r.Why).Select(g => WindowWords.NotDeleted(Plural.Listed(Words.Names(g.Select(r => Path.GetFileName(r.Path)))), g.Key)));
+        if (stopped is not null)
+        {
+            Words stays = WindowWords.StoppedToTrash(Path.GetFileName(stopped));
+            said.Add(stays);
+            why.AddRange(paths.Skip(gone.Count + refused.Count).Select(p => (p, stays)));
+        }
         status.Text = Joined(said) ?? string.Empty;
         return why;
 

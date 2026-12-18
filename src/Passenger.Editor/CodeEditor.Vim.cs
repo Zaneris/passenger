@@ -746,6 +746,10 @@ public sealed partial class CodeEditor
             }
         }
 
+        public int RowsShown(TextSnapshot text) => Math.Max(1, (int)Math.Floor(editor.Bounds.Height / editor.metrics.LineHeight));
+
+        public void Scroll(int rows) => editor.ScrollTo(editor.scroll + new Vector(0, rows * editor.metrics.LineHeight));
+
         public int LineShown(TextSnapshot text, VimScreenLine at, int count)
         {
             double height = editor.metrics.LineHeight;

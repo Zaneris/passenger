@@ -2007,7 +2007,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(WindowFontNames.SystemUi, system.GetProperty("after").GetString());
 
         JsonElement vimKeys = await ListedAsync("vimKeysToKeymap");
-        Assert.True(vimKeys.GetProperty("choices").EnumerateArray().Select(c => c.GetString()).SequenceEqual([VimKeys.CtrlR, VimKeys.CtrlV, VimKeys.CtrlO, VimKeys.CtrlI]),
+        Assert.True(vimKeys.GetProperty("choices").EnumerateArray().Select(c => c.GetString()).SequenceEqual([VimKeys.CtrlR, VimKeys.CtrlV, VimKeys.CtrlO, VimKeys.CtrlI, VimKeys.CtrlD, VimKeys.CtrlU]),
             $"settings listed Vim mode's Ctrl keys as: {vimKeys.GetRawText()}");
         Assert.True(vimKeys.GetProperty("note").GetString()!.Contains("<C-v> (Vim mode: Visual block mode; keymap: ", StringComparison.Ordinal),
             $"settings said nothing of what each Ctrl key does on either side: {vimKeys.GetRawText()}");

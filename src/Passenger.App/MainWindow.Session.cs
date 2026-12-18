@@ -376,6 +376,8 @@ public partial class MainWindow
                 IdeErrors.Observe(group.Navigation.ReadAsync());
             }
         });
+        // The uses a scene makes, written on disk or typed, are counted again among the signposts'.
+        next.GodotScenes.Changed += (_, _) => WhileBound(next, () => signposts?.Recount());
         // A scene's tree takes in the scenes it instances and the scripts it names, written on disk or typed.
         next.GodotScenes.Changed += (_, _) =>
         {

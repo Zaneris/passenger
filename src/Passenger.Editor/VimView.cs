@@ -43,6 +43,13 @@ public interface IVimView
     /// bottom one), or of the middle row shown.</summary>
     int LineShown(TextSnapshot text, VimScreenLine at, int count);
 
+    /// <summary>CTRL-D and CTRL-U: how many rows the view shows whole, half of which they scroll unless a count says.</summary>
+    int RowsShown(TextSnapshot text);
+
+    /// <summary>CTRL-D and CTRL-U: the view scrolled <paramref name="rows"/> rows down (up where negative), as far as the
+    /// text goes.</summary>
+    void Scroll(int rows);
+
     /// <summary>Where the mark <paramref name="name"/> stands in the text now, carried through the edits since it was
     /// set; null where it was never set.</summary>
     int? Mark(char name, TextSnapshot text);
@@ -139,6 +146,13 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
             VimScreenLine.Bottom => Math.Max(last - count + 1, 0),
             _ => last / 2,
         };
+    }
+
+    /// <summary>Every line, as no screen cuts the text short.</summary>
+    public int RowsShown(TextSnapshot text) => VimMotions.LastLine(text, KeepsFinalLineBreak) + 1;
+
+    public void Scroll(int rows)
+    {
     }
 
     public int? Mark(char name, TextSnapshot text) => marked?.Marks.Place(name, text);

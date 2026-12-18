@@ -30,7 +30,112 @@ public partial class MainWindow
             ("Navigate", 3, 2), words: ["Go to Next Error in Solution"]);
         Add(AppActions.PreviousErrorInSolution, ActionTitles.PreviousErrorInSolution, ActionGroups.Navigate, _ => StepSolutionErrors(forward: false), _ => WhyNotStepSolutionErrors(),
             ("Navigate", 3, 3), words: ["Go to Previous Error in Solution"]);
+        Add(AppActions.RefreshProblems, ActionTitles.RefreshProblems, ActionGroups.Code, _ => IdeErrors.Observe(RefreshProblemsAsync()),
+            _ => session.CSharp is null ? session.WhyNoCSharp : null, words: ["Check Problems Again", "Reanalyze Solution"]);
         AddInspections();
+    }
+
+    /// <summary>The Problems window's view, its Refresh asking for <see cref="AppActions.RefreshProblems"/> and greyed as it is.</summary>
+    private ProblemsView MakeProblemsView()
+    {
+        ProblemsView view = new(Bottom.Problems);
+        view.ActionRequested += (_, action) => Request(action);
+        ActionButtons.Greys(view.Refresh, AppActions.RefreshProblems, actions!);
+        view.Refresh.AttachedToVisualTree += (_, _) => ShowAnalysis();
+        return view;
+    }
+
+    /// <summary>Problems' Refresh: the folder's files looked at again for what went unheard, the projects whose design-time
+    /// builds read what has changed since (their packages or references) loaded again, and the solution analyzed anew, the
+    /// solution's errors told once that round has listed them.</summary>
+    private async Task RefreshProblemsAsync()
+    {
+        if (BeginWork(AppActions.RefreshProblems, WindowWords.ProblemsLookingAgain) is not { } working)
+        {
+            return;
+        }
+        using (working)
+        {
+            await LookAgainAsync();
+            IReadOnlyList<string> fallen = await session.DesignTimeBuilds.FallenAsync();
+            if (session.CSharp is not { } csharp)
+            {
+                working.Tell(false, session.WhyNoCSharp);
+                return;
+            }
+            if (fallen.Count > 0)
+            {
+                working.Say(WindowWords.ProblemsLoadingAgain(fallen.Count));
+                csharp.Reload(fallen);
+            }
+            if (!csharp.SolutionWide)
+            {
+                working.Tell(true, WindowWords.ProblemsRefreshedUnanalysed);
+                return;
+            }
+            working.Say(WindowWords.ProblemsAnalysingAnew);
+            csharp.AnalyseAnew();
+            TaskCompletionSource analysed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Heard(object? sender, EventArgs e)
+            {
+                if (!csharp.IsAnalysing)
+                {
+                    analysed.TrySetResult();
+                }
+            }
+            csharp.AnalysingChanged += Heard;
+            try
+            {
+                if (csharp.IsAnalysing)
+                {
+                    await analysed.Task;
+                }
+            }
+            finally
+            {
+                csharp.AnalysingChanged -= Heard;
+            }
+            working.Tell(true, WindowWords.ProblemsRefreshed(Bottom.Problems.SolutionErrors));
+        }
+    }
+
+    /// <summary>How long a round of the analysis after its first must run before the window shows it checking: a round a key
+    /// begins ends sooner in most solutions, so typing never has the sign come and go.</summary>
+    private static readonly TimeSpan CheckingShownAfter = TimeSpan.FromSeconds(1);
+
+    /// <summary>Shows that a round past <see cref="CheckingShownAfter"/> is checking, once it has run that long.</summary>
+    private Debounce? checkingShows;
+
+    /// <summary>Whether the status bar and Problems show the analysis checking the solution again.</summary>
+    private bool checkingShown;
+
+    /// <summary>The analysis began or ended a round after its first: shown once it has run <see cref="CheckingShownAfter"/>,
+    /// taken away at once as it ends.</summary>
+    private void FollowChecking(CSharpService service)
+    {
+        if (service.IsChecking)
+        {
+            if (!checkingShown && checkingShows is not { IsWaiting: true })
+            {
+                checkingShows ??= new Debounce(CheckingShownAfter, () =>
+                {
+                    if (session.CSharp is { IsChecking: true } && !checkingShown)
+                    {
+                        checkingShown = true;
+                        ShowAnalysis();
+                    }
+                    return Task.CompletedTask;
+                }, unheld: "the sign that the analysis checks again, which a settle never waits for, as later rounds are no background work");
+                checkingShows.Restart();
+            }
+            return;
+        }
+        checkingShows?.Stop();
+        if (checkingShown)
+        {
+            checkingShown = false;
+            ShowAnalysis();
+        }
     }
 
     /// <summary>Next or Previous Error in Solution: the solution's error after the caret (before it, going back) as Problems'
@@ -106,6 +211,13 @@ public partial class MainWindow
             if (session.CSharp == service)
             {
                 ShowAnalysis();
+            }
+        };
+        service.CheckingChanged += (_, _) =>
+        {
+            if (session.CSharp == service)
+            {
+                FollowChecking(service);
             }
         };
         service.SolutionWide = settings.SolutionWideAnalysis;
@@ -369,12 +481,16 @@ public partial class MainWindow
     }
 
     /// <summary>The status bar's analysis glyph, the solution's, beside the file's counts: muted while off, a turning ring
-    /// while its first round is under way, with the errors found so far, then green, or red with the solution's error
-    /// count.</summary>
+    /// while its first round is under way, or a later one has run a moment (<see cref="FollowChecking"/>), with the errors
+    /// found so far, then green, or red with the solution's error count; Problems' Refresh turns its ring then too.</summary>
     private void ShowAnalysis()
     {
         int errors = Bottom.Problems.ListsSolution ? Bottom.Problems.SolutionErrors : 0;
-        bool analysing = settings.SolutionWideAnalysis && session.CSharp is { IsAnalysing: true };
+        bool analysing = settings.SolutionWideAnalysis && (session.CSharp is { IsAnalysing: true } || (checkingShown && session.CSharp is { IsChecking: true }));
+        if (Dock.Windows.FirstOrDefault(w => w.Id == ToolWindowIds.Problems) is { IsBuilt: true } && !ActionButtons.IsWorking(ProblemsWindow.Refresh))
+        {
+            ActionButtons.Ring(ProblemsWindow.Refresh, analysing);
+        }
         (string brush, string text, Words tip) = !settings.SolutionWideAnalysis
             ? (TokenKeys.TextMuted, string.Empty, WindowWords.AnalysisOffTip)
             : analysing

@@ -419,8 +419,8 @@ public partial class MainWindow
     }
 
     /// <summary>What a listed submenu holds as it opens where it opened: every tool window the dock has, one serving nothing
-    /// in the open folder greyed with its action's why; the recent solutions; the solution windows open; or the kinds Add's
-    /// New makes where the Explorer's row is.</summary>
+    /// in the open folder greyed with its action's why; the recent solutions; the solution windows open; the kinds Add's
+    /// New makes where the Explorer's row is; or the frameworks of the project whose row it is.</summary>
     private IReadOnlyList<ListedItem> Listed(string submenu, ActionContext context) => submenu switch
     {
         MainMenu.ToolWindows => [.. Dock.Windows.OrderBy(w => w.Title.Shown, Collation.Shown).Select(w => new ListedItem(w.Title, () => ShowToolWindow(w.Id))
@@ -430,6 +430,7 @@ public partial class MainWindow
         MainMenu.RecentSolutions => [.. RecentMenu().Select(r => new ListedItem(r.Title, r.Open))],
         MainMenu.OpenSolutionWindows => SolutionWindows(),
         MainMenu.NewKinds => NewKinds(RowOf(context)),
+        MainMenu.TargetFrameworks => RowFrameworks(RowOf(context)),
         _ => throw new UnreachableException($"No window lists a submenu called {submenu}"),
     };
 
@@ -519,7 +520,7 @@ public partial class MainWindow
             {
                 listed.Items.Add(item);
             }
-            ToolWindows.ListMenus.Grey(listed, listed.Items.Count > 0 ? null : Refusals.NothingListed);
+            ToolWindows.ListMenus.Grey(listed, listed.Items.Count > 0 ? null : WhyNoneListed(entry.Title!, context) ?? Refusals.NothingListed);
             return listed;
         }
         if (entry.Items is { } items)

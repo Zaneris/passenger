@@ -531,6 +531,10 @@ public static class AppActions
     public const string ShowFind = "app.showFind";
     public const string ToggleSolutionAnalysis = "app.toggleSolutionAnalysis";
 
+    // Problems' Refresh: the disk looked at again, projects whose packages or references changed loaded again, the solution
+    // analyzed anew. No keys of Rider's.
+    public const string RefreshProblems = "app.problems.refresh";
+
     // The C# language server started again in place of the one running, or of one left stopped for ending too often: no
     // key of Rider's.
     public const string RestartCSharpServer = "app.restartCSharpServer";

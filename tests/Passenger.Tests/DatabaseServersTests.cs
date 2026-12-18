@@ -473,7 +473,8 @@ public sealed class DatabaseServersTests
                 Ui.WaitFor(() => !console.Running && console.Results is [{ Statement: var ran }] && ran.StartsWith("UPDATE", StringComparison.Ordinal), () => console.Said.English);
                 Assert.Equal(["sencha", "coffee", "water"], Names(kind, connection));
                 Assert.True(window.Perform(AppActions.DatabaseReadOnly), "Read-Only Connection did not run");
-                Run(window, "SELECT name FROM products WHERE id = 2");
+                // MySQL's string escaping a quote by a backslash reads too, its session in the usual mode as it runs.
+                Run(window, kind == DatabaseKind.MySql ? "SELECT name FROM products WHERE id = 2 AND name <> 'it\\'s'" : "SELECT name FROM products WHERE id = 2");
                 Assert.True(console.Results is [{ Error: null }], console.Said.English);
                 Assert.Equal("coffee", console.Results[0].Sets[0].Cell(0, 0));
 

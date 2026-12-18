@@ -1863,6 +1863,11 @@
         <target state="translated" state-qualifier="leveraged-mt">dbgshim non ha potuto prendere il controllo del runtime del processo {process}: {why}</target>
         <note>Why a launch failed: the debugger could not take hold of the program's runtime; {process} its id, {why} the failure. dbgshim stays as written.</note>
       </trans-unit>
+      <trans-unit id="DebuggingLibraryRefused">
+        <source>The runtime's debugging library {library} won't load: {why}. A .NET built by Microsoft can be debugged.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La libreria di debug del runtime {library} non si carica: {why}. Un .NET compilato da Microsoft si può sottoporre a debug.</target>
+        <note>Why debugging failed: the runtime's own debugging library (its DBI or DAC) is refused by the system's loader; {library} its path, {why} the loader's reason as the system words it (undefined symbol: …). A .NET built by Microsoft is offered as one that debugs.</note>
+      </trans-unit>
       <trans-unit id="AccessDenied">
         <source>Windows denied the debugger access to the process (E_ACCESSDENIED), as it does to one that is ending or that another debugger has</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows ha negato al debugger l’accesso al processo (E_ACCESSDENIED), come fa con uno in fase di chiusura o con un altro debugger connesso</target>

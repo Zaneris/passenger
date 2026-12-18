@@ -109,9 +109,9 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
 
     /// <summary>On the person's window an agent is asked once, the first time, before it runs a configuration, sets a
     /// breakpoint, debugs, evaluates code in the paused program (setting a value there unasked after) or types into its
-    /// input; saving and stopping are never asked about. The configuration uses the terminal: run answers with what the
-    /// program's tab shows, debug_start stops at a breakpoint on Main's first line, debug_input types into its tab, and
-    /// output reads the tab, the program's end in it in English where the tab says it in the person's language.</summary>
+    /// input; saving and stopping are never asked about. In the terminal, run answers with what the program's tab shows,
+    /// debug_start stops on Main's first line, debug_input types into its tab, and output reads the tab, its end in English
+    /// where the tab says it in the person's language, and what the program told its debugger.</summary>
     private void An_agent_is_asked_once_before_it_first_runs_sets_a_breakpoint_evaluates_or_types_into_a_program_in_the_terminal()
     {
         // A class at the end, whose comment's line has no code to stop at.
@@ -161,7 +161,8 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
                 string shown = Await(Waiting.Apart(() => Call(client, McpTools.Output, new() { ["of"] = "debug" })), "the program's output").GetString()!;
                 // A key typed before ReadKey takes the terminal is echoed by the terminal's own line discipline, as anywhere.
                 Assert.True((shown.Contains("key? key q", StringComparison.Ordinal) || shown.Contains("key? qkey q", StringComparison.Ordinal)) && shown.Contains("line hello", StringComparison.Ordinal)
-                    && shown.Contains("Process finished with exit code 3.", StringComparison.Ordinal), $"output read, of the program's tab:\n{shown}");
+                    && shown.Contains("Process finished with exit code 3.", StringComparison.Ordinal) && shown.Contains("Debug: read hello", StringComparison.Ordinal),
+                    $"output read, of the program's tab and what it told its debugger:\n{shown}");
                 global::Passenger.Terminal.TerminalScreen screen = window.Debugger.Session!.Terminal!.Session.Screen;
                 string finished = LaunchWords.ProcessFinished(ExitCodes.Words(3)).Shown;
                 Assert.True(screen.Scrollback.Concat(screen.Lines).Any(l => l.Text() == finished),

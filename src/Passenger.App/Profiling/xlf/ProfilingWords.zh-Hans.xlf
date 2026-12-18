@@ -309,6 +309,36 @@
         <target state="translated" state-qualifier="leveraged-mt">移除快照</target>
         <note>The menu item that removes a memory snapshot from the Memory tab's list.</note>
       </trans-unit>
+      <trans-unit id="FilterTypes">
+        <source>Filter types</source>
+        <target state="translated" state-qualifier="leveraged-mt">筛选类型</target>
+        <note>The name of the Memory tab's filter over a snapshot's or a comparison's types.</note>
+      </trans-unit>
+      <trans-unit id="FilterObjects">
+        <source>Filter objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">筛选对象</target>
+        <note>The name of the Memory tab's filter over an object set's objects.</note>
+      </trans-unit>
+      <trans-unit id="FilterKeyPaths">
+        <source>Filter key retention paths</source>
+        <target state="translated" state-qualifier="leveraged-mt">筛选主要保留路径</target>
+        <note>The name of the Memory tab's filter over an object set's Key Retention Paths.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeFits">
+        <source>No type fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有与筛选器匹配的类型</target>
+        <note>The Memory tab's words where its filter hides every type of a snapshot or a comparison.</note>
+      </trans-unit>
+      <trans-unit id="NoObjectFits">
+        <source>No object fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有与筛选器匹配的对象</target>
+        <note>The Memory tab's words where its filter hides every object of an object set.</note>
+      </trans-unit>
+      <trans-unit id="NoKeyPathFits">
+        <source>No key retention path fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">没有与筛选器匹配的主要保留路径</target>
+        <note>The Memory tab's words where its filter hides every Key Retention Path of an object set.</note>
+      </trans-unit>
       <trans-unit id="TypeColumn">
         <source>Type</source>
         <target state="translated" state-qualifier="leveraged-mt">类型</target>

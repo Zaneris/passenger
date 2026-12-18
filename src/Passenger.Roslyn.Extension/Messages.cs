@@ -967,10 +967,18 @@ public sealed record ConnectionRead(
     [property: JsonPropertyName("end")] Place End);
 
 /// <summary>The connection strings the projects asked for read, each where it is read, and when asked the configuration
-/// keys they read or bind; none of a project the server has not loaded.</summary>
+/// keys they read or bind and the JSON files their code adds to its configuration by name; none of a project the server
+/// has not loaded.</summary>
 public sealed record ConnectionReadsFound(
     [property: JsonPropertyName("reads")] IReadOnlyList<ConnectionRead> Reads,
-    [property: JsonPropertyName("keys")] IReadOnlyList<ConfigurationKey>? Keys = null);
+    [property: JsonPropertyName("keys")] IReadOnlyList<ConfigurationKey>? Keys = null,
+    [property: JsonPropertyName("files")] IReadOnlyList<ConfigurationFile>? Files = null);
+
+/// <summary>A JSON file a project's code adds to its configuration (AddJsonFile): the project's file, and the file's path
+/// as the code writes it, <c>*</c> standing for each part the code fills in as it runs (an interpolated environment's name).</summary>
+public sealed record ConfigurationFile(
+    [property: JsonPropertyName("project")] string Project,
+    [property: JsonPropertyName("path")] string Path);
 
 /// <summary>A C# or Razor file whose localized strings are asked for, by its path.</summary>
 public sealed record LocalizedReadsRequest([property: JsonPropertyName("path")] string Path);

@@ -861,10 +861,21 @@ public sealed class TestController : IAsyncDisposable
         {
             DeclaredFramework = p.TargetFrameworks is [{ } only] && !only.Contains('$', StringComparison.Ordinal) ? only : null,
         })]);
+        Words? unlisted = folder is null || awaitingProjects || Finder.IsLooking || tests.Count == 0 ? null : ListedOnceRun();
+        Tree.EmptyOffer = unlisted is null ? null : (AppActions.RunAllTests, ActionTitles.RunAllTests);
         Tree.EmptyText = folder is null ? TestingWords.OpenForTests
             : awaitingProjects || Finder.IsLooking ? TestingWords.LookingForTests
             : tests.Count == 0 ? Refused() ?? TestingWords.NoTestProjectsYet
-            : TestingWords.NoTestsYet;
+            : unlisted ?? TestingWords.NoTestsYet;
+    }
+
+    /// <summary>Why the test projects that find their tests by convention list none (<see cref="TestFinder.FoundByRunnerAlone"/>):
+    /// their runner lists them once they run, as their code names none; null where every test project's code names its tests.</summary>
+    public Words? ListedOnceRun()
+    {
+        UiThread.Check();
+        List<string> alone = [.. Finder.Projects.Where(TestFinder.FoundByRunnerAlone).Select(p => Path.GetFileNameWithoutExtension(p.Path))];
+        return alone.Count == 0 ? null : TestingWords.ListedOnceRun(Plural.Listed(Words.Names(alone)));
     }
 
     private static string NameOf(ProjectModel project, IReadOnlyList<ProjectModel> tests)

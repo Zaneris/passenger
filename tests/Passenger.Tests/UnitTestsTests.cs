@@ -324,6 +324,11 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             t.Test_actions_are_offered_only_where_tests_are_and_the_solution_row_runs_its_tests();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<UnitTestsTests>("a test project whose framework finds its tests by convention says they are listed once they run and offers Run All Tests", () => new UnitTestsTests(restored), t =>
+        {
+            t.A_test_project_whose_framework_finds_its_tests_by_convention_says_they_are_listed_once_they_run_and_offers_run_all_tests();
+            OpenWindows.CloseAll();
+        });
         Flow.StepApart<UnitTestsTests>("a fake made of a dependency from show fixes and refactorings stands in for it in a test that runs green", () => new UnitTestsTests(restored), t =>
         {
             t.A_fake_made_of_a_dependency_from_show_context_actions_stands_in_for_it_in_a_test_that_runs_green();
@@ -1255,6 +1260,23 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Quick")?.State == TestState.Passed, "the solution folder's tests to run", TimeSpan.FromSeconds(180));
         Assert.True(Method(window, "Patient")?.State == TestState.NotRun, "Run Unit Tests on the tests folder ran the tests of a project outside it too");
         window.Close();
+    }
+
+    /// <summary>A test project whose framework finds its tests by convention (Fixie's), whose code names none: the Unit Tests
+    /// window says they are listed once they run and offers Run All Tests, where it said only that there were no tests (#3190).</summary>
+    private void A_test_project_whose_framework_finds_its_tests_by_convention_says_they_are_listed_once_they_run_and_offers_run_all_tests()
+    {
+        string folder = NewFolder();
+        Write(folder, "Shop.Tests/Shop.Tests.csproj", TestProjects.Library("<IsTestProject>true</IsTestProject>"));
+        Write(folder, "Shop.Tests/CalculatorTests.cs", "namespace Shop.Tests;\n\npublic class CalculatorTests\n{\n    public void ShouldAdd()\n    {\n    }\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        const string Said = "The tests of Shop.Tests are listed once they run: their framework finds them by convention, and their code names none";
+        Ui.WaitFor(() => window.Tests.Tree.EmptyText.English == Said, () => $"the Unit Tests window to say why it lists no test, not \"{window.Tests.Tree.EmptyText.English}\"");
+        window.ShowToolWindow(ToolWindowIds.Tests);
+        Ui.Settle();
+        // The link names the action with its keys after its title.
+        Assert.True(window.BottomPanel.Tests.Offered?.StartsWith(window.Actions[AppActions.RunAllTests]!.Title.Shown, StringComparison.Ordinal) == true,
+            $"The Unit Tests window over a project whose tests only its runner finds offers {window.BottomPanel.Tests.Offered ?? "nothing"}, not Run All Tests, which lists them");
     }
 
     /// <summary>Run Unit Tests is offered only where there is a test: never on a console's Main, on a test method and on a

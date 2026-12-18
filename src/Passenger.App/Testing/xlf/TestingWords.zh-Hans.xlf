@@ -237,6 +237,11 @@
         <target state="translated" state-qualifier="leveraged-mt">没有测试项目：没有项目引用 xUnit、NUnit 或 MSTest</target>
         <note>The Unit Tests window over a folder with no test project.</note>
       </trans-unit>
+      <trans-unit id="ListedOnceRun">
+        <source>The tests of {names} are listed once they run: their framework finds them by convention, and their code names none</source>
+        <target state="translated" state-qualifier="leveraged-mt">{names} 的测试在运行后才会列出：其框架按约定查找测试，代码中没有命名任何测试</target>
+        <note>The Unit Tests window over test projects whose framework finds tests by convention (Fixie's), {names} those projects' names joined, and an agent's tests_list then; Run All Tests is offered beside it.</note>
+      </trans-unit>
       <trans-unit id="NoTestsYet">
         <source>No tests in the test projects yet</source>
         <target state="translated" state-qualifier="leveraged-mt">测试项目中尚无测试</target>

@@ -91,6 +91,8 @@ public sealed partial class CodeEditor : Control
         Cursor = IbeamCursor;
         stripe = new ErrorStripe(this);
         overlay = new Painted(DrawOverlay);
+        activeGuide = new Painted(DrawActiveGuide);
+        rulerBelow = new Painted(DrawRulerBelow);
         prepareFrame = _ => PrepareFrame();
         AddLayers();
         VisualChildren.Add(vertical);
@@ -504,6 +506,7 @@ public sealed partial class CodeEditor : Control
         document.Changed -= OnDocumentChanged;
         ForgetSplitBlocks();
         ForgetTypedClosers();
+        guides.Edited(0);
         document = value;
         document.ChangedFirst += OnChangedFirst;
         document.Changed += OnDocumentChanged;
@@ -1059,6 +1062,7 @@ public sealed partial class CodeEditor : Control
     private void OnDocumentChanged(object? sender, DocumentChangedEventArgs e)
     {
         FollowLineShape(e);
+        guides.Edited(e.Edits.Count > 0 ? e.Edits[0].Start : 0);
         // What was offered to choose among is the text left behind.
         CancelChoices();
         FollowUsages();
@@ -1141,6 +1145,8 @@ public sealed partial class CodeEditor : Control
         {
             return;
         }
+        // What the highlighter tells of brackets and strings may have moved with its colours: the guides are read again.
+        guides.Recoloured(within?.Start ?? 0);
         if (within is { } range)
         {
             // Only the rows the change reached are made again, their colours asked anew; the rest stand as drawn.

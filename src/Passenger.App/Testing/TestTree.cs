@@ -603,6 +603,9 @@ public sealed class TestTree
     /// <summary>What the tests shown have in their names, or the names of a row above them.</summary>
     public string Search { get; private set; } = string.Empty;
 
+    /// <summary>The action the window offers beside <see cref="EmptyText"/>, with its title, set before it: none for most.</summary>
+    public (string Action, Words Title)? EmptyOffer { get; set; }
+
     /// <summary>What the window says while the tree has no rows: why there are none yet.</summary>
     public Words EmptyText
     {

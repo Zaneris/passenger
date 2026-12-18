@@ -321,19 +321,29 @@ public sealed class ConsoleSink
         {
             said = $"{said}{PlaceApart}{place}";
         }
+        AddLine(said, LoggedStyle);
+        return said[(said.LastIndexOfAny(['\r', '\n']) + 1)..];
+    }
+
+    /// <summary>Adds a line the program logged for its debugger (Debug's, Trace's, Debugger.Log's), from any thread: faint,
+    /// so it is never read as what it wrote to its console, upright, so it is never read as a breakpoint's.</summary>
+    public void ProgramLogged(string text) => AddLine(text.EndsWith('\n') ? text[..^1] : text, ProgramLoggedStyle);
+
+    /// <summary>Adds a line of the debugger's after what was written before it, in a look of its own.</summary>
+    private void AddLine(string line, CellStyle style)
+    {
         bool post;
         lock (gate)
         {
             int before = waiting.Length;
             LetOutUnended(TimeSpan.Zero);
-            Add($"{said}\n", ConsoleStream.System, LoggedStyle);
+            Add($"{line}\n", ConsoleStream.System, style);
             post = Added(before);
         }
         if (post)
         {
             Post();
         }
-        return said[(said.LastIndexOfAny(['\r', '\n']) + 1)..];
     }
 
     /// <summary>What stands between a logged line and its breakpoint's place.</summary>
@@ -341,6 +351,9 @@ public sealed class ConsoleSink
 
     /// <summary>How a breakpoint's logged line is drawn (<see cref="Logged"/>).</summary>
     private static readonly CellStyle LoggedStyle = new(CellStyle.Default, CellStyle.Default, CellFlags.Dim | CellFlags.Italic);
+
+    /// <summary>How a line the program logged for its debugger is drawn (<see cref="ProgramLogged"/>).</summary>
+    private static readonly CellStyle ProgramLoggedStyle = new(CellStyle.Default, CellStyle.Default, CellFlags.Dim);
 
     /// <summary>A stream has ended (its program has): a '\r' it held back, in case a '\n' came next, is let go, and an
     /// unfinished control sequence and the colours in force are dropped, so the next program's text starts clean.</summary>

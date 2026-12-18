@@ -53,31 +53,31 @@ public sealed partial class SettingsDialog : IdeWindow
     public const string PrettierPage = "Prettier";
     public const string AgentsPage = "Agents";
 
-    /// <summary>Every page under the one it sits under (none at the top), in the order the tree lists them, and, for a page
-    /// listed by one with no rows of its own, what it is for: the one declaration of where a page stands, which the tree, a
-    /// search and every path to a page follow.</summary>
+    /// <summary>Every page under the one it sits under (none at the top), in the order the tree lists them, and, for every
+    /// page of rows of its own, what it is for: the one declaration of where a page stands, which the tree, a search and
+    /// every path to a page follow.</summary>
     private static readonly (string Page, string? Parent, Words Name, Words? About)[] Tree =
     [
-        (Appearance, null, SettingsWords.AppearancePage, null), (LayoutPage, Appearance, SettingsWords.LayoutPage, null),
-        (AccessibilityPage, null, SettingsWords.AccessibilityPage, null),
-        (GeneralPage, null, SettingsWords.GeneralPage, null),
-        (TrustPage, GeneralPage, SettingsWords.TrustPage, null),
-        (DiscordPage, GeneralPage, SettingsWords.DiscordPage, null),
-        (DiagnosticsPage, GeneralPage, SettingsWords.DiagnosticsPage, null),
-        (KeymapPage, null, SettingsWords.KeymapPage, null),
-        (EditorPage, null, SettingsWords.EditorPage, null),
-        (TypingPage, EditorPage, SettingsWords.TypingPage, null),
-        (AnalysisPage, EditorPage, SettingsWords.AnalysisPage, null),
+        (Appearance, null, SettingsWords.AppearancePage, SettingsWords.AppearancePageAbout), (LayoutPage, Appearance, SettingsWords.LayoutPage, SettingsWords.LayoutPageAbout),
+        (AccessibilityPage, null, SettingsWords.AccessibilityPage, SettingsWords.AccessibilityPageAbout),
+        (GeneralPage, null, SettingsWords.GeneralPage, SettingsWords.GeneralPageAbout),
+        (TrustPage, GeneralPage, SettingsWords.TrustPage, SettingsWords.TrustPageAbout),
+        (DiscordPage, GeneralPage, SettingsWords.DiscordPage, SettingsWords.DiscordPageAbout),
+        (DiagnosticsPage, GeneralPage, SettingsWords.DiagnosticsPage, SettingsWords.DiagnosticsPageAbout),
+        (KeymapPage, null, SettingsWords.KeymapPage, SettingsWords.KeymapPageAbout),
+        (EditorPage, null, SettingsWords.EditorPage, SettingsWords.EditorPageAbout),
+        (TypingPage, EditorPage, SettingsWords.TypingPage, SettingsWords.TypingPageAbout),
+        (AnalysisPage, EditorPage, SettingsWords.AnalysisPage, SettingsWords.AnalysisPageAbout),
         (CodeFoldingPage, EditorPage, SettingsWords.CodeFoldingPage, SettingsWords.CodeFoldingPageAbout),
-        (SavingPage, EditorPage, SettingsWords.SavingPage, null), (CodeStylePage, EditorPage, SettingsWords.CodeStylePage, null),
+        (SavingPage, EditorPage, SettingsWords.SavingPage, SettingsWords.SavingPageAbout), (CodeStylePage, EditorPage, SettingsWords.CodeStylePage, null),
         (CSharpCodeStylePage, CodeStylePage, SettingsWords.CSharpCodeStylePage, SettingsWords.CSharpCodeStylePageAbout),
         (XamlCodeStylePage, CodeStylePage, SettingsWords.XamlCodeStylePage, SettingsWords.XamlCodeStylePageAbout),
         (GDScriptCodeStylePage, CodeStylePage, SettingsWords.GDScriptCodeStylePage, SettingsWords.GDScriptCodeStylePageAbout),
         (SqlCodeStylePage, CodeStylePage, SettingsWords.SqlCodeStylePage, SettingsWords.SqlCodeStylePageAbout),
-        (LiveTemplatesPage, EditorPage, SettingsWords.LiveTemplatesPage, null), (PostfixPage, EditorPage, SettingsWords.PostfixPage, null),
-        (ExplorerPage, null, SettingsWords.ExplorerPage, null),
-        (TerminalPage, null, SettingsWords.TerminalPage, null),
-        (VersionControlPage, null, SettingsWords.VersionControlPage, null),
+        (LiveTemplatesPage, EditorPage, SettingsWords.LiveTemplatesPage, SettingsWords.LiveTemplatesPageAbout), (PostfixPage, EditorPage, SettingsWords.PostfixPage, SettingsWords.PostfixPageAbout),
+        (ExplorerPage, null, SettingsWords.ExplorerPage, SettingsWords.ExplorerPageAbout),
+        (TerminalPage, null, SettingsWords.TerminalPage, SettingsWords.TerminalPageAbout),
+        (VersionControlPage, null, SettingsWords.VersionControlPage, SettingsWords.VersionControlPageAbout),
         (BuildRunDebugPage, null, SettingsWords.BuildRunDebugPage, null),
         (BuildPage, BuildRunDebugPage, SettingsWords.BuildPage, SettingsWords.BuildPageAbout),
         (RunPage, BuildRunDebugPage, SettingsWords.RunPage, SettingsWords.RunPageAbout),
@@ -88,8 +88,8 @@ public sealed partial class SettingsDialog : IdeWindow
         (DockerPage, LanguagesPage, SettingsWords.DockerPage, SettingsWords.DockerPageAbout),
         (GodotPage, LanguagesPage, SettingsWords.GodotPage, SettingsWords.GodotPageAbout),
         (WebPage, LanguagesPage, SettingsWords.WebPage, SettingsWords.WebPageAbout),
-        (EslintPage, WebPage, SettingsWords.EslintPage, null), (PrettierPage, WebPage, SettingsWords.PrettierPage, null),
-        (AgentsPage, null, SettingsWords.AgentsPage, null),
+        (EslintPage, WebPage, SettingsWords.EslintPage, SettingsWords.EslintPageAbout), (PrettierPage, WebPage, SettingsWords.PrettierPage, SettingsWords.PrettierPageAbout),
+        (AgentsPage, null, SettingsWords.AgentsPage, SettingsWords.AgentsPageAbout),
     ];
 
     /// <summary>Every page, in the tree's order.</summary>
@@ -159,6 +159,12 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>Puts what the options changed in force: from the settings as they were applied last, to the options'.</summary>
     private readonly Action<AppSettings, AppSettings> apply;
+
+    /// <summary>Vim mode's mappings file and what opens it in the window's editor, where the dialog has a window's.</summary>
+    private readonly (string Path, Action Open)? vimrc;
+
+    /// <summary>The button that opens Vim mode's mappings file.</summary>
+    public const string OpenVimrcName = "OpenVimrc";
     private readonly SettingsPreview? preview;
 
     /// <summary>The settings as the dialog opened on them or last applied them, which what is changed since is told
@@ -217,9 +223,11 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <param name="trust">The folders the person answered for, which the Trusted Folders page shows, where the window keeps them.</param>
     /// <param name="questions">The window's first-time questions, whose answers their rows show and change.</param>
     public SettingsDialog(AppSettings current, ActionRegistry actions, Action<AppSettings, AppSettings> apply, Mcp.AgentSetup? agents = null, SettingsPreview? preview = null,
-        FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Agents.AgentConnector? connector = null)
+        FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Agents.AgentConnector? connector = null,
+        (string Path, Action Open)? vimrc = null)
     {
         this.apply = apply;
+        this.vimrc = vimrc;
         this.connector = connector;
         this.trust = trust;
         this.questions = questions;
@@ -455,8 +463,9 @@ public sealed partial class SettingsDialog : IdeWindow
         {
             body.Children.Add(keymapTable);
         }
-        // A page of its own rows says first what it is for, as the page above it says under its link.
-        if (!searching && body.Children.Count > 0 && Page is { } own && AboutOf(own) is { } about)
+        // A page of its own rows says first what it is for (the Keymap page over its header), as the page above it says under its link.
+        keymapAbout.IsVisible = !searching;
+        if (!searching && body.Children.Count > 0 && Page is { } own && own != KeymapPage && AboutOf(own) is { } about)
         {
             body.Children.Insert(0, Column(MutedText.Wrapped(about)));
         }
@@ -483,7 +492,7 @@ public sealed partial class SettingsDialog : IdeWindow
     }
 
     /// <summary>What a page is for, said first on the page itself and under its link where the page above it has no rows
-    /// of its own; null for a page that says nothing of itself.</summary>
+    /// of its own; null for a page of no rows of its own, which lists the pages under it.</summary>
     public static Words? AboutOf(string page) => Tree.Single(t => t.Page == page).About;
 
     /// <summary>The pages the page chosen lists, each with the words under its link.</summary>
@@ -567,7 +576,11 @@ public sealed partial class SettingsDialog : IdeWindow
                 AddSoftWrapFiles();
                 Add(Declared.SoftWrapIndent);
             },
-            [Declared.VimKeysToKeymap] = () => Add(Declared.VimKeysToKeymap, () => Declared.VimKeysToKeymap.Box(Working, Change, stroke => KeymapDoes(actions, stroke))),
+            [Declared.VimKeysToKeymap] = () =>
+            {
+                Add(Declared.VimKeysToKeymap, () => Declared.VimKeysToKeymap.Box(Working, Change, stroke => KeymapDoes(actions, stroke)));
+                AddVimrc();
+            },
             [Declared.IdleSeconds] = AddSaveWhenIdle,
             [Declared.ShowBuildResults] = () =>
             {
@@ -673,6 +686,22 @@ public sealed partial class SettingsDialog : IdeWindow
         Add(DiscordPage, SettingsWords.ShowInDiscordLabel, () => discordRows.Value.Discord, SettingsWords.ShowInDiscordWords(SettingsWords.DiscordWords), SettingsWords.ShowInDiscordNote);
         Add(DiscordPage, SettingsWords.DiscordShowsLabel, () => discordRows.Value.Shows, SettingsWords.DiscordShowsWords(SettingsWords.DiscordWords), SettingsWords.DiscordShowsNote);
         Add(DiscordPage, SettingsWords.DiscordIdleLabel, () => discordRows.Value.Idle, SettingsWords.DiscordIdleWords(SettingsWords.DiscordWords));
+    }
+
+    /// <summary>Vim mode's mappings file, named where it lies, opened in an editor tab behind the dialog, made empty where
+    /// there is none: a window's own Settings alone has one.</summary>
+    private void AddVimrc()
+    {
+        if (vimrc is not { } file)
+        {
+            return;
+        }
+        Add(TypingPage, SettingsWords.VimrcLabel, () =>
+        {
+            Button open = new() { Name = OpenVimrcName, [ShownWords.ContentProperty] = SettingsWords.VimrcOpen };
+            open.Click += (_, _) => file.Open();
+            return open;
+        }, SettingsWords.VimrcWords, SettingsWords.VimrcNote(PathNames.Shown(file.Path, null)));
     }
 
     /// <summary>Which files wrap their lines, greyed, saying why, while wrapping is off.</summary>
