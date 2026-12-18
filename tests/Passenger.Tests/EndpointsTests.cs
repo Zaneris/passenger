@@ -43,6 +43,9 @@ public sealed class EndpointsTests : IDisposable
         OpenWindows.CloseAll();
         Flow.StepApart<EndpointsTests>(nameof(Send_on_a_route_of_an_app_not_running_offers_to_run_it_and_sends_once_it_answers),
             test => test.Send_on_a_route_of_an_app_not_running_offers_to_run_it_and_sends_once_it_answers());
+        OpenWindows.CloseAll();
+        Flow.StepApart<EndpointsTests>(nameof(Save_body_writes_a_binary_answers_bytes_as_they_came_under_the_name_its_server_gives),
+            test => test.Save_body_writes_a_binary_answers_bytes_as_they_came_under_the_name_its_server_gives());
     }
 
     /// <summary>Interactive Test sends a request as changed, what reads the person's environment or a file outside the
@@ -127,6 +130,38 @@ public sealed class EndpointsTests : IDisposable
         Assert.Null(window.OpenFile(Path.Combine(folder, "http-client.env.json.user")));
         Assert.True(window.EditorArea.Active!.Language == Passenger.Languages.Language.Json,
             $"Visual Studio's private environments of an .http file opened as {window.EditorArea.Active.Language.Name}, not as JSON");
+        window.Close();
+    }
+
+    /// <summary>A PDF's answer shows as its type and size, and Save Body, greyed until an answer comes, offers the name its
+    /// Content-Disposition gives and writes its bytes as they came, never the text they would read as.</summary>
+    private void Save_body_writes_a_binary_answers_bytes_as_they_came_under_the_name_its_server_gives()
+    {
+        string folder = Folder();
+        File.WriteAllText(Path.Combine(folder, "invoice.http"), "GET {{base}}/invoice\n");
+        string saved = Path.Combine(TestFolders.Create("endpoints-saved"), "kept.pdf");
+        MainWindow window = Open(folder);
+        string? offered = null;
+        window.PickResponseBodySave = (response, _) =>
+        {
+            offered = response.FileName;
+            return Task.FromResult<string?>(saved);
+        };
+        window.ShowToolWindow(ToolWindowIds.Endpoints);
+        Ui.WaitFor(() => window.Endpoints.Requests.Count == 4, "the requests");
+        Button save = window.Endpoints.Response.Save;
+        Assert.False(save.IsEnabled, "Save Body could be pressed before any answer came");
+
+        Ui.Click(RowButton(window, window.Endpoints.Requests.Single(r => r.Url.EndsWith("/invoice", StringComparison.Ordinal)), "endpointTest"));
+        Ui.WaitFor(() => window.Endpoints.Response.Response is not null, "the PDF's answer");
+        Assert.StartsWith("A binary body (application/pdf, ", window.Endpoints.Response.Shown, StringComparison.Ordinal);
+        Assert.True(save.IsEnabled, $"Save Body was greyed over a whole answer: {ToolButtons.WhyGreyed(save)?.English}");
+
+        Ui.Click(save);
+        Ui.WaitFor(() => File.Exists(saved), "the body saved");
+        Assert.Equal("invoice-42.pdf", offered);
+        Assert.Equal(StandInApi.Invoice, File.ReadAllBytes(saved));
+        Assert.StartsWith("Body saved to ", window.Status, StringComparison.Ordinal);
         window.Close();
     }
 
@@ -665,7 +700,7 @@ public sealed class EndpointsTests : IDisposable
 
     /// <summary>A small JSON API on a loopback port: GET /items lists one item, POST and PUT /items answer 201 with the
     /// body sent, QUERY /items 200 with it, GET /moved redirects to /items and GET /elsewhere to it under the name localhost, GET and POST
-    /// /other-port to <see cref="RedirectRoot"/>'s /items (a 302 and a 307), GET /slow answers only as the test ends,
+    /// /other-port to <see cref="RedirectRoot"/>'s /items (a 302 and a 307), GET /slow answers only as the test ends, GET /invoice a PDF,
     /// POST /oauth/token an access token, GET /SomeEndpoint with any query 200, anything else 404. It keeps every request with the connection it came on, and counts connections made and still
     /// open, so a test sees whether a client was kept.</summary>
     private sealed class StandInApi : IDisposable
@@ -678,6 +713,9 @@ public sealed class EndpointsTests : IDisposable
         private readonly StandInHttp http;
         private readonly List<Request> received = [];
         private readonly TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>The PDF GET /invoice answers, as an attachment named invoice-42.pdf: bytes no text decoding keeps.</summary>
+        public static readonly byte[] Invoice = [.. "%PDF-1.7\n%"u8, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A, 0x00, 0xFF, 0xFE, 0x80, 0x0D, 0x0A, .. "%%EOF\n"u8];
 
         /// <summary>The access token POST /oauth/token answers.</summary>
         public const string Token = "passenger-request-variable-token";
@@ -724,6 +762,11 @@ public sealed class EndpointsTests : IDisposable
             {
                 // Held until the test is done with it, as a server that never answers.
                 await held.Task.WaitAsync(exchange.Ending);
+            }
+            if (request.Line == "GET /invoice")
+            {
+                await exchange.ReplyAsync(200, "application/pdf", Invoice, "Content-Disposition: attachment; filename=\"invoice-42.pdf\"\r\n");
+                return;
             }
             string? location = request.Line switch
             {

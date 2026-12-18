@@ -958,7 +958,7 @@ public partial class MainWindow
         : null;
 
     /// <summary>A file the person named written whole with <paramref name="text"/> (an export), as every export is
-    /// (<see cref="ExportAsync(Words, string, Encoding, Func{Stream, Task})"/>): over the file there in the encoding it was
+    /// (<see cref="ExportAsync(Words, string, Encoding?, Func{Stream, Task})"/>): over the file there in the encoding it was
     /// stored in, else new as its .editorconfig asks; null once written, else why not.</summary>
     private async Task<Words?> ExportAsync(Words command, string path, string text)
     {
@@ -973,12 +973,12 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A file the person named (an export) written whole as <paramref name="fill"/> writes its bytes off the window's
-    /// thread, never held whole, then put in place (<see cref="FileText.WriteAsync"/>) as one command of Undo: one holding
-    /// texts where neither file is larger than Local History keeps, else one keeping them as a delete does (<see
-    /// cref="ReplaceWholeAsync"/>). Null once written, else why not (its folder gone, it read-only, the window's writes
+    /// <summary>A file the person named (an export) written whole as <paramref name="fill"/> writes its bytes (no encoding: no
+    /// text's) off the window's thread, never held whole, then put in place (<see cref="FileText.WriteAsync"/>) as one command
+    /// of Undo: one holding texts where neither file is larger than Local History keeps, else one keeping them as a delete does
+    /// (<see cref="ReplaceWholeAsync"/>). Null once written, else why not (its folder gone, it read-only, the window's writes
     /// refusing, or the person keeping a file Undo could not bring back); a failure of the fill's or the disk's is thrown.</summary>
-    private async Task<Words?> ExportAsync(Words command, string path, Encoding encoding, Func<Stream, Task> fill)
+    private async Task<Words?> ExportAsync(Words command, string path, Encoding? encoding, Func<Stream, Task> fill)
     {
         if (await WhyNotExportedAsync(path) is { } refused)
         {

@@ -54,7 +54,14 @@ public sealed record EndpointResponse
     public string Version { get; init; } = string.Empty;
     public IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
     public string Body { get; init; } = string.Empty;
+
+    /// <summary>The body as it came, its bytes as read: what a save writes, a binary one's whole.</summary>
+    public byte[] Bytes { get; init; } = [];
+
     public long Size { get; init; }
+
+    /// <summary>The address that answered, the last a redirect led to.</summary>
+    public string Url { get; init; } = string.Empty;
 
     /// <summary>The body the request went with: as written, or its file's text, read as it was sent.</summary>
     public string RequestBody { get; init; } = string.Empty;
@@ -78,11 +85,16 @@ public sealed record EndpointResponse
     public const int MostShown = 256 * 1024;
 
     /// <summary>The body as it reads best: JSON indented, anything else as it came; a longer one's first
-    /// <see cref="MostShown"/> characters as they came, saying how much more there is.</summary>
+    /// <see cref="MostShown"/> characters as they came, saying how much more there is; a binary one (<see
+    /// cref="FileText.LooksBinary"/>) its type and size alone.</summary>
     public string Pretty
     {
         get
         {
+            if (FileText.LooksBinary(Bytes))
+            {
+                return EndpointWords.BinaryBody(ContentType ?? DefaultType, Sizes.Words(Size)).Shown;
+            }
             if (Body.Length > MostShown)
             {
                 string shown = TextCuts.To(Body, MostShown, string.Empty);
@@ -103,6 +115,50 @@ public sealed record EndpointResponse
             return Body;
         }
     }
+
+    /// <summary>The type an answer whose own says none is read as.</summary>
+    private const string DefaultType = "application/octet-stream";
+
+    /// <summary>The name its body is offered to be saved under: the one its Content-Disposition gives, else its address's
+    /// last part, else "response", with the extension its type has where the name has none.</summary>
+    public string FileName
+    {
+        get
+        {
+            string last = Uri.TryCreate(Url, UriKind.Absolute, out Uri? address) ? Uri.UnescapeDataString(address.Segments[^1]).Trim('/') : string.Empty;
+            string given = (Disposed() ?? last).TrimEnd('.', ' ');
+            string named = given.Length == 0 ? "response" : FileNames.Safe(given);
+            string? type = ContentType is { } said && MediaTypeHeaderValue.TryParse(said, out MediaTypeHeaderValue? parsed) ? parsed.MediaType : null;
+            return Path.HasExtension(named) ? named : named + ExtensionOf(type, FileText.LooksBinary(Bytes));
+        }
+    }
+
+    /// <summary>The file name a Content-Disposition header gives, its folders left out; null without one.</summary>
+    private string? Disposed()
+    {
+        string? header = Headers.FirstOrDefault(h => h.Key.Equals("Content-Disposition", StringComparison.OrdinalIgnoreCase)).Value;
+        if (header is null || !ContentDispositionHeaderValue.TryParse(header, out ContentDispositionHeaderValue? disposition))
+        {
+            return null;
+        }
+        string? name = (disposition.FileNameStar ?? disposition.FileName)?.Trim().Trim('"').Replace('\\', '/');
+        name = name?[(name.LastIndexOf('/') + 1)..].Trim();
+        return name is { Length: > 0 } ? name : null;
+    }
+
+    /// <summary>The extension a file of a media type takes, as the editor's pages are served (<see cref="Editors.ServedPage.TypeOf"/>):
+    /// a JSON or XML kind's by its suffix, text's ".txt", anything else's ".bin"; with no type, as its bytes look.</summary>
+    private static string ExtensionOf(string? type, bool binary) =>
+        type is null ? binary ? ".bin" : ".txt"
+        : type.EndsWith("+json", StringComparison.OrdinalIgnoreCase) ? ".json"
+        : type.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) ? ".xml"
+        : Extensions.FirstOrDefault(e => string.Equals(Editors.ServedPage.TypeOf(e), type, StringComparison.OrdinalIgnoreCase))
+            ?? (type.StartsWith("text/", StringComparison.OrdinalIgnoreCase) ? ".txt" : ".bin");
+
+    /// <summary>The extensions a saved body is named with, each the first of its type.</summary>
+    private static readonly string[] Extensions =
+        [".json", ".xml", ".html", ".css", ".js", ".txt", ".csv", ".svg", ".png", ".jpg", ".gif", ".webp", ".avif", ".bmp", ".ico", ".pdf",
+            ".wasm", ".woff", ".woff2", ".ttf", ".otf", ".mp4", ".webm", ".mp3", ".ogg", ".wav"];
 
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 }
@@ -305,7 +361,9 @@ public static class EndpointClient
                     Version = $"HTTP/{response.Version}",
                     Headers = [.. Flatten(response.Headers), .. Flatten(response.Content.Headers)],
                     Body = Decode(bytes, response.Content.Headers.ContentType),
+                    Bytes = bytes,
                     Size = bytes.LongLength,
+                    Url = at.AbsoluteUri,
                     RequestBody = sent,
                     Cut = cut,
                     Notes = notes,

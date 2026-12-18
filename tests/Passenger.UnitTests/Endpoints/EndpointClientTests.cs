@@ -5,7 +5,7 @@ namespace Passenger.UnitTests.Endpoints;
 /// <summary>A request of an .http file made ready to send: a multipart body sent with its framing's lines ended in CRLF, by
 /// which a server finds its parts, where the file ends them as the editor does, each part's own lines as written; any other
 /// body sent as written. And an answer's body read as text: by the byte order mark it starts with, left out, else in its
-/// type's charset, else UTF-8.</summary>
+/// type's charset, else UTF-8; shown as its type and size where it is binary, and offered to be saved under a name.</summary>
 public sealed class EndpointClientTests
 {
     /// <summary>An answer's body is read as a browser reads one, its byte order mark never part of its text, so its JSON
@@ -21,6 +21,41 @@ public sealed class EndpointClientTests
             ([(byte)'c', (byte)'a', (byte)'f', 0xC3, 0xA9], null, "café", "no mark and no type")],
         row => Assert.Equal(row.Read, EndpointClient.Decode(row.Bytes, row.Type is null ? null : System.Net.Http.Headers.MediaTypeHeaderValue.Parse(row.Type))),
         row => row.What);
+
+    /// <summary>An answer's body is offered to be saved under the name its Content-Disposition gives (its folders left out),
+    /// else its address's last part, else "response", with the extension its type has where the name has none.</summary>
+    [Fact]
+    public void An_answers_body_is_offered_under_its_content_dispositions_name_else_its_routes_with_its_types_extension() => Cases.Each(
+        ((string Url, string? Type, string? Disposition, string Name, string What)[])[
+            ("http://localhost/api/invoices/42", "application/pdf", "attachment; filename=\"invoice-42.pdf\"", "invoice-42.pdf", "a quoted file name"),
+            ("http://localhost/cv", "application/pdf", "attachment; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf; filename=\"resume.pdf\"", "résumé.pdf", "an encoded name before the plain one"),
+            ("http://localhost/x", "text/plain", "attachment; filename=\"..\\..\\secrets/notes.txt\"", "notes.txt", "a name with folders"),
+            ("http://localhost/report", "application/pdf", "attachment; filename=report", "report.pdf", "a name with no extension"),
+            ("http://localhost/api/reports/42", "application/pdf", null, "42.pdf", "the route's last part and its type's extension"),
+            ("http://localhost/files/report.csv?v=2", "application/octet-stream", null, "report.csv", "the route's own extension"),
+            ("http://localhost/items", "application/problem+json; charset=utf-8", null, "items.json", "a JSON kind's suffix"),
+            ("http://localhost/my%20notes", "text/markdown", null, "my notes.txt", "an escaped route, text of no known extension"),
+            ("http://localhost/", "application/json", null, "response.json", "no route"),
+            ("http://localhost/blob", "application/x-unknown", null, "blob.bin", "a type of no known extension")],
+        row => Assert.Equal(row.Name, new EndpointResponse
+        {
+            Url = row.Url,
+            Headers = [.. row.Type is null ? [] : new[] { new KeyValuePair<string, string>("Content-Type", row.Type) },
+                .. row.Disposition is null ? [] : new[] { new KeyValuePair<string, string>("Content-Disposition", row.Disposition) }],
+        }.FileName),
+        row => row.What);
+
+    /// <summary>A binary body (a NUL in its first bytes, as the editor tells one) shows as its type and size, never as
+    /// its bytes read as text; a text body shows as it came.</summary>
+    [Fact]
+    public void A_binary_body_shows_its_type_and_size_and_a_text_one_itself()
+    {
+        byte[] pdf = [.. "%PDF-1.7\n"u8, 0x00, 0xFF, 0x10, .. "%%EOF"u8];
+        EndpointResponse binary = new() { Bytes = pdf, Size = pdf.Length, Body = EndpointClient.Decode(pdf, null), Headers = [new("Content-Type", "application/pdf")] };
+        Assert.Equal($"A binary body (application/pdf, {Passenger.Core.Sizes.Words(pdf.Length).English}). Save Body writes it to a file as it came.", binary.Pretty);
+        byte[] text = "plain words"u8.ToArray();
+        Assert.Equal("plain words", new EndpointResponse { Bytes = text, Size = text.Length, Body = "plain words" }.Pretty);
+    }
 
     private static EndpointCall Prepared(string contentType, string body)
     {
