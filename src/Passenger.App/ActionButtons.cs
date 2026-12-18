@@ -46,6 +46,13 @@ public static class ActionButtons
             ShownWords.Set(button, ToolTip.TipProperty, null);
         }
         ActionTips.Set(button, id, given ?? actions[id]?.Title ?? id);
+        Greys(button, id, actions);
+    }
+
+    /// <summary>Has a button that asks for its action its own way (a tool window's, made by ToolButtons.Of over the action,
+    /// its tip naming the action's keys already) grey as the action does and show its work, as a bound one does.</summary>
+    public static void Greys(Button button, string id, ActionRegistry actions)
+    {
         Show(button, id, actions);
         Bound.GetOrCreateValue(actions).Add((button, id));
     }

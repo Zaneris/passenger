@@ -2169,6 +2169,26 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>Solution-wide analysis: {count, plural, one {# error} other {# errors}}. Click to list them in Problems; its menu turns it off</value>
     <comment>The tip of the status bar's solution-wide analysis button once it found {count} errors.</comment>
   </data>
+  <data name="ProblemsLookingAgain" xml:space="preserve">
+    <value>Looking at the files on disk again</value>
+    <comment>Refresh Problems' first stage, said in the status bar and its button's tip: the folder's files are looked at again for changes the IDE may not have heard.</comment>
+  </data>
+  <data name="ProblemsLoadingAgain" xml:space="preserve">
+    <value>Loading {count, plural, one {# changed project} other {# changed projects}} again</value>
+    <comment>Refresh Problems' second stage: {count} projects whose packages or references changed are loaded again by the C# language server.</comment>
+  </data>
+  <data name="ProblemsAnalysingAnew" xml:space="preserve">
+    <value>Analyzing the solution anew</value>
+    <comment>Refresh Problems' last stage: every file of the solution is analyzed again for its errors and warnings.</comment>
+  </data>
+  <data name="ProblemsRefreshed" xml:space="preserve">
+    <value>Problems refreshed: {count, plural, =0 {no errors} one {# error} other {# errors}} in the solution</value>
+    <comment>What Refresh Problems tells once done, {count} being the solution's errors it lists then.</comment>
+  </data>
+  <data name="ProblemsRefreshedUnanalysed" xml:space="preserve">
+    <value>Problems refreshed</value>
+    <comment>What Refresh Problems tells once done with solution-wide analysis off, which lists no solution's errors to count.</comment>
+  </data>
   <data name="OptionMatchCase" xml:space="preserve">
     <value>Match case</value>
     <comment>A search option's toggle (Find, Find in Files), its tip with its key.</comment>

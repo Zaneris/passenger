@@ -45,6 +45,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Flow.StepApart("a kept server loading its project again between windows has its builds from the next window, which lists a new file's error", () => new ProblemsTests(project), t => t.A_kept_server_loading_its_project_again_between_windows_has_its_builds_from_the_next_window_which_lists_a_new_files_error());
         Flow.StepApart("a net11 project's collection expression arguments at LangVersion latest list no error", () => new ProblemsTests(project), t => t.A_net11_projects_collection_expression_arguments_at_lang_version_latest_list_no_error());
         Flow.StepApart("a loose file's problems are listed alike in the File and Solution tabs, those on code the compiler calls unnecessary among them", () => new ProblemsTests(project), t => t.A_loose_files_problems_are_listed_alike_in_the_file_and_solution_tabs_those_on_unnecessary_code_among_them());
+        Flow.StepApart("Refresh in Problems analyses the solution anew, its ring turning, and tells the errors it lists once done", () => new ProblemsTests(project), t => t.Refresh_in_problems_analyses_the_solution_anew_its_ring_turning_and_tells_the_errors_it_lists_once_done());
     }
 
     /// <summary>A file's project-wide pull the server holds past its patience: said in the log alone, and told the
@@ -479,6 +480,44 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             }
         }
         """;
+
+    /// <summary>Problems' Refresh, a button of the window's action: it looks at the disk again, has the solution analysed
+    /// anew, its pulls asked again from nothing kept, its ring turning until that round has listed what it found, and tells
+    /// the solution's errors once done, where Problems had no way to have the solution checked again (#3173).</summary>
+    private void Refresh_in_problems_analyses_the_solution_anew_its_ring_turning_and_tells_the_errors_it_lists_once_done()
+    {
+        MainWindow window = project.Open("Helper.cs");
+        ProblemsModel problems = window.BottomPanel.Problems;
+        AnalyseSolution(window);
+        Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "the closed file's error");
+        window.ShowToolWindow(ToolWindowIds.Problems);
+        Avalonia.Controls.Button refresh = window.ProblemsWindow.Refresh;
+        Ui.WaitFor(() => Avalonia.Controls.TopLevel.GetTopLevel(refresh) is not null,
+            () => $"Refresh in the Problems window, {(window.DockHost.IsShown(ToolWindowIds.Problems) ? "shown" : "hidden")}, its bar {(refresh.Parent is null ? "missing it" : "holding it")}");
+        List<string> stages = [];
+        bool ringed = false;
+        string? told = null;
+        window.Actions.Work.Changed += (_, change) =>
+        {
+            if (change.Work.Id == AppActions.RefreshProblems && !change.Ended)
+            {
+                stages.Add(change.Work.Stage.English);
+                ringed |= refresh.Content is Avalonia.Controls.Panel { Children: [_, WorkingRing] };
+            }
+        };
+        window.Actions.Work.Told += (_, said) => told ??= said.Said.English;
+        int Asked() => window.CSharpService!.Session!.Server.WorkspaceDiagnosticSources.Sum(window.CSharpService.PullsAsked);
+        int asked = Asked();
+        Ui.Click(refresh);
+        Ui.WaitFor(() => window.Actions.Work.Of(AppActions.RefreshProblems) is null, () => $"Refresh to end, at {string.Join(" > ", stages)}", TimeSpan.FromMinutes(1));
+        int askedSince = Asked() - asked;
+        Assert.True(stages.SequenceEqual(["Looking at the files on disk again", "Analyzing the solution anew"]) && ringed && askedSince > 0
+            && told == "Problems refreshed: 1 error in the solution" && problems.SolutionProblems?.Count(p => p.Code == "CS0029") == 1,
+            $"Refresh went through [{string.Join(" > ", stages)}], its ring {(ringed ? "turning" : "never shown")}, {askedSince} pulls asked anew, and told \"{told}\", "
+            + $"the Solution tab listing {problems.SolutionProblems?.Count(p => p.Code == "CS0029")} of Bad.cs's error: a person can't tell the solution was checked again");
+        Assert.False(ActionButtons.IsWorking(refresh) || refresh.Content is Avalonia.Controls.Panel { Children: [_, WorkingRing] }, "Refresh's ring went on turning once it was done");
+        window.Close();
+    }
 
     /// <summary>Solution-wide analysis turned on by the status bar's action, from off whatever the settings opened on.</summary>
     internal static void AnalyseSolution(MainWindow window)

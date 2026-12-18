@@ -2711,6 +2711,31 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">Çözüm genelinde analiz: {count, plural, one {# hata} other {# hata}}. Sorunlar’da listelemek için tıklayın; menüsü onu kapatır</target>
         <note>The tip of the status bar's solution-wide analysis button once it found {count} errors.</note>
       </trans-unit>
+      <trans-unit id="ProblemsLookingAgain">
+        <source>Looking at the files on disk again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Diskteki dosyalara yeniden bakılıyor</target>
+        <note>Refresh Problems' first stage, said in the status bar and its button's tip: the folder's files are looked at again for changes the IDE may not have heard.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsLoadingAgain">
+        <source>Loading {count, plural, one {# changed project} other {# changed projects}} again</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# değişen proje} other {# değişen proje}} yeniden yükleniyor</target>
+        <note>Refresh Problems' second stage: {count} projects whose packages or references changed are loaded again by the C# language server.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsAnalysingAnew">
+        <source>Analyzing the solution anew</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çözüm yeniden analiz ediliyor</target>
+        <note>Refresh Problems' last stage: every file of the solution is analyzed again for its errors and warnings.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsRefreshed">
+        <source>Problems refreshed: {count, plural, =0 {no errors} one {# error} other {# errors}} in the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sorunlar yenilendi: çözümde {count, plural, =0 {hata yok} one {# hata} other {# hata}}</target>
+        <note>What Refresh Problems tells once done, {count} being the solution's errors it lists then.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsRefreshedUnanalysed">
+        <source>Problems refreshed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sorunlar yenilendi</target>
+        <note>What Refresh Problems tells once done with solution-wide analysis off, which lists no solution's errors to count.</note>
+      </trans-unit>
       <trans-unit id="OptionMatchCase">
         <source>Match case</source>
         <target state="translated" state-qualifier="leveraged-mt">Büyük/küçük harf eşleştir</target>
