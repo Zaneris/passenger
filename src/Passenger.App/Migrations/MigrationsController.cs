@@ -16,7 +16,7 @@ namespace Passenger.App.Migrations;
 
 /// <summary>What the Migrations window works with in the IDE, among them the questions it asks the person
 /// (<c>Choose</c>: a title, a question and its answers, the default among them; null when they cancel; <c>Confirm</c>: a
-/// title, a question, what it is about as label rows and its one answer, Cancel the default).</summary>
+/// title, a question before what lasts past Undo, what it is about as label rows and its one answer, Cancel the default).</summary>
 public sealed record MigrationsParts(
     EditorArea Editors,
     ToolViews Views,
@@ -664,10 +664,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     {
         if (target is not null && Listed && RolledBack(target) is { Count: > 0 } undone && !parts.AsksNoOne() && Mcp.AgentCall.Current is null)
         {
-            Words? answer = await parts.Choose(MigrationsWords.RollBackTitle(undone.Count),
-                MigrationsWords.RollBackQuestion(target == "0" ? "none" : "other", string.Join(", ", undone.Select(m => m.Name)), target),
-                [MigrationsWords.RollBack], null);
-            if (answer is null)
+            if (!await parts.Confirm(MigrationsWords.RollBackTitle(undone.Count),
+                MigrationsWords.RollBackQuestion(target == "0" ? "none" : "other", string.Join(", ", undone.Select(m => m.Name)), target), [], MigrationsWords.RollBack))
             {
                 return new EfDone(false, MigrationsWords.UpdateCancelled);
             }
