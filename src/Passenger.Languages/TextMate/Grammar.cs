@@ -119,6 +119,14 @@ internal sealed class Grammar
             {
                 StringsEndAsPythonEndsThem(node);
             }
+            else if (name == "text.html.markdown")
+            {
+                EmbedMermaidInMarkdown(node);
+            }
+            else if (name == "source.mermaid")
+            {
+                MermaidDirectivesAndComments(node);
+            }
             LoadedGrammar grammar = GrammarLoader.Load(Encoding.UTF8.GetBytes(node.ToJsonString()).AsSpan());
             registry.Add(grammar);
             foreach (string dependency in grammar.Info.Dependencies)
@@ -240,6 +248,56 @@ internal sealed class Grammar
         {
             EndsReplaced(openings, @"|(\n)", @"|((?<!\\)\n)");
         }
+    }
+
+    /// <summary>Markdown's fenced <c>mermaid</c> and <c>mmd</c> blocks embed <c>source.mermaid</c> alongside its other
+    /// embedded blocks.</summary>
+    private static void EmbedMermaidInMarkdown(JsonNode grammar)
+    {
+        if (grammar["repository"] is not JsonObject repository
+            || repository["fenced_code_block_yaml"]?.DeepClone() is not JsonObject rule
+            || rule["begin"]?.GetValue<string>() is not { } begin
+            || rule["patterns"]?[0] is not JsonObject body
+            || repository["fenced_code_block"]?["patterns"] is not JsonArray blocks)
+        {
+            return;
+        }
+        rule["begin"] = begin.Replace("yaml|yml", "mermaid|mmd", StringComparison.Ordinal);
+        body["contentName"] = "meta.embedded.block.mermaid";
+        body["patterns"] = new JsonArray(new JsonObject { ["include"] = "source.mermaid" });
+        repository["fenced_code_block_mermaid"] = rule;
+        blocks.Insert(0, new JsonObject { ["include"] = "#fenced_code_block_mermaid" });
+    }
+
+    /// <summary>Mermaid starts directly in its diagram rules, with <c>%%{...}%%</c> directives and leading <c>%%</c>
+    /// comments recognized before and inside every diagram.</summary>
+    private static void MermaidDirectivesAndComments(JsonNode grammar)
+    {
+        grammar["patterns"] = new JsonArray(new JsonObject { ["include"] = "#mermaid" });
+        if (grammar["repository"] is not JsonObject repository
+            || repository["mermaid"]?["patterns"] is not JsonArray diagrams)
+        {
+            return;
+        }
+        repository["directive"] = JsonNode.Parse("""
+        {
+          "begin": "%%\\{",
+          "end": "\\}%%",
+          "name": "meta.preprocessor.mermaid",
+          "patterns": [
+            { "match": "\\b(init|wrap)\\b(?=\\s*:)", "name": "keyword.control.directive.mermaid" },
+            { "match": "\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'", "name": "string.quoted.mermaid" },
+            { "match": "\\b(?:true|false|null)\\b", "name": "constant.language.mermaid" },
+            { "match": "-?\\b\\d+(?:\\.\\d+)?\\b", "name": "constant.numeric.mermaid" }
+          ]
+        }
+        """);
+        foreach (JsonArray rules in diagrams.OfType<JsonObject>().Select(d => d["patterns"]).OfType<JsonArray>())
+        {
+            rules.Insert(0, new JsonObject { ["include"] = "#directive" });
+        }
+        diagrams.Insert(0, new JsonObject { ["match"] = "%%.*", ["name"] = "comment.line.percentage.mermaid" });
+        diagrams.Insert(0, new JsonObject { ["include"] = "#directive" });
     }
 
     /// <summary>Preserves Passenger's handling of malformed captures and open-ended begins. The source assets stay unchanged.</summary>

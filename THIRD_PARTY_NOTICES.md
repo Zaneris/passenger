@@ -1655,15 +1655,23 @@ Copyright (c) 2017 Tim Jones) at commit 87c0dca3, its `grammars/` folder, unchan
 (`grammars/hlsl.json`, HLSL's .hlsl, .cginc and .compute files and a shader's programs), the grammar VS Code's own HLSL
 colouring is converted from.
 
+And one that colours Mermaid's .mmd and .mermaid files and Markdown's Mermaid code blocks: `mermaid.tmLanguage.json`,
+the file `packages/tm-grammars/grammars/mermaid.json` of shikijs/textmate-grammars-themes
+(https://github.com/shikijs/textmate-grammars-themes) at commit 2efe13e5, built from
+bpruitt-goddard/vscode-mermaid-syntax-highlight (https://github.com/bpruitt-goddard/vscode-mermaid-syntax-highlight,
+MIT, Copyright (c) 2018 Brian Pruitt-Goddard), its 1.8.1, unchanged.
+
 `gitattributes.tmLanguage.json`, which colours .gitattributes files, is Passenger's own, under Passenger's licence, as is
 `datetime-format.tmLanguage.json`, which colours a C# string's date and time format.
 
 Reading them, Passenger leaves out what VS Code's reader passes over (a capture that is not a rule) and lets a rule
 that begins with no end never end, as VS Code does, takes YAML's typed scalars (booleans, numbers, null) out of a block
 or flow mapping's keys, so a key such as a workflow's `on` is read as a key, ends a shell heredoc only at a line that is
-its delimiter alone, as bash does, a C# raw string only at as many quotes as it opened with, as C# does, and reads a
+its delimiter alone, as bash does, a C# raw string only at as many quotes as it opened with, as C# does, reads a
 Python f-string's format spec as text up to its field's closing brace, a comment in a triple-quoted f-string's field as a
-comment, and a statement's opening string past a backslash ending its line, as Python does. Where Markdown embeds JSON with comments or JSON Lines, or HTML inside its text, it reads them by the JSON and HTML grammars
+comment, and a statement's opening string past a backslash ending its line, as Python does, and reads Mermaid's
+`%%{...}%%` directives and leading `%%` comments and embeds Mermaid in Markdown's `mermaid` and `mmd` fenced code
+blocks. Where Markdown embeds JSON with comments or JSON Lines, or HTML inside its text, it reads them by the JSON and HTML grammars
 here.
 
 ```
@@ -1684,6 +1692,7 @@ Copyright (c) 2016 - present Huachao Mao
 Copyright (c) 2016-2022 The Godot Engine community
 Copyright (c) 2015-present MagicStack Inc.  http://magic.io
 Copyright (c) 2018 Alexander Krechik
+Copyright (c) 2018 Brian Pruitt-Goddard
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
