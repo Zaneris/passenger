@@ -55,8 +55,9 @@ public sealed class EditorConfigSettingsTests
             Assert.True(settings.SaidOver("Right margin (columns)") is null, "XAML's right margin was said to be set over by a max_line_length set for scripts alone");
             settings.Query = "max_line_length";
             Ui.Settle();
-            Assert.True(settings.Pages.SequenceEqual([SettingsDialog.XamlCodeStylePage, SettingsDialog.GDScriptCodeStylePage]),
-                $"A search for the key an .editorconfig names found the pages {string.Join(", ", settings.Pages)}");
+            string[] declaring = [.. Declared.Every.Where(s => s.Row?.Over?.Names("max_line_length") == true).Select(s => s.Row!.Page).Distinct().Order(StringComparer.Ordinal)];
+            Assert.True(declaring.Length > 0 && settings.Pages.Order(StringComparer.Ordinal).SequenceEqual(declaring),
+                $"A search for the key an .editorconfig names found the pages {string.Join(", ", settings.Pages)}, where the rows it says over are on {string.Join(", ", declaring)}");
             settings.Query = string.Empty;
 
             File.WriteAllText(top, "root = true\n\n[*.{gd,axaml}]\nmax_line_length = 80\n");
