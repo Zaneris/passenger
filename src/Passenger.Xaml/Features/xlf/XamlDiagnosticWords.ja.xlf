@@ -97,6 +97,46 @@
         <target state="translated" state-qualifier="leveraged-mt">「{value}」は {type} の値ではありません</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; an enum property given another value; {value} the value, {type} the enum.</note>
       </trans-unit>
+      <trans-unit id="NotNumber">
+        <source>''{value}'' is not a number</source>
+        <target state="new">''{value}'' is not a number</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a number property (a width, a font size) given text that is no number; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotWholeNumber">
+        <source>''{value}'' is not a whole number</source>
+        <target state="new">''{value}'' is not a whole number</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a whole-number property (a grid row, a count) given another value; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotThickness">
+        <source>''{value}'' is not a thickness</source>
+        <target state="new">''{value}'' is not a thickness</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a thickness property (a margin, a padding) given other than one, two or four numbers; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotCornerRadius">
+        <source>''{value}'' is not a corner radius</source>
+        <target state="new">''{value}'' is not a corner radius</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a corner radius property given other than the numbers it takes; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotGridLength">
+        <source>''{value}'' is not a grid length</source>
+        <target state="new">''{value}'' is not a grid length</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a grid length (a row's height, a column's width, or one of a grid's list of them) given other than Auto, a number or a share such as 2*; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotPoint">
+        <source>''{value}'' is not a point</source>
+        <target state="new">''{value}'' is not a point</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a point property given other than two numbers; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotRelativePoint">
+        <source>''{value}'' is not a relative point</source>
+        <target state="new">''{value}'' is not a relative point</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a relative point property (a transform's origin) given other than two numbers, both or neither a percentage; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotVector">
+        <source>''{value}'' is not a vector</source>
+        <target state="new">''{value}'' is not a vector</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a vector property (an offset) given other than two numbers; {value} the value.</note>
+      </trans-unit>
       <trans-unit id="CannotResolveExtension">
         <source>Cannot resolve markup extension ''{name}''</source>
         <target state="translated" state-qualifier="leveraged-mt">マークアップ拡張「{name}」を解決できません</target>

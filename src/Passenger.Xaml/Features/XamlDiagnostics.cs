@@ -382,6 +382,11 @@ public static class XamlDiagnostics
             }
             return;
         }
+        if (XamlValues.Refused(file.Dialect, type.Name, attribute.Value, XamlValues.ConverterOf(property)) is { } refused)
+        {
+            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, NotRead(refused, attribute.Value)));
+            return;
+        }
         if (type.Name is "Avalonia.Media.IBrush" or "Avalonia.Media.Brush" or "Avalonia.Media.ISolidColorBrush" or "Avalonia.Media.SolidColorBrush" or "Avalonia.Media.Color"
             or "System.Windows.Media.Brush" or "System.Windows.Media.SolidColorBrush" or "System.Windows.Media.Color")
         {
@@ -406,6 +411,18 @@ public static class XamlDiagnostics
             }
         }
     }
+
+    private static Words NotRead(XamlTextKind kind, string value) => kind switch
+    {
+        XamlTextKind.Number => XamlDiagnosticWords.NotNumber(value),
+        XamlTextKind.WholeNumber => XamlDiagnosticWords.NotWholeNumber(value),
+        XamlTextKind.Thickness => XamlDiagnosticWords.NotThickness(value),
+        XamlTextKind.CornerRadius => XamlDiagnosticWords.NotCornerRadius(value),
+        XamlTextKind.GridLength => XamlDiagnosticWords.NotGridLength(value),
+        XamlTextKind.Point => XamlDiagnosticWords.NotPoint(value),
+        XamlTextKind.RelativePoint => XamlDiagnosticWords.NotRelativePoint(value),
+        _ => XamlDiagnosticWords.NotVector(value),
+    };
 
     private static void Extension(XamlFile file, XmlAttribute attribute, MarkupExtension extension, List<XamlDiagnostic> found, string? within = null)
     {
