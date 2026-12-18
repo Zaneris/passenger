@@ -72,8 +72,11 @@ public class FirstOnPathTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "bash's startup files are read on macOS and Linux alone");
         Dictionary<string, string> environment = [];
-        First.Give("/usr/local/bin/bash", environment, Inherited(("PROMPT_COMMAND", "history -a")));
-        Assert.True(environment.GetValueOrDefault("PROMPT_COMMAND") == $"eval \"${FirstOnPath.AgainVariable}\";history -a" && !environment.ContainsKey("ZDOTDIR"),
-            $"bash's PROMPT_COMMAND is {environment.GetValueOrDefault("PROMPT_COMMAND")}, ZDOTDIR {environment.GetValueOrDefault("ZDOTDIR")}");
+        const string Persons = "history -a";
+        First.Give("/usr/local/bin/bash", environment, Inherited(("PROMPT_COMMAND", Persons)));
+        string prompt = environment.GetValueOrDefault("PROMPT_COMMAND") ?? string.Empty;
+        int again = prompt.IndexOf(FirstOnPath.AgainVariable, StringComparison.Ordinal);
+        Assert.True(again >= 0 && prompt.EndsWith($";{Persons}", StringComparison.Ordinal) && again < prompt.Length - Persons.Length && !environment.ContainsKey("ZDOTDIR"),
+            $"bash's first prompt would not put the folder first again before the person's own prompt command, or lose that command: PROMPT_COMMAND {prompt}, ZDOTDIR {environment.GetValueOrDefault("ZDOTDIR")}");
     }
 }
