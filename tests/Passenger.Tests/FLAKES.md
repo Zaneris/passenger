@@ -46,6 +46,22 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   place's path is written by PlacePath alone", the same run (macOS and Linux gate): "3 words write a place's path by hand
   … GuidesOff, GuidesPlain, GuidesLevels". **The words**: the Indentation guides choices' translator notes wrote
   "Settings › Editor" by hand; they name it as every Settings note does (fd0d221e4, #3156).
+- `FirstOnPathTests`' `Each_shell_finds_the_installations_folder_first_on_its_path`, its row "Bash runs it again at its
+  first prompt before the prompt command it had", the same run (Linux gate shard 2): "bash's PROMPT_COMMAND is eval
+  "${PASSENGER_FIRST_AGAIN-}";history -a". **The test**: it held the exact text written before 7585bbc98 read the variable
+  with a default, so bash under set -u stays quiet (#3258); the row now holds that the folder's command comes first and
+  the person's own after it (bed733bce, #3258). macOS's shard that deals it lost its runner, and Windows skips the row.
+- `AboutMacOSRulesTests`' `A_report_class_that_reaches_macOSs_own_behaviour_is_marked_to_run_there_and_a_marked_one_reaches_it`,
+  the same run (Linux gate shard 2): "AttachTests reaches macOS's own behaviour … it asks whether it runs on macOS".
+  **The test**: AttachTests' new step of a DBI the loader refuses (3ba87ae84, #3250) asked which system it ran on only to
+  name the library, a refusal the same everywhere; it finds the DBI among the runtime's files now (98fc5151e, #3250).
+- `ServerWatchTests`' `Folders_moved_and_files_written_before_the_servers_watches_or_its_start_reach_it_as_they_stand`, step
+  6, the same run (Windows gate shard 2, report shard 5): "Waited 225 s for the folder's watcher to hear Till.cs written".
+  **The test waited wrong**, since 8c49504de (#3124): a closed C# file written on disk has the signposts take it in, asking
+  the server every 50 ms for up to 10 s, up to six times, as Debounce work a settle waits out, and the step holds the
+  server's watches back so it can't read it; past UnreadLimit the file was let go from what commands wait for, so a
+  settled wait never saw it heard. As it stood it failed so on the Windows VM and on the Mac too (Linux's CI shard never
+  reached it); the step pumps the loop for it now, and passed twice on each (4ae80f3c1, #3124).
 
 ## 2026-12-15
 
