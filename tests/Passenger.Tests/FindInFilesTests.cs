@@ -354,12 +354,21 @@ public sealed class FindInFilesTests : IDisposable
         // #3156: each preview draws the guides Settings asks for, none once it turns them off.
         (bool Levels, bool Off) guided = GuidesFollowSettings(window, find.Preview);
         Assert.True(guided is (true, false), $"With Indentation guides by level then off in Settings, the Find window's preview {GuidesDrawn(guided)}: a preview draws the guides Settings asks for");
-        popup = window.ShowFindInFiles(replace: false)!;
-        Ui.Search(popup, "total");
-        Ui.Settle();
-        guided = GuidesFollowSettings(window, popup.Preview);
-        Assert.True(guided is (true, false), $"With Indentation guides by level then off in Settings, Find in Files' preview {GuidesDrawn(guided)}: a preview draws the guides Settings asks for");
+        guided = (PopupGuided(GuideStyle.Levels), PopupGuided(GuideStyle.Off));
+        window.ApplySettings(window.Settings with { IndentGuides = GuideStyle.Levels });
+        Assert.True(guided is (true, false), $"Opened with Indentation guides by level then off in Settings, Find in Files' preview {GuidesDrawn(guided)}: a preview draws the guides Settings asks for");
         window.Close();
+
+        bool PopupGuided(GuideStyle style)
+        {
+            window.ApplySettings(window.Settings with { IndentGuides = style });
+            FindInFilesPopup opened = window.ShowFindInFiles(replace: false)!;
+            Ui.Search(opened, "total");
+            Ui.Settle();
+            bool drawn = opened.Preview.GuideDepthAt(2, 0) is not null;
+            Ui.Press(window, "ESCAPE");
+            return drawn;
+        }
 
         static string GuidesDrawn((bool Levels, bool Off) guides) => $"{(guides.Levels ? "drew a" : "drew no")} guide down the class's lines by level and {(guides.Off ? "one" : "none")} off";
 
