@@ -23,6 +23,10 @@ public sealed record ConfigurationProject(string Project, string? UserSecretsId,
     /// <summary>Its appsettings.json, there or not.</summary>
     public string Settings => Path.Combine(Folder, AppSettingsFiles.Base);
 
+    /// <summary>The JSON files its code adds to its configuration by name, each as <see cref="AppSettingsFiles.Loaded"/>
+    /// places it, whose keys it is given as its appsettings' are.</summary>
+    public IReadOnlyList<string> Loaded { get; init; } = [];
+
     public string LaunchSettings => Run.LaunchProfile.SettingsIn(Folder);
 }
 
@@ -57,8 +61,9 @@ public sealed record ConfiguredCode(string Project, IReadOnlyList<ConfigurationP
         [.. Programs.SelectMany(p => ConfigurationFiles.Environments(p.LaunchSettings, text, ConfigurationFiles.HostDefault)).Distinct(StringComparer.OrdinalIgnoreCase)];
 }
 
-/// <summary>What gives a configuration key: a settings file of the project's folder, a launch profile's variable, the
-/// project's user secrets, a compose file's environment or an AppHost's, or the environment Passenger runs in.</summary>
+/// <summary>What gives a configuration key: a settings file of the project's (of its folder, or one its code adds), a launch
+/// profile's variable, the project's user secrets, a compose file's environment or an AppHost's, or the environment Passenger
+/// runs in.</summary>
 public enum GivenBy
 {
     Settings,
@@ -123,6 +128,10 @@ public static partial class ConfigurationFiles
         {
             string path = Path.Combine(project.Folder, file);
             given.AddRange(Flatten(text(path), path, GivenBy.Settings));
+        }
+        foreach (string loaded in project.Loaded.SelectMany(AppSettingsFiles.Matching))
+        {
+            given.AddRange(Flatten(text(loaded), loaded, GivenBy.Settings));
         }
         given.AddRange(LaunchVariables(text(project.LaunchSettings), project.LaunchSettings));
         if (project.SecretsIn(text) is { } secrets)

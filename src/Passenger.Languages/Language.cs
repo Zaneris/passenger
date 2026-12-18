@@ -193,6 +193,9 @@ public sealed class Language
         ["*.xml", "*.slnx", "*.resx", "*.xlf", "*.xliff", "*.config", "*.nuspec", "*.manifest", "*.runsettings", "*.xsd", "*.xslt", "*.xsl", "*.svg", "*.plist", "*.storyboard", "*.cd"],
         LanguageService.None);
 
+    /// <summary>The language id JSON's server is told a file whose reader takes comments is in.</summary>
+    public const string JsonWithComments = "jsonc";
+
     /// <summary>JSON, told to its server as JSON with comments where the file's reader takes them: the files VS Code reads
     /// so (its json, configuration-editing and typescript-basics extensions' jsonc names, and every JSON file under
     /// .vscode), and .NET's (ASP.NET Core's settings and launch profiles, the SDK's global.json, a solution filter, a solution's
@@ -203,7 +206,7 @@ public sealed class Language
             "*.code-workspace", "*language-configuration.json", "*icon-theme.json", "*color-theme.json", "settings.json", "launch.json", "tasks.json",
             "mcp.json", "keybindings.json", "extensions.json", "argv.json", "profiles.json", "devcontainer.json", ".devcontainer.json", ".vscode/*.json",
             "tsconfig*.json", "jsconfig*.json", "appsettings*.json", "launchSettings.json", "global.json", "*.slnf", "*.slnLaunch", "*.slnLaunch.user"])
-            .Select(glob => new FilePattern(glob, "jsonc")),
+            .Select(glob => new FilePattern(glob, JsonWithComments)),
             "*.json", "http-client.env.json.user"],
         line: "//", block: ("/*", "*/"), indent: 2, grammar: new("source.json", "JSON.tmLanguage.json"), folds: FoldScan.Json, service: LanguageService.Json);
 

@@ -103,6 +103,13 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// <summary>The language the server is told the file is in (<c>typescriptreact</c>, <c>scss</c>, <c>jsonc</c>).</summary>
     public string LanguageId { get; }
 
+    /// <summary>Whether the file is JSON .NET reads as configuration, whose reader takes a trailing comma: the server's word
+    /// of one (<see cref="TrailingComma"/>) is left unmarked.</summary>
+    public bool Configuration { get; init; }
+
+    /// <summary>The JSON server's code for a comma after an object's or array's last item.</summary>
+    private const string TrailingComma = "519";
+
     public LspDocument? Lsp { get; private set; }
 
     /// <summary>The server's characters after which completion opens unasked, none until it has started.</summary>
@@ -517,7 +524,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
     {
         spoken = true;
         // The server's own codes stay with the diagnostics, which its quick fixes are asked for by.
-        diagnostics.Take(reported, (d, range) => DiagnosticMarks.Marker(Named(d), range));
+        diagnostics.Take(Configuration ? [.. reported.Where(d => d.Code != TrailingComma)] : reported, (d, range) => DiagnosticMarks.Marker(Named(d), range));
         document.Markers = Shown();
     }
 
