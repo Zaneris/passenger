@@ -120,6 +120,17 @@ public static partial class ConfigurationFiles
         return found.Count == 0 ? [AspNetCoreVariables.RunEnvironment(_ => null, otherwise).Name] : [.. found];
     }
 
+    /// <summary>The files a run of the program in <paramref name="environment"/> reads its configuration from, in the order its
+    /// host adds them, each over those before: appsettings.json, the environment's own, its user secrets in Development, then
+    /// the files its code adds (<see cref="ConfigurationProject.Loaded"/>).</summary>
+    public static IReadOnlyList<string> ReadInRun(ConfigurationProject project, string environment, Func<string, string?> text) =>
+        [.. AppSettingsFiles.Read([environment]).Select(file => Path.Combine(project.Folder, file)),
+            .. environment.Equals(Development, StringComparison.OrdinalIgnoreCase) && project.SecretsIn(text) is { } secrets ? [secrets] : (string[])[],
+            .. project.Loaded.SelectMany(AppSettingsFiles.Matching)];
+
+    /// <summary>The environment a host reads its user secrets in.</summary>
+    private const string Development = "Development";
+
     /// <summary>Every key the project's sources give, with where.</summary>
     public static IReadOnlyList<GivenKey> Given(ConfigurationProject project, Func<string, string?> text)
     {

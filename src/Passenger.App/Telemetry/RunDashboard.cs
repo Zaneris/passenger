@@ -4,7 +4,10 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Passenger.App.Aspire;
 using Passenger.App.Containers;
+using Passenger.App.CSharp;
+using Passenger.App.Editors;
 using Passenger.App.Run;
+using Passenger.App.Workspace;
 using Passenger.Core;
 
 namespace Passenger.App.Telemetry;
@@ -86,22 +89,30 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
     private static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(30);
 
     /// <summary>The plan of a project run that collects its logs and traces, with what it says of them (<see cref="LaunchPlan.Notes"/>):
-    /// its program told to send them to a dashboard of its own, brought up on <paramref name="engine"/>, which the plan holds
-    /// (<see cref="LaunchPlan.Dashboard"/>), unless the environment it runs in, what it inherits with its own over it, sends
-    /// them all elsewhere, a signal sent elsewhere said so and each variable it sets kept; or, where no dashboard can come up,
-    /// why, the plan run as it is. Canceled, what came up is taken down.</summary>
-    public static async Task<LaunchPlan> CollectAsync(LaunchPlan plan, ContainerEngine engine, FolderContainers containers, string? folder, string stateFolder,
-        CancellationToken cancel)
+    /// its program told to send them to a dashboard of its own on <paramref name="engine"/>, which the plan holds, unless its
+    /// environment (what it inherits, its own over it) over its configuration files (<paramref name="program"/>'s, as a run
+    /// reads them) sends them all elsewhere; a signal sent elsewhere said so, each setting of its own kept, named with its file
+    /// where one gives it; or, where no dashboard can come up, why, the plan run as it is. Canceled, what came up is taken down.</summary>
+    public static async Task<LaunchPlan> CollectAsync(LaunchPlan plan, ConfigurationProject? program, ContainerEngine engine, FolderContainers containers, string? folder,
+        string stateFolder, CancellationToken cancel)
     {
         UiThread.Check();
-        IReadOnlyDictionary<string, string> own = OtlpEnvironment.Effective(
+        IReadOnlyDictionary<string, string> variables = OtlpEnvironment.Effective(
             Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>().Select(set => KeyValuePair.Create((string)set.Key, (string?)set.Value ?? string.Empty)),
             plan.Environment);
+        string runsIn = AspNetCoreVariables.RunEnvironment(plan.Environment.GetValueOrDefault, ConfigurationFiles.HostDefault).Name;
+        IReadOnlyDictionary<string, ConfiguredSetting> configured = program is null ? new Dictionary<string, ConfiguredSetting>()
+            : await BackgroundWork.Run(() => OtlpEnvironment.Configured(ConfigurationFiles.ReadInRun(program, runsIn, EditorArea.ReadText), EditorArea.ReadText), cancel);
+        IReadOnlyDictionary<string, string> own = OtlpEnvironment.Over(configured, variables);
+        // A setting its environment gives is named alone, as a variable; one a file gives, with the file.
+        Words Said(string setting) => !variables.ContainsKey(setting) && configured.TryGetValue(setting, out ConfiguredSetting? given)
+            ? TelemetryWords.SettingIn(setting, ConfigurationFiles.SecretsIdOf(given.File) is null ? Words.Verbatim(PathNames.Shown(given.File, program?.Folder)) : AssistWords.UserSecretsFile)
+            : Words.Verbatim(setting);
         if (OtlpEnvironment.NoneComes(own) is { Count: > 0 } elsewhere)
         {
             return plan with
             {
-                Notes = [.. plan.Notes, TelemetryWords.SendsElsewhere(plan.Name, Plural.Listed(Words.Names(elsewhere)), elsewhere.Count)],
+                Notes = [.. plan.Notes, TelemetryWords.SendsElsewhere(plan.Name, Plural.Listed([.. elsewhere.Select(Said)]), elsewhere.Count)],
             };
         }
         (RunDashboard? dashboard, Words? why) = await StartAsync(plan.Name, engine, containers, folder, stateFolder, cancel);
@@ -121,11 +132,15 @@ public sealed class RunDashboard : ITelemetryRun, IDisposable
             : TelemetryWords.SentGoToDashboard(plan.Name, Plural.Listed([.. told.Sent.Select(TelemetryWords.Signal)]), dashboard.ProjectName)];
         if (told.Elsewhere.Count > 0)
         {
-            notes.Add(TelemetryWords.RestElsewhere(plan.Name, Plural.Listed(Words.Names(told.Elsewhere)), told.Elsewhere.Count));
+            notes.Add(TelemetryWords.RestElsewhere(plan.Name, Plural.Listed([.. told.Elsewhere.Select(Said)]), told.Elsewhere.Count));
         }
-        if (told.Kept.Count > 0)
+        if (told.Kept.Where(variables.ContainsKey).ToList() is { Count: > 0 } set)
         {
-            notes.Add(TelemetryWords.KeepsOwn(plan.Name, Plural.Listed(Words.Names(told.Kept))));
+            notes.Add(TelemetryWords.KeepsOwn(plan.Name, Plural.Listed(Words.Names(set))));
+        }
+        if (told.Kept.Where(kept => !variables.ContainsKey(kept)).ToList() is { Count: > 0 } configuredKept)
+        {
+            notes.Add(TelemetryWords.KeepsConfigured(plan.Name, Plural.Listed([.. configuredKept.Select(Said)])));
         }
         return plan with { Environment = environment, Dashboard = dashboard, Notes = notes };
     }

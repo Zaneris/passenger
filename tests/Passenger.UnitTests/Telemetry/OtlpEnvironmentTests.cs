@@ -29,7 +29,8 @@ public sealed class OtlpEnvironmentTests
         ("a blank endpoint is none as OpenTelemetry reads it", A_blank_endpoint_is_none_as_OpenTelemetry_reads_it),
         ("a signals own headers replace the common ones so coming to the dashboard they carry the key too", A_signals_own_headers_replace_the_common_ones_so_coming_to_the_dashboard_they_carry_the_key_too),
         ("a signal over a protocol of its own is told that protocols endpoint", A_signal_over_a_protocol_of_its_own_is_told_that_protocols_endpoint),
-        ("what a program inherits counts as what it sets its own over it", What_a_program_inherits_counts_as_what_it_sets_its_own_over_it));
+        ("what a program inherits counts as what it sets its own over it", What_a_program_inherits_counts_as_what_it_sets_its_own_over_it),
+        ("what a programs configuration files give counts as its own a later files over an earlier and its environments over both", What_a_programs_configuration_files_give_counts_as_its_own_a_later_files_over_an_earlier_and_its_environments_over_both));
 
     private void A_program_that_sets_nothing_is_told_the_grpc_endpoint_the_key_its_name_and_one_second_batches()
     {
@@ -145,5 +146,32 @@ public sealed class OtlpEnvironmentTests
 
         IReadOnlyDictionary<string, string> over = OtlpEnvironment.Effective(inherited, new Dictionary<string, string> { ["otel_exporter_otlp_endpoint"] = string.Empty });
         Assert.Empty(OtlpEnvironment.NoneComes(over));
+    }
+
+    /// <summary>OpenTelemetry for .NET reads its variables' names as configuration keys too: an endpoint appsettings.json names
+    /// leaves the program to it, a name, protocol and headers its files give are its own, a later file's over an earlier's
+    /// and its environment's over both, and a key under a section is no setting of OpenTelemetry's.</summary>
+    private void What_a_programs_configuration_files_give_counts_as_its_own_a_later_files_over_an_earlier_and_its_environments_over_both()
+    {
+        Dictionary<string, string> files = new()
+        {
+            ["appsettings.json"] = $$"""{ "{{OtelVariables.ServiceName}}": "base", "otel_exporter_otlp_protocol": "http/protobuf", "Exporter": { "{{OtelVariables.ExporterEndpoint}}": "http://nested:4318" } }""",
+            ["appsettings.Development.json"] = $$"""{ "{{OtelVariables.ServiceName}}": "shop", "{{OtelVariables.ExporterHeaders}}": "api-key=file" }""",
+        };
+        IReadOnlyDictionary<string, ConfiguredSetting> configured = OtlpEnvironment.Configured(files.Keys, files.GetValueOrDefault);
+        Assert.Equal(new ConfiguredSetting("shop", "appsettings.Development.json"), configured[OtelVariables.ServiceName]);
+        Assert.Equal(new ConfiguredSetting("http/protobuf", "appsettings.json"), configured[OtelVariables.ExporterProtocol]);
+        Assert.False(configured.ContainsKey(OtelVariables.ExporterEndpoint), "A key under a section was taken for OpenTelemetry's endpoint, so the program would be left to it");
+
+        OtlpEnvironment told = OtlpEnvironment.Of(Grpc, Http, "key", "Web", OtlpEnvironment.Over(configured, new Dictionary<string, string>()))!;
+        Assert.Equal(Http, told.Told[OtelVariables.ExporterEndpoint]);
+        Assert.Equal("api-key=file,x-otlp-api-key=key", told.Told[OtelVariables.ExporterHeaders]);
+        Assert.Equal([OtelVariables.ServiceName], told.Kept);
+        Assert.Equal("shop", OtlpEnvironment.NameOf("Web", OtlpEnvironment.Over(configured, new Dictionary<string, string>())));
+        Assert.Equal("api-key=env,x-otlp-api-key=key",
+            OtlpEnvironment.Of(Grpc, Http, "key", "Web", OtlpEnvironment.Over(configured, new Dictionary<string, string> { [OtelVariables.ExporterHeaders] = "api-key=env" }))!.Told[OtelVariables.ExporterHeaders]);
+
+        Dictionary<string, string> collector = new() { ["appsettings.json"] = $$"""{ "{{OtelVariables.ExporterEndpoint}}": "http://collector:4317" }""" };
+        Assert.Null(OtlpEnvironment.Of(Grpc, Http, "key", "Web", OtlpEnvironment.Over(OtlpEnvironment.Configured(collector.Keys, collector.GetValueOrDefault), new Dictionary<string, string>())));
     }
 }

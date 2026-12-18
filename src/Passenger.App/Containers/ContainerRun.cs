@@ -139,7 +139,7 @@ public static class ContainerPlans
     public const string BuildConfigurationArgument = "BUILD_CONFIGURATION";
 
     public static async Task<ContainerPlan> ResolveAsync(RunConfiguration configuration, IReadOnlyList<ProjectModel> projects, WorkspaceModel? workspace,
-        string stateFolder, ContainerEngine engine, IReadOnlyList<string> labels, CancellationToken cancel)
+        string stateFolder, ContainerEngine engine, IReadOnlyList<string> labels, CancellationToken cancel, IReadOnlyList<(string Project, string File)>? loaded = null)
     {
         string folder = workspace?.Folder ?? throw new LaunchException(Refusals.NoFolderTo("run"));
         string state = StateOf(stateFolder, folder);
@@ -344,7 +344,7 @@ public static class ContainerPlans
             if (last is { } was)
             {
                 WriteJson(overrideFile, await OverrideAsync(model, projectName, was.Now, mode, labels, projects, state, pinned, was.Held, was.Modifiable, was.Certificate,
-                    engineState, owner, telemetry, was.Images, stop), overriding: true);
+                    engineState, owner, telemetry, was.Images, stop, loaded ?? []), overriding: true);
             }
         }
         if (mode == ContainerMode.Images || dotnet.Count == 0)
@@ -542,7 +542,7 @@ public static class ContainerPlans
     public static async Task<JsonObject> OverrideAsync(ComposeModel model, string project, IReadOnlyList<DotnetService> dotnet, ContainerMode mode, IReadOnlyList<string> labels,
         IReadOnlyList<ProjectModel> projects, string state, ChosenPorts? pinned, IReadOnlyCollection<string> held,
         IReadOnlyCollection<string> modifiable, DevelopmentCertificate.Exported? certificate, EngineState engine, string? owner, ContainerTelemetry? telemetry,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> images, CancellationToken cancel)
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> images, CancellationToken cancel, IReadOnlyList<(string Project, string File)>? loaded = null)
     {
         JsonObject services = [];
         HashSet<string> heard = new(StringComparer.Ordinal);
@@ -638,7 +638,7 @@ public static class ContainerPlans
                     volumes.Add(new JsonObject { ["type"] = "bind", ["source"] = own.Folder, ["target"] = $"{AppData}/Microsoft/UserSecrets/{own.Id}", ["read_only"] = true });
                     environment["APPDATA"] = AppData;
                 }
-                if (telemetry is not null && telemetry.Tell(service, entry, environment))
+                if (telemetry is not null && telemetry.Tell(service, Configured(service, built, mode, projects, images, loaded ?? []), entry, environment))
                 {
                     heard.UnionWith(service.Networks);
                 }
@@ -675,6 +675,23 @@ public static class ContainerPlans
             made[JobsKey] = new JsonObject();
         }
         return made;
+    }
+
+    /// <summary>What a .NET service's configuration files give of OpenTelemetry's settings (<see cref="OtlpEnvironment.Configured"/>),
+    /// as a run of its project reads them (with the files its code adds, <paramref name="loaded"/>'s) in the environment its
+    /// container runs in: its files' or its image's, else in fast mode the Development Passenger gives it, as deployed its
+    /// host's own default.</summary>
+    private static IReadOnlyDictionary<string, ConfiguredSetting> Configured(ComposeService service, DotnetService built, ContainerMode mode, IReadOnlyList<ProjectModel> projects,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> images, IReadOnlyList<(string Project, string File)> loaded)
+    {
+        ConfigurationProject program = new(built.Project,
+            projects.FirstOrDefault(p => PathNames.Same(p.Path, built.Project))?.Property(Passenger.Host.CarriedProperties.UserSecretsId) is { Length: > 0 } id ? id : null, [], [], [])
+        {
+            Loaded = [.. loaded.Where(l => PathNames.Same(l.Project, built.Project)).Select(l => l.File)],
+        };
+        string runsIn = mode == ContainerMode.Fast ? AspNetCoreVariables.EnvironmentOf(service.Environment.GetValueOrDefault, "Development")
+            : AspNetCoreVariables.EnvironmentOf(Started(service, images), ConfigurationFiles.HostDefault);
+        return OtlpEnvironment.Configured(ConfigurationFiles.ReadInRun(program, runsIn, Editors.EditorArea.ReadText), Editors.EditorArea.ReadText);
     }
 
     /// <summary>The override's key for the files' jobs, which it resets to none.</summary>
