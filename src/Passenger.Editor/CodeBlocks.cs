@@ -57,7 +57,8 @@ public sealed class CodeBlocks
     private readonly List<int> widths = [];
     private int first;
 
-    /// <summary>The last line read that is not blank, where a block closed by a line after blank ones ends.</summary>
+    /// <summary>The last line read of code or of a string or comment over several lines, where a block closed by a line after
+    /// blank lines and line comments ends.</summary>
     private int lastCode;
 
     public IReadOnlyList<CodeBlock> Blocks => blocks;
@@ -123,14 +124,12 @@ public sealed class CodeBlocks
             {
                 continue;
             }
-            int before = lastCode;
-            lastCode = line;
             if (reading == BlockReading.Fenced)
             {
                 if (code.StartsWith("```") || code.StartsWith("~~~"))
                 {
                     fenced = !fenced;
-                    Close(line, before);
+                    Close(line, lastCode);
                     continue;
                 }
                 if (!fenced)
@@ -144,6 +143,7 @@ public sealed class CodeBlocks
                 {
                     until = null;
                 }
+                lastCode = line;
                 continue;
             }
             string? stop = code.StartsWith("/*") ? "*/" : code.StartsWith("<!--") ? "-->"
@@ -155,6 +155,7 @@ public sealed class CodeBlocks
                 {
                     until = stop;
                 }
+                lastCode = line;
                 continue;
             }
             // A comment, a directive or a label stands where it likes, breaking no block (a selector opening one does).
@@ -163,6 +164,8 @@ public sealed class CodeBlocks
             {
                 continue;
             }
+            int before = lastCode;
+            lastCode = line;
 
             while (stack.Count > 0)
             {
@@ -288,7 +291,7 @@ public sealed class CodeBlocks
     }
 
     /// <summary>The innermost block closed by <paramref name="line"/>, ending at its last line of code
-    /// (<paramref name="before"/>), blank lines after it outside; one holding none is no block.</summary>
+    /// (<paramref name="before"/>), the blank lines and line comments after it outside; one holding none is no block.</summary>
     private void CloseOne(int line, int before)
     {
         int index = stack[^1];
