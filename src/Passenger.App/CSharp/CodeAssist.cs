@@ -458,6 +458,9 @@ public sealed class CodeAssist
     /// <summary>Parameter Info's card while it shows, its frame the popups' (<c>Border.popup</c>).</summary>
     public Border? SignatureCard => parameterInfo.Card;
 
+    /// <summary>Whether Parameter Info's card waits unseen under another popup at its line (<see cref="PopupPlacement.GivesWayAtLine"/>).</summary>
+    public bool SignatureGivesWay => parameterInfo.Card is { } card && popups.GivesWay(card);
+
     /// <summary>The name in the rename box while it is open, null otherwise.</summary>
     public string? Renaming => popups.Modal is RenameBox box ? box.Text : null;
 

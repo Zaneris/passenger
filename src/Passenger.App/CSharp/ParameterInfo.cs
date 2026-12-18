@@ -65,6 +65,7 @@ internal sealed class ParameterInfo
         this.popups = popups;
         card = new SignatureCard(ActionTitles.ParameterInfo, context.Browse);
         popups.Add(card, () => Hide(cancel: false));
+        popups.GivesWayAtLine(card);
         following = new Debounce(TimeSpan.FromMilliseconds(100), () => card.IsVisible ? Show() : Task.CompletedTask);
     }
 
@@ -116,6 +117,7 @@ internal sealed class ParameterInfo
         }
         following.Stop();
         card.IsVisible = false;
+        card.MinWidth = 0;
         told = null;
         answer = null;
         chosen = -1;
@@ -165,6 +167,7 @@ internal sealed class ParameterInfo
                 {
                     ownParameter = signed.Parameter;
                     placedAt = LineOf(caret);
+                    card.MinWidth = 0;
                     card.Clear();
                     card.AddOverload(signed.Code, null, signed.Language, fits: true, signed.Parameter);
                     if (signed.Below.Count > 0)
@@ -220,6 +223,10 @@ internal sealed class ParameterInfo
             }
             answer = help;
             placedAt = LineOf(caret);
+            if (!stepped)
+            {
+                card.MinWidth = 0;
+            }
             Draw(overload, served is not null ? Languages.Language.CSharp : context.Editors.Active is { } file && file.Text == document ? file.Language : null);
             popups.Place(card, caret, above: true);
         }
@@ -266,7 +273,9 @@ internal sealed class ParameterInfo
             return;
         }
         stepped = true;
+        double wide = card.Bounds.Width;
         Draw((chosen + by + help.Signatures.Count) % help.Signatures.Count, shownIn);
+        card.MinWidth = Math.Min(Math.Max(card.MinWidth, wide), card.MaxWidth);
         popups.Place(card, context.Caret, above: true);
     }
 
