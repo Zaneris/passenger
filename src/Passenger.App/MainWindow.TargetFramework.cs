@@ -41,7 +41,8 @@ public partial class MainWindow
     }
 
     /// <summary>Why a listed submenu lists nothing where it says more than that it is empty: a project's Target Framework,
-    /// on a project of one framework, or of one Passenger runs.</summary>
+    /// on a project of one framework, or of one or none Passenger runs; one not evaluated yet says only that its folder is
+    /// not trusted, where that is why.</summary>
     private Words? WhyNoneListed(string submenu, ActionContext context)
     {
         if (submenu != MainMenu.TargetFrameworks || RowOf(context) is not { Kind: NodeKind.Project, Path: { } path } row)
@@ -52,9 +53,14 @@ public partial class MainWindow
         {
             return WindowWords.IsUnloaded(row.Name);
         }
-        return ProjectOfRow(row) is { } project
-            ? project.TargetFrameworks.Count < 2 ? WindowWords.OneTargetFramework(Path.GetFileName(project.Path)) : WindowWords.OneFrameworkRuns(Path.GetFileName(project.Path))
-            : null;
+        if (ProjectOfRow(row) is not { IsEvaluated: true } project)
+        {
+            return Untrusted();
+        }
+        string file = Path.GetFileName(project.Path);
+        return project.TargetFrameworks.Count < 2 ? WindowWords.OneTargetFramework(file)
+            : TargetFrameworkChoices.Offered(project).Count == 0 ? WindowWords.NoFrameworkRuns(file)
+            : WindowWords.OneFrameworkRuns(file);
     }
 
     /// <summary>The folder's project a project's row in the Explorer stands for, or null for any other row.</summary>

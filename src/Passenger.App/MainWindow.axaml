@@ -263,9 +263,10 @@
                         <TextBlock Name="IndentText" Classes="status" TextTrimming="CharacterEllipsis" />
                     </Button>
                     <!-- The context a file of several is analysed in (a multi-targeted project's framework), beside its
-                         language: a click offers the others, which its chevron says, as a toolbar widget's does. -->
+                         language: a click offers the others, which its chevron says, as a toolbar widget's does. Its least
+                         is the caret's and the indent's with its chevron's room, so net10.0 stays whole there. -->
                     <Button Name="TargetFrameworkButton" Classes="statusItem reaching" Focusable="False" IsVisible="False" Click="OnTargetFrameworkClicked"
-                            app:ShrinkingRow.KeepsWidth="False" app:ShrinkingRow.Least="64">
+                            app:ShrinkingRow.KeepsWidth="False" app:ShrinkingRow.Least="78">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
                             <TextBlock Name="TargetFrameworkText" Classes="status" TextTrimming="CharacterEllipsis" />

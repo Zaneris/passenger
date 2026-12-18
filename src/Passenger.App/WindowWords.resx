@@ -272,6 +272,10 @@ Click to {place}</value>
     <value>{file} has one target framework Passenger runs: the others are .NET Framework's</value>
     <comment>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, but all but one are .NET Framework's, which Passenger never runs, so there is no other to choose.</comment>
   </data>
+  <data name="NoFrameworkRuns" xml:space="preserve">
+    <value>{file} has no target framework Passenger runs: they are all .NET Framework's</value>
+    <comment>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, all of them .NET Framework's, which Passenger never runs, so there is none to choose.</comment>
+  </data>
   <data name="Restore" xml:space="preserve">
     <value>Restore</value>
     <comment>The accessible name of the window's maximize button while the window is maximized, where a click restores it.</comment>
