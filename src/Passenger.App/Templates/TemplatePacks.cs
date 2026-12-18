@@ -75,12 +75,12 @@ public static partial class TemplatePacks
         {
             yield break;
         }
-        yield return new TemplatePack("ios", TemplateWords.OfferIos, "27.2.11078", "Microsoft",
+        yield return new TemplatePack("ios", TemplateWords.OfferIos, "27.3.11109", "Microsoft",
         [
             new("iOS Application", "ios", false, ["C#"], "A project for creating a .NET iOS application", Ios, "iOSApp1"),
             new("iOS Tabbed Application", "ios-tabbed", false, ["C#"], "A project for creating a .NET iOS tabbed application", Ios, "iOSTabbedApp1"),
         ]) { IsWorkload = true };
-        yield return new TemplatePack("maccatalyst", TemplateWords.OfferMacCatalyst, "27.2.11078", "Microsoft",
+        yield return new TemplatePack("maccatalyst", TemplateWords.OfferMacCatalyst, "27.3.11109", "Microsoft",
         [
             new("Mac Catalyst Application", "maccatalyst", false, ["C#"], "A project for creating a .NET Mac Catalyst application", ["Desktop", "macOS", "Mac Catalyst"],
                 "MacCatalystApp1"),
