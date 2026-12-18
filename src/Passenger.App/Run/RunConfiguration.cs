@@ -144,9 +144,14 @@ public sealed record RunConfiguration
     /// its output folder.</summary>
     public string WorkingDirectory { get; init; } = string.Empty;
 
-    /// <summary>The working folder of one made from a launch profile that names none, and of a file-based program's: where
-    /// dotnet run runs it, the project's RunWorkingDirectory, which when empty leaves the project's own folder.</summary>
+    /// <summary>Where dotnet run runs a program: the project's RunWorkingDirectory, which when empty leaves the project's own
+    /// folder. A file-based program's working folder, and what a launch profile naming none is written as.</summary>
     public const string DotnetRunFolder = $"$({MSBuildNames.RunWorkingDirectory})";
+
+    /// <summary>The working folder of one made for a project, or from a launch profile that names none: a file-based
+    /// program's beside its file, as what it builds lies out of sight; any other's empty, for the project's
+    /// RunWorkingDirectory (a web or worker project's own folder), else its output folder.</summary>
+    public static string WorkingFolderOf(ProjectModel project) => project.IsProgram ? DotnetRunFolder : string.Empty;
 
     public bool BuildBeforeLaunch { get; init; } = true;
 
@@ -417,8 +422,7 @@ public sealed record RunConfiguration
                     Project = project.Path,
                     Aspire = project.IsAspireHost,
                     Generated = true,
-                    // A program runs beside its C# file, as dotnet run there runs it: what it builds lies out of sight.
-                    WorkingDirectory = project.IsProgram ? DotnetRunFolder : string.Empty,
+                    WorkingDirectory = WorkingFolderOf(project),
                     Console = console,
                     DrawsWith = drawing,
                 });
@@ -539,8 +543,8 @@ public sealed record RunConfiguration
     public static string NameOf(ProjectModel project, string profile) => $"{NameOf(project)}: {profile}";
 
     /// <summary>A configuration with a launch profile's values: what generating one makes, and what choosing a profile in
-    /// Edit Configurations fills in. A profile's own folder, else where <c>dotnet run</c> runs it (<see cref="DotnetRunFolder"/>);
-    /// a container profile's (Docker, SdkContainer) a container configuration of its project.</summary>
+    /// Edit Configurations fills in. A profile's own folder, else the project's (<see cref="WorkingFolderOf"/>); a container
+    /// profile's (Docker, SdkContainer) a container configuration of its project.</summary>
     public static RunConfiguration From(ProjectModel project, LaunchProfile profile) => profile.RunsInContainer
         ? Containers.ContainerConfigurations.From(project, profile)
         : new()
@@ -556,7 +560,7 @@ public sealed record RunConfiguration
             GodotEditor = project.GodotFolder is not null && !profile.RunsProject && profile.ExecutablePath is { } program
                 && GodotExecutables.NamesGodot(program, OperatingSystem.IsWindows()) && GodotExecutables.OpensEditor(CommandLine.Split(profile.CommandLineArgs)),
             Environment = profile.Environment(),
-            WorkingDirectory = string.IsNullOrWhiteSpace(profile.WorkingDirectory) ? DotnetRunFolder : profile.WorkingDirectory,
+            WorkingDirectory = string.IsNullOrWhiteSpace(profile.WorkingDirectory) ? WorkingFolderOf(project) : profile.WorkingDirectory,
             LaunchBrowser = profile.LaunchBrowser,
             BrowserUrl = profile.BrowserUrl(),
             Unsupported = profile.Unsupported,
