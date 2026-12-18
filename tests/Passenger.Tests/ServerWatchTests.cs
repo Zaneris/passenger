@@ -360,7 +360,8 @@ public sealed class ServerWatchTests : IClassFixture<ServerWatchTests.Project>
             Assert.NotNull(Assert.Single(Ui.Await(session.HeldTextsAsync([till]), "the server's text of Till.cs")).Hash);
             string now = "// Summed at the till.\n" + Till;
             File.WriteAllText(till, now);
-            Ui.WaitFor(() => session.Server.WatchedFiles.Changing().Paths.Contains(till), "the folder's watcher to hear Till.cs written");
+            // Pumped, never settled: the window is busy taking the written file in until the server reads it, which it can't yet.
+            Ui.PumpUntil(() => session.Server.WatchedFiles.Changing().Paths.Contains(till), "the folder's watcher to hear Till.cs written");
             Assert.DoesNotContain(session.Server.WatchedFiles.Watches, w => w.Folder is { } at && PathNames.Within(at, folder));
             written.SetResult();
 
