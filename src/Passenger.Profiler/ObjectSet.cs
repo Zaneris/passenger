@@ -99,8 +99,9 @@ public sealed class ObjectSet
 
     /// <summary>The objects whose type, or address as it is shown (0x and its hex digits), holds every one of
     /// <paramref name="words"/> whatever its case, the most retained first, made as a list asks for them as
-    /// <see cref="Objects"/> are.</summary>
-    public IReadOnlyList<HeapObject> ObjectsHolding(IReadOnlyList<string> words)
+    /// <see cref="Objects"/> are; <paramref name="cancel"/> ends the pass between objects, a pass over millions of them being
+    /// a filter's at each key.</summary>
+    public IReadOnlyList<HeapObject> ObjectsHolding(IReadOnlyList<string> words, CancellationToken cancel = default)
     {
         if (words.Count == 0)
         {
@@ -109,8 +110,13 @@ public sealed class ObjectSet
         Span<char> address = stackalloc char[18];
         "0x".CopyTo(address);
         List<int> held = [];
-        foreach (int member in members)
+        for (int i = 0; i < members.Length; i++)
         {
+            if ((i & 0xFFF) == 0)
+            {
+                cancel.ThrowIfCancellationRequested();
+            }
+            int member = members[i];
             graph.Address[member].TryFormat(address[2..], out int written, "x", CultureInfo.InvariantCulture);
             if (Holds(graph.Types[graph.Type[member]].Name, address[..(written + 2)], words))
             {
