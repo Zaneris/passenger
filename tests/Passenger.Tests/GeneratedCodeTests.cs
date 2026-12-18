@@ -54,7 +54,7 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
     public void A_generators_code_is_reached_read_only_by_declaration_symbol_usages_and_hierarchy_after_the_persons_own()
     {
         Flow.StepApart("Go to Declaration on InitializeComponent opens Avalonia's generated code read-only at the method", () => new GeneratedCodeTests(app), t => t.Go_to_declaration_on_InitializeComponent_opens_avalonias_generated_code_read_only_at_the_method());
-        Flow.StepApart("Go to Declaration goes straight to a person's only part, and from there offers the part a generator made", () => new GeneratedCodeTests(app), t => t.Go_to_declaration_goes_straight_to_a_persons_only_part_and_from_there_offers_the_part_a_generator_made());
+        Flow.StepApart("Go to Declaration goes straight to a person's only part, from there offers the part a generator made, and from there goes back", () => new GeneratedCodeTests(app), t => t.Go_to_declaration_goes_straight_to_a_persons_only_part_and_from_there_offers_the_part_a_generator_made());
         Flow.StepApart("Go to Symbol lists a class a generator declares after the person's symbols and opens its code read-only", () => new GeneratedCodeTests(app), t => t.Go_to_symbol_lists_a_class_a_generator_declares_after_the_persons_symbols_and_opens_its_code_read_only());
         Flow.StepApart("Find Usages sets generated code apart with each side's count, shows a side alone for later searches, and goes into it", () => new GeneratedCodeTests(app), t => t.Find_usages_sets_generated_code_apart_with_each_sides_count_shows_a_side_alone_for_later_searches_and_goes_into_it());
         Flow.StepApart("the call hierarchy in a generator's code lists the method's callers and callees", () => new GeneratedCodeTests(app), t => t.Call_hierarchy_in_a_generators_code_lists_the_methods_callers_and_callees_and_leaves_the_code_following_its_pattern());
@@ -323,7 +323,8 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
 
     /// <summary>A use of a type with one part of the person's goes straight to it, a generator's parts or not; from that part
     /// Go to Declaration offers the part a generator made beside it, where the server names only the person's, and the
-    /// choice takes them to the generator's code, read-only, at the part.</summary>
+    /// choice takes them to the generator's code, read-only, at the part; Go to Declaration on that part reaches the
+    /// person's own declaration again.</summary>
     private void Go_to_declaration_goes_straight_to_a_persons_only_part_and_from_there_offers_the_part_a_generator_made()
     {
         MainWindow window = app.Open(app.PathOf("Patterns.cs"));
@@ -348,6 +349,13 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
             OpenDocument part = Shown(window, "RegexGenerator.g.cs", "Choosing the generator's part");
             string at = part.Text.Snapshot.GetLineText(window.EditorArea.CodeEditor.CaretPosition.Line);
             Assert.True(at.Contains("partial class Patterns", StringComparison.Ordinal), $"The choice put the caret at '{at.Trim()}', not the generator's part of the type");
+
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "partial class Patte");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "Patterns.cs", () =>
+                $"Go to Declaration from the generator's part to reach Patterns.cs, offering {string.Join(", ", window.Assist.Offered)} ({window.Status})");
+            at = window.EditorArea.CodeEditor.Document.Snapshot.GetLineText(window.EditorArea.CodeEditor.CaretPosition.Line);
+            Assert.Contains("partial class Patterns", at, StringComparison.Ordinal);
         }
         finally
         {

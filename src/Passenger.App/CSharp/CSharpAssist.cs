@@ -111,9 +111,10 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
     /// <summary>Go to Declaration from the file shown, where <see cref="DeclaredAsync"/> leads.</summary>
     public override async Task<bool> DefinitionAsync(int offset)
     {
-        if (context.Ask(ActionTitles.GoToDeclaration) is not null && context.Editors.Active is { } shown)
+        if (context.Editors.Active is { } shown && (GeneratedCode.IsCopy(shown.Path) && context.CSharp is not null
+            || context.Ask(ActionTitles.GoToDeclaration) is not null))
         {
-            await FollowDeclarationAsync(shown, offset, () => DeclaredAsync(shown, offset));
+            await FollowDeclarationAsync(shown, offset, () => DeclaredAsync(shown, offset), GeneratedCode.IsCopy(shown.Path) ? shown.Text.Snapshot : null);
         }
         return true;
     }
@@ -144,10 +145,23 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
     /// place in a source generator's code, a type's generated parts among them, to its copy (<see cref="GeneratedCode"/>).</summary>
     public override async Task<Declared?> DeclaredAsync(OpenDocument document, int offset)
     {
-        if (context.ServerOf(document)?.Lsp is not { } lsp)
+        if (GeneratedCode.IsCopy(document.Path) && context.CSharp is { } service)
         {
-            return null;
+            TextSnapshot snapshot = document.Text.Snapshot;
+            (LspDocument? generated, Words? why) = await service.Generated.AskableAsync(document);
+            if (generated is null)
+            {
+                return new Declared([], why ?? Refusals.NoDeclaration);
+            }
+            // A generator running again may have moved the name since the offset was asked.
+            return document.Text.Snapshot == snapshot ? await DeclaredAsync(document, offset, generated) : null;
         }
+        return context.ServerOf(document)?.Lsp is { } lsp ? await DeclaredAsync(document, offset, lsp) : null;
+    }
+
+    /// <summary>Where the language server's document declares the name, including a generated document asked through its own URI.</summary>
+    internal async Task<Declared?> DeclaredAsync(OpenDocument document, int offset, LspDocument lsp)
+    {
         if ((await AspireDeclaredAsync(lsp, document, offset) ?? await ConfigurationDeclaredAsync(lsp, document, offset) ?? await LocalizationDeclaredAsync(lsp, document, offset)
             ?? await JsInteropDeclaredAsync(lsp, document, offset) ?? await GodotDeclaredAsync(lsp, document, offset)) is { } own)
         {
@@ -173,7 +187,7 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
         // A project the folder has but C# does not load is declared in its own source, never its assembly's metadata stub.
         (found, bool onlyByName) = await UnloadedSources.OfAsync(found, csharp.UnloadedNow?.Invoke() ?? []);
         // One place of the person's is gone to straight, but from that place, where a generator's parts are all that's left to go to.
-        IReadOnlyList<LspLocation> parts = found is [{ } only] && !(PathNames.Same(DocumentUris.ToPath(only.Uri), document.Path) && only.Range.Holds(lsp.PositionOf(offset)))
+        IReadOnlyList<LspLocation> parts = found is [{ } only] && !(DocumentUris.Same(only.Uri, lsp.Uri) && only.Range.Holds(lsp.PositionOf(offset)))
             ? [] : await lsp.GeneratedPartsAsync(offset);
         return new Declared(await csharp.Generated.CopiedAsync([.. found.Union(parts)]), Refusals.NoDeclaration) { Note = onlyByName ? Refusals.OverloadNotInSource : null };
     }

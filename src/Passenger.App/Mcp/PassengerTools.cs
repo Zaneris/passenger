@@ -667,7 +667,16 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     public Task<IReadOnlyList<Place>> Definition(string? path = null, int? line = null, int? column = null, string? symbol = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         CodePlace at = await AskedAt(path, line, column, symbol, cancel);
-        Served served = await Serve(at.Path, cancel);
+        Served served;
+        if (GeneratedCode.IsCopy(Resolve(at.Path)))
+        {
+            (OpenDocument document, LspDocument lsp) = await CodeOrCopy(at.Path, cancel);
+            served = new ServerServed(document, document.Language.Name, lsp);
+        }
+        else
+        {
+            served = await Serve(at.Path, cancel);
+        }
         int offset = Offset(served.Document, at.Line, at.Column);
         await ExpressionSettledAsync(served, offset, cancel);
         // A library's type or member a XAML name leads to is the C# server's to declare, once it has loaded.
@@ -675,11 +684,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             await CSharpLoaded(cancel);
         }
-        Declared? declared = await window.Assist.Languages.DeclaredAsync(served.Document, offset);
+        Declared? declared = await FindAsync(offset);
         // A C# place on no symbol goes from the one its line declares.
         if (declared is { Places.Count: 0, Page: null } && served is ServerServed { Web: null } code && await SymbolOffset(code, at.Line, at.Column, offset) is int named && named != offset)
         {
-            declared = await window.Assist.Languages.DeclaredAsync(served.Document, named);
+            declared = await FindAsync(named);
         }
         if (declared is { Page: { } page })
         {
@@ -690,6 +699,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             return (IReadOnlyList<Place>)[];
         }
         return declared.Places.Count > 0 ? await Places(declared.Places, cancel) : throw new InvalidOperationException(declared.None.English);
+
+        Task<Declared?> FindAsync(int caret) => served is ServerServed generated && GeneratedCode.IsCopy(generated.Document.Path)
+            ? window.Assist.Languages.CSharp.DeclaredAsync(generated.Document, caret, generated.Lsp)
+            : window.Assist.Languages.DeclaredAsync(served.Document, caret);
     });
 
     [McpServerTool(Name = McpTools.Usages, Title = "Find usages", ReadOnly = true), Description(
