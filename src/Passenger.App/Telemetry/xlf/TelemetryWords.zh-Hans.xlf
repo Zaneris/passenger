@@ -192,6 +192,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} 保留其环境所设置的 {variables}</target>
         <note>A run's note: the program keeps its own OpenTelemetry variables.</note>
       </trans-unit>
+      <trans-unit id="KeepsConfigured">
+        <source>{name} keeps its own {settings}, as its configuration sets</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 保留其配置所设置的 {settings}</target>
+        <note>A run's note: the program keeps its own OpenTelemetry settings, which its configuration files give ({settings}: SettingIn's, listed).</note>
+      </trans-unit>
+      <trans-unit id="SettingIn">
+        <source>{setting} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} 中的 {setting}</target>
+        <note>An OpenTelemetry setting named with the configuration file that gives it, in a list of a run's note: OTEL_EXPORTER_OTLP_ENDPOINT in appsettings.Development.json, or in user secrets.</note>
+      </trans-unit>
       <trans-unit id="DashboardComposeUnwritten">
         <source>its dashboard's compose file could not be written: {problem}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法写入其仪表板的 compose 文件：{problem}</target>

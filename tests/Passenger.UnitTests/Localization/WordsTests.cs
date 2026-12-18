@@ -33,16 +33,31 @@ public class WordsTests
         ("words sort by the person's language's collation and match ignoring accents and case", Words_sort_by_their_languages_collation_and_match_ignoring_accents));
 
     /// <summary>The languages Core's words carry that the moments, order and matching rows read, beside this project's own.</summary>
-    private static UiLanguage Spoken(string tag) => UiLanguage.Of(tag, [.. new[] { "de", "fr", "ja", "tr", "zh-Hans" }.Select(CultureInfo.GetCultureInfo)])
-        ?? throw new InvalidOperationException($"{tag} reaches no language Core carries");
+    private static readonly IReadOnlyList<CultureInfo> CarriedByCore = [.. new[] { "de", "fr", "ja", "tr", "zh-Hans" }.Select(CultureInfo.GetCultureInfo)];
+
+    private static UiLanguage Spoken(string tag) => UiLanguage.Of(tag, CarriedByCore) ?? throw new InvalidOperationException($"{tag} reaches no language Core carries");
+
+    /// <summary>A language Core carries whose dates and times are written in the patterns given here, never the machine's own,
+    /// which .NET may lay over a culture's (a person's 12-hour clock), so a row reads alike on every system.</summary>
+    private static UiLanguage Written(string tag, string day, string clock, string point, string am = "", string pm = "")
+    {
+        CultureInfo culture = (CultureInfo)CultureInfo.GetCultureInfo(tag).Clone();
+        DateTimeFormatInfo format = culture.DateTimeFormat;
+        (format.ShortDatePattern, format.ShortTimePattern, format.LongTimePattern, format.AMDesignator, format.PMDesignator) = (day, clock, clock + ":ss", am, pm);
+        // A pattern's '/' and ':' are the culture's separators, which a person's own settings may change too.
+        (format.DateSeparator, format.TimeSeparator) = ("/", ":");
+        culture.NumberFormat.NumberDecimalSeparator = point;
+        return UiLanguage.Of(culture, CarriedByCore) ?? throw new InvalidOperationException($"{tag} reaches no language Core carries");
+    }
 
     private static void A_moment_is_said_in_the_persons_culture()
     {
         DateTime at = new(2026, 3, 9, 15, 45, 7, 123);
         DateTimeOffset instant = new(at);
-        UiLanguage german = Spoken("de");
-        UiLanguage french = Spoken("fr");
-        UiLanguage chinese = Spoken("zh-Hans");
+        UiLanguage german = Written("de", "dd.MM.yyyy", "HH:mm", ",");
+        UiLanguage french = Written("fr", "dd/MM/yyyy", "HH:mm", ",");
+        UiLanguage chinese = Written("zh-Hans", "yyyy/M/d", "HH:mm", ".");
+        UiLanguage twelveHours = Written("zh-Hans", "yyyy/M/d", "tth:mm", ".", "上午", "下午");
         System.Text.Json.JsonSerializerOptions options = new() { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
         KeptWords kept = System.Text.Json.JsonSerializer.Deserialize<KeptWords>(System.Text.Json.JsonSerializer.Serialize(Moments.Words(instant).Keep(), options), options)!;
         Cases.Each(
@@ -54,6 +69,7 @@ public class WordsTests
             ("a time to the millisecond, in German", Moments.Words(instant, MomentParts.ClockMilliseconds).In(german), "15:45:07,123"),
             ("a date and time, in French", Moments.Words(instant).In(french), "09/03/2026 à 15:45"),
             ("a date and time, in Chinese", Moments.Words(instant).In(chinese), "2026/3/9 15:45"),
+            ("a date and time on the person's own 12-hour clock, in Chinese", Moments.Words(instant).In(twelveHours), "2026/3/9 下午3:45"),
             ("a database's reading to its fraction, in German", Moments.Read(at).In(german), "09.03.2026 15:45:07,123"),
             ("a moment today, in German", Moments.Words(new DateTimeOffset(DateTime.Today.AddHours(9)), MomentParts.Recent).In(german), "Heute 09:00"),
             ("a moment yesterday, in Chinese", Moments.Words(new DateTimeOffset(DateTime.Today.AddDays(-1).AddHours(9)), MomentParts.Recent).In(chinese), "昨天 09:00"),

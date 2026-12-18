@@ -279,6 +279,10 @@ public partial class ManagedDebugger
 
     /// <summary>A breakpoint's log message for the console, with the id of the breakpoint that logged it.</summary>
     public event Action<string, int>? OnLogged;
+
+    /// <summary>What the program logged for its debugger (Debug's and Trace's lines, Debugger.Log's messages), a line for
+    /// each message (<see cref="LoggedLine"/>).</summary>
+    public event Action<string>? OnProgramLogged;
     public event Action<int, string>? OnProcessStarted;
 
     /// <summary>The debugger has hold of a process it attached to, told before configurationDone answers.</summary>
@@ -742,7 +746,17 @@ public partial class ManagedDebugger
     private void HandleLogMessage(object? sender, LogMessageCorDebugManagedCallbackEventArgs logMessageEvent)
     {
         _logger?.Invoke($"Log: {logMessageEvent.Message}");
+        OnProgramLogged?.Invoke(LoggedLine(logMessageEvent.LogSwitchName, logMessageEvent.Message));
         Continue(clearVariables: false);
+    }
+
+    /// <summary>A message the program logged, as <see cref="OnProgramLogged"/> tells it: its category before it where it
+    /// names one, as Debug's own category is written, its line breaks '\n' and its last one the line's end.</summary>
+    private static string LoggedLine(string? category, string? message)
+    {
+        string text = (message ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal);
+        text = text.EndsWith('\n') ? text[..^1] : text;
+        return string.IsNullOrEmpty(category) ? $"{text}\n" : $"{category}: {text}\n";
     }
 
     /// <summary>Takes hold of a process before configurationDone answers, under the engine's lock: a running one where it is,

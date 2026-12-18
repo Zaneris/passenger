@@ -92,10 +92,15 @@ public sealed class CredentialProviders
         }
         JsonElement answer = await connection.AskAsync("GetAuthenticationCredentials",
             new { Uri = feed.AbsoluteUri, IsRetry = isRetry, IsNonInteractive = true, CanShowDialog = false }, Answer, cancel);
-        return JsonMembers.Text(answer, "Username") is { } username && JsonMembers.Text(answer, "Password") is { Length: > 0 } password
-            ? new FeedCredentials(username, password)
-            : null;
+        return CredentialsOf(answer);
     }
+
+    /// <summary>The credentials a provider's answer gives, for the ways of signing in it names (<c>AuthenticationTypes</c>,
+    /// every way where it names none); null where it gives no user and password.</summary>
+    internal static FeedCredentials? CredentialsOf(JsonElement answer) =>
+        JsonMembers.Text(answer, "Username") is { } username && JsonMembers.Text(answer, "Password") is { Length: > 0 } password
+            ? new FeedCredentials(username, password, JsonMembers.Texts(answer, "AuthenticationTypes"))
+            : null;
 
     /// <summary>NuGet's plugin protocol over a provider's standard input and output. The provider's own requests (its
     /// handshake, its log lines) are answered; what it writes to its errors is read and dropped. Each request is asked

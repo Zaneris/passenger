@@ -89,6 +89,7 @@ public sealed class TerminalTests
     public void A_program_run_in_the_terminal_reads_what_is_typed_shows_all_it_wrote_and_ends_with_what_it_started()
     {
         Flow.StepApart<TerminalTests>("a program run in the terminal reads a key and a line typed there and draws in colour where it puts the cursor", t => t.A_program_run_in_the_terminal_reads_a_key_and_a_line_typed_there_and_draws_in_colour_where_it_puts_the_cursor());
+        Flow.StepApart<TerminalTests>("a program run in the terminal with Hot Reload reads what is typed there and takes an edit applied meanwhile", t => t.A_program_run_in_the_terminal_with_Hot_Reload_reads_what_is_typed_there_and_takes_an_edit_applied_meanwhile());
         Flow.StepApart<TerminalTests>("a program needing a terminal in the Run window is offered one and reads a key there", t => t.A_program_needing_a_terminal_in_the_Run_window_is_offered_one_and_reads_a_key_there());
         Flow.StepApart<TerminalTests>("stop ends a program running in the terminal and what it started", t => t.Stop_ends_a_program_running_in_the_terminal_and_what_it_started());
         Flow.StepApart<TerminalTests>("a variable a run in the terminal takes away never reaches its program", t => t.A_variable_a_run_in_the_terminal_takes_away_never_reaches_its_program());
@@ -1559,6 +1560,52 @@ public sealed class TerminalTests
             Assert.Equal("Keys ended with exit code 3", window.Status);
             Assert.False(window.FindControl<Button>("StopButton")!.IsEnabled, "The toolbar's Stop could still be clicked once the program ended");
             Assert.True(window.TerminalPanel.Tabs is [{ Name: "Keys", HasEnded: true }], "The ended program's tab was not kept to say how it ended");
+            window.Close();
+        });
+    }
+
+    /// <summary>A program run in the terminal with Hot Reload on reads the key and the line typed into its tab, as nothing
+    /// there reads the keys before it (dotnet watch would, for its own), and takes its edits through the debugger attached
+    /// quietly: an edit saved and applied while it waits for its line is the code that answers that line.</summary>
+    private void A_program_run_in_the_terminal_with_Hot_Reload_reads_what_is_typed_there_and_takes_an_edit_applied_meanwhile()
+    {
+        InFolder("terminal-reload-", folder =>
+        {
+            string project = PathNames.Canonical(Debugging.Helpers.Debuggees.CopyTo("TerminalConsoleApp", folder));
+            File.WriteAllText(Path.Combine(folder, "Program.cs"), "Console.Write(\"key? \");\nConsoleKeyInfo key = Console.ReadKey(intercept: true);\n"
+                + "Console.WriteLine($\"key {key.KeyChar}\");\nConsole.Write(\"line? \");\nstring? line = Console.ReadLine();\nConsole.WriteLine(Said.Line(line));\nreturn 3;\n\n"
+                + "static class Said\n{\n    public static string Line(string? line) => $\"line {line}\";\n}\n");
+            Restore.Run(folder);
+            MainWindow window = Ui.OpenFolder(folder);
+            window.SetConfigurations([new RunConfiguration { Name = "Keys", Project = project, Console = ConsoleKind.Terminal }], "Keys");
+            window.ApplySettings(window.Settings with { HotReload = true });
+            List<Passenger.App.Debugging.HotReloadOutcome> applied = [];
+            window.Debugger.Applied += (_, outcome) => applied.Add(outcome);
+            Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(3));
+            TerminalRun run = Assert.IsType<TerminalRun>(window.RunInTerminal);
+            TerminalSession program = run.Session;
+            Assert.True(window.Debugger.Running.Count == 1 && !window.Builds.WatchesHotReload,
+                $"The program in the terminal was not attached to quietly for Hot Reload, the debugger running {window.Debugger.Running.Count} so, dotnet watch {(window.Builds.WatchesHotReload ? "" : "not ")}watching: {window.Status}");
+            WaitForScreen(window, program, s => s.Lines.Any(l => l.Text() == "key?"), "the program to ask for a key");
+            Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go to the program");
+            window.KeyTextInput("q");
+            WaitForLine(program, line => line is "key? key q" or "key? qkey q", "the key as the program read it");
+
+            Assert.Null(window.OpenFile(Path.Combine(folder, "Program.cs")));
+            Typing.Replace(window, "$\"line {line}\"", "$\"line read {line}\"");
+            Assert.True(window.EditorArea.SaveAll(), "The edited file was not saved");
+            Assert.Null(window.Actions.Run(AppActions.ApplyHotReloadChanges)?.Shown);
+            Ui.WaitFor(() => applied.Count > 0 && window.Actions.Work.Of(AppActions.ApplyHotReloadChanges) is null, () => $"the edit to be applied: {window.Status}", TimeSpan.FromMinutes(2));
+            Assert.True(applied is [{ Result: Passenger.App.Debugging.HotReloadResult.Applied }], $"The edit was not applied once: {string.Join("; ", applied.Select(a => a.Said))}");
+
+            window.ShowToolWindow(ToolWindowIds.Terminal);
+            window.TerminalPanel.FocusView();
+            Ui.WaitFor(() => window.TerminalPanel.View.IsFocused && window.TerminalPanel.ActiveTab?.Run == run, "the keys to go back to the program's tab");
+            window.KeyTextInput("hello");
+            Ui.Press(window, "ENTER");
+            WaitForLine(program, "line read hello", "the line as the edited code answered it");
+            Assert.Equal(3, Ui.Await(run.Ended, "the program's end"));
+            Assert.DoesNotContain("dotnet watch", Screen(program), StringComparison.Ordinal);
             window.Close();
         });
     }

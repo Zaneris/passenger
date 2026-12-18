@@ -903,7 +903,9 @@ public partial class MainWindow
             Refuse(Refusals.NoSqlStatement);
             return;
         }
-        string[] changing = [.. runs.Where(r => SqlText.EffectOf(r, source.Kind) >= SqlEffect.ChangesData)];
+        // A read-only MySQL connection's text is read in the usual mode, its session held to it as it runs (DatabaseClient.RunOnAsync).
+        bool usual = source is { Kind: DatabaseKind.MySql, Mark: DatabaseMark.ReadOnly };
+        string[] changing = [.. runs.Where(r => SqlText.EffectOf(r, source.Kind, usual) >= SqlEffect.ChangesData)];
         if (changing.Length > 0 && source.Mark == DatabaseMark.ReadOnly)
         {
             console.Ran(console.Results, Refusals.ReadOnlyConnection(source.Named));

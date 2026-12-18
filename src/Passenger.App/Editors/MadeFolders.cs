@@ -78,15 +78,17 @@ public static class MadeFolders
         Path.Combine(state, Undone, Environment.ProcessId.ToString(CultureInfo.InvariantCulture), Guid.NewGuid().ToString("N"), Path.GetFileName(folder));
 
     /// <summary>Moves a folder aside, or back: renamed at once on one volume, else carried whole off the window's thread,
-    /// links as links and what builds wrote too (<see cref="FolderMoves.Carry"/>), under what <paramref name="carrying"/>
-    /// gives as it begins until it ends. A move refused leaves the folder where it was and throws.</summary>
-    public static async Task MoveAsync(string from, string to, Func<IDisposable?> carrying)
+    /// links as links and what builds wrote too (<see cref="FolderMoves.Carry"/>), under the work <paramref name="carrying"/>
+    /// begins until it ends, whose Stop puts it back. A move refused leaves the folder where it was and throws, one stopped
+    /// an OperationCanceledException.</summary>
+    public static async Task MoveAsync(string from, string to, Func<Working?> carrying)
     {
         if (FolderMoves.Renamed(from, to))
         {
             return;
         }
-        using IDisposable? held = carrying();
+        using Working? held = carrying();
+        CancellationToken stop = held?.Stopping ?? CancellationToken.None;
         (Task Until, TaskCompletionSource Reached)? hold = holdNext;
         holdNext = null;
         await BackgroundWork.Run(async () =>
@@ -96,7 +98,7 @@ public static class MadeFolders
                 waiting.Reached.TrySetResult();
                 await waiting.Until;
             }
-            FolderMoves.Carry(from, to);
+            FolderMoves.Carry(from, to, stop);
         });
     }
 

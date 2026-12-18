@@ -266,7 +266,15 @@ Click to {place}</value>
   </data>
   <data name="OneTargetFramework" xml:space="preserve">
     <value>{file} is compiled for one target framework only</value>
-    <comment>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as.</comment>
+    <comment>Why Target Framework is greyed: the file shown is in one project of one target framework, so there is no other to analyse it as; on a project's row in the Explorer, {file} is the project's file.</comment>
+  </data>
+  <data name="OneFrameworkRuns" xml:space="preserve">
+    <value>{file} has one target framework Passenger runs: the others are .NET Framework's</value>
+    <comment>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, but all but one are .NET Framework's, which Passenger never runs, so there is no other to choose.</comment>
+  </data>
+  <data name="NoFrameworkRuns" xml:space="preserve">
+    <value>{file} has no target framework Passenger runs: they are all .NET Framework's</value>
+    <comment>Why the Explorer's Target Framework on a project's row is greyed: the project targets several frameworks, all of them .NET Framework's, which Passenger never runs, so there is none to choose.</comment>
   </data>
   <data name="Restore" xml:space="preserve">
     <value>Restore</value>
@@ -1129,6 +1137,22 @@ Make them writable?</value>
   <data name="MovedToTrash" xml:space="preserve">
     <value>Moved {names} to the Trash</value>
     <comment>The status bar once files and folders went to the Trash.</comment>
+  </data>
+  <data name="CarryingToTrash" xml:space="preserve">
+    <value>Moving {name} to the Trash: copying it to another disk…</value>
+    <comment>The status bar while a delete, or its Redo, copies a folder to the Trash of another disk, where its own disk keeps none; Stop leaves it where it was.</comment>
+  </data>
+  <data name="CarryingFromTrash" xml:space="preserve">
+    <value>Putting {name} back from the Trash: copying it from another disk…</value>
+    <comment>The status bar while Undo of a delete copies a folder back from the Trash of another disk; Stop leaves it in the Trash.</comment>
+  </data>
+  <data name="StoppedToTrash" xml:space="preserve">
+    <value>Stopped moving {name} to the Trash: it stays where it was</value>
+    <comment>The status bar once Stop ended the copy of a folder to another disk's Trash (CarryingToTrash), the folder left whole.</comment>
+  </data>
+  <data name="StoppedFromTrash" xml:space="preserve">
+    <value>Stopped putting {name} back: it stays in the Trash</value>
+    <comment>Why Undo of a delete did not bring a folder back: Stop ended its copy from another disk's Trash (CarryingFromTrash).</comment>
   </data>
   <data name="NotDeleted" xml:space="preserve">
     <value>{names} could not be deleted: {why}</value>
@@ -2144,6 +2168,26 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
   <data name="AnalysisErrorsTip" xml:space="preserve">
     <value>Solution-wide analysis: {count, plural, one {# error} other {# errors}}. Click to list them in Problems; its menu turns it off</value>
     <comment>The tip of the status bar's solution-wide analysis button once it found {count} errors.</comment>
+  </data>
+  <data name="ProblemsLookingAgain" xml:space="preserve">
+    <value>Looking at the files on disk again</value>
+    <comment>Refresh Problems' first stage, said in the status bar and its button's tip: the folder's files are looked at again for changes the IDE may not have heard.</comment>
+  </data>
+  <data name="ProblemsLoadingAgain" xml:space="preserve">
+    <value>Loading {count, plural, one {# changed project} other {# changed projects}} again</value>
+    <comment>Refresh Problems' second stage: {count} projects whose packages or references changed are loaded again by the C# language server.</comment>
+  </data>
+  <data name="ProblemsAnalysingAnew" xml:space="preserve">
+    <value>Analyzing the solution anew</value>
+    <comment>Refresh Problems' last stage: every file of the solution is analyzed again for its errors and warnings.</comment>
+  </data>
+  <data name="ProblemsRefreshed" xml:space="preserve">
+    <value>Problems refreshed: {count, plural, =0 {no errors} one {# error} other {# errors}} in the solution</value>
+    <comment>What Refresh Problems tells once done, {count} being the solution's errors it lists then.</comment>
+  </data>
+  <data name="ProblemsRefreshedUnanalysed" xml:space="preserve">
+    <value>Problems refreshed</value>
+    <comment>What Refresh Problems tells once done with solution-wide analysis off, which lists no solution's errors to count.</comment>
   </data>
   <data name="OptionMatchCase" xml:space="preserve">
     <value>Match case</value>

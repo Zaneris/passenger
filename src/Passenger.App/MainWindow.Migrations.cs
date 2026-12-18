@@ -427,8 +427,9 @@ public partial class MainWindow
     private Task<Words?> AskAsync(Words title, Words text, IReadOnlyList<Words> choices, Words? chosen) =>
         new ChoiceDialog(title, text, choices, chosen).ShowDialog<Words?>(this);
 
-    /// <summary>Asks whether to go on, what it is about given as a question's rows under it (<see cref="FormRows.Asked"/>),
-    /// Cancel the default: whether the person chose <paramref name="yes"/>.</summary>
-    private async Task<bool> AskOverAsync(Words title, Words text, IReadOnlyList<AskedRow> rows, Words yes) =>
-        await new ChoiceDialog(title, text, [yes], null, detail: [FormRows.Asked(rows)]).ShowDialog<Words?>(this) is not null;
+    /// <summary>Asks whether to do it, what it is about given as a question's rows under it where there are any
+    /// (<see cref="FormRows.Asked"/>), Cancel the default for what lasts past Undo (a database rolled back): whether the
+    /// person chose <paramref name="yes"/>.</summary>
+    private Task<bool> AskOverAsync(Words title, Words text, IReadOnlyList<AskedRow> rows, Words yes, bool lasting) =>
+        new ConfirmDialog(title, text, yes, detail: rows.Count == 0 ? null : FormRows.Asked(rows)) { Lasting = lasting }.ShowDialog<bool>(this);
 }

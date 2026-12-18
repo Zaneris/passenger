@@ -94,6 +94,12 @@ public sealed class DialogButtonsTests : IDisposable
             Assert.True(window.Perform(AppActions.AddAspireOrchestration), $"Add Aspire Orchestration could not run: {window.Status}");
             Closed(Opened<Passenger.App.Aspire.AspireOrchestrationDialog>(window));
 
+            // A container run's question before replacing the person's containers, which no Undo brings back: Enter cancels (#3262).
+            ConfirmDialog replace = Passenger.App.Containers.ReplaceContainersQuestion.Of("Compose: compose.yaml", "shop", ["shop-cache-1"]);
+            Task<bool> replaced = replace.ShowDialog<bool>(window);
+            Ui.Press(Check(replace), "ENTER");
+            Assert.False(Ui.Await(replaced, "the replace question answered by Enter"), "Enter on the question before replacing containers Passenger did not make replaced them");
+
             // The Open Solution question, as another folder opens over the one open.
             window.Open(other);
             Ui.Settle();

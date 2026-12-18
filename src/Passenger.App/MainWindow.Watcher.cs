@@ -217,7 +217,7 @@ public partial class MainWindow
             IdeErrors.Observe(OfferGodotTemplatesAsync());
         }
         // A settings file, a launch profile or a compose file written: the reads of keys nothing gave are looked at again.
-        if (changes.Lost || changes.LaunchProfiles || changes.Paths.Any(p => AppSettingsFiles.Is(p) || Containers.ComposeFiles.IsCompose(p)))
+        if (changes.Lost || changes.LaunchProfiles || changes.Paths.Any(p => AppSettingsFiles.Is(p, session.SettingsLoaded) || Containers.ComposeFiles.IsCompose(p)))
         {
             session.CSharp?.ConfigurationChanged();
         }
@@ -225,6 +225,11 @@ public partial class MainWindow
         if (changes.Paths.Any(p => Languages.Language.ForPath(p) == Languages.Language.CSharp))
         {
             dependencyMap?.CodeMoved();
+        }
+        // C# files no editor holds written on disk: the signposts count again once the server has taken them in.
+        if (changes.Lost || changes.Paths.Any(p => Languages.Language.ForPath(p) == Languages.Language.CSharp && Editors.Find(p) is null))
+        {
+            signposts?.Written();
         }
         // XAML written on disk: what it binds is counted again among the signposts' usages.
         if (changes.Lost || changes.Paths.Any(Passenger.App.Xaml.XamlService.IsXaml))

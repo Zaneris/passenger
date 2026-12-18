@@ -8,7 +8,8 @@ namespace Passenger.Tests;
 
 /// <summary>What a feed that takes an account (Negotiate, NTLM) is sent, and where: a nuget.config's user and password as that
 /// account, only by the ways the file gives them for; the person's own account only where no file gives credentials, only
-/// from a trusted folder, and only to the feed's own address, never to a host it sends a request on to (#3139).</summary>
+/// from a trusted folder, and only to the feed's own address, never to a host it sends a request on to (#3139); and what it
+/// refused, once a session (#3261).</summary>
 public sealed class FeedAccountTests : IDisposable
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("feed-account-"));
@@ -22,7 +23,8 @@ public sealed class FeedAccountTests : IDisposable
         ("the person's own account signs in from a trusted folder alone", The_persons_account_signs_in_from_a_trusted_folder_alone),
         ("a host a feed sends a request on to is never signed in to", A_host_a_feed_sends_a_request_on_to_is_never_signed_in_to),
         ("a host a feed's answers name is sent nothing of the feed's, though it sends the request back to the feed", A_host_a_feeds_answers_name_is_sent_nothing_of_the_feeds),
-        ("a feed that takes a password alone is never offered the account", A_feed_that_takes_a_password_alone_is_never_offered_the_account));
+        ("a feed that takes a password alone is never offered the account", A_feed_that_takes_a_password_alone_is_never_offered_the_account),
+        ("credentials a feed refused are tried once a session, until the person refreshes", Credentials_a_feed_refused_are_tried_once_a_session_until_the_person_refreshes));
 
     private async Task A_configured_user_signs_in_as_the_account_it_names()
     {
@@ -106,6 +108,27 @@ public sealed class FeedAccountTests : IDisposable
         FeedUnanswered refused = await Assert.ThrowsAsync<FeedUnanswered>(() => VersionAsync(Client(feed, null)));
         Assert.True(feed.Asked == 1 && feed.Sent.Count == 0, $"A feed that takes a password alone was asked {feed.Asked} times and sent {string.Join(" | ", feed.Sent)}");
         Assert.DoesNotContain("account", refused.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>A domain counts each failed logon toward locking the account out: a browse's many requests at once, and the
+    /// clients made again as the sources are read again, cost a feed that refuses a nuget.config's account one (#3261).</summary>
+    private async Task Credentials_a_feed_refused_are_tried_once_a_session_until_the_person_refreshes()
+    {
+        SkipWithoutNtlm();
+        await using AccountFeed feed = new(["NTLM"], "alice");
+        FeedClient client = Client(feed, new FeedCredentials("CORP\\mallory", "stale"));
+        Task<string?>[] browse = [.. Enumerable.Range(0, 8).Select(_ => VersionAsync(client))];
+        await Task.WhenAll(browse).Ended();
+        Assert.All(browse, asked => Assert.Contains("refused the credentials its nuget.config gives", asked.Exception?.InnerException?.Message ?? "answered", StringComparison.Ordinal));
+        // The sources read again give the same credentials anew, as a nuget.config read again does.
+        Task<string?> again = VersionAsync(Client(feed, new FeedCredentials("CORP\\mallory", "stale")));
+        await again.Ended();
+        Assert.True(again.IsFaulted && feed.SignedIn.Count == 1 && feed.Sent.Count(s => s.StartsWith("Basic", StringComparison.Ordinal)) == 1,
+            $"Nine requests with credentials the feed refused signed in {feed.SignedIn.Count} times and sent the password as Basic "
+            + $"{feed.Sent.Count(s => s.StartsWith("Basic", StringComparison.Ordinal))} times, where the first refusal holds for the session: {string.Join(" | ", feed.Sent)}");
+        FeedSignIns.Forget();
+        await VersionAsync(client).Ended();
+        Assert.True(feed.SignedIn.Count == 2, $"After the person's Refresh the refused credentials signed in {feed.SignedIn.Count - 1} times more, where Refresh tries them once again");
     }
 
     private FeedClient Client(AccountFeed feed, FeedCredentials? credentials) =>

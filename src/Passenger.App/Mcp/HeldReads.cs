@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Globalization;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -24,9 +23,6 @@ public static class HeldReads
     {
         ["Npgsql"] = "11.0.0", ["Cassandra"] = "3.23.0", ["AWSSDK.DynamoDBv2"] = "4.1.0.8",
     };
-
-    /// <summary>MySQL's modes in which a backslash is no escape or a double quote opens a name, or that bring one.</summary>
-    private static readonly string[] OtherModes = ["NO_BACKSLASH_ESCAPES", "ANSI_QUOTES", "ANSI", "DB2", "MAXDB", "MSSQL", "ORACLE", "POSTGRESQL"];
 
     private static readonly XNamespace Plan = "http://schemas.microsoft.com/sqlserver/2004/07/showplan";
 
@@ -64,7 +60,7 @@ public static class HeldReads
             // A string's backslashes are then read by the server as SqlText reads them, whatever its own setting.
             await SayAsync(held, "SET standard_conforming_strings = on", cancel);
         }
-        if (source.Kind == DatabaseKind.MySql && runs.Any(run => !SqlText.ReadSurely(run, source.Kind)) && await InOtherModeAsync(held, cancel))
+        if (source.Kind == DatabaseKind.MySql && runs.Any(run => !SqlText.ReadSurely(run, source.Kind)) && await DatabaseClient.InOtherModeAsync(held, cancel))
         {
             throw new InvalidOperationException($"The query {WriteSurely}");
         }
@@ -75,14 +71,6 @@ public static class HeldReads
                 return;
             }
         }
-    }
-
-    private static async Task<bool> InOtherModeAsync(DbConnection connection, CancellationToken cancel)
-    {
-        await using DbCommand command = connection.CreateCommand();
-        command.CommandText = "SELECT @@SESSION.sql_mode";
-        string[] modes = (Convert.ToString(await command.ExecuteScalarAsync(cancel), CultureInfo.InvariantCulture) ?? string.Empty).Split(',', StringSplitOptions.TrimEntries);
-        return modes.Intersect(OtherModes, StringComparer.OrdinalIgnoreCase).Any();
     }
 
     private static async Task<bool> OneAsync(DatabaseSource source, DbConnection held, string run, int limit, Action<SqlResult> told, CancellationToken cancel)

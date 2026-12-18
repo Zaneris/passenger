@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using Passenger.Core;
 
 namespace Passenger.Profiler;
@@ -95,6 +96,41 @@ public sealed class ObjectSet
 
     /// <summary>The objects, the most retained first.</summary>
     public IReadOnlyList<HeapObject> Objects { get; }
+
+    /// <summary>The objects whose type, or address as it is shown (0x and its hex digits), holds every one of
+    /// <paramref name="words"/> whatever its case, the most retained first, made as a list asks for them as
+    /// <see cref="Objects"/> are.</summary>
+    public IReadOnlyList<HeapObject> ObjectsHolding(IReadOnlyList<string> words)
+    {
+        if (words.Count == 0)
+        {
+            return Objects;
+        }
+        Span<char> address = stackalloc char[18];
+        "0x".CopyTo(address);
+        List<int> held = [];
+        foreach (int member in members)
+        {
+            graph.Address[member].TryFormat(address[2..], out int written, "x", CultureInfo.InvariantCulture);
+            if (Holds(graph.Types[graph.Type[member]].Name, address[..(written + 2)], words))
+            {
+                held.Add(member);
+            }
+        }
+        return new Listing(graph, [.. held]);
+    }
+
+    private static bool Holds(string type, ReadOnlySpan<char> address, IReadOnlyList<string> words)
+    {
+        foreach (string word in words)
+        {
+            if (!type.Contains(word, StringComparison.OrdinalIgnoreCase) && !address.Contains(word, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
 
     /// <summary>The objects the set holds that no other of its objects dominates: only theirs count to what it retains.</summary>
     private static bool[] Outermost(HeapGraph graph, int[] members)

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -32,6 +33,10 @@ public sealed class FeedCredentials(string username, string password, IEnumerabl
 
     /// <summary>Whether they are given for a way of signing in, as HTTP names it (Basic, Negotiate, NTLM).</summary>
     public bool For(string way) => only.Count == 0 || only.Contains(way);
+
+    /// <summary>Who they sign in as, the password by its SHA-256 alone: alike for the same user and password whichever read
+    /// of the files or provider gave them, so a feed's refusal of them holds until either changes (<see cref="FeedSignIns"/>).</summary>
+    internal string Who { get; } = $"{username}\n{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(password)))}";
 
     /// <summary>The account they name, for a feed that takes one (Negotiate, NTLM): a domain before a '\' apart.</summary>
     public NetworkCredential Account() => Username.IndexOf('\\') is > 0 and int domain

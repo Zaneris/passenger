@@ -144,9 +144,16 @@ public sealed class MigrationsTests
             ListBox list = window.MigrationsView.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "MigrationsList");
             Ui.RightClick(Assert.IsType<ListBoxItem>(list.ContainerFromItem(window.Migrations.Migrations.Single(m => m.Name == "Initial"))));
             Ui.Choose(list.ContextMenu, "Update Database to Initial");
-            ChoiceDialog asked = Asked<ChoiceDialog>(window, "the roll back's question");
+            ConfirmDialog asked = Asked<ConfirmDialog>(window, "the roll back's question");
             Assert.Contains("AddPrice", string.Join(' ', asked.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)), StringComparison.Ordinal);
-            Ui.ClickButton(asked, "Roll Back");
+            // A roll back lasts past Undo, so Enter on its question rolls nothing back (#3262).
+            Ui.Press(asked, "ENTER");
+            Ui.WaitFor(() => !asked.IsVisible && window.Migrations.Busy is null, $"the roll back's question answered by Enter ({window.Status})");
+            Assert.True(Rows(window) is [(_, true), (_, true)], $"Enter on the roll back's question left [{string.Join(", ", Rows(window))}], where it rolls nothing back");
+            runs.Ran("Answering the roll back's question with Enter");
+            Ui.RightClick(Assert.IsType<ListBoxItem>(list.ContainerFromItem(window.Migrations.Migrations.Single(m => m.Name == "Initial"))));
+            Ui.Choose(list.ContextMenu, "Update Database to Initial");
+            Ui.ClickButton(Asked<ConfirmDialog>(window, "the roll back's question, asked again"), "Roll Back");
             Ui.WaitFor(() => Rows(window) is [(_, true), (_, false)], $"AddPrice rolled back ({window.Status})", Slow);
             runs.Ran("Rolling the database back to a listed migration", "database update");
 
@@ -166,7 +173,7 @@ public sealed class MigrationsTests
 
             // Only what the question was about is rolled back: its list forgotten while it stood (the context chosen again), nothing is.
             Tool(window, AppActions.RemoveLastMigration);
-            ChoiceDialog stale = Asked<ChoiceDialog>(window, "Remove Last's question, its list then forgotten");
+            ConfirmDialog stale = Asked<ConfirmDialog>(window, "Remove Last's question, its list then forgotten");
             window.Migrations.ChooseContext("AnotherContext");
             window.Migrations.ChooseContext("ShopContext");
             string? saidBefore = window.Status;
@@ -181,7 +188,7 @@ public sealed class MigrationsTests
             Assert.NotEmpty(Directory.GetFiles(Path.Combine(folder, "Migrations"), "*_AddPrice*.cs"));
 
             Tool(window, AppActions.RemoveLastMigration);
-            ChoiceDialog remove = DialogButtonsTests.Check(Asked<ChoiceDialog>(window, "Remove Last's question for an applied migration"));
+            ConfirmDialog remove = Asked<ConfirmDialog>(window, "Remove Last's question for an applied migration");
             string question = string.Join(' ', remove.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
             Assert.True(question.Contains(MigrationsWords.RemoveAppliedQuestion.Shown, StringComparison.Ordinal) && question.Contains("AddPrice", StringComparison.Ordinal),
                 $"Remove Last's question for an applied migration does not say it is applied and which: {question}");
@@ -197,7 +204,7 @@ public sealed class MigrationsTests
             Assert.NotEqual(down, failing);
             File.WriteAllText(initial, failing);
             Tool(window, AppActions.RemoveLastMigration);
-            Ui.ClickButton(Asked<ChoiceDialog>(window, "Remove Last's question for Initial"), MigrationsWords.RollBackAndRemove.Shown);
+            Ui.ClickButton(Asked<ConfirmDialog>(window, "Remove Last's question for Initial"), MigrationsWords.RollBackAndRemove.Shown);
             Ui.PumpUntil(() => window.Migrations.Busy is null && window.Migrations.Failure is not null, $"the roll back of Initial to fail ({window.Status})", Slow);
             Assert.True(Rows(window) is [("Initial", true)] && Directory.GetFiles(Path.Combine(folder, "Migrations"), "*_Initial.cs").Length == 1,
                 $"A roll back that failed left [{string.Join(", ", Rows(window))}] and Initial's files {(File.Exists(initial) ? "there" : "gone")}");
@@ -860,7 +867,7 @@ public sealed class MigrationsTests
             Assert.Equal([("Initial", (bool?)null)], Rows(window));
 
             Tool(window, AppActions.RemoveLastMigration);
-            ChoiceDialog remove = Asked<ChoiceDialog>(window, "Remove Last's question");
+            ConfirmDialog remove = Asked<ConfirmDialog>(window, "Remove Last's question, its buttons in the order of every other question");
             Assert.Contains("could not be read", string.Join(' ', remove.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)), StringComparison.Ordinal);
             Ui.ClickButton(remove, "Remove");
             // Not settled: the build and model check after it are for Problems, which this does not read.
@@ -958,7 +965,7 @@ public sealed class MigrationsTests
                 "The folders kept were not the last each context was given: the next Add Migration would fill in another");
 
             Tool(window, AppActions.RemoveLastMigration);
-            Ui.ClickButton(Asked<ChoiceDialog>(window, "Remove Last's question"), "Remove");
+            Ui.ClickButton(Asked<ConfirmDialog>(window, "Remove Last's question"), "Remove");
             // Not settled: the build and model check after it are for Problems, which this does not read.
             Ui.PumpUntil(() => Rows(window) is [("Initial", false)], $"Second removed and the list read again ({window.Status})", Slow);
             string[] left = Files(data, "Migrations/Postgres");

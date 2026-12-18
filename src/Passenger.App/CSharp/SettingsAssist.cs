@@ -108,21 +108,32 @@ internal sealed class SettingsAssist(AssistContext context, CodeCompletion compl
     /// <summary>The kind a configuration key is listed as: a property's.</summary>
     private const CompletionItemKind KeyItemKind = CompletionItemKind.Property;
 
-    /// <summary>Every configuration key the code of the projects named reads or binds, asked of Passenger's extension for the
-    /// code as the server holds it; none without the server.</summary>
-    internal static async Task<IReadOnlyList<ConfigurationKey>> KeysOfAsync(CSharpService? csharp, IReadOnlyList<string> projects, CancellationToken cancel = default)
+    /// <summary>Every configuration key the code of the projects named reads or binds (<see cref="ConfigurationOfAsync"/>).</summary>
+    internal static async Task<IReadOnlyList<ConfigurationKey>> KeysOfAsync(CSharpService? csharp, IReadOnlyList<string> projects, CancellationToken cancel = default) =>
+        (await ConfigurationOfAsync(csharp, projects, cancel))?.Keys ?? [];
+
+    /// <summary>The JSON files the code of the projects named adds to its configuration by name, AddJsonFile's
+    /// (<see cref="ConfigurationOfAsync"/>), each with its project, where <see cref="AppSettingsFiles.Loaded"/> places it.</summary>
+    internal static async Task<IReadOnlyList<(string Project, string File)>> LoadedOfAsync(CSharpService? csharp, IReadOnlyList<string> projects,
+        CancellationToken cancel = default) =>
+        [.. ((await ConfigurationOfAsync(csharp, projects, cancel))?.Files ?? []).Select(f => (f.Project, File: AppSettingsFiles.Loaded(f.Project, f.Path)))
+            .Where(loaded => loaded.File is not null).Select(loaded => (loaded.Project, loaded.File!)).Distinct()];
+
+    /// <summary>What the code of the projects named reads of its configuration, asked of Passenger's extension for the code as
+    /// the server holds it; null without the server.</summary>
+    private static async Task<ConnectionReadsFound?> ConfigurationOfAsync(CSharpService? csharp, IReadOnlyList<string> projects, CancellationToken cancel)
     {
         if (csharp?.Session is not { } roslyn || projects.Count == 0)
         {
-            return [];
+            return null;
         }
         try
         {
-            return (await roslyn.ExtensionAsync<ConnectionReadsFound>(Handlers.ConnectionReads, new ConnectionReadsRequest(projects, Keys: true), cancel)).Keys ?? [];
+            return await roslyn.ExtensionAsync<ConnectionReadsFound>(Handlers.ConnectionReads, new ConnectionReadsRequest(projects, Keys: true), cancel);
         }
         catch (LanguageServerFailed)
         {
-            return [];
+            return null;
         }
     }
 

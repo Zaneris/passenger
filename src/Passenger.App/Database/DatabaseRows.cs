@@ -86,8 +86,24 @@ public sealed record DatabaseSource(string Name, DatabaseKind Kind, string Folde
     public string HistoryKey => Found is null ? Account : FoundKey;
 
     /// <summary>The database it opens in: its connection string's, for a file of its own the file's name (DuckDB's in
-    /// memory "memory"), for ClickHouse's none named its "default".</summary>
-    public string Database => Kind switch
+    /// memory "memory"), for ClickHouse's none named its "default". A string holding a keyword its driver refuses is read
+    /// plainly, its driver saying why as it connects.</summary>
+    public string Database
+    {
+        get
+        {
+            try
+            {
+                return ReadDatabase;
+            }
+            catch (ArgumentException)
+            {
+                return DatabaseKinds.Value(ConnectionString, "Database", "Initial Catalog") ?? string.Empty;
+            }
+        }
+    }
+
+    private string ReadDatabase => Kind switch
     {
         DatabaseKind.Sqlite => Path.GetFileName(new SqliteConnectionStringBuilder(ConnectionString).DataSource),
         DatabaseKind.Netezza => new NzConnectionStringBuilder(ConnectionString).Database ?? string.Empty,

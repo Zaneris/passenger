@@ -102,9 +102,8 @@ public sealed class CloudSignInSslTests
                 Words now = Words.Verbatim($"{host}:{server.Port.ToString(CultureInfo.InvariantCulture)}");
                 Assert.Equal((row.Cloud switch
                 {
-                    // SQL Server's driver verifies any server but one the person trusts as it is.
-                    "" => DatabaseWords.SignInSentElsewhere(row.Kind == DatabaseKind.SqlServer && row.Ssl != SslChoice.Required ? DatabaseWords.SignInSentVerified(now) : DatabaseWords.SignInSentEncrypted(now),
-                        row.SignIn == CloudSignInKind.AzureEntra ? "Azure" : "AWS"),
+                    // A server none of the cloud's is never said verified beside the warning that it isn't the cloud's.
+                    "" => DatabaseWords.SignInSentElsewhere(DatabaseWords.SignInSentEncrypted(now), row.SignIn == CloudSignInKind.AzureEntra ? "Azure" : "AWS"),
                     "rds" when !row.Authority => DatabaseWords.SignInSentUnverified(DatabaseWords.SignInSentEncrypted(now)),
                     _ => DatabaseWords.SignInSentVerified(now),
                 }).English, Ui.WordsOf(Field<TextBlock>(dialog, "DatabaseSignInSaid")));
@@ -144,6 +143,12 @@ public sealed class CloudSignInSslTests
             Ui.Settle();
             Assert.Equal((int)SslChoice.VerifyHost, Field<ComboBox>(changed, "DatabaseSsl").SelectedIndex);
             Assert.Equal(DatabaseWords.SignInSentVerified(Words.Verbatim($"shop.postgres.database.azure.com:{own.Port.ToString(CultureInfo.InvariantCulture)}")).English,
+                Ui.WordsOf(Field<TextBlock>(changed, "DatabaseSignInSaid")));
+            // A list holding the cloud's server and another is warned of, and not said verified beside the warning.
+            Field<TextBox>(changed, "DatabaseHost").Text = "shop.postgres.database.azure.com,127.0.0.1";
+            Ui.Settle();
+            string port = own.Port.ToString(CultureInfo.InvariantCulture);
+            Assert.Equal(DatabaseWords.SignInSentElsewhere(DatabaseWords.SignInSentEncrypted(Words.Verbatim($"shop.postgres.database.azure.com:{port}, 127.0.0.1:{port}")), "Azure").English,
                 Ui.WordsOf(Field<TextBlock>(changed, "DatabaseSignInSaid")));
             Field<ComboBox>(changed, "DatabaseSignIn").SelectedIndex = 0;
             Ui.Settle();

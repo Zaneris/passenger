@@ -1551,6 +1551,18 @@ public sealed partial class DatabaseTests
 
                 TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Added\":\"Data Source=renamed.db\",\n", string.Empty, StringComparison.Ordinal));
                 Ui.WaitFor(() => window.Database.Sources.All(s => s.Name != "Added"), () => $"Added, taken out of appsettings.json, gone from DB Deck's connections: {Named()}");
+
+                // XPO's XpoProvider names the engine and is left out of the string; a keyword its driver refuses still lists.
+                string foundRows = "\"Legacy\":\"XpoProvider=MySql;Server=db.example.com;Database=legacy;User Id=app\",\n\"Reports\":\"Server=reports.example.com;Initial Catalog=sales;Retired=yes\",\n";
+                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace("\"Shop\":", foundRows + "\"Shop\":", StringComparison.Ordinal));
+                Ui.WaitFor(() => Explorer(window).Rows.Any(r => r.Title == "Legacy") && Explorer(window).Rows.Any(r => r.Title == "Reports"), () => $"Legacy and Reports listed: {Named()}");
+                DatabaseSource legacy = window.Database.Sources.Single(s => s.Name == "Legacy");
+                Assert.True(legacy is { Kind: DatabaseKind.MySql, Database: "legacy" }, $"XPO's MySQL string was found as {legacy.Kind}'s, its database {legacy.Database}");
+                Assert.True(DatabaseKinds.Xpo("XpoProvider=MySql;Server=db.example.com;Database=legacy") is (DatabaseKind.MySql, var driver)
+                    && !driver.Contains("XpoProvider", StringComparison.OrdinalIgnoreCase) && DatabaseKinds.Value(driver, "Database") == "legacy", "XpoProvider was left in the string a driver is given");
+                Assert.Equal("sales", window.Database.Sources.Single(s => s.Name == "Reports").Database);
+                TestFolders.Write(folder, "appsettings.json", File.ReadAllText(settingsFile).Replace(foundRows, string.Empty, StringComparison.Ordinal));
+                Ui.WaitFor(() => window.Database.Sources.All(s => s.Name is not ("Legacy" or "Reports")), () => $"Legacy and Reports gone: {Named()}");
             });
             Flow.Step("a DuckDB connection marked read-only reads in DuckDB's read-only transaction, the person's other connection to its file writing beside it, "
                 + "the folder's own connection to the file giving way to the settings naming it, and a DuckDB file they may not write opens read-only", () =>
