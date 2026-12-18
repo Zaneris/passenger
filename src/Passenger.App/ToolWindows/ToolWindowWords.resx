@@ -1818,6 +1818,10 @@ Hold {key} to select multiple filters</value>
     <value>Fix</value>
     <comment>A project's button referencing a version of the package that fixes the vulnerable one others bring in.</comment>
   </data>
+  <data name="FixDependency" xml:space="preserve">
+    <value>Fix {dependency}</value>
+    <comment>A project's Fix when the package brings in more than one vulnerable dependency: which one this button references.</comment>
+  </data>
   <data name="InstallPackage" xml:space="preserve">
     <value>Install</value>
     <comment>A project's button referencing the chosen version of the package.</comment>
@@ -1878,6 +1882,14 @@ Hold {key} to select multiple filters</value>
     <value>Known security vulnerability: {severity} severity ({address})</value>
     <comment>The tip of a package's warning: the gravest advisory's severity and address.</comment>
   </data>
+  <data name="BringsVulnerableFixed" xml:space="preserve">
+    <value>Brings in {dependency} {version}, which has a known vulnerability, fixed in {fix}</value>
+    <comment>The tip and the warning of a referenced package: the package it brings in, the vulnerable version resolved, and the version that fixes it.</comment>
+  </data>
+  <data name="BringsVulnerable" xml:space="preserve">
+    <value>Brings in {dependency} {version}, which has a known vulnerability</value>
+    <comment>The tip and the warning of a referenced package where no version that fixes the package it brings in is named: its versions unread, or none offered.</comment>
+  </data>
   <data name="FixReferences" xml:space="preserve">
     <value>References {version}, in place of the vulnerable {versions} brought in by {by}</value>
     <comment>The tip of a project's Fix: the version it references, in place of what, brought in by what.</comment>
@@ -1893,6 +1905,22 @@ Hold {key} to select multiple filters</value>
   <data name="FixReferencesCentralFor" xml:space="preserve">
     <value>References its central version, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</value>
     <comment>The tip of a project's Fix under central package management, for some frameworks: the version referenced, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixBrought" xml:space="preserve">
+    <value>References {dependency} {version}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix on the package that brings a vulnerable one in: the dependency and version it references, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixBroughtFor" xml:space="preserve">
+    <value>References {dependency} {version} for {frameworks}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix on the package that brings a vulnerable one in, for some frameworks: the dependency and version referenced, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixBroughtCentral" xml:space="preserve">
+    <value>References the central version of {dependency}, {version} where that is lower, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management: the dependency and version referenced, in place of what, brought in by what.</comment>
+  </data>
+  <data name="FixBroughtCentralFor" xml:space="preserve">
+    <value>References the central version of {dependency}, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management, for some frameworks.</comment>
   </data>
   <data name="FixLine" xml:space="preserve">
     <value>{project}: references {version}, in place of the vulnerable {versions} brought in by {by}</value>
