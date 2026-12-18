@@ -25,8 +25,9 @@ public static class BroughtVulnerabilities
         VulnerabilityData known) =>
         new HashSet<string>(Uses(transitive, installed, known).Select(u => u.Dependency), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>By the referenced package that brings them in, each dependency at each version once. <paramref name="offered"/>
-    /// holds the versions read of each package <see cref="Wanted"/> names whose feeds answered, none too new to be chosen.</summary>
+    /// <summary>By the referenced package that brings them in, each dependency at each version once, a project's one fix of
+    /// a dependency standing at every version of it that it fixes there. <paramref name="offered"/> holds the versions read
+    /// of each package <see cref="Wanted"/> names whose feeds answered, none too new to be chosen.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<BroughtVulnerability>> Of(
         Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive,
         Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
@@ -34,22 +35,25 @@ public static class BroughtVulnerabilities
         VulnerabilityData known,
         IReadOnlyDictionary<string, IReadOnlyList<string>> offered) =>
         Uses(transitive, installed, known).GroupBy(u => u.Parent, StringComparer.OrdinalIgnoreCase).ToDictionary(parent => parent.Key,
-            parent => (IReadOnlyList<BroughtVulnerability>)[.. parent.GroupBy(u => (u.Dependency, u.Use.Version))
-                .OrderBy(g => g.Key.Dependency, StringComparer.OrdinalIgnoreCase).ThenBy(g => g.Key.Version, VersionOrder.Instance)
-                .Select(found =>
+            parent => (IReadOnlyList<BroughtVulnerability>)[.. parent.GroupBy(u => u.Dependency, StringComparer.OrdinalIgnoreCase)
+                .OrderBy(dependency => dependency.Key, StringComparer.OrdinalIgnoreCase)
+                .SelectMany(dependency =>
                 {
-                    (string dependency, string version) = found.Key;
-                    IReadOnlyList<string>? versions = offered.GetValueOrDefault(dependency);
-                    Dictionary<string, TransitiveFix> byProject = new(PathNames.Comparer);
-                    foreach (IGrouping<string, Found> project in found.GroupBy(u => u.Project, PathNames.Comparer))
+                    IReadOnlyList<string>? versions = offered.GetValueOrDefault(dependency.Key);
+                    Dictionary<string, TransitiveFix> fixes = new(PathNames.Comparer);
+                    foreach (IGrouping<string, Found> project in dependency.GroupBy(u => u.Project, PathNames.Comparer))
                     {
-                        if (versions is not null && TransitiveFix.Of(dependency, [.. project.Select(u => u.Use)], Own(installed, dependency, project.Key),
+                        if (versions is not null && TransitiveFix.Of(dependency.Key, [.. project.Select(u => u.Use)], Own(installed, dependency.Key, project.Key),
                             frameworks.GetValueOrDefault(project.Key) ?? [], known, versions) is { } fix)
                         {
-                            byProject[project.Key] = fix;
+                            fixes[project.Key] = fix;
                         }
                     }
-                    return new BroughtVulnerability(dependency, version, versions is null ? null : known.FixedVersion(dependency, version, versions), versions is not null, byProject);
+                    return dependency.Select(u => u.Use.Version).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(v => v, VersionOrder.Instance)
+                        .Select(version => new BroughtVulnerability(dependency.Key, version,
+                            versions is null ? null : known.FixedVersion(dependency.Key, version, versions), versions is not null,
+                            fixes.Where(f => f.Value.Fixes.Any(u => u.Version.Equals(version, StringComparison.OrdinalIgnoreCase)))
+                                .ToDictionary(f => f.Key, f => f.Value, PathNames.Comparer)));
                 })], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Each vulnerable use a referenced package brings in, once for each such package.</summary>

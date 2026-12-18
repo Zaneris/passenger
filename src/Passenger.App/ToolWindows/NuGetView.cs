@@ -1280,7 +1280,7 @@ public sealed partial class NuGetView : DockPanel
             ToolFlow.SetFills(name, new ToolLayout.Fills(100, 220));
             // Beside the mark: the one click to a fix of a vulnerable version brought in, of this package or of one it brings in.
             TransitiveFix[] fixable = [.. ((TransitiveFix?[])[TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, versions),
-                .. row.Brings.Select(b => b.ByProject.GetValueOrDefault(project.Path))]).OfType<TransitiveFix>()];
+                .. row.Brings.Select(b => b.ByProject.GetValueOrDefault(project.Path))]).OfType<TransitiveFix>().DistinctBy(f => f.Id, StringComparer.OrdinalIgnoreCase)];
             bool central = CentralPackages.PropsOf(project) is not null;
             Button[] fixing = [.. fixable.Select(fix =>
             {

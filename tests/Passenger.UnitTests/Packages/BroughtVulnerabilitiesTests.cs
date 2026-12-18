@@ -46,20 +46,24 @@ public class BroughtVulnerabilitiesTests
             Assert.Equal(["Passenger.Left", "Passenger.Right"], found.Keys.Order(StringComparer.OrdinalIgnoreCase));
             Assert.All(found.Values, findings => Assert.Equal(("Passenger.Shared", "1.0.1"), (Assert.Single(findings).Dependency, Assert.Single(findings).Fixed)));
         }),
-        ("a different version stays its own finding, with its own fix", () =>
+        ("a different version stays its own finding, and the project fixes both with one reference", () =>
         {
             Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive = new(StringComparer.OrdinalIgnoreCase)
             {
                 ["Passenger.Shared"] = new(PathNames())
                 {
                     [Lib] = [new TransitiveUse("net10.0", "1.0.0", ["Passenger.Left"]), new TransitiveUse("net11.0", "1.2.0", ["Passenger.Left"])],
+                    [Api] = [new TransitiveUse(null, "1.0.0", ["Passenger.Left"])],
                 },
             };
             IReadOnlyList<BroughtVulnerability> findings = Assert.Single(Attribute(transitive, ["Passenger.Left"], Versions("Passenger.Shared", "1.0.0", "1.0.1", "1.2.0", "1.2.1"), ["Passenger.Shared"],
                 Frameworks(Lib, "net10.0", "net11.0"), Advise("Passenger.Shared", "[1.0.0, 1.0.1)", "Passenger.Shared", "[1.2.0, 1.2.1)"))).Value;
             Assert.Equal([("1.0.0", "1.0.1"), ("1.2.0", "1.2.1")], findings.Select(f => (f.Version, f.Fixed)));
-            Assert.Equal(["net10.0"], findings[0].ByProject[Lib].Frameworks);
-            Assert.Equal(["net11.0"], findings[1].ByProject[Lib].Frameworks);
+            TransitiveFix fix = findings[0].ByProject[Lib];
+            Assert.True(fix is { Version: "1.2.1", Frameworks.Count: 0 } && ReferenceEquals(fix, findings[1].ByProject[Lib]),
+                $"Lib, which gets 1.0.0 and 1.2.0, fixes them with {fix.Version}{fix.Where} and {findings[1].ByProject[Lib].Version}{findings[1].ByProject[Lib].Where}, not 1.2.1 once for the whole project");
+            Assert.Equal("1.0.1", findings[0].ByProject[Api].Version);
+            Assert.Equal([Lib], findings[1].ByProject.Keys);
         }),
         ("a framework that already references the dependency is not attributed, and one that does not keeps its fix", () =>
         {
