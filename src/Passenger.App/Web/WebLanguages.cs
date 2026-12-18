@@ -156,6 +156,27 @@ public sealed class WebLanguages : IAsyncDisposable
     /// the person's own editor joined meanwhile where one is open on the project.</summary>
     public bool GodotHeadlessAtOpen { get; init; }
 
+    /// <summary>Whether a file is one .NET reads as configuration (<see cref="AppSettingsFiles.Is(string, IReadOnlyList{string})"/>),
+    /// whose reader takes comments and trailing commas: a JSON one is told its server as JSON with comments, its trailing
+    /// commas left unmarked (<see cref="WebDocument.Configuration"/>).</summary>
+    public Func<string, bool>? ReadAsConfiguration { get; init; }
+
+    /// <summary>Whether a JSON file is read as configuration (<see cref="ReadAsConfiguration"/>).</summary>
+    private bool IsConfiguration(string path, WebServerKind kind) => kind == WebServerKind.Json && ReadAsConfiguration?.Invoke(path) == true;
+
+    /// <summary>Which files .NET reads as configuration changed (<see cref="ReadAsConfiguration"/>): an open JSON file read
+    /// otherwise now is told its server again as it is read, its marks standing until the server's next.</summary>
+    public void ConfigurationChanged()
+    {
+        UiThread.Check();
+        foreach ((OpenDocument document, WebDocument features) in documents.Where(d => d.Value.Configuration != IsConfiguration(d.Key.Path, d.Value.Kind)).ToList())
+        {
+            CarriedMarks carried = features.Carried;
+            Detach(document);
+            Attach(document, carried);
+        }
+    }
+
     /// <summary>The GDScript servers asked for since they were last let go, whose starts may be headless editors.</summary>
     private readonly HashSet<ServerPlace> godotAsked = [];
 
@@ -282,9 +303,11 @@ public sealed class WebLanguages : IAsyncDisposable
             return;
         }
         ServerPlace place = new(language.Kind, language.Kind == WebServerKind.GDScript ? Godot.GodotScripts.ProjectOf(document.Path) : null);
-        WebDocument features = new(document, language.Kind, language.LanguageId, before)
+        bool configuration = IsConfiguration(document.Path, language.Kind);
+        WebDocument features = new(document, language.Kind, configuration ? Language.JsonWithComments : language.LanguageId, before)
         {
             Stylesheets = Stylesheets, GodotProject = place.Project, AskServer = language.Kind == WebServerKind.GDScript ? () => AskGodot(document) : null,
+            Configuration = configuration,
         };
         documents[document] = features;
         if (gdscriptIdle.Remove(place, out CancellationTokenSource? waiting))

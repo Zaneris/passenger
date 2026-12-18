@@ -4303,6 +4303,31 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     [AvaloniaFact]
     public void Text_icons_and_focus_rings_meet_WCAG_AA_on_what_they_are_drawn_on_dark_and_light() => Cases.Each(EveryLook, MeetsWcag);
 
+    /// <summary>Each level's indentation guide, its brackets' colour at <see cref="CodeEditor.QuietGuide"/>, stands apart
+    /// from the editor's ground in every look, dark and light, for every level the look gives: quieter than the brackets,
+    /// yet as plain as the whitespace shown is meant to be.</summary>
+    [AvaloniaFact]
+    public void Each_levels_guide_stands_apart_from_the_editors_ground_in_every_look_dark_and_light() => Cases.Each(EveryLook, look =>
+    {
+        const double Least = 12;
+        using IDisposable worn = CarriedThemes.Wearing(look);
+        List<string> faint = [];
+        foreach (ThemeVariant variant in (ThemeVariant[])[ThemeVariant.Dark, ThemeVariant.Light])
+        {
+            Color ground = Over(Colours(TokenKeys.Editor_Background, variant)[0], Colours(TokenKeys.Panel, variant)[0]);
+            for (int level = 0; level < BraceLevels.InForce; level++)
+            {
+                Color brace = Colours("Passenger.Syntax." + BraceLevels.Kinds[level], variant)[0];
+                double step = Step(Over(Color.FromArgb((byte)Math.Round(brace.A * CodeEditor.QuietGuide), brace.R, brace.G, brace.B), ground), ground);
+                if (step < Least)
+                {
+                    faint.Add($"{variant}: level {level + 1}'s guide is {step:0.0} apart in lightness");
+                }
+            }
+        }
+        Assert.True(faint.Count == 0, $"In {look}, guides by level fade into the editor's ground, under {Least} steps of lightness from it, so a block's line can hardly be seen:\n" + string.Join("\n", faint));
+    });
+
     /// <summary>The colour-blind safe palette laid over every look keeps what each state's colour is drawn on as readable as
     /// the look's own colours must be.</summary>
     [AvaloniaFact]
@@ -8030,11 +8055,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"so their words cut at the dialog's edge or their labels stand and space apart as no other question's do:\n{string.Join("\n", found)}");
     }
 
-    /// <summary>Every question says whether what it agrees to lasts past Undo (ConfirmDialog.Lasting, the window's
-    /// ConfirmAsync's lasting, written by name), so Enter never does what Undo cannot take back: a question saying nothing
-    /// fails here, naming its line, as does one of the actions that lasts (a remote's branch or tag deleted or replaced, a
-    /// force push, a hard reset, a remote removed, a merge or rebase aborted, a container pruned or replaced, a volume or a
-    /// database connection removed, a file replaced past Undo, Godot's unsaved scene written over) not saying it lasts (#3234).</summary>
+    /// <summary>Every question, however its constructor is written (a target-typed new() too, #3272), says whether what it
+    /// agrees to lasts past Undo (ConfirmDialog.Lasting, ConfirmAsync's lasting by name), so Enter never does what Undo can't
+    /// take back: one saying nothing fails here, naming its line, as does one of the actions that lasts (a remote's branch or
+    /// tag deleted or replaced, a force push, a hard reset, a remote removed, a merge or rebase aborted, a container pruned or
+    /// replaced, a volume or connection removed, a file replaced past Undo, Godot's unsaved scene written over) not saying so (#3234).</summary>
     [Fact]
     public void Every_question_says_whether_what_it_agrees_to_lasts_past_Undo()
     {
@@ -8048,15 +8073,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         {
             foreach (Microsoft.CodeAnalysis.SyntaxNode node in root.DescendantNodes())
             {
-                string? said = node switch
-                {
-                    Syntax.InvocationExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "ConfirmAsync" }, ArgumentList.Arguments.Count: >= 4 } call =>
-                        call.ArgumentList.Arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == "lasting")?.Expression.ToString(),
-                    Syntax.BaseObjectCreationExpressionSyntax created when (created is Syntax.ObjectCreationExpressionSyntax { Type: var type } ? type.ToString() == "ConfirmDialog"
-                        : created.Parent is Syntax.EqualsValueClauseSyntax { Parent.Parent: Syntax.VariableDeclarationSyntax { Type: var declared } } && declared.ToString() == "ConfirmDialog") =>
-                        created.Initializer?.Expressions.OfType<Syntax.AssignmentExpressionSyntax>().FirstOrDefault(a => a.Left.ToString() == "Lasting")?.Right.ToString(),
-                    _ => "-",
-                };
+                string? said = LastingSaid(node);
                 if (said == "-")
                 {
                     continue;
@@ -8079,7 +8096,35 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         Assert.True(questions > 40, $"Only {questions} questions were found: the search no longer reads them");
         Assert.True(seen.SetEquals(lastingWords), $"Questions before what lasts were not found: {string.Join(", ", lastingWords.Except(seen))}");
+        Microsoft.CodeAnalysis.SyntaxNode targetTyped = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText("""
+            class Asks
+            {
+                ConfirmDialog Force() => new(VcsWords.ForcePushTitle, VcsWords.ForcePushAsks, VcsWords.ForcePush) { Lasting = false };
+                void Reset() { asked = new(VcsWords.ResetToHereTitle, VcsWords.ResetAsks, VcsWords.Reset) { Lasting = false, EnterAgrees = false }; }
+            }
+            """, cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken);
+        string?[] read = [.. targetTyped.DescendantNodes().OfType<Syntax.ImplicitObjectCreationExpressionSyntax>().Select(LastingSaid)];
+        Assert.True(read is ["false", "false"], $"Target-typed questions, returned and assigned, were read as [{string.Join(", ", read)}], where the rule reads each one's Lasting as written");
+        // ConfirmDialog alone declares Lasting, so a target-typed new() setting it is a question whatever it is assigned to.
+        string[] declaring = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/ConfirmDialog.cs", StringComparison.Ordinal)
+            && Regex.IsMatch(f.Text, @"\bbool\s+Lasting\s*\{")).Select(f => f.Path)];
+        Assert.True(declaring.Length == 0, $"A Lasting property other than ConfirmDialog's is declared, so the rule could take its target-typed new() for a question: {string.Join(", ", declaring)}");
         Assert.True(found.Count == 0, $"{found.Count} questions would let Enter do what Undo cannot take back, or say nothing of it:\n{string.Join("\n", found)}");
+
+        // A question's lasting as written, null where it says none, "-" for no question (a target-typed one by the Lasting it sets).
+        static string? LastingSaid(Microsoft.CodeAnalysis.SyntaxNode node) => node switch
+        {
+            Syntax.InvocationExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "ConfirmAsync" }, ArgumentList.Arguments.Count: >= 4 } call =>
+                call.ArgumentList.Arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == "lasting")?.Expression.ToString(),
+            Syntax.BaseObjectCreationExpressionSyntax created when (created is Syntax.ObjectCreationExpressionSyntax { Type: var type } ? type.ToString() == "ConfirmDialog"
+                : created.Parent is Syntax.EqualsValueClauseSyntax { Parent.Parent: Syntax.VariableDeclarationSyntax { Type: var declared } } && declared.ToString() == "ConfirmDialog"
+                    || SetsLasting(created) is not null) =>
+                SetsLasting(created)?.Right.ToString(),
+            _ => "-",
+        };
+
+        static Syntax.AssignmentExpressionSyntax? SetsLasting(Syntax.BaseObjectCreationExpressionSyntax created) =>
+            created.Initializer?.Expressions.OfType<Syntax.AssignmentExpressionSyntax>().FirstOrDefault(a => a.Left.ToString() == "Lasting");
     }
 
     /// <summary>A form's label is its words alone, with no colon after them, as every Settings row's and run configuration's
@@ -8400,8 +8445,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 }
             }
         }
-        // The icons' tint is no colour drawn alone but a wash over each icon's own.
-        foreach (string optional in ThemeFiles.Optional.Where(o => o.Value == ThemeTokenKind.Colour && o.Key != IconLook.TintToken).Select(o => o.Key))
+        // The icons' tint is no colour drawn alone but a wash over each icon's own; a guide is a line behind the code.
+        foreach (string optional in ThemeFiles.Optional.Where(o => o.Value == ThemeTokenKind.Colour && o.Key != IconLook.TintToken && !ThemeFiles.Guides.Contains(o.Key)).Select(o => o.Key))
         {
             Assert.True(optional.StartsWith("Syntax.Brace", StringComparison.Ordinal), $"{optional} is a colour a theme may give that no rule says what it is read on");
             pairs.AddRange(pairs.Where(p => p.Fore == TokenKeys.Syntax_Brace1).ToArray().Select(p => p with { Fore = "Passenger." + optional }));

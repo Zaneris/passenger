@@ -83,6 +83,12 @@ public static class FolderWalk
     public static IEnumerable<string> Below(string root, string? from = null) =>
         PathNames.FilesUnder(from ?? root, folder => Enters(root, folder, built: false), (folder, name) => Relative(root, folder, name)).SelectMany(f => f.Files);
 
+    /// <summary>Every file under a folder, by its path from it, entering each folder below whatever its name (a package's
+    /// own node_modules), a link resolved as <see cref="Below"/> resolves it: the walk of a folder the open folder's walk
+    /// passes over, chosen to be searched whole.</summary>
+    public static IEnumerable<string> Everything(string root) =>
+        PathNames.FilesUnder(root, _ => true, (folder, name) => Relative(root, folder, name)).SelectMany(f => f.Files);
+
     /// <summary>Whether a file, by its name, is there for a moment alone, of the work that writes it, which no walk, listing or
     /// watcher of a folder takes for one of its files: a save's temporary file, or the project a WPF build writes beside
     /// its own (<see cref="ProjectFolders.IsMarkupProject"/>).</summary>

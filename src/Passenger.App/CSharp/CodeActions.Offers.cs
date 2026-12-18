@@ -65,7 +65,34 @@ internal sealed partial class CodeActions
     /// <paramref name="none"/> said where there are none; in a C# file, Passenger's own <paramref name="refactorings"/>
     /// first, those the server's own actions make only where it offers them, and none of the server's actions one of them
     /// stands for.</summary>
-    public async Task ShowFixes(string id, Func<CodeAction, bool>? only = null, Words? title = null, IReadOnlyList<OwnRefactoring>? refactorings = null, Words? none = null)
+    public Task ShowFixes(string id, Func<CodeAction, bool>? only = null, Words? title = null, IReadOnlyList<OwnRefactoring>? refactorings = null, Words? none = null)
+    {
+        OpenDocument? file = context.Editors.Active;
+        ListAsked asked = new(id, file, file is null ? default : Editor.Selections.Primary, file?.Text.Snapshot);
+        if (listAsked is var (same, waited) && same == asked)
+        {
+            (Point At, Action Closed)? again = ListAt;
+            ListAt = null;
+            again?.Closed();
+            return waited;
+        }
+        Task shown = ShownAsync(asked, only, title, refactorings, none);
+        if (!shown.IsCompleted)
+        {
+            listAsked = (asked, shown);
+        }
+        return shown;
+    }
+
+    /// <summary>What asks for a list: an action, at a selection of a file's text as it stood.</summary>
+    private readonly record struct ListAsked(string Action, OpenDocument? File, Selection At, TextSnapshot? Text);
+
+    /// <summary>The list being asked for and by what: asked for again by the same before its answer, it is the one waited
+    /// for, so the server is asked once however often the keys are pressed.</summary>
+    private (ListAsked By, Task Shown)? listAsked;
+
+    /// <summary>The list <see cref="ShowFixes"/> asks for, shown once its answer has come.</summary>
+    private async Task ShownAsync(ListAsked asked, Func<CodeAction, bool>? only, Words? title, IReadOnlyList<OwnRefactoring>? refactorings, Words? none)
     {
         using IDisposable held = BackgroundWork.Scope();
         (Point At, Action Closed)? clicked = ListAt;
@@ -74,10 +101,14 @@ internal sealed partial class CodeActions
         Asking?.Invoke(this, true);
         try
         {
-            listed = await ListedAsync(id, only, title, refactorings, none, clicked);
+            listed = await ListedAsync(asked.Action, only, title, refactorings, none, clicked);
         }
         finally
         {
+            if (listAsked?.By == asked)
+            {
+                listAsked = null;
+            }
             Asking?.Invoke(this, false);
             if (!listed)
             {

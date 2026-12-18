@@ -167,6 +167,29 @@ public sealed class FoldList : IReadOnlyList<FoldRegion>
         return Count;
     }
 
+    /// <summary>The regions before <paramref name="index"/> that end at or after <paramref name="offset"/> (those begun
+    /// above it that reach it), by their place, in order: a run none of whose regions reach it is passed over whole, so the
+    /// regions holding a place are found without reading every region before it.</summary>
+    public void Reaching(int index, int offset, List<int> into)
+    {
+        for (int k = 0; k * RunLength < index; k++)
+        {
+            Run run = runs[k];
+            if (run.Highest + run.Shift < offset)
+            {
+                continue;
+            }
+            int count = Math.Min(run.Regions.Count, index - (k * RunLength));
+            for (int i = 0; i < count; i++)
+            {
+                if (run.Regions[i].End + run.Shift >= offset)
+                {
+                    into.Add((k * RunLength) + i);
+                }
+            }
+        }
+    }
+
     public IEnumerator<FoldRegion> GetEnumerator()
     {
         foreach (Run run in runs)

@@ -165,6 +165,24 @@ public sealed partial class TextMateHighlighter : IHighlighter, IBraceMatcher, I
         return inside;
     }
 
+    /// <summary>Whether a line begins inside one of the grammar's strings, by the state the line above it ended in; null
+    /// until the grammar has read the lines above it, or where a change since reaches them.</summary>
+    public bool? BeginsInString(TextSnapshot text, int line)
+    {
+        if (table is not { } lines || !ReferenceEquals(text, document.Snapshot) || line > lines.StaleFrom)
+        {
+            return null;
+        }
+        foreach (Batch batch in since)
+        {
+            if (batch.First < line)
+            {
+                return null;
+            }
+        }
+        return line > 0 && InScope(lines[line - 1].End, IsRunningString);
+    }
+
     private static bool InScope(StateStack? state, Func<string, bool> matches)
     {
         for (AttributedScopeStack? scope = state?.Scopes; scope is not null; scope = scope.Parent)

@@ -33,6 +33,7 @@ public sealed class ProblemsView : DockPanel
     public ProblemsView(ProblemsModel model)
     {
         this.model = model;
+        Refresh = ToolButtons.Of(AppActions.RefreshProblems, IconKeys.Rerun, ActionTitles.RefreshProblems, action => ActionRequested?.Invoke(this, action));
         ToolFlow bar = ToolBars.Flow();
         foreach (ProblemsTab tab in Enum.GetValues<ProblemsTab>())
         {
@@ -50,8 +51,8 @@ public sealed class ProblemsView : DockPanel
             severities[severity] = (button, count);
             shown.Children.Add(button);
         }
-        // The filter first and the toggles at the end, as a property list's filter and its Defaults stand.
-        bar.Children.AddRange([search, ToolFlow.Spring(), shown]);
+        // The filter first, Refresh beside it, and the toggles at the end, as a property list's filter and its Defaults stand.
+        bar.Children.AddRange([search, Refresh, ToolFlow.Spring(), shown]);
         Border topBar = ToolBars.Top(bar);
         list = new TreeList
         {
@@ -101,6 +102,12 @@ public sealed class ProblemsView : DockPanel
             }
         };
     }
+
+    /// <summary>Refresh, asking for <see cref="AppActions.RefreshProblems"/>, its ring turning while the solution is checked again.</summary>
+    public Button Refresh { get; }
+
+    /// <summary>A button of the view asked for one of the window's actions.</summary>
+    public event EventHandler<string>? ActionRequested;
 
     /// <summary>The tab of each list, for the tool window's header.</summary>
     public Control Tabs => tabs;

@@ -519,11 +519,11 @@ public sealed class CommandHistory
         // Before the moves go back, so a place a copy took is free.
         foreach (Trashing copied in command.Copied.Reverse())
         {
-            if (ToTrash(copied) is { } kept)
+            if (await ToTrashAsync(copied) is { } kept)
             {
                 return await TakenBackAsync(kept, done);
             }
-            done.Add(() => Task.FromResult(FromTrash(copied)));
+            done.Add(() => FromTrashAsync(copied));
         }
         Words? unmoved = moving(() =>
         {
@@ -546,11 +546,11 @@ public sealed class CommandHistory
         // Once the moves are back, so one the command moved another over is free.
         foreach (Trashing deleted in command.Deleted.Reverse())
         {
-            if (FromTrash(deleted) is { } untrashed)
+            if (await FromTrashAsync(deleted) is { } untrashed)
             {
                 return await TakenBackAsync(untrashed, done);
             }
-            done.Add(() => Task.FromResult(ToTrash(deleted)));
+            done.Add(() => ToTrashAsync(deleted));
         }
         Words what = EditorWords.UndoNamed(command.Name);
         if (await PutFilesAsync(what, writes, done) is { } unwritten)
@@ -603,11 +603,11 @@ public sealed class CommandHistory
         // Before the moves, so one the command moved another over is free for it.
         foreach (Trashing deleted in command.Deleted)
         {
-            if (ToTrash(deleted) is { } kept)
+            if (await ToTrashAsync(deleted) is { } kept)
             {
                 return await TakenBackAsync(kept, done);
             }
-            done.Add(() => Task.FromResult(FromTrash(deleted)));
+            done.Add(() => FromTrashAsync(deleted));
         }
         if (await PutFilesAsync(EditorWords.RedoNamed(command.Name), writes, done) is { } unwritten)
         {
@@ -632,11 +632,11 @@ public sealed class CommandHistory
         // Once the moves are made, so a place one left is free.
         foreach (Trashing copied in command.Copied)
         {
-            if (FromTrash(copied) is { } untrashed)
+            if (await FromTrashAsync(copied) is { } untrashed)
             {
                 return await TakenBackAsync(untrashed, done);
             }
-            done.Add(() => Task.FromResult(ToTrash(copied)));
+            done.Add(() => ToTrashAsync(copied));
         }
         foreach (Part part in command.Parts.Where(p => !p.First))
         {
@@ -838,8 +838,9 @@ public sealed class CommandHistory
     private static FileText StoredAs(OpenDocument document) => new(string.Empty, document.Encoding, document.HasBom, document.Separator == LineSeparator.CR);
 
     /// <summary>What a command deleted or copied moved back from the Trash to where the command had it, as it is there
-    /// (links, modes, empty folders), on the window's thread: why not, null once back.</summary>
-    private static Words? FromTrash(Trashing item)
+    /// (links, modes, empty folders), a folder only a carry brings back from another disk carried off the window's thread as
+    /// the window's work: why not, null once back.</summary>
+    private async Task<Words?> FromTrashAsync(Trashing item)
     {
         string name = Path.GetFileName(item.Path);
         if (item.Went is not { } went)
@@ -848,32 +849,53 @@ public sealed class CommandHistory
         }
         try
         {
-            Trash.PutBack(went with { From = item.Path });
+            await Trash.PutBackAsync(went with { From = item.Path }, () => Work?.Begin(MadeFolders.Carrying, WindowWords.CarryingFromTrash(name)));
             return null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return EditorWords.CouldNotBePutBack(name, RefusedException.Of(error));
         }
+        catch (OperationCanceledException)
+        {
+            return WindowWords.StoppedFromTrash(name);
+        }
     }
 
-    /// <summary>What a command deleted or copied moved to the Trash from where the command had it, on the window's thread,
-    /// its open files closed: why not, null once there.</summary>
-    private Words? ToTrash(Trashing item)
+    /// <summary>What a command deleted or copied moved to the Trash from where the command had it, a folder only another
+    /// disk's Trash takes carried there off the window's thread as the window's work, its open files closed: why not, null
+    /// once there.</summary>
+    private async Task<Words?> ToTrashAsync(Trashing item)
     {
+        string name = Path.GetFileName(item.Path);
         try
         {
-            item.Went = Trash.Move(item.Path);
+            item.Went = await Trash.MoveAsync(item.Path, () =>
+            {
+                // Nothing can be saved into a folder on its way, so its tabs close as its carry begins.
+                CloseUnder(item.Path);
+                return Work?.Begin(MadeFolders.Carrying, WindowWords.CarryingToTrash(name));
+            });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return EditorWords.CouldNotGoToTrash(Path.GetFileName(item.Path), RefusedException.Of(error));
+            return EditorWords.CouldNotGoToTrash(name, RefusedException.Of(error));
         }
-        foreach (OpenDocument document in editors.Documents.Where(d => PathNames.Within(d.Path, item.Path)).ToList())
+        catch (OperationCanceledException)
+        {
+            return WindowWords.StoppedToTrash(name);
+        }
+        CloseUnder(item.Path);
+        return null;
+    }
+
+    /// <summary>Closes the open files at or under a path, gone to the Trash or on their way there.</summary>
+    private void CloseUnder(string path)
+    {
+        foreach (OpenDocument document in editors.Documents.Where(d => PathNames.Within(d.Path, path)).ToList())
         {
             editors.CloseDeleted(document);
         }
-        return null;
     }
 
     /// <summary>A change of a file on disk, its deletion or its write: why the disk refused it, null once made.</summary>
@@ -1290,14 +1312,14 @@ public sealed class CommandHistory
 
         /// <summary>Moves back out of the Trash what the command moved there from a path now (<see cref="Deleted"/>), as Undo
         /// would, which leaves the command: null once back, else why not, where it stays for Undo to bring back.</summary>
-        public Words? PutBack(string path)
+        public async Task<Words?> PutBackAsync(string path)
         {
             string began = Began(path);
             if (deletions.FirstOrDefault(d => PathNames.Same(d.Path, began)) is not { } deleted)
             {
                 return EditorWords.NotMovedToTrash(Path.GetFileName(path));
             }
-            if (FromTrash(deleted) is { } refused)
+            if (await history.FromTrashAsync(deleted) is { } refused)
             {
                 return refused;
             }
@@ -1491,7 +1513,7 @@ public sealed class CommandHistory
             // First, so what the command moved or deleted can go back where a copy stands.
             foreach (Trashing copied in Enumerable.Reverse(copies))
             {
-                if (history.ToTrash(copied) is { } kept)
+                if (await history.ToTrashAsync(copied) is { } kept)
                 {
                     left.Add(kept);
                 }
@@ -1513,7 +1535,7 @@ public sealed class CommandHistory
             // Once its moves are back, so each goes where it was as the command began.
             foreach (Trashing deleted in Enumerable.Reverse(deletions))
             {
-                if (FromTrash(deleted) is { } unput)
+                if (await history.FromTrashAsync(deleted) is { } unput)
                 {
                     left.Add(unput);
                 }

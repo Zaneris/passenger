@@ -109,7 +109,7 @@ public sealed partial class NuGetView
     }
 
     /// <summary>The rows a list found as the filters show them: a project's alone (those it gets through another too while
-    /// they are listed), the vulnerable alone, the deprecated alone, the transitive alone, in the order chosen.</summary>
+    /// they are listed), those marked vulnerable alone, the deprecated alone, the transitive alone, in the order chosen.</summary>
     private IReadOnlyList<PackageRow> Filtered(IReadOnlyList<PackageRow> rows)
     {
         IEnumerable<PackageRow> shown = rows;
@@ -119,7 +119,7 @@ public sealed partial class NuGetView
         }
         if (vulnerableOnly)
         {
-            shown = shown.Where(r => r.IsVulnerable);
+            shown = shown.Where(r => r.IsMarkedVulnerable);
         }
         if (deprecatedOnly)
         {
