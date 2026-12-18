@@ -448,6 +448,54 @@
       "line": "1"
     },
     {
+      "pin": "nuget:AWSSDK.SSOOIDC",
+      "why": "4.1.100.1, published on 2026-12-18 as 0.5.8 was being prepared, asks for AWSSDK.Core 4.1.100.2, which nuget.org did not serve an hour later (NU1102), so it does not restore; AWS publishes daily and the app carries its packages, so the eight move together right after 0.5.8, whichever 4.1 is newest then (#3095)",
+      "reasoned": "2026-12-18",
+      "below": "4.2.0"
+    },
+    {
+      "pin": "nuget:AWSSDK.DynamoDBv2",
+      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
+      "reasoned": "2026-12-18",
+      "below": "4.2.0"
+    },
+    {
+      "pin": "nuget:AWSSDK.RDS",
+      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
+      "reasoned": "2026-12-18",
+      "below": "4.2.0"
+    },
+    {
+      "pin": "nuget:AWSSDK.Redshift",
+      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
+      "reasoned": "2026-12-18",
+      "below": "4.2.0"
+    },
+    {
+      "pin": "nuget:AWSSDK.RedshiftServerless",
+      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
+      "reasoned": "2026-12-18",
+      "below": "4.2.0"
+    },
+    {
+      "pin": "nuget:AWSSDK.SecretsManager",
+      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
+      "reasoned": "2026-12-18",
+      "below": "4.2.0"
+    },
+    {
+      "pin": "nuget:AWSSDK.SecurityToken",
+      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
+      "reasoned": "2026-12-18",
+      "below": "4.2.0"
+    },
+    {
+      "pin": "nuget:AWSSDK.SSO",
+      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
+      "reasoned": "2026-12-18",
+      "below": "4.2.0"
+    },
+    {
       "pin": "nuget:Microsoft.CodeAnalysis.CSharp",
       "why": "Passenger's analyzers are compiled against it and run in the compiler of the .NET SDK global.json names, 11.0.101's 5.12.0, which refuses analyzers compiled against 5.13.0 (CS9057); the debugger's expression compiler, which must match it, has no 5.13.0 either (MP.Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ExpressionCompiler)",
       "reasoned": "2026-12-15",
