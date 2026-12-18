@@ -1143,22 +1143,22 @@ public sealed partial class NuGetView : DockPanel
         });
         foreach (Advisory advisory in advisories)
         {
-            Control link = new TextBlock { Text = advisory.Address, VerticalAlignment = VerticalAlignment.Center };
+            Control link = new WrappingWords { Text = advisory.Address, VerticalAlignment = VerticalAlignment.Center };
             if (advisory.Link is { } page)
             {
                 Button button = new() { Classes = { StyleClasses.Link }, Content = advisory.Address, VerticalAlignment = VerticalAlignment.Center };
                 button.Click += (_, _) => LinkClicked?.Invoke(this, page);
                 link = button;
             }
-            said.Children.Add(new StackPanel
+            // Its parts wrap where the pane is narrow, the severity under the address rather than cut at the pane's edge.
+            said.Children.Add(new WrapPanel
             {
-                Orientation = Orientation.Horizontal,
-                Spacing = Gaps.Tight,
+                ItemSpacing = Gaps.Tight,
                 Children =
                 {
-                    new TextBlock { [ShownWords.TextProperty] = ToolWindowWords.Advisory, VerticalAlignment = VerticalAlignment.Center },
+                    new WrappingWords { [ShownWords.TextProperty] = ToolWindowWords.Advisory, VerticalAlignment = VerticalAlignment.Center },
                     link,
-                    new TextBlock { [ShownWords.TextProperty] = ToolWindowWords.AdvisorySeverity(Severity(advisory.Severity)), VerticalAlignment = VerticalAlignment.Center },
+                    new WrappingWords { [ShownWords.TextProperty] = ToolWindowWords.AdvisorySeverity(Severity(advisory.Severity)), VerticalAlignment = VerticalAlignment.Center },
                 },
             });
         }
