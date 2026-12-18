@@ -91,10 +91,12 @@ public sealed class MemoryView : DockPanel
     private ObjectSet? listedSet;
     /// <summary>The set whose objects the list holds now, a pass over another's still under way meanwhile.</summary>
     private ObjectSet? objectsShown;
-    /// <summary>The filter's latest pass over a set's objects, which ends any earlier one, and what the next waits for
-    /// (<see cref="HoldNextObjectsPass"/>).</summary>
+    /// <summary>The filter's pass over a set's objects while one is under way, which a later key's ends, as leaving the set
+    /// does; and what the next waits for (<see cref="HoldNextObjectsPass"/>).</summary>
     private CancellationTokenSource? objectsPass;
     private (Task Until, TaskCompletionSource Holding)? objectsHeld;
+    /// <summary>What waits for the objects to follow the filter's words (<see cref="WhenLanded"/>).</summary>
+    private Action? objectsLanded;
     /// <summary>A set's pages: its objects, its shortest paths to roots, its key retention paths.</summary>
     private readonly ToolTabs.Strip<int> setTabs = new() { Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, Gaps.Tight), [DockProperty] = Dock.Top };
     private readonly DockPanel typePage;
@@ -234,7 +236,7 @@ public sealed class MemoryView : DockPanel
             SetPage { Tab: 2 } => keyPaths,
             SetPage => objects,
             _ => types,
-        });
+        }, landing: WhenLanded);
 
         setTabs.Add(0, ProfilingWords.ObjectsTab);
         setTabs.Add(1, ProfilingWords.PathsToRootsTab);
@@ -446,12 +448,13 @@ public sealed class MemoryView : DockPanel
             crumbs.Children.Add(crumb);
         }
         actions.Children.Clear();
+        objectsLanded = null;
         // Only an object set's own list reads its snapshot's objects, which it would hold on after.
         if (page is not SetPage)
         {
             listedSet = null;
             objectsShown = null;
-            objectsPass?.Cancel();
+            EndObjectsPass();
             objects.ItemsSource = null;
         }
         typePage.IsVisible = page is SnapshotPage;
@@ -538,8 +541,7 @@ public sealed class MemoryView : DockPanel
     /// one; with no word typed, the set's own at once.</summary>
     private void NarrowObjects(string typed, bool chooseFirst = false)
     {
-        objectsPass?.Cancel();
-        objectsPass = null;
+        EndObjectsPass();
         if (listedSet is not { } set)
         {
             return;
@@ -547,6 +549,7 @@ public sealed class MemoryView : DockPanel
         string[] words = Split(typed);
         if (words.Length == 0)
         {
+            objectsLanded = null;
             ListObjects(set, set.Objects, chooseFirst);
             return;
         }
@@ -554,6 +557,7 @@ public sealed class MemoryView : DockPanel
         {
             objectsShown = null;
             objects.ItemsSource = null;
+            noneFits[objects].IsVisible = false;
         }
         CancellationTokenSource pass = objectsPass = new();
         IdeErrors.Observe(NarrowObjectsAsync(set, words, chooseFirst, pass));
@@ -585,7 +589,32 @@ public sealed class MemoryView : DockPanel
         {
             objectsPass = null;
             ListObjects(set, rows, chooseFirst);
+            Action? then = objectsLanded;
+            objectsLanded = null;
+            if (Current is SetPage { Tab: 0 })
+            {
+                then?.Invoke();
+            }
         }
+    }
+
+    /// <summary>Ends the filter's pass under way and forgets it: it is disposed of as its worker answers, never to be ended again.</summary>
+    private void EndObjectsPass()
+    {
+        objectsPass?.Cancel();
+        objectsPass = null;
+    }
+
+    /// <summary>Runs what comes next once the list shown follows the filter's words: at once, but for a set's objects with
+    /// their pass still under way, once it has listed them.</summary>
+    private void WhenLanded(Action then)
+    {
+        if (objectsPass is null || Current is not SetPage { Tab: 0 })
+        {
+            then();
+            return;
+        }
+        objectsLanded = then;
     }
 
     private void ListObjects(ObjectSet set, IReadOnlyList<HeapObject> rows, bool chooseFirst)
