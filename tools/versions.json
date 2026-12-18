@@ -550,6 +550,12 @@
       "line": "10.0"
     },
     {
+      "pin": "vim:VimTests' Vim",
+      "why": "Vim tags a 9.2 patch most days and only VimTests uses it: 0.5.8 is tested on 9.2.1544, and it moves right after 0.5.8, to whichever 9.2 patch is newest then (#3095)",
+      "reasoned": "2026-12-18",
+      "below": "9.3.0"
+    },
+    {
       "pin": "android:platform",
       "why": "the platform .NET for Android 37 builds against (platforms;android-37.0)",
       "reasoned": "2026-12-12",
