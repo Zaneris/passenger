@@ -1995,8 +1995,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     }
 
     /// <summary>Signposts above each type and member count what uses and implements it, a press on a count showing what it
-    /// counts; a member typed in gets its own and recounts what it uses, the rest standing as they were; they speak the
-    /// language put in force, and Settings turns them, or their usages, off.</summary>
+    /// counts; a use another program writes into a closed file, or takes out, is counted with nothing typed; a member typed
+    /// in gets its own and recounts what it uses, the rest standing as they were; they speak the language put in force, and
+    /// Settings turns them, or their usages, off.</summary>
     private void Signposts_above_each_type_and_member_count_what_uses_and_implements_it_a_press_shows_them_and_settings_turns_them_off()
     {
         MainWindow window = project.Open("Shapes.cs");
@@ -2014,6 +2015,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages' popup from IShape's signpost ({window.Status})");
         Assert.True(((UsagesPopup)window.Popup!).Rows is [{ Line: 5 }], $"Show Usages from IShape's signpost lists {((UsagesPopup)window.Popup!).Rows.Count} places, where its signpost counts Square's 1 use");
         Ui.Press(window, "ESCAPE");
+
+        // A use another program writes into a closed file is counted with nothing typed, and so is its going (#3124).
+        string point = File.ReadAllText(project.PathOf("Point.cs"));
+        File.WriteAllText(project.PathOf("Point.cs"), point + "\nstatic class SidesOf\n{\n    public static int Count(Square square) => square.Sides;\n}\n");
+        Ui.WaitFor(() => Said(7) == "1 usage", () => $"Square's Sides, used in Point.cs as another program wrote it, says '{Said(7)}' with nothing typed, where it says '1 usage'");
+        File.WriteAllText(project.PathOf("Point.cs"), point);
+        Ui.WaitFor(() => Said(7) == "no usages", () => $"Square's Sides, its use taken out of Point.cs by another program, says '{Said(7)}' with nothing typed, where it says 'no usages'");
 
         // A member typed in gets its row and recounts the one it uses, the others standing as they were, and its Undo takes both back.
         string shapes = editor.Document.Snapshot.ToString();

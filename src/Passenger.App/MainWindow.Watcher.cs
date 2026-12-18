@@ -226,6 +226,11 @@ public partial class MainWindow
         {
             dependencyMap?.CodeMoved();
         }
+        // C# files no editor holds written on disk: the signposts count again once the server has taken them in.
+        if (changes.Lost || changes.Paths.Any(p => Languages.Language.ForPath(p) == Languages.Language.CSharp && Editors.Find(p) is null))
+        {
+            signposts?.Written();
+        }
         // XAML written on disk: what it binds is counted again among the signposts' usages.
         if (changes.Lost || changes.Paths.Any(Passenger.App.Xaml.XamlService.IsXaml))
         {
