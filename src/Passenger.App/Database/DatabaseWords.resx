@@ -1461,8 +1461,8 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>The question whether a connection's cloud sign-in goes to a server that is none of the cloud's own: {asked} is the question's first sentence (Orders now points to a different server.), {cloud} is Azure or AWS.</comment>
   </data>
   <data name="SignsInTo" xml:space="preserve">
-    <value>{server} · {where}</value>
-    <comment>After a connection's name in DB Deck's tree: the server its cloud sign-in is sent to, then where it was found.</comment>
+    <value>{where} · {server}</value>
+    <comment>After a connection's name in DB Deck's tree: where it was found, then the server its cloud sign-in is sent to, last, so a row too narrow for it keeps the host's end.</comment>
   </data>
   <data name="SignInServerTitle" xml:space="preserve">
     <value>Send Your Sign-In to a Different Server?</value>

@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Database;
@@ -72,7 +73,15 @@ public sealed class CloudSignInServerTests
                 Ui.ClickButton(dialog, "Save and Connect");
                 Assert.Equal([DatabaseWords.SignInServerTitleFirst.English, DatabaseWords.SignInServerNotClouds(DatabaseWords.SignInServerFirst(Words.Verbatim("Shop")), "Azure").English,
                     DatabaseWords.ServerLabel.English, named], Said(Asked(window, "Shop")));
-                Assert.Equal(DatabaseWords.SignsInTo(Words.Verbatim(named), Words.Verbatim("found in Shop")).English, Row(window, "Shop").Detail.English);
+                Assert.Equal(DatabaseWords.SignsInTo(where: Words.Verbatim("found in Shop"), server: Words.Verbatim(named)).English, Row(window, "Shop").Detail.English);
+                // Narrowed, the row's server gives way in its middle, keeping the end that tells it from a look-alike.
+                TextBlock detail = window.DatabaseExplorer.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Row(window, "Shop").Detail.Shown);
+                detail.MaxWidth = detail.Bounds.Width / 2;
+                Ui.Settle();
+                string drawn = string.Concat(detail.TextLayout.TextLines.SelectMany(line => line.TextRuns).Select(run => run.Text.ToString()));
+                detail.ClearValue(Layoutable.MaxWidthProperty);
+                Assert.True(drawn.Split('…') is [{ Length: > 0 } start, { Length: > 0 } end] && "found in Shop".StartsWith(start, StringComparison.Ordinal) && named.EndsWith(end, StringComparison.Ordinal),
+                    $"The row's server, narrowed, reads '{drawn}', its end cut");
                 Ui.ClickButton(Asked(window, "Shop"), "Cancel");
                 Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 Assert.Equal(Refusals.SignInForNoServer(Words.Verbatim("Shop"), Words.Verbatim(named)).English, window.Database.Said.English);
