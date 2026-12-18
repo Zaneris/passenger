@@ -63,6 +63,10 @@ public sealed class MarkupExtension
         return Read(text, ref at, end, depth: 0);
     }
 
+    /// <summary>A value's text as its framework reads it: what follows the <c>{}</c> that escapes a literal brace where it
+    /// stands first, with no space before it, else the value whole.</summary>
+    public static string Unescaped(string value) => value.StartsWith("{}", StringComparison.Ordinal) ? value[2..] : value;
+
     /// <summary>The innermost extension holding an offset: itself, or one nested in its arguments.</summary>
     public MarkupExtension InnermostAt(int offset)
     {

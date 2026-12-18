@@ -811,15 +811,15 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     }
 
     /// <summary>A number, whole number, thickness, corner radius, grid length or relative point Avalonia's compiler can't
-    /// parse (AVLN1000, AVLN2005) is marked as it is typed, each value it parses as written beside them is not, and one
-    /// put right is no longer marked (#3169).</summary>
+    /// parse (AVLN1000, AVLN2005) is marked as it is typed, each value it parses as written beside them is not (one after
+    /// a {} escape too), and one put right is no longer marked (#3169).</summary>
     private void A_number_thickness_or_grid_length_avalonias_compiler_cant_parse_is_marked_and_what_it_parses_is_not()
     {
         string sizes = app.Write("Sizes.axaml", """
             <UserControl xmlns="https://github.com/avaloniaui"
                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
                 <Grid RowDefinitions="Auto,*,2*,100" ColumnDefinitions="Auto * 1.5*">
-                    <Border Width="12" Height="1e3" Margin="1 2" Padding="1,2,3,4" CornerRadius="4" Grid.Row="1" RenderTransformOrigin="50%,50%" />
+                    <Border Width="12" Height="1e3" MinWidth="{}4" Margin="1 2" Padding="1,2,3,4" CornerRadius="4" Grid.Row="1" RenderTransformOrigin="50%,50%" />
                     <TextBlock FontSize="NaN" Opacity="0.5" Grid.Column="-1" MaxLines="2" />
                 </Grid>
             </UserControl>
