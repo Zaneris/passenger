@@ -79,7 +79,7 @@ public sealed partial class VcsTests
             CommitView view = again.CommitView;
             TestFolders.Write(folder, "new/Deep/Fresh.cs", "class Fresh { }\n");
             TestFolders.Write(folder, "new/Other.cs", "class Other { }\n");
-            string[] Unversioned() => [.. view.Rows.SkipWhile(r => r is not CommitGroup { Name: "Unversioned Files" }).Select(Shown)];
+            string[] Unversioned() => [.. view.Rows.SkipWhile(r => r is not CommitGroup { Name: "Unversioned Files" }).TakeWhile(r => r is not CommitGroup { Name: CommitView.HeldBackGroup }).Select(Shown)];
             Ui.WaitFor(() => Unversioned().SequenceEqual(["Unversioned Files", "  new", "    Deep", "      Fresh.cs", "    Other.cs"]), () => $"the new files under their folders, where it lists [{string.Join(", ", Unversioned())}]");
             File.Delete(Path.Combine(folder, "new", "Other.cs"));
             Ui.WaitFor(() => !Unversioned().Any(r => r.EndsWith("Other.cs", StringComparison.Ordinal)), () => $"the deleted file gone, where it lists [{string.Join(", ", Unversioned())}]");
