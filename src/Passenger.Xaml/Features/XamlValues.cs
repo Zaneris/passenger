@@ -37,11 +37,14 @@ public static class XamlValues
         _ => null,
     };
 
-    /// <summary>The full name of the type converter a property's [TypeConverter] names on its CLR property, field or
-    /// attached setter; null where none does.</summary>
+    /// <summary>The full name of the type converter a property's [TypeConverter] names on its CLR property, field, or an
+    /// attached property's setter or getter, where WPF's own carry theirs (<c>Canvas.GetLeft</c>); null where none does.</summary>
     public static string? ConverterOf(XamlProperty property)
     {
-        ClrAttribute? named = new[] { property.ClrProperty, property.Field, property.Setter }.Select(m => m?.Attributes.FirstOrDefault(a => a.ShortName == "TypeConverter"))
+        ClrMember? getter = property.IsAttached
+            ? property.Owner.Members.FirstOrDefault(m => m.Kind == MemberKind.Method && m.IsStatic && m.Name == "Get" + property.Name && m.Parameters.Count == 1)
+            : null;
+        ClrAttribute? named = new[] { property.ClrProperty, property.Field, property.Setter, getter }.Select(m => m?.Attributes.FirstOrDefault(a => a.ShortName == "TypeConverter"))
             .FirstOrDefault(a => a is not null);
         return named?.Arguments.FirstOrDefault() switch
         {

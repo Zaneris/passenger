@@ -1,5 +1,7 @@
+using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Features;
+using Passenger.Xaml.Metadata;
 
 namespace Passenger.UnitTests.Xaml;
 
@@ -77,5 +79,24 @@ public sealed class XamlValuesTests
             (AvaloniaDialect.Instance, "System.String", "abc"),
             (AvaloniaDialect.Instance, "Avalonia.Media.Geometry", "x"),
             (WpfDialect.Instance, "Avalonia.Thickness", "1,2,3"),
-        ], row => Assert.Null(XamlValues.Refused(row.Dialect, row.Type, row.Value)), row => $"{row.Dialect.GetType().Name} {row.Type} '{row.Value}'")));
+        ], row => Assert.Null(XamlValues.Refused(row.Dialect, row.Type, row.Value)), row => $"{row.Dialect.GetType().Name} {row.Type} '{row.Value}'")),
+        ("an attached property's value is left to the converter its getter names", () =>
+        {
+            ClrType gaps = Assert.Single(SourceTypes.Read(XamlFiles.PathOf("Gaps.cs"), """
+                namespace App;
+
+                public static class Gaps
+                {
+                    [System.ComponentModel.TypeConverter(typeof(SpaceConverter))]
+                    public static double GetSpace(object element) => 0;
+
+                    public static void SetSpace(object element, double value)
+                    {
+                    }
+                }
+                """, "App", CSharpParseOptions.Default).Types);
+            ClrMember setter = Assert.Single(gaps.Members, m => m.Name == "SetSpace");
+            XamlProperty space = new("Space", gaps, setter.Parameters[1], XamlPropertyKind.Attached, Setter: setter);
+            Assert.Null(XamlValues.Refused(WpfDialect.Instance, "System.Double", "Large", XamlValues.ConverterOf(space)));
+        }));
 }
