@@ -256,7 +256,7 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.Run(window, AppActions.Reformat);
         Ui.Settle();
-        Assert.True(window.Status == "Already formatted", $"The template's window, written as Rider lays it out, was reformatted: {window.Status}");
+        Assert.True(window.Status == AssistWords.AlreadyFormatted.Shown, $"The template's window, written as Rider lays it out, was reformatted: {window.Status}");
 
         string before = editor.Document.Snapshot.ToString();
         int start = before.IndexOf("<StackPanel", StringComparison.Ordinal);
@@ -290,7 +290,7 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         string untidy = editor.Document.Snapshot.ToString();
         Ui.Run(window, AppActions.Reformat);
         Ui.Settle();
-        Assert.Equal("Reformatted", window.Status);
+        Assert.Equal(AssistWords.Reformatted.Shown, window.Status);
         Assert.Equal(laid, editor.Document.Snapshot.ToString());
         Ui.Run(window, EditorActions.Undo);
         Ui.Settle();
@@ -342,10 +342,10 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         SettingsDialog settings = window.ShowSettings();
         settings.Page = SettingsDialog.XamlCodeStylePage;
         Ui.Settle();
-        Assert.Contains("Attributes format", settings.Shown);
-        Assert.Contains("Attributes indenting", settings.Shown);
-        Assert.Contains("Reorder attributes", settings.Shown);
-        Assert.Contains("Remove ending tag of empty element", settings.Shown);
+        Assert.Contains(SettingsWords.AttributeStyleLabel.Shown, settings.Shown);
+        Assert.Contains(SettingsWords.AttributeIndentLabel.Shown, settings.Shown);
+        Assert.Contains(SettingsWords.ReorderAttributesLabel.Shown, settings.Shown);
+        Assert.Contains(SettingsWords.CollapseEmptyElementsLabel.Shown, settings.Shown);
         settings.Change(s => s with { XamlFormat = s.XamlFormat with { AttributeStyle = Passenger.Xaml.Features.XamlAttributeStyle.FirstAttributeOnSingleLine } });
         settings.Ok();
         Ui.Settle();
