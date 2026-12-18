@@ -198,12 +198,6 @@
     <Compile Include="../../src/Passenger.App/Theme/OpenVsx.cs" Link="App/OpenVsx.cs" />
   </ItemGroup>
 
-  <!-- How many colours rainbow braces cycle through, and which a depth takes, from numbers alone, compiled in since its
-       project is the languages'. -->
-  <ItemGroup>
-    <Compile Include="../../src/Passenger.Languages/CSharp/BraceLevels.cs" Link="Languages/BraceLevels.cs" />
-  </ItemGroup>
-
   <!-- Which typeface a setting of the window's font names, read as words alone, compiled in since its project is the
        app's. -->
   <ItemGroup>
@@ -476,6 +470,7 @@
     <Compile Include="../../src/Passenger.Lsp/Registrations.cs" Link="Lsp/Registrations.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionPriorities.cs" Link="Lsp/CompletionPriorities.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionKinds.cs" Link="Lsp/CompletionKinds.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionItemNames.cs" Link="Roslyn/CompletionItemNames.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/CompletionOrder.cs" Link="Lsp/CompletionOrder.cs" />
   </ItemGroup>
 

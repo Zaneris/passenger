@@ -71,8 +71,9 @@ public sealed record XamlFormatSettings
     /// <summary>Place multiline elements on a new line.</summary>
     public bool MultilineElementsOnNewLine { get; init; } = true;
 
-    /// <summary>Place single-line elements on a new line.</summary>
-    public bool SinglelineElementsOnNewLine { get; init; }
+    /// <summary>Place single-line elements on a new line: each where whitespace between elements means nothing (not among
+    /// inlines), so elements written side by side each take a line of their own; a comment beside one stays there.</summary>
+    public bool SinglelineElementsOnNewLine { get; init; } = true;
 
     /// <summary>Line breaks after start-tag and before end-tag in elements that contain other elements and no text.</summary>
     public bool BreaksInsideElementsWithChildren { get; init; } = true;

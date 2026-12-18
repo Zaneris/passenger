@@ -27,6 +27,22 @@ public class XmlFormatterTests
         ("XML's tags that touch stay touching and those a space apart stay apart", "<a><b/><c>  <d/> </c></a>", false, "<a><b /><c>  <d /> </c></a>"),
         ("what xml:space preserve keeps stays as written", "<root>\n  <data xml:space=\"preserve\">\n      <value>x</value>\n  </data>\n</root>", false,
             "<root>\n\t<data xml:space=\"preserve\">\n      <value>x</value>\n  </data>\n</root>"),
+        ("a WPF window written on one line has each child of a panel on a line of its own",
+            "<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><Grid><Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>"
+            + "<TextBlock Text=\"One\"/><Button Grid.Row=\"1\" Content=\"Go\"/></Grid></Window>", true,
+            "<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">\n\t<Grid>\n\t\t<Grid.RowDefinitions>\n\t\t\t<RowDefinition />\n\t\t\t<RowDefinition />\n"
+            + "\t\t</Grid.RowDefinitions>\n\t\t<TextBlock Text=\"One\" />\n\t\t<Button Grid.Row=\"1\" Content=\"Go\" />\n\t</Grid>\n</Window>"),
+        ("an Avalonia window's elements written side by side each take a line of their own",
+            "<Window xmlns=\"https://github.com/avaloniaui\">\n  <StackPanel Grid.Row=\"1\">\n    <TextBlock Text=\"One\" /><Button Content=\"Go\" Click=\"OnGo\" Margin=\"4\" />\n  </StackPanel>\n</Window>", true,
+            "<Window xmlns=\"https://github.com/avaloniaui\">\n\t<StackPanel Grid.Row=\"1\">\n\t\t<TextBlock Text=\"One\" />\n\t\t<Button Content=\"Go\" Click=\"OnGo\" Margin=\"4\" />\n\t</StackPanel>\n</Window>"),
+        ("a MAUI page written on one line has each child of a layout on a line of its own",
+            "<ContentPage xmlns=\"http://schemas.microsoft.com/dotnet/2021/maui\"><VerticalStackLayout><Label Text=\"One\" /> <Button Text=\"Go\" /></VerticalStackLayout></ContentPage>", true,
+            "<ContentPage xmlns=\"http://schemas.microsoft.com/dotnet/2021/maui\">\n\t<VerticalStackLayout>\n\t\t<Label Text=\"One\" />\n\t\t<Button Text=\"Go\" />\n\t</VerticalStackLayout>\n</ContentPage>"),
+        ("a comment written beside an element stays beside it as the next element takes a line of its own",
+            "<StackPanel><Button /><!-- go --><TextBlock /></StackPanel>", true, "<StackPanel>\n\t<Button /><!-- go -->\n\t<TextBlock />\n</StackPanel>"),
+        ("a text block's inlines and what xml:space preserve keeps stay side by side as written, where a line break would be a space a reader sees",
+            "<StackPanel><TextBlock><Run Text=\"a\"/><Bold>b</Bold> <Run Text=\"c\"/></TextBlock><WrapPanel xml:space=\"preserve\"><TextBlock /><Button /></WrapPanel></StackPanel>", true,
+            "<StackPanel>\n\t<TextBlock>\n\t\t<Run Text=\"a\" /><Bold>b</Bold> <Run Text=\"c\" />\n\t</TextBlock>\n\t<WrapPanel xml:space=\"preserve\"><TextBlock /><Button /></WrapPanel>\n</StackPanel>"),
     ], row =>
     {
         string laid = Laid(row.Text, row.Xaml, row.Xaml ? new XamlFormatSettings() : XmlFormatter.XmlDefaults);

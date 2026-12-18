@@ -116,8 +116,8 @@ internal sealed class PrioritizedCompletionHandler(IGlobalOptionService options,
             && listed.ItemsList.Count == list.Items.Length)
         {
             priorities = CompletionPriorities.Runs(list.Items.Length, i => listed.ItemsList[i].Rules.MatchPriority);
-            kinds = CompletionKinds.Runs(list.Items.Length, i => CompletionItemKinds.Of(listed.ItemsList[i]));
-            types = await CompletionItemKinds.TypesAsync(document, listed.ItemsList, cancellationToken).ConfigureAwait(false);
+            (CompletionKind[] named, types) = await CompletionItemKinds.ReadAsync(document, listed.ItemsList, cancellationToken).ConfigureAwait(false);
+            kinds = CompletionKinds.Runs(list.Items.Length, i => named[i]);
         }
         return new PrioritizedCompletionList
         {

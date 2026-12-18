@@ -50,6 +50,10 @@ internal sealed class Signposts
     private readonly EditorArea editors;
     private readonly Func<CSharpService?> csharp;
     private readonly Debounce pause;
+
+    /// <summary>The rest after C# files no editor holds were written on disk, after which the server takes them in before
+    /// they are counted again (<see cref="Written"/>).</summary>
+    private readonly Debounce writes;
     private VcsController vcs;
     private readonly Dictionary<OpenDocument, Kept> kept = [];
     private AppSettings settings;
@@ -92,6 +96,7 @@ internal sealed class Signposts
         this.vcs = vcs;
         this.settings = settings;
         pause = new Debounce(TypingPauses.Signposts, ShowAsync);
+        writes = new Debounce(TypingPauses.Signposts, TakeInWrittenAsync);
         editors.Opened += (_, document) => Track(document);
         editors.Closed += (_, document) => Forget(document);
         editors.ActiveChanged += (_, _) => Soon();
@@ -195,6 +200,7 @@ internal sealed class Signposts
         }
         counting?.Cancel();
         pause.Stop();
+        writes.Stop();
     }
 
     /// <summary>Every file's signposts said again in the language put in force, as Settings previews or applies it.</summary>
@@ -218,6 +224,37 @@ internal sealed class Signposts
         generation++;
         stale = 0;
         Soon();
+    }
+
+    /// <summary>C# files no editor holds were written on disk (a pull, a branch switch, another program's edit), which the
+    /// server holds as they were until it takes them in: once the writes rest and it has, every count is asked again, those
+    /// on screen at once, so a burst of writes costs one recount.</summary>
+    public void Written()
+    {
+        if (IsOn && (settings.SignpostUsages || settings.SignpostInheriting) && kept.Count > 0)
+        {
+            takenAgain = 0;
+            writes.Restart();
+        }
+    }
+
+    /// <summary>How many times in a row the server was waited for again to take in what was written.</summary>
+    private int takenAgain;
+
+    /// <summary>Has the server take in what was written on disk, up to <see cref="Patience.Limit"/>, then counts again; what
+    /// it has yet to take in by then is waited for again at the next rest, up to <see cref="AskedAgain"/> times.</summary>
+    private async Task TakeInWrittenAsync()
+    {
+        if (!IsOn || csharp() is not { IsReady: true } service)
+        {
+            return;
+        }
+        string? unread = await service.TakeInWrittenAsync(Patience.Limit, null, CancellationToken.None);
+        Recount();
+        if (unread is not null && takenAgain++ < AskedAgain)
+        {
+            writes.Restart();
+        }
     }
 
     /// <summary>The counts asked again soon: the text, the scroll or what is shown changed, or the server came to answer for a

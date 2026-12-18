@@ -525,7 +525,7 @@ public sealed class DatabaseExplorer : DockPanel
         List<DatabaseNode> wanted = [.. controller.Sources.Select(s => roots.FirstOrDefault(r => r.Source with { Mark = s.Mark } == s)
             ?? new DatabaseNode(DatabaseNodeKind.Connection, s.Name, 0, s)
             {
-                Said = s.IsFolderFiles ? s.Named : null, Database = s.Database, Detail = s.SignIn is not null ? DatabaseWords.SignsInTo(SignInServers.Of(s).Shown, s.FoundWhere ?? DatabaseKinds.Title(s.Kind))
+                Said = s.IsFolderFiles ? s.Named : null, Database = s.Database, Detail = s.SignIn is not null ? DatabaseWords.SignsInTo(where: s.FoundWhere ?? DatabaseKinds.Title(s.Kind), server: SignInServers.Of(s).Shown)
                     : s.Tunnel is { } tunnel ? DatabaseWords.ThroughTunnel(s.FoundWhere ?? DatabaseKinds.Title(s.Kind), tunnel.Host)
                     : s.FoundWhere ?? DatabaseKinds.Title(s.Kind),
             })];
@@ -650,6 +650,7 @@ public sealed class DatabaseExplorer : DockPanel
             text.Classes.Set(StyleClasses.Muted, waiting is not null);
             ShownWords.Set(line, ToolTip.TipProperty, waiting);
             ShownWords.Set(detail, TextBlock.TextProperty, ContainerSecrets.InSaid(node.Detail));
+            detail.TextTrimming = ListRow.CutOf(address: node.Kind == DatabaseNodeKind.Connection);
             detail.IsVisible = !node.Detail.IsEmpty;
             production.IsVisible = node.Kind == DatabaseNodeKind.Connection && node.Mark == DatabaseMark.Production;
             readOnly.IsVisible = node.Kind == DatabaseNodeKind.Connection && node.Mark == DatabaseMark.ReadOnly;

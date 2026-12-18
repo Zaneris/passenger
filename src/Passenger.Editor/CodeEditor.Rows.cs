@@ -60,12 +60,15 @@ public sealed partial class CodeEditor
     /// <summary>How many rows the editor has drawn, each with its gutter: what a frame records.</summary>
     public long RowsDrawn { get; private set; }
 
-    /// <summary>The rows' layer, the overlay and what the host stands in the gutter, under the scroll bars and the stripe.</summary>
+    /// <summary>The rows' layer, the caret's block's guide and the line length guide below the rows, the overlay and what
+    /// the host stands in the gutter, under the scroll bars and the stripe.</summary>
     private void AddLayers()
     {
         VisualChildren.Insert(0, rowsLayer);
-        VisualChildren.Insert(1, overlay);
-        VisualChildren.Insert(2, standing);
+        VisualChildren.Insert(1, rulerBelow);
+        VisualChildren.Insert(2, activeGuide);
+        VisualChildren.Insert(3, overlay);
+        VisualChildren.Insert(4, standing);
         LogicalChildren.Add(standing);
     }
 
@@ -198,9 +201,11 @@ public sealed partial class CodeEditor
             widest = Math.Max(widest, shown[i].Indent + lineViews[i].Width + HintsWidth(GapsOn(shown[i])));
         }
 
+        ReadGuides(text, shown);
         PlaceRows(shown, lineViews, rowsShownAt, stale, now);
         PlaceAbove(text, aboveShown, stale, now);
         rowsLayer.Place(new Rect(0, -scroll.Y, size.Width, size.Height));
+        PlaceGuides(stale);
         overlay.Place(new Rect(size));
         overlay.Redraw();
         PlaceStanding();
@@ -366,6 +371,7 @@ public sealed partial class CodeEditor
         DrawSelections(context, view, gaps, from, y, width, frameFocused);
         DrawHighlights(context, view, gaps, from, y);
         DrawChoices(context, view, gaps, from, y);
+        DrawGuides(context, span);
         if (showWhitespaces)
         {
             DrawWhitespace(context, text, view, gaps, from, y);
@@ -612,6 +618,7 @@ public sealed partial class CodeEditor
             key.Add(FoldedAt(line) is not null);
             key.Add(FirstStartingOn(frameText!, line));
         }
+        AddGuides(ref key, span);
         return key.Value;
     }
 

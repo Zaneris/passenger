@@ -1417,6 +1417,26 @@ Autoriser l’écriture ?</target>
         <target state="translated" state-qualifier="leveraged-mt">Placé dans la Corbeille : {names}</target>
         <note>The status bar once files and folders went to the Trash.</note>
       </trans-unit>
+      <trans-unit id="CarryingToTrash">
+        <source>Moving {name} to the Trash: copying it to another disk…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Placement de {name} dans la Corbeille : copie vers un autre disque…</target>
+        <note>The status bar while a delete, or its Redo, copies a folder to the Trash of another disk, where its own disk keeps none; Stop leaves it where it was.</note>
+      </trans-unit>
+      <trans-unit id="CarryingFromTrash">
+        <source>Putting {name} back from the Trash: copying it from another disk…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Remise en place de {name} depuis la Corbeille : copie depuis un autre disque…</target>
+        <note>The status bar while Undo of a delete copies a folder back from the Trash of another disk; Stop leaves it in the Trash.</note>
+      </trans-unit>
+      <trans-unit id="StoppedToTrash">
+        <source>Stopped moving {name} to the Trash: it stays where it was</source>
+        <target state="translated" state-qualifier="leveraged-mt">Placement de {name} dans la Corbeille arrêté : il reste où il était</target>
+        <note>The status bar once Stop ended the copy of a folder to another disk's Trash (CarryingToTrash), the folder left whole.</note>
+      </trans-unit>
+      <trans-unit id="StoppedFromTrash">
+        <source>Stopped putting {name} back: it stays in the Trash</source>
+        <target state="translated" state-qualifier="leveraged-mt">Remise en place de {name} arrêtée : il reste dans la Corbeille</target>
+        <note>Why Undo of a delete did not bring a folder back: Stop ended its copy from another disk's Trash (CarryingFromTrash).</note>
+      </trans-unit>
       <trans-unit id="NotDeleted">
         <source>{names} could not be deleted: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">Impossible de supprimer {names} : {why}</target>
@@ -2690,6 +2710,31 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <source>Solution-wide analysis: {count, plural, one {# error} other {# errors}}. Click to list them in Problems; its menu turns it off</source>
         <target state="translated" state-qualifier="leveraged-mt">Analyse de toute la solution : {count, plural, one {# erreur} many {# d’erreurs} other {# erreurs}}. Cliquez pour les lister dans Problèmes ; son menu la désactive</target>
         <note>The tip of the status bar's solution-wide analysis button once it found {count} errors.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsLookingAgain">
+        <source>Looking at the files on disk again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nouvel examen des fichiers sur le disque</target>
+        <note>Refresh Problems' first stage, said in the status bar and its button's tip: the folder's files are looked at again for changes the IDE may not have heard.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsLoadingAgain">
+        <source>Loading {count, plural, one {# changed project} other {# changed projects}} again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rechargement de {count, plural, one {# projet modifié} many {# de projets modifiés} other {# projets modifiés}}</target>
+        <note>Refresh Problems' second stage: {count} projects whose packages or references changed are loaded again by the C# language server.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsAnalysingAnew">
+        <source>Analyzing the solution anew</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nouvelle analyse de la solution</target>
+        <note>Refresh Problems' last stage: every file of the solution is analyzed again for its errors and warnings.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsRefreshed">
+        <source>Problems refreshed: {count, plural, =0 {no errors} one {# error} other {# errors}} in the solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Problèmes actualisés : {count, plural, =0 {aucune erreur} one {# erreur} many {# d’erreurs} other {# erreurs}} dans la solution</target>
+        <note>What Refresh Problems tells once done, {count} being the solution's errors it lists then.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsRefreshedUnanalysed">
+        <source>Problems refreshed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Problèmes actualisés</target>
+        <note>What Refresh Problems tells once done with solution-wide analysis off, which lists no solution's errors to count.</note>
       </trans-unit>
       <trans-unit id="OptionMatchCase">
         <source>Match case</source>
