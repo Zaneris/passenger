@@ -757,7 +757,8 @@ waited out (`TestsLeaveNothingBehind`); each takes its own dispatcher (`UiThread
 **Collections** (`Collections.cs`). Window tests run one at a time on the session's thread; beside them only
 `DebugSession.Collection` and `Beside` classes. A class with a test held to a time, that debugs through the window, or
 that counts every thread's allocations is `[Collection(Alone.Name)]`, run last alone (CollectionRulesTests), as is a
-unit test class unloading a load context. A class sharing one project derives from `SharedProject` (a new file through
+unit test class unloading a load context or making an event listener (AllocationCountTests). A class sharing one project
+derives from `SharedProject` (a new file through
 `project.Write`, which ends the server unless `loadsAgain`); `MadeApps` and `RestoredFolders` hand a class's later tests
 what its first made. xunit v3 calls only `DisposeAsync` on a class with both. A test asking nothing of C# opens with
 `languageServer: false`.
