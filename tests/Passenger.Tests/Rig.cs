@@ -60,6 +60,10 @@ public sealed class TestRun : IAsyncDisposable
     /// folder is short enough, and on Windows, whose pipes go with their process.</summary>
     public static string Temporary { get; } = OperatingSystem.IsWindows() ? PersonsTemporary : RunTemporary.Own() ?? PersonsTemporary;
 
+    /// <summary>Whether the run is a CI runner's (GitHub's): the one kind of machine whose settings a test may change, and
+    /// one set up with what the tests need of .NET, so a lack of it fails there where a person's machine skips.</summary>
+    public static bool OnRunner => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
+
     /// <summary>Why the daemon of Biome's <paramref name="version"/> cannot listen in the run's Biome home, or null where it
     /// can: on macOS its socket lies under that home's Library/Caches, whose path may pass the 103 bytes a socket's path
     /// holds; Linux's cache folder is shorter, and Windows' daemon listens on a pipe.</summary>
@@ -2906,6 +2910,34 @@ public static class TestProjects
 {
     /// <summary>The framework every project a test writes targets, the newest SDK's runtime that the tests' machines have.</summary>
     public const string Framework = "net10.0";
+
+    /// <summary>Why a project of <see cref="Framework"/> can't restore in a test folder whose nuget.config names a feed and a
+    /// package folder of its own, else null: the reference packs and the apphost this SDK takes for it come from the
+    /// installation's packs, where that .NET's SDK of their version puts them, or else from a feed, and that folder's
+    /// feed holds none of them, so its restore fails NU1101.</summary>
+    public static string? OwnFeedWhyNot => ownFeedWhyNot.Value;
+
+    /// <summary>Skips the test, saying why, where <see cref="OwnFeedWhyNot"/> says such a folder can't restore: called
+    /// first in each test or step whose folder restores from its own feed alone. A CI runner fails saying the same, as
+    /// it did at the restore: it is set up with that SDK, and a skip there would pass for these tests having run.</summary>
+    public static void NeedsOwnFeedPacks()
+    {
+        Assert.True(OwnFeedWhyNot is null || !TestRun.OnRunner,
+            $"{OwnFeedWhyNot}. A CI runner is set up with that SDK beside its own (.github/actions/dotnet), so this fails here where a person's machine skips");
+        Assert.SkipWhen(OwnFeedWhyNot is not null, OwnFeedWhyNot ?? string.Empty);
+    }
+
+    private static readonly Lazy<string?> ownFeedWhyNot = new(() =>
+    {
+        Assert.True(AvaloniaApp.Metadata("TestProjectsFramework") == Framework,
+            $"The test project's TestProjectsFramework is {AvaloniaApp.Metadata("TestProjectsFramework")}, where TestProjects.Framework is {Framework}: move both");
+        string packs = Path.Combine(Dotnet.Root(), "packs");
+        string[] missing = [.. AvaloniaApp.Metadata("TestProjectsPacks").Replace("**RID**", AvaloniaApp.Metadata("TestProjectsRid"), StringComparison.Ordinal)
+            .Split(';', StringSplitOptions.RemoveEmptyEntries).Where(pack => !Directory.Exists(Path.Combine(packs, pack))).Select(pack => pack.Replace('/', ' '))];
+        return missing.Length == 0 ? null
+            : $"This machine's .NET has no {Plural.Listed(missing)} in {packs}, which a restore for {Framework} takes and a test folder restoring from "
+            + $"its own feed alone can't download: the .NET {FrameworkNames.Major(Framework)} SDK whose runtime is of that version installs them";
+    });
 
     /// <summary>A class library, with the properties given ("&lt;Nullable&gt;enable&lt;/Nullable&gt;") after its framework.</summary>
     public static string Library(params string[] properties) => Project("Microsoft.NET.Sdk", exe: false, properties);

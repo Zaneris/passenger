@@ -1390,6 +1390,7 @@ public sealed class SolutionViewTests : IDisposable
     /// nothing is written in the package's folder.</summary>
     private void A_packages_build_props_files_are_listed_read_only_where_its_link_places_them_or_under_the_package_and_found_by_find_in_files_and_go_to_file()
     {
+        TestProjects.NeedsOwnFeedPacks();
         string package = WriteGaugeMeter();
         string library = Path.Combine(package, "native", "gauge.dll");
         string dial = Path.Combine(package, "src", "Dial.cs");

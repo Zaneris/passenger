@@ -445,6 +445,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     /// other's restore did, so definition of the package's class goes to its declaration in the package.</summary>
     private async Task Definition_of_what_a_restore_brings_waits_for_its_projects_load_again_beside_a_restore_that_fails()
     {
+        TestProjects.NeedsOwnFeedPacks();
         string folder = PathNames.Canonical(TestFolders.Create("mcp-restored-"));
         DeleteAtEnd(folder);
         await using StandInFeed feed = Bringing();

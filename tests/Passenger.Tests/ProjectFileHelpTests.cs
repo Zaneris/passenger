@@ -76,6 +76,7 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
     [AvaloniaFact]
     public void The_gates_project_file_help_holds_as_one_flow()
     {
+        TestProjects.NeedsOwnFeedPacks();
         Flow.StepApart("a project file completes its properties their values paths and the names its evaluation knows", () => new ProjectFileHelpTests(shop), t => t.A_project_file_completes_its_properties_their_values_paths_and_the_names_its_evaluation_knows());
         Flow.StepApart("a package reference completes ids and versions from the folders feed and a vulnerable version is marked", () => new ProjectFileHelpTests(shop), t => t.A_package_reference_completes_ids_and_versions_from_the_folders_feed_and_a_vulnerable_version_is_marked());
         Flow.StepApart("the card over a name says its evaluated value and where it was set and go to declaration goes there", () => new ProjectFileHelpTests(shop), t => t.The_card_over_a_name_says_its_evaluated_value_and_where_it_was_set_and_go_to_declaration_goes_there());
@@ -93,6 +94,7 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
     [AvaloniaFact]
     public void A_project_file_marks_deprecated_versions_and_follows_what_it_says_now()
     {
+        TestProjects.NeedsOwnFeedPacks();
         Flow.StepApart("a package reference to a deprecated version is marked with why and what to use instead", () => new ProjectFileHelpTests(shop), t => t.A_package_reference_to_a_deprecated_version_is_marked_with_why_and_what_to_use_instead());
         Flow.StepApart("completing a package version marks those its owner deprecated", () => new ProjectFileHelpTests(shop), t => t.Completing_a_package_version_marks_those_its_owner_deprecated());
         Flow.StepApart("Go to declaration lands on a target defined below a lone carriage return", () => new ProjectFileHelpTests(shop), t => t.Go_to_declaration_lands_on_a_target_defined_below_a_lone_carriage_return());
@@ -701,6 +703,10 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
             Put("Core/Store.cs", "class Store\n{\n}\n");
             Put("Shared/Price.cs", "class Price\n{\n}\n");
         }
+
+        /// <summary>Restored where this machine has the packs its own feed can't bring (<see cref="TestProjects.OwnFeedWhyNot"/>),
+        /// else only taken as written, for the tests to skip saying why.</summary>
+        public override ValueTask InitializeAsync() => new(PrepareAsync(restore: TestProjects.OwnFeedWhyNot is null));
 
         public override async ValueTask DisposeAsync()
         {

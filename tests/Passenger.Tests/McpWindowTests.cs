@@ -1384,6 +1384,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
     /// load before it because another project's load ended in between.</summary>
     private void An_agents_definition_of_what_a_restore_brought_waits_for_its_projects_load_again_though_another_projects_load_ends_first()
     {
+        TestProjects.NeedsOwnFeedPacks();
         string folder = PathNames.Canonical(TestFolders.Create("mcp-restored-apart-"));
         DeleteAtEnd(folder);
         using StandInFeed feed = new();

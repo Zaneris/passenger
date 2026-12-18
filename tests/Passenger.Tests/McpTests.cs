@@ -1450,6 +1450,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     /// next look sees what it did, not the text from before.</summary>
     private async Task An_agents_package_installed_and_removed_shows_in_the_open_project_file_as_each_tool_answers()
     {
+        TestProjects.NeedsOwnFeedPacks();
         string library = PathNames.Canonical(TestFolders.Create("mcp-nuget-"));
         DeleteAtEnd(library);
         string feed = Directory.CreateDirectory(Path.Combine(library, "feed")).FullName;
