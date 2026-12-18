@@ -91,7 +91,7 @@ public sealed class JumpListTests
     private async Task With_recent_items_turned_off_in_Windows_the_list_keeps_New_Window_and_leaves_out_the_recent_ones_saying_nothing()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "The taskbar's jump list is Windows'");
-        Assert.SkipUnless(OnRunner, "The test turns Windows' recent items on and off, which it does only on a CI runner, never on a person's machine");
+        Assert.SkipUnless(TestRun.OnRunner, "The test turns Windows' recent items on and off, which it does only on a CI runner, never on a person's machine");
         string folder = TestFolders.Create("jump-list-");
         string shop = Solution(folder, "shop");
         string? deleted = null;
@@ -139,13 +139,10 @@ public sealed class JumpListTests
     [SupportedOSPlatform("windows")]
     private Task<(string? Refused, IReadOnlyList<string> Removed)> SetAsync((string Path, string Name)[] newest, bool recentItems)
     {
-        Assert.SkipWhen(RecentItemsShownNow() != recentItems && !OnRunner,
+        Assert.SkipWhen(RecentItemsShownNow() != recentItems && !TestRun.OnRunner,
             $"Recent items are {(recentItems ? "turned off" : "shown")} in Windows, and a test changes that setting only on a CI runner, never on a person's machine");
         return OnStaThread(() => Set(newest, recentItems));
     }
-
-    /// <summary>A GitHub runner, the one kind of machine whose Windows settings a test may change.</summary>
-    private static bool OnRunner => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
 
     [SupportedOSPlatform("windows")]
     private static bool RecentItemsShownNow()

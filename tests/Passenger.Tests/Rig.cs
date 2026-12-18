@@ -60,6 +60,10 @@ public sealed class TestRun : IAsyncDisposable
     /// folder is short enough, and on Windows, whose pipes go with their process.</summary>
     public static string Temporary { get; } = OperatingSystem.IsWindows() ? PersonsTemporary : RunTemporary.Own() ?? PersonsTemporary;
 
+    /// <summary>Whether the run is a CI runner's (GitHub's): the one kind of machine whose settings a test may change, and
+    /// one set up with what the tests need of .NET, so a lack of it fails there where a person's machine skips.</summary>
+    public static bool OnRunner => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
+
     /// <summary>Why the daemon of Biome's <paramref name="version"/> cannot listen in the run's Biome home, or null where it
     /// can: on macOS its socket lies under that home's Library/Caches, whose path may pass the 103 bytes a socket's path
     /// holds; Linux's cache folder is shorter, and Windows' daemon listens on a pipe.</summary>
@@ -2914,8 +2918,14 @@ public static class TestProjects
     public static string? OwnFeedWhyNot => ownFeedWhyNot.Value;
 
     /// <summary>Skips the test, saying why, where <see cref="OwnFeedWhyNot"/> says such a folder can't restore: called
-    /// first in each test or step whose folder restores from its own feed alone.</summary>
-    public static void NeedsOwnFeedPacks() => Assert.SkipWhen(OwnFeedWhyNot is not null, OwnFeedWhyNot ?? string.Empty);
+    /// first in each test or step whose folder restores from its own feed alone. A CI runner fails saying the same, as
+    /// it did at the restore: it is set up with that SDK, and a skip there would pass for these tests having run.</summary>
+    public static void NeedsOwnFeedPacks()
+    {
+        Assert.True(OwnFeedWhyNot is null || !TestRun.OnRunner,
+            $"{OwnFeedWhyNot}. A CI runner is set up with that SDK beside its own (.github/actions/dotnet), so this fails here where a person's machine skips");
+        Assert.SkipWhen(OwnFeedWhyNot is not null, OwnFeedWhyNot ?? string.Empty);
+    }
 
     private static readonly Lazy<string?> ownFeedWhyNot = new(() =>
     {
