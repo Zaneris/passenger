@@ -59,6 +59,7 @@ public sealed class CloudSignInServerTests
                 DatabaseConnectionDialog dialog = Settings(window, "Shop");
                 Field<ComboBox>(dialog, "DatabaseSignIn").SelectedIndex = (int)CloudSignInKind.AzureEntra + 1;
                 Ui.Settle();
+                Assert.False(Field<ComboBox>(dialog, "DatabaseEntraServer").IsEffectivelyVisible, "A connection found in a file offers the host above, where it shows no host");
                 string named = At("127.0.0.1", first.Port);
                 Assert.Equal(DatabaseWords.SignInSentElsewhere(DatabaseWords.SignInSentEncrypted(Words.Verbatim(named)), "Azure").English, Ui.WordsOf(Field<TextBlock>(dialog, "DatabaseSignInSaid")));
                 Assert.Equal(Refusals.SignInServerByThePerson.Shown, AgentAsks.Input(() => Ui.ClickButton(dialog, "Save and Connect")));
