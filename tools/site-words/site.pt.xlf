@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Baixar</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="d15ee73a69c7">
-        <source>New in 0.5.4</source>
-        <target state="translated" state-qualifier="leveraged-mt">Novo na 0.5.4</target>
+      <trans-unit id="8f2193b2171e">
+        <source>New in 0.5.8</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novo na 0.5.8</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="45d2e7d68110">
-        <source>Memory in check while your AI agent works for hours, the Profiler's Async page, and class diagrams</source>
-        <target state="translated" state-qualifier="leveraged-mt">Memória sob controle enquanto seu agente de IA trabalha por horas, a página Async do criador de perfil e diagramas de classes</target>
+      <trans-unit id="9da7419aee12">
+        <source>Faster quick fixes and Find in Files, rainbow indentation guides, and vulnerable dependencies marked</source>
+        <target state="translated" state-qualifier="leveraged-mt">Correções rápidas e Localizar nos Arquivos mais velozes, guias de recuo arco-íris e dependências vulneráveis marcadas</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">

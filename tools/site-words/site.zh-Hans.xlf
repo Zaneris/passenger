@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">下载</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="d15ee73a69c7">
-        <source>New in 0.5.4</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.4 新功能</target>
+      <trans-unit id="8f2193b2171e">
+        <source>New in 0.5.8</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.8 新功能</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="45d2e7d68110">
-        <source>Memory in check while your AI agent works for hours, the Profiler's Async page, and class diagrams</source>
-        <target state="translated" state-qualifier="leveraged-mt">AI 智能体长时间工作时内存依然可控，性能探查器的异步页面，以及类图</target>
+      <trans-unit id="9da7419aee12">
+        <source>Faster quick fixes and Find in Files, rainbow indentation guides, and vulnerable dependencies marked</source>
+        <target state="translated" state-qualifier="leveraged-mt">快速修复和“在文件中查找”更快，彩虹色缩进参考线，以及标出有漏洞的依赖项</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">

@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡਾਊਨਲੋਡ</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="d15ee73a69c7">
-        <source>New in 0.5.4</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.4 ਵਿੱਚ ਨਵਾਂ</target>
+      <trans-unit id="8f2193b2171e">
+        <source>New in 0.5.8</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.8 ਵਿੱਚ ਨਵਾਂ</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="45d2e7d68110">
-        <source>Memory in check while your AI agent works for hours, the Profiler's Async page, and class diagrams</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡਾ AI ਏਜੰਟ ਘੰਟਿਆਂ ਤੱਕ ਕੰਮ ਕਰੇ ਤਾਂ ਵੀ ਮੈਮਰੀ ਕਾਬੂ ਵਿੱਚ, ਪ੍ਰੋਫਾਈਲਰ ਦਾ ਐਸਿੰਕ ਪੰਨਾ, ਅਤੇ ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ</target>
+      <trans-unit id="9da7419aee12">
+        <source>Faster quick fixes and Find in Files, rainbow indentation guides, and vulnerable dependencies marked</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੇਜ਼ ਕੁਇੱਕ ਫਿਕਸ ਅਤੇ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਲੱਭੋ, ਰੇਨਬੋ ਇੰਡੈਂਟ ਗਾਈਡਾਂ, ਅਤੇ ਕਮਜ਼ੋਰ ਡਿਪੈਂਡੈਂਸੀਆਂ 'ਤੇ ਨਿਸ਼ਾਨ</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">

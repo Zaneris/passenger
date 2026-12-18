@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Télécharger</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="d15ee73a69c7">
-        <source>New in 0.5.4</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nouveau dans la 0.5.4</target>
+      <trans-unit id="8f2193b2171e">
+        <source>New in 0.5.8</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nouveau dans la 0.5.8</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="45d2e7d68110">
-        <source>Memory in check while your AI agent works for hours, the Profiler's Async page, and class diagrams</source>
-        <target state="translated" state-qualifier="leveraged-mt">La mémoire maîtrisée pendant que votre agent IA travaille des heures, la page Async du profileur et les diagrammes de classes</target>
+      <trans-unit id="9da7419aee12">
+        <source>Faster quick fixes and Find in Files, rainbow indentation guides, and vulnerable dependencies marked</source>
+        <target state="translated" state-qualifier="leveraged-mt">Correctifs rapides et Rechercher dans les fichiers accélérés, guides d’indentation arc-en-ciel et dépendances vulnérables signalées</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
