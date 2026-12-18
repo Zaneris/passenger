@@ -134,6 +134,7 @@ public sealed class ExplorerFilesTests : IDisposable
     {
         Flow.StepApart<ExplorerFilesTests>("Add Existing Item copies a file in links one where it is and adds one in place each one command of Undo", t => t.Add_Existing_Item_copies_a_file_in_links_one_where_it_is_and_adds_one_in_place_each_one_command_of_Undo());
         Flow.StepApart<ExplorerFilesTests>("Add Existing Item gives a project listing its files an item for its copy and greys on a read only or shared project", t => t.Add_Existing_Item_gives_a_project_listing_its_files_an_item_for_its_copy_and_greys_on_a_read_only_or_shared_project());
+        Flow.StepApart<ExplorerFilesTests>("a file made pasted or dropped in a project that names its files is given its item as one step of Undo", t => t.A_file_made_pasted_or_dropped_in_a_project_that_names_its_files_is_given_its_item_as_one_step_of_undo());
     }
 
     private void New_class_rename_and_delete_change_the_disk_the_tabs_and_the_explorer()
@@ -1615,6 +1616,51 @@ public sealed class ExplorerFilesTests : IDisposable
         {
             File.SetAttributes(locked, FileAttributes.Normal);
         }
+    }
+
+    /// <summary>A file made, pasted or dropped in a project that names its files one by one is given its item there, with the
+    /// file that goes with it under it, so the build compiles it and the Solution view shows it, the file and the item one
+    /// step of Undo; a project its SDK's wildcards fill is left as it is (#3154).</summary>
+    private void A_file_made_pasted_or_dropped_in_a_project_that_names_its_files_is_given_its_item_as_one_step_of_undo()
+    {
+        File.Delete(Path.Combine(folder, "Shop.csproj"));
+        string listing = TestProjects.Library("<EnableDefaultCompileItems>false</EnableDefaultCompileItems>").With("  <ItemGroup>\n    <Compile Include=\"Program.cs\" />\n  </ItemGroup>\n");
+        string old = TestFolders.Write(folder, "Old/Old.csproj", listing);
+        string program = PathNames.Canonical(TestFolders.Write(folder, "Old/Program.cs", "class Program { }\n"));
+        string wild = TestFolders.Write(folder, "Wild/Wild.csproj", TestProjects.Library());
+        string wildText = File.ReadAllText(wild);
+        string form = PathNames.Canonical(TestFolders.Write(folder, "Wild/Form.cs", "partial class Form { }\n"));
+        TestFolders.Write(folder, "Wild/Form.Designer.cs", "partial class Form { int x; }\n");
+        string loose = PathNames.Canonical(TestFolders.Write(folder, "Loose.cs", "class Loose { }\n"));
+        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"Old/Old.csproj\" />\n  <Project Path=\"Wild/Wild.csproj\" />\n</Solution>\n");
+        MainWindow window = Open();
+        Questions(window);
+        Ui.WaitFor(() => Holds(window, program) && Holds(window, form), "MSBuild to evaluate Old and Wild");
+        string into = PathNames.Canonical(Path.GetDirectoryName(old)!);
+
+        foreach ((string what, Action make, string[] came, string items) in (IEnumerable<(string, Action, string[], string)>)[
+            ("New Class", () => Assert.Null(window.CreateType(into, "Models/Order.cs", "Class")), ["Models/Order.cs"], "    <Compile Include=\"Models\\Order.cs\" />\n"),
+            ("a paste of a form with its designer's code", () => Ui.Await(window.PutAsync([form], into, copy: true), "the paste"), ["Form.cs", "Form.Designer.cs"],
+                "    <Compile Include=\"Form.cs\" />\n    <Compile Include=\"Form.Designer.cs\" DependentUpon=\"Form.cs\" />\n"),
+            ("a drop of a file from outside it", () => Ui.Await(window.PutAsync([loose], into, copy: false), "the drop"), ["Loose.cs"], "    <Compile Include=\"Loose.cs\" />\n")])
+        {
+            make();
+            string[] files = [.. came.Select(c => Path.Combine(into, c.Replace('/', Path.DirectorySeparatorChar)))];
+            Ui.WaitFor(() => files.All(f => Holds(window, f)), () => $"Old to compile what {what} put in it: {window.Status}\n{File.ReadAllText(old)}");
+            Assert.Equal(listing.Replace("    <Compile Include=\"Program.cs\" />\n", "    <Compile Include=\"Program.cs\" />\n" + items, StringComparison.Ordinal), File.ReadAllText(old));
+            foreach (string file in files)
+            {
+                window.ExplorerView.Reveal(file);
+                Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(r => r.Path == file), $"the Solution view to show {Path.GetFileName(file)} after {what}");
+            }
+            Ui.ClickRow(window, Row(window, Path.Combine("Old", "Old.csproj")));
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => files.All(f => !File.Exists(f)) && File.ReadAllText(old) == listing, () => $"one Undo to take back {what} and its items: {window.Status}\n{File.ReadAllText(old)}");
+        }
+        Assert.Null(window.CreateType(Path.GetDirectoryName(form)!, "Order.cs", "Class"));
+        Ui.WaitFor(() => Holds(window, Path.Combine(Path.GetDirectoryName(form)!, "Order.cs")), "Wild to take the class its wildcard finds");
+        Assert.Equal(wildText, File.ReadAllText(wild));
+        window.Close();
     }
 
     /// <summary>Add Existing Item's one question for the files picked from outside the folder.</summary>

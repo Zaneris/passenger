@@ -34,7 +34,8 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     /// <summary>The SSL and tunnels given connections the folder's files name, by <see cref="DatabaseSource.FoundKey"/>.</summary>
     public Dictionary<string, FoundSetting> FoundSettings { get; init; } = [];
 
-    /// <summary>The server each connection's cloud sign-in belongs to, by <see cref="DatabaseSource.SettingsAccount"/>.</summary>
+    /// <summary>The server each connection's cloud sign-in belongs to, by <see cref="DatabaseSource.SettingsAccount"/>: the
+    /// person's choice, kept in the state folder where the connections are in the folder's .passenger (<see cref="Split"/>).</summary>
     public Dictionary<string, SignInServer> SignInServers { get; init; } = [];
 
     /// <summary>Where the person left a diagram's boxes, by its connection, database and schema (<see cref="DatabaseController.DiagramKey"/>) and table.</summary>
@@ -58,7 +59,8 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
 
     /// <summary>The state in two, where the folder keeps its connections in its .passenger: those, its consoles, marks and
     /// diagrams for there, each tunnel's trusted host keys taken out; and for the state folder the person's trust and what
-    /// ran: the host keys, what ran on each connection and the values given its consoles' parameters.</summary>
+    /// ran: the host keys, the servers their cloud sign-ins belong to, what ran on each connection and the values given its
+    /// consoles' parameters.</summary>
     public (DatabaseState Shared, DatabaseState Apart) Split() => (this with
     {
         Connections = [.. Connections.Select(c => c.Tunnel is { } tunnel ? c with { Tunnel = tunnel with { HostKeys = [] } } : c)],
@@ -66,7 +68,8 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
         History = [],
         Parameters = [],
         HostKeys = [],
-    }, new DatabaseState { History = History, Parameters = Parameters, HostKeys = Trusted(this) });
+        SignInServers = [],
+    }, new DatabaseState { History = History, Parameters = Parameters, HostKeys = Trusted(this), SignInServers = SignInServers });
 
     /// <summary>What the folder's .passenger and the state folder keep, whole again: each tunnel given the host keys trusted
     /// for it, those an earlier Passenger kept inside the state folder's own tunnels among them.</summary>
@@ -82,6 +85,7 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
             History = apart.History,
             Parameters = apart.Parameters,
             HostKeys = [],
+            SignInServers = apart.SignInServers,
         };
     }
 

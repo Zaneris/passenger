@@ -58,8 +58,73 @@ public sealed class FeatureAnalysis
     /// <summary>Where the colours differ from those the layer showed as it was read; null, nowhere.</summary>
     public TextRange? ColoursDiffer { get; private set; }
 
-    /// <summary>A file's text read in its project's configuration, matched against its project's bindings where known.</summary>
-    public static FeatureAnalysis Of(TextSnapshot text, int version, ReqnrollConfig config, ProjectSteps? steps, ShownColours shown, int stepsRead = -1)
+    /// <summary>The individual matches, for actions that write into one project or rename one definition.</summary>
+    public IReadOnlyList<FeatureAnalysis> Readings => byProject ?? [this];
+
+    private FeatureAnalysis[]? byProject;
+
+    public IEnumerable<ProjectSteps> Projects => Readings.Select(r => r.Steps).OfType<ProjectSteps>();
+
+    /// <summary>Read once per generator, keeping one project's dialect and colours for the editor. A physical
+    /// step has one line, however many projects compile it. Only their answers can be combined, never their matchers.</summary>
+    public static FeatureAnalysis Of(
+        TextSnapshot text,
+        int version,
+        IReadOnlyList<(string Project, ProjectSteps? Steps)> projects,
+        string? fallbackFolder,
+        ShownColours shown,
+        int stepsRead)
+    {
+        if (projects.Count == 0)
+        {
+            return Read(fallbackFolder is null ? ReqnrollConfig.Parse("{}", false) : ReqnrollConfig.In(fallbackFolder), null);
+        }
+
+        if (projects.Count == 1)
+        {
+            return Read(ConfigOf(projects[0].Project), projects[0].Steps);
+        }
+        // Of several, an undefined step's mark names the project whose definitions miss it.
+        FeatureAnalysis[] readings = [.. projects
+            .Select(p => Read(ConfigOf(p.Project), p.Steps, Words.Verbatim(Path.GetFileNameWithoutExtension(p.Project))))];
+
+        FeatureAnalysis first = readings.FirstOrDefault(r => r.Steps is not null && r.Reading.Feature is not null)
+            ?? readings.FirstOrDefault(r => r.Reading.Feature is not null)
+            ?? readings[0];
+        // StepAt returns this reading's instances. Other dialects may also see steps on lines it did not read.
+        Dictionary<int, FeatureStep> displayed = first.Reading.Steps.ToDictionary(s => s.Line);
+
+        return new FeatureAnalysis(version, text, first.Reading, first.Config, first.Steps)
+        {
+            StepsRead = stepsRead,
+            byProject = readings,
+            Colours = first.Colours,
+            ColoursDiffer = first.ColoursDiffer,
+            Marks = [.. readings
+                .SelectMany(reading => reading.Marks)
+                .DistinctBy(m => (m.Range, m.Kind, m.Message))
+                .OrderBy(m => m.Range.Start)],
+            Matches = readings
+                .SelectMany(r => r.Matches)
+                .GroupBy(pair => pair.Key.Line)
+                .ToDictionary(
+                    g => displayed.GetValueOrDefault(g.Key) ?? g.First().Key,
+                    g => StepMatch.Across([.. g.Select(pair => pair.Value)])),
+        };
+
+        FeatureAnalysis Read(ReqnrollConfig config, ProjectSteps? steps, Words? project = null) => Match(text, version, config, steps, project, shown, stepsRead);
+
+        static ReqnrollConfig ConfigOf(string project) => ReqnrollConfig.In(Path.GetDirectoryName(project)!);
+    }
+
+    private static FeatureAnalysis Match(
+        TextSnapshot text,
+        int version,
+        ReqnrollConfig config,
+        ProjectSteps? steps,
+        Words? project,
+        ShownColours shown,
+        int stepsRead)
     {
         FeatureReading reading = FeatureReading.Read(text.ToString(), GherkinDialects.Default(config.FeatureLanguage));
         FeatureAnalysis analysis = new(version, text, reading, config, steps) { StepsRead = stepsRead };
@@ -73,7 +138,7 @@ public sealed class FeatureAnalysis
             }
         }
         analysis.Matches = matches;
-        analysis.Marks = analysis.MarksOf();
+        analysis.Marks = analysis.MarksOf(project);
         analysis.Colours = analysis.ColoursOf();
         analysis.ColoursDiffer = ColourLayer.Differing(shown, analysis.Colours);
         return analysis;
@@ -95,7 +160,8 @@ public sealed class FeatureAnalysis
     /// <summary>A step's keyword and text as a range of the file.</summary>
     public TextRange WholeOf(FeatureStep step) => new(OffsetOf(step.Line, step.KeywordColumn), step.Keyword.Length + step.Text.Length);
 
-    private Marker[] MarksOf()
+    /// <summary>Its marks, an undefined step's naming <paramref name="project"/> where it is one of several compiling the file.</summary>
+    private Marker[] MarksOf(Words? project)
     {
         List<Marker> marks = [];
         foreach (FeatureError error in Reading.Errors)
@@ -130,7 +196,13 @@ public sealed class FeatureAnalysis
             // A step nearly bound is said undefined at the argument its definition refuses.
             if (match.Status == MatchStatus.Undefined && !match.Refused.Any(r => !r.Fails && r.Line == step.Line))
             {
-                marks.Add(Worded(WholeOf(step), MarkerKind.Warning, Undefined, match.Why is { } said ? BddWords.NoDefinitionBindsWhy(said) : BddWords.NoDefinitionBinds));
+                marks.Add(Worded(WholeOf(step), MarkerKind.Warning, Undefined, (project, match.Why) switch
+                {
+                    (null, null) => BddWords.NoDefinitionBinds,
+                    (null, { } why) => BddWords.NoDefinitionBindsWhy(why),
+                    ({ } named, null) => BddWords.NoDefinitionInBinds(named),
+                    ({ } named, { } why) => BddWords.NoDefinitionInBindsWhy(project: named, why: why),
+                }));
             }
             else if (match.Status == MatchStatus.Ambiguous)
             {

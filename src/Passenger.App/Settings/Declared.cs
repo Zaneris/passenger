@@ -540,7 +540,7 @@ public static class Declared
     /// <summary>What a shell's line starts, said under its row as Godot's and Unity's rows say theirs: that its program is not
     /// there where it is not, else nothing; found off the window's thread, as a name is looked for on the PATH.</summary>
     private static Task<Words> ShellDescribedAsync(string? line) => BackgroundWork.Run(() =>
-        line is not null && Run.CommandLine.Split(line) is [var program, ..] && (Path.IsPathRooted(program) ? !File.Exists(program) : Programs.Command(program) is null)
+        line is not null && Run.CommandLine.Split(line) is [var program, ..] && (Path.IsPathRooted(program) ? !Programs.Runs(program) : Programs.Command(program) is null)
             ? SettingsWords.ShellNotThere(Words.Verbatim(program)) : Words.Verbatim(string.Empty));
 
     public static readonly FontSetting TerminalFontFamily = new(nameof(AppSettings.TerminalFontFamily), s => s.TerminalFontFamily, (s, v) => s with { TerminalFontFamily = v },

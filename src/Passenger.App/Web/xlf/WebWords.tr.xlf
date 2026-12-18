@@ -597,21 +597,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{page} içinde &lt;style&gt;</target>
         <note>Where a CSS class a completion offers is defined: the style element of a page ({page}, the file's name); &lt;style&gt; as written.</note>
       </trans-unit>
-      <trans-unit id="WaitingForProjects">
-        <source>Reading the projects to find the uses of {name}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} kullanımlarını bulmak için projeler okunuyor…</target>
-        <note>The status bar while Find Usages or Rename of a CSS class or id waits for the folder's projects to be read, which say what each page links: {name} is the class or id with its . or #.</note>
-      </trans-unit>
-      <trans-unit id="FindingUses">
-        <source>Finding the uses of {name}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} kullanımları aranıyor…</target>
-        <note>The status bar while Find Usages or Rename of a CSS class or id reads the pages, stylesheets and scripts that may use it: {name} is the class or id with its . or #.</note>
-      </trans-unit>
-      <trans-unit id="FindingUsesStopped">
-        <source>Stopped finding the uses of {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} kullanımlarının aranması durduruldu</target>
-        <note>Find Usages or Rename of a CSS class or id ended by Stop: {name} is the class or id with its . or #.</note>
-      </trans-unit>
       <trans-unit id="FolderNotTrusted">
         <source>folder not trusted</source>
         <target state="translated" state-qualifier="leveraged-mt">klasör güvenilir değil</target>
@@ -631,6 +616,21 @@
         <source>its language server, FsAutoComplete, runs on .NET {major} or later, which the folder's .NET ({root}) lacks</source>
         <target state="translated" state-qualifier="leveraged-mt">dil sunucusu FsAutoComplete, .NET {major} veya sonrasında çalışır; klasörün .NET’inde ({root}) bu yok</target>
         <note>Why an F# file has its colors only, after its language (F# has its colors only: …); {major} is a major version (10), {root} the .NET installation's folder.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForProjects">
+        <source>Reading the projects to find the uses of {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} kullanımlarını bulmak için projeler okunuyor…</target>
+        <note>The status bar while Find Usages or Rename of a CSS class or id waits for the folder's projects to be read, which say what each page links: {name} is the class or id with its . or #.</note>
+      </trans-unit>
+      <trans-unit id="FindingUses">
+        <source>Finding the uses of {name}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} kullanımları aranıyor…</target>
+        <note>The status bar while Find Usages or Rename of a CSS class or id reads the pages, stylesheets and scripts that may use it: {name} is the class or id with its . or #.</note>
+      </trans-unit>
+      <trans-unit id="FindingUsesStopped">
+        <source>Stopped finding the uses of {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} kullanımlarının aranması durduruldu</target>
+        <note>Find Usages or Rename of a CSS class or id ended by Stop: {name} is the class or id with its . or #.</note>
       </trans-unit>
     </body>
   </file>

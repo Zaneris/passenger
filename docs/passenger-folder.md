@@ -80,6 +80,7 @@ Passenger's state folder keeps two kinds of thing, never `.passenger`:
 - What is a secret, or your consent to send something off your computer:
   - what an `.http` request may send, and to which host;
   - SSH host keys you trusted;
+  - the server each cloud sign-in of DB Deck's goes to;
   - DB Deck's run history and the values given its consoles' parameters;
   - the values of run configurations' secret variables. A shared configuration keeps such a variable with an empty value.
 

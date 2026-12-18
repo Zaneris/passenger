@@ -51,25 +51,52 @@ public partial class MainWindow
     /// <summary>What the terminal's lines link, found as they are drawn; none until the Terminal window is first made.</summary>
     public ConsoleLinks? TerminalLinks { get; private set; }
 
-    /// <summary>The terminal's links: web addresses and stack frames as the consoles find them, and any path to a file,
-    /// a relative one under the folder the shell said it is in, then the open folder's, each asked of the disk off the
-    /// window's thread. A line's links are given as the view takes them once for each time they are found, so a frame
-    /// drawing the line again makes nothing.</summary>
+    /// <summary>How often at most the system is asked whether a program in front of the terminal's shell runs a shell on
+    /// another machine (<see cref="DotnetProcesses.ElsewhereInFront"/>): as the terminal draws, but never at a prompt this
+    /// machine's shell marks as its own (<see cref="Terminal.TerminalScreen.AtOwnPrompt"/>), where nothing runs in front of
+    /// it; and each second, in one turn after another, while one runs in front of a shell marking none, whose return may
+    /// draw nothing more.</summary>
+    private static readonly TimeSpan FrontAskedEvery = TimeSpan.FromSeconds(1);
+
+    /// <summary>The terminal's links: web addresses and stack frames as the consoles find them, and any path to a file, a
+    /// relative one under the folder the shell said it is in, then the open folder's, each asked of the disk off the window's
+    /// thread; no relative one while the shell says it is in another machine's folder (OSC 7) or runs a shell on another
+    /// machine in front of it, until this machine's shell is back (<see cref="FrontAskedEvery"/>), which ends that folder
+    /// too. A line's links are made once for each time they are found, so a frame drawing the line again makes nothing.</summary>
     private void AddTerminalLinks(ToolWindows.TerminalPanel terminal)
     {
         ConsoleLinks links = new() { FilePaths = true };
         TerminalLinks = links;
         System.Runtime.CompilerServices.ConditionalWeakTable<FoundLink[], (int Start, int Length, object Target, bool Hidden)[]> given = [];
         string? shellFolder = null;
-        links.Folders = () => session.ConsoleFolders(shellFolder);
+        bool elsewhere = false;
+        // The shell the system last told of, and whether a program in front of it ran a shell on another machine.
+        int toldOf = 0;
+        bool inFront = false;
+        bool asking = false;
+        long asked = 0;
+        links.Folders = () => elsewhere ? [] : session.ConsoleFolders(shellFolder);
         // Drawn again in a frame of its own: a change of the shell's folder forgets what was found while a frame is drawn.
         links.Changed += (_, _) => UiThread.Post(terminal.View.InvalidateVisual);
         terminal.View.Links = text =>
         {
-            string? at = terminal.Active?.Screen.WorkingDirectory;
-            if (at != shellFolder)
+            Terminal.TerminalSession? active = terminal.Active;
+            bool atPrompt = active?.Screen.AtOwnPrompt == true;
+            if (!atPrompt)
+            {
+                AskElsewhere();
+            }
+            else if (toldOf == active!.ProcessId)
+            {
+                // Its own prompt is a later word than the system's last: nothing runs in front of it.
+                inFront = false;
+            }
+            string? at = active?.Screen.WorkingDirectory;
+            bool away = active is not null && (active.Screen.IsElsewhere || !atPrompt && inFront && toldOf == active.ProcessId);
+            if (at != shellFolder || away != elsewhere)
             {
                 shellFolder = at;
+                elsewhere = away;
                 links.Forget();
             }
             FoundLink[] found = links.In(text);
@@ -90,6 +117,56 @@ public partial class MainWindow
         };
         terminal.View.LinkTo = ProgramLink;
         terminal.View.LinkClicked += (_, target) => OpenLink((LinkTarget)target);
+
+        void AskElsewhere()
+        {
+            if (asking || System.Diagnostics.Stopwatch.GetElapsedTime(asked) < FrontAskedEvery || terminal.Active?.ProcessId is not int shell)
+            {
+                return;
+            }
+            asking = true;
+            IdeErrors.Observe(AskAsync(shell));
+        }
+
+        async Task AskAsync(int shell)
+        {
+            try
+            {
+                bool again;
+                do
+                {
+                    asked = System.Diagnostics.Stopwatch.GetTimestamp();
+                    // Asked as a frame is drawn, the answer is taken in a turn of its own however soon it came.
+                    bool? said = await BackgroundWork.Run(() => DotnetProcesses.ElsewhereInFront(shell))
+                        .ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.ForceYielding);
+                    Terminal.TerminalSession? shown = terminal.Active is { } active && active.ProcessId == shell ? active : null;
+                    if (said == false && inFront && shell == toldOf)
+                    {
+                        // What ran a shell elsewhere in front of this shell is gone, and with it the folder it said.
+                        shown?.Screen.BackInFront();
+                    }
+                    // The shell's own prompt, come since the system was asked, is the later word.
+                    bool now = said == true && shown?.Screen.AtOwnPrompt != true;
+                    if (now != inFront || shell != toldOf)
+                    {
+                        toldOf = shell;
+                        inFront = now;
+                        terminal.View.InvalidateVisual();
+                    }
+                    again = now && shown is { Screen.MarksOwnPrompts: false };
+                    if (again)
+                    {
+                        await Task.Delay(FrontAskedEvery);
+                        again = terminal.Active?.ProcessId == shell;
+                    }
+                }
+                while (again);
+            }
+            finally
+            {
+                asking = false;
+            }
+        }
     }
 
     /// <summary>What a link a program made in the terminal opens (OSC 8, as Spectre.Console's link markup writes): a web

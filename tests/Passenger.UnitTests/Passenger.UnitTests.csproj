@@ -41,10 +41,10 @@
     <PackageReference Include="Reqnroll" />
     <!-- DB Deck's IBM Netezza driver, whose own builder reads the connection strings NetezzaConnections writes. -->
     <PackageReference Include="JustyBase.NetezzaDriver" />
-    <!-- MongoDB's values, as a console's statements are read into (DocumentShell.Parse.cs). -->
-    <PackageReference Include="MongoDB.Driver" />
     <EmbeddedResource Include="../../src/Passenger.FormStandIns/Facts/Text.json.gz" LogicalName="Text.json.gz" />
     <EmbeddedResource Include="../../src/Passenger.FormStandIns/Facts/WinForms.*.json.gz" LogicalName="%(Filename)%(Extension)" />
+    <!-- MongoDB's values, as a console's statements are read into (DocumentShell.Parse.cs). -->
+    <PackageReference Include="MongoDB.Driver" />
     <ProjectReference Include="../../src/Passenger.Core/Passenger.Core.csproj" />
     <ProjectReference Include="../../src/Passenger.Dap/Passenger.Dap.csproj" />
     <ProjectReference Include="../../src/Passenger.Debugger/Passenger.Debugger.csproj" />
@@ -96,6 +96,8 @@
     <!-- How a Linux install for everyone is put in place as root, from what an update's readying found. -->
     <Compile Include="../../src/Passenger.App/Updates/RootInstalls.cs" Link="App/RootInstalls.cs" />
     <Compile Include="../../src/Passenger.App/Database/DatabaseKind.cs" Link="App/DatabaseKind.cs" />
+    <!-- MSAL cache persistence and credential-store cleanup, held to in-memory operations on every platform. -->
+    <Compile Include="../../src/Passenger.App/Database/AzureTokenCache.cs" Link="App/AzureTokenCache.cs" />
     <Compile Include="../../src/Passenger.App/Database/CloudHosts.cs" Link="App/CloudHosts.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlText.cs" Link="App/SqlText.cs" />
     <Compile Include="../../src/Passenger.App/Database/CassandraFaults.cs" Link="App/CassandraFaults.cs" />

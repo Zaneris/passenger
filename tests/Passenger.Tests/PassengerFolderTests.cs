@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
+using Passenger.App.Database;
 using Passenger.App.Debugging;
 using Passenger.App.Run;
 using Passenger.App.Settings;
@@ -46,6 +47,7 @@ public sealed class PassengerFolderTests : IDisposable
         Flow.StepApart<PassengerFolderTests>("an earlier Passengers documents move in once with their paths from the top and their secrets left in the state folder", t => t.An_earlier_Passengers_documents_move_in_once_with_their_paths_from_the_top_and_their_secrets_left_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a folder opened below the top keeps its documents under folders in the tops passenger folder", t => t.A_folder_opened_below_the_top_keeps_its_documents_under_folders_in_the_tops_passenger_folder());
         Flow.StepApart<PassengerFolderTests>("an untrusted folders passenger folder is read for nothing and its documents stay in the state folder", t => t.An_untrusted_folders_passenger_folder_is_read_for_nothing_and_its_documents_stay_in_the_state_folder());
+        Flow.StepApart<PassengerFolderTests>("a connection that came in the passenger folder sends its cloud sign in nowhere until the person agrees to its server", t => t.A_connection_that_came_in_the_passenger_folder_sends_its_cloud_sign_in_nowhere_until_the_person_agrees_to_its_server());
         Flow.StepApart<PassengerFolderTests>("a folder whose passenger is a file and a window on a state apart keep the documents in the state folder", t => t.A_folder_whose_passenger_is_a_file_and_a_window_on_a_state_apart_keep_the_documents_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a worktree made from the window has its own passenger folder with what configures the work carried over and no editors", t => t.A_worktree_made_from_the_window_has_its_own_passenger_folder_with_what_configures_the_work_carried_over_and_no_editors());
         Flow.StepApart<PassengerFolderTests>("every setting is one a repository may set or the persons alone with why", t => t.Every_setting_is_one_a_repository_may_set_or_the_persons_alone_with_why());
@@ -283,6 +285,38 @@ public sealed class PassengerFolderTests : IDisposable
         Assert.True(File.Exists(workspace), $"src's editors were not kept in the top's .passenger under folders/src: {string.Join(", ", Directory.GetFileSystemEntries(folder, "*", SearchOption.AllDirectories))}");
         Assert.True(File.ReadAllText(workspace).Contains("\"./src/One.cs\"", StringComparison.Ordinal), $"src's editors were kept as\n{File.ReadAllText(workspace)}");
         Assert.False(Directory.Exists(Path.Combine(src, PassengerFolder.Name)), "A .passenger was made in src, below the repository's top");
+    }
+
+    /// <summary>A connection in a .passenger may have come with the folder: the server it says its sign-in belongs to is
+    /// nobody's choice, as is a host of the cloud's own, and what the person agrees to is kept in the state folder.</summary>
+    private void A_connection_that_came_in_the_passenger_folder_sends_its_cloud_sign_in_nowhere_until_the_person_agrees_to_its_server()
+    {
+        const string Elsewhere = "6f1c2d3e-0000-4000-8000-000000000002";
+        const string Clouds = "6f1c2d3e-0000-4000-8000-000000000003";
+        static JsonObject Connection(string id, string name, string server) => new()
+        {
+            ["id"] = id, ["name"] = name, ["kind"] = nameof(DatabaseKind.SqlServer), ["connectionString"] = $"Server={server};Database=shop",
+            ["signIn"] = new JsonObject { ["kind"] = nameof(CloudSignInKind.AzureEntra), ["profile"] = "", ["region"] = "", ["account"] = "ada@example.com" },
+        };
+        TestFolders.Write(Kept, ProjectState.DatabaseFile, new JsonObject
+        {
+            ["version"] = 1,
+            ["connections"] = new JsonArray(Connection(Elsewhere, "Shop", "db.example.com"), Connection(Clouds, "Cloud", "theirs.database.windows.net")),
+            ["signInServers"] = new JsonObject
+            {
+                [Elsewhere] = new JsonObject { ["server"] = "db.example.com:1433", ["through"] = "" },
+                [Clouds] = new JsonObject { ["server"] = "theirs.database.windows.net:1433", ["through"] = "" },
+            },
+        }.ToJsonString());
+        MainWindow window = Keeping(folder);
+        DatabaseSource[] carried = [.. window.Database.Sources.Where(s => s.SignIn is not null)];
+        Assert.Equal(["Shop", "Cloud"], carried.Select(s => s.Name));
+        window.Close();
+        JsonObject chosen = JsonNode.Parse(File.ReadAllText(Path.Combine(StatePlace, ProjectState.DatabaseFile)))!["signInServers"]!.AsObject();
+        Assert.All(carried, source => Assert.True(chosen[source.SettingsAccount]?["server"]?.GetValue<string>() is "",
+            $"{source.Name} came in the folder's .passenger, and the person's sign-in would go to the server it names with nothing asked: {chosen.ToJsonString()}"));
+        string shared = File.ReadAllText(Path.Combine(Kept, ProjectState.DatabaseFile));
+        Assert.True(JsonNode.Parse(shared)!["signInServers"] is not JsonObject { Count: > 0 }, $"Where the sign-ins go is kept in the .passenger, which whoever shares the folder writes:\n{shared}");
     }
 
     private void An_untrusted_folders_passenger_folder_is_read_for_nothing_and_its_documents_stay_in_the_state_folder()

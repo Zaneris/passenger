@@ -761,7 +761,8 @@ public sealed class BranchesPanel : DockPanel
             chevron.Expands = node.IsGroup;
             chevron.IsOpen = node.IsExpanded;
             mark.IsVisible = node.Kind is BranchNodeKind.Ref or BranchNodeKind.Head or BranchNodeKind.Worktree;
-            mark.DataKey = node.Kind is BranchNodeKind.Worktree ? IconKeys.Explorer : node.Branch?.Kind == RefKind.Tag ? IconKeys.Label : node.IsFavorite ? IconKeys.StarFilled : IconKeys.Branch;
+            mark.DataKey = node.Kind is BranchNodeKind.Worktree ? IconKeys.Explorer : node.Branch?.Kind == RefKind.Tag ? IconKeys.Label : node.IsFavorite ? IconKeys.StarFilled
+                : node.Branch?.Kind == RefKind.Remote ? IconKeys.Remote : IconKeys.Branch;
             mark.ForegroundKey = node.IsFavorite ? TokenKeys.Vcs_Favorite
                 : node.Branch?.IsCurrent == true || node.Kind == BranchNodeKind.Head || node.Worktree is { } shown && vcs.Shows(shown) ? TokenKeys.ChosenMark : null;
             ShownWords.Set(name, TextBlock.TextProperty, node.Said);

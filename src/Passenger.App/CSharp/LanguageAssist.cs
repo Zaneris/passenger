@@ -198,6 +198,11 @@ internal sealed class LanguageAssists(LinkAssist links, HttpAssist http, EditorC
     /// XAML a project using it may hold, in a Godot game, or in a Unity project's assets.</summary>
     public bool MayBeUsedBesideServer(OpenDocument document) => xaml.MayUseCodeOf(document) || csharp.InGodotGame(document) || csharp.InUnityProject(document);
 
+    /// <summary><see cref="MayBeUsedBesideServer"/> once the folders of the projects using the file are walked, where none was
+    /// yet, so no file of projects holding no XAML is.</summary>
+    public async Task<bool> IsUsedBesideServerAsync(OpenDocument document) =>
+        csharp.InGodotGame(document) || csharp.InUnityProject(document) || await xaml.HoldsXamlUsingAsync(document);
+
     public ComposeAssist Compose => compose;
 
     public SettingsAssist Settings => settings;

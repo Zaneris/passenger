@@ -1,0 +1,31 @@
+# The libraries Passenger takes from a Linux system rather than carrying them, glibc's own aside: one a line, the
+# library's file name, the nixpkgs package holding it, then how Passenger comes to load it: "linked", an ELF file of the
+# archive naming it among its NEEDED entries, or the archive's file that loads it by name. A package of "-" marks one
+# Passenger never loads, for the reason that follows. install.sh reads it on NixOS for nix-ld's list, and
+# tools/linux-libraries.py holds it to the archive's files as each package is made (tools/package-linux.sh).
+libstdc++.so.6              stdenv.cc.cc    linked
+libgcc_s.so.1               stdenv.cc.cc    linked
+libfontconfig.so.1          fontconfig      linked
+liblttng-ust.so.0           -               linked      the runtime's LTTng tracing, loaded only under DOTNET_LTTng=1
+libicuuc.so                 icu             app/libSystem.Globalization.Native.so
+libssl.so.3                 openssl         app/libSystem.Security.Cryptography.Native.OpenSsl.so
+libgssapi_krb5.so.2         krb5            app/libSystem.Net.Security.Native.so
+libX11.so.6                 libx11          app/Avalonia.X11.dll
+libXext.so.6                libxext         app/Avalonia.X11.dll
+libXi.so.6                  libxi           app/Avalonia.X11.dll
+libXrandr.so.2              libxrandr       app/Avalonia.X11.dll
+libXcursor.so.1             libxcursor      app/Avalonia.X11.dll
+libXfixes.so.3              libxfixes       app/Avalonia.X11.dll
+libICE.so.6                 libice          app/Avalonia.X11.dll
+libSM.so.6                  libsm           app/Avalonia.X11.dll
+libGL.so.1                  libGL           app/Avalonia.X11.dll
+libglib-2.0.so.0            glib            app/Avalonia.X11.dll
+libgobject-2.0.so.0         glib            app/Avalonia.X11.dll
+libgio-2.0.so.0             glib            app/Avalonia.Controls.WebView.dll
+libgtk-3.so.0               gtk3            app/Avalonia.X11.dll
+libgdk-3.so.0               gtk3            app/Avalonia.X11.dll
+libdbus-1.so.3              dbus            app/Avalonia.FreeDesktop.AtSpi.dll
+libsecret-1.so.0            libsecret       app/Passenger.Core.dll
+libwebkit2gtk-4.1.so.0      webkitgtk_4_1   app/Avalonia.Controls.WebView.dll
+libjavascriptcoregtk-4.1.so.0  webkitgtk_4_1  app/Avalonia.Controls.WebView.dll
+libsoup-3.0.so.0            libsoup_3       app/Avalonia.Controls.WebView.dll

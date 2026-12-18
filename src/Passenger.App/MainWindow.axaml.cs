@@ -322,6 +322,7 @@ public partial class MainWindow : IdeWindow
         assist.DebuggerValue = async (offset, cancel) => Editors.Active is { } shown && Debugging.XamlBreakpoints.Compiled(shown.Path)
             ? bindingValues!.HoverAt(shown, offset)
             : await session.Debug.HoverAt(offset, cancel);
+        assist.ActionRequested += (_, action) => Request(action);
         assist.GutterWords = line => Editors.Active is { } beside ? GutterWordsOf(beside, line) : null;
         AddSignposts();
         assist.AnnotationCard = (annotation, card) => Editors.Active is { } annotated

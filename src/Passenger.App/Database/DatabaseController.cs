@@ -18,8 +18,9 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     private Working? running;
     private StateDocument<DatabaseState>? kept;
 
-    /// <summary>Where what ran, the values given consoles' parameters and the host keys trusted are kept, apart from
-    /// <see cref="kept"/> where the folder keeps its connections in its .passenger; <see cref="kept"/> itself elsewhere.</summary>
+    /// <summary>Where what ran, the values given consoles' parameters, the host keys trusted and the servers cloud sign-ins
+    /// belong to are kept, apart from <see cref="kept"/> where the folder keeps its connections in its .passenger;
+    /// <see cref="kept"/> itself elsewhere.</summary>
     private StateDocument<DatabaseState>? apart;
 
     /// <summary>The history and parameters of a window keeping no state, for its session alone.</summary>
@@ -41,7 +42,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         {
             (DatabaseState shared, DatabaseState aside) = state.Split();
             kept.Set(shared);
-            apart.Set(apart.Value with { History = aside.History, Parameters = aside.Parameters, HostKeys = aside.HostKeys });
+            apart.Set(apart.Value with { History = aside.History, Parameters = aside.Parameters, HostKeys = aside.HostKeys, SignInServers = aside.SignInServers });
         }
     }
     private CancellationTokenSource lifetime = new();
@@ -82,6 +83,13 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     /// <summary>Whether the work in this flow is an agent's (its tool, its action, its input into the window), whose opening of
     /// a connection is no person's (<see cref="PersonConnected"/>); none by default.</summary>
     public Func<bool> ByAgent { get; init; } = () => false;
+
+    /// <summary>The window's browser sign-in for a database token. Only a person's explicit operation grants it;
+    /// discovery and catalog completion never ask the person to authenticate.</summary>
+    public Func<Working, string?, string?, string, CancellationToken, Task<string>>? SignInToEntra { get; init; }
+
+    private IDisposable AllowEntra(Working working) => AzureSignIn.AllowInteraction(!ByAgent() && SignInToEntra is { } ask
+        ? (account, tenant, scope, cancel) => ask(working, account, tenant, scope, cancel) : null);
 
     /// <summary>Whether the person asked to open a connection going where <paramref name="source"/> goes, signed in as it is,
     /// since the folder opened: their explorer's read, console or comparison, whether or not it answered.</summary>
@@ -135,7 +143,8 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     }
 
     /// <summary>Takes each sign-in kept with no server, as one kept before Passenger kept them, as its connection's server's
-    /// where that is the cloud's own; any other waits for the person to agree. An agent's flow takes none.</summary>
+    /// where that is the cloud's own; any other waits for the person to agree, as each in the folder's .passenger does, which
+    /// may have come with the folder. An agent's flow takes none.</summary>
     private void TakeServers()
     {
         if (ByAgent())
@@ -144,13 +153,12 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
         foreach (DatabaseSource source in Sources.Where(s => s.SignIn is not null && !State.SignInServers.ContainsKey(s.SettingsAccount)).ToList())
         {
-            KeepServer(source, SignInServers.IsClouds(source) ? SignInServers.Of(source) : SignInServer.Nobodys);
+            KeepServer(source, apart == kept && SignInServers.IsClouds(source) ? SignInServers.Of(source) : SignInServer.Nobodys);
         }
     }
 
-    /// <summary>Takes where a connection's sign-in goes as it is kept anew, where the person changed it or its server: to a server
-    /// they typed, the cloud's own, or the one they agreed to for a sign-in of that cloud before. One a file names waits for
-    /// them to agree, as one an agent gave does.</summary>
+    /// <summary>Takes where a connection's sign-in goes as it is kept anew, where the person changed it or its server
+    /// (<see cref="SignInServers.TakenFor"/>); one an agent gave waits for the person to agree.</summary>
     private void ChooseServer(DatabaseSource? original, DatabaseSource given)
     {
         if (given.SignIn is null)
@@ -159,8 +167,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
         else if (!ByAgent() && SignInServers.Chooses(original, given))
         {
-            bool agreed = original?.SignIn is { } had && SignInServers.CloudOf(had) == SignInServers.CloudOf(given.SignIn) && SignInServers.Belongs(given);
-            KeepServer(given, given.Found is null || SignInServers.IsClouds(given) || agreed ? SignInServers.Of(given) : SignInServer.Nobodys);
+            KeepServer(given, SignInServers.TakenFor(original, given));
         }
         else if (original?.SignIn != given.SignIn)
         {
@@ -241,7 +248,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Takes in the connections kept for the folder, with what ran on them and the host keys trusted for them kept
+    /// <summary>Takes in the connections kept for the folder, with what ran on them and the person's trust for them kept
     /// apart (<paramref name="aside"/>, the same document where they are kept together); their secrets stay in the system's
     /// store until one is opened.</summary>
     public void Keep(StateDocument<DatabaseState> state, StateDocument<DatabaseState> aside)
@@ -276,7 +283,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             console.Manual = true;
         }
         found = [.. found.Select(Marked)];
-        foreach ((string account, SignInServer server) in state.Value.SignInServers)
+        foreach ((string account, SignInServer server) in State.SignInServers)
         {
             SignInServers.Keep(account, server);
         }
@@ -295,6 +302,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
         if (!catalogs.TryGetValue(source.Id, out Task<SqlCatalog?>? catalog))
         {
+            using IDisposable signingIn = AzureSignIn.AllowInteraction(null);
             Hold(source);
             CancellationToken cancel = lifetime.Token;
             catalog = catalogs[source.Id] = BackgroundWork.Run(async () =>
@@ -488,6 +496,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             return false;
         }
         using Working working = started;
+        using IDisposable signingIn = AllowEntra(working);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         console.Run(working);
         Words said;
@@ -540,6 +549,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             return work.Busy(AppActions.DatabaseExport);
         }
         using Working working = started;
+        using IDisposable signingIn = AllowEntra(working);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         await HoldAsync(source.Connection);
         string file = Path.GetFileName(choice.Path);
@@ -615,6 +625,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             return work.Busy(AppActions.DatabaseImport);
         }
         using Working working = started;
+        using IDisposable signingIn = AllowEntra(working);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         await HoldAsync(source);
         bool ended = false;
@@ -897,19 +908,47 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         string? old = keepsOld ? SystemCredentials.Read(CredentialService, account) : null;
         if (secret is { Length: > 0 })
         {
-            DbConnectionStringBuilder merged = new() { ConnectionString = old ?? string.Empty };
-            DbConnectionStringBuilder given = new() { ConnectionString = secret };
-            foreach (string key in given.Keys)
-            {
-                merged[key] = given[key];
-            }
-            return SystemCredentials.Store(CredentialService, account, merged.ConnectionString) && SystemCredentials.Kept;
+            return SystemCredentials.Store(CredentialService, account, Over(old, secret)) && SystemCredentials.Kept;
         }
         if (!keepsOld)
         {
             SystemCredentials.Forget(CredentialService, account);
         }
         return true;
+    }
+
+    /// <summary>Secret parts laid over those stored.</summary>
+    private static string Over(string? stored, string given)
+    {
+        DbConnectionStringBuilder merged = new() { ConnectionString = stored ?? string.Empty };
+        DbConnectionStringBuilder laid = new() { ConnectionString = given };
+        foreach (string key in laid.Keys)
+        {
+            merged[key] = laid[key];
+        }
+        return merged.ConnectionString;
+    }
+
+    /// <summary>A connection as its dialog gives it, whole for one check before it is kept: each secret given again in place
+    /// of the one stored, the rest as stored, and an id of its own, so the check opens nothing another's work holds.</summary>
+    internal static DatabaseSource AsGiven(DatabaseSource source) => source with
+    {
+        Id = Guid.NewGuid(),
+        ConnectionString = DatabaseKinds.LaidOver(source.Kind, source.SecretKept ? WithStored(source.Kind, source.ConnectionString, source.Account) : source.ConnectionString,
+            source.Over.Length > 0 ? WithStored(source.Kind, source.Over, source.OverAccount) : string.Empty),
+        SecretKept = false,
+        Over = string.Empty,
+        FoundWhere = source.SignIn is null ? source.FoundWhere : null,
+        TunnelSecret = source.Tunnel is null ? null : source.TunnelSecret ?? SystemCredentials.Read(CredentialService, source.TunnelAccount),
+    };
+
+    /// <summary>A connection's string with the secrets stored under an account put back, those it gives itself standing.</summary>
+    private static string WithStored(DatabaseKind kind, string given, string account)
+    {
+        (string rest, string secret) = KeptConnection.Split(kind, given);
+        string all = Over(SystemCredentials.Read(CredentialService, account), secret);
+        DatabaseClient.MarkSecrets(all);
+        return KeptConnection.Joined(kind, rest, all);
     }
 
     /// <summary>Stores a tunnel's password or passphrase given, or forgets it; false where it is kept for this session alone.</summary>
@@ -934,6 +973,10 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         LetGoOf([source.Id]);
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Whether a failure is one a database's opening or reading gives, said to the person in its place.</summary>
+    internal static bool Fails(Exception error) => error is DbException or IOException or UnauthorizedAccessException or JsonException or ArgumentException
+        or InvalidOperationException or FormatException or OverflowException or TimeoutException or System.Net.Sockets.SocketException;
 
     /// <summary>What a failure says to the person: its words where it carries them (a refusal) or where an in-process
     /// database's lock refused it (<see cref="DatabaseReach.Refused"/>), else the database's or the system's own message, the
@@ -1237,6 +1280,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     {
         running = started;
         using Working working = started;
+        using IDisposable signingIn = AllowEntra(working);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
         // A DuckDB connection's first open may download its engine, whose stages the work says.
         using IDisposable telling = DuckDbNative.Tell(stage => UiThread.Post(() =>
@@ -1262,8 +1306,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             Said = DatabaseWords.OperationStopped;
             working.Tell(false, Said);
         }
-        catch (Exception error) when (error is DbException or IOException or UnauthorizedAccessException or JsonException or ArgumentException
-            or InvalidOperationException or FormatException or OverflowException or TimeoutException or System.Net.Sockets.SocketException)
+        catch (Exception error) when (Fails(error))
         {
             Said = Failure(error, source);
             IdeErrors.Write($"Database operation failed: {Said.English}");

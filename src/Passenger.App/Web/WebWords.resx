@@ -488,18 +488,6 @@
     <value>&lt;style&gt; in {page}</value>
     <comment>Where a CSS class a completion offers is defined: the style element of a page ({page}, the file's name); &lt;style&gt; as written.</comment>
   </data>
-  <data name="WaitingForProjects" xml:space="preserve">
-    <value>Reading the projects to find the uses of {name}…</value>
-    <comment>The status bar while Find Usages or Rename of a CSS class or id waits for the folder's projects to be read, which say what each page links: {name} is the class or id with its . or #.</comment>
-  </data>
-  <data name="FindingUses" xml:space="preserve">
-    <value>Finding the uses of {name}…</value>
-    <comment>The status bar while Find Usages or Rename of a CSS class or id reads the pages, stylesheets and scripts that may use it: {name} is the class or id with its . or #.</comment>
-  </data>
-  <data name="FindingUsesStopped" xml:space="preserve">
-    <value>Stopped finding the uses of {name}</value>
-    <comment>Find Usages or Rename of a CSS class or id ended by Stop: {name} is the class or id with its . or #.</comment>
-  </data>
   <data name="FolderNotTrusted" xml:space="preserve">
     <value>folder not trusted</value>
     <comment>The status bar's few words where F#'s language server waits for the folder to be trusted, as it loads the folder's projects, which runs their code.</comment>
@@ -515,5 +503,17 @@
   <data name="FSharpNeedsDotnet" xml:space="preserve">
     <value>its language server, FsAutoComplete, runs on .NET {major} or later, which the folder's .NET ({root}) lacks</value>
     <comment>Why an F# file has its colors only, after its language (F# has its colors only: …); {major} is a major version (10), {root} the .NET installation's folder.</comment>
+  </data>
+  <data name="WaitingForProjects" xml:space="preserve">
+    <value>Reading the projects to find the uses of {name}…</value>
+    <comment>The status bar while Find Usages or Rename of a CSS class or id waits for the folder's projects to be read, which say what each page links: {name} is the class or id with its . or #.</comment>
+  </data>
+  <data name="FindingUses" xml:space="preserve">
+    <value>Finding the uses of {name}…</value>
+    <comment>The status bar while Find Usages or Rename of a CSS class or id reads the pages, stylesheets and scripts that may use it: {name} is the class or id with its . or #.</comment>
+  </data>
+  <data name="FindingUsesStopped" xml:space="preserve">
+    <value>Stopped finding the uses of {name}</value>
+    <comment>Find Usages or Rename of a CSS class or id ended by Stop: {name} is the class or id with its . or #.</comment>
   </data>
 </root>

@@ -121,6 +121,19 @@ public static class ThemeColours
         return Worst(white) >= Worst(black) ? white : black;
     }
 
+    /// <summary>A ground of its own (a tag's) moved toward the words in lightness, lighter on dark grounds and darker on light
+    /// ones, until it stands <paramref name="least"/> apart in CIELAB's L* from each ground it is drawn on; as far as it goes
+    /// where it cannot.</summary>
+    public static uint StoodApart(uint ground, IReadOnlyList<uint> grounds, double least, bool dark)
+    {
+        uint colour = Opaque(ground);
+        for (int i = 0; i < 200 && grounds.Any(g => Math.Abs(CieLightness(colour) - CieLightness(g)) < least); i++)
+        {
+            colour = Shift(colour, dark ? 0.006 : -0.006);
+        }
+        return colour;
+    }
+
     private static (double L, double A, double B) Lab(uint argb)
     {
         double r = Linear(((argb >> 16) & 0xFF) / 255.0);

@@ -1,3 +1,5 @@
+using System.Xml;
+using System.Xml.Linq;
 using Passenger.Core;
 using Passenger.Text;
 
@@ -14,6 +16,12 @@ public static partial class FormEdits
 
     private static readonly byte[] Icon = [0x00, 0x00, 0x01, 0x00];
 
+    /// <summary>How a .resx marks a value kept as its type's bytes, and the types a picture is so kept as, each before its
+    /// assembly's name.</summary>
+    private const string TypesBytes = "application/x-microsoft.net.object.bytearray.base64";
+    private const string BitmapType = "System.Drawing.Bitmap";
+    private const string IconType = "System.Drawing.Icon";
+
     /// <summary>The name of the local the classic designer reads a form's resources through.</summary>
     private const string Resources = "resources";
 
@@ -25,7 +33,7 @@ public static partial class FormEdits
     public static FormEdited? Picture(FormModel model, string cls, string component, DesignProperty property, byte[] bytes)
     {
         bool icon = property.Type == "Icon";
-        if (Localized(model) || !property.Picture || property.TypeWritten is not { } type || !(icon ? Begins(bytes, Icon) : Bitmaps.Any(b => Begins(bytes, b))))
+        if (Localized(model) || !property.Picture || property.TypeWritten is not { } type || !IsPicture(bytes, icon))
         {
             return null;
         }
@@ -36,7 +44,7 @@ public static partial class FormEdits
             Arguments = [new DesignerValue(DesignerValueKinds.Call) { Name = $"{Resources}.GetObject", Arguments = [Literal(key)] }],
         };
         List<DesignerChange> changes = [.. Given(model, component, property.Name, read), .. Managing(model, cls)];
-        string kind = icon ? "System.Drawing.Icon, System.Drawing" : "System.Drawing.Bitmap, System.Drawing";
+        string kind = $"{(icon ? IconType : BitmapType)}, System.Drawing";
         string lines = string.Concat(Convert.ToBase64String(bytes).Chunk(80).Select(line => $"        {new string(line)}\n"));
         return new FormEdited(changes, component)
         {
@@ -44,9 +52,30 @@ public static partial class FormEdits
             [
                 new DesignResourceChange("assembly", "System.Drawing", "<assembly alias=\"System.Drawing\" name=\"System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a\" />"),
                 new DesignResourceChange("data", key,
-                    $"<data name=\"{XmlEntities.Encode(key, '"')}\" type=\"{kind}\" mimetype=\"application/x-microsoft.net.object.bytearray.base64\">\n    <value>\n{lines}</value>\n  </data>"),
+                    $"<data name=\"{XmlEntities.Encode(key, '"')}\" type=\"{kind}\" mimetype=\"{TypesBytes}\">\n    <value>\n{lines}</value>\n  </data>"),
             ],
         };
+    }
+
+    /// <summary>Whether a form's .resx can't be read whole, as far as its text tells where Windows Forms does not run to read
+    /// it: it is no XML, or a picture it keeps is no bitmap's or icon's bytes. A value written beside such a one would stand in
+    /// a file the form's resource manager reads nothing of.</summary>
+    public static bool Misread(string? resx)
+    {
+        if (resx is null)
+        {
+            return false;
+        }
+        try
+        {
+            return (XDocument.Parse(resx).Root?.Elements("data") ?? []).Any(data => data.Attribute("mimetype")?.Value == TypesBytes
+                && data.Attribute("type")?.Value.Split(',')[0] is (BitmapType or IconType) and var type
+                && !IsPicture(Convert.FromBase64String(data.Element("value")?.Value ?? string.Empty), icon: type == IconType));
+        }
+        catch (Exception unread) when (unread is XmlException or FormatException)
+        {
+            return true;
+        }
     }
 
     /// <summary>The form's resource manager made after the form's container, where the code makes none.</summary>
@@ -69,6 +98,9 @@ public static partial class FormEdits
             Arguments = [new DesignerValue(DesignerValueKinds.TypeOf) { Type = cls[(cls.LastIndexOfAny(['.', '+']) + 1)..] }],
         },
     };
+
+    /// <summary>Whether bytes begin as a picture Windows Forms reads: an icon's, or a bitmap's of any of its kinds.</summary>
+    private static bool IsPicture(byte[] bytes, bool icon) => icon ? Begins(bytes, Icon) : Bitmaps.Any(b => Begins(bytes, b));
 
     private static bool Begins(byte[] bytes, byte[] start) => bytes.AsSpan().StartsWith(start);
 }

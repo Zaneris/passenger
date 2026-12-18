@@ -112,6 +112,27 @@ internal sealed class FormResources(FormDesignRequest request, ITypeResolutionSe
         }
     }
 
+    /// <summary>Whether a culture has a .resx that can't be read whole, so that writing a value of it could lose another's.</summary>
+    public bool Misread(string culture)
+    {
+        if (TextOf(culture) is null)
+        {
+            return false;
+        }
+        try
+        {
+            using ResXResourceReader reader = Reader(culture);
+            // The reader reads the whole file at its first entry asked.
+            reader.GetEnumerator();
+            return false;
+        }
+        catch (Exception unread) when (unread is ArgumentException or System.Xml.XmlException or InvalidOperationException or TypeLoadException or FormatException
+            or NotSupportedException or System.Reflection.TargetInvocationException)
+        {
+            return true;
+        }
+    }
+
     /// <summary>The form's own .resx's metadata, by name.</summary>
     public IEnumerable<(string Name, object? Value)> Metadata()
     {

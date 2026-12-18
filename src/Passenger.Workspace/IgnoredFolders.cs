@@ -35,15 +35,15 @@ public static class IgnoredFolders
     /// whose files Git's view leaves out too while git leaves them unversioned (<see cref="InToolOutput"/>).</summary>
     public const string GdUnit4Runner = "gdunit4_testadapter_v5";
 
+    /// <summary>The folder of a folder's own Passenger state and its repository's settings, at its work tree's top, passed
+    /// over as other IDEs' folders are.</summary>
+    public const string PassengerState = ".passenger";
+
     /// <summary>The Trash an administrator makes at the top of a drive on Linux, with a folder in it for each user.</summary>
     public const string SharedTrash = ".Trash";
 
     /// <summary>The person's own Trash at the top of a drive on Linux but their home's; null on every other system.</summary>
     public static readonly string? OwnTrash = OperatingSystem.IsLinux() ? string.Create(CultureInfo.InvariantCulture, $".Trash-{Libc.EffectiveUserId()}") : null;
-
-    /// <summary>The folder of a folder's own Passenger state and its repository's settings, at its work tree's top, passed
-    /// over as other IDEs' folders are.</summary>
-    public const string PassengerState = ".passenger";
 
     /// <summary>The names passed over as written, beside a project's build output and dependencies.</summary>
     private static readonly HashSet<string> Written = [".git", ".hg", ".svn", "artifacts", ".vs", ".idea", PassengerState, "TestResults", GodotCache, GdUnit4Runner,

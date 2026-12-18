@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Passenger.App.Editors;
 using Passenger.App.MSBuild;
+using Passenger.App.Settings;
 using Passenger.App.Web;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
@@ -18,7 +19,7 @@ using Passenger.Xaml.Features;
 namespace Passenger.App.CSharp;
 
 /// <summary>A fix Passenger offers itself at a place in a file, beside the language server's (a running app's failed binding's
-/// nearest member, a compose file's undefined name): what Show Context Actions lists, a quieter detail, and the text it puts
+/// nearest member, a compose file's undefined name): what Show Fixes and Refactorings lists, a quieter detail, and the text it puts
 /// in place of a range.</summary>
 public sealed record EditorFix(Words Title, Words Detail, TextRange Range, string Text)
 {
@@ -85,6 +86,7 @@ public sealed class CodeAssist
     private readonly CodeCompletion completion;
     private readonly CodeNavigation navigation;
     private readonly CodeActions actions;
+    private readonly FixMarks fixMarks;
 
     public CodeAssist(EditorArea editors, Canvas layer, Func<CSharpService?> service, Func<Words> whyNoCSharp)
     {
@@ -185,11 +187,46 @@ public sealed class CodeAssist
                 }
             };
         });
+        fixMarks = new FixMarks(context, actions);
+        completion.Opened += (_, _) => fixMarks.Completing(open: true);
+        completion.Closed += (_, _) => fixMarks.Completing(open: false);
+        quickInfo.Actions = actions;
         editors.ActiveChanged += (_, _) =>
         {
             CloseAll();
             popups.FollowLayer();
+            fixMarks.Switched();
         };
+    }
+
+    /// <summary>Where the mark beside the caret's line shows, of the lines Show Fixes and Refactorings lists something at, as
+    /// Settings leaves it.</summary>
+    public FixesMarked MarksFixes
+    {
+        get => fixMarks.Shown;
+        set => fixMarks.Shown = value;
+    }
+
+    /// <summary>The mark of fixes while it stands in the active editor: its button, its line (from zero) and whether it is lit.</summary>
+    public (Control Mark, int Line, bool Lit)? FixMark => fixMarks.Standing;
+
+    /// <summary>What is offered at the caret may be more now, as its server started or loaded its projects.</summary>
+    public void RefreshFixes() => fixMarks.Refresh();
+
+    /// <summary>An action asked for where the code shows it, for the window to run: the mark of fixes clicked, a problem's card's
+    /// list.</summary>
+    public event EventHandler<string>? ActionRequested
+    {
+        add
+        {
+            fixMarks.Requested += value;
+            quickInfo.Requested += value;
+        }
+        remove
+        {
+            fixMarks.Requested -= value;
+            quickInfo.Requested -= value;
+        }
     }
 
     /// <summary>A diff's side that is an open file's own text answers the pointer resting on it as the file's editor does,
@@ -789,7 +826,7 @@ public sealed class CodeAssist
         set => context.Languages.Http.Folder = value;
     }
 
-    /// <summary>The fixes Passenger offers itself at an offset of a file, which Show Context Actions lists before asking the
+    /// <summary>The fixes Passenger offers itself at an offset of a file, which Show Fixes and Refactorings lists before asking the
     /// language server; none by default.</summary>
     public Func<OpenDocument, int, IReadOnlyList<EditorFix>>? EditorFixes
     {
@@ -944,6 +981,7 @@ public sealed class CodeAssist
             WhyNot = context => (actions.OwnFixes(context.File, context.Editor.Selections.Primary.Caret).Count > 0 ? null : WhyNot(context, server: true, xaml: true))
                 ?? context.ReadOnlyWhy,
             Menus = [new("Code", 0, 1)],
+            Words = ["context actions", "quick actions", "quick fix", "light bulb", "lightbulb", "code actions"],
         });
         // Generate: the server's actions that write code for the type (constructors, equality, members, overrides).
         Code(AppActions.Generate, ActionTitles.Generate, context => IdeErrors.Observe(actions.ShowFixes(AppActions.Generate, a => RoslynNames.Generate.Any(w => ServerTitles.Begins(a.Title, w)), ActionTitles.Generate.TrimmedEnd('…'),
@@ -1177,7 +1215,7 @@ public sealed class CodeAssist
 
     internal Task<IReadOnlyList<EditorFix>> OwnFixesAsync(OpenDocument? file, int offset) => actions.OwnFixesAsync(file, offset);
 
-    /// <summary>The titles of Passenger's own fixes Show Context Actions lists first at an offset of a file, in its order.</summary>
+    /// <summary>The titles of Passenger's own fixes Show Fixes and Refactorings lists first at an offset of a file, in its order.</summary>
     public async Task<IReadOnlyList<string>> OwnFixTitlesAsync(OpenDocument file, int offset) => [.. (await actions.OwnFixesAsync(file, offset)).Select(f => f.Title.English)];
 
     /// <summary>A fix's changes to files made as one command, once the files not open it wrote have landed

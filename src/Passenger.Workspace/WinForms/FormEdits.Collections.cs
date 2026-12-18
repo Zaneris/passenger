@@ -40,7 +40,7 @@ public static partial class FormEdits
         {
             return null;
         }
-        string name = FormKinds.NameFor(type, [.. model.Fields.Select(f => f.Name), .. model.Components]);
+        string name = FormKinds.NameFor(type, model.Taken);
         DesignBounds? size = laid?.GetValueOrDefault(name);
         bool page = kind.Element is null;
         List<string> items = page ? [.. model.ControlsOf(owner)]
@@ -94,7 +94,7 @@ public static partial class FormEdits
         }
         string held = template.Owner(adding);
         IReadOnlyList<string> within = template.Within(top);
-        HashSet<string> taken = [.. model.Fields.Select(f => f.Name), .. model.Components];
+        HashSet<string> taken = [.. model.Taken];
         Dictionary<string, string> names = new(StringComparer.Ordinal) { [held] = owner };
         foreach (string component in within.Where(c => !c.Contains('.')))
         {

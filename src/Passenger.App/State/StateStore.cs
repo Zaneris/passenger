@@ -342,9 +342,9 @@ public sealed class StateStore
 /// start muted, the OpenAPI documents its endpoints name, the publish profile each project last published with and DB Deck's
 /// connections and consoles. In the state folder always (<see cref="Folder"/>): what a program measured or made (its projects as MSBuild
 /// last evaluated and built them, its tests' last results and which tests run which lines), what is the person's consent
-/// (what its .http requests may take from the person's computer, the host keys trusted for DB Deck's tunnels) and what ran
-/// on DB Deck's connections, with the values given its consoles' parameters. No layout: every folder opens on the person's one
-/// (<see cref="StateStore.Layout"/>), and the layout.json an earlier Passenger kept here is passed over.</summary>
+/// (what its .http requests may take from the person's computer, the host keys trusted for DB Deck's tunnels, the servers its
+/// cloud sign-ins belong to) and what ran on its connections, with the values given its consoles' parameters. No layout: every
+/// folder opens on the person's one (<see cref="StateStore.Layout"/>); the layout.json an earlier Passenger kept is passed over.</summary>
 public sealed class ProjectState
 {
     /// <summary>The files of <see cref="ProjectModels"/>, <see cref="ProjectBuilds"/> and <see cref="Workspace"/>.</summary>
@@ -496,9 +496,9 @@ public sealed class ProjectState
     /// <summary>DB Deck's connections made by hand, its consoles, marks and diagrams.</summary>
     public StateDocument<Passenger.App.Database.DatabaseState> Database { get; }
 
-    /// <summary>What ran on the connections, the values given the consoles' parameters and the host keys trusted for their
-    /// tunnels: the person's trust and data, kept in the state folder apart from <see cref="Database"/> where that is kept in
-    /// the folder's .passenger, and the same document elsewhere.</summary>
+    /// <summary>What ran on the connections, the values given the consoles' parameters, the host keys trusted for their
+    /// tunnels and the servers their cloud sign-ins belong to: the person's trust and data, kept in the state folder apart from
+    /// <see cref="Database"/> where that is kept in the folder's .passenger, and the same document elsewhere.</summary>
     public StateDocument<Passenger.App.Database.DatabaseState> DatabaseApart { get; }
 
     /// <summary>The publish profile each project last published with, which Publish Again publishes it with.</summary>

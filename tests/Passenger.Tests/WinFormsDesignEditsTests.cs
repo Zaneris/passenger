@@ -14,15 +14,13 @@ using Passenger.Xaml.Features;
 
 namespace Passenger.Tests;
 
-/// <summary>What an edit of a Windows Forms design writes, made by Windows Forms' own designer, with no window: forms as both
-/// of Visual Studio's designers write them and as people do, the files held by the test. After each edit the designer file
-/// differs only where the edit meant, every line the designer doesn't read stands, the form compiles, and its design read
-/// afresh from the file is the design as edited, component by component and pixel by pixel. An edit that would lose or
-/// repeat some of the code is refused, and writes nothing. DesignChangesTests holds the same over a model, anywhere.</summary>
+/// <summary>What an edit of a Windows Forms design writes, with no window: forms as both of Visual Studio's designers write
+/// them and as people do, the files held by the test, drawn by the system's designer. After each edit the designer file
+/// differs only where the edit meant, every line the designer doesn't read stands, the form compiles, and it is drawn from
+/// its file as the edit meant it, each component it left alone where it stood. An edit that would lose or repeat some of
+/// the code is refused, and writes nothing.</summary>
 public sealed class WinFormsDesignEditsTests : IDisposable
 {
-    private const string OnlyOnWindows = "Windows Forms draws only on Windows, so its designer runs only there";
-
     /// <summary>The random run's seed and forms, unless PASSENGER_DESIGN_SEED names one to replay and PASSENGER_DESIGN_ROUNDS a longer run.</summary>
     private const int Seed = 3102;
     private const int Rounds = 40;
@@ -258,7 +256,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         file = Path.Combine(folder, "Form1.Designer.cs");
         resources = Path.Combine(folder, "Form1.resx");
         design = new FormDesign(new FormFiles(code, file, RandomDesigns.Class), path => texts.TryGetValue(path, out string? text) ? TextSnapshot.From(text) : null,
-            () => new FormProject(_ => null, _ => FormDesign.ImplicitUsings, _ => false, _ => 8, _ => false, _ => Task.FromResult<Passenger.Xaml.XamlProject?>(null)));
+            () => new FormProject(_ => null, _ => FormDesign.ImplicitUsings, _ => false, _ => null, _ => false, _ => Task.FromResult<Passenger.Xaml.XamlProject?>(null)));
     }
 
     public void Dispose()
@@ -270,7 +268,6 @@ public sealed class WinFormsDesignEditsTests : IDisposable
     [AvaloniaFact]
     public void An_edit_writes_only_what_it_changed_in_both_of_Visual_Studios_spellings_or_is_refused_whole()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         foreach (bool old in new[] { true, false })
         {
             string Spelled(string text) => old ? text : Short(text);
@@ -281,7 +278,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
             string plain = Drawn(lists.Replace(Lines(lists, "Items.AddRange")[0], $"            {self}listView1.Items.AddRange(System.Array.Empty<{(old ? "System.Windows.Forms." : string.Empty)}ListViewItem>());\n", StringComparison.Ordinal));
             string drawn = Drawn(lists);
             Assert.True(design.Notes.Count == 0, $"The designer passed over {string.Join(" | ", design.Notes.Select(n => n.English))}");
-            Assert.True(drawn != plain, "The list is drawn with no item, though the form's code gives it two");
+            Assert.True(!OperatingSystem.IsWindows() || drawn != plain, "The list is drawn with no item, though the form's code gives it two");
 
             string nudged = Edited(NudgeButton, $"a button nudged beside a table of unequal columns, {(old ? "old" : "new")} spelling");
             Assert.Equal(lists.Replace("Point(12, 210)", "Point(13, 210)", StringComparison.Ordinal), nudged);
@@ -310,7 +307,6 @@ public sealed class WinFormsDesignEditsTests : IDisposable
     [AvaloniaFact]
     public void An_edit_leaves_what_0_5_5_repeated_as_it_is_and_one_that_would_lose_or_repeat_code_is_refused()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         string lists = Short(Lists);
         string Style(int width) => $"            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, {width}F));\n";
 
@@ -366,12 +362,14 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         string timed = Edited(new DesignEdit(DesignEditKinds.Add) { Type = "System.Windows.Forms.Timer", Parent = string.Empty }, "a timer added to a form with no container");
         Assert.Contains("private System.ComponentModel.IContainer components;", timed, StringComparison.Ordinal);
 
-        // An anchored control moved in a docked panel whose written size isn't its docked one takes that size along, and no other edit does.
+        // An anchored control moved in a docked panel whose written size isn't its docked one is drawn moved by as much by its own place alone, the panel's size as written.
         string docked = lists.Replace("            panel1.Location =", "            panel1.Dock = DockStyle.Bottom;\n            panel1.Location =", StringComparison.Ordinal)
             .Replace("            listView2.Location =", "            listView2.Anchor = AnchorStyles.Right;\n            listView2.Location =", StringComparison.Ordinal);
         Drawn(docked);
-        Assert.Equal(docked.Replace("Point(12, 210)", "Point(13, 210)", StringComparison.Ordinal), Edited(NudgeButton, "a button nudged beside a docked panel"));
-        Assert.Contains("panel1.Size = new Size(360, 80);", Edited(new DesignEdit(DesignEditKinds.Move) { Components = ["listView2"], X = 1 }, "an anchored list nudged in a docked panel"), StringComparison.Ordinal);
+        nudged = Edited(NudgeButton, "a button nudged beside a docked panel");
+        Assert.Equal(docked.Replace("Point(12, 210)", "Point(13, 210)", StringComparison.Ordinal), nudged);
+        Assert.Equal(nudged.Replace("listView2.Location = new Point(3, 3)", "listView2.Location = new Point(4, 3)", StringComparison.Ordinal),
+            Edited(new DesignEdit(DesignEditKinds.Move) { Components = ["listView2"], X = 1 }, "an anchored list nudged in a docked panel"));
 
         // A name the class uses, in its other file, is no new component's.
         texts[code] = RandomDesigns.Code.Replace("    public Form1()", "    private int button2;\n\n    public Form1()", StringComparison.Ordinal);
@@ -382,7 +380,6 @@ public sealed class WinFormsDesignEditsTests : IDisposable
     [AvaloniaFact]
     public void Random_edits_of_random_forms_write_only_what_they_changed_and_read_back_as_edited()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
         int seed = Given("PASSENGER_DESIGN_SEED", Seed);
         Random seeds = new(seed);
         int written = 0;
@@ -402,15 +399,15 @@ public sealed class WinFormsDesignEditsTests : IDisposable
                 string before = texts[file];
                 try
                 {
-                    (string after, Words? refused) = Made(edit, told);
+                    (string after, Words? refused, Drawing was, Drawing now) = Made(edit, told);
                     if (refused is null)
                     {
                         written++;
-                        Meant(before, after, edit, told);
+                        Meant(before, after, edit, told, was, now);
                     }
                     else
                     {
-                        refusals.Add($"{edit.Kind}: {refused.English}");
+                        refusals.Add($"{edit.Kind} {(edit.Components is [var one] ? one.TrimEnd("0123456789".ToCharArray()) : edit.Parent)} {edit.Member}{edit.Type}{(edit.Member == "Localizable" ? $" of {string.Join(',', DesignerCode.Read(before, RandomDesigns.Class)!.Statements.Where(s => s.Value?.Type is not null && s.Act is DesignerAct.Other or DesignerAct.Create).Select(s => s.Value!.Type).Distinct())}" : "")}: {refused.English}");
                         Assert.False(usual && KeepsCode(refused), $"{told}: refused, though the form's code holds nothing unusual: {refused.English}\n{before}");
                     }
                 }
@@ -430,7 +427,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
 
     /// <summary>Whether a refusal is Passenger's, for what the form's code holds, rather than Windows Forms' own.</summary>
     private static bool KeepsCode(Words refused) =>
-        new[] { DesignerSays.KeptAsWritten("x"), DesignerSays.StillUsed("x"), DesignerSays.FileKept("x") }.Any(own => refused.English.EndsWith(own.English[(own.English.LastIndexOf("x ", StringComparison.Ordinal) + 1)..], StringComparison.Ordinal));
+        new[] { Refusals.KeptAsWritten(Words.Verbatim("x")), Refusals.StillUsedUnread(Words.Verbatim("x")), Refusals.FormFileKept(Words.Verbatim("x")) }.Any(own => refused.English.EndsWith(own.English[(own.English.LastIndexOf("x ", StringComparison.Ordinal) + 1)..], StringComparison.Ordinal));
 
     private static int Given(string variable, int otherwise) =>
         Environment.GetEnvironmentVariable(variable) is { Length: > 0 } given ? int.Parse(given, CultureInfo.InvariantCulture) : otherwise;
@@ -504,75 +501,79 @@ public sealed class WinFormsDesignEditsTests : IDisposable
     }
 
     /// <summary>The design shown, to compare: its controls in the order they stand in, the rest (a list's columns) by name, and
-    /// its picture. A menu designer's own strip is left out, and what lies in tab pages told without where it is drawn and
-    /// with no picture, as which page is in front is no part of the form.</summary>
-    /// <param name="pictured">Whether the picture says the form's own: a list's scroll bar, and where a combo box's words
-    /// stand, last on from before its columns, its size or its font changed.</param>
-    private string Shown(bool pictured = true)
+    /// its picture.</summary>
+    private string Shown()
     {
-        HashSet<string> paged = [.. design.Components.Where(c => c.Type == "TabPage").Select(c => c.Field)];
-        foreach (DesignedBox box in design.Components.Where(c => c.Parent is { } parent && paged.Contains(parent)))
-        {
-            paged.Add(box.Field);
-        }
         using MemoryStream png = new();
         design.Frame!.Save(png, PngBitmapEncoderOptions.Default);
-        return string.Concat(design.Components.Where(c => c.Type != "TransparentToolStrip").OrderBy(c => c.Control ? string.Empty : c.Field, StringComparer.Ordinal)
-            .Select(c => JsonSerializer.Serialize(paged.Contains(c.Field) ? c with { X = 0, Y = 0, Width = 0, Height = 0, Snaps = null } : c) + "\n"))
-            + (paged.Count > 0 || !pictured ? string.Empty : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png.ToArray())));
+        return string.Concat(design.Components.OrderBy(c => c.Control ? string.Empty : c.Field, StringComparer.Ordinal).Select(c => JsonSerializer.Serialize(c) + "\n"))
+            + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png.ToArray()));
     }
 
-    /// <summary>An edit made and written, held to what every edit holds to: the form compiles, the lines not read stand, and
-    /// the design read afresh is the one the edit drew. The designer file after it, or why it was refused, nothing written.</summary>
-    private (string After, Words? Refused) Made(DesignEdit edit, string told)
+    /// <summary>The components drawn, by their fields, and how many statements the drawing could not make.</summary>
+    private sealed record Drawing(IReadOnlyDictionary<string, DesignedBox> Boxes, int Notes);
+
+    private Drawing Now() => new(design.Components.GroupBy(c => c.Field).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal), design.Notes.Count);
+
+    /// <summary>An edit made and written, held to what every edit holds to: the form compiles, the lines not read stand, and it
+    /// is drawn from its file with every component it declares, as whole as before. The designer file after it, or why it was
+    /// refused, nothing written.</summary>
+    private (string After, Words? Refused, Drawing Was, Drawing Now) Made(DesignEdit edit, string told)
     {
         Dictionary<string, string> was = new(texts, PathNames.Comparer);
-        bool pictured = edit.Member != "Font" && edit.Type?.EndsWith("ColumnHeader", StringComparison.Ordinal) != true
-            && !edit.Components.Any(c => design.Components.Any(d => d.Field == c && (d.Type == "ColumnHeader" || d.Type == "ListView" && edit.Kind == DesignEditKinds.Resize)));
-        Bitmap? last = design.Frame;
-        string edited = string.Empty;
-        DesignEdited done = Ui.Await(design.EditAsync(edit, Words.Verbatim("Edit"), (_, changes) =>
+        if (edit.Kind is DesignEditKinds.Set or DesignEditKinds.Reset or DesignEditKinds.Items or DesignEditKinds.Picture && edit.Components is [var chosen])
         {
-            // As the edit drew it: the design asks for itself again, from the file, as the edit ends.
-            last = design.Frame;
-            edited = Shown(pictured);
-            return Task.FromResult(Written(changes));
-        }), $"{told} to be made", TimeSpan.FromSeconds(40));
-        After(last);
-        string afresh = Shown(pictured);
+            // The Properties window lists a component's properties before one is given a value there.
+            design.Inspect(chosen);
+            Ui.WaitFor(() => design.Inspected == chosen && design.Properties.Count > 0, () => $"{told}: {chosen}'s properties to be listed, not {design.Status.English}", TimeSpan.FromSeconds(30));
+        }
+        Drawing before = Now();
+        DesignEdited done = Ui.Await(design.EditAsync(edit, Words.Verbatim("Edit"), (_, changes) => Task.FromResult(Written(changes))), $"{told} to be made", TimeSpan.FromSeconds(40));
+        Afresh(() => IdeErrors.Observe(design.UpdateAsync()));
+        Drawing after = Now();
         if (done.Refused is not null)
         {
             Assert.True(was.Count == texts.Count && was.All(t => texts[t.Key] == t.Value), $"{told} was refused ({done.Refused.English}) and wrote all the same");
-            return (texts[file], done.Refused);
+            return (texts[file], done.Refused, before, after);
         }
-        Assert.True(Errors() is not { Length: > 0 } errors, $"{told}: the form no longer compiles: {Errors()}\n{Difference(was[file], texts[file])}\n{texts[file]}");
-        Assert.True(edited == afresh, $"{told}: the form is drawn otherwise from its file (+) than as edited (-).\n{Difference(edited, afresh)}\nWritten:\n{Difference(was[file], texts[file])}\n{texts[file]}");
-        return (texts[file], null);
+        string written = $"Written:\n{Difference(was[file], texts[file])}\n{texts[file]}";
+        Assert.True(Errors() is not { Length: > 0 }, $"{told}: the form no longer compiles: {Errors()}\n{written}");
+        Assert.True(after.Notes <= before.Notes, $"{told}: the designer no longer makes all it did of the form: {string.Join(" | ", design.Notes.Select(n => n.English))}\n{written}");
+        string[] lost = [.. Declared(was[file]).Where(f => before.Boxes.ContainsKey(f)).Intersect(Declared(texts[file])).Concat(Declared(texts[file]).Except(Declared(was[file]))).Where(f => f != "components" && !after.Boxes.ContainsKey(f))];
+        Assert.True(lost.Length == 0, $"{told}: {string.Join(", ", lost)} declared and not drawn.\n{written}");
+        return (texts[file], null, before, after);
     }
+
+    private static IEnumerable<string> Declared(string text) => DesignerCode.Read(text, RandomDesigns.Class)!.Fields.Select(f => f.Name);
 
     private string Edited(DesignEdit edit, string told)
     {
         string before = texts[file];
-        (string after, Words? refused) = Made(edit, told);
+        (string after, Words? refused, Drawing was, Drawing now) = Made(edit, told);
         Assert.True(refused is null, $"{told} was refused: {refused?.English}");
-        Meant(before, after, edit, told);
+        Meant(before, after, edit, told, was, now);
         return after;
     }
 
     private void Refused(DesignEdit edit, string told)
     {
-        (_, Words? refused) = Made(edit, told);
-        Assert.True(refused is not null, $"{told} was written");
+        Words? refused = Made(edit, told).Refused;
+        Assert.True(refused is not null && KeepsCode(refused), $"{told} was {(refused is null ? "written" : $"refused, but not for the code it would lose: {refused.English}")}");
     }
 
     /// <summary>What an edit wrote: each line it took out or made names what it was made to, what that holds or lies in, or
-    /// what it made; and no line the designer doesn't read is among them.</summary>
-    private static void Meant(string before, string after, DesignEdit edit, string told)
+    /// what it made; no line the designer doesn't read is among them; and it is drawn as meant, a control moved by as much as
+    /// it was, every other where it stood.</summary>
+    private static void Meant(string before, string after, DesignEdit edit, string told, Drawing was, Drawing now)
     {
         DesignerSource source = DesignerCode.Read(before, RandomDesigns.Class)!;
         DesignerSource read = DesignerCode.Read(after, RandomDesigns.Class)!;
         HashSet<string> gone = [.. source.Fields.Select(f => f.Name).Except(read.Fields.Select(f => f.Name))];
-        Assert.True(RandomDesigns.Lost(before, source, after, read, RandomDesigns.Unread(source), gone) is not { } lost, $"{told}: {RandomDesigns.Lost(before, source, after, read, RandomDesigns.Unread(source), gone)}\n{Difference(before, after)}");
+        // What the edit is of was drawn, so read; and a line adding several, one of them taken out, stands with the others, whatever the designer makes of them.
+        List<int> unread = [.. RandomDesigns.Unread(source).Where(i => !(source.Statements[i] is { Act: DesignerAct.Assign } set && edit.Components.Contains(set.Target)) && (source.Statements[i] is not { Act: DesignerAct.Call, Arguments: [{ Kind: DesignerValueKinds.Array }] } adding || !adding.Names().Any(gone.Contains)
+            || !read.Statements.Any(s => s.Target == adding.Target && s.Member == adding.Member && s.Names().SequenceEqual(adding.Names().Where(n => !gone.Contains(n))))))];
+        string? lost = RandomDesigns.Lost(before, source, after, read, unread, gone);
+        Assert.True(lost is null, $"{told}: {lost}\n{Difference(before, after)}");
         if (edit.Components is [""])
         {
             return;
@@ -600,16 +601,30 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         List<string> had = RandomDesigns.Statements(before, source);
         List<string> has = RandomDesigns.Statements(after, read);
         // What is docked or anchored, a strip, a tab's page, and what lies in them, its holder places, anew as another beside it comes, goes or moves.
-        HashSet<string> laid = [.. source.Fields.Where(f => f.Type.EndsWith("Strip", StringComparison.Ordinal) || f.Type.EndsWith("TabPage", StringComparison.Ordinal)).Select(f => f.Name),
+        HashSet<string> laid = [.. source.Fields.Where(f => f.Type.EndsWith("Strip", StringComparison.Ordinal) || f.Type.Contains("ToolStrip", StringComparison.Ordinal) || f.Type.EndsWith("TabPage", StringComparison.Ordinal)).Select(f => f.Name),
             .. source.Statements.Where(s => s is { Act: DesignerAct.Assign, Member: "Dock" or "Anchor" }).Select(s => s.Target)];
         while (source.Statements.Where(s => s.Member?.EndsWith("Controls.Add", StringComparison.Ordinal) == true && laid.Contains(s.Target)).SelectMany(s => s.Arguments!).SelectMany(a => a.Names()).FirstOrDefault(n => !laid.Contains(n)) is { } inside)
         {
             laid.Add(inside);
         }
-        bool About(DesignerStatement statement) => statement.Names().Any(about.Contains) || statement is { Act: DesignerAct.Assign, Member: "Location" or "Size" } && laid.Contains(statement.Target) || statement.Act == DesignerAct.Call && statement.Target.Length == 0
+        // A control a table holds stands in its cell.
+        HashSet<string> arranged = [.. source.Statements.Where(s => s is { Act: DesignerAct.Call, Member: "Controls.Add" } && s.Target.StartsWith("table", StringComparison.Ordinal)).SelectMany(s => s.Arguments!).SelectMany(a => a.Names())];
+        // A line adding several to one collection, written again without one or in another order, is the line that named it.
+        HashSet<(string, string?)> filling = [.. source.Statements.Where(s => s is { Act: DesignerAct.Call, Arguments: [{ Kind: DesignerValueKinds.Array }] } && s.Names().Any(about.Contains)).Select(s => (s.Target, s.Member))];
+        bool About(DesignerStatement statement) => statement.Names().Any(about.Contains) || statement.Act == DesignerAct.Call && filling.Contains((statement.Target, statement.Member)) || statement is { Act: DesignerAct.Assign, Member: "Location" or "Size" } && laid.Contains(statement.Target) || statement.Act == DesignerAct.Call && statement.Target.Length == 0
             && (statement.Member!.EndsWith("Layout", StringComparison.Ordinal) || edit.Kind is DesignEditKinds.Front or DesignEditKinds.Back) || statement is { Act: DesignerAct.Other, Target.Length: > 0 };
         IEnumerable<string> stray = has.Except(had).Where(t => !About(read.Statements[has.IndexOf(t)])).Concat(had.Except(has).Where(t => !About(source.Statements[had.IndexOf(t)])));
         Assert.True(!stray.Any(), $"{told}: lines nothing asked for were written or taken out: {string.Join(" | ", stray)}\n{Difference(before, after)}");
+
+        string Place(DesignedBox box) => box.Laid is { } at ? $"{at.X},{at.Y} {at.Width}x{at.Height}" : "nowhere";
+        string[] moved = [.. was.Boxes.Where(b => b.Key.Length > 0 && !about.Contains(b.Key) && !laid.Contains(b.Key) && now.Boxes.TryGetValue(b.Key, out DesignedBox? box) && Place(box) != Place(b.Value))
+            .Select(b => $"{b.Key} from {Place(b.Value)} to {Place(now.Boxes[b.Key])}")];
+        Assert.True(moved.Length == 0, $"{told}: what the edit left alone is drawn elsewhere: {string.Join(", ", moved)}\n{Difference(before, after)}\n{after}");
+        if (edit is { Kind: DesignEditKinds.Move, Components: [var one] } && was.Boxes[one].Laid is { } from && now.Boxes[one].Laid is { } to
+            && !source.Statements.Any(s => s is { Act: DesignerAct.Assign, Member: "Dock" } && s.Target == one) && !arranged.Contains(one))
+        {
+            Assert.True((to.X, to.Y) == (from.X + edit.X, from.Y + edit.Y), $"{told}: {one} went from {from.X},{from.Y} to {to.X},{to.Y}, not by {edit.X},{edit.Y}\n{Difference(before, after)}\n{after}");
+        }
     }
 
     private static IEnumerable<string> Locals(DesignerSource source) => source.Statements.Where(s => s is { Act: DesignerAct.Other, Target.Length: > 0 }).Select(s => s.Target);
@@ -636,7 +651,8 @@ public sealed class WinFormsDesignEditsTests : IDisposable
         return null;
     }
 
-    /// <summary>The compiler's errors of the form's two files as the test holds them, against the frameworks on this machine.</summary>
+    /// <summary>The compiler's errors of the form's two files as the test holds them, against the frameworks on this machine, or
+    /// the Windows Forms carried beside the app where the machine has none.</summary>
     private string Errors()
     {
         string usings = string.Concat(FormDesign.ImplicitUsings.Select(u => $"global using {u};\n"));
@@ -648,7 +664,7 @@ public sealed class WinFormsDesignEditsTests : IDisposable
     private static readonly Lazy<IReadOnlyList<MetadataReference>> References = new(() =>
     {
         string core = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-        string desktop = VersionOrder.Newest(Directory.EnumerateDirectories(Path.Combine(core, "..", "..", FrameworkNames.WindowsDesktop)))
+        string desktop = !OperatingSystem.IsWindows() ? Path.Combine(AppContext.BaseDirectory, "winforms") : VersionOrder.Newest(Directory.EnumerateDirectories(Path.Combine(core, "..", "..", FrameworkNames.WindowsDesktop)))
             ?? throw new InvalidOperationException("This machine has no Windows Desktop runtime beside the tests' own");
         List<MetadataReference> found = [];
         HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);

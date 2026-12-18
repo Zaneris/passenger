@@ -66,6 +66,15 @@ public sealed class FormModel
     /// <summary>The code the design's statements are written in, as its file writes it.</summary>
     public FormCode Code { get; }
 
+    /// <summary>The statements the drawing could not make of the code, by their places; none where it was not asked.</summary>
+    public IReadOnlySet<int> Undrawn { get; init; } = new HashSet<int>();
+
+    /// <summary>The names the class uses beside the designer file's (its other file's members, its base's).</summary>
+    public IReadOnlyCollection<string> Reserved { get; init; } = [];
+
+    /// <summary>Every name a new component may not take: the fields', the components', the locals' and the class's others.</summary>
+    public IEnumerable<string> Taken => Fields.Select(f => f.Name).Concat(components).Concat(locals).Concat(Reserved);
+
     /// <summary>The components in the order the code makes them, a container's own part after it, the root (empty) last.</summary>
     public IReadOnlyList<string> Components => components;
 
@@ -83,6 +92,11 @@ public sealed class FormModel
         if (statement is { Act: DesignerAct.Other, Target.Length: > 0 } && components.Contains(statement.Target))
         {
             return statement.Target;
+        }
+        // Code no designer writes is of the component it acts on.
+        if (statement is { Act: DesignerAct.Other, Target.Length: 0, Value.Name: { } acting } && components.Contains(acting))
+        {
+            return acting;
         }
         if (statement.Act == DesignerAct.Create)
         {
@@ -105,10 +119,11 @@ public sealed class FormModel
         return owner.Length > 0 && path.StartsWith(owner + ".", StringComparison.Ordinal) ? path[(owner.Length + 1)..] : path;
     }
 
-    /// <summary>Where a component's property is given its value whole; null where the code does not set it.</summary>
+    /// <summary>Where a component's property is given its value whole, the last time where it is more than once, which has its
+    /// way; null where the code does not set it.</summary>
     public int? SetAt(string component, string property)
     {
-        for (int i = 0; i < Statements.Count; i++)
+        for (int i = Statements.Count - 1; i >= 0; i--)
         {
             if (Statements[i].Act == DesignerAct.Assign && owners[i] == component && MemberOf(i) == property)
             {

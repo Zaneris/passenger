@@ -542,6 +542,9 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.WaitFor(() => window.Assist.Offered.Contains("Create Fake of Calendar"), () => $"the sealed class's fake among [{string.Join(", ", window.Assist.Offered)}]");
         Assert.Equal("is sealed: Extract Interface, then Introduce Parameter", window.Assist.OfferedDetails[window.Assist.Offered.ToList().IndexOf("Create Fake of Calendar")]);
         Ui.Press(window, "ESCAPE");
+        // An offer to make something fixes nothing: on a clean class's name the bulb stays unlit (#3114).
+        Ui.WaitFor(() => window.Assist.FixMark is not null, "the bulb beside the clean class whose fake is offered");
+        Assert.True(window.Assist.FixMark is { Lit: false } && editor.Markers.Count == 0, $"The bulb is lit on the name of a class with nothing to fix, where Create Fake is offered (the file's marks: [{string.Join(", ", editor.Markers.Select(m => m.Message))}])");
 
         Ui.PlaceAfter(editor, "interface ICl");
         Ui.Run(window, AppActions.QuickFix);

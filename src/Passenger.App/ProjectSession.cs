@@ -1878,7 +1878,7 @@ public sealed class ProjectSession : IAsyncDisposable
     public Passenger.App.Navigation.FileOutline? OutlineOf(OpenDocument document) =>
         document.Language == Languages.Language.Markdown ? new Editors.MarkdownOutline(document.Text)
         : document.Language == Languages.Language.Xaml ? new Xaml.XamlOutline(document.Text)
-        : document.Language == Languages.Language.Gherkin ? new Editors.FeatureOutline(document.Text, () => FeatureProjectFolder(document.Path))
+        : document.Language == Languages.Language.Gherkin ? new Editors.FeatureOutline(document, Features)
         : Godot.GodotScriptTypes.IsScript(document.Path) ? new Godot.GDScriptOutline(document.Text)
         : document.Language == Languages.Language.ShaderLab ? new Unity.ShaderLabOutline(document.Text)
         : (CSharp?.For(document)?.Lsp ?? Web?.For(document)?.Lsp) is { } lsp ? Passenger.App.Navigation.FileOutline.Served(lsp)
@@ -1886,10 +1886,6 @@ public sealed class ProjectSession : IAsyncDisposable
         : Passenger.Workspace.UnityAssetFile.IsAsset(document.Path) && CompanionsOf(document.Path) is { Engine: Passenger.Workspace.GameEngine.Unity } unity
             ? new Unity.UnityAssetOutline.Source(UnityAssets, unity.Folder)
         : null;
-
-    /// <summary>The folder of the project a .feature file belongs to, whose configuration says the language it is read in;
-    /// null for a file of no project.</summary>
-    public string? FeatureProjectFolder(string path) => ProjectOf(path) is { } project ? Path.GetDirectoryName(project.Path) : null;
 
     /// <summary>A language server started (or none, after one ended) in place of the one before.</summary>
     public event EventHandler? CSharpChanged;
@@ -2082,7 +2078,16 @@ public sealed class ProjectSession : IAsyncDisposable
         Configurations.ConfigureAsKept(Projects);
         // A project evaluated again is loaded again by the language server too, which watches only some imports.
         CSharp?.Reload([.. before.Projects.Where(p => changed.Contains(p.Path) && !Unloaded.Contains(p.Path) && p.Evaluated is { Complete: true }).Select(p => p.Path).Distinct(StringComparer.Ordinal)]);
-        bool tests = !before.Projects.Where(p => p.IsTestProject).Select(p => p.Path).SequenceEqual(Workspace.Projects.Where(p => p.IsTestProject).Select(p => p.Path))
+        bool features = before.Projects
+            .Zip(Workspace.Projects)
+            .Any(p => changed.Contains(p.First.Path) && (p.First.FeatureFiles is { Count: > 0 } known
+                ? p.Second.FeatureFiles is null || !known.SetEquals(p.Second.FeatureFiles)
+                : p.Second.FeatureFiles is { Count: > 0 }));
+        if (features)
+        {
+            Steps.FeaturesChanged();
+        }
+        bool tests = features || !before.Projects.Where(p => p.IsTestProject).Select(p => p.Path).SequenceEqual(Workspace.Projects.Where(p => p.IsTestProject).Select(p => p.Path))
             || before.Projects.Zip(Workspace.Projects).Any(p => changed.Contains(p.First.Path) && TestFinder.HoldsTests(p.Second)
                 && (!ReferenceEquals(CompilationSymbols.Of(p.First), CompilationSymbols.Of(p.Second))
                     || !TestFinder.Elsewhere(p.First).SequenceEqual(TestFinder.Elsewhere(p.Second), PathNames.Comparer)))

@@ -69,7 +69,7 @@ public partial class MainWindow
             }
             else
             {
-                unshared = IntoShared([PathNames.Canonical(path)], recording) ?? KeepFolders([], [PathNames.Canonical(path)], [], recording);
+                unshared = IntoProjects([PathNames.Canonical(path)], recording) ?? KeepFolders([], [PathNames.Canonical(path)], [], recording);
             }
             said = !made ? WindowWords.CameMeanwhileOpened(name, shown) : unshared ?? WindowWords.NewFileIn(name, shown);
         }

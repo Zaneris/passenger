@@ -30,6 +30,20 @@ internal static partial class DatabaseClient
 {
     internal const int PageSize = 100;
 
+    /// <summary>Opens a connection and lets it go, running nothing on it; one whose client has no connection to open reads
+    /// the server's databases.</summary>
+    internal static async Task CheckAsync(DatabaseSource source, CancellationToken cancel)
+    {
+        if (DatabaseKinds.SpeaksSql(source.Kind))
+        {
+            await using DbConnection connection = await OpenAsync(source, cancel, transacted: false);
+        }
+        else
+        {
+            await DatabasesAsync(source, cancel);
+        }
+    }
+
     /// <summary>Opens a connection, whole (<see cref="Whole"/>), through its SSH tunnel where it has one (its certificate still checked
     /// against its server's own name), held to what it reaches of this machine (<see cref="DatabaseReach"/>, <see cref="NetezzaTransfers"/>).
     /// A read-only connection is one the server holds read-only too where it can: SQLite's file opened read-only, PostgreSQL's and
@@ -53,12 +67,11 @@ internal static partial class DatabaseClient
             }
         }
         string whole = Whole(source);
-        string? accessToken = null;
         bool held = false;
         if (source.SignIn is { } signIn)
         {
             held = DatabaseSsl.Holds(source.Kind, whole, signIn.Kind);
-            (whole, accessToken) = await CloudSignIns.SignedInAsync(source, whole, signIn, cancel);
+            whole = await CloudSignIns.SignedInAsync(source, whole, signIn, cancel);
         }
         string? through = null;
         if (source.Tunnel is { } tunnel && !DatabaseKinds.IsFile(source.Kind) && source.Kind != DatabaseKind.Snowflake)
@@ -86,13 +99,9 @@ internal static partial class DatabaseClient
             DatabaseKind.DuckDb => DuckDb(whole),
             DatabaseKind.ClickHouse => new ClickHouse.Driver.ADO.ClickHouseConnection(whole),
             DatabaseKind.Snowflake => new Snowflake.Data.Client.SnowflakeDbConnection { ConnectionString = whole },
-            DatabaseKind.Netezza => new NzConnection(NetezzaConnections.Of(whole, through)),
+            DatabaseKind.Netezza => transfers!.Connection(whole, through),
             _ => throw new UnreachableException($"Unknown database provider {source.Kind}"),
         };
-        if (accessToken is not null && connection is SqlConnection sql)
-        {
-            sql.AccessToken = accessToken;
-        }
         if (readOnly && connection is ClickHouse.Driver.ADO.ClickHouseConnection clickHouse)
         {
             // 2 refuses every change of data or schema and still takes the settings a query sends.
@@ -106,7 +115,8 @@ internal static partial class DatabaseClient
         {
             try
             {
-                await connection.OpenAsync(cancel);
+                await (connection is SqlConnection sql && source.SignIn is { Kind: CloudSignInKind.AzureEntra } entra ? SqlEntra.OpenAsync(sql, entra, cancel)
+                    : connection.OpenAsync(cancel));
             }
             catch (DbException) when (readOnly && connection is DuckDB.NET.Data.DuckDBConnection writable && DuckDbApart(writable.ConnectionString) is { } apart)
             {
@@ -270,7 +280,7 @@ internal static partial class DatabaseClient
     }
 
     /// <summary>Marks each part of a connection string's secret parts, so no message says them.</summary>
-    private static void MarkSecrets(string? secret)
+    internal static void MarkSecrets(string? secret)
     {
         if (secret is not { Length: > 0 })
         {

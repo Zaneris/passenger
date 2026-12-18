@@ -47,6 +47,8 @@ public sealed class StandInDesigner(CarriedFacts facts)
                 Making = request.Making is { } kind ? (facts.Kind(CarriedFacts.FullName(kind)) ?? Declared(request, CarriedFacts.FullName(kind)))?.Making
                     : request.MakingItem is { } item ? ItemMade(form, item) : null,
                 Localized = request.Localizing is { } kinds ? Localized(form, kinds) : null,
+                Misread = request.ReadingResources
+                    ? [.. request.Cultures.Keys.Prepend(string.Empty).Where(c => FormEdits.Misread(c.Length == 0 ? request.Resources : request.Cultures[c]))] : null,
             };
         }
         return reply with

@@ -728,7 +728,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(SoftWrapIndent)] = PersonsOwn.Sight, [nameof(FoldFileHeader)] = PersonsOwn.Sight, [nameof(FoldImports)] = PersonsOwn.Sight,
         [nameof(FoldDocComments)] = PersonsOwn.Sight, [nameof(FoldMethodBodies)] = PersonsOwn.Sight, [nameof(FoldPreprocessorRegions)] = PersonsOwn.Sight,
         [nameof(FoldComments)] = PersonsOwn.Sight, [nameof(FoldXmlTags)] = PersonsOwn.Sight, [nameof(FullDocumentationOnHover)] = PersonsOwn.Sight,
-        [nameof(ParameterHints)] = PersonsOwn.Sight, [nameof(TypeHints)] = PersonsOwn.Sight, [nameof(Signposts)] = PersonsOwn.Sight,
+        [nameof(ParameterHints)] = PersonsOwn.Sight, [nameof(TypeHints)] = PersonsOwn.Sight, [nameof(MarkFixes)] = PersonsOwn.Sight, [nameof(Signposts)] = PersonsOwn.Sight,
         [nameof(SignpostUsages)] = PersonsOwn.Sight, [nameof(SignpostInheriting)] = PersonsOwn.Sight, [nameof(SignpostAuthors)] = PersonsOwn.Sight,
         [nameof(SignpostComplexity)] = PersonsOwn.Sight, [nameof(ShowElapsedAtStops)] = PersonsOwn.Sight, [nameof(GreyCodeAhead)] = PersonsOwn.Sight,
         [nameof(DiffHighlighting)] = PersonsOwn.Sight, [nameof(DiffSoftWrap)] = PersonsOwn.Sight, [nameof(ChangePopupWords)] = PersonsOwn.Sight, [nameof(GodotLiveValues)] = PersonsOwn.Sight,

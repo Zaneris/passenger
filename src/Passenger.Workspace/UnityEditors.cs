@@ -28,10 +28,10 @@ public static class UnityEditors
             : Path.Combine(version, "Editor", OperatingSystem.IsWindows() ? "Unity.exe" : "Unity");
 
     /// <summary>The editor whose executable a person named: its version the name of the folder an installation lays it out
-    /// in (Unity.app's on macOS, Editor's elsewhere) where that is a Unity version, else empty; null where no file is there.</summary>
+    /// in (Unity.app's on macOS, Editor's elsewhere) where that is a Unity version, else empty; null where no program is there.</summary>
     public static UnityEditor? At(string executable)
     {
-        if (!File.Exists(executable))
+        if (!Programs.Runs(executable))
         {
             return null;
         }
@@ -52,7 +52,7 @@ public static class UnityEditors
         [.. Folders.Where(Directory.Exists)
             .SelectMany(Directory.EnumerateDirectories)
             .Select(version => new UnityEditor(Path.GetFileName(version), version, ExecutableIn(version)))
-            .Where(editor => File.Exists(editor.Executable))
+            .Where(editor => Programs.Runs(editor.Executable))
             .OrderByDescending(editor => editor.Version, Newer)
             .ThenBy(editor => editor.Version, StringComparer.Ordinal)];
 

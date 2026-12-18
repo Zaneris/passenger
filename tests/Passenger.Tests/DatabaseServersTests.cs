@@ -503,17 +503,39 @@ public sealed class DatabaseServersTests
                     Field<TextBox>("DatabaseSshKey").Text = keyFile;
                 }
                 Field<TextBox>("DatabaseSshPassword").Text = SshPassword;
-                Ui.ClickButton(dialog, "Connect");
+                Ui.ClickButton(dialog, "Test Connection");
                 Ui.WaitFor(() => dialog.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible) || !dialog.IsVisible,
                     () => Field<TextBlock>("DatabaseConnectionError").Text ?? "the host key's question", TimeSpan.FromMinutes(1));
                 ConfirmDialog trust = dialog.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible);
                 Assert.Contains("SHA256:", string.Join(" ", trust.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text)), StringComparison.Ordinal);
                 Ui.ClickButton(trust, "Trust");
+                Ui.WaitFor(() => Field<Button>("DatabaseConnectionTest").IsEnabled,
+                    () => Field<TextBlock>("DatabaseConnectionError").Text ?? "the connection test finished", TimeSpan.FromMinutes(1));
+                Assert.True(dialog.IsVisible, "Testing the new SSH password closed the connection dialog");
+                Assert.False(Field<TextBlock>("DatabaseConnectionError").IsVisible,
+                    Field<TextBlock>("DatabaseConnectionError").Text ?? "Testing the new SSH password failed");
+                Assert.Equal(DatabaseWords.ConnectedTo("Direct").Shown, Ui.WordsOf(Field<TextBlock>("DatabaseConnectionProgress")));
+                Assert.DoesNotContain(window.Database.Sources, source => source.Name == "Direct");
+                // The host key trusted for the test is not asked about again.
+                Ui.ClickButton(dialog, "Connect");
                 Ui.WaitFor(() => !dialog.IsVisible && window.Database.Sources.Any(s => s.Name == "Direct"), () => window.Database.Said.English);
                 DatabaseSource direct = window.Database.Sources.Single(s => s.Name == "Direct");
                 Assert.StartsWith("SHA256:", Assert.Single(direct.Tunnel!.HostKeys).Fingerprint, StringComparison.Ordinal);
                 Assert.Equal(SshPassword, SystemCredentials.Read(DatabaseController.CredentialService, direct.TunnelAccount));
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == direct.Id));
+
+                // Its settings opened again test it by the secrets kept, and by a password typed over the one kept.
+                Assert.True(window.Perform(AppActions.DatabaseConnectionEdit), "Edit Database Connection did not run");
+                Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseConnectionDialog>().Any(d => d.IsVisible), "Direct's settings");
+                dialog = window.OwnedWindows.OfType<DatabaseConnectionDialog>().Single(d => d.IsVisible);
+                Ui.ClickButton(dialog, "Test Connection");
+                Ui.WaitFor(() => Field<Button>("DatabaseConnectionTest").IsEnabled, "Direct tested as kept", TimeSpan.FromMinutes(1));
+                Assert.False(Field<TextBlock>("DatabaseConnectionError").IsVisible, $"Direct was not tested by the secrets kept: {Field<TextBlock>("DatabaseConnectionError").Text}");
+                Field<TextBox>("DatabasePassword").Text = "not the password";
+                Ui.ClickButton(dialog, "Test Connection");
+                Ui.WaitFor(() => Field<Button>("DatabaseConnectionTest").IsEnabled, "Direct tested by another password", TimeSpan.FromMinutes(1));
+                Assert.True(Field<TextBlock>("DatabaseConnectionError").IsVisible, "Direct was tested by the password kept, not the one typed");
+                Ui.ClickButton(dialog, "Cancel");
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { } opened && opened != console, "a console of the connection through the bastion");
                 SqlConsole through = window.EditorArea.ActiveGroup.Console!.Console!;
@@ -2357,7 +2379,7 @@ public sealed class DatabaseServersTests
         Execute($"INSERT INTO {full} VALUES (3, 'ann', 5, 12.00)");
         Execute($"CREATE VIEW {Quoted(schema)}.{Quoted(view)} AS SELECT ID, CUSTOMER FROM {full}");
         string folder = TestFolders.Create("database-netezza");
-        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console().With("  <ItemGroup>\n    <PackageReference Include=\"JustyBase.NetezzaDriver\" Version=\"1.14.0\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console().With("  <ItemGroup>\n    <PackageReference Include=\"JustyBase.NetezzaDriver\" Version=\"1.14.2\" />\n  </ItemGroup>\n"));
         TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
         string written = connection.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
         TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings": {"Warehouse": "{{{written}}}"}}""");
@@ -2644,7 +2666,7 @@ public sealed class DatabaseServersTests
 
     /// <summary>PostgreSQL and MariaDB signed in to by Microsoft Entra ID tokens as Azure's servers take them, as the password
     /// of the account's own user, Entra and Resource Manager a stand-in (<see cref="StandInEntra"/>): a PostgreSQL connection
-    /// made before any account is signed in, refused until Sign In opens Entra's page and the person signs in there as ann;
+    /// made before any account is signed in, opening Entra's page and resuming once the person signs in there as ann;
     /// then a MariaDB connection whose dialog signs bob in, lists the servers his subscription holds and takes his, read as
     /// bob, by an agent too.</summary>
     private static void EntraSignIns()
@@ -2695,33 +2717,20 @@ public sealed class DatabaseServersTests
                     Ui.Await(Waiting.Apart(() => StandInEntra.ApproveAsync(page, account)), $"{account}'s sign-in on Entra's page", TimeSpan.FromMinutes(1));
                 }
 
-                // Made before any account is signed in: refused until Sign In.
+                // Connect itself opens the browser and resumes its original read, with no separate Sign In action.
                 DatabaseConnectionDialog first = Add(DatabaseKind.Postgres, "Shop on PostgreSQL");
                 Field<TextBox>(first, "DatabaseHost").Text = "127.0.0.1";
                 Field<NumericUpDown>(first, "DatabasePort").Value = postgresPort;
                 Field<TextBox>(first, "DatabaseName").Text = "postgres";
                 Assert.False(Field<TextBox>(first, "DatabasePassword").IsEffectivelyVisible, "The password stayed asked for with Entra ID's sign-in chosen");
-                Ui.ClickButton(first, "Connect");
+                SignInOnEntra("ann", () => Ui.Click(Field<Button>(first, "DatabaseConnectionConnect"), settle: false));
                 Ui.WaitFor(() => !first.IsVisible && window.Database.Sources.Any(s => s.Name == "Shop on PostgreSQL"),
                     () => $"the connection kept ({Field<TextBlock>(first, "DatabaseConnectionError").Text}, the dialog shown: {first.IsVisible}); the log ends:\n{string.Join('\n', Ui.IdeLog().Split('\n').TakeLast(15))}");
                 Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 DatabaseNode postgresRow = window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop on PostgreSQL");
-                if (!postgresRow.IsExpanded)
-                {
-                    window.DatabaseExplorer.Choose(postgresRow);
-                    Ui.Await(window.DatabaseExplorer.ToggleAsync(postgresRow), "the connection to be refused");
-                }
-                Assert.False(postgresRow.IsExpanded, "A connection by Entra ID opened with no account signed in");
-                Assert.Equal(Refusals.AzureSignInNeeded(null).Shown, window.Database.Said.English);
+                Assert.True(postgresRow.IsExpanded, "The original connection did not resume after browser authentication");
+                Assert.Contains((StandInEntra.AccountOf("ann"), StandInEntra.Tenant, "ossrdbms"), entra.Issued);
                 window.DatabaseExplorer.Choose(postgresRow);
-                List<(bool Succeeded, string Said)> told = [];
-                window.Actions.Work.Told += (_, outcome) => told.Add((outcome.Succeeded, outcome.Said.Shown));
-                SignInOnEntra("ann", () => Assert.True(window.Perform(AppActions.DatabaseSignIn), "Sign In did not run"));
-                Ui.WaitFor(() => window.Actions.Work.Of(AppActions.DatabaseSignIn) is null && told.Any(t => t.Said.Contains("Entra", StringComparison.Ordinal)),
-                    () => $"the sign-in told; Entra heard:\n{string.Join('\n', entra.Heard)}\nand the log says:\n{string.Join('\n', Ui.IdeLog().Split('\n').Where(l => l.Contains("Entra", StringComparison.Ordinal)))}",
-                    TimeSpan.FromMinutes(1));
-                Assert.Contains((true, $"Signed in to Microsoft Entra ID as {StandInEntra.AccountOf("ann")}"), told);
-                Ui.WaitFor(() => !window.Database.Busy, () => window.Database.Said.English);
                 foreach (string row in (string[])["Shop on PostgreSQL", "postgres", "public", "Tables"])
                 {
                     if (window.DatabaseExplorer.Rows.Any(r => r.Title == row && r.Expands && !r.IsExpanded))

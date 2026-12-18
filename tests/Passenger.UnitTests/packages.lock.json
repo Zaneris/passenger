@@ -4,9 +4,9 @@
     "net11.0": {
       "JustyBase.NetezzaDriver": {
         "type": "Direct",
-        "requested": "[1.14.0, )",
-        "resolved": "1.14.0",
-        "contentHash": "kwiwt96b5mrIx0Xew97IcKuWoyWwqyPDO/NXG61A+KceEuOPClBIkVM04DaMel8zuZKuXQEc2Bzv8kZmrQpVdA=="
+        "requested": "[1.15.0, )",
+        "resolved": "1.15.0",
+        "contentHash": "bsjjExjTu0OHkG1UIy6XZO0sFIOEtdF6l0DtuGuAl7w2lBU2K2ADUk7DgMyq5Y1DT0Ib8OoLVefzGwYKN5P28w=="
       },
       "Microsoft.NET.Test.Sdk": {
         "type": "Direct",

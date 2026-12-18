@@ -241,6 +241,7 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         OpenDocument items = window.EditorArea.Active!;
         Ui.WaitFor(() => window.Session.Web?.For(items) is { Lsp: not null }, "TypeScript's document of items.ts");
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "export interface It");
+        Ui.WaitFor(() => window.Assist.FixMark is { Lit: false }, () => $"the light bulb unlit beside the interface, where TypeScript has refactorings alone, not {window.Assist.FixMark}");
         Ui.Run(window, AppActions.QuickFix);
         ChooseOffered(window, "Move to a new file");
         string moved = app.PathOf("Scripts/Item.ts");

@@ -158,7 +158,7 @@ public static class PassengerFolder
 
     /// <summary>DB Deck's connections, consoles, marks and diagrams an earlier Passenger kept in <paramref name="from"/>, their
     /// consoles copied from <paramref name="consoles"/> into <paramref name="moved"/>, without what stays in the state folder
-    /// (what ran, the values given the consoles' parameters, the host keys trusted), which the file there keeps, those values
+    /// (what ran, the values given the consoles' parameters, the person's trust), which the file there keeps, those values
     /// kept there under the consoles' new places too; null where they do not read.</summary>
     private static JsonObject? DatabaseMoved(string from, string consoles, string moved)
     {

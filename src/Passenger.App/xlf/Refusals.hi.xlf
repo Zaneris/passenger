@@ -147,6 +147,21 @@
         <target state="translated" state-qualifier="leveraged-mt">केवल कोई कंट्रोल और उसमें रखी चीज़ें कॉपी होती हैं, ऐसे फ़ॉर्म से जो लोकलाइज़ करने योग्य नहीं है, और डिफ़ॉल्ट फ़ॉन्ट वाले फ़ॉर्म में, किसी पैनल में या किसी टैब पेज में पेस्ट होती हैं</target>
         <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
       </trans-unit>
+      <trans-unit id="KeptAsWritten">
+        <source>Changing {name} here would lose or repeat some of the code that sets it: change it in the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">यहाँ {name} बदलने से उसे सेट करने वाले कोड का कुछ भाग खो जाएगा या दोहराया जाएगा: इसे कोड में बदलें</target>
+        <note>Why a change of a Windows Forms design was refused: the form's code sets that property or fills that list in a way the designer does not read or does not write itself; {name} the property or list, as listView1.Columns.</note>
+      </trans-unit>
+      <trans-unit id="StillUsedUnread">
+        <source>{name} is still used by code the designer does not read: take it out there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} का उपयोग अब भी ऐसे कोड में है जिसे डिज़ाइनर नहीं पढ़ता: पहले उसे वहाँ से हटाएँ</target>
+        <note>Why a control of a Windows Forms design was not deleted: a line of the form's designer code that the designer does not read names it too; {name} the control, as button1.</note>
+      </trans-unit>
+      <trans-unit id="FormFileKept">
+        <source>{file} could not be read whole, so the designer writes nothing to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} पूरी नहीं पढ़ी जा सकी, इसलिए डिज़ाइनर उसमें कुछ नहीं लिखता</target>
+        <note>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</note>
+      </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">इससे फ़ॉर्म के कोड में कुछ नहीं बदलता</target>

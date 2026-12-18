@@ -106,6 +106,46 @@ public sealed class NuGetSettingsTests : IDisposable
             Assert.True(source.Credentials is { Username: "bob", Password: "secret" },
                 $"NuGet reads MyFeed's credentials from the edited file as {source.Credentials?.Username ?? "none"}, so a restore sends no password for bob:\n{written}");
         }),
+        ("removing a feed also removes its mapping, and the section when its last feed goes", () =>
+        {
+            string config = Path.Combine(Fresh(), "nuget.config");
+            File.WriteAllText(config, """
+                <configuration>
+                  <packageSources>
+                    <add key="First" value="https://first.example/v3/index.json" />
+                    <add key="Second" value="https://second.example/v3/index.json" />
+                  </packageSources>
+                  <packageSourceMapping>
+                    <packageSource key="FIRST"><package pattern="Foo.*" /></packageSource>
+                    <packageSource key="Second"><package pattern="Bar.*" /></packageSource>
+                  </packageSourceMapping>
+                </configuration>
+                """);
+
+            NuGetConfigEditor.Remove(config, "First");
+
+            XElement section = XDocument.Load(config).Root!.Element("packageSourceMapping")!;
+            XElement remaining = Assert.Single(section.Elements("packageSource"));
+            Assert.Equal("Second", remaining.Attribute("key")!.Value);
+            Assert.Equal("Bar.*", remaining.Element("package")!.Attribute("pattern")!.Value);
+
+            NuGetConfigEditor.Remove(config, "Second");
+
+            Assert.Null(XDocument.Load(config).Root!.Element("packageSourceMapping"));
+        }),
+        ("what deleting a feed would leave is refused of a config nested too deeply since it was read, and ends nothing", () =>
+        {
+            string folder = Fresh();
+            string config = Path.Combine(folder, "nuget.config");
+            const string sources = "<packageSources><add key=\"First\" value=\"https://first.example/v3/index.json\" /></packageSources>";
+            const string mapped = "<packageSource key=\"First\"><package pattern=\"Foo.*\" /></packageSource>";
+            File.WriteAllText(config, $"<configuration>{sources}<packageSourceMapping>{mapped}</packageSourceMapping></configuration>");
+            PackageSourceSet read = PackageSourceSet.Load(folder);
+            Assert.True(read.Mapped, $"The config's mapping was not read: {read.Problem}");
+            string nested = string.Concat(Enumerable.Repeat("<a>", 100_000)) + string.Concat(Enumerable.Repeat("</a>", 100_000));
+            File.WriteAllText(config, $"<configuration>{sources}<packageSourceMapping>{mapped}{nested}</packageSourceMapping></configuration>");
+            SmallStack.Run(() => Assert.Throws<NuGetConfigurationException>(() => read.PatternsLosingFeed(config, "First")));
+        }),
         ("a config nested past what is read is said not to read and ends nothing", () => Cases.Each(["", "src/App"], NestedPastWhatIsRead, below => $"in the folder{(below.Length > 0 ? " above" : "")}")),
         ("a config that does not read in a parent another user owns is left out unread", () => Cases.Each([false, true], UnreadInAnothersParent, deep => deep ? "nested too deeply" : "malformed")),
         ("a folder whose config does not read looks for packages where NuGet does with none named", () => Cases.Each([false, true], PackagesWithNoneNamed, deep => deep ? "nested too deeply" : "malformed")),

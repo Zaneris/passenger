@@ -18,6 +18,10 @@ internal interface IStatementPlace
     /// <summary>The form's resource manager as its code makes one.</summary>
     object Resources();
 
+    /// <summary>Whether the code's locals are made as it makes them (a list's items, a tree's nodes, a grid's cell styles); in a
+    /// running app those its own InitializeComponent made stand, and one its code changes is said not to be read.</summary>
+    bool MakesLocals => false;
+
     /// <summary>A method the code calls on an object ended; nothing to do where the code runs as its app runs it.</summary>
     void Called(object on, string method)
     {
@@ -50,6 +54,10 @@ internal sealed class Statements(Control root, Dictionary<string, object> made, 
             case DesignerAct.Other when statement.Target.Length > 0 && statement.Value is { Kind: DesignerValueKinds.New, Type: { } manager }
                 && typeof(System.Resources.ResourceManager).IsAssignableFrom(values.Type(manager)):
                 made[statement.Target] = place.Resources();
+                return;
+            case DesignerAct.Other when place.MakesLocals && statement.Target.Length > 0 && statement.Value is { Kind: DesignerValueKinds.New, Type: { } kind } value:
+                made[statement.Target] = typeof(IComponent).IsAssignableFrom(values.Type(kind)) ? place.Made(values.Type(kind), statement.Target, value)
+                    : values.Of(value) ?? throw new DesignerException(DesignerSays.MadeNull(statement.Target));
                 return;
             case DesignerAct.Create when statement.Target == "components":
                 // The class's container is made once, by the form itself: the surface's own, or the app's.

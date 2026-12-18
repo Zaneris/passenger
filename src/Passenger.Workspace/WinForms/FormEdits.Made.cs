@@ -26,7 +26,7 @@ public static partial class FormEdits
         {
             return null;
         }
-        HashSet<string> taken = [.. model.Fields.Select(f => f.Name), .. model.Components];
+        HashSet<string> taken = [.. model.Taken];
         Dictionary<string, string> names = new(StringComparer.Ordinal);
         foreach (string component in template.Components.Where(c => c.Length > 0 && !c.Contains('.')).OrderBy(c => c != top))
         {
@@ -64,10 +64,6 @@ public static partial class FormEdits
         }
         FormModel set = new(statements, [.. template.Fields.Select(f => f with { Name = names.GetValueOrDefault(f.Name, f.Name), Type = spell(f.Type) })], model.Code.Qualified);
         bool contained = statements.Any(s => s is { Act: DesignerAct.Create, Value.Arguments: [{ Kind: DesignerValueKinds.Name, Name: FormModel.Container }] });
-        if (contained && model.Fields.All(f => f.Name != FormModel.Container))
-        {
-            return null;
-        }
         // A holder whose control sizes itself performs its layout as it resumes it, as the blank form did.
         bool sizing = Enumerable.Range(0, template.Statements.Count).Any(i => template.Owner(i).Length == 0 && template.Bracketing(i) && template.MemberOf(i) == "PerformLayout");
         IReadOnlyList<DesignerChange>? changes = held ? Inserted(model, set, named, holder, sizing, CellOf(model, holder, x, y, cells)) : Trayed(model, set, named, contained: false);

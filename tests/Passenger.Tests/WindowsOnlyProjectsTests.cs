@@ -81,7 +81,7 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
                     + $"{string.Join("; ", window.CSharpService?.ProjectProblems.Select(p => $"{p.Project}: {p.Message}") ?? [])})", TimeSpan.FromMinutes(3));
             ExplorerNode gallery = Assert.Single(tree.Rows, r => r.Kind == NodeKind.Project && r.Name == "Gallery");
             ExplorerNode forms = Assert.Single(tree.Rows, r => r.Kind == NodeKind.Project && r.Name == "Forms");
-            Assert.Equal(["Gallery", "Forms", "VbForms"], window.Configurations.Select(c => c.Name));
+            Assert.Equal(["Forms", "Gallery", "VbForms"], window.Configurations.Select(c => c.Name));
             if (OperatingSystem.IsWindows())
             {
                 Assert.Equal(Framework, gallery.Detail?.English);
@@ -94,21 +94,21 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
             Assert.StartsWith("WPF runs only on Windows: Passenger builds Gallery here for its code help", gallery.Tip?.English, StringComparison.Ordinal);
             Assert.StartsWith("Windows Forms runs only on Windows", forms.Tip?.English, StringComparison.Ordinal);
 
-            Assert.Equal("Gallery cannot run here: WPF runs only on Windows", Ui.WordsOf(window.FindControl<Button>("RunConfigButton")!, ToolTip.TipProperty));
+            // The first by name is the one chosen.
+            Assert.Equal("Forms cannot run here: Windows Forms runs only on Windows", Ui.WordsOf(window.FindControl<Button>("RunConfigButton")!, ToolTip.TipProperty));
+            Assert.Equal("Forms cannot run here: Windows Forms runs only on Windows", Ui.Await(window.RunAsync(), "Run's refusal")?.English);
+            Assert.Equal("Forms cannot run here: Windows Forms runs only on Windows", window.Status);
             Ui.Click(window.FindControl<Button>("RunConfigButton")!);
             ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
             MenuItem[] items = [.. chooser.Items.OfType<MenuItem>()];
-            Assert.Equal(["Gallery cannot run here: WPF runs only on Windows", "Forms cannot run here: Windows Forms runs only on Windows"],
+            Assert.Equal(["Forms cannot run here: Windows Forms runs only on Windows", "Gallery cannot run here: WPF runs only on Windows"],
                 items.Take(2).Select(i => ToolTip.GetTip(i) as string));
             Assert.True(items.Take(2).All(i => i.Header is StackPanel { Children: [TextBlock { Classes: var named }, TextBlock] } && named.Contains(StyleClasses.Muted)),
                 "A configuration that cannot run here is listed as one that can, not greyed");
             Ui.Click(items[1]);
             chooser.Close();
-            Assert.Equal("Forms", window.Configuration?.Name);
+            Assert.Equal("Gallery", window.Configuration?.Name);
 
-            Assert.Equal("Forms cannot run here: Windows Forms runs only on Windows", Ui.Await(window.RunAsync(), "Run's refusal")?.English);
-            Assert.Equal("Forms cannot run here: Windows Forms runs only on Windows", window.Status);
-            Assert.True(window.SelectConfiguration("Gallery"));
             // Every start of it greys with the one refusal its start says: Run, Debug and Profile, and the gutter's run icon.
             foreach (string action in (string[])[AppActions.RunProgram, AppActions.Debug, AppActions.Profile])
             {

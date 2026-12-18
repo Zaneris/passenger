@@ -149,8 +149,7 @@ public sealed partial class PassengerTools
         }
         if (Bdd.FeatureChecks.IsFeature(document.Path))
         {
-            // Its steps are matched once the C# server has read the step definitions.
-            await When(() => Session.CSharp is not { IsReady: false } || ServerDown() is not null, ServerLimit, cancel, ServerState());
+            await FeatureProjectsAsync(document.Path, cancel, bindings: ServerDown() is null);
             return new FeatureServed(document);
         }
         if (document.Language.Service == Languages.LanguageService.CSharp)

@@ -147,6 +147,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Si copia solo un controllo con ciò che contiene, da un form non localizzabile, e lo si incolla nel form, in un pannello o in una scheda di un form con il suo tipo di carattere predefinito</target>
         <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
       </trans-unit>
+      <trans-unit id="KeptAsWritten">
+        <source>Changing {name} here would lose or repeat some of the code that sets it: change it in the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modificare {name} qui farebbe perdere o ripetere parte del codice che lo imposta: modificarlo nel codice</target>
+        <note>Why a change of a Windows Forms design was refused: the form's code sets that property or fills that list in a way the designer does not read or does not write itself; {name} the property or list, as listView1.Columns.</note>
+      </trans-unit>
+      <trans-unit id="StillUsedUnread">
+        <source>{name} is still used by code the designer does not read: take it out there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} è ancora usato da codice che la finestra di progettazione non legge: rimuoverlo prima da lì</target>
+        <note>Why a control of a Windows Forms design was not deleted: a line of the form's designer code that the designer does not read names it too; {name} the control, as button1.</note>
+      </trans-unit>
+      <trans-unit id="FormFileKept">
+        <source>{file} could not be read whole, so the designer writes nothing to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Non è stato possibile leggere per intero {file}, quindi la finestra di progettazione non vi scrive nulla</target>
+        <note>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</note>
+      </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">Questo non cambia nulla di ciò che dice il codice del form</target>

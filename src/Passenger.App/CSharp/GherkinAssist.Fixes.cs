@@ -6,7 +6,6 @@ using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Languages.CSharp;
 using Passenger.Text;
-using Passenger.Workspace;
 using Passenger.Workspace.Gherkin;
 using Passenger.Xaml.Features;
 
@@ -27,8 +26,9 @@ internal sealed partial class GherkinAssist
     /// the binding class that binds most of the feature's steps, else a new <c>…StepDefinitions.cs</c>.</summary>
     public override IReadOnlyList<EditorFix> Fixes(OpenDocument document, int offset)
     {
-        if (!IsFeature(document) || Bdd is not { } bdd || bdd.Checks.Of(document) is not { Steps: not null } analysis
-            || analysis.StepAt(offset) is not { } step || !Undefined(analysis, step))
+        if (!IsFeature(document) || Bdd is not { } bdd || bdd.Checks.Of(document) is not { } file
+            || file.Readings.FirstOrDefault(r => r.StepAt(offset) is { } at && Undefined(r, at)) is not { } analysis
+            || analysis.StepAt(offset) is not { } step)
         {
             return [];
         }
@@ -61,16 +61,19 @@ internal sealed partial class GherkinAssist
 
     private static Target TargetOf(BddSource bdd, string feature, FeatureAnalysis analysis)
     {
-        ProjectModel? project = bdd.Session.ProjectOf(feature);
-        string? folder = project?.Folder;
-        StepBinding? most = analysis.Matches.Values.SelectMany(m => m.Bindings).Select(b => b.Binding)
-            .Where(b => b.MethodPlace is { } place && (folder is null || PathNames.IsUnder(place.Path, folder)))
-            .GroupBy(b => (b.Type, b.MethodPlace!.Path)).OrderByDescending(g => g.Count()).Select(g => g.First()).FirstOrDefault();
+        string root = Path.GetDirectoryName(analysis.Steps!.Project)!;
+        StepBinding? most = analysis.Matches.Values
+            .SelectMany(m => m.Bindings)
+            .Select(b => b.Binding)
+            .Where(b => b.MethodPlace is not null && b.Project is { } project && PathNames.Same(project, analysis.Steps.Project))
+            .GroupBy(b => (b.Type, b.MethodPlace!.Path))
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.First())
+            .FirstOrDefault();
         if (most is not null)
         {
             return new Target(most.MethodPlace!.Path, TypeNames.Short(most.Type), null);
         }
-        string root = folder ?? System.IO.Path.GetDirectoryName(feature)!;
         string into = Directory.Exists(System.IO.Path.Combine(root, "StepDefinitions")) ? System.IO.Path.Combine(root, "StepDefinitions") : root;
         string name = StepSnippets.ClassFor(analysis.Reading.Feature?.Title is { Length: > 0 } title ? title : System.IO.Path.GetFileNameWithoutExtension(feature));
         string path = System.IO.Path.Combine(into, name + ".cs");

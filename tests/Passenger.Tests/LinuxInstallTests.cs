@@ -362,6 +362,7 @@ public sealed class LinuxInstallTests
             File.Copy(Path.Combine(linux, script), Path.Combine(passenger, script));
             File.SetUnixFileMode(Path.Combine(passenger, script), Runnable);
         }
+        File.Copy(Path.Combine(linux, "libraries"), Path.Combine(passenger, "libraries"));
         File.Copy(Path.Combine(linux, App + ".desktop"), Path.Combine(passenger, App + ".desktop"));
         File.Copy(Path.Combine(linux, App + ".xml"), Path.Combine(passenger, App + ".xml"));
         File.WriteAllText(Path.Combine(passenger, App + ".png"), "png");

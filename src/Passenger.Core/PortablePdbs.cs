@@ -53,18 +53,38 @@ public static class PortablePdbs
         return found;
     }
 
-    /// <summary>The text a PDB's reader embeds of one of its documents; null where it embeds none, or none Passenger reads
-    /// (<see cref="EmbeddedBytes"/>). A blob that does not inflate throws <see cref="InvalidDataException"/>, one cut short
-    /// <see cref="EndOfStreamException"/> or <see cref="BadImageFormatException"/>.</summary>
+    /// <summary>The text a PDB's reader embeds of one of its documents, every reader's of it (the debugger's, the XAML
+    /// core's): its bytes as UTF-8, else in the encoding a byte order mark at their start names, the mark no part of the
+    /// text, as an editor reads the file; null where it embeds none, or none Passenger reads (<see cref="EmbeddedBytes"/>).
+    /// A blob that does not inflate throws <see cref="InvalidDataException"/>, one cut short <see cref="EndOfStreamException"/>
+    /// or <see cref="BadImageFormatException"/>.</summary>
     public static string? EmbeddedText(MetadataReader reader, DocumentHandle document)
+    {
+        if (EmbeddedBlob(reader, document) is not { } found)
+        {
+            return null;
+        }
+        BlobReader blob = found;
+        if (EmbeddedBytes(blob.ReadInt32(), blob.ReadBytes(blob.RemainingBytes)) is not { } bytes)
+        {
+            return null;
+        }
+        using StreamReader text = new(new MemoryStream(bytes), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        return text.ReadToEnd();
+    }
+
+    /// <summary>Whether a PDB's reader embeds a text of one of its documents, read or not.</summary>
+    public static bool EmbedsText(MetadataReader reader, DocumentHandle document) => EmbeddedBlob(reader, document) is not null;
+
+    /// <summary>The blob of a document's embedded text, or null where its PDB embeds none.</summary>
+    private static BlobReader? EmbeddedBlob(MetadataReader reader, DocumentHandle document)
     {
         foreach (CustomDebugInformationHandle information in reader.GetCustomDebugInformation(document))
         {
             CustomDebugInformation embedded = reader.GetCustomDebugInformation(information);
             if (reader.GetGuid(embedded.Kind) == EmbeddedSource)
             {
-                BlobReader blob = reader.GetBlobReader(embedded.Value);
-                return EmbeddedBytes(blob.ReadInt32(), blob.ReadBytes(blob.RemainingBytes)) is { } bytes ? Encoding.UTF8.GetString(bytes) : null;
+                return reader.GetBlobReader(embedded.Value);
             }
         }
         return null;

@@ -677,7 +677,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
             () => $"the linked editor's import to leave only the reference naming no action marked: {Marks()} (asked {string.Join(", ", editor.Asked)})");
     }
 
-    /// <summary>A member a scene alone uses: its signpost says nothing while the scenes are read (held here as a large scene
+    /// <summary>A member a scene alone uses: its signpost says "…" while the scenes are read (held here as a large scene
     /// holds them), the server's count of no uses never shown as its count, then the scene's use.</summary>
     private void A_members_signpost_waits_for_the_scenes_uses_and_never_says_no_usages_before(MainWindow window)
     {
@@ -689,7 +689,7 @@ public sealed class UnityAssetTests(UnityAssetTests.Project project) : IClassFix
         // The signposts count while the scenes are read, so the window is not quiet until they are: it is pumped, not settled.
         Ui.PumpUntil(() => reading.Reached, "health's signpost to ask the scenes for its uses once the server counted");
         Ui.Hold(TimeSpan.FromMilliseconds(300), "the rows the server's counts set to be drawn");
-        Assert.True(Counted().Length == 0, $"While the scenes were read, health's signpost said '{Counted()}', as if the Hero's stored value were no use of it");
+        Assert.True(Counted() == "…", $"While the scenes were read, health's signpost said '{Counted()}', as if the Hero's stored value were no use of it");
         reading.Dispose();
         Ui.WaitFor(() => Counted() == "1 usage", () => $"health's signpost to count the Hero's stored value once the scenes are read: it says '{Counted()}'");
     }

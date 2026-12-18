@@ -230,6 +230,9 @@ public sealed class MarkdownText : SelectableWords
     private readonly StringBuilder shown = new();
     private readonly MarkdownPage page;
 
+    /// <summary>Whether the line being put has a word yet (<see cref="Wrapping"/>).</summary>
+    private bool worded;
+
     /// <summary>The runs as they are made, given to the block together: each one added to the block's own would have its
     /// whole text read again to hold its selection in it, a paragraph's cost the square of its runs.</summary>
     private readonly Avalonia.Controls.Documents.InlineCollection runs = [];
@@ -304,6 +307,10 @@ public sealed class MarkdownText : SelectableWords
 
     private void Put(string text, bool bold, bool italic, Uri? link, bool code, bool muted = false)
     {
+        if (page.WrapsAtEverySpace)
+        {
+            text = Wrapping(text, code);
+        }
         // Set only where it differs, so the block's own weight (a heading's) holds for the rest.
         Avalonia.Controls.Documents.Run run = new(text);
         if (bold)
@@ -330,6 +337,14 @@ public sealed class MarkdownText : SelectableWords
         runs.Add(run);
         shown.Append(text);
     }
+
+    /// <summary>The words put next, but code, with each no-break space past their line's first word a plain one, which the
+    /// line wraps at.</summary>
+    private string Wrapping(string text, bool code) => string.Concat(text.Select(c =>
+    {
+        worded = c != '\n' && (worded || !char.IsWhiteSpace(c));
+        return c == '\u00A0' && worded && !code ? ' ' : c;
+    }));
 
     /// <summary>Where a link's first word is drawn in the block, for a click on it.</summary>
     public Point PointOf(Uri target) => PointOf(WordLinks.First(l => Equals(l.Target, target)));

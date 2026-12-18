@@ -127,13 +127,7 @@ public sealed record FormDesignRequest
 
     public IReadOnlyList<string> Usings { get; init; } = [];
 
-    /// <summary>Those of them the designer file itself is in: what it writes names a type shortly only by these.</summary>
-    public IReadOnlyList<string> Scope { get; init; } = [];
-
     public IReadOnlyList<DesignerField> Fields { get; init; } = [];
-
-    /// <summary>Every name the class's code declares, in both its files: a new component takes none of them.</summary>
-    public IReadOnlyList<string> Names { get; init; } = [];
 
     public IReadOnlyList<DesignerStatement> Statements { get; init; } = [];
 
@@ -183,6 +177,9 @@ public sealed record FormDesignRequest
     /// <summary>With a trial, an item of a type for a component's collection, to say how its collection's editor makes one
     /// (<see cref="FormDesignReply.Making"/>); none for none.</summary>
     public DesignItem? MakingItem { get; init; }
+
+    /// <summary>Whether a trial says which of the form's .resx files cannot be read whole (<see cref="FormDesignReply.Misread"/>).</summary>
+    public bool ReadingResources { get; init; }
 
     /// <summary>The form laid out as its app lays it out at 96 DPI rather than on a design surface, for its controls' bounds
     /// alone (<see cref="FormDesignReply.Components"/>): the judge of the design's layout, which Windows Forms alone answers.</summary>
@@ -526,6 +523,10 @@ public sealed record FormDesignReply
 
     public IReadOnlyList<DesignNote>? Notes { get; init; }
 
+    /// <summary>The names ending in a number, as a new component's does, that the class's base and the rest of it, as last
+    /// built, use: a new component takes none of them.</summary>
+    public IReadOnlyList<string>? Names { get; init; }
+
     public DesignerSaid? Message { get; init; }
 
     public IReadOnlyList<ToolboxEntry>? Toolbox { get; init; }
@@ -542,6 +543,10 @@ public sealed record FormDesignReply
     public IReadOnlyList<DesignProperty>? Properties { get; init; }
 
     public IReadOnlyList<DesignEvent>? Events { get; init; }
+
+    /// <summary>The cultures whose .resx cannot be read whole (empty for the form's own), so that a value written beside what it
+    /// holds could lose it; where a trial asked (<see cref="FormDesignRequest.ReadingResources"/>).</summary>
+    public IReadOnlyList<string>? Misread { get; init; }
 
     /// <summary>InitializeComponent's body as Windows Forms' own serializers write the form as drawn, its lines unindented and
     /// in the file's style, each component's statements under its section's comment; where asked (<see cref="FormDesignRequest.Written"/>).</summary>

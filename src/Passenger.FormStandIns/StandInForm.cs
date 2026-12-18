@@ -48,9 +48,14 @@ public sealed class StandInForm
         {
             int dot = component.IndexOf('.');
             string? full = dot > 0 ? parts.GetValueOrDefault(component[(dot + 1)..]) : Names.Full(Model.TypeOf(component));
-            types[component] = full ?? Model.TypeOf(component) ?? Placeholder;
             DesignedType? declared = full is null && Model.TypeOf(component) is { } named ? Declared(named) : null;
             KindFacts? carried = full is null ? declared is null ? null : DesignedKinds.Of(facts, declared, root: false) : facts.Kind(full);
+            if (carried is null && Model.IsLocal(component))
+            {
+                // A list's item, a tree's node, a grid's cell style: what the code makes a component with, none itself.
+                continue;
+            }
+            types[component] = full ?? Model.TypeOf(component) ?? Placeholder;
             kinds[component] = carried ?? facts.Kind(Placeholder)!;
             if (carried is not null)
             {

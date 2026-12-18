@@ -994,12 +994,12 @@ internal sealed class ReplacementText
 }
 
 /// <summary>A look at a file's bytes, before it is read as text, for what every match of a query holds in a row: its
-/// text, or a regex's longest run of plain characters (<see cref="Literal"/>), cut at line breaks, which a text's reading
-/// changes. Bytes the editor reads as UTF-8 without it hold no match and need no decoding. Matching case, the run's own
-/// UTF-8 bytes are looked for, and ignoring case an ASCII run's bytes, each letter in either case, since a UTF-8 file's
-/// ASCII characters are its ASCII bytes; but the Kelvin sign, which the query's regex ignoring case takes for a k, and a
-/// run that is not ASCII, are looked for in the bytes' characters, as that regex reads them. One search's own: it keeps a
-/// buffer.</summary>
+/// text, or each run of plain characters along a regex (<see cref="Literals"/>), cut at line breaks, which a text's reading
+/// changes. Bytes the editor reads as UTF-8 lacking one hold no match and need no decoding. Matching case, a run's own UTF-8
+/// bytes are looked for, and ignoring case an ASCII run's bytes, each letter in either case (<see cref="CaselessBytes"/>),
+/// since a UTF-8 file's ASCII characters are its ASCII bytes; but the Kelvin sign, which the query's regex ignoring case
+/// takes for a k, and a run that is not ASCII, are looked for in the bytes' characters, as that regex reads them. Shared
+/// by a search's workers: each keeps its own buffer of characters.</summary>
 public sealed class MatchFilter
 {
     private static ReadOnlySpan<byte> Utf8Bom => [0xEF, 0xBB, 0xBF];
@@ -1007,137 +1007,116 @@ public sealed class MatchFilter
     /// <summary>The one character but ASCII's own that a regex ignoring case takes for an ASCII letter (k).</summary>
     private static ReadOnlySpan<byte> KelvinSign => [0xE2, 0x84, 0xAA];
 
-    /// <summary>The run's UTF-8, but where it is not ASCII and case is ignored.</summary>
-    private readonly byte[]? run;
-    private readonly Regex? ignoringCase;
+    private static readonly UTF8Encoding StrictUtf8 = new(false, throwOnInvalidBytes: true);
 
-    /// <summary>Whether the run, ASCII with case ignored, holds a k, which a Kelvin sign may stand for.</summary>
-    private readonly bool kelvin;
-    private char[] chars = [];
+    /// <summary>The runs every match holds: those looked for in the bytes first, the longest first.</summary>
+    private readonly Run[] runs;
 
-    private MatchFilter(byte[]? run, Regex? ignoringCase)
-    {
-        this.run = run;
-        this.ignoringCase = ignoringCase;
-        kelvin = run is not null && ignoringCase is not null && run.AsSpan().IndexOfAny((byte)'k', (byte)'K') >= 0;
-    }
+    private MatchFilter(Run[] runs) => this.runs = runs;
+
+    /// <summary>A run looked for: its UTF-8 (its letters lowered, case ignored), null where it is looked for in characters
+    /// alone (not ASCII, case ignored); the regex that finds it ignoring case; and whether it holds a k, which a Kelvin
+    /// sign may stand for.</summary>
+    private sealed record Run(byte[]? Bytes, Regex? IgnoringCase, bool Kelvin, int Length);
 
     /// <summary>The filter for a query; null when its matches hold no run of characters to look for.</summary>
     public static MatchFilter? For(SearchQuery query)
     {
-        string? held = query.IsEmpty ? null : Longest(query.Regex ? Literal(query.Text) : query.Text);
-        if (held is null || held.Contains('\uFFFD', StringComparison.Ordinal))
+        if (query.IsEmpty || (query.Regex ? Literals(query.Text) : [query.Text]) is not { } held)
         {
-            // A replacement character stands in a text for bytes that are not UTF-8, which hold no such run.
             return null;
         }
-        if (!query.MatchCase)
+        List<Run> runs = [];
+        // A replacement character stands in a text for bytes that are not UTF-8, which hold no such run.
+        foreach (string part in held.SelectMany(run => run.Split(['\r', '\n'])).Where(part => part.Length > 0 && !part.Contains('\uFFFD', StringComparison.Ordinal)).Distinct(StringComparer.Ordinal))
         {
-            return new MatchFilter(Ascii.IsValid(held) ? Encoding.ASCII.GetBytes(held) : null,
-                new Regex(Regex.Escape(held), RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, Regex.InfiniteMatchTimeout));
+            if (!query.MatchCase)
+            {
+                bool ascii = Ascii.IsValid(part);
+                runs.Add(new Run(ascii ? CaselessBytes.Lowered(Encoding.ASCII.GetBytes(part)) : null,
+                    new Regex(Regex.Escape(part), RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, Regex.InfiniteMatchTimeout),
+                    ascii && part.AsSpan().IndexOfAny('k', 'K') >= 0, part.Length));
+                continue;
+            }
+            try
+            {
+                runs.Add(new Run(StrictUtf8.GetBytes(part), null, false, part.Length));
+            }
+            catch (EncoderFallbackException)
+            {
+                // Half of a surrogate pair is in no UTF-8.
+            }
         }
-        try
-        {
-            return new MatchFilter(new UTF8Encoding(false, throwOnInvalidBytes: true).GetBytes(held), null);
-        }
-        catch (EncoderFallbackException)
-        {
-            // Half of a surrogate pair is in no UTF-8.
-            return null;
-        }
+        return runs.Count == 0 ? null : new MatchFilter([.. runs.OrderBy(run => run.Bytes is null).ThenByDescending(run => run.Length)]);
     }
 
     /// <summary>Whether a file of these bytes may hold a match, read as <see cref="FileText.FromBytes"/> reads it with
-    /// no encoding chosen: false only for UTF-8 without the run (after a UTF-8 BOM, or with none and every byte UTF-8) and
-    /// for binary bytes, which are passed over anyway. A UTF-16 file, or 8-bit text, always may.</summary>
-    public bool MayMatch(ReadOnlySpan<byte> file)
+    /// no encoding chosen: false only for UTF-8 lacking a run (after a UTF-8 BOM, or with none and every byte UTF-8) and
+    /// for binary bytes, which are passed over anyway. A UTF-16 file, or 8-bit text, always may. Bytes read as characters
+    /// go into <paramref name="chars"/>, grown as they need, the caller's for its next file.</summary>
+    public bool MayMatch(ReadOnlySpan<byte> file, ref char[] chars)
     {
         if (file.StartsWith(Utf8Bom))
         {
-            return Holds(file[Utf8Bom.Length..], strict: false) ?? true;
+            return Holds(file[Utf8Bom.Length..], strict: false, ref chars) ?? true;
         }
         if (FileText.Bom(file) is not null)
         {
             return true;
         }
-        return Holds(file, strict: true) ?? !FileText.LooksBinary(file);
+        return Holds(file, strict: true, ref chars) ?? !FileText.LooksBinary(file);
     }
 
-    /// <summary>Whether UTF-8 holds the run; null when, <paramref name="strict"/>, not every byte is UTF-8 (else a byte
+    /// <summary>Whether UTF-8 holds every run; null when, <paramref name="strict"/>, not every byte is UTF-8 (else a byte
     /// that is not reads as a replacement character).</summary>
-    private bool? Holds(ReadOnlySpan<byte> utf8, bool strict)
+    private bool? Holds(ReadOnlySpan<byte> utf8, bool strict, ref char[] chars)
     {
-        if (run is not null)
+        int written = -1;
+        foreach (Run run in runs)
         {
-            if ((ignoringCase is null ? utf8.IndexOf(run) : IndexIgnoringCase(utf8, run)) >= 0)
+            if (run.Bytes is { } bytes)
             {
-                return true;
+                if ((run.IgnoringCase is null ? utf8.IndexOf(bytes) : CaselessBytes.IndexOf(utf8, bytes)) >= 0)
+                {
+                    continue;
+                }
+                if (!run.Kelvin || utf8.IndexOf(KelvinSign) < 0)
+                {
+                    return !strict || Utf8.IsValid(utf8) ? false : null;
+                }
             }
-            if (!kelvin || utf8.IndexOf(KelvinSign) < 0)
+            if (written < 0)
             {
-                return !strict || Utf8.IsValid(utf8) ? false : null;
+                if (chars.Length < utf8.Length)
+                {
+                    chars = new char[Math.Max(utf8.Length, chars.Length * 2)];
+                }
+                // UTF-8 makes no more characters than it has bytes.
+                if (Utf8.ToUtf16(utf8, chars, out _, out written, replaceInvalidSequences: !strict) != OperationStatus.Done)
+                {
+                    return null;
+                }
+            }
+            if (!run.IgnoringCase!.IsMatch(chars.AsSpan(0, written)))
+            {
+                return false;
             }
         }
-        if (chars.Length < utf8.Length)
-        {
-            chars = new char[Math.Max(utf8.Length, chars.Length * 2)];
-        }
-        // UTF-8 makes no more characters than it has bytes.
-        if (Utf8.ToUtf16(utf8, chars, out _, out int written, replaceInvalidSequences: !strict) != OperationStatus.Done)
-        {
-            return null;
-        }
-        return ignoringCase!.IsMatch(chars.AsSpan(0, written));
+        return true;
     }
 
-    /// <summary>Where bytes first hold an ASCII run, each of its letters in either case; -1 for nowhere.</summary>
-    private static int IndexIgnoringCase(ReadOnlySpan<byte> bytes, ReadOnlySpan<byte> ascii)
-    {
-        byte first = ascii[0];
-        byte other = char.IsAsciiLetter((char)first) ? (byte)(first ^ 0x20) : first;
-        int last = bytes.Length - ascii.Length;
-        for (int at = 0; at <= last; at++)
-        {
-            int found = bytes[at..(last + 1)].IndexOfAny(first, other);
-            if (found < 0)
-            {
-                return -1;
-            }
-            at += found;
-            if (Ascii.EqualsIgnoreCase(bytes.Slice(at, ascii.Length), ascii))
-            {
-                return at;
-            }
-        }
-        return -1;
-    }
-
-    /// <summary>The longest part of a run between its line breaks, or null for none.</summary>
-    private static string? Longest(string? held)
-    {
-        string? best = null;
-        foreach (string part in held?.Split(['\r', '\n']) ?? [])
-        {
-            if (part.Length > (best?.Length ?? 0))
-            {
-                best = part;
-            }
-        }
-        return best;
-    }
-
-    /// <summary>The longest run of characters that every match of a regex holds in a row, read along its top level: its
-    /// plain characters and escaped punctuation, but for one a quantifier can make absent or repeat apart (a +
-    /// ends the run after it); a group, a class, an anchor or another escape ends a run. Null when it has none, or reads
-    /// as nothing looked into here: an alternation at the top, inline options, a comment, a class taken from a class, an
-    /// escape of a character by its code (\x41), a property, a reference.</summary>
-    private static string? Literal(string pattern)
+    /// <summary>The runs of characters that every match of a regex holds in a row, read along its top level: its plain
+    /// characters and escaped punctuation, but for one a quantifier can make absent or repeat apart (a + ends the run after
+    /// it); a group, a class, an anchor or another escape ends a run. Null when it has none, or reads as nothing looked into
+    /// here: an alternation at the top, inline options, a comment, a class taken from a class, an escape of a character by
+    /// its code (\x41), a property, a reference.</summary>
+    private static List<string>? Literals(string pattern)
     {
         if (pattern.Contains("(?#", StringComparison.Ordinal))
         {
             return null;
         }
-        string best = string.Empty;
+        List<string> runs = [];
         StringBuilder held = new();
         int i = 0;
         while (i < pattern.Length)
@@ -1210,16 +1189,16 @@ public sealed class MatchFilter
             i = after;
         }
         End();
-        return best.Length > 0 ? best : null;
+        return runs.Count > 0 ? runs : null;
 
         void End()
         {
             // Half of a surrogate pair a quantifier took from the other is no part of the run.
             int start = held.Length > 0 && char.IsLowSurrogate(held[0]) ? 1 : 0;
             int length = held.Length - start - (held.Length > start && char.IsHighSurrogate(held[^1]) ? 1 : 0);
-            if (length > best.Length)
+            if (length > 0)
             {
-                best = held.ToString(start, length);
+                runs.Add(held.ToString(start, length));
             }
             held.Clear();
         }

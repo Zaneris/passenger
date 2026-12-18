@@ -1400,11 +1400,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{changes} und {news}</target>
         <note>What a stash holds, as Pop names it: the changes to some files and the new files.</note>
       </trans-unit>
-      <trans-unit id="NamesAndMore">
-        <source>{first}, {second} and {more, plural, one {# more} other {# more}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first}, {second} und {more, plural, one {# weitere} other {# weitere}}</target>
-        <note>Files named, the first two and how many more.</note>
-      </trans-unit>
       <trans-unit id="StashedOn">
         <source>on {branch}, {when}</source>
         <target state="translated" state-qualifier="leveraged-mt">auf {branch}, {when}</target>
@@ -2853,6 +2848,16 @@ Halte {key} gedrückt, um mehrere Filter auszuwählen</target>
         <source>Are you sure you want to delete feed {feed}?</source>
         <target state="translated" state-qualifier="leveraged-mt">Möchtest du den Feed {feed} wirklich löschen?</target>
         <note>The question asked before a feed is deleted.</note>
+      </trans-unit>
+      <trans-unit id="PackagesWithNoFeed">
+        <source>Packages left with no feed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pakete ohne Feed</target>
+        <note>A row's label in the question asked before a feed is deleted: the package ID patterns left with no feed to restore from follow it.</note>
+      </trans-unit>
+      <trans-unit id="PackagesNowFrom">
+        <source>Packages now from {feeds}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pakete jetzt aus {feeds}</target>
+        <note>A row's label in the question asked before a feed is deleted: the package ID patterns that restore from other feeds once it is gone follow it; {feeds} those feeds' names, as a list.</note>
       </trans-unit>
       <trans-unit id="ChangeNotWritten">
         <source>The change could not be written: {why}</source>

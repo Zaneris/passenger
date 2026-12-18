@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Text.RegularExpressions;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
@@ -235,6 +236,92 @@ public sealed partial class ToolsRulesTests
             Assert.True(ran.Succeeded == row.Passes && said.Contains(row.Says, StringComparison.Ordinal),
                 $"just comments ended with exit {ran.ExitCode}, so a gate running it takes files it never read as within their limits:\n{said}");
         }, row => row.Holds);
+    }
+
+    /// <summary>A package is refused where a file it carries for programs of other processors is built for one alone, and
+    /// where a folder of them holds none to check (tools/processors.py, run by each package script): the debug adapter
+    /// built for x64 runs no 32-bit program's debugger (#3147).</summary>
+    [Fact]
+    public async Task A_package_is_refused_a_file_a_program_of_another_processor_cannot_load()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        string app = TestFolders.Create("processors-");
+        byte[] any = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "updatehandlers", "Passenger.UpdateHandlers.dll"));
+        foreach (string folder in (string[])["debugger", "debugger/x86", "inspector", "inspector/winui/x64", "inspector/winui/arm64", "inspector/winui/x86", "updatehandlers",
+            "testframes", "testhits", "coverage/collector", "wpfpreview", "winformsdesigner"])
+        {
+            File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(app, folder)).FullName, "Carried.dll"), any);
+        }
+        (bool passed, string said) = await Checked();
+        Assert.True(passed, $"A package whose carried files are each built for any processor was refused, so no release could be made:\n{said}");
+
+        string adapter = Path.Combine(app, "debugger", "Carried.dll");
+        byte[] x64 = [.. any];
+        BinaryPrimitives.WriteUInt16LittleEndian(x64.AsSpan(BinaryPrimitives.ReadInt32LittleEndian(any.AsSpan(0x3C)) + 4), 0x8664);
+        File.WriteAllBytes(adapter, x64);
+        (passed, said) = await Checked();
+        Assert.True(!passed && said.Contains($"{adapter} is built for x64 alone, and the debugger's 32-bit host loads it", StringComparison.Ordinal),
+            $"A package whose debug adapter is built for x64 alone was not refused naming it, so a release could debug no 32-bit program:\n{said}");
+
+        File.Delete(adapter);
+        (passed, said) = await Checked();
+        Assert.True(!passed && said.Contains($"{Path.GetDirectoryName(adapter)} holds no file", StringComparison.Ordinal),
+            $"A package with no debug adapter where the check looks was not refused saying so, so the check would pass over it once the folder is renamed:\n{said}");
+
+        async Task<(bool Passed, string Said)> Checked()
+        {
+            ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "processors.py"), app], app),
+                limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            return (ran.Succeeded, ran.Output + ran.Error);
+        }
+    }
+
+    /// <summary>A Linux package is refused where a file it carries links a library the system gives that its list of them
+    /// (tools/linux/libraries, which install.sh gives nix-ld's setting from on NixOS) leaves out, and where the list says a
+    /// library is linked, or named by a file, that is not (tools/linux-libraries.py, run by tools/package-linux.sh): every
+    /// native library the app carries for Linux is held to the list's linked libraries as it stands, so a package taking a
+    /// new one fails here before a release leaves NixOS without it (#3241).</summary>
+    [Fact]
+    public async Task A_Linux_package_is_refused_a_library_its_files_link_that_its_list_leaves_out()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        string passenger = Path.Combine(TestFolders.Create("libraries-"), "passenger");
+        string app = Directory.CreateDirectory(Path.Combine(passenger, "app")).FullName;
+        string[] natives = [.. Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "runtimes", "linux-x64", "native"), "*.so").Order(StringComparer.Ordinal)];
+        Assert.True(natives.Any(native => Path.GetFileName(native) == "libSkiaSharp.so"),
+            $"The tests' build carries {string.Join(", ", natives.Select(Path.GetFileName))} for Linux, without SkiaSharp's: the check no longer reads the app's native libraries");
+        foreach (string native in natives)
+        {
+            File.Copy(native, Path.Combine(app, Path.GetFileName(native)));
+        }
+        string[] linked = [.. File.ReadLines(Path.Combine(Debuggees.Root, "tools", "linux", "libraries"))
+            .Select(line => line.Split('#')[0].Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Where(fields => fields.Length >= 3 && fields[1] != "-" && fields[2] == "linked").Select(fields => string.Join(' ', fields))];
+        string list = Path.Combine(passenger, "libraries");
+
+        File.WriteAllLines(list, linked);
+        (bool passed, string said) = await Checked();
+        Assert.True(passed, $"The app's native libraries for Linux link one tools/linux/libraries does not list, so nix-ld's setting install.sh gives on NixOS leaves it out:\n{said}");
+
+        File.WriteAllLines(list, linked.Where(line => !line.StartsWith("libfontconfig.so.1 ", StringComparison.Ordinal)));
+        (passed, said) = await Checked();
+        Assert.True(!passed && said.Contains("app/libSkiaSharp.so links libfontconfig.so.1", StringComparison.Ordinal),
+            $"A package whose list leaves out fontconfig, which SkiaSharp links, was not refused naming both, so a release could leave NixOS without it:\n{said}");
+
+        File.WriteAllLines(list, [.. linked, "libgone.so.1 gone linked", "libunnamed.so.2 unnamed app/libSkiaSharp.so"]);
+        (passed, said) = await Checked();
+        Assert.True(!passed && said.Contains("says libgone.so.1 is linked, and no file of the package links it", StringComparison.Ordinal)
+            && said.Contains("says app/libSkiaSharp.so loads libunnamed.so.2, which it never names", StringComparison.Ordinal),
+            $"A package whose list names a library no file links or names was not refused saying so, so nix-ld's setting would ask for packages Passenger never loads:\n{said}");
+
+        async Task<(bool Passed, string Said)> Checked()
+        {
+            ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "linux-libraries.py"), passenger], passenger),
+                limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            return (ran.Succeeded, ran.Output + ran.Error);
+        }
     }
 
     /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and

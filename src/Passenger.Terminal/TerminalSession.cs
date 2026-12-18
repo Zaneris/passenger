@@ -186,7 +186,9 @@ public sealed partial class TerminalSession : IAsyncDisposable
         if (marks is not null)
         {
             // Before the folder first on the PATH, whose PROMPT_COMMAND then runs first in bash.
-            (app, args) = ShellMarks.Give(app, args, environment, inherited, marks);
+            string own = ShellMarks.NewOwn();
+            Screen.OwnMark = own;
+            (app, args) = ShellMarks.Give(app, args, environment, inherited, marks, own);
         }
         first?.Give(app, environment, inherited);
         string cwd = Directory.Exists(folder) ? folder : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

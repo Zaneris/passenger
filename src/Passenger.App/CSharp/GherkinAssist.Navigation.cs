@@ -92,7 +92,7 @@ internal sealed partial class GherkinAssist
     private static IReadOnlyList<StepHook>? HooksAt(FeatureAnalysis analysis, int line)
     {
         FeatureReading reading = analysis.Reading;
-        if (analysis.Steps is not { } steps)
+        if (!analysis.Projects.Any())
         {
             return null;
         }
@@ -115,7 +115,7 @@ internal sealed partial class GherkinAssist
             return null;
         }
         StepContext context = new(reading.Feature?.Title, scenarioTitle, tags);
-        return [.. steps.Hooks.Where(h => kinds.Contains(h.Kind) && Fits(h, context))
+        return [.. StepLibrary.Hooks(analysis.Projects).Where(h => kinds.Contains(h.Kind) && Fits(h, context))
             .OrderBy(h => Array.IndexOf(kinds, h.Kind)).ThenBy(h => h.Order)];
     }
 
@@ -177,7 +177,7 @@ internal sealed partial class GherkinAssist
     private static async Task<(string Title, IReadOnlyList<LspLocation> Places)> UsesOfAsync(BddSource bdd, IReadOnlyList<StepBinding> bindings)
     {
         List<LspLocation> places = [];
-        foreach ((string path, FeatureAnalysis analysis) in await bdd.FeaturesAsync(bindings.SelectMany(bdd.ProjectsSeeing).DistinctBy(p => p.Project)))
+        foreach ((string path, FeatureAnalysis analysis) in await bdd.FeaturesAsync(bindings.SelectMany(bdd.ProjectsSeeing)))
         {
             foreach ((FeatureStep step, StepMatch match) in analysis.Matches)
             {

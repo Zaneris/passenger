@@ -139,6 +139,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
                     : request.MakingItem is { } item && Components.Find(host, root, item.Owner) is { } owner && types.Named(item.Type) is { } itemType
                         ? ItemMade(request, owner.GetType(), item.Collection, itemType) : null,
                 Localized = request.Localizing is { } kinds ? Localized(request, kinds) : null,
+                Misread = request.ReadingResources ? [.. request.Cultures.Keys.Prepend(string.Empty).Where(resources.Misread)] : null,
                 Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
                 Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
             };
@@ -152,6 +153,7 @@ internal sealed class Designer(Assembly? project) : IDisposable
             Components = boxes,
             Scale = ScaleOf(root, request),
             Notes = notes,
+            Names = Taken(request, based),
             Toolbox = request.Toolbox ? Toolbox.Listed(project, based) : null,
             Properties = inspected is null ? null : Inspecting.Properties(inspected, host, member => Written(request, resources, request.Inspect!, member), spell),
             Events = inspected is null ? null : Inspecting.Events(inspected, events, spell, types.Spelled, request.Nullable),
@@ -174,12 +176,46 @@ internal sealed class Designer(Assembly? project) : IDisposable
         {
             try
             {
-                statements.Run(request.Statements[i]);
+                if (!Renames(request.Statements[i], named))
+                {
+                    statements.Run(request.Statements[i]);
+                }
             }
             catch (Exception failed) when (failed is DesignerException or TargetInvocationException or ArgumentException or InvalidOperationException
                 or NotSupportedException or MissingMethodException or FormatException or InvalidCastException or OverflowException or NullReferenceException)
             {
                 notes.Add(new DesignNote(DesignerException.Of(failed is TargetInvocationException { InnerException: { } inner } ? inner : failed), i));
+            }
+        }
+    }
+
+    /// <summary>Whether a statement gives a component another Name than its field's, as a refactoring that renamed the field
+    /// alone leaves one: set on the surface it would rename the component, so it is passed over, as Windows Forms' own
+    /// designers do while they load a form, and the field's name stands.</summary>
+    private static bool Renames(DesignerStatement statement, Func<string, object?> named) =>
+        statement is { Act: DesignerAct.Assign, Member: "Name", Value: { Kind: DesignerValueKinds.Literal, Text: { } name } }
+            && named(statement.Target.Length == 0 ? "this" : statement.Target) is IComponent { Site: { } site } && site.Name != name;
+
+    /// <summary>The names a new component may not take beside those the designer file says: its base's that the class sees, and
+    /// those only the project's last build knows (another file's part of the class; a component's field there may be one
+    /// deleted since).</summary>
+    private List<string> Taken(FormDesignRequest request, Type based)
+    {
+        const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        IEnumerable<MemberInfo> inherited = based.GetMembers(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.FlattenHierarchy)
+            .Where(m => m is not (FieldInfo { IsPrivate: true } or MethodBase { IsPrivate: true }));
+        return [.. inherited.Select(m => m.Name).Concat(project?.GetType(request.Class, throwOnError: false)?.GetMembers(Own).Where(m => m is not FieldInfo field || !Component(field)).Select(m => m.Name) ?? [])
+            .Where(n => char.IsAsciiDigit(n[^1])).Distinct(StringComparer.Ordinal)];
+
+        static bool Component(FieldInfo field)
+        {
+            try
+            {
+                return typeof(IComponent).IsAssignableFrom(field.FieldType);
+            }
+            catch (Exception missing) when (missing is FileNotFoundException or FileLoadException or TypeLoadException or BadImageFormatException)
+            {
+                return true;
             }
         }
     }
@@ -247,6 +283,8 @@ internal sealed class Designer(Assembly? project) : IDisposable
         }
 
         public object Resources() => resources.Manager();
+
+        public bool MakesLocals => true;
     }
 
     /// <summary>A new one of a kind as the Toolbox makes it, made on a blank form of a surface of its own (<see cref="Made(Type)"/>):
@@ -577,6 +615,8 @@ internal sealed class Designer(Assembly? project) : IDisposable
         public void Hook(object on, EventDescriptor raised, string handler) => ((IEventBindingService)events).GetEventProperty(raised).SetValue(on, handler);
 
         public object Resources() => resources.Manager();
+
+        public bool MakesLocals => true;
 
         /// <summary>Where Windows Forms' second anchor layout is on, the distances of each anchored control a holder holds taken as
         /// its layout resumes, as a running app takes them: a design surface takes them as the control is added, before its own

@@ -100,6 +100,44 @@ public static class ReqnrollProjects
         "    public double Percent(int value) => value / 100.0;\n" +
         "}\n";
 
+    public static readonly string Linked = Path.Combine("Calc.Steps", "Features", "Linked.feature");
+    public static readonly string Both = Path.Combine("Calc.Steps", "Features", "Both.feature");
+
+    /// <summary>The specs take their features from the library, which also takes one itself, with no configuration.</summary>
+    public static string WriteLinked(string folder)
+    {
+        string solution = Write(folder, intermediate: true);
+        string specs = Path.Combine(folder, "Calc.Specs", "Calc.Specs.csproj");
+        File.WriteAllText(specs, File.ReadAllText(specs).With("""
+              <ItemGroup>
+                <ReqnrollFeatureFile Remove="Features/Calculator.feature" />
+                <ReqnrollFeatureFile Include="../Calc.Steps/Features/**/*.feature" Link="Features/%(Filename)%(Extension)" />
+              </ItemGroup>
+            """));
+        string library = Path.Combine(folder, "Calc.Steps", "Calc.Steps.csproj");
+        File.WriteAllText(library, File.ReadAllText(library).With("""
+              <ItemGroup>
+                <ReqnrollFeatureFiles Include="Features/Both.feature" />
+              </ItemGroup>
+            """));
+        TestFolders.Write(folder, "Calc.Specs/reqnroll.json", """
+            { "language": { "feature": "de" }, "bindingAssemblies": [ { "assembly": "Calc.Steps" } ] }
+            """);
+        // A generator item without Reqnroll in the compilation: the first project's bindings are unknown.
+        File.WriteAllText(solution, File.ReadAllText(solution).Replace("</Solution>",
+            "  <Project Path=\"Another/Another.csproj\" />\n</Solution>", StringComparison.Ordinal));
+        TestFolders.Write(folder, "Another/Another.csproj", TestProjects.Library().With("""
+              <ItemGroup>
+                <ReqnrollFeatureFile Include="../Calc.Steps/Features/Both.feature" />
+              </ItemGroup>
+            """));
+        TestFolders.Write(folder, "Calc.Specs/Features/Calculator.feature",
+            "Funktionalität: Rechner\n\nSzenario: Entfernt\n  Angenommen the first number is 3\n  Und a step nobody wrote\n");
+        TestFolders.Write(folder, Linked, "Funktionalität: Rechner\n\nSzenario: Start\n  Angenommen the first number is 3\n  Und the calculator is cleared\n");
+        TestFolders.Write(folder, Both, "# language: en\nFeature: Shared\n\nScenario: Start\n  Given the calculator is cleared\n  And the second number is 7\n");
+        return solution;
+    }
+
     /// <summary>Writes the solution into a folder and gives what to restore, by the folder's real path, so the project the
     /// specs reference is never restored under two spellings at once; <paramref name="intermediate"/> has Reqnroll write its
     /// code-behind under obj (ReqnrollUseIntermediateOutputPathForCodeBehind).</summary>

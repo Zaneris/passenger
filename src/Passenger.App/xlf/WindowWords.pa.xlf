@@ -1340,7 +1340,7 @@ Make them writable?</source>
       <trans-unit id="TwoAndMore">
         <source>{first}, {second} and {count, plural, other {#}} more</source>
         <target state="translated" state-qualifier="leveraged-mt">{first}, {second} ਅਤੇ {count, plural, one {# ਹੋਰ} other {# ਹੋਰ}}</target>
-        <note>Files a program holds, past three: the first two and how many more.</note>
+        <note>Names where there are more than three (the files a program holds, a stash's files, a feed's package patterns): the first two and how many more.</note>
       </trans-unit>
       <trans-unit id="CouldNotFollowMoved">
         <source>{file} could not follow the files moved: {why}</source>

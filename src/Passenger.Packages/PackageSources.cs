@@ -171,6 +171,78 @@ public sealed class PackageSourceSet
     public bool Allows(string feed, string id) =>
         mapping?.IsEnabled != true || mapping.GetConfiguredPackageSources(id).Contains(feed, StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The configured patterns that lose their last feed or move to remaining feeds after a deletion, read from
+    /// the files as they stand now: one nested too deeply since is a <see cref="NuGetConfigurationException"/>.</summary>
+    public (IReadOnlyList<string> Lost, IReadOnlyList<(string Pattern, IReadOnlyList<string> Feeds)> Reassigned) PatternsLosingFeed(string path, string name)
+    {
+        if (!Mapped)
+        {
+            return ([], []);
+        }
+        NuGetSettings.RefuseTooDeep(Files.Select(file => file.Path));
+
+        // NuGet's own reading of the file as it would be, with the feeds' names alone: no address or credential is copied.
+        XElement root = XDocument.Load(path).Root!;
+        XElement preview = new("configuration");
+        if (NuGetConfigNames.Section(root, NuGetConfigNames.PackageSources) is { } sourceSection)
+        {
+            preview.Add(new XElement(sourceSection.Name, sourceSection.Elements()
+                .Where(element => NuGetConfigNames.Is(element, "clear") || NuGetConfigNames.Is(element, "add"))
+                .Select(element =>
+                NuGetConfigNames.Is(element, "clear") ? new XElement(element.Name)
+                : new XElement(element.Name, new XAttribute("key", NuGetConfigNames.KeyOf(element)!),
+                    new XAttribute("value", "https://example.invalid/" + Uri.EscapeDataString(NuGetConfigNames.KeyOf(element)!))))));
+        }
+        preview.Add(NuGetConfigNames.Section(root, NuGetConfigNames.DisabledPackageSources));
+        preview.Add(NuGetConfigNames.Section(root, NuGetConfigNames.Mapping));
+        Passenger.Workspace.XmlText edited = new(preview.ToString());
+        NuGetConfigEditor.Remove(edited, name);
+
+        DirectoryInfo scratch = Directory.CreateTempSubdirectory("passenger-nuget-preview-");
+        try
+        {
+            string proposal = Path.Combine(scratch.FullName, Path.GetFileName(path));
+            AtomicFile.Write(proposal, Encoding.UTF8.GetBytes(edited.Text));
+            ISettings settings = Settings.LoadSettingsGivenConfigPaths(
+                [.. Files.Select(file => PathNames.Same(file.Path, path) ? proposal : file.Path)]);
+            PackageSourceMapping after = PackageSourceMapping.GetPackageSourceMapping(settings);
+            string[] remaining = [.. new PackageSourceProvider(settings).LoadPackageSources()
+                .Where(feed => feed.IsEnabled).Select(feed => feed.Name)];
+            string[] enabled = [.. Enabled.Select(feed => feed.Name)];
+            // A trailing * stands for the pattern's own range, so a narrower pattern cannot mask a lost prefix.
+            List<string> lost = [];
+            List<(string Pattern, IReadOnlyList<string> Feeds)> reassigned = [];
+            foreach (string pattern in MappingPatterns.SelectMany(entry => entry.Patterns).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                string[] before = [.. enabled.Where(feed => Allows(feed, pattern))];
+                string[] next = [.. remaining.Where(feed => !after.IsEnabled
+                    || after.GetConfiguredPackageSources(pattern).Contains(feed, StringComparer.OrdinalIgnoreCase))];
+                if (before.Length > 0 && next.Length == 0)
+                {
+                    lost.Add(pattern);
+                }
+                else if (before.Contains(name, StringComparer.OrdinalIgnoreCase) && next.Length > 0
+                    && (!next.Contains(name, StringComparer.OrdinalIgnoreCase)
+                        || next.Any(feed => !before.Contains(feed, StringComparer.OrdinalIgnoreCase))))
+                {
+                    reassigned.Add((pattern, next));
+                }
+            }
+            return (lost, reassigned);
+        }
+        finally
+        {
+            try
+            {
+                scratch.Delete(recursive: true);
+            }
+            catch (Exception held) when (held is IOException or UnauthorizedAccessException)
+            {
+                PassengerLog.Write($"NuGet: the trial copy {scratch.FullName} of a nuget.config, which names no address or credential, stays: {held.Message}");
+            }
+        }
+    }
+
     /// <summary>How long after a version of a package is published a feed lets it be chosen for the person: its minimum
     /// publish age, none for a package the exceptions name, as NuGet's own choice of a version reads them.</summary>
     public TimeSpan MinPublishAgeOf(string feed, string id) =>
