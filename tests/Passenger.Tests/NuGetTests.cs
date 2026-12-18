@@ -337,6 +337,7 @@ public sealed class NuGetTests : IDisposable
     /// pinned package chosen offers its pin, nothing to update.</summary>
     private void Updates_offers_only_what_a_references_range_or_floating_version_takes_and_says_what_it_holds_back()
     {
+        TestProjects.NeedsOwnFeedPacks();
         const string Pinned = "Passenger.Pinned";
         const string Floating = "Passenger.Floating";
         feed.Add(Pinned, "1.0.0");
@@ -710,6 +711,7 @@ public sealed class NuGetTests : IDisposable
 
     private void Update_all_rechecks_shared_central_versions_and_preserves_one_undo()
     {
+        TestProjects.NeedsOwnFeedPacks();
         File.WriteAllText(Path.Combine(folder, "Directory.Packages.props"), $"<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include=\"{Id}\" Version=\"[1.0.0, 2.0.0)\" /></ItemGroup></Project>");
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" /></ItemGroup>");
         Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" /></ItemGroup>");
@@ -1039,6 +1041,7 @@ public sealed class NuGetTests : IDisposable
     /// resolved, read from the project's project.assets.json, and offered the fix as an Update.</summary>
     private void A_range_is_shown_and_audited_as_the_version_its_restore_resolved()
     {
+        TestProjects.NeedsOwnFeedPacks();
         Project("Lib", TestProjects.Framework, $"  <ItemGroup>\n    <PackageReference Include=\"{Id}\" Version=\"[0.9.0, 2.0.0)\" />\n  </ItemGroup>\n");
         Restore.Run(lib);
         MainWindow window = Open();

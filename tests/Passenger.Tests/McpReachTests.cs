@@ -532,6 +532,7 @@ public sealed class McpReachTests : McpRig
     /// package's naming the package, leaving it as it was.</summary>
     private async Task An_agent_reads_a_packages_file_and_a_generators_code_outside_the_folder_where_its_places_lead_and_changes_neither()
     {
+        TestProjects.NeedsOwnFeedPacks();
         string root = PathNames.Canonical(TestFolders.Create("mcp-reached-"));
         DeleteAtEnd(root);
         string folder = Directory.CreateDirectory(Path.Combine(root, "work")).FullName;

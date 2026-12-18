@@ -212,6 +212,21 @@
     </ItemGroup>
   </Target>
 
+  <!-- The packs this SDK takes for a program at the framework the tests' projects target (TestProjects.Framework), each
+       as its folder under the installation's packs and its version (the apphost's **RID** this machine's), which a test
+       folder restoring from its own feed alone finds only there (TestProjects.OwnFeedWhyNot). -->
+  <PropertyGroup>
+    <TestProjectsFramework>net10.0</TestProjectsFramework>
+  </PropertyGroup>
+  <Target Name="TestProjectsPacks" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyMetadata Include="TestProjectsFramework" Value="$(TestProjectsFramework)" />
+      <AssemblyMetadata Include="TestProjectsPacks"
+                        Value="@(KnownFrameworkReference->WithMetadataValue('Identity', 'Microsoft.NETCore.App')->WithMetadataValue('TargetFramework', '$(TestProjectsFramework)')->'%(TargetingPackName)/%(TargetingPackVersion)');@(KnownFrameworkReference->WithMetadataValue('Identity', 'Microsoft.AspNetCore.App')->WithMetadataValue('TargetFramework', '$(TestProjectsFramework)')->'%(TargetingPackName)/%(TargetingPackVersion)');@(KnownAppHostPack->WithMetadataValue('TargetFramework', '$(TestProjectsFramework)')->'%(AppHostPackNamePattern)/%(AppHostPackVersion)')" />
+      <AssemblyMetadata Include="TestProjectsRid" Value="$(NETCoreSdkRuntimeIdentifier)" />
+    </ItemGroup>
+  </Target>
+
   <!-- The project's own ESLint, Prettier, Oxlint, Oxfmt and Biome that EslintPrettierTests put in a test folder's
        node_modules: npm packages NodePackages/package.json pins and package-lock.json locks, each tarball with its sha512,
        put in place at build by tools/Passenger.NodePackages (no Node.js, cached in artifacts/node/cache) under

@@ -153,6 +153,7 @@ public sealed class ProjectLoadTests : IDisposable
     /// build takes the words away and the new name resolves.</summary>
     private void A_generator_project_of_the_solution_built_older_than_its_source_is_said_over_the_files_using_it_and_in_problems_until_its_build_brings_its_names()
     {
+        TestProjects.NeedsOwnFeedPacks();
         (string generator, string program) = WriteGeneratorSolution("One", "Two");
         BuildGenerator("the generator's first build");
         // Its source changed since: it now makes Two, which its build has not made.
@@ -188,6 +189,7 @@ public sealed class ProjectLoadTests : IDisposable
     [AvaloniaFact]
     public void A_generator_project_built_again_and_again_reaches_the_code_and_leaves_the_language_servers_memory_where_it_was()
     {
+        TestProjects.NeedsOwnFeedPacks();
         (string generator, string program) = WriteGeneratorSolution("Round0", "Round0");
         BuildGenerator("the generator's first build");
         MainWindow window = Open();

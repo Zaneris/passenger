@@ -466,6 +466,7 @@ public sealed class NewSolutionTests : IDisposable
     /// the project and the versions back.</summary>
     private void New_Project_where_packages_are_managed_centrally_puts_its_versions_in_Directory_Packages_props_so_it_restores_and_builds()
     {
+        TestProjects.NeedsOwnFeedPacks();
         // The versions xUnit's template writes, each a stand-in on the feed; xunit's carries the Fact its test compiles with.
         string probe = Path.Combine(TestFolders.Create("xunit-probe-"), "Probe");
         ChildResult probed = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(ProjectTemplates.NewCommand(
