@@ -7981,11 +7981,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"so their words cut at the dialog's edge or their labels stand and space apart as no other question's do:\n{string.Join("\n", found)}");
     }
 
-    /// <summary>Every question says whether what it agrees to lasts past Undo (ConfirmDialog.Lasting, the window's
-    /// ConfirmAsync's lasting, written by name), so Enter never does what Undo cannot take back: a question saying nothing
-    /// fails here, naming its line, as does one of the actions that lasts (a remote's branch or tag deleted or replaced, a
-    /// force push, a hard reset, a remote removed, a merge or rebase aborted, a container pruned or replaced, a volume or a
-    /// database connection removed, a file replaced past Undo, Godot's unsaved scene written over) not saying it lasts (#3234).</summary>
+    /// <summary>Every question, however its constructor is written (a target-typed new() too, #3272), says whether what it
+    /// agrees to lasts past Undo (ConfirmDialog.Lasting, ConfirmAsync's lasting by name), so Enter never does what Undo can't
+    /// take back: one saying nothing fails here, naming its line, as does one of the actions that lasts (a remote's branch or
+    /// tag deleted or replaced, a force push, a hard reset, a remote removed, a merge or rebase aborted, a container pruned or
+    /// replaced, a volume or connection removed, a file replaced past Undo, Godot's unsaved scene written over) not saying so (#3234).</summary>
     [Fact]
     public void Every_question_says_whether_what_it_agrees_to_lasts_past_Undo()
     {
@@ -7999,15 +7999,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         {
             foreach (Microsoft.CodeAnalysis.SyntaxNode node in root.DescendantNodes())
             {
-                string? said = node switch
-                {
-                    Syntax.InvocationExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "ConfirmAsync" }, ArgumentList.Arguments.Count: >= 4 } call =>
-                        call.ArgumentList.Arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == "lasting")?.Expression.ToString(),
-                    Syntax.BaseObjectCreationExpressionSyntax created when (created is Syntax.ObjectCreationExpressionSyntax { Type: var type } ? type.ToString() == "ConfirmDialog"
-                        : created.Parent is Syntax.EqualsValueClauseSyntax { Parent.Parent: Syntax.VariableDeclarationSyntax { Type: var declared } } && declared.ToString() == "ConfirmDialog") =>
-                        created.Initializer?.Expressions.OfType<Syntax.AssignmentExpressionSyntax>().FirstOrDefault(a => a.Left.ToString() == "Lasting")?.Right.ToString(),
-                    _ => "-",
-                };
+                string? said = LastingSaid(node);
                 if (said == "-")
                 {
                     continue;
@@ -8030,7 +8022,35 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         Assert.True(questions > 40, $"Only {questions} questions were found: the search no longer reads them");
         Assert.True(seen.SetEquals(lastingWords), $"Questions before what lasts were not found: {string.Join(", ", lastingWords.Except(seen))}");
+        Microsoft.CodeAnalysis.SyntaxNode targetTyped = Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText("""
+            class Asks
+            {
+                ConfirmDialog Force() => new(VcsWords.ForcePushTitle, VcsWords.ForcePushAsks, VcsWords.ForcePush) { Lasting = false };
+                void Reset() { asked = new(VcsWords.ResetToHereTitle, VcsWords.ResetAsks, VcsWords.Reset) { Lasting = false, EnterAgrees = false }; }
+            }
+            """, cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken);
+        string?[] read = [.. targetTyped.DescendantNodes().OfType<Syntax.ImplicitObjectCreationExpressionSyntax>().Select(LastingSaid)];
+        Assert.True(read is ["false", "false"], $"Target-typed questions, returned and assigned, were read as [{string.Join(", ", read)}], where the rule reads each one's Lasting as written");
+        // ConfirmDialog alone declares Lasting, so a target-typed new() setting it is a question whatever it is assigned to.
+        string[] declaring = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/ConfirmDialog.cs", StringComparison.Ordinal)
+            && Regex.IsMatch(f.Text, @"\bbool\s+Lasting\s*\{")).Select(f => f.Path)];
+        Assert.True(declaring.Length == 0, $"A Lasting property other than ConfirmDialog's is declared, so the rule could take its target-typed new() for a question: {string.Join(", ", declaring)}");
         Assert.True(found.Count == 0, $"{found.Count} questions would let Enter do what Undo cannot take back, or say nothing of it:\n{string.Join("\n", found)}");
+
+        // A question's lasting as written, null where it says none, "-" for no question (a target-typed one by the Lasting it sets).
+        static string? LastingSaid(Microsoft.CodeAnalysis.SyntaxNode node) => node switch
+        {
+            Syntax.InvocationExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "ConfirmAsync" }, ArgumentList.Arguments.Count: >= 4 } call =>
+                call.ArgumentList.Arguments.FirstOrDefault(a => a.NameColon?.Name.Identifier.ValueText == "lasting")?.Expression.ToString(),
+            Syntax.BaseObjectCreationExpressionSyntax created when (created is Syntax.ObjectCreationExpressionSyntax { Type: var type } ? type.ToString() == "ConfirmDialog"
+                : created.Parent is Syntax.EqualsValueClauseSyntax { Parent.Parent: Syntax.VariableDeclarationSyntax { Type: var declared } } && declared.ToString() == "ConfirmDialog"
+                    || SetsLasting(created) is not null) =>
+                SetsLasting(created)?.Right.ToString(),
+            _ => "-",
+        };
+
+        static Syntax.AssignmentExpressionSyntax? SetsLasting(Syntax.BaseObjectCreationExpressionSyntax created) =>
+            created.Initializer?.Expressions.OfType<Syntax.AssignmentExpressionSyntax>().FirstOrDefault(a => a.Left.ToString() == "Lasting");
     }
 
     /// <summary>A form's label is its words alone, with no colon after them, as every Settings row's and run configuration's
