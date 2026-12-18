@@ -56,17 +56,19 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
     /// <summary>#3104: a path too long for its label keeps as many of its last names as fit after an ellipsis, so two theme
     /// folders differing only before their ends read apart, one of names in another script too, the whole in the tip; one
-    /// that fits is whole; a feed's address keeps its start, where its host is; every path's label is cut this one way;
-    /// and a folder source that is gone is named once in what is said of it.</summary>
+    /// that fits is whole; a feed's address keeps its start, where its host is, and a Godot project's path its last names;
+    /// every path's label is cut this one way, none at its end; and a folder source that is gone is named once.</summary>
     [AvaloniaFact]
     public void A_path_too_long_keeps_its_last_names_that_fit_and_two_folders_differing_inside_read_apart()
     {
         string[] paths = ["/Users/someone/Projects/themes/first/kept/dark", "/Users/someone/Projects/themes/second/kept/dark", "/Users/誰か/プロジェクト/themes/third/kept/dark"];
         const string Feed = "https://pkgs.example.com/someone/project/_packaging/feed/nuget/v3/index.json";
+        const string Godot = "res://scenes/levels/forest/clearing/";
         TextBlock[] labels = [.. paths.Select(p => new TextBlock { Text = p, TextTrimming = PathTrimming.LastNames, Width = 150, HorizontalAlignment = HorizontalAlignment.Left })];
         TextBlock whole = new() { Text = paths[0], TextTrimming = PathTrimming.LastNames, HorizontalAlignment = HorizontalAlignment.Left };
         TextBlock address = new() { Text = Feed, TextTrimming = PathTrimming.LastNames, Width = 150, HorizontalAlignment = HorizontalAlignment.Left };
-        Window window = new() { Width = 800, Height = 200, Content = new StackPanel { Children = { labels[0], labels[1], labels[2], whole, address } } };
+        TextBlock resource = new() { Text = Godot, TextTrimming = PathTrimming.LastNames, Width = 150, HorizontalAlignment = HorizontalAlignment.Left };
+        Window window = new() { Width = 800, Height = 200, Content = new StackPanel { Children = { labels[0], labels[1], labels[2], whole, address, resource } } };
         window.Show();
         try
         {
@@ -78,6 +80,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Assert.True(!TrimmedTip.IsCutShort(whole) && Shown(whole) == paths[0], $"A path with room for it was shown as '{Shown(whole)}'");
             Assert.True(Shown(address).StartsWith("https://pkgs.", StringComparison.Ordinal) && Shown(address).EndsWith('…') && TrimmedTip.IsCutShort(address),
                 $"A feed's address was shown as '{Shown(address)}', where its host, at its start, tells it from another feed's and its last names are every feed's");
+            Assert.True(Shown(resource).StartsWith("…/", StringComparison.Ordinal) && Shown(resource).Length > 3 && Godot.EndsWith(Shown(resource)[1..], StringComparison.Ordinal)
+                && TrimmedTip.IsCutShort(resource), $"A Godot project's path was shown as '{Shown(resource)}', where its last names tell it from another's");
         }
         finally
         {
@@ -85,11 +89,43 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         List<string> otherwise = SourceFiles.Lines(@"\bPathSegmentEllipsis\b");
         Assert.True(otherwise.Count == 0, $"A path's label is cut by PathTrimming.LastNames, every path's one rule, not Avalonia's first and last names:\n{string.Join("\n", otherwise)}");
+        List<string> atTheirEnd = PathLabelsCutAtTheirEnd();
+        Assert.True(atTheirEnd.Count == 0, "A label showing a path is cut to its last names (ListRow.BesideText(path: true), DetailText(path: true), "
+            + $"PathTrimming.LastNames), not at its end, where paths alike at their start read the same:\n{string.Join("\n", atTheirEnd)}");
         ThemeSource gone = new(ThemeSourceKind.Folder, paths[0]);
         string said = ThemePicker.Unread(gone, Passenger.App.Theme.ThemeWords.NoFolderHere(gone.Name)).English;
         Assert.True(said.Split(gone.Name).Length == 2, $"A folder source that is gone was said as '{said}', naming it more than once");
 
         static string Shown(TextBlock label) => string.Concat(label.TextLayout.TextLines.SelectMany(l => l.TextRuns).Select(r => r.Text.ToString()));
+    }
+
+    /// <summary>The lines of src's C# giving a label cut at its end (ListRow's beside or detail words given no path, or one
+    /// cut by a character's or a word's ellipsis) words the line shows to be a path: what Passenger shows a path by, a
+    /// file's folder, or a value named a folder.</summary>
+    private static List<string> PathLabelsCutAtTheirEnd()
+    {
+        const string AtEnd = @"TextTrimming = TextTrimming\.(?:Character|Word)Ellipsis";
+        Regex cut = new($@"\b(\w+) = (?:ListRow\.(?:BesideText|DetailText)\(\)|new(?: TextBlock)?\(\)\s*\{{.*{AtEnd})|\b(\w+)\.{AtEnd}");
+        Regex path = new(@"RecentRow\.Home\(|PathNames\.(?:Shown|FromHome|Relative)\(|Path\.GetDirectoryName\(|AgentMachine\.Shown\(|\.Folder\b(?!\s*\()");
+        List<string> found = [];
+        foreach ((string relative, string file) in SourceFiles.CSharp())
+        {
+            string[] lines = File.ReadAllLines(file);
+            string labels = string.Join("|", lines.SelectMany(l => cut.Matches(l)).Select(m => m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).Distinct());
+            Regex? giving = labels.Length == 0 ? null
+                : new($@"\b(?:{labels})\.Text = (.*)|ShownWords\.Set\((?:{labels}), TextBlock\.TextProperty, (.*)|\b(?:{labels})\[ShownWords\.TextProperty\] = (.*)");
+            for (int at = 0; at < lines.Length; at++)
+            {
+                string line = lines[at];
+                bool given = giving?.Match(line) is { Success: true } words && path.IsMatch(string.Concat(words.Groups.Values.Skip(1).Select(g => g.Value)));
+                bool made = Regex.IsMatch(line, AtEnd) && Regex.Match(line, @"\bText = ([^,}]*)|\[ShownWords\.TextProperty\] = ([^,}]*)") is { Success: true } text && path.IsMatch(text.Value);
+                if (!line.TrimStart().StartsWith("//", StringComparison.Ordinal) && (given || made))
+                {
+                    found.Add($"{relative}:{at + 1}: {line.Trim()}");
+                }
+            }
+        }
+        return found;
     }
 
     /// <summary>#3104: a found line that fits its row shows whole at every length from 60 to 170 characters, at a scale of 1

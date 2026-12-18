@@ -36,13 +36,14 @@ public static class ListRow
     public static Thickness Indent(int depth) => new(depth * Gaps.Indent, 0, 0, 0);
 
     /// <summary>A row's detail beside its name as every row shows it: muted at the caption's size, a normal step after the
-    /// name (<see cref="Beside"/>), cut with an ellipsis where the row has no room for it (<see cref="CutOf"/>).</summary>
-    public static TextBlock BesideText() => new()
+    /// name (<see cref="Beside"/>), cut with an ellipsis where the row has no room for it (<see cref="CutOf"/>), or, a
+    /// <paramref name="path"/> (a file's folder), to its last names (<see cref="PathTrimming"/>).</summary>
+    public static TextBlock BesideText(bool path = false) => new()
     {
         Classes = { StyleClasses.Muted, StyleClasses.Caption },
         VerticalAlignment = VerticalAlignment.Center,
         Margin = Beside,
-        TextTrimming = CutOf(address: false),
+        TextTrimming = path ? PathTrimming.LastNames : CutOf(address: false),
     };
 
     /// <summary>Where a row's detail is cut with an ellipsis: at its end, or, naming a server (an <paramref name="address"/>),

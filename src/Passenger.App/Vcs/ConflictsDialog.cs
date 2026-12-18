@@ -187,9 +187,8 @@ public sealed class ConflictsDialog : IdeWindow
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), [DockPanel.DockProperty] = Dock.Left };
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, [DockPanel.DockProperty] = Dock.Left };
         name.Bind(TextBlock.ForegroundProperty, name.GetResourceObservable(TokenKeys.Vcs_File_Conflicted));
-        TextBlock folder = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-        folder.Classes.Add(StyleClasses.Muted);
-        // The file narrows to its column, its folder ending in an ellipsis first, rather than running into what the sides did.
+        TextBlock folder = ListRow.BesideText(path: true);
+        // The file narrows to its column, its folder giving way first, rather than running into what the sides did.
         DockPanel file = new() { Margin = new Thickness(CellInset, 0, 0, 0), Children = { icon, name, folder } };
         TextBlock yours = Status(1);
         TextBlock theirs = Status(2);

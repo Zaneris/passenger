@@ -1,6 +1,7 @@
 using System.Text;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Passenger.Workspace;
 
 namespace Passenger.App;
 
@@ -8,7 +9,7 @@ namespace Passenger.App;
 /// after an ellipsis (…/themes/dark), so two paths differing only before their ends read apart and the whole is in the
 /// label's tip (<see cref="TrimmedTip"/>); a last name too long for the row keeps its end. An address (https://…), which
 /// its host tells from another and whose last names every feed shares, keeps its start and ends in an ellipsis, as words
-/// of no path do.</summary>
+/// of no path do; a Godot project's path (res://scenes/levels/) is a path, its names those after its scheme.</summary>
 public sealed class PathTrimming : TextTrimming
 {
     private const string Ellipsis = "…";
@@ -34,13 +35,15 @@ public sealed class PathTrimming : TextTrimming
         public override TextRun[]? Collapse(TextLine textLine)
         {
             string text = TextOf(textLine);
-            if (text.IndexOfAny(['/', '\\']) < 0 || text.Contains("://", StringComparison.Ordinal))
+            int names = text.StartsWith(GodotResPaths.Scheme, StringComparison.Ordinal) ? GodotResPaths.Scheme.Length : 0;
+            if (text.IndexOfAny(['/', '\\'], names) < 0 || (names == 0 && text.Contains("://", StringComparison.Ordinal)))
             {
                 return new TextTrailingCharacterEllipsis(Ellipsis, width, properties, direction).Collapse(textLine);
             }
             double room = width - TextFormatter.CreateSymbol(Symbol, direction).Size.Width;
             double whole = textLine.WidthIncludingTrailingWhitespace;
-            for (int at = 1; at < text.Length; at++)
+            // A folder's closing separator starts no last name.
+            for (int at = Math.Max(1, names); at < text.Length - 1; at++)
             {
                 if (text[at] is '/' or '\\' && whole - At(textLine, at) <= room)
                 {
