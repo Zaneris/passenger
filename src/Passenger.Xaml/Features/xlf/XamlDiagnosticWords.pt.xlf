@@ -99,42 +99,42 @@
       </trans-unit>
       <trans-unit id="NotNumber">
         <source>''{value}'' is not a number</source>
-        <target state="new">''{value}'' is not a number</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” não é um número</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a number property (a width, a font size) given text that is no number; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotWholeNumber">
         <source>''{value}'' is not a whole number</source>
-        <target state="new">''{value}'' is not a whole number</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” não é um número inteiro</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a whole-number property (a grid row, a count) given another value; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotThickness">
         <source>''{value}'' is not a thickness</source>
-        <target state="new">''{value}'' is not a thickness</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” não é uma espessura</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a thickness property (a margin, a padding) given other than one, two or four numbers; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotCornerRadius">
         <source>''{value}'' is not a corner radius</source>
-        <target state="new">''{value}'' is not a corner radius</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” não é um raio de canto</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a corner radius property given other than the numbers it takes; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotGridLength">
         <source>''{value}'' is not a grid length</source>
-        <target state="new">''{value}'' is not a grid length</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” não é um comprimento de grade</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a grid length (a row's height, a column's width, or one of a grid's list of them) given other than Auto, a number or a share such as 2*; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotPoint">
         <source>''{value}'' is not a point</source>
-        <target state="new">''{value}'' is not a point</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” não é um ponto</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a point property given other than two numbers; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotRelativePoint">
         <source>''{value}'' is not a relative point</source>
-        <target state="new">''{value}'' is not a relative point</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” não é um ponto relativo</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a relative point property (a transform's origin) given other than two numbers, both or neither a percentage; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotVector">
         <source>''{value}'' is not a vector</source>
-        <target state="new">''{value}'' is not a vector</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” não é um vetor</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a vector property (an offset) given other than two numbers; {value} the value.</note>
       </trans-unit>
       <trans-unit id="CannotResolveExtension">
