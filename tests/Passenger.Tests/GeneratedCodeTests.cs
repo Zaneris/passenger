@@ -355,7 +355,8 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
             Ui.WaitFor(() => window.EditorArea.Active?.Name == "Patterns.cs", () =>
                 $"Go to Declaration from the generator's part to reach Patterns.cs, offering {string.Join(", ", window.Assist.Offered)} ({window.Status})");
             at = window.EditorArea.CodeEditor.Document.Snapshot.GetLineText(window.EditorArea.CodeEditor.CaretPosition.Line);
-            Assert.Contains("partial class Patterns", at, StringComparison.Ordinal);
+            Assert.True(at.Contains("partial class Patterns", StringComparison.Ordinal) && window.Assist.Offered.Count == 0,
+                $"Go to Declaration from the generator's part put the caret at '{at.Trim()}' offering {string.Join(", ", window.Assist.Offered)}, not straight at the person's one part");
         }
         finally
         {

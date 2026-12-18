@@ -114,7 +114,7 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
         if (context.Editors.Active is { } shown && (GeneratedCode.IsCopy(shown.Path) && context.CSharp is not null
             || context.Ask(ActionTitles.GoToDeclaration) is not null))
         {
-            await FollowDeclarationAsync(shown, offset, () => DeclaredAsync(shown, offset), GeneratedCode.IsCopy(shown.Path) ? shown.Text.Snapshot : null);
+            await FollowDeclarationAsync(shown, offset, () => DeclaredAsync(shown, offset));
         }
         return true;
     }
@@ -142,11 +142,16 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
     /// <summary>Aspire's, a configuration read's, a localized key's, a JS interop call's and a Godot path's places first; then the server's, a Godot
     /// script's generated member going to the code's (<see cref="GodotGeneratedDeclaredAsync"/>), where a Dockerfile's
     /// FROM that names no stage goes to its image's registry page, a XAML element's generated field to its name, and any other
-    /// place in a source generator's code, a type's generated parts among them, to its copy (<see cref="GeneratedCode"/>).</summary>
+    /// place in a source generator's code, a type's generated parts among them, to its copy (<see cref="GeneratedCode"/>),
+    /// from which the server is asked of the document it is copied from (<see cref="GeneratedCode.AskableAsync"/>).</summary>
     public override async Task<Declared?> DeclaredAsync(OpenDocument document, int offset)
     {
         if (GeneratedCode.IsCopy(document.Path) && context.CSharp is { } service)
         {
+            if (!service.IsReady)
+            {
+                return new Declared([], service.Unready(ActionTitles.GoToDeclaration, document));
+            }
             TextSnapshot snapshot = document.Text.Snapshot;
             (LspDocument? generated, Words? why) = await service.Generated.AskableAsync(document);
             if (generated is null)
@@ -159,7 +164,8 @@ internal sealed partial class CSharpAssist(AssistContext context, PopupPlacement
         return context.ServerOf(document)?.Lsp is { } lsp ? await DeclaredAsync(document, offset, lsp) : null;
     }
 
-    /// <summary>Where the language server's document declares the name, including a generated document asked through its own URI.</summary>
+    /// <summary>Where Go to Declaration goes from an offset of a file as the server's document for it says: the file's own,
+    /// or for a generator's code copied the document it is copied from, never opened in the server.</summary>
     internal async Task<Declared?> DeclaredAsync(OpenDocument document, int offset, LspDocument lsp)
     {
         if ((await AspireDeclaredAsync(lsp, document, offset) ?? await ConfigurationDeclaredAsync(lsp, document, offset) ?? await LocalizationDeclaredAsync(lsp, document, offset)
