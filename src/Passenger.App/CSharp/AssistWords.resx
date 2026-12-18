@@ -3116,4 +3116,16 @@ Click to toggle the increments at the ends of lines</value>
     <value>{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</value>
     <comment>A project load problem met where MSBuild cannot write: {folder} the folder, {error} the load's own error in MSBuild's words.</comment>
   </data>
+  <data name="InterceptedBy" xml:space="preserve">
+    <value>Intercepted by</value>
+    <comment>A heading in the card of the mark after an intercepted call's name, over the name of the interceptor (a method a source generator writes) that takes the place of the call as the code compiles, shown as code and linking to it. A heading of its own, standing alone: no sentence goes on into the name under it.</comment>
+  </data>
+  <data name="NoInterceptor" xml:space="preserve">
+    <value>No interceptor takes the place of a call here</value>
+    <comment>What Go to Interceptor says where the caret is on no call an interceptor (a method a source generator writes) takes the place of.</comment>
+  </data>
+  <data name="WentToInterceptor" xml:space="preserve">
+    <value>Went to the interceptor at {place}</value>
+    <comment>What Go to Interceptor says once it has gone to the interceptor (a method a source generator writes in a call's place). {place} is the file's name and line, as "Program.g.cs:12".</comment>
+  </data>
 </root>

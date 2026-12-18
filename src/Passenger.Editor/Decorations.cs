@@ -1,3 +1,5 @@
+using Avalonia;
+using Avalonia.Media;
 using Passenger.Core;
 
 namespace Passenger.Editor;
@@ -109,9 +111,37 @@ public enum FoldKind : byte
 
 /// <summary>A word drawn inside a line at an offset, part of no document: a parameter's name before its argument, a
 /// type after the name it types, or a colour's swatch before the text writing it. Padding leaves a space on that side of
-/// its chip; <see cref="Data"/> is what the host knows it by, for its hover card or a swatch's click.</summary>
+/// its chip; <see cref="Data"/> is what the host knows it by, for its hover card or a swatch's click. Where that is an
+/// <see cref="IHintMark"/>, the chip shows its <see cref="Icon"/> in the word's place, and the keymap's gesture of its
+/// <see cref="ClickAction"/> on it (Cmd+click's Go to Declaration) is the host's (<see cref="CodeEditor.HintClicked"/>),
+/// showing the hand while its keys are held; any other click is on the text. Both are read through the data, so a file's
+/// thousands of plain hints carry neither.</summary>
 public readonly record struct InlayHint(int Offset, string Label, bool PadLeft = false, bool PadRight = false,
-    InlayHintKind Kind = InlayHintKind.Parameter, object? Data = null);
+    InlayHintKind Kind = InlayHintKind.Parameter, object? Data = null)
+{
+    /// <summary>The icon the chip shows in the word's place, if any.</summary>
+    public IHintIcon? Icon => (Data as IHintMark)?.Icon;
+
+    /// <summary>The action whose gesture on the hint is its own, if any.</summary>
+    public string? ClickAction => (Data as IHintMark)?.ClickAction;
+}
+
+/// <summary>A hint's data that draws it as an icon and takes a gesture of its own, the same for every hint holding it.</summary>
+public interface IHintMark
+{
+    IHintIcon Icon { get; }
+
+    string? ClickAction { get; }
+}
+
+/// <summary>An icon a hint's chip shows, which the host draws as it draws its icons everywhere else: the editor names no
+/// icon of the IDE's. Equal icons draw alike, so a row holding one draws again only as it changes.</summary>
+public interface IHintIcon
+{
+    /// <summary>Draws the icon fitted to <paramref name="box"/>, in <paramref name="brush"/>, the hints' colour, at the
+    /// display's <paramref name="scale"/>.</summary>
+    void Draw(DrawingContext context, Rect box, IBrush brush, double scale);
+}
 
 /// <summary>What a hint says, which decides the text it goes with and the side of it a caret at its offset stands.</summary>
 public enum InlayHintKind

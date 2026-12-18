@@ -622,3 +622,4 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | display (X's, which a window opens on); desktop session; X forwarding | Display; Desktop-Sitzung; X-Weiterleitung |  | CommandLineWords, NoDisplaySet |
 | class diagram (a .cd file, shown in the Dependency Map) | Klassendiagramm |  | MapWords, DiagramHeading |
 | compartment (a type's box's group of fields, properties, methods or events) | Abschnitt |  | MapWords, KindCompartment |
+| interceptor (C#, the method that runs in place of a call) | Interceptor |  | ActionTitles, GoToInterceptor; Microsoft Learn's German (Interceptors) |

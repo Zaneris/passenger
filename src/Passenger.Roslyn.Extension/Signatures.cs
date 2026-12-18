@@ -605,13 +605,7 @@ internal static class Signatures
         {
             return call;
         }
-        SimpleNameSyntax? called = invocation.Expression switch
-        {
-            MemberAccessExpressionSyntax access => access.Name,
-            MemberBindingExpressionSyntax binding => binding.Name,
-            SimpleNameSyntax simple => simple,
-            _ => null,
-        };
+        SimpleNameSyntax? called = SyntaxReads.CalledName(invocation);
         return called is null ? call : call.ReplaceToken(called.Identifier, SyntaxFactory.Identifier(name).WithTriviaFrom(called.Identifier));
     }
 

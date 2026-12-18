@@ -211,9 +211,10 @@ public sealed class HintList : IReadOnlyList<InlayHint>
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    /// <summary>Whether two hints are drawn the same: the same words of the same kind at the same place.</summary>
+    /// <summary>Whether two hints are drawn the same: the same words or icon of the same kind at the same place.</summary>
     private static bool DrawnAlike(InlayHint a, InlayHint b) =>
-        a.Offset == b.Offset && a.Kind == b.Kind && a.PadLeft == b.PadLeft && a.PadRight == b.PadRight && string.Equals(a.Label, b.Label, StringComparison.Ordinal);
+        a.Offset == b.Offset && a.Kind == b.Kind && a.PadLeft == b.PadLeft && a.PadRight == b.PadRight && string.Equals(a.Label, b.Label, StringComparison.Ordinal)
+        && Equals(a.Icon, b.Icon);
 
     /// <summary>A hint's place among those at its offset: one that ends the text before it first.</summary>
     private static int Rank(InlayHint hint) => Trails(hint) ? 0 : 1;

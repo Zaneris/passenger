@@ -514,6 +514,7 @@ public sealed partial class CodeEditor
             key.Add(gap.Label);
             // A swatch's colour is its hint's label, never its own words.
             key.Add(gap.Hint.Label);
+            key.Add(gap.Hint.Icon);
             key.Add(gap.PadLeft);
             key.Add(gap.Composing);
         }

@@ -594,15 +594,29 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         AddDocumentation(HoverWords.Markdown(hover, heading => heading.Shown), HoverMarkdown.IsPlain(hover.Contents), csharp, hover.Code);
         foreach ((Words heading, IReadOnlyList<string> said) in HoverWords.PartsOf(hover))
         {
-            SelectableWords headed = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Strong, StyleClasses.Muted } };
-            ShownWords.Set(headed, TextBlock.TextProperty, heading);
-            Into.Children.Add(headed);
+            AddHeading(heading);
             foreach (string markdown in said)
             {
                 AddMarkdown(markdown, rich: true);
             }
         }
         Into = previous;
+    }
+
+    /// <summary>The interceptor a source generator writes in a call's place, under its heading: its name as code, each part
+    /// leading to its declaration.</summary>
+    public void AddInterceptor(Roslyn.Extension.Interceptor interceptor)
+    {
+        AddHeading(AssistWords.InterceptedBy);
+        AddServed(string.Concat(interceptor.Parts.Select(p => p.Text)), interceptor.Parts, Languages.Language.CSharp);
+    }
+
+    /// <summary>A heading over a part of the card, as Quick Documentation heads each part of a symbol's documentation.</summary>
+    private void AddHeading(Words heading)
+    {
+        SelectableWords headed = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Strong, StyleClasses.Muted } };
+        ShownWords.Set(headed, TextBlock.TextProperty, heading);
+        Into.Children.Add(headed);
     }
 
     /// <summary>What a language server documents, a hover's, a completion item's, a signature's or an inlay hint's alike,

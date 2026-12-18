@@ -237,8 +237,19 @@ public sealed partial class CodeEditor
     private void FollowGesture(KeyModifiers keys)
     {
         if (ClickReach is null || pointer is not { } at || keys == KeyModifiers.None || drag.Mode != DragMode.None
-            || GesturesKeymap?.ActionFor(new MouseShortcut(MouseButton.Left, keys)) is not { } action
-            || CharacterAt(at) is not (int offset, _, _))
+            || GesturesKeymap?.ActionFor(new MouseShortcut(MouseButton.Left, keys)) is not { } action)
+        {
+            DropReach();
+            return;
+        }
+        if (ClickedHint(at, action) is not null)
+        {
+            DropReach();
+            handOnHint = true;
+            Cursor = HandCursor;
+            return;
+        }
+        if (CharacterAt(at) is not (int offset, _, _))
         {
             DropReach();
             return;
@@ -327,17 +338,26 @@ public sealed partial class CodeEditor
     /// <summary>Lets go of what a held gesture underlined, the pointer back to the text's I-beam.</summary>
     private void Unpoint()
     {
-        if (pointed.Link is null)
+        bool underlined = pointed.Link is not null;
+        if (!underlined && !handOnHint)
         {
             return;
         }
         pointed.Release();
+        handOnHint = false;
         if (pointer is { } at && HoveredLink is null)
         {
             Cursor = at.X < GutterWidth ? Cursor.Default : IbeamCursor;
         }
-        RedrawChanged();
+        if (underlined)
+        {
+            RedrawChanged();
+        }
     }
+
+    /// <summary>Whether the hand shows for a hint's own gesture held over it (<see cref="ClickedHint"/>), which nothing
+    /// underlines.</summary>
+    private bool handOnHint;
 
     /// <summary>A key went down or up: the keys held over the text may now make or end a gesture.</summary>
     private void HeardKeys(object? sender, KeyEventArgs e)
