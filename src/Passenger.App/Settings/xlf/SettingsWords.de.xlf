@@ -4219,10 +4219,10 @@
         <target state="translated" state-qualifier="leveraged-mt">Die Linie für die Zeilenlänge ist ausgeschaltet</target>
         <note>Why the default line length's row is greyed: the line length guide is switched off.</note>
       </trans-unit>
-      <trans-unit id="UnitCharacters">
-        <source>characters</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeichen</target>
-        <note>Settings: the unit after the default line length's number box, a count of characters.</note>
+      <trans-unit id="UnitColumns">
+        <source>columns</source>
+        <target state="translated" state-qualifier="leveraged-mt">Spalten</target>
+        <note>Settings: the unit after the default line length's number box, a count of columns, as “Line length (columns)” counts them.</note>
       </trans-unit>
     </body>
   </file>

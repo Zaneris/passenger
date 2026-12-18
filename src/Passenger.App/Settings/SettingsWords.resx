@@ -3385,8 +3385,8 @@
     <value>The line length guide is off</value>
     <comment>Why the default line length's row is greyed: the line length guide is switched off.</comment>
   </data>
-  <data name="UnitCharacters" xml:space="preserve">
-    <value>characters</value>
-    <comment>Settings: the unit after the default line length's number box, a count of characters.</comment>
+  <data name="UnitColumns" xml:space="preserve">
+    <value>columns</value>
+    <comment>Settings: the unit after the default line length's number box, a count of columns, as “Line length (columns)” counts them.</comment>
   </data>
 </root>

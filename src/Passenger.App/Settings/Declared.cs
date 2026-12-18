@@ -219,7 +219,7 @@ public static class Declared
         {
             When = new(s => s.ShowRuler, SettingsWords.ShowRulerOff),
             Over = new(["max_line_length"]),
-        }, SettingsWords.UnitCharacters);
+        }, SettingsWords.UnitColumns);
 
     public static readonly ToggleSetting RainbowBraces = new(s => s.RainbowBraces, (s, v) => s with { RainbowBraces = v },
         new(D.EditorPage, SettingsWords.RainbowBracesLabel, SettingsWords.RainbowBracesWords));
