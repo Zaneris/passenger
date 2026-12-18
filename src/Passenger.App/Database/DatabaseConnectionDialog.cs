@@ -145,8 +145,9 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         Grid clusterRow = Row(signInFold.Rows, DatabaseWords.ClusterLabel, awsCluster);
         TextBlock signInNote = MutedText.Wrapped(DatabaseWords.AwsSignInNote);
         signInFold.Rows.Children.Add(signInNote);
-        Grid[] entraRows = [Row(signInFold.Rows, DatabaseWords.AccountLabel, new NarrowingField(entraAccount, entraSignIn)), Row(signInFold.Rows, DatabaseWords.ServerLabel, entraServer),
-            Row(signInFold.Rows, DatabaseWords.TenantLabel, entraTenant)];
+        Grid accountRow = Row(signInFold.Rows, DatabaseWords.AccountLabel, new NarrowingField(entraAccount, entraSignIn));
+        Grid serverRow = Row(signInFold.Rows, DatabaseWords.ServerLabel, entraServer);
+        Grid[] entraRows = [accountRow, serverRow, Row(signInFold.Rows, DatabaseWords.TenantLabel, entraTenant)];
         TextBlock entraNote = MutedText.Wrapped(DatabaseWords.EntraSignInNote);
         signInFold.Rows.Children.Add(entraNote);
         signInFold.Rows.Children.Add(entraSaid);
@@ -629,7 +630,8 @@ public sealed class DatabaseConnectionDialog : IdeWindow
             signInNote.IsVisible = aws;
             foreach (Grid row in entraRows)
             {
-                row.IsVisible = entra;
+                // A connection a file names goes to the file's server, which no choice here changes.
+                row.IsVisible = entra && (row != serverRow || !foundOnly);
             }
             entraNote.IsVisible = entra;
             entraSaid.IsVisible = entra && entraSaid.Text is { Length: > 0 };
@@ -736,7 +738,7 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         {
             DatabaseKind kind = (DatabaseKind)provider.SelectedIndex;
             object[] listed = [serverAbove, .. servers.Where(s => s.Kind == kind)];
-            if (serversListed)
+            if (serversListed && !foundOnly)
             {
                 SayEntra(DatabaseWords.ServersFound(count: listed.Length - 1, kind: DatabaseKinds.Title(kind)));
             }

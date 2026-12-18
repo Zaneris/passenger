@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -37,8 +38,30 @@ public class SelectableWords : SelectableTextBlock
     /// <summary>The link a press began on, followed where the press ends as a click on it.</summary>
     private WordsLink? pressed;
 
-    /// <summary>A link stepped to is ringed in the theme's focus colour as the words draw, drawn again as the theme changes.</summary>
-    public SelectableWords() => Tokens.Follow(this, InvalidateVisual);
+    private readonly bool breaksAtParts;
+
+    /// <summary>Words breaking at their parts take their text with the breaks in it.</summary>
+    static SelectableWords() => TextProperty.OverrideMetadata<SelectableWords>(new StyledPropertyMetadata<string?>(
+        coerce: (words, text) => words is SelectableWords { breaksAtParts: true } && text is not null ? TrimmedTip.Parted(text) : text));
+
+    /// <summary>A link stepped to is ringed in the theme's focus colour as the words draw, drawn again as the theme changes;
+    /// a copy of words breaking at their parts leaves the breaks out.</summary>
+    public SelectableWords()
+    {
+        Tokens.Follow(this, InvalidateVisual);
+        AddHandler(CopyingToClipboardEvent, (_, copying) =>
+        {
+            if (breaksAtParts && SelectedText is { } selected && selected.Contains(TrimmedTip.PartBreak, StringComparison.Ordinal))
+            {
+                copying.Handled = true;
+                IdeErrors.Observe(ClipboardText.CopyAsync(this, selected.Replace(TrimmedTip.PartBreak.ToString(), string.Empty, StringComparison.Ordinal)));
+            }
+        });
+    }
+
+    /// <summary>Words that, where <paramref name="breaksAtParts"/>, wrap between a name's or an address's parts
+    /// (<see cref="TrimmedTip.Parted"/>), a long host at its dots rather than inside a label, wherever they must wrap.</summary>
+    public SelectableWords(bool breaksAtParts) : this() => this.breaksAtParts = breaksAtParts;
 
     protected override Type StyleKeyOverride => typeof(SelectableTextBlock);
 

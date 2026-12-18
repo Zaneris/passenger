@@ -794,6 +794,11 @@ public sealed class ProjectSession : IAsyncDisposable
             : new ConfiguredCode(project.Path, [.. programs.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(p => ConfigurationOf(p, all))]);
     }
 
+    /// <summary>The configuration a run of a loaded program is given (<see cref="ConfigurationOf"/>), by its project's path;
+    /// null for one not loaded.</summary>
+    public ConfigurationProject? ProgramConfigurationOf(string project) =>
+        Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { } program ? ConfigurationOf(program, Projects) : null;
+
     /// <summary>A program's configuration: its evaluated UserSecretsId, the folders from its own up to the folder open whose
     /// compose files may run it, the folders of the AppHosts that run it as a service (<see cref="AspireFiles.AppHostsRunning"/>),
     /// and the projects among <paramref name="all"/> whose code it runs.</summary>
@@ -821,6 +826,8 @@ public sealed class ProjectSession : IAsyncDisposable
     public IReadOnlyList<string> SettingsLoaded { get; private set; } = [];
 
     /// <summary><see cref="SettingsLoaded"/>, each with the program whose code adds it.</summary>
+    public IReadOnlyList<(string Project, string File)> SettingsLoadedBy => settingsLoadedBy;
+
     private IReadOnlyList<(string Project, string File)> settingsLoadedBy = [];
 
     /// <summary>Reads again which JSON files the programs' code adds to its configuration (<see cref="SettingsLoaded"/>), an

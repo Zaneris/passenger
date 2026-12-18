@@ -29,6 +29,10 @@ public sealed partial class SettingsDialog
     private readonly Dictionary<string, KeymapAction> keymapActions = [];
     private readonly DockPanel keymapHeader = new() { Margin = new Thickness(0, 0, 0, Gaps.Wide) };
     private readonly TextBlock keymapNote = new WrappingWords { IsVisible = false, Classes = { StyleClasses.Muted } };
+
+    /// <summary>What the page is for, first under its heading, above the keymap's choice and the find that stay put as the
+    /// actions scroll.</summary>
+    private readonly TextBlock keymapAbout = MutedText.Wrapped(SettingsWords.KeymapPageAbout);
     private readonly ShortcutPanel filterKeys = new(SettingsWords.SecondStroke);
     private readonly FilterChip filterChip = new(SettingsWords.ClearFiltering);
     private readonly Popup findPopup = new() { Placement = PlacementMode.BottomEdgeAlignedRight, IsLightDismissEnabled = true };
@@ -297,6 +301,9 @@ public sealed partial class SettingsDialog
         };
         DockPanel.SetDock(tools, Dock.Right);
         DockPanel.SetDock(findPopup, Dock.Right);
+        DockPanel.SetDock(keymapAbout, Dock.Top);
+        keymapAbout.Margin = new Thickness(0, 0, 0, Gaps.Wide);
+        keymapHeader.Children.Add(keymapAbout);
         keymapHeader.Children.Add(findPopup);
         keymapHeader.Children.Add(tools);
         keymapHeader.Children.Add(named);

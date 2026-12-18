@@ -487,8 +487,9 @@ public sealed class NuGetTests : IDisposable
 
         Ui.Click(nuget.Filters.Button);
         Ui.Choose(nuget.Filters.OpenMenu, "Vulnerable Only");
-        Assert.Equal([Id], nuget.Rows.Select(r => r.Id));
-        Assert.Contains("1 of 3 shown: vulnerable", nuget.Status, StringComparison.Ordinal);
+        Assert.True(nuget.Rows.Select(r => r.Id).SequenceEqual([Charts, Id]),
+            $"Vulnerable Only lists [{string.Join(", ", nuget.Rows.Select(r => r.Id))}], not {Charts}, marked for the vulnerable {Id} it brings in, beside {Id}");
+        Assert.Contains("2 of 3 shown: vulnerable", nuget.Status, StringComparison.Ordinal);
         Ui.Click(nuget.Filters.Button);
         Ui.Choose(nuget.Filters.OpenMenu, "Vulnerable Only");
         Ui.Click(nuget.Filters.Button);
@@ -1411,6 +1412,11 @@ public sealed class NuGetTests : IDisposable
         Assert.Equal(["(Severity: Critical)", "(Severity: Low)"],
             chosen.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).Where(t => t?.StartsWith("(Severity", StringComparison.Ordinal) == true));
         Assert.Equal("No version without a known vulnerability is offered", Fix(nuget, "ChosenVulnerability"));
+        // At the window's least width each advisory's line wraps, its severity whole under its address.
+        window.Width = MainWindow.SmallestWidth;
+        Ui.Settle();
+        List<string> cut = LayoutFaults.Of(window, chosen, "At the window's least width, the chosen version's advisories");
+        Assert.True(cut.Count == 0, $"An advisory's line is cut at the details' edge, its severity unread:\n{string.Join("\n", cut)}");
         Assert.True(Action(nuget, "App", "Install") is not null, "App's line offers no Install of the package it lacks");
         Ui.Click(chosen.GetLogicalDescendants().OfType<Button>().First(), settle: false);
         Assert.True(window.Browsed.Contains(new Uri(Critical)), $"The chosen version's gravest advisory's link opened [{string.Join(", ", window.Browsed)}]");

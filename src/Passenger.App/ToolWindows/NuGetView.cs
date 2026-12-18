@@ -70,6 +70,9 @@ public sealed record PackageRow(string Id, string Version, string Description, s
     /// audit is known. A fix of one is no newer version of this package.</summary>
     public IReadOnlyList<BroughtVulnerability> Brings { get; init; } = [];
 
+    /// <summary>Whether its row carries the vulnerability mark: vulnerable itself, or bringing a vulnerable package in.</summary>
+    public bool IsMarkedVulnerable => IsVulnerable || Brings.Count > 0;
+
     /// <summary>The version the Updates tab moves it to: its references' newest, else the newest of its fixes.</summary>
     public string? MovesTo => UpdateVersion ?? Fixes.Values.Select(f => f.Version).Max(VersionOrder.Instance);
 
@@ -1140,22 +1143,22 @@ public sealed partial class NuGetView : DockPanel
         });
         foreach (Advisory advisory in advisories)
         {
-            Control link = new TextBlock { Text = advisory.Address, VerticalAlignment = VerticalAlignment.Center };
+            Control link = new WrappingWords { Text = advisory.Address, VerticalAlignment = VerticalAlignment.Center };
             if (advisory.Link is { } page)
             {
                 Button button = new() { Classes = { StyleClasses.Link }, Content = advisory.Address, VerticalAlignment = VerticalAlignment.Center };
                 button.Click += (_, _) => LinkClicked?.Invoke(this, page);
                 link = button;
             }
-            said.Children.Add(new StackPanel
+            // Its parts wrap where the pane is narrow, the severity under the address rather than cut at the pane's edge.
+            said.Children.Add(new WrapPanel
             {
-                Orientation = Orientation.Horizontal,
-                Spacing = Gaps.Tight,
+                ItemSpacing = Gaps.Tight,
                 Children =
                 {
-                    new TextBlock { [ShownWords.TextProperty] = ToolWindowWords.Advisory, VerticalAlignment = VerticalAlignment.Center },
+                    new WrappingWords { [ShownWords.TextProperty] = ToolWindowWords.Advisory, VerticalAlignment = VerticalAlignment.Center },
                     link,
-                    new TextBlock { [ShownWords.TextProperty] = ToolWindowWords.AdvisorySeverity(Severity(advisory.Severity)), VerticalAlignment = VerticalAlignment.Center },
+                    new WrappingWords { [ShownWords.TextProperty] = ToolWindowWords.AdvisorySeverity(Severity(advisory.Severity)), VerticalAlignment = VerticalAlignment.Center },
                 },
             });
         }
@@ -1456,7 +1459,7 @@ public sealed partial class NuGetView : DockPanel
             ShownWords.Set(fix, ToolTip.TipProperty, row.Fixes.Count > 0 ? FixWords(row) : null);
             ShownWords.Set(line, ToolTip.TipProperty, row.IsTransitive ? ToolWindowWords.BroughtInBy(Words.Verbatim(BroughtBy(row.Transitive.Values.SelectMany(v => v))))
                 : row.Description.Length > 0 ? Words.Verbatim(row.Description) : null);
-            warning.IsVisible = row.IsVulnerable || row.Brings.Count > 0;
+            warning.IsVisible = row.IsMarkedVulnerable;
             ShownWords.Set(warning, ToolTip.TipProperty, RowWarning(row));
         });
     }

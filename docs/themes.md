@@ -68,7 +68,11 @@ and its default value; a token takes the kind of value its default is:
 Beside those, a theme may give three tokens Passenger's own theme leaves out, `Syntax.Brace4`, `Syntax.Brace5` and
 `Syntax.Brace6`: rainbow braces take turns in as many colors as a theme gives, three to six, a bracket's depth cycling
 through exactly those (`Syntax.Brace5` counts only after `Syntax.Brace4`, `Syntax.Brace6` only after both), so a theme of
-five draws the sixth depth in `Syntax.Brace1`'s color. It may also give `SyntaxStyle.Parameter`, how a parameter is set.
+five draws the sixth depth in `Syntax.Brace1`'s color; indentation guides colored by level take those colors in turn too,
+quieter. It may give the guides' own colors: `Editor.IndentGuide`, a guide in one color, drawn without it in
+`Editor.Whitespace`'s; `Editor.ActiveIndentGuide`, the guide of the block the caret is in, drawn without it in
+`Editor.LineNumber`'s; and `Editor.Ruler`, the line at the line length, drawn without it in `Editor.Whitespace`'s. It may
+also give `SyntaxStyle.Parameter`, how a parameter is set.
 `Syntax.Parameter`, `Syntax.Local`, `Syntax.Namespace` and `Syntax.Operator` are drawn in the code's plain words in
 Passenger's own theme; a file that leaves them out draws them in its own `Editor.Text`, unless it is laid over a VS Code
 theme, whose own they are. A C# documentation comment's markup has colors of its own beside `Syntax.DocComment`, its

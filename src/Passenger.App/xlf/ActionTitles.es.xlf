@@ -2577,6 +2577,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Historial de mensajes de confirmación</target>
         <note>The title of the action app.vcs.commitMessageHistory, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="RefreshProblems">
+        <source>Refresh Problems</source>
+        <target state="translated" state-qualifier="leveraged-mt">Actualizar Problemas</target>
+        <note>The title of the action app.problems.refresh, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="NuGetRefresh">
         <source>Refresh NuGet</source>
         <target state="translated" state-qualifier="leveraged-mt">Actualizar NuGet</target>

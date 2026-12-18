@@ -156,6 +156,26 @@ public static partial class DatabaseKinds
         return null;
     }
 
+    /// <summary>The engines DevExpress XPO's XpoProvider keyword names that DB Deck opens, as XPO spells them.</summary>
+    private static readonly Dictionary<string, DatabaseKind> XpoProviders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["MSSqlServer"] = DatabaseKind.SqlServer, ["MySql"] = DatabaseKind.MySql, ["Postgres"] = DatabaseKind.Postgres, ["SQLite"] = DatabaseKind.Sqlite,
+    };
+
+    /// <summary>A connection string naming its engine by DevExpress XPO's XpoProvider: the engine (null for one DB Deck opens
+    /// none of) and the string without the keyword, which no driver knows; null where it names none.</summary>
+    public static (DatabaseKind? Kind, string Connection)? Xpo(string connection)
+    {
+        DbConnectionStringBuilder read = new() { ConnectionString = connection };
+        if (read.Keys.Cast<string>().FirstOrDefault(k => k.Equals("XpoProvider", StringComparison.OrdinalIgnoreCase)) is not { } key)
+        {
+            return null;
+        }
+        DatabaseKind? kind = XpoProviders.TryGetValue(Convert.ToString(read[key], CultureInfo.InvariantCulture) ?? string.Empty, out DatabaseKind named) ? named : null;
+        read.Remove(key);
+        return (kind, read.ConnectionString);
+    }
+
     /// <summary>A plain connection string with one key's value set, written under the name it already has where it has one.</summary>
     public static string With(string connection, string key, string value)
     {

@@ -1948,7 +1948,8 @@ public static class Ui
             TextBlock => TextBlock.TextProperty,
             _ => throw new Xunit.Sdk.XunitException($"A {control.GetType().Name} has no words of its own: name the property to read"),
         };
-        object? shown = control.GetValue(of);
+        // A break between a name's parts draws nothing.
+        object? shown = control.GetValue(of) is string drawn ? drawn.Replace(Passenger.App.TrimmedTip.PartBreak.ToString(), string.Empty, StringComparison.Ordinal) : control.GetValue(of);
         return ShownWords.Of(control, of) is { } words && Equals(shown, words.Shown) ? words.English
             : shown as string ?? throw new Xunit.Sdk.XunitException($"A {control.GetType().Name}'s {of.Name} shows no words but {shown?.GetType().Name ?? "nothing"}");
     }
@@ -2824,9 +2825,31 @@ public static class OpenDiffs
     /// <summary>Fails unless the strips between a diff's or a merge's panes have their buttons where the first
     /// <paramref name="changes"/> changes' lines stand now: each button placed beside a change, and each change whose icon
     /// is whole in its strip with its button, so a strip left as it was <paramref name="when"/> the rows moved is caught;
-    /// and unless <paramref name="inSight"/>, a change whose lines stand in sight, has its icon whole in some strip.</summary>
+    /// unless each icon stands whole inside its band as drawn wherever some height would hold it so; and unless
+    /// <paramref name="inSight"/>, a change whose lines stand in sight, has its icon whole in some strip.</summary>
     public static void Banded(Control view, int changes, string when, int inSight = -1)
     {
+        foreach (Passenger.App.Vcs.DiffStrip strip in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Passenger.App.Vcs.DiffStrip>())
+        {
+            for (int i = 0; i < changes; i++)
+            {
+                foreach (bool ignore in new[] { false, true })
+                {
+                    if (strip.Icon(i, ignore) is not { } icon || strip.BandOf(i) is not { } band)
+                    {
+                        continue;
+                    }
+                    Avalonia.Media.Geometry shape = Passenger.App.Vcs.DiffStrip.Shape(band, strip.Bounds.Width);
+                    bool Whole(Rect at, double inset) => at.Deflate(inset) is var inside
+                        && new[] { inside.TopLeft, inside.TopRight, inside.BottomLeft, inside.BottomRight }.All(shape.FillContains);
+                    double from = Math.Min(band.LeftTop, band.RightTop);
+                    double to = Math.Max(band.LeftBottom, band.RightBottom);
+                    bool held = Enumerable.Range(0, (int)Math.Max(0, (to - from) * 2)).Any(k => Whole(new Rect(icon.X, from + (k / 2.0), icon.Width, icon.Height), -1.5));
+                    Assert.True(!held || Whole(icon, 0.5),
+                        $"{when}, change {i + 1}'s {(ignore ? "second" : "first")} icon stands at {icon} where its band curves through it, though the band holds it whole lower or higher, so the band cuts its button");
+                }
+            }
+        }
         Passenger.App.Vcs.DiffStrip[] strips = [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Passenger.App.Vcs.DiffStrip>()];
         Assert.True(inSight < 0 || strips.Any(s => s.Icon(inSight, false) is { } icon && icon.Top >= 0 && icon.Bottom <= s.Bounds.Height),
             $"{when}, change {inSight + 1} stands in sight with no icon in any strip, so the strips passed over a change in view");

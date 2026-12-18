@@ -149,6 +149,7 @@ public sealed class TestsView : DockPanel
         status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         status.Classes.Add(StyleClasses.Muted);
         placeholder = new EmptyState(model.EmptyText);
+        placeholder.ActionRequested += (_, action) => Request(action);
         model.Rows.CollectionChanged += (_, _) =>
         {
             ShowPlaceholder();
@@ -594,6 +595,9 @@ public sealed class TestsView : DockPanel
         }, DispatcherPriority.Background);
     }
 
+    /// <summary>The action the empty list offers, by its title as shown; null where it offers none or isn't shown.</summary>
+    public string? Offered => placeholder.IsVisible ? placeholder.Offered : null;
+
     /// <summary>Why the tree has no rows: none yet, none of the session shown found, or none the filters and search let through.</summary>
     private void ShowPlaceholder()
     {
@@ -601,6 +605,7 @@ public sealed class TestsView : DockPanel
         placeholder.Say(Model.Roots.Count == 0 ? Model.EmptyText
             : Model is { Shown: not null, Outcomes.Count: 0, Search.Length: 0 } ? TestingWords.NoneOfSession
             : TestingWords.NoneMatching);
+        placeholder.Offer(Model.Roots.Count == 0 && Model.EmptyOffer is { } offer ? [offer] : []);
     }
 
     /// <summary>Shows the tests of a session (every test for none) and gives the tree's chosen row the keys, its first where

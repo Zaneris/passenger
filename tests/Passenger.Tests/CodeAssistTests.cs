@@ -212,6 +212,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     {
         Flow.StepApart("a light bulb stands beside the caret's line where Show Fixes and Refactorings lists something, lit for a fix of a problem there, and a click on it opens the list", () => new CodeAssistTests(project),
             t => t.A_light_bulb_stands_beside_the_carets_line_where_fixes_and_refactorings_are_listed_lit_for_a_fix_and_a_click_on_it_opens_the_list());
+        Flow.StepApart("Show Fixes and Refactorings pressed again while its list is asked for asks the server once", () => new CodeAssistTests(project),
+            t => t.Show_fixes_pressed_again_while_its_list_is_asked_for_asks_the_server_once());
         Flow.StepApart("a problem's hover card offers its first fix by name and the whole list, and one with no fix its message alone", () => new CodeAssistTests(project),
             t => t.A_problems_hover_card_offers_its_first_fix_by_name_and_the_whole_list_and_one_with_no_fix_its_message_alone());
         Flow.StepApart("a problem's card holds still as its fixes come, under its line, over it and at the editor's foot", () => new CodeAssistTests(project),
@@ -3877,6 +3879,45 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         editor.Focus();
         Ui.WaitFor(() => editor.Markers.Any(m => m.Code == code), $"{code} on {value}");
         return (window, editor, editor.Markers.First(m => m.Code == code).Range.Start + 2);
+    }
+
+    /// <summary>Show Fixes and Refactorings pressed three times while the server's answer is held (#3122): the later
+    /// presses wait for the first one's question, so the server answers one for the caret, not a second, and one list
+    /// opens once the answer comes; pressed after that, it asks again.</summary>
+    private void Show_fixes_pressed_again_while_its_list_is_asked_for_asks_the_server_once()
+    {
+        CodeEditor editor = OpenUnfixed(out MainWindow window);
+        Ui.PlaceAfter(editor, "StringBui");
+        Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit, "the lit bulb beside the unresolved type, its own question answered");
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        (int line, int column) = (editor.CaretPosition.Line, editor.CaretPosition.Column);
+        bool AtCaret(object asked) => asked is Passenger.Lsp.CodeActionParams { Range: var range } && range.Start == range.End && range.Start.Line == line && range.Start.Character == column;
+        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task first = server.HoldNextAnswer(Passenger.Lsp.LspMethods.CodeAction, AtCaret, released.Task);
+        Task second = server.HoldNextAnswer(Passenger.Lsp.LspMethods.CodeAction, AtCaret, released.Task);
+        try
+        {
+            for (int press = 0; press < 3; press++)
+            {
+                Ui.Run(window, AppActions.QuickFix, settle: false);
+            }
+            Ui.PumpUntil(() => first.IsCompleted, "the server's answer to Show Fixes and Refactorings' question, held");
+            Ui.Hold(TimeSpan.FromSeconds(1), "past the answers to the questions the second and third press would have sent");
+            Assert.False(second.IsCompleted, "Show Fixes and Refactorings pressed three times asked the server again for the caret's fixes while its first question waited");
+            Assert.True(window.Assist.Offered.Count == 0, $"A list opened before the server answered: {string.Join("; ", window.Assist.Offered)}");
+        }
+        finally
+        {
+            released.TrySetResult();
+        }
+        Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the one list of the three presses, once the server answered");
+        Assert.True(window.Assist.Offered[0] == "using System.Text;", $"The list begins with {window.Assist.Offered[0]}, not the using the line lacks");
+        Assert.Single(window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>());
+        Ui.Press(window, "ESCAPE");
+        Ui.Run(window, AppActions.QuickFix);
+        Ui.WaitFor(() => second.IsCompleted && window.Assist.Offered.Count > 0, "the list asked for again at a press after the answer");
+        Ui.Press(window, "ESCAPE");
+        window.Close();
     }
 
     /// <summary>An editor scrolled so a line stands with as much room <paramref name="under"/> it to the editor's foot.</summary>

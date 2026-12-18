@@ -748,6 +748,13 @@ internal static partial class DatabaseClient
     internal static async Task<bool> RunOnAsync(DatabaseSource source, DbConnection connection, DbTransaction? transaction, IReadOnlyList<string> runs, int limit,
         Action<SqlResult> told, CancellationToken cancel, IReadOnlyDictionary<string, string>? values = null, bool alone = false)
     {
+        // A read-only connection's text was read as reading in MySQL's usual mode, which its session must then be in.
+        if (source is { Kind: DatabaseKind.MySql, Mark: DatabaseMark.ReadOnly } && runs.FirstOrDefault(run => !SqlText.ReadSurely(run, source.Kind)) is { } unsure
+            && await InOtherModeAsync(connection, cancel))
+        {
+            told(new SqlResult(unsure, [], -1, Refusals.ReadOnlyConnection(source.Named), TimeSpan.Zero));
+            return false;
+        }
         List<List<SqlParameter>> parameters = SqlParameters.Of(runs, source.Kind);
         for (int at = 0; at < runs.Count; at++)
         {
@@ -812,6 +819,19 @@ internal static partial class DatabaseClient
             }
         }
         return true;
+    }
+
+    /// <summary>MySQL's modes in which a backslash is no escape or a double quote opens a name, or that bring one.</summary>
+    private static readonly string[] OtherModes = ["NO_BACKSLASH_ESCAPES", "ANSI_QUOTES", "ANSI", "DB2", "MAXDB", "MSSQL", "ORACLE", "POSTGRESQL"];
+
+    /// <summary>Whether a MySQL session reads a backslash in a string, or a double quote, otherwise than <see cref="SqlText"/>
+    /// does in the usual mode.</summary>
+    internal static async Task<bool> InOtherModeAsync(DbConnection connection, CancellationToken cancel)
+    {
+        await using DbCommand command = connection.CreateCommand();
+        command.CommandText = "SELECT @@SESSION.sql_mode";
+        string[] modes = (Convert.ToString(await command.ExecuteScalarAsync(cancel), CultureInfo.InvariantCulture) ?? string.Empty).Split(',', StringSplitOptions.TrimEntries);
+        return modes.Intersect(OtherModes, StringComparer.OrdinalIgnoreCase).Any();
     }
 
     /// <summary>A run with its parameters given the values asked, as its driver binds them: by name, a place's in its

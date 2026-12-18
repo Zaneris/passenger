@@ -1159,7 +1159,7 @@ public sealed partial class BuildRunController
         {
             last.Dispose();
         }
-        LaunchPlan told = await RunDashboard.CollectAsync(plan, collecting.Containers.Engine, collecting.Containers, collecting.Folder, parts.StateFolder(), cancel);
+        LaunchPlan told = await RunDashboard.CollectAsync(plan, plan.Project is { } project ? collecting.ProgramConfigurationOf(project) : null, collecting.Containers.Engine, collecting.Containers, collecting.Folder, parts.StateFolder(), cancel);
         if (told.Dashboard is { } dashboard)
         {
             collecting.Dashboards.Add(dashboard);

@@ -2432,7 +2432,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             : await ReachingAsync(path, line, cancel);
         // Found from code as the folder opens; looked at every 50 ms, as the finder raises nothing as it is done.
         await Until(() => !Session.Tests.IsLooking, TestsLookLimit, cancel);
-        if (Session.Tests.Tree.Methods.Count == 0 && Session.Tests.Refused() is { } refused)
+        if (Session.Tests.Tree.Methods.Count == 0 && (Session.Tests.Refused() ?? Session.Tests.ListedOnceRun()) is { } refused)
         {
             throw new RefusedException(refused);
         }

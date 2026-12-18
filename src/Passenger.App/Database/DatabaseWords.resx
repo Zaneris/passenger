@@ -1217,11 +1217,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>The connection dialog's label: the Entra ID tenant.</comment>
   </data>
   <data name="AwsSignInNote" xml:space="preserve">
-    <value>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</value>
+    <value>Each connection gets a new token or reads the secret again, and Passenger keeps neither. To sign in to IAM Identity Center, use Sign In… on the connection's menu.</value>
     <comment>The connection dialog's note under the AWS sign-in.</comment>
   </data>
   <data name="EntraSignInNote" xml:space="preserve">
-    <value>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</value>
+    <value>Each connection asks Microsoft Entra ID for a new token. Sign In opens Entra's page in your browser and keeps the sign-in in the system's credential store.</value>
     <comment>The connection dialog's note under the Entra ID sign-in.</comment>
   </data>
   <data name="SshHostLabel" xml:space="preserve">
@@ -1377,7 +1377,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>The connection dialog's Azure server choice: the host given above.</comment>
   </data>
   <data name="EnvironmentProfile" xml:space="preserve">
-    <value>The environment's, else the default</value>
+    <value>Environment, else default</value>
     <comment>The connection dialog's AWS profile choice: the environment's keys, else AWS_PROFILE's or the default.</comment>
   </data>
   <data name="NamedAt" xml:space="preserve">
@@ -1461,8 +1461,8 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>The question whether a connection's cloud sign-in goes to a server that is none of the cloud's own: {asked} is the question's first sentence (Orders now points to a different server.), {cloud} is Azure or AWS.</comment>
   </data>
   <data name="SignsInTo" xml:space="preserve">
-    <value>{server} · {where}</value>
-    <comment>After a connection's name in DB Deck's tree: the server its cloud sign-in is sent to, then where it was found.</comment>
+    <value>{where} · {server}</value>
+    <comment>After a connection's name in DB Deck's tree: where it was found, then the server its cloud sign-in is sent to, last, so a row too narrow for it keeps the host's end.</comment>
   </data>
   <data name="SignInServerTitle" xml:space="preserve">
     <value>Send Your Sign-In to a Different Server?</value>

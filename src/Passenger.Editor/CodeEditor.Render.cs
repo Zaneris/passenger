@@ -698,6 +698,10 @@ public sealed partial class CodeEditor
         private readonly Dictionary<TokenKind, SyntaxStyle> styles = [];
         private readonly Dictionary<(IBrush Brush, double Thickness), IPen> pens = [];
 
+        /// <summary>Each level's quiet guide, and the brackets' brush it was made from.</summary>
+        private readonly IBrush?[] quietLevels = new IBrush?[BraceLevels.Most];
+        private readonly IBrush?[] quietOf = new IBrush?[BraceLevels.Most];
+
         /// <summary>Every resource the palette was read from, in order, to tell a theme's change from none.</summary>
         private List<object?> found = [];
 
@@ -748,6 +752,9 @@ public sealed partial class CodeEditor
         public IBrush UsageWriteMark { get; private init; } = None;
         public IBrush MatchedBrace { get; private init; } = None;
         public IBrush Whitespace { get; private init; } = None;
+        public IBrush IndentGuide { get; private init; } = None;
+        public IBrush ActiveIndentGuide { get; private init; } = None;
+        public IBrush Ruler { get; private init; } = None;
         public IBrush SoftWrapSign { get; private init; } = None;
         public IBrush LinkUnderline { get; private init; } = None;
         public IBrush PopupBorder { get; private init; } = None;
@@ -762,6 +769,24 @@ public sealed partial class CodeEditor
         public IBrush SmartStepBorder { get; private init; } = None;
 
         public IBrush Syntax(TokenKind kind) => syntax.TryGetValue(kind, out IBrush? brush) ? brush : Text;
+
+        /// <summary>A block's guide at a depth: its brackets' colour (<see cref="BraceLevels"/>), quieter but for the caret's
+        /// block (<see cref="QuietGuide"/>), each made once.</summary>
+        public IBrush Level(int depth, bool active)
+        {
+            int level = BraceLevels.Of(depth, BraceLevels.InForce);
+            IBrush brush = Syntax(BraceLevels.Kinds[level]);
+            if (active || brush is not ISolidColorBrush solid)
+            {
+                return brush;
+            }
+            if (quietLevels[level] is not { } quiet || !ReferenceEquals(quietOf[level], brush))
+            {
+                quietOf[level] = brush;
+                quietLevels[level] = quiet = new ImmutableSolidColorBrush(solid.Color, solid.Opacity * QuietGuide);
+            }
+            return quiet;
+        }
 
         /// <summary>A pen of a brush and a thickness, made once for each, immutable as a frame's drawing keeps it.</summary>
         public IPen PenOf(IBrush brush, double thickness)
@@ -796,12 +821,15 @@ public sealed partial class CodeEditor
                 }
                 return still;
             }
+            // Read first, so a guide a theme leaves out takes the colour it stands in.
+            IBrush whitespace = F(TokenKeys.Editor_Whitespace) ?? defaults.Whitespace;
+            IBrush lineNumber = F(TokenKeys.Editor_LineNumber) ?? defaults.LineNumber;
             Palette palette = new()
             {
                 Background = F(TokenKeys.Editor_Background) ?? defaults.Background,
                 Gutter = F(TokenKeys.Editor_Gutter) ?? defaults.Gutter,
                 Text = F(TokenKeys.Editor_Text) ?? defaults.Text,
-                LineNumber = F(TokenKeys.Editor_LineNumber) ?? defaults.LineNumber,
+                LineNumber = lineNumber,
                 LineNumberCurrent = F(TokenKeys.Editor_LineNumberCurrent) ?? defaults.LineNumberCurrent,
                 CurrentLine = F(TokenKeys.Editor_CurrentLine) ?? defaults.CurrentLine,
                 Selection = F(TokenKeys.Editor_Selection) ?? defaults.Selection,
@@ -838,7 +866,10 @@ public sealed partial class CodeEditor
                 UsageReadMark = F(TokenKeys.Editor_UsageReadMark) ?? defaults.UsageReadMark,
                 UsageWriteMark = F(TokenKeys.Editor_UsageWriteMark) ?? defaults.UsageWriteMark,
                 MatchedBrace = F(TokenKeys.Editor_MatchedBrace) ?? defaults.MatchedBrace,
-                Whitespace = F(TokenKeys.Editor_Whitespace) ?? defaults.Whitespace,
+                Whitespace = whitespace,
+                IndentGuide = F("Passenger." + IndentGuideToken) ?? whitespace,
+                ActiveIndentGuide = F("Passenger." + ActiveIndentGuideToken) ?? lineNumber,
+                Ruler = F("Passenger." + RulerToken) ?? whitespace,
                 SoftWrapSign = F(TokenKeys.Editor_SoftWrapSign) ?? defaults.SoftWrapSign,
                 LinkUnderline = F(TokenKeys.Editor_LinkUnderline) ?? defaults.LinkUnderline,
                 PopupBorder = F(TokenKeys.Editor_PopupBorder) ?? defaults.PopupBorder,

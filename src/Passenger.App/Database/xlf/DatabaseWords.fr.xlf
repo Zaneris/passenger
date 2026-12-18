@@ -1514,13 +1514,13 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The connection dialog's label: the Entra ID tenant.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNote">
-        <source>An IAM token is made for each connection from the profile's credentials, and a secret's user and password read for each; Passenger keeps neither. A profile that signs in through IAM Identity Center is signed in to by Sign In… on the connection's menu.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un jeton IAM est créé pour chaque connexion à partir des informations d’identification du profil, et l’utilisateur et le mot de passe d’un secret sont lus pour chacune ; Passenger ne conserve ni l’un ni l’autre. Un profil qui se connecte via IAM Identity Center est connecté par Se connecter… dans le menu de la connexion.</target>
+        <source>Each connection gets a new token or reads the secret again, and Passenger keeps neither. To sign in to IAM Identity Center, use Sign In… on the connection's menu.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chaque connexion obtient un nouveau jeton ou relit le secret, et Passenger ne conserve ni l’un ni l’autre. Pour vous connecter à IAM Identity Center, utilisez Se connecter… dans le menu de la connexion.</target>
         <note>The connection dialog's note under the AWS sign-in.</note>
       </trans-unit>
       <trans-unit id="EntraSignInNote">
-        <source>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un jeton du compte est demandé à Microsoft Entra ID pour chaque connexion, son utilisateur étant le nom du compte si aucun n’est indiqué ci-dessus. Se connecter connecte un compte sur la page d’Entra dans votre navigateur ; sa connexion est conservée dans le magasin d’informations d’identification du système, jamais dans un fichier. Les serveurs listés sont ceux de vos abonnements.</target>
+        <source>Each connection asks Microsoft Entra ID for a new token. Sign In opens Entra's page in your browser and keeps the sign-in in the system's credential store.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chaque connexion demande un nouveau jeton à Microsoft Entra ID. Se connecter ouvre la page d’Entra dans votre navigateur et conserve la connexion dans le magasin d’informations d’identification du système.</target>
         <note>The connection dialog's note under the Entra ID sign-in.</note>
       </trans-unit>
       <trans-unit id="SshHostLabel">
@@ -1714,8 +1714,8 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The connection dialog's Azure server choice: the host given above.</note>
       </trans-unit>
       <trans-unit id="EnvironmentProfile">
-        <source>The environment's, else the default</source>
-        <target state="translated" state-qualifier="leveraged-mt">Celui de l’environnement, sinon celui par défaut</target>
+        <source>Environment, else default</source>
+        <target state="translated" state-qualifier="leveraged-mt">Environnement, sinon par défaut</target>
         <note>The connection dialog's AWS profile choice: the environment's keys, else AWS_PROFILE's or the default.</note>
       </trans-unit>
       <trans-unit id="NamedAt">
@@ -1819,9 +1819,9 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <note>The question whether a connection's cloud sign-in goes to a server that is none of the cloud's own: {asked} is the question's first sentence (Orders now points to a different server.), {cloud} is Azure or AWS.</note>
       </trans-unit>
       <trans-unit id="SignsInTo">
-        <source>{server} · {where}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{server} · {where}</target>
-        <note>After a connection's name in DB Deck's tree: the server its cloud sign-in is sent to, then where it was found.</note>
+        <source>{where} · {server}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{where} · {server}</target>
+        <note>After a connection's name in DB Deck's tree: where it was found, then the server its cloud sign-in is sent to, last, so a row too narrow for it keeps the host's end.</note>
       </trans-unit>
       <trans-unit id="SignInServerTitle">
         <source>Send Your Sign-In to a Different Server?</source>

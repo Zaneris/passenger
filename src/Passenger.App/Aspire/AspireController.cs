@@ -1058,7 +1058,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             throw new LaunchException(AspireWords.StoppingOrLimit);
         }
         RunConfiguration configuration = profile is null
-            ? new RunConfiguration { Name = project.Name, Project = path, WorkingDirectory = RunConfiguration.DotnetRunFolder }
+            ? new RunConfiguration { Name = project.Name, Project = path, WorkingDirectory = RunConfiguration.WorkingFolderOf(project) }
             : RunConfiguration.From(project, profile) with { Name = project.Name };
         configuration = configuration with { BuildBeforeLaunch = false, LaunchBrowser = false, Console = ConsoleKind.Internal };
         LaunchPlan plan = await LaunchPlan.ResolveAsync(configuration,
