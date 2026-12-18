@@ -667,16 +667,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     public Task<IReadOnlyList<Place>> Definition(string? path = null, int? line = null, int? column = null, string? symbol = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         CodePlace at = await AskedAt(path, line, column, symbol, cancel);
-        Served served;
-        if (GeneratedCode.IsCopy(Resolve(at.Path)))
-        {
-            (OpenDocument document, LspDocument lsp) = await CodeOrCopy(at.Path, cancel);
-            served = new ServerServed(document, document.Language.Name, lsp);
-        }
-        else
-        {
-            served = await Serve(at.Path, cancel);
-        }
+        bool fromGenerated = GeneratedCode.IsCopy(Resolve(at.Path));
+        Served served = fromGenerated ? await CodeOrCopy(at.Path, cancel) : await Serve(at.Path, cancel);
         int offset = Offset(served.Document, at.Line, at.Column);
         await ExpressionSettledAsync(served, offset, cancel);
         // A library's type or member a XAML name leads to is the C# server's to declare, once it has loaded.
@@ -700,7 +692,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         return declared.Places.Count > 0 ? await Places(declared.Places, cancel) : throw new InvalidOperationException(declared.None.English);
 
-        Task<Declared?> FindAsync(int caret) => served is ServerServed generated && GeneratedCode.IsCopy(generated.Document.Path)
+        Task<Declared?> FindAsync(int caret) => fromGenerated && served is ServerServed generated
             ? window.Assist.Languages.CSharp.DeclaredAsync(generated.Document, caret, generated.Lsp)
             : window.Assist.Languages.DeclaredAsync(served.Document, caret);
     });
@@ -1003,8 +995,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private async Task<IReadOnlyList<HierarchyEntry>> HierarchyOfAsync(string? path, int? line, int? column, string direction, string? symbol, CancellationToken cancel)
     {
         CodePlace at = await AskedAt(path, line, column, symbol, cancel);
-        (OpenDocument document, LspDocument lsp) = await CodeOrCopy(at.Path, cancel);
-        int offset = await SymbolOffset(new ServerServed(document, document.Language.Name, lsp), at.Line, at.Column, Offset(document, at.Line, at.Column));
+        ServerServed served = await CodeOrCopy(at.Path, cancel);
+        OpenDocument document = served.Document;
+        LspDocument lsp = served.Lsp;
+        int offset = await SymbolOffset(served, at.Line, at.Column, Offset(document, at.Line, at.Column));
         if (direction == "implementations")
         {
             return [.. (await Places(await lsp.ImplementationAsync(offset), cancel)).Select(p => new HierarchyEntry(null, null, p.Path, p.Line, p.Column, p.Text))];
@@ -1699,7 +1693,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         foreach (NamedPlace place in named.Symbols)
         {
             // A symbol only a source generator declares is read in a copy of its code.
-            (OpenDocument document, _) = await CodeOrCopy(place.Path, cancel);
+            OpenDocument document = (await CodeOrCopy(place.Path, cancel)).Document;
             each.Add($"{place}\n{await CardAsync(document, Offset(document, place.Line, place.Column), cancel)}".TrimEnd());
         }
         return string.Join("\n\n", each) + (named.More > 0 ? $"\n\nAnd {Numbers.Said(named.More)} more: name one by its container, its parameters' types or its documentation id" : string.Empty);
@@ -4673,11 +4667,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary><see cref="Code"/>, or a source generator's code copied, as the document the server has now and only asked
     /// about (<see cref="GeneratedCode.AskableAsync"/>).</summary>
-    private async Task<(OpenDocument Document, LspDocument Lsp)> CodeOrCopy(string path, CancellationToken cancel)
+    private async Task<ServerServed> CodeOrCopy(string path, CancellationToken cancel)
     {
         if (!GeneratedCode.IsCopy(Resolve(path)))
         {
-            return await Code(path, cancel);
+            (OpenDocument document, LspDocument regular) = await Code(path, cancel);
+            return new ServerServed(document, document.Language.Name, regular);
         }
         OpenDocument copy = await DocumentAsync(path, cancel);
         await When(() => Session.CSharp is not { IsReady: false } || ServerDown() is not null, ServerLimit, cancel, ServerState());
@@ -4686,7 +4681,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             throw new InvalidOperationException(down);
         }
         (LspDocument? lsp, Words? why) = Session.CSharp is { } service ? await service.Generated.AskableAsync(copy, cancel) : (null, null);
-        return lsp is null ? throw new InvalidOperationException(why?.English ?? Session.WhyNoCSharp.English) : (copy, lsp);
+        return lsp is null ? throw new InvalidOperationException(why?.English ?? Session.WhyNoCSharp.English) : new ServerServed(copy, copy.Language.Name, lsp);
     }
 
     /// <summary>Refuses at once, in the window's words, a source generator's code copied to read (<see cref="GeneratedCode"/>),
