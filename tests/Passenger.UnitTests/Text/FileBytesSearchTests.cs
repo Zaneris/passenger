@@ -7,8 +7,8 @@ namespace Passenger.UnitTests.Text;
 /// <summary>Find in Files' look at a closed file's bytes (#3172) held to reading every file whole as the editor does: over
 /// random texts in each encoding a file is read in, random queries, cases, words and regexes, a file it reads as text holds
 /// exactly the text and matches the editor's reading and search of it give, and one it passes over, or its summary kept
-/// from an earlier search does (#3244), a binary file's for every query (#3285), holds none; its look for an ASCII run in either case held to a byte at a time; and
-/// what the summaries hold counted.</summary>
+/// from an earlier search does (#3244), a binary file's for every query (#3285), holds none; its look for an ASCII run
+/// in either case held to a byte at a time; and what the summaries hold counted.</summary>
 public sealed class FileBytesSearchTests
 {
     private const int Seed = 3172;
