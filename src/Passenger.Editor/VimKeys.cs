@@ -27,6 +27,7 @@ public static class VimKeys
     public const string CtrlV = "<C-v>";
     public const string CtrlO = "<C-o>";
     public const string CtrlI = "<C-i>";
+    public const string CtrlD = "<C-d>";
     public const string CtrlU = "<C-u>";
     public const string CtrlW = "<C-w>";
 

@@ -352,6 +352,26 @@
         <target state="translated" state-qualifier="leveraged-mt">每个键执行 Vim 模式赋予它的功能，或执行键盘映射赋予它的功能。</target>
         <note>Settings row note: VimKeysToKeymap.</note>
       </trans-unit>
+      <trans-unit id="VimrcLabel">
+        <source>Vim mode's mappings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim 模式的映射</target>
+        <note>Settings row label: Vim mode's mappings file (vimrc), which maps keys as Vim's own vimrc does.</note>
+      </trans-unit>
+      <trans-unit id="VimrcOpen">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开</target>
+        <note>Settings | Typing | Vim mode's mappings: the button that opens the mappings file in an editor tab.</note>
+      </trans-unit>
+      <trans-unit id="VimrcNote">
+        <source>Vim mode reads its key mappings from {file}, again each time it is saved.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim 模式从 {file} 读取按键映射，每次保存后重新读取。</target>
+        <note>Settings row note: Vim mode's mappings; {file} the mappings file's path (the vimrc beside settings.json).</note>
+      </trans-unit>
+      <trans-unit id="VimrcWords">
+        <source>vim vimrc mappings map keys file leader nnoremap</source>
+        <target state="translated" state-qualifier="leveraged-mt">vim vimrc 映射 按键 文件 leader nnoremap</target>
+        <note>Settings' search: the words that find the row “Vim mode's mappings”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="CloseTagsLabel">
         <source>Close tags on '&gt;' and '&lt;/'</source>
         <target state="translated" state-qualifier="leveraged-mt">键入 '&gt;' 和 '&lt;/' 时闭合标记</target>

@@ -1441,6 +1441,8 @@ public sealed partial class BuildRunController
         BuiltEdits? edits = null;
         // A XAML app's update handlers' hook, its debugger's once attached.
         UpdateHandlerHook? handlers = null;
+        // A web app's browser refresh in the Terminal, its debugger's once attached.
+        BrowserRefresh? browser = null;
         // Its logs and traces' dashboard, ended with its program once handed over, else with the start.
         RunDashboard? dashboard = null;
         try
@@ -1466,9 +1468,11 @@ public sealed partial class BuildRunController
             parts.Views.Run.Fold = godot && !chosen.GodotEditor ? new Godot.GodotConsoleFold() : null;
             // An Avalonia, WPF or Windows Forms app's inspector (its XAML's edits, its live tree) is in no app dotnet watch starts.
             bool inspectedApp = wanted && !godot && await RunsInspectedAppAsync(chosen);
-            bool watched = wanted && !godot && !inspectedApp && !elsewhere && !packaged;
-            // A Godot game and a XAML app take their edits through the debugger, attached quietly as each starts held; Godot's editor loads its builds itself.
-            bool reloaded = wanted && (godot && !chosen.GodotEditor || inspectedApp || elsewhere || packaged);
+            // A program in the Terminal takes what is typed there, which dotnet watch would read for its own keys.
+            bool typedInto = wanted && !godot && !inspectedApp && !elsewhere && !packaged && chosen.Console == ConsoleKind.Terminal;
+            bool watched = wanted && !godot && !inspectedApp && !elsewhere && !packaged && !typedInto;
+            // A Godot game (its editor loads its builds itself), a XAML app or a program in the Terminal takes its edits through the debugger, attached quietly as it starts held.
+            bool reloaded = wanted && (godot && !chosen.GodotEditor || inspectedApp || elsewhere || packaged || typedInto);
             watching = watched;
             (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(chosen, arguments, work, build: !watched, reading: reloaded ? () =>
             {
@@ -1579,9 +1583,19 @@ public sealed partial class BuildRunController
                     variables[name] = value;
                 }
                 // An inspected app's update handlers run as each update lands, through Passenger's hook, as a debugged one's do.
-                if (inspectedApp && UpdateHandlerHook.For(launched with { Environment = variables }) is ({ } hook, { } hooked))
+                if ((inspectedApp || typedInto) && UpdateHandlerHook.For(launched with { Environment = variables }) is ({ } hook, { } hooked))
                 {
                     (handlers, variables) = (hook, new Dictionary<string, string>(hooked.Environment));
+                }
+                // A web app's pages kept up with its static files and its updates, through the SDK's own browser refresh.
+                if (typedInto)
+                {
+                    (browser, LaunchPlan refreshed, Words? unkept) = await BrowserRefresh.ForAsync(launched with { Environment = variables });
+                    variables = new Dictionary<string, string>(refreshed.Environment);
+                    if (unkept is not null)
+                    {
+                        plan = plan with { Notes = [.. plan.Notes, unkept] };
+                    }
                 }
             }
             if (plan.Device?.App is Devices.SimulatorApp simulator)
@@ -1615,7 +1629,7 @@ public sealed partial class BuildRunController
                         {
                             return Said(unfollowed.Why);
                         }
-                        await AttachForHotReloadAsync(chosen.Name, inTerminal.Debuggee, null, work, Take(ref edits), running, plan, Take(ref handlers), inspected);
+                        await AttachForHotReloadAsync(chosen.Name, inTerminal.Debuggee, null, work, Take(ref edits), running, plan, Take(ref handlers), inspected, Take(ref browser));
                     }
                 }
                 if (refused is null && session.InTerminal is { } apart)
@@ -1696,6 +1710,7 @@ public sealed partial class BuildRunController
         {
             edits?.Dispose();
             handlers?.Dispose();
+            browser?.Dispose();
             dashboard?.Dispose();
         }
     }
@@ -2140,20 +2155,20 @@ public sealed partial class BuildRunController
             || await BackgroundWork.Run(() => DesktopPrograms.RestoredXaml(Packages.FolderPackages.Restored(project)));
     }
 
-    /// <summary>A Godot game or a XAML app (its inspector in <paramref name="app"/>, its update handlers' hook <paramref name="handlers"/>)
-    /// <paramref name="started"/> started held for Hot Reload, attached to quietly as its build and user code are, which lets
-    /// it go: what its applies come to is said in <paramref name="console"/> (null for the terminal's tab, whose text is the
-    /// program's own) and the status bar, which says <paramref name="running"/> once attached. One the debugger cannot reach
-    /// is let go and runs without Hot Reload, saying why.</summary>
+    /// <summary>A program <paramref name="started"/> held for Hot Reload (its inspector in <paramref name="app"/>, its update
+    /// handlers' hook <paramref name="handlers"/>, a web app's <paramref name="browser"/> refresh), attached to quietly as its
+    /// build and user code are, which lets it go: what its applies come to is said in <paramref name="console"/> (null for the
+    /// terminal's tab, whose text is the program's own) and the status bar, which says <paramref name="running"/> once
+    /// attached. One the debugger cannot reach is let go and runs without Hot Reload, saying why.</summary>
     private async Task AttachForHotReloadAsync(string name, int processId, OutputView? console, Working work, BuiltEdits? edits, Words running,
-        LaunchPlan started, UpdateHandlerHook? handlers = null, LiveApp? app = null)
+        LaunchPlan started, UpdateHandlerHook? handlers = null, LiveApp? app = null, BrowserRefresh? browser = null)
     {
         work.Say(LaunchWords.AttachingForHotReload(name));
         Words? refused = await session.Debug.AttachForHotReloadAsync(processId, name, (line, error) =>
         {
             console?.Say(line, error);
             parts.Say(line);
-        }, cancellation: work.Stopping, edits: edits, handlers: handlers, app: app, builds: ProgramBuild.Of(started), own: session.Debug.OwnOf(started),
+        }, cancellation: work.Stopping, edits: edits, handlers: handlers, browser: browser, app: app, builds: ProgramBuild.Of(started), own: session.Debug.OwnOf(started),
             firstCall: started.Godot is not null ? Godot.GodotDebugging.ThreadStarts : null);
         if (refused is null)
         {

@@ -245,7 +245,7 @@
       <trans-unit id="ReplaceThem">
         <source>Replace Them</source>
         <target state="translated" state-qualifier="leveraged-mt">Sostituiscili</target>
-        <note>The default button of the question asked where a container run would replace containers Passenger did not make for the folder; ReplaceThenRun names it.</note>
+        <note>The button that agrees to the question asked where a container run would replace containers Passenger did not make for the folder (Cancel is its default); ReplaceThenRun names it.</note>
       </trans-unit>
       <trans-unit id="ReplaceThenRun">
         <source>{count, plural, one {Replace Them runs it, and the container is then the run's: Stop removes it. Cancel runs nothing and leaves it as it is.} other {Replace Them runs it, and the containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.}}</source>

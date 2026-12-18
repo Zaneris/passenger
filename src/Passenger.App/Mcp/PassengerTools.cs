@@ -3618,12 +3618,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private static string? TypeShown(string? type) => type is { Length: > 0 } ? TypeNames.Short(type) : type;
 
     /// <summary>output's debug: the last lines the debugged program has written, its Debug tab's console or a terminal
-    /// configuration's tab, scrollback and screen.</summary>
+    /// configuration's tab, scrollback and screen, then its Debug tab's console, which holds what it told its debugger.</summary>
     private string DebugOutput(int lines, string? session)
     {
         ToolWindows.DebugTab? tab = TabFor(session);
         DebugSession? debugged = tab?.Session;
-        string output = debugged?.Terminal is { } inTerminal ? Tail(inTerminal.Session, lines, inTerminal) : Tail(Session.Debug.OutputForAgents(debugged), lines);
+        string console = Tail(Session.Debug.OutputForAgents(debugged), lines);
+        string output = debugged?.Terminal is { } inTerminal
+            ? $"{Tail(inTerminal.Session, lines, inTerminal)}\n\nIts Debug tab, with what it told its debugger:\n{console}"
+            : console;
         return tab is not null ? $"{tab.Name}, debugged, {StateOf(tab)}:\n{output}"
             : output.Length > 0 ? output
             : "Nothing has been debugged yet, so the Debug console is empty: debug_start starts a configuration under the debugger";

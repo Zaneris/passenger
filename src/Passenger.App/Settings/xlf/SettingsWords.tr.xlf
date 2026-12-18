@@ -352,6 +352,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Her tuş, Vim modunun onunla yaptığını ya da tuş eşlemesinin yaptığını yapar.</target>
         <note>Settings row note: VimKeysToKeymap.</note>
       </trans-unit>
+      <trans-unit id="VimrcLabel">
+        <source>Vim mode's mappings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim modunun eşlemeleri</target>
+        <note>Settings row label: Vim mode's mappings file (vimrc), which maps keys as Vim's own vimrc does.</note>
+      </trans-unit>
+      <trans-unit id="VimrcOpen">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aç</target>
+        <note>Settings | Typing | Vim mode's mappings: the button that opens the mappings file in an editor tab.</note>
+      </trans-unit>
+      <trans-unit id="VimrcNote">
+        <source>Vim mode reads its key mappings from {file}, again each time it is saved.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vim modu tuş eşlemelerini {file} dosyasından okur, her kaydedilişinde yeniden.</target>
+        <note>Settings row note: Vim mode's mappings; {file} the mappings file's path (the vimrc beside settings.json).</note>
+      </trans-unit>
+      <trans-unit id="VimrcWords">
+        <source>vim vimrc mappings map keys file leader nnoremap</source>
+        <target state="translated" state-qualifier="leveraged-mt">vim vimrc eşlemeler tuşlar dosya leader nnoremap</target>
+        <note>Settings' search: the words that find the row “Vim mode's mappings”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="CloseTagsLabel">
         <source>Close tags on '&gt;' and '&lt;/'</source>
         <target state="translated" state-qualifier="leveraged-mt">'&gt;' ve '&lt;/' ile etiketleri kapat</target>

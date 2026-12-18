@@ -7984,14 +7984,14 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// <summary>Every question says whether what it agrees to lasts past Undo (ConfirmDialog.Lasting, the window's
     /// ConfirmAsync's lasting, written by name), so Enter never does what Undo cannot take back: a question saying nothing
     /// fails here, naming its line, as does one of the actions that lasts (a remote's branch or tag deleted or replaced, a
-    /// force push, a hard reset, a remote removed, a merge or rebase aborted, a container pruned, a volume or a database
-    /// connection removed, a file replaced past Undo, Godot's unsaved scene written over) not saying it lasts (#3234).</summary>
+    /// force push, a hard reset, a remote removed, a merge or rebase aborted, a container pruned or replaced, a volume or a
+    /// database connection removed, a file replaced past Undo, Godot's unsaved scene written over) not saying it lasts (#3234).</summary>
     [Fact]
     public void Every_question_says_whether_what_it_agrees_to_lasts_past_Undo()
     {
         string[] lastingWords = ["VcsWords.DeleteRemoteBranchTitle", "VcsWords.DeleteRemoteTagTitle", "VcsWords.ReplaceRemoteTagTitle", "VcsWords.ForcePushTitle",
             "VcsWords.ResetToHereTitle", "VcsWords.RemoveRemoteTitle", "VcsWords.NotFullyMergedTitle", "VcsWords.AbortAnswer", "ContainerWords.PruneTitle",
-            "ContainerWords.RemoveVolumeTitle", "DatabaseWords.RemoveConnectionTitle", "WindowWords.ReplacingForGoodAsked", "GodotWording.WriteOverAsked"];
+            "ContainerWords.RemoveVolumeTitle", "ContainerWords.NotMadeTitle", "DatabaseWords.RemoveConnectionTitle", "WindowWords.ReplacingForGoodAsked", "GodotWording.WriteOverAsked"];
         List<string> found = [];
         HashSet<string> seen = [];
         int questions = 0;

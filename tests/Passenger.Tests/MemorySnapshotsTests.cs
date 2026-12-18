@@ -168,18 +168,65 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal((0, 0, 0, 500), (survivors.ObjectsDelta, survivors.NewObjects, survivors.DeadObjects, survivors.SurvivedObjects));
         Assert.Equal(survivors.SurvivedBytes, first.Types.Single(t => t.Name == "Survivor").Bytes);
 
+        // Words typed on the types go to the filter, which narrows them; none left is said, and Escape gives them back.
+        Focus(memory.DeltaList, leaks);
+        foreach (char typed in "doom")
+        {
+            Ui.Type(window, char.ToUpperInvariant(typed).ToString(), typed.ToString());
+        }
+        Assert.Equal("doom", memory.Filter);
+        Assert.True(memory.FilterBox.IsKeyboardFocusWithin, "The filter did not take the keys typed on the types");
+        Assert.Equal(["System.Collections.Generic.List<Doomed>", "Doomed[]", "Doomed"], memory.DeltaRows.Select(t => t.Name));
+        Assert.Null(memory.NoneFits);
+        Ui.Type(window, "X", "x");
+        Assert.Empty(memory.DeltaRows);
+        Assert.Equal("No type fits the filter", memory.NoneFits);
+        Ui.Press(window, "escape");
+        Assert.Equal(string.Empty, memory.Filter);
+        Assert.Same(leaks, memory.DeltaRows[0]);
+        Assert.Contains(survivors, memory.DeltaRows);
+        Assert.Null(memory.NoneFits);
+
+        // The types' words are the types' own: an object set opens with a filter of its own, empty.
+        memory.Filter = "surviv";
+        Ui.Settle();
+        Assert.Contains(survivors, memory.DeltaRows);
+        Assert.DoesNotContain(leaks, memory.DeltaRows);
         memory.Choose(survivors);
         Ui.ClickButton(memory, "Open Survived Objects");
         Ui.WaitFor(() => memory.Set is not null, "the survived objects");
         Assert.Equal("Survived objects of the type Survivor", memory.Set!.Title);
+        Assert.Equal(string.Empty, memory.Filter);
         HashSet<ulong> before = [.. Ui.Await(Waiting.Apart(() => first.ObjectsOf(first.Types.Single(t => t.Name == "Survivor")).Objects.Select(o => o.Address).ToList()), "the first snapshot's survivors")];
         int moved = memory.ObjectRows.Count(o => !before.Contains(o.Address));
+        Assert.Equal(500, memory.ObjectRows.Count);
+        // An object is found by its address as it is shown, and by its type, every word of the filter held.
+        HeapObject last = memory.ObjectRows[^1];
+        string found = $"SURVIV 0x{last.Address:x}";
+        memory.Filter = found;
+        Ui.Settle();
+        Assert.Equal([last], memory.ObjectRows);
+        // An address narrows the objects alone: the set's key retention paths are all there, and the objects stay narrowed.
+        Ui.ClickButton(memory, "Key Retention Paths");
+        Assert.Equal(string.Empty, memory.Filter);
+        Assert.NotEmpty(memory.KeyPathRows);
+        Assert.Null(memory.NoneFits);
+        Ui.ClickButton(memory, "Objects");
+        Assert.Equal(found, memory.Filter);
+        Assert.Equal([last], memory.ObjectRows);
+        memory.Filter = string.Empty;
+        Ui.Settle();
         Assert.Equal(500, memory.ObjectRows.Count);
         Assert.True(moved > 250, $"Only {moved} of the 500 survivors moved: the compacting collection was to move them, so their being survived proves nothing");
 
         Button back = memory.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Comparison of Snapshot 1 to Snapshot 2");
         Ui.Click(back);
         Assert.NotNull(memory.Comparison);
+        // Back on the comparison, the types are narrowed as they were left.
+        Assert.Equal("surviv", memory.Filter);
+        Assert.DoesNotContain(leaks, memory.DeltaRows);
+        memory.Filter = string.Empty;
+        Ui.Settle();
         memory.Choose(memory.DeltaRows[0]);
         Ui.ClickButton(memory, "Open New Objects");
         Ui.WaitFor(() => memory.Set is not null, "the new objects");

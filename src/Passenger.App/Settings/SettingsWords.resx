@@ -292,6 +292,22 @@
     <value>Each key does what Vim mode does with it, or what the keymap does.</value>
     <comment>Settings row note: VimKeysToKeymap.</comment>
   </data>
+  <data name="VimrcLabel" xml:space="preserve">
+    <value>Vim mode's mappings</value>
+    <comment>Settings row label: Vim mode's mappings file (vimrc), which maps keys as Vim's own vimrc does.</comment>
+  </data>
+  <data name="VimrcOpen" xml:space="preserve">
+    <value>Open</value>
+    <comment>Settings | Typing | Vim mode's mappings: the button that opens the mappings file in an editor tab.</comment>
+  </data>
+  <data name="VimrcNote" xml:space="preserve">
+    <value>Vim mode reads its key mappings from {file}, again each time it is saved.</value>
+    <comment>Settings row note: Vim mode's mappings; {file} the mappings file's path (the vimrc beside settings.json).</comment>
+  </data>
+  <data name="VimrcWords" xml:space="preserve">
+    <value>vim vimrc mappings map keys file leader nnoremap</value>
+    <comment>Settings' search: the words that find the row “Vim mode's mappings”, apart by spaces; add your language's own words for it.</comment>
+  </data>
   <data name="CloseTagsLabel" xml:space="preserve">
     <value>Close tags on '&gt;' and '&lt;/'</value>
     <comment>Settings row label: CloseTags.</comment>

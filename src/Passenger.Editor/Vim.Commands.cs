@@ -34,7 +34,7 @@ public sealed partial class Vim
     /// <summary>The motions [ and ] begin: by sections ([[ ]] [] ][) and to an unmatched brace or parenthesis ([{ ]} [( ]).</summary>
     private static readonly HashSet<string> BracketMotions = ["[[", "]]", "[]", "][", "[{", "]}", "[(", "])", "[z", "]z"];
 
-    private static readonly HashSet<string> Simple = ["x", "X", "s", "S", "C", "D", "Y", "J", "~", "i", "a", "I", "A", "o", "O", "u", "p", "P", ".", "v", "V", VimKeys.CtrlV, "R", VimKeys.CtrlO, VimKeys.CtrlI, VimKeys.Tab];
+    private static readonly HashSet<string> Simple = ["x", "X", "s", "S", "C", "D", "Y", "J", "~", "i", "a", "I", "A", "o", "O", "u", "p", "P", ".", "v", "V", VimKeys.CtrlV, "R", VimKeys.CtrlO, VimKeys.CtrlI, VimKeys.Tab, VimKeys.CtrlD, VimKeys.CtrlU];
 
     /// <summary>The commands that change the text, or begin insert or replace mode, without an operator: refused alone where the
     /// text refuses changes (x and its kind are operators' and refused by the operator).</summary>
@@ -305,6 +305,8 @@ public sealed partial class Vim
                 return Asked(VimRequestKind.Older) with { Request = new VimRequest(VimRequestKind.Older, Count: n) };
             case VimKeys.CtrlI or VimKeys.Tab:
                 return Asked(VimRequestKind.Newer) with { Request = new VimRequest(VimRequestKind.Newer, Count: n) };
+            case VimKeys.CtrlD or VimKeys.CtrlU:
+                return Scrolled(text, selections, command.Count, command.Name == VimKeys.CtrlD, view);
             case "j" or "k" or "gj" or "gk" when command.Operator is null:
                 return Vertically(text, selections, command.Name is "j" or "gj" ? n : -n, command.Name.StartsWith('g'), view);
             case "x":
@@ -680,6 +682,32 @@ public sealed partial class Vim
         }
         SelectionSet result = SelectionSet.Create(moved, selections.PrimaryIndex);
         return result.SameAs(selections) ? VimResult.Held : Aimed(result, columns);
+    }
+
+    /// <summary>CTRL-D and CTRL-U: the view scrolled down or up by 'scroll' lines, half the rows it shows until a count sets
+    /// it, and each caret as many lines on, at its line's first character not blank, as 'startofline' has it; held where a
+    /// caret is on the last line (the first for CTRL-U).</summary>
+    private VimResult Scrolled(TextSnapshot text, SelectionSet selections, int count, bool down, IVimView view)
+    {
+        int lines = ScrollLines(text, count, view);
+        if (selections.Items.Any(s => VimMotions.LinesAway(text, s.Caret, down ? 1 : -1, breakEnds, folded) is null))
+        {
+            return VimResult.Held;
+        }
+        SelectionSet moved = selections.With(s => Selection.At(VimMotions.FirstNonBlank(text, VimMotions.LinesAway(text, s.Caret, down ? lines : -lines, breakEnds, folded)!.Value, breakEnds)));
+        wantedFor = null;
+        view.Scroll(down ? lines : -lines);
+        return new VimResult(true, moved);
+    }
+
+    /// <summary>The lines CTRL-D and CTRL-U go: Vim's 'scroll', which a count given either sets, else half the rows shown.</summary>
+    private int ScrollLines(TextSnapshot text, int count, IVimView view)
+    {
+        if (count > 0)
+        {
+            scrollLines = count;
+        }
+        return scrollLines ?? Math.Max(1, view.RowsShown(text) / 2);
     }
 
     /// <summary>The column j and k aim for from a caret that aims for none yet: its own, but the first on a closed fold's

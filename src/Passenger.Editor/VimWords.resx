@@ -156,6 +156,14 @@
     <value>On to the place after</value>
     <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</comment>
   </data>
+  <data name="CtrlDDoes" xml:space="preserve">
+    <value>Scroll half a page down</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+D does in Vim mode (scrolls the view and the caret down by half the rows shown).</comment>
+  </data>
+  <data name="CtrlUDoes" xml:space="preserve">
+    <value>Scroll half a page up</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+U does in Vim mode (scrolls the view and the caret up by half the rows shown).</comment>
+  </data>
   <data name="NoPreviousCommandLine" xml:space="preserve">
     <value>E30: No previous command line</value>
     <comment>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): @: or : repeated with no command line run before.</comment>

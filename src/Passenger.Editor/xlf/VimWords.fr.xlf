@@ -182,6 +182,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Aller à l’emplacement suivant</target>
         <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</note>
       </trans-unit>
+      <trans-unit id="CtrlDDoes">
+        <source>Scroll half a page down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Défiler d'une demi-page vers le bas</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+D does in Vim mode (scrolls the view and the caret down by half the rows shown).</note>
+      </trans-unit>
+      <trans-unit id="CtrlUDoes">
+        <source>Scroll half a page up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Défiler d'une demi-page vers le haut</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+U does in Vim mode (scrolls the view and the caret up by half the rows shown).</note>
+      </trans-unit>
       <trans-unit id="NoPreviousCommandLine">
         <source>E30: No previous command line</source>
         <target state="translated" state-qualifier="leveraged-mt">E30: Aucune ligne de commande précédente</target>

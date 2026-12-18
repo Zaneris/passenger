@@ -319,6 +319,10 @@ public static class DapOutputCategories
     /// <summary>The debugger's own words: a logpoint's message, a breakpoint reached, why it could not do as asked.</summary>
     public const string Console = "console";
 
+    /// <summary>Passenger's own: what the program logged for its debugger (Debug's and Trace's lines, Debugger.Log's
+    /// messages), a line for each message, apart from what it writes to its console.</summary>
+    public const string ProgramLog = "programLog";
+
     /// <summary>Data for the client to keep, never shown.</summary>
     public const string Telemetry = "telemetry";
 }

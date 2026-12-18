@@ -146,6 +146,73 @@ public class AttachTests(ITestOutputHelper testOutputHelper)
         await Flow.StepApartAsync<AttachTests>("a program held at its start whose runtime starts after its attach ended runs on", () => new AttachTests(testOutputHelper), t => t.A_program_held_at_its_start_whose_runtime_starts_after_its_attach_ended_runs_on());
         await Flow.StepApartAsync<AttachTests>("a program held at its start that its attach's end could not let go is told as still waiting", () => new AttachTests(testOutputHelper), t => t.A_program_held_at_its_start_that_its_attachs_end_could_not_let_go_is_told_as_still_waiting());
         await Flow.StepApartAsync<AttachTests>("an attach whose diagnostic port fails as it is asked says why and that the program was not let go", () => new AttachTests(testOutputHelper), t => t.An_attach_whose_diagnostic_port_fails_as_it_is_asked_says_why_and_that_the_program_was_not_let_go());
+        await Flow.StepApartAsync<AttachTests>("an attach to a program whose runtimes debugging library will not load says why with the loaders reason", () => new AttachTests(testOutputHelper), t => t.An_attach_to_a_program_whose_runtimes_debugging_library_will_not_load_says_why_with_the_loaders_reason());
+    }
+
+    /// <summary>A program on a .NET whose own debugging library the loader refuses (a stand-in runtime, its DBI cut short) is
+    /// refused at configurationDone in Passenger's words, naming the library and the loader's reason, which the Debug window
+    /// and an agent read, never as dbgshim's debug component missing (#3250).</summary>
+    private async Task An_attach_to_a_program_whose_runtimes_debugging_library_will_not_load_says_why_with_the_loaders_reason()
+    {
+        string root = PathNames.Canonical(TestFolders.Create("standin-dotnet-"));
+        try
+        {
+            string real = Dotnet.Root();
+            string shared = Path.Combine(real, "shared", "Microsoft.NETCore.App");
+            string version = Path.GetFileName(VersionOrder.Newest(Directory.GetDirectories(shared).Where(d => Path.GetFileName(d).StartsWith("10.", StringComparison.Ordinal)))
+                ?? throw new Xunit.Sdk.XunitException($"{shared} holds no .NET 10, which the program runs on"));
+            string fxr = VersionOrder.Newest(Directory.GetDirectories(Path.Combine(real, "host", "fxr")))!;
+            string runtime = Path.Combine(root, "shared", "Microsoft.NETCore.App", version);
+            CopyFolder(Path.Combine(shared, version), runtime);
+            CopyFolder(fxr, Path.Combine(root, "host", "fxr", Path.GetFileName(fxr)));
+            string dbi = PathNames.Canonical(Path.Combine(runtime, OperatingSystem.IsWindows() ? "mscordbi.dll" : OperatingSystem.IsMacOS() ? "libmscordbi.dylib" : "libmscordbi.so"));
+            File.Delete(dbi);
+            File.WriteAllText(dbi, "not a library\n");
+
+            ProcessStartInfo start = ChildProcesses.Command(Debuggees.Apphost("PassengerCases"), ["flood"]);
+            foreach (string variable in start.Environment.Keys.Where(k => k.StartsWith(RuntimeVariables.Root, StringComparison.Ordinal)).ToList())
+            {
+                start.Environment.Remove(variable);
+            }
+            start.Environment[RuntimeVariables.Root] = root;
+            start.Environment[RuntimeVariables.DefaultDiagnosticPortSuspend] = "1";
+            start.RedirectStandardOutput = true;
+            Process program = ChildProcesses.Start(start);
+            try
+            {
+                _ = program.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+                await using DebugSession host = DebugSession.ForAttach(testOutputHelper, program);
+                await host
+                    .InitializeAsync()
+                    .AttachAsync(program.Id)
+                    .WaitForInitializedEvent();
+                DapException failed = await Assert.ThrowsAsync<DapException>(() => host.ConfigurationDoneAsync());
+                Assert.True(failed.Reason.Contains($"The runtime's debugging library {dbi} won't load: ", StringComparison.Ordinal)
+                    && failed.Reason.Contains("A .NET built by Microsoft can be debugged.", StringComparison.Ordinal),
+                    $"An attach to a program whose runtime's DBI the loader refuses failed saying \"{failed.Reason}\", not which library and why");
+            }
+            finally
+            {
+                ChildProcesses.Kill(program);
+            }
+        }
+        finally
+        {
+            TestFolders.Delete(root);
+        }
+
+        static void CopyFolder(string from, string to)
+        {
+            Directory.CreateDirectory(to);
+            foreach (string file in Directory.GetFiles(from))
+            {
+                File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+            }
+            foreach (string folder in Directory.GetDirectories(from))
+            {
+                CopyFolder(folder, Path.Combine(to, Path.GetFileName(folder)));
+            }
+        }
     }
 
     /// <summary>As above, for a program whose runtime opens its diagnostic port only after the attach has ended, as one a

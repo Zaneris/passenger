@@ -442,6 +442,12 @@
       "line": "1"
     },
     {
+      "pin": "nuget:JustyBase.NetezzaDriver",
+      "why": "1.15.1 refuses on its own the transfers a load's statement does not declare (an unload, a log with no LOGDIR), so NetezzaTransfersTests' control of what the driver alone gives its server sees nothing in its Make and Log rows: it moves once that control states each transfer as 1.15.1's grammar asks, its tests passing on every system (NetezzaConnections.Proven)",
+      "reasoned": "2026-12-18",
+      "below": "1.15.2"
+    },
+    {
       "pin": "nuget:Microsoft.CodeAnalysis.CSharp",
       "why": "Passenger's analyzers are compiled against it and run in the compiler of the .NET SDK global.json names, 11.0.101's 5.12.0, which refuses analyzers compiled against 5.13.0 (CS9057); the debugger's expression compiler, which must match it, has no 5.13.0 either (MP.Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ExpressionCompiler)",
       "reasoned": "2026-12-15",
