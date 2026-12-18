@@ -2153,9 +2153,17 @@ public sealed class ProjectSession : IAsyncDisposable
             CSharp?.ConfigurationChanged();
             FollowSecrets();
         }
+        // A server ready before the programs were known (one taken up warm, say) read which files none of them adds.
+        if (!ConfigurationOwners(before).SequenceEqual(ConfigurationOwners(Workspace), PathNames.Comparer))
+        {
+            IdeErrors.Observe(ReadSettingsLoadedAsync());
+        }
         MSBuild.ProjectsEvaluated();
         TimeSolutionView();
     }
+
+    /// <summary>The projects owning a configuration, whose code <see cref="ReadSettingsLoadedAsync"/> reads for the files it adds.</summary>
+    private static IEnumerable<string> ConfigurationOwners(WorkspaceModel workspace) => workspace.Projects.Where(p => p.OwnsConfiguration).Select(p => p.Path);
 
     /// <summary>What of a project the configuration its code runs with is found from (<see cref="ConfiguredCodeOf"/>): whether
     /// it runs as a program or owns a configuration, what it references, its UserSecretsId and whether it is an AppHost.</summary>

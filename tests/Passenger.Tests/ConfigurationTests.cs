@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -330,6 +331,11 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
     private static HashSet<string> Missing(MainWindow window, string programs = "Shop") => [.. window.EditorArea.Active!.Markers
         .Where(m => m.Message.StartsWith($"Nothing {programs} runs with gives the configuration key '", StringComparison.Ordinal)).Select(m => m.Message.Split('\'')[1])];
 
+    /// <summary>The keys the open C# file's configuration warnings say nothing gives, read from each warning's own data.</summary>
+    private static HashSet<string> Ungiven(MainWindow window) => [.. window.CSharpService?.For(window.EditorArea.Active!)?.Diagnostics
+        .Where(d => d.Source == "Passenger.Configuration" && d.Data is { ValueKind: JsonValueKind.Object })
+        .Select(d => d.Data!.Value.GetProperty("Key").GetString()!) ?? []];
+
     /// <summary>The open file's markers, as a wait that gave up says them.</summary>
     private static string Marked(MainWindow window) => string.Join(" | ", window.EditorArea.Active?.Markers.Select(m => m.Message) ?? []);
 
@@ -404,7 +410,9 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
 
     /// <summary>A file pulled before the programs running its code are known, its projects not yet evaluated, is warned of the
     /// keys nothing gives once they are: the configuration's check runs again as the evaluations land, whether or not the
-    /// server says its diagnostics moved, which a warm server whose projects loaded long since never does.</summary>
+    /// server says its diagnostics moved, which a warm server whose projects loaded long since never does. The files the
+    /// programs' code adds to its configuration are read again as the programs become known, so Program.cs's read of a key
+    /// only logger.json gives is not warned of.</summary>
     private void A_read_pulled_before_its_projects_are_evaluated_is_warned_of_once_they_are()
     {
         TaskCompletionSource evaluated = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -427,6 +435,9 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
                 $"The file was pulled with its projects evaluated or a key warned of: {Marked(window)}");
             evaluated.SetResult();
             Ui.WaitFor(() => Missing(window).SetEquals(["Reader:Motto"]), () => $"the key nothing gives to be warned of once Shop is evaluated: {Marked(window)}");
+            window.OpenFile(project.PathOf("Shop/Program.cs"));
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "Program.cs" && Ungiven(window).SetEquals(["Payments:ApiKey", "Shop:Banner"]),
+                () => $"the keys nothing gives, and not Logging:Level, which logger.json gives as Shop's code adds it, to be warned of once Shop is evaluated: {Marked(window)}");
         }
         finally
         {
