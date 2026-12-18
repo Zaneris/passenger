@@ -1138,6 +1138,22 @@ Make them writable?</value>
     <value>Moved {names} to the Trash</value>
     <comment>The status bar once files and folders went to the Trash.</comment>
   </data>
+  <data name="CarryingToTrash" xml:space="preserve">
+    <value>Moving {name} to the Trash: copying it to another disk…</value>
+    <comment>The status bar while a delete, or its Redo, copies a folder to the Trash of another disk, where its own disk keeps none; Stop leaves it where it was.</comment>
+  </data>
+  <data name="CarryingFromTrash" xml:space="preserve">
+    <value>Putting {name} back from the Trash: copying it from another disk…</value>
+    <comment>The status bar while Undo of a delete copies a folder back from the Trash of another disk; Stop leaves it in the Trash.</comment>
+  </data>
+  <data name="StoppedToTrash" xml:space="preserve">
+    <value>Stopped moving {name} to the Trash: it stays where it was</value>
+    <comment>The status bar once Stop ended the copy of a folder to another disk's Trash (CarryingToTrash), the folder left whole.</comment>
+  </data>
+  <data name="StoppedFromTrash" xml:space="preserve">
+    <value>Stopped putting {name} back: it stays in the Trash</value>
+    <comment>Why Undo of a delete did not bring a folder back: Stop ended its copy from another disk's Trash (CarryingFromTrash).</comment>
+  </data>
   <data name="NotDeleted" xml:space="preserve">
     <value>{names} could not be deleted: {why}</value>
     <comment>Why files and folders stayed, those refused for one reason named together.</comment>

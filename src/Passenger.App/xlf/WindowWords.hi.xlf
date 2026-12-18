@@ -1417,6 +1417,26 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">{names} को ट्रैश में ले जाया गया</target>
         <note>The status bar once files and folders went to the Trash.</note>
       </trans-unit>
+      <trans-unit id="CarryingToTrash">
+        <source>Moving {name} to the Trash: copying it to another disk…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को ट्रैश में ले जाया जा रहा है: इसे दूसरी डिस्क पर कॉपी किया जा रहा है…</target>
+        <note>The status bar while a delete, or its Redo, copies a folder to the Trash of another disk, where its own disk keeps none; Stop leaves it where it was.</note>
+      </trans-unit>
+      <trans-unit id="CarryingFromTrash">
+        <source>Putting {name} back from the Trash: copying it from another disk…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को ट्रैश से वापस रखा जा रहा है: इसे दूसरी डिस्क से कॉपी किया जा रहा है…</target>
+        <note>The status bar while Undo of a delete copies a folder back from the Trash of another disk; Stop leaves it in the Trash.</note>
+      </trans-unit>
+      <trans-unit id="StoppedToTrash">
+        <source>Stopped moving {name} to the Trash: it stays where it was</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को ट्रैश में ले जाना रोका गया: यह जहाँ था वहीं है</target>
+        <note>The status bar once Stop ended the copy of a folder to another disk's Trash (CarryingToTrash), the folder left whole.</note>
+      </trans-unit>
+      <trans-unit id="StoppedFromTrash">
+        <source>Stopped putting {name} back: it stays in the Trash</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} को वापस रखना रोका गया: यह ट्रैश में ही है</target>
+        <note>Why Undo of a delete did not bring a folder back: Stop ended its copy from another disk's Trash (CarryingFromTrash).</note>
+      </trans-unit>
       <trans-unit id="NotDeleted">
         <source>{names} could not be deleted: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{names} को हटाया नहीं जा सका: {why}</target>
