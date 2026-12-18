@@ -1499,6 +1499,10 @@
     <value>dbgshim could not take hold of process {process}'s runtime: {why}</value>
     <comment>Why a launch failed: the debugger could not take hold of the program's runtime; {process} its id, {why} the failure. dbgshim stays as written.</comment>
   </data>
+  <data name="DebuggingLibraryRefused" xml:space="preserve">
+    <value>The runtime's debugging library {library} won't load: {why}. A .NET built by Microsoft can be debugged.</value>
+    <comment>Why debugging failed: the runtime's own debugging library (its DBI or DAC) is refused by the system's loader; {library} its path, {why} the loader's reason as the system words it (undefined symbol: …). A .NET built by Microsoft is offered as one that debugs.</comment>
+  </data>
   <data name="AccessDenied" xml:space="preserve">
     <value>Windows denied the debugger access to the process (E_ACCESSDENIED), as it does to one that is ending or that another debugger has</value>
     <comment>Why a launch or attach failed: Windows denied access; E_ACCESSDENIED stays as written.</comment>

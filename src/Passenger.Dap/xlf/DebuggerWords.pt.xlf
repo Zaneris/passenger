@@ -1863,6 +1863,11 @@
         <target state="translated" state-qualifier="leveraged-mt">o dbgshim não conseguiu assumir o controle do runtime do processo {process}: {why}</target>
         <note>Why a launch failed: the debugger could not take hold of the program's runtime; {process} its id, {why} the failure. dbgshim stays as written.</note>
       </trans-unit>
+      <trans-unit id="DebuggingLibraryRefused">
+        <source>The runtime's debugging library {library} won't load: {why}. A .NET built by Microsoft can be debugged.</source>
+        <target state="translated" state-qualifier="leveraged-mt">A biblioteca de depuração do runtime {library} não carrega: {why}. Um .NET compilado pela Microsoft pode ser depurado.</target>
+        <note>Why debugging failed: the runtime's own debugging library (its DBI or DAC) is refused by the system's loader; {library} its path, {why} the loader's reason as the system words it (undefined symbol: …). A .NET built by Microsoft is offered as one that debugs.</note>
+      </trans-unit>
       <trans-unit id="AccessDenied">
         <source>Windows denied the debugger access to the process (E_ACCESSDENIED), as it does to one that is ending or that another debugger has</source>
         <target state="translated" state-qualifier="leveraged-mt">O Windows negou ao depurador o acesso ao processo (E_ACCESSDENIED), como faz com um processo que está terminando ou que já tem outro depurador</target>

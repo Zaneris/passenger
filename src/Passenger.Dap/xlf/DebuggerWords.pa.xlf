@@ -1863,6 +1863,11 @@
         <target state="translated" state-qualifier="leveraged-mt">dbgshim ਪ੍ਰੋਸੈੱਸ {process} ਦੇ ਰਨਟਾਈਮ ਨੂੰ ਫੜ ਨਹੀਂ ਸਕਿਆ: {why}</target>
         <note>Why a launch failed: the debugger could not take hold of the program's runtime; {process} its id, {why} the failure. dbgshim stays as written.</note>
       </trans-unit>
+      <trans-unit id="DebuggingLibraryRefused">
+        <source>The runtime's debugging library {library} won't load: {why}. A .NET built by Microsoft can be debugged.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਨਟਾਈਮ ਦੀ ਡੀਬੱਗਿੰਗ ਲਾਇਬ੍ਰੇਰੀ {library} ਲੋਡ ਨਹੀਂ ਹੁੰਦੀ: {why}। Microsoft ਵੱਲੋਂ ਬਣਾਏ .NET ਨੂੰ ਡੀਬੱਗ ਕੀਤਾ ਜਾ ਸਕਦਾ ਹੈ।</target>
+        <note>Why debugging failed: the runtime's own debugging library (its DBI or DAC) is refused by the system's loader; {library} its path, {why} the loader's reason as the system words it (undefined symbol: …). A .NET built by Microsoft is offered as one that debugs.</note>
+      </trans-unit>
       <trans-unit id="AccessDenied">
         <source>Windows denied the debugger access to the process (E_ACCESSDENIED), as it does to one that is ending or that another debugger has</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows ਨੇ ਡੀਬੱਗਰ ਨੂੰ ਪ੍ਰੋਸੈੱਸ ਤੱਕ ਐਕਸੈਸ ਨਹੀਂ ਦਿੱਤੀ (E_ACCESSDENIED), ਜਿਵੇਂ ਉਹ ਬੰਦ ਹੋ ਰਹੇ ਜਾਂ ਕਿਸੇ ਹੋਰ ਡੀਬੱਗਰ ਵਾਲੇ ਪ੍ਰੋਸੈੱਸ ਨਾਲ ਕਰਦਾ ਹੈ</target>
