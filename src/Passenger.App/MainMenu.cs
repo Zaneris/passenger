@@ -35,6 +35,9 @@ public static class MainMenu
     /// <summary>The Explorer's Add, New: the common kinds of file made where its row is.</summary>
     public const string NewKinds = "New";
 
+    /// <summary>The Explorer's Target Framework on a project's row: the frameworks of the project to choose from.</summary>
+    public const string TargetFrameworks = "Target Framework";
+
     /// <summary>The menus, in their order.</summary>
     public static IReadOnlyList<string> Titles { get; } = ["File", "Edit", "View", "Navigate", "Code", Refactor, "Build", "Run", "Tests", "Tools", "Git", "Window", "Help"];
 
@@ -169,6 +172,7 @@ public static class MainMenu
         "Go To" => MenuTitles.GoTo,
         "Add" => MenuTitles.Add,
         "Open In" => MenuTitles.OpenIn,
+        TargetFrameworks => ActionTitles.TargetFramework,
         _ => name,
     };
 }
