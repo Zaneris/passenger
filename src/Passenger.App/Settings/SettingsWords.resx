@@ -2356,45 +2356,89 @@
     <value>Appearance</value>
     <comment>Settings: the name of the page Appearance in its tree, its heading and wherever a message names it.</comment>
   </data>
+  <data name="AppearancePageAbout" xml:space="preserve">
+    <value>The theme, its colors and fonts, and how large the window draws</value>
+    <comment>Settings: what the page Appearance is for, under its heading.</comment>
+  </data>
   <data name="LayoutPage" xml:space="preserve">
     <value>Layout</value>
     <comment>Settings: the name of the page Appearance | Layout in its tree, its heading and wherever a message names it.</comment>
+  </data>
+  <data name="LayoutPageAbout" xml:space="preserve">
+    <value>Where the main menu, editor tabs and tool windows stand, and how a wide window lays them out</value>
+    <comment>Settings: what the page Appearance | Layout is for, under its heading.</comment>
   </data>
   <data name="AccessibilityPage" xml:space="preserve">
     <value>Accessibility</value>
     <comment>Settings: the name of the page Accessibility in its tree, its heading and wherever a message names it.</comment>
   </data>
+  <data name="AccessibilityPageAbout" xml:space="preserve">
+    <value>High Contrast, colors that tell states apart, and sounds that mark what happens</value>
+    <comment>Settings: what the page Accessibility is for, under its heading.</comment>
+  </data>
   <data name="GeneralPage" xml:space="preserve">
     <value>General</value>
     <comment>Settings: the name of the page General in its tree, its heading and wherever a message names it.</comment>
+  </data>
+  <data name="GeneralPageAbout" xml:space="preserve">
+    <value>Passenger's language, what it does as it starts and closes, and its updates</value>
+    <comment>Settings: what the page General is for, under its heading.</comment>
   </data>
   <data name="TrustPage" xml:space="preserve">
     <value>Trusted Folders</value>
     <comment>Settings: the name of the page General | Trusted Folders in its tree, its heading and wherever a message names it.</comment>
   </data>
+  <data name="TrustPageAbout" xml:space="preserve">
+    <value>The folders you said to trust or not: a folder's code runs only once you trust it</value>
+    <comment>Settings: what the page General | Trusted Folders is for, under its heading.</comment>
+  </data>
   <data name="DiscordPage" xml:space="preserve">
     <value>Discord</value>
     <comment>Settings: the name of the page General | Discord in its tree, its heading and wherever a message names it.</comment>
+  </data>
+  <data name="DiscordPageAbout" xml:space="preserve">
+    <value>What Discord shows your friends of what you work on</value>
+    <comment>Settings: what the page General | Discord is for, under its heading.</comment>
   </data>
   <data name="DiagnosticsPage" xml:space="preserve">
     <value>Diagnostics</value>
     <comment>Settings: the name of the page General | Diagnostics in its tree, its heading and wherever a message names it.</comment>
   </data>
+  <data name="DiagnosticsPageAbout" xml:space="preserve">
+    <value>What Passenger's logs keep, for finding out what went wrong</value>
+    <comment>Settings: what the page General | Diagnostics is for, under its heading.</comment>
+  </data>
   <data name="KeymapPage" xml:space="preserve">
     <value>Keymap</value>
     <comment>Settings: the name of the page Keymap in its tree, its heading and wherever a message names it.</comment>
+  </data>
+  <data name="KeymapPageAbout" xml:space="preserve">
+    <value>The keys and mouse shortcuts that run each action, from the keymap you choose</value>
+    <comment>Settings: what the page Keymap is for, under its heading.</comment>
   </data>
   <data name="EditorPage" xml:space="preserve">
     <value>Editor</value>
     <comment>Settings: the name of the page Editor in its tree, its heading and wherever a message names it.</comment>
   </data>
+  <data name="EditorPageAbout" xml:space="preserve">
+    <value>How code looks in the editor: its font, line numbers, whitespace and braces, and what the mouse does</value>
+    <comment>Settings: what the page Editor is for, under its heading.</comment>
+  </data>
   <data name="TypingPage" xml:space="preserve">
     <value>Typing</value>
     <comment>Settings: the name of the page Editor | Typing in its tree, its heading and wherever a message names it.</comment>
   </data>
+  <data name="TypingPageAbout" xml:space="preserve">
+    <value>What the editor does as you type: Vim mode, closing tags and brackets, a method's parentheses</value>
+    <comment>Settings: what the page Editor | Typing is for, under its heading.</comment>
+  </data>
   <data name="AnalysisPage" xml:space="preserve">
     <value>Analysis and Hints</value>
     <comment>Settings: the name of the page Editor | Analysis and Hints in its tree, its heading and wherever a message names it.</comment>
+  </data>
+  <data name="AnalysisPageAbout" xml:space="preserve">
+    <value>Checking the code as you work, and the hints, signposts and documentation shown beside it</value>
+    <comment>Settings: what the page Editor | Analysis is for, under its heading.</comment>
   </data>
   <data name="CodeFoldingPage" xml:space="preserve">
     <value>Code Folding</value>
@@ -2403,6 +2447,10 @@
   <data name="SavingPage" xml:space="preserve">
     <value>Saving</value>
     <comment>Settings: the name of the page Editor | Saving in its tree, its heading and wherever a message names it.</comment>
+  </data>
+  <data name="SavingPageAbout" xml:space="preserve">
+    <value>When files are saved, and what is tidied as they are</value>
+    <comment>Settings: what the page Editor | Saving is for, under its heading.</comment>
   </data>
   <data name="CodeStylePage" xml:space="preserve">
     <value>Code Style</value>
@@ -2444,21 +2492,41 @@
     <value>Live Templates</value>
     <comment>Settings: the name of the page Editor | Live Templates in its tree, its heading and wherever a message names it.</comment>
   </data>
+  <data name="LiveTemplatesPageAbout" xml:space="preserve">
+    <value>Snippets a short name expands into as you type, and where each is offered</value>
+    <comment>Settings: what the page Editor | Live Templates is for, under its heading.</comment>
+  </data>
   <data name="PostfixPage" xml:space="preserve">
     <value>Postfix Completion</value>
     <comment>Settings: the name of the page Editor | Postfix Completion in its tree, its heading and wherever a message names it.</comment>
+  </data>
+  <data name="PostfixPageAbout" xml:space="preserve">
+    <value>Templates that wrap the expression before a dot as you type the template's name after it</value>
+    <comment>Settings: what the page Editor | Postfix Completion is for, under its heading.</comment>
   </data>
   <data name="ExplorerPage" xml:space="preserve">
     <value>Explorer</value>
     <comment>Settings: the name of the page Explorer in its tree, its heading and wherever a message names it.</comment>
   </data>
+  <data name="ExplorerPageAbout" xml:space="preserve">
+    <value>How the Explorer opens files, follows the editor, and shows files and folders</value>
+    <comment>Settings: what the page Explorer is for, under its heading.</comment>
+  </data>
   <data name="TerminalPage" xml:space="preserve">
     <value>Terminal</value>
     <comment>Settings: the name of the page Terminal in its tree, its heading and wherever a message names it.</comment>
   </data>
+  <data name="TerminalPageAbout" xml:space="preserve">
+    <value>The shell the Terminal starts, its font and cursor, and copying from it</value>
+    <comment>Settings: what the page Terminal is for, under its heading.</comment>
+  </data>
   <data name="VersionControlPage" xml:space="preserve">
     <value>Version Control</value>
     <comment>Settings: the name of the page Version Control in its tree, its heading and wherever a message names it.</comment>
+  </data>
+  <data name="VersionControlPageAbout" xml:space="preserve">
+    <value>Where diffs open and how they show differences, and what a checkout does with your changes</value>
+    <comment>Settings: what the page Version Control is for, under its heading.</comment>
   </data>
   <data name="BuildRunDebugPage" xml:space="preserve">
     <value>Build, Run and Debug</value>
@@ -2536,13 +2604,25 @@
     <value>ESLint</value>
     <comment>Settings: the name of the page Languages and Frameworks | Web | ESLint in its tree, its heading and wherever a message names it.</comment>
   </data>
+  <data name="EslintPageAbout" xml:space="preserve">
+    <value>The ESLint package a project's files are checked with, and fixing them as you save</value>
+    <comment>Settings: what the page Languages and Frameworks | Web | ESLint is for, under its heading.</comment>
+  </data>
   <data name="PrettierPage" xml:space="preserve">
     <value>Prettier</value>
     <comment>Settings: the name of the page Languages and Frameworks | Web | Prettier in its tree, its heading and wherever a message names it.</comment>
   </data>
+  <data name="PrettierPageAbout" xml:space="preserve">
+    <value>The Prettier package a project's files are laid out with, and when it runs</value>
+    <comment>Settings: what the page Languages and Frameworks | Web | Prettier is for, under its heading.</comment>
+  </data>
   <data name="AgentsPage" xml:space="preserve">
     <value>Agents</value>
     <comment>Settings: the name of the page Agents in its tree, its heading and wherever a message names it.</comment>
+  </data>
+  <data name="AgentsPageAbout" xml:space="preserve">
+    <value>Connecting AI agents to Passenger, and how to set up each one</value>
+    <comment>Settings: what the page Agents is for, under its heading.</comment>
   </data>
   <data name="ToolDisabledChoice" xml:space="preserve">
     <value>Disabled {tool} configuration</value>
