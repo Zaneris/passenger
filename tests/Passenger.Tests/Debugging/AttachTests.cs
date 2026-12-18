@@ -165,7 +165,7 @@ public class AttachTests(ITestOutputHelper testOutputHelper)
             string runtime = Path.Combine(root, "shared", "Microsoft.NETCore.App", version);
             CopyFolder(Path.Combine(shared, version), runtime);
             CopyFolder(fxr, Path.Combine(root, "host", "fxr", Path.GetFileName(fxr)));
-            string dbi = PathNames.Canonical(Path.Combine(runtime, OperatingSystem.IsWindows() ? "mscordbi.dll" : OperatingSystem.IsMacOS() ? "libmscordbi.dylib" : "libmscordbi.so"));
+            string dbi = PathNames.Canonical(Assert.Single(Directory.GetFiles(runtime), f => Path.GetFileName(f) is "mscordbi.dll" or "libmscordbi.dylib" or "libmscordbi.so"));
             File.Delete(dbi);
             File.WriteAllText(dbi, "not a library\n");
 
@@ -187,8 +187,10 @@ public class AttachTests(ITestOutputHelper testOutputHelper)
                     .AttachAsync(program.Id)
                     .WaitForInitializedEvent();
                 DapException failed = await Assert.ThrowsAsync<DapException>(() => host.ConfigurationDoneAsync());
-                Assert.True(failed.Reason.Contains($"The runtime's debugging library {dbi} won't load: ", StringComparison.Ordinal)
-                    && failed.Reason.Contains("A .NET built by Microsoft can be debugged.", StringComparison.Ordinal),
+                // The refusal's own words around the loader's reason, which only the system words.
+                string[] around = DebuggerWords.DebuggingLibraryRefused(library: dbi, why: Words.Verbatim("\n")).English.Split('\n');
+                Assert.True(around.Length == 2 && around.All(part => failed.Reason.Contains(part, StringComparison.Ordinal))
+                    && failed.Reason.IndexOf(around[0], StringComparison.Ordinal) < failed.Reason.LastIndexOf(around[1], StringComparison.Ordinal),
                     $"An attach to a program whose runtime's DBI the loader refuses failed saying \"{failed.Reason}\", not which library and why");
             }
             finally
