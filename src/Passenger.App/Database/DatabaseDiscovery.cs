@@ -247,6 +247,15 @@ internal static class DatabaseDiscovery
         {
             return null;
         }
+        DatabaseKind? xpo = null;
+        if (DatabaseKinds.Xpo(value) is { } named)
+        {
+            if (named.Kind is null)
+            {
+                return null;
+            }
+            (xpo, value) = named;
+        }
         DbConnectionStringBuilder parsed = new() { ConnectionString = value };
         string[] references = [.. packages];
         bool sqlServer = parsed.ContainsKey("Initial Catalog") || parsed.ContainsKey("Integrated Security") || parsed.ContainsKey("Trusted_Connection")
@@ -257,7 +266,8 @@ internal static class DatabaseDiscovery
             || int.TryParse(DatabaseKinds.Value(value, "Port"), out int netezzaPort) && netezzaPort == 5480;
         string? file = DatabaseKinds.Value(value, "Data Source", "DataSource");
         bool duck = references.Any(p => p.Contains("DuckDB", StringComparison.OrdinalIgnoreCase)) || file is not null && PathNames.HasExtension(file, [".duckdb", ".ddb"]);
-        DatabaseKind? kind = parsed.ContainsKey("Contact Points") || parsed.ContainsKey("ContactPoints") ? DatabaseKind.Cassandra
+        DatabaseKind? kind = xpo is not null ? xpo
+            : parsed.ContainsKey("Contact Points") || parsed.ContainsKey("ContactPoints") ? DatabaseKind.Cassandra
             : parsed.ContainsKey("account") ? DatabaseKind.Snowflake
             : parsed.ContainsKey("Host") ? clickHouse ? DatabaseKind.ClickHouse : netezza ? DatabaseKind.Netezza : Redshift(value) ? DatabaseKind.Redshift : DatabaseKind.Postgres
             : parsed.ContainsKey("Server") ? parsed.ContainsKey("Port") || references.Any(p => p.Contains("MySql", StringComparison.OrdinalIgnoreCase)) ? DatabaseKind.MySql : DatabaseKind.SqlServer
