@@ -1742,6 +1742,10 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The messages committed from the Commit window in each of the folder's repositories, which its message history offers.</summary>
     public Passenger.App.Vcs.CommitMessages CommitMessages { get; } = new();
 
+    /// <summary>The files and changes unticked in the Commit window in each of the folder's repositories, left out of its
+    /// commits and of an agent's that names no file.</summary>
+    public Passenger.App.Vcs.HeldBack HeldBack { get; } = new();
+
     /// <summary>The language server on the folder's projects, or null for a folder with none (or no folder).</summary>
     public CSharpService? CSharp { get; private set; }
 
@@ -2160,6 +2164,7 @@ public sealed class ProjectSession : IAsyncDisposable
         OpenApiNames.Keep(kept.Endpoints);
         Publishing.Keep(kept.Publish);
         CommitMessages.Keep(kept.Commit);
+        HeldBack.Keep(kept.Commit);
         FindScope = kept.Find.Value;
         WorkspaceState workspace = kept.Workspace.Value;
         foreach (string project in workspace.UnloadedProjects)

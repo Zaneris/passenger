@@ -125,7 +125,7 @@ public partial class MainWindow
     /// <summary>The Commit window's view, as it is first shown or asked for.</summary>
     private ToolWindows.CommitView MakeCommit()
     {
-        ToolWindows.CommitView view = commitView = new ToolWindows.CommitView(session.Vcs);
+        ToolWindows.CommitView view = commitView = new ToolWindows.CommitView(session.Vcs) { Held = () => session.HeldBack };
         view.OpenRequested += (_, path) => OpenFile(path);
         view.ActionRequested += (_, action) => Request(action);
         view.DiffRequested += (_, path) => IdeErrors.Observe(ShowChosenDiffAsync(path));

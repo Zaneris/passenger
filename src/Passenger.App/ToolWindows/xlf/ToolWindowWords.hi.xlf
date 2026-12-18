@@ -1600,6 +1600,11 @@
         <target state="translated" state-qualifier="leveraged-mt">अनवर्ज़न्ड फ़ाइलें</target>
         <note>The Commit window's group of the files Git does not track yet.</note>
       </trans-unit>
+      <trans-unit id="HeldBackGroup">
+        <source>Held Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">रोके गए</target>
+        <note>The Commit window's group, at the foot of its list, of the changed files the person unticked, whole or some of their changes: kept out of commits until ticked again.</note>
+      </trans-unit>
       <trans-unit id="ConflictsGroup">
         <source>Merge Conflicts</source>
         <target state="translated" state-qualifier="leveraged-mt">मर्ज कॉन्फ़्लिक्ट</target>

@@ -48,6 +48,118 @@ public sealed class PartialCommitTests : IDisposable
         Flow.StepApart<PartialCommitTests>("rollback of the chosen files is refused while a file goes in only in part", t => t.Rollback_of_the_chosen_files_is_refused_while_a_file_goes_in_only_in_part());
         Flow.StepApart<PartialCommitTests>("a merge under way offers no boxes for changes", t => t.A_merge_under_way_offers_no_boxes_for_changes());
         Flow.StepApart<PartialCommitTests>("a partial commit reads no file unchanged since the last commit", t => t.A_partial_commit_reads_no_file_unchanged_since_the_last_commit());
+        Flow.StepApart<PartialCommitTests>("a file and a change unticked stay held back once the folder opens again and its commits leave them out", t => t.A_file_and_a_change_unticked_stay_held_back_once_the_folder_opens_again_and_its_commits_leave_them_out());
+        Flow.StepApart<PartialCommitTests>("a file held back whose changes are put back is held back no more", t => t.A_file_held_back_whose_changes_are_put_back_is_held_back_no_more());
+        Flow.StepApart<PartialCommitTests>("an agents commit that names no file leaves out a file held back and says so", t => t.An_agents_commit_that_names_no_file_leaves_out_a_file_held_back_and_says_so());
+    }
+
+    /// <summary>Other.txt unticked whole and Notes.txt's second change unticked in its diff stay where they are listed, and
+    /// are held back: the folder opened again (the window's state kept) lists them under Held Back at the foot, unticked
+    /// and in part, and a commit from the window takes Notes.txt's first change alone, its change held back staying so.</summary>
+    private void A_file_and_a_change_unticked_stay_held_back_once_the_folder_opens_again_and_its_commits_leave_them_out()
+    {
+        string state = TestFolders.Create("held-back-state-");
+        try
+        {
+            MainWindow window = OpenWithState(state);
+            CommitView commit = window.CommitView;
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "the changed files");
+            commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Other.txt").IsChosen = false;
+            IDiffHost host = Ui.Landed(window.ShowDiffAsync(PathOf("Notes.txt")), "the diff")!;
+            Ui.Click(Boxes(OpenDiffs.ViewOf(host))[1]);
+            string root = window.Vcs.Repository!.Root;
+            Assert.Null(window.Session.HeldBack.Of(root, "Other.txt")?.Changes);
+            Assert.NotNull(window.Session.HeldBack.Of(root, "Other.txt"));
+            Assert.Equal([new HeldChange("five", "FIVE")], window.Session.HeldBack.Of(root, "Notes.txt")?.Changes);
+            Assert.Equal(string.Empty, HeldNames(commit));
+            host.Close();
+            window.Close();
+
+            MainWindow again = OpenWithState(state);
+            CommitView kept = again.CommitView;
+            Ui.Landed(() => HeldNames(kept) == "Notes.txt Other.txt" && kept.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Notes.txt").CheckState is null,
+                "Notes.txt in part and Other.txt held back once the folder opened again");
+            Assert.False(kept.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Other.txt").CheckState);
+            Assert.Equal(CommitView.HeldBackGroup, kept.Rows.OfType<CommitGroup>().Single().Name);
+            kept.Message = "The first change alone";
+            Assert.True(Ui.Landed(kept.CommitAsync(false), "the commit"), again.Status);
+            Assert.Equal("ONE\ntwo\nthree\nfour\nfive\n", TestGit.Run(folder, "show", "HEAD:Notes.txt"));
+            Assert.Equal("old\n", TestGit.Run(folder, "show", "HEAD:Other.txt"));
+            Ui.Landed(() => HeldNames(kept) == "Notes.txt Other.txt" && kept.Rows.OfType<CommitRow>().All(r => r.CheckState == false),
+                "Notes.txt's change left out and Other.txt still held back after the commit");
+            again.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(state);
+        }
+    }
+
+    /// <summary>Other.txt held back and put back as the last commit has it by another program is held back no more: changed
+    /// again, it is listed under Changes, ticked, as any change is.</summary>
+    private void A_file_held_back_whose_changes_are_put_back_is_held_back_no_more()
+    {
+        string state = TestFolders.Create("held-back-state-");
+        try
+        {
+            MainWindow window = OpenWithState(state);
+            CommitView commit = window.CommitView;
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "the changed files");
+            commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Other.txt").IsChosen = false;
+            Assert.NotNull(window.Session.HeldBack.Of(window.Vcs.Repository!.Root, "Other.txt"));
+            TestGit.Run(folder, "checkout", "--", "Other.txt");
+            Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().All(r => r.Change.Name != "Other.txt"), "Other.txt put back");
+            Assert.Null(window.Session.HeldBack.Of(window.Vcs.Repository!.Root, "Other.txt"));
+            File.WriteAllText(PathOf("Other.txt"), "newer\n");
+            Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
+            Ui.Landed(() => commit.Rows.OfType<CommitGroup>().SingleOrDefault(g => g.Name == "Changes")?.Rows.Any(r => r.Change.Name == "Other.txt" && r.IsChosen) == true,
+                "Other.txt changed again under Changes, ticked");
+            Assert.Equal(string.Empty, HeldNames(commit));
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(state);
+        }
+    }
+
+    /// <summary>An agent's vcs_commit naming no file commits every change but Other.txt, held back in the Commit window, and
+    /// its answer says it left Other.txt out.</summary>
+    private void An_agents_commit_that_names_no_file_leaves_out_a_file_held_back_and_says_so()
+    {
+        string state = TestFolders.Create("held-back-state-");
+        try
+        {
+            MainWindow window = OpenWithState(state);
+            CommitView commit = window.CommitView;
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "the changed files");
+            commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Other.txt").IsChosen = false;
+            string told = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).VcsCommit(message: "The agent's commit"), "the agent's commit");
+            Assert.Contains("left uncommitted: Other.txt (held back in the Commit window)", told, StringComparison.Ordinal);
+            Assert.Equal(After, TestGit.Run(folder, "show", "HEAD:Notes.txt"));
+            Assert.Equal("old\n", TestGit.Run(folder, "show", "HEAD:Other.txt"));
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(state);
+        }
+    }
+
+    /// <summary>The names of the files under Held Back, by name.</summary>
+    private static string HeldNames(CommitView commit) =>
+        string.Join(' ', (commit.Rows.OfType<CommitGroup>().SingleOrDefault(g => g.Name == CommitView.HeldBackGroup)?.Rows ?? []).Select(r => r.Change.Name).Order(StringComparer.Ordinal));
+
+    private MainWindow OpenWithState(string state)
+    {
+        MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, StateFolder = state };
+        window.Show();
+        window.KeepLayout();
+        window.OpenFolder(folder);
+        Ui.Settle();
+        window.Perform(AppActions.ShowCommit);
+        return window;
     }
 
     private void A_change_block_can_be_excluded_and_only_the_other_is_committed()
