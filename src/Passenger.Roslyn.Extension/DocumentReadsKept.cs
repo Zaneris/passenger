@@ -19,7 +19,7 @@ internal sealed class DocumentReadsKept<T>
 
     /// <summary>What each of the documents of <paramref name="project"/> holds, in their order: as kept, or read again by
     /// <paramref name="read"/> where what it was read from has changed, those documents side by side, as binding each is
-    /// its own work.</summary>
+    /// its own work, each once the person's questions under way as it comes have been answered (<see cref="AskedFirst"/>).</summary>
     public async Task<IReadOnlyList<T>> OfAsync(Project project, IEnumerable<Document> documents, Func<Document, CancellationToken, Task<Read>> read,
         CancellationToken cancel)
     {
@@ -44,6 +44,7 @@ internal sealed class DocumentReadsKept<T>
         }
         await Parallel.ForEachAsync(stale, cancel, async (each, stop) =>
         {
+            await AskedFirst.AnsweredAsync(stop).ConfigureAwait(false);
             Read now = await read(all[each.Index], stop).ConfigureAwait(false);
             entries[all[each.Index].Id] = new Entry(each.Text, project.ParseOptions, now.Bound ? declarations : null, now.Found);
             found[each.Index] = now.Found;

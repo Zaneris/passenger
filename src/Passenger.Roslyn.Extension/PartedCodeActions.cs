@@ -118,6 +118,8 @@ internal sealed class PartedCodeActionsHandler(ICodeFixService fixes, ICodeRefac
 
     public async Task<LspCodeAction[]> HandleRequestAsync(PartedCodeActionParams request, RequestContext context, CancellationToken cancellationToken)
     {
+        // The parts a list opens on are a person's to wait for: what reads whole projects gives way to them.
+        using IDisposable? asked = request.Part == CodeActionParts.Last ? null : AskedFirst.Asking();
         return await PartedCodeActions.ListedAsync(request, await context.GetRequiredTextDocumentAsync(cancellationToken).ConfigureAwait(false), fixes, refactorings,
             cancellationToken).ConfigureAwait(false);
     }

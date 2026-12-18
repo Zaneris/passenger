@@ -830,9 +830,36 @@ public sealed class ProjectSession : IAsyncDisposable
 
     private IReadOnlyList<(string Project, string File)> settingsLoadedBy = [];
 
+    /// <summary>The read of <see cref="SettingsLoaded"/> under way, and whether another was asked for meanwhile.</summary>
+    private (Task? Under, bool Again) settingsReading;
+
     /// <summary>Reads again which JSON files the programs' code adds to its configuration (<see cref="SettingsLoaded"/>), an
-    /// open one read otherwise now told its server again as it is read (<see cref="Passenger.App.Web.WebLanguages.ConfigurationChanged"/>).</summary>
-    private async Task ReadSettingsLoadedAsync()
+    /// open one read otherwise now told its server again as it is read (<see cref="Passenger.App.Web.WebLanguages.ConfigurationChanged"/>).
+    /// One asked while a read is under way follows it once, never beside it: both would bind every document of the
+    /// programs' code, where the one after finds the first's reads kept.</summary>
+    private Task ReadSettingsLoadedAsync()
+    {
+        if (settingsReading.Under is { IsCompleted: false })
+        {
+            settingsReading.Again = true;
+            return Task.CompletedTask;
+        }
+        Task reading = InTurnAsync();
+        settingsReading = (reading, false);
+        return reading;
+
+        async Task InTurnAsync()
+        {
+            do
+            {
+                settingsReading.Again = false;
+                await ReadSettingsLoadedOnceAsync();
+            }
+            while (settingsReading.Again);
+        }
+    }
+
+    private async Task ReadSettingsLoadedOnceAsync()
     {
         if (CSharp is not { IsReady: true } csharp)
         {

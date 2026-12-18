@@ -28,6 +28,8 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         List<SignpostCount> counts = [];
         foreach (Place at in message.At)
         {
+            // Each count reads every project that may use the symbol: none is begun while a person's question is answered.
+            await AskedFirst.AnsweredAsync(cancellationToken).ConfigureAwait(false);
             ISymbol? symbol = model is null || root is null || at.Line >= text.Lines.Count ? null
                 : DeclaredAt(model, root, WrittenPlaces.Offset(text, at), cancellationToken);
             if (symbol is null)

@@ -491,11 +491,12 @@
   </ItemGroup>
 
   <!-- What the extension keeps by a solution's documents and projects, each workspace's apart, and each document's read
-       while what it was read from stands, over Roslyn's own workspaces, compiled in since its project is built against
-       Roslyn's server. -->
+       while what it was read from stands, once the person's questions under way have been answered, over Roslyn's own workspaces,
+       compiled in since its project is built against Roslyn's server. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.Roslyn.Extension/SolutionKept.cs" Link="Roslyn/SolutionKept.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/DocumentReadsKept.cs" Link="Roslyn/DocumentReadsKept.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/AskedFirst.cs" Link="Roslyn/AskedFirst.cs" />
   </ItemGroup>
 
   <!-- The dependency map: what the extension reads of each use by the compiler's binding, over Roslyn's own workspaces,

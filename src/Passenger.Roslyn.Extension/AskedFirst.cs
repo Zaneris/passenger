@@ -1,0 +1,71 @@
+using System.Diagnostics;
+
+namespace Passenger.Roslyn.Extension;
+
+/// <summary>A question about a document that a person may be waiting on (the first parts of a list of fixes), while the
+/// server answers it: what the window asks of whole projects for its own sake gives way to it, each such reader waiting
+/// before a project and between its documents for the questions under way as it got there, so the question has the
+/// processors the reader would take. A question begun after a reader got there never holds it, and none holds readers
+/// past <see cref="Longest"/> from its start, so no stream of questions, nor one left unanswered, stops them for good.
+/// Nothing a question itself asks for waits here. Any thread.</summary>
+internal static class AskedFirst
+{
+    /// <summary>How long a question holds readers from its start: past the first compilation of a large project at a load.</summary>
+    public static readonly TimeSpan Longest = TimeSpan.FromSeconds(30);
+
+    private static readonly Lock Gate = new();
+    private static readonly HashSet<Question> UnderWay = [];
+
+    /// <summary>A question being answered, until disposed.</summary>
+    public static IDisposable Asking()
+    {
+        Question asked = new();
+        lock (Gate)
+        {
+            UnderWay.Add(asked);
+        }
+        return asked;
+    }
+
+    /// <summary>Done once each question under way now has been answered or has held readers <see cref="Longest"/>: at once
+    /// where none is.</summary>
+    public static async Task AnsweredAsync(CancellationToken cancel)
+    {
+        Question[] before;
+        lock (Gate)
+        {
+            if (UnderWay.Count == 0)
+            {
+                return;
+            }
+            before = [.. UnderWay];
+        }
+        foreach (Question question in before)
+        {
+            TimeSpan left = Longest - Stopwatch.GetElapsedTime(question.Since);
+            if (left > TimeSpan.Zero)
+            {
+                await question.Answered.WaitAsync(left, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+            cancel.ThrowIfCancellationRequested();
+        }
+    }
+
+    private sealed class Question : IDisposable
+    {
+        private readonly TaskCompletionSource answered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public long Since { get; } = Stopwatch.GetTimestamp();
+
+        public Task Answered => answered.Task;
+
+        public void Dispose()
+        {
+            lock (Gate)
+            {
+                UnderWay.Remove(this);
+            }
+            answered.TrySetResult();
+        }
+    }
+}

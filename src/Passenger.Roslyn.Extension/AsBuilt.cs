@@ -62,6 +62,7 @@ internal static class AsBuilt
 
     private static async Task<Analysis> ComputeAsync(Project project, AnalyzerFilter filter, CancellationToken cancel)
     {
+        await AskedFirst.AnsweredAsync(cancel).ConfigureAwait(false);
         Compilation? compilation = project.SupportsCompilation ? await project.GetCompilationAsync(cancel).ConfigureAwait(false) : null;
         List<Diagnostic> found = [];
         if (compilation is not null)
