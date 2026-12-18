@@ -396,6 +396,14 @@ public static class Declared
             Over = Xml("linebreak_before_singleline_elements"),
         });
 
+    public static readonly ToggleSetting ElementsOnOwnLines = new(s => s.XamlFormat.ElementsOnOwnLines,
+        (s, v) => s with { XamlFormat = s.XamlFormat with { ElementsOnOwnLines = v } },
+        new(D.XamlCodeStylePage, SettingsWords.ElementsOnOwnLinesLabel, SettingsWords.ElementsOnOwnLinesWords(SettingsWords.XamlWords),
+            SettingsWords.ElementsOnOwnLinesNote)
+        {
+            Over = new(["xaml_each_element_on_own_line"], Language.Xaml),
+        });
+
     public static readonly ToggleSetting BreaksInsideElementsWithChildren = new(s => s.XamlFormat.BreaksInsideElementsWithChildren,
         (s, v) => s with { XamlFormat = s.XamlFormat with { BreaksInsideElementsWithChildren = v } },
         new(D.XamlCodeStylePage, SettingsWords.BreaksInsideElementsWithChildrenLabel,

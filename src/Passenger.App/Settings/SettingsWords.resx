@@ -512,6 +512,14 @@
     <value>Place multiline elements on a new line</value>
     <comment>Settings row label: MultilineElementsOnNewLine.</comment>
   </data>
+  <data name="ElementsOnOwnLinesLabel" xml:space="preserve">
+    <value>Place each element on a line of its own</value>
+    <comment>Settings row label: ElementsOnOwnLines.</comment>
+  </data>
+  <data name="ElementsOnOwnLinesNote" xml:space="preserve">
+    <value>Not between elements that touch in text, such as a TextBlock's runs, where a line break shows as a space.</value>
+    <comment>Settings row note: ElementsOnOwnLines.</comment>
+  </data>
   <data name="SinglelineElementsOnNewLineLabel" xml:space="preserve">
     <value>Place single-line elements on a new line</value>
     <comment>Settings row label: SinglelineElementsOnNewLine.</comment>
@@ -1667,6 +1675,10 @@
   <data name="MultilineElementsOnNewLineWords" xml:space="preserve">
     <value>{pageWords} tags line breaks multiline</value>
     <comment>Settings' search: the words that find the row “Place multiline elements on a new line”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="ElementsOnOwnLinesWords" xml:space="preserve">
+    <value>{pageWords} tags line breaks each element own line side by side visual studio</value>
+    <comment>Settings' search: the words that find the row “Place each element on a line of its own”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="SinglelineElementsOnNewLineWords" xml:space="preserve">
     <value>{pageWords} tags line breaks single line</value>

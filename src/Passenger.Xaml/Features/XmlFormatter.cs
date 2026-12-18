@@ -28,8 +28,11 @@ public static class XmlFormatter
     public static XamlFormatSettings XmlDefaults { get; } = new() { BlankLineAfterProcessingInstructions = false };
 
     /// <summary>The edits laying out <paramref name="text"/>, XAML by its rules where <paramref name="xaml"/>, else XML by
-    /// its own; only those in the lines of <paramref name="within"/> when given.</summary>
-    public static XmlFormatted Format(string text, XamlFormatSettings settings, IndentOptions indent, string eol, TextRange? within = null, bool xaml = true)
+    /// its own; only those in the lines of <paramref name="within"/> when given. <paramref name="keepsWhitespace"/> is where
+    /// each XAML element starts whose children's white space is what it holds, as its type says
+    /// (<see cref="XamlFile.KeepsWhitespace"/>), beside those <see cref="TextElements"/> names.</summary>
+    public static XmlFormatted Format(string text, XamlFormatSettings settings, IndentOptions indent, string eol, TextRange? within = null, bool xaml = true,
+        IReadOnlySet<int>? keepsWhitespace = null)
     {
         XmlTree tree = XmlTree.Parse(text);
         if (tree.Stopped is not null)
@@ -41,7 +44,7 @@ public static class XmlFormatter
             XmlProblem first = tree.Problems.OrderBy(p => p.Range.Start).First();
             return new XmlFormatted([], XamlDiagnosticWords.FormatNotWellFormed(first.Message, LineOf(text, first.Range.Start)));
         }
-        Writer writer = new(text, settings, indent, eol, xaml);
+        Writer writer = new(text, settings, indent, eol, xaml, keepsWhitespace ?? new HashSet<int>());
         // A measure that ran short may have been taken while the layout went on, so either is refused.
         bool laid = writer.Document(tree);
         if (!laid || writer.ShortOfStack)
@@ -61,6 +64,22 @@ public static class XmlFormatter
             return new XmlFormatted([], XamlDiagnosticWords.FormatWouldChange(LineOf(text, changed)));
         }
         return new XmlFormatted(kept);
+    }
+
+    /// <summary>The elements whose children are text, by their names in WPF, Avalonia, MAUI and WinUI, where no type says so:
+    /// a line break put between two children that touch would be a space a person sees.</summary>
+    private static readonly HashSet<string> TextElements = new(StringComparer.Ordinal)
+    {
+        "TextBlock", "SelectableTextBlock", "Paragraph", "Span", "Bold", "Italic", "Underline", "Hyperlink", "Run",
+    };
+
+    /// <summary>Whether a XAML element's children are text by its name: one of <see cref="TextElements"/>, or the property
+    /// element setting one's inlines (<c>&lt;TextBlock.Inlines&gt;</c>).</summary>
+    private static bool NamedText(XmlElement element)
+    {
+        string local = element.LocalName;
+        int dot = local.LastIndexOf('.');
+        return dot < 0 ? TextElements.Contains(local) : local[(dot + 1)..] == "Inlines" && TextElements.Contains(local[..dot]);
     }
 
     /// <summary>The line an offset is on, from 1, as the words say it.</summary>
@@ -98,10 +117,18 @@ public static class XmlFormatter
 
     /// <summary>One layout of a text; <paramref name="xaml"/> for XAML's rules, else XML's, whose settings it reads only
     /// for what XML lays out (<see cref="XmlFormatter"/>).</summary>
-    private sealed class Writer(string text, XamlFormatSettings settings, IndentOptions indent, string eol, bool xaml)
+    private sealed class Writer(string text, XamlFormatSettings settings, IndentOptions indent, string eol, bool xaml, IReadOnlySet<int> keepsWhitespace)
     {
         private readonly XamlFormatSettings settings = xaml ? settings
-            : settings with { AttributeStyle = XamlAttributeStyle.DoNotTouch, WrapTags = false, ReorderAttributes = false, CollapseEmptyElements = false };
+            : settings with { AttributeStyle = XamlAttributeStyle.DoNotTouch, WrapTags = false, ReorderAttributes = false, CollapseEmptyElements = false, ElementsOnOwnLines = false };
+
+        /// <summary>Whether the white space between an element's children shows: its type or its name says its children are text.</summary>
+        private bool TextHeld(XmlElement element) => keepsWhitespace.Contains(element.Start) || NamedText(element);
+
+        /// <summary>Whether Place each element on a line of its own puts a line break before an element among an element's
+        /// children, the first's being Line breaks inside elements with children's: where the whitespace between them means nothing.</summary>
+        private bool OwnLines(XmlElement element, IReadOnlyList<Item> items) =>
+            settings.ElementsOnOwnLines && !TextHeld(element) && items.Skip(1).Any(i => i.Kind == ItemKind.Element);
 
         private readonly AttributeOrder? order = xaml && settings.ReorderAttributes ? new AttributeOrder(settings.AttributeOrder) : null;
 
@@ -337,9 +364,11 @@ public static class XmlFormatter
             bool hasElements = items.Any(i => i.Kind == ItemKind.Element);
             int end = element.EndTagStart ?? element.End;
             int inner = indent.Columns(childIndent ?? lineIndent + indent.Unit);
+            bool ownLines = OwnLines(element, items);
+            bool text = TextHeld(element);
             // Whether the content will span lines once laid out, not as it is written, so a second Reformat changes nothing.
             bool multiline = (settings.KeepLineBreaks && Breaks(element.StartTagEnd, end) > 0) || (settings.SinglelineElementsOnNewLine && items.Count > 1)
-                || items.Any(i => Spans(i, inner));
+                || ownLines || items.Any(i => Spans(i, inner));
             int previousEnd = element.StartTagEnd;
             bool previousMultiline = false;
             string currentIndent = lineIndent;
@@ -352,10 +381,15 @@ public static class XmlFormatter
                 bool broken = i == 0
                     ? (breaks > 0 && settings.KeepLineBreaks) || (hasElements && settings.BreaksInsideElementsWithChildren) || (multiline && settings.BreaksInsideMultilineElements)
                     : (breaks > 0 && settings.KeepLineBreaks) || (itemMultiline ? settings.MultilineElementsOnNewLine : settings.SinglelineElementsOnNewLine)
-                        || (previousMultiline && settings.MultilineElementsOnNewLine);
+                        || (previousMultiline && settings.MultilineElementsOnNewLine) || (ownLines && item.Kind == ItemKind.Element);
                 if (!broken && settings.WrapAroundElements && settings.RightMargin > 0 && at + 1 + Width(item) > settings.RightMargin)
                 {
                     broken = true;
+                }
+                // In text, two children that touch stay touching: white space put between them would show.
+                if (i > 0 && text && item.Start == previousEnd)
+                {
+                    broken = false;
                 }
                 if (broken)
                 {
@@ -510,7 +544,7 @@ public static class XmlFormatter
                 return !(settings.CollapseEmptyElements && !Preserves(element)) && Breaks(element.StartTagEnd, end) > 0;
             }
             return (items.Any(i => i.Kind == ItemKind.Element) && settings.BreaksInsideElementsWithChildren) || (settings.KeepLineBreaks && Breaks(element.StartTagEnd, end) > 0)
-                || (settings.SinglelineElementsOnNewLine && items.Count > 1) || items.Any(i => Spans(i, column));
+                || (settings.SinglelineElementsOnNewLine && items.Count > 1) || OwnLines(element, items) || items.Any(i => Spans(i, column));
         }
 
         /// <summary>An element's text over several lines: each line's indentation Indent inside element that contains text

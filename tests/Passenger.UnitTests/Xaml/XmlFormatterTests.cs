@@ -65,6 +65,56 @@ public class XmlFormatterTests
         ("an internal subset's declarations", "<!DOCTYPE a [\n  <!ENTITY e \"x\">\n]>\n<a/>", "<!DOCTYPE a [\n<!ENTITY e \"x\">\n]>\n<a/>", 0),
     ], row => Assert.Equal(row.Change, XmlContent.FirstChange(row.Was, row.Now)), row => row.Name);
 
+    /// <summary>#3193: XAML written on one line has each element on a line of its own, in WPF, Avalonia and MAUI alike, but
+    /// where the white space between them shows (a TextBlock's runs that touch) or is kept (<c>xml:space="preserve"</c>).</summary>
+    [Fact]
+    public void Xaml_elements_written_side_by_side_each_take_a_line_but_where_the_white_space_between_them_shows() => Cases.Each<(string Name, string Text, string Laid)>(
+    [
+        ("a WPF window", "<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><Grid><Grid.RowDefinitions><RowDefinition /><RowDefinition />"
+            + "</Grid.RowDefinitions><StackPanel Grid.Row=\"1\"><TextBlock Text=\"One\" /><Button Content=\"Go\" Click=\"OnGo\" Margin=\"4\" /></StackPanel></Grid></Window>",
+            "<Window xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">\n\t<Grid>\n\t\t<Grid.RowDefinitions>\n\t\t\t<RowDefinition />\n\t\t\t<RowDefinition />\n"
+            + "\t\t</Grid.RowDefinitions>\n\t\t<StackPanel Grid.Row=\"1\">\n\t\t\t<TextBlock Text=\"One\" />\n\t\t\t<Button Content=\"Go\" Click=\"OnGo\" Margin=\"4\" />\n"
+            + "\t\t</StackPanel>\n\t</Grid>\n</Window>"),
+        ("an Avalonia window", "<Window xmlns=\"https://github.com/avaloniaui\"><StackPanel><TextBlock Text=\"One\" /><Button Content=\"Go\" /></StackPanel></Window>",
+            "<Window xmlns=\"https://github.com/avaloniaui\">\n\t<StackPanel>\n\t\t<TextBlock Text=\"One\" />\n\t\t<Button Content=\"Go\" />\n\t</StackPanel>\n</Window>"),
+        ("a MAUI page", "<ContentPage xmlns=\"http://schemas.microsoft.com/dotnet/2021/maui\"><VerticalStackLayout><Label Text=\"One\" /><Button Text=\"Go\" />"
+            + "</VerticalStackLayout></ContentPage>",
+            "<ContentPage xmlns=\"http://schemas.microsoft.com/dotnet/2021/maui\">\n\t<VerticalStackLayout>\n\t\t<Label Text=\"One\" />\n\t\t<Button Text=\"Go\" />\n"
+            + "\t</VerticalStackLayout>\n</ContentPage>"),
+        ("a TextBlock's inlines that touch stay touching and a space between two stays one", "<StackPanel><TextBlock><Run Text=\"Fish\" /><Bold>and</Bold> <Run Text=\"chips\" />"
+            + "</TextBlock><TextBlock.Inlines><Run /><Run /></TextBlock.Inlines></StackPanel>",
+            "<StackPanel>\n\t<TextBlock>\n\t\t<Run Text=\"Fish\" /><Bold>and</Bold> <Run Text=\"chips\" />\n\t</TextBlock>\n\t<TextBlock.Inlines>\n\t\t<Run /><Run />\n"
+            + "\t</TextBlock.Inlines>\n</StackPanel>"),
+        ("what xml:space preserve keeps stays as written", "<StackPanel xml:space=\"preserve\"><TextBlock /><Button /></StackPanel>",
+            "<StackPanel xml:space=\"preserve\"><TextBlock /><Button /></StackPanel>"),
+        ("a comment written after an element stays beside it", "<StackPanel><Button /><!-- go --><TextBlock /></StackPanel>",
+            "<StackPanel>\n\t<Button /><!-- go -->\n\t<TextBlock />\n</StackPanel>"),
+    ], row =>
+    {
+        string laid = Laid(row.Text, xaml: true, new XamlFormatSettings());
+        Assert.Equal(row.Laid, laid);
+        Assert.True(Laid(laid, xaml: true, new XamlFormatSettings()) == laid, "A second Reformat changed the file again");
+    }, row => row.Name);
+
+    [Fact]
+    public void Elements_stay_side_by_side_where_their_type_holds_text_or_the_setting_is_off() => Cases.All(
+        ("an element whose type says its children are text keeps two that touch touching", () =>
+        {
+            const string Text = "<StackPanel><local:Note><local:A /><local:B /></local:Note></StackPanel>";
+            HashSet<int> text = [Text.IndexOf("<local:Note>", StringComparison.Ordinal)];
+            Assert.Equal("<StackPanel>\n\t<local:Note>\n\t\t<local:A /><local:B />\n\t</local:Note>\n</StackPanel>",
+                TextEdit.Applied(Text, XmlFormatter.Format(Text, new XamlFormatSettings(), Tabs, "\n", keepsWhitespace: text).Edits));
+            Assert.Equal("<StackPanel>\n\t<local:Note>\n\t\t<local:A />\n\t\t<local:B />\n\t</local:Note>\n</StackPanel>", Laid(Text, xaml: true, new XamlFormatSettings()));
+        }),
+        ("Place single-line elements on a new line parts no TextBlock's runs that touch", () =>
+            Assert.Equal("<TextBlock>\n\t<Run /><Run />\n</TextBlock>", Laid("<TextBlock><Run /><Run /></TextBlock>", xaml: true, new XamlFormatSettings { SinglelineElementsOnNewLine = true }))),
+        ("off in Settings or the .editorconfig, elements written side by side stay so", () =>
+        {
+            XamlFormatSettings off = new XamlFormatSettings().Over(key => key == "xaml_each_element_on_own_line" ? "false" : null);
+            Assert.False(off.ElementsOnOwnLines);
+            Assert.Equal("<StackPanel>\n\t<TextBlock /><Button />\n</StackPanel>", Laid("<StackPanel><TextBlock /><Button /></StackPanel>", xaml: true, off));
+        }));
+
     /// <summary>A text laid out in <see cref="Tabs"/>, failing with why where it is refused.</summary>
     private static string Laid(string text, bool xaml, XamlFormatSettings settings)
     {

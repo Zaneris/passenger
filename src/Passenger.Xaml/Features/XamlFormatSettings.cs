@@ -33,7 +33,8 @@ public enum XamlContentIndent
 /// Rider's default and named in .editorconfig by Rider's own key (<c>xml_attribute_style</c>, <c>xml_attribute_indent</c>,
 /// …, <c>max_line_length</c>), with XAML Styler's attribute ordering and empty-element style, off by default
 /// (<c>xaml_enable_attribute_reordering</c>, <c>xaml_attribute_ordering_rule_groups</c>,
-/// <c>xaml_remove_ending_tag_of_empty_element</c>). The indent itself is the file's (indent_style, indent_size).</summary>
+/// <c>xaml_remove_ending_tag_of_empty_element</c>), and Passenger's each element on a line of its own, on by default
+/// (<c>xaml_each_element_on_own_line</c>). The indent itself is the file's (indent_style, indent_size).</summary>
 public sealed record XamlFormatSettings
 {
     /// <summary>XAML Styler's default attribute ordering rule groups, a group to each <c>;</c>, its rules split by commas.</summary>
@@ -73,6 +74,11 @@ public sealed record XamlFormatSettings
 
     /// <summary>Place single-line elements on a new line.</summary>
     public bool SinglelineElementsOnNewLine { get; init; }
+
+    /// <summary>Place each element on a line of its own, as Visual Studio does, wherever the white space between elements
+    /// means nothing: never between two that touch in text (a TextBlock's runs), where a line break shows as a space.
+    /// Passenger's own, on at first (<c>xaml_each_element_on_own_line</c>).</summary>
+    public bool ElementsOnOwnLines { get; init; } = true;
 
     /// <summary>Line breaks after start-tag and before end-tag in elements that contain other elements and no text.</summary>
     public bool BreaksInsideElementsWithChildren { get; init; } = true;
@@ -151,6 +157,7 @@ public sealed record XamlFormatSettings
             WrapAroundElements = EditorConfig.Flag(Xml("wrap_around_elements")) ?? read.WrapAroundElements,
             ReorderAttributes = EditorConfig.Flag(editorConfig("xaml_enable_attribute_reordering")) ?? read.ReorderAttributes,
             CollapseEmptyElements = EditorConfig.Flag(editorConfig("xaml_remove_ending_tag_of_empty_element")) ?? read.CollapseEmptyElements,
+            ElementsOnOwnLines = EditorConfig.Flag(editorConfig("xaml_each_element_on_own_line")) ?? read.ElementsOnOwnLines,
         };
         string? margin = Xml("max_line_length") ?? editorConfig("max_line_length");
         if (EditorConfig.Word(margin) == "off")

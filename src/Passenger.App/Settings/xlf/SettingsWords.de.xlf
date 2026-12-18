@@ -627,6 +627,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Mehrzeilige Elemente in eine neue Zeile setzen</target>
         <note>Settings row label: MultilineElementsOnNewLine.</note>
       </trans-unit>
+      <trans-unit id="ElementsOnOwnLinesLabel">
+        <source>Place each element on a line of its own</source>
+        <target state="new">Place each element on a line of its own</target>
+        <note>Settings row label: ElementsOnOwnLines.</note>
+      </trans-unit>
+      <trans-unit id="ElementsOnOwnLinesNote">
+        <source>Not between elements that touch in text, such as a TextBlock's runs, where a line break shows as a space.</source>
+        <target state="new">Not between elements that touch in text, such as a TextBlock's runs, where a line break shows as a space.</target>
+        <note>Settings row note: ElementsOnOwnLines.</note>
+      </trans-unit>
       <trans-unit id="SinglelineElementsOnNewLineLabel">
         <source>Place single-line elements on a new line</source>
         <target state="translated" state-qualifier="leveraged-mt">Einzeilige Elemente in eine neue Zeile setzen</target>
@@ -2071,6 +2081,11 @@
         <source>{pageWords} tags line breaks multiline</source>
         <target state="translated" state-qualifier="leveraged-mt">{pageWords} tags zeilenumbrüche mehrzeilig neue zeile</target>
         <note>Settings' search: the words that find the row “Place multiline elements on a new line”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ElementsOnOwnLinesWords">
+        <source>{pageWords} tags line breaks each element own line side by side visual studio</source>
+        <target state="new">{pageWords} tags line breaks each element own line side by side visual studio</target>
+        <note>Settings' search: the words that find the row “Place each element on a line of its own”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SinglelineElementsOnNewLineWords">
         <source>{pageWords} tags line breaks single line</source>

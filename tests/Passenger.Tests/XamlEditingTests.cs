@@ -40,6 +40,11 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
     private const string Untidy = "<StackPanel   Margin=\"12\">\n<!-- the\n     greeting -->\n      <TextBlock Text='Fish &amp; chips' />\n"
         + "<Button Grid.Row=\"1\" Content=\"Go\"\n  x:Name=\"Pay\"\n     HorizontalAlignment=\"Center\"/>\n\n\n\n  <Border></Border>\n</StackPanel >";
 
+    /// <summary>The window's StackPanel written on one line, as #3193's was: its children side by side, and a TextBlock's
+    /// two runs touching.</summary>
+    private const string SideBySide = "<StackPanel Margin=\"12\"><TextBlock Text=\"One\" /><Button Content=\"Go\" Margin=\"4\" />"
+        + "<TextBlock><Run Text=\"Fish\" /><Run Text=\" and chips\" /></TextBlock></StackPanel>";
+
     /// <summary>Each XAML editing tool makes its edit in one window on the app's files, in Avalonia's XAML and in
     /// WPF's; and a generated resource class's strings in XAML have their languages, a missing one added.</summary>
     [AvaloniaFact]
@@ -264,6 +269,17 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         Ui.Run(window, EditorActions.Undo);
         Ui.Settle();
         Assert.True(editor.Document.Snapshot.ToString() == untidy, "One Undo did not take the whole reformat back");
+
+        // Elements written side by side each take a line of their own, but a TextBlock's runs that touch, where a line break shows.
+        editor.ApplyEdits([new TextEdit(start, Untidy.Length, SideBySide)]);
+        Ui.Run(window, AppActions.Reformat);
+        Ui.Settle();
+        Assert.Equal(before[..start] + "<StackPanel Margin=\"12\">\n        <TextBlock Text=\"One\" />\n        <Button Content=\"Go\" Margin=\"4\" />\n"
+            + "        <TextBlock>\n            <Run Text=\"Fish\" /><Run Text=\" and chips\" />\n        </TextBlock>\n    </StackPanel>" + before[end..], editor.Document.Snapshot.ToString());
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Settle();
+        Assert.True(editor.Document.Snapshot.ToString() == untidy, "Two Undos did not take the side by side window and its reformat back");
 
         // Format the Button's lines alone: the comment above them keeps its column.
         int button = untidy.IndexOf("<Button", StringComparison.Ordinal);

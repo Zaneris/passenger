@@ -23,6 +23,7 @@ public class XamlFileTests
         ("a nested style with no type asks each style above it once", A_nested_style_with_no_type_asks_each_style_above_it_once),
         ("a type nested as deep as passenger reads reads as far as a reference goes and ends nothing", A_type_nested_as_deep_as_passenger_reads_reads_as_far_as_a_reference_goes_and_ends_nothing),
         ("a file whose strings leave brackets open still declares its types", A_file_whose_strings_leave_brackets_open_still_declares_its_types),
+        ("an elements children keep their white space where the collection they fill is marked whitespace significant", An_elements_children_keep_their_white_space_where_the_collection_they_fill_is_marked_whitespace_significant),
         ("a colours casts deeper than a stack holds say no colour and end nothing", A_colours_casts_deeper_than_a_stack_holds_say_no_colour_and_end_nothing),
         ("the c sharp colour finder makes nothing of a file naming no colour however large and finds each in one", The_csharp_colour_finder_makes_nothing_of_a_file_naming_no_colour_however_large_and_finds_each_in_one));
 
@@ -53,6 +54,22 @@ public class XamlFileTests
             ClrType type = Assert.Single(SourceTypes.Read("/App/C.cs", text, "App", CSharpParsing.Default).Types);
             Assert.Equal("x", Assert.Single(type.Members).Name);
         });
+    }
+
+    /// <summary>A TextBlock's inlines are such a collection: a line break put between two that touch would show as a space,
+    /// so Reformat Code leaves them as written (<see cref="XamlFile.KeepsWhitespace"/>).</summary>
+    private void An_elements_children_keep_their_white_space_where_the_collection_they_fill_is_marked_whitespace_significant()
+    {
+        const string Code = "namespace App;\n\n[System.Windows.Markup.WhitespaceSignificantCollection]\npublic class Lines : System.Collections.Generic.List<object> { }\n\n"
+            + "public class MoreLines : Lines { }\n\npublic class Items : System.Collections.Generic.List<object> { }\n\n"
+            + "[System.Windows.Markup.ContentProperty(\"Inlines\")]\npublic class Note { public MoreLines Inlines { get; set; } = new(); }\n\n"
+            + "public class RichNote : Note { }\n\n[System.Windows.Markup.ContentProperty(\"Children\")]\npublic class Board { public Items Children { get; set; } = new(); }\n";
+        const string Text = "<local:Board xmlns:local=\"clr-namespace:App\"><local:RichNote><local:Note /></local:RichNote>"
+            + "<local:Note><local:Note.Inlines><local:Note /></local:Note.Inlines></local:Note></local:Board>";
+        XamlFile file = XamlFiles.Read("Notes.xaml", Text, WpfDialect.Instance, ("Notes.cs", Code));
+        string[] apart = [.. file.Tree.Elements.Where(e => !file.KeepsWhitespace(e)).Select(e => e.Name)];
+        Assert.True(apart.SequenceEqual(["local:Board"]), $"The elements whose children's white space means nothing were read as {string.Join(", ", apart)}: "
+            + "a Board's alone, as a Note's inlines, a RichNote's through its base and Note.Inlines' as a property element, are a collection whose base is marked");
     }
 
     private void A_file_whose_strings_leave_brackets_open_still_declares_its_types()
