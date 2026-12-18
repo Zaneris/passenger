@@ -67,6 +67,19 @@ public static class FrameworkNames
         return $"net{version}";
     }
 
+    /// <summary>The one framework a project of no SDK (a classic .NET Framework project) builds for, as a short name: net462
+    /// of <c>.NETFramework</c> v4.6.2, net40-client with v4.0's Client profile; null for another framework, or none. Such a
+    /// project reads its TargetFrameworkVersion alone, whatever TargetFramework or TargetFrameworks a file above it names.</summary>
+    public static string? OfNoSdk(string identifier, string version, string profile)
+    {
+        string digits = version.TrimStart('v', 'V').Replace(".", string.Empty, StringComparison.Ordinal);
+        if (!identifier.Equals(NetFramework, StringComparison.OrdinalIgnoreCase) || digits.Length == 0 || !digits.All(char.IsAsciiDigit))
+        {
+            return null;
+        }
+        return profile.Length > 0 ? $"{Net}{digits}-{profile.ToLowerInvariant()}" : $"{Net}{digits}";
+    }
+
     /// <summary>The .NET a target framework is for, its platform left off, in any letter case as MSBuild takes it: 8.0 of
     /// net8.0, NET8.0-windows, netcoreapp8.0 and <c>.NETCoreApp,Version=v8.0</c>, 3.1 of netcoreapp3.1; null for any other
     /// framework (net48, netstandard2.0) or none.</summary>

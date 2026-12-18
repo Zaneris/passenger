@@ -94,6 +94,7 @@ public sealed class ProjectEvaluationTests : IDisposable
         Flow.StepApart<ProjectEvaluationTests>("a wait that gives up names what the project host has not answered", t => t.A_wait_that_gives_up_names_what_the_project_host_has_not_answered());
         Flow.StepApart<ProjectEvaluationTests>("the project of the file shown and those it references load in the language server before the rest", t => t.The_project_of_the_file_shown_and_those_it_references_load_in_the_language_server_before_the_rest());
         Flow.StepApart<ProjectEvaluationTests>("a design-time build that read a file since written again stands no more", t => t.A_design_time_build_that_read_a_file_since_written_again_stands_no_more());
+        Flow.StepApart<ProjectEvaluationTests>("a project of no SDK is its own framework alone whatever frameworks a Directory.Build.props above it names", t => t.A_project_of_no_SDK_is_its_own_framework_alone_whatever_frameworks_a_Directory_Build_props_above_it_names());
     }
 
     private void A_project_shows_its_files_and_packages_as_MSBuild_evaluates_its_conditions_imports_wildcards_and_central_versions()
@@ -203,6 +204,38 @@ public sealed class ProjectEvaluationTests : IDisposable
         Write("Directory.Build.targets", "<Project>\n  <ItemGroup>\n    <PackageReference Include=\"Newtonsoft.Json\" />\n  </ItemGroup>\n</Project>\n");
         Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(r => r.Name == "Newtonsoft.Json"), "the Dependencies to show the package the new Directory.Build.targets adds");
         Assert.Equal("13.0.3", Row(window, null, "Newtonsoft.Json").Detail?.English);
+        window.Close();
+    }
+
+    /// <summary>A classic .NET Framework project reads its TargetFrameworkVersion alone, so a Directory.Build.props above it
+    /// naming TargetFrameworks for the SDK's projects beside it gives it none of them: it is net462 alone, and Target
+    /// Framework offers no other (#3233).</summary>
+    private void A_project_of_no_SDK_is_its_own_framework_alone_whatever_frameworks_a_Directory_Build_props_above_it_names()
+    {
+        Write("Shop.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Legacy/Legacy.csproj\" />\n</Solution>\n");
+        Write("Legacy/Directory.Build.props", "<Project>\n  <PropertyGroup>\n    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>\n  </PropertyGroup>\n</Project>\n");
+        Write("Legacy/Legacy.csproj", """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+              <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+              <PropertyGroup>
+                <OutputType>Library</OutputType>
+                <TargetFrameworkVersion>v4.6.2</TargetFrameworkVersion>
+              </PropertyGroup>
+              <ItemGroup>
+                <Compile Include="Old.cs" />
+              </ItemGroup>
+              <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+            </Project>
+
+            """);
+        Write("Legacy/Old.cs", "class Old\n{\n}\n");
+        MainWindow window = Open();
+        Ui.WaitFor(() => window.Session.Projects.Any(p => p.Name == "Legacy" && p.TargetFrameworks.Count > 0), "the classic project's evaluation");
+        ProjectModel legacy = window.Session.Projects.Single(p => p.Name == "Legacy");
+        Assert.True(legacy.TargetFrameworks.SequenceEqual(["net462"]),
+            $"A classic project builds for its TargetFrameworkVersion alone, but shows [{string.Join(", ", legacy.TargetFrameworks)}], the frameworks the Directory.Build.props above it names");
+        Assert.Empty(Passenger.App.Workspace.TargetFrameworkChoices.Offered(legacy));
         window.Close();
     }
 

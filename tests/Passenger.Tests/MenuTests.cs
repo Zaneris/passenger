@@ -49,6 +49,7 @@ public sealed class MenuTests : IDisposable
         Flow.StepApart<MenuTests>("a submenu opens beside its item its shadow over none of it whichever side it opens", t => t.A_submenu_opens_beside_its_item_its_shadow_over_none_of_it_whichever_side_it_opens());
         Flow.StepApart<MenuTests>("a pointer in a submenus shadow along its edge keeps it open with no close and open again", t => t.A_pointer_in_a_submenus_shadow_along_its_edge_keeps_it_open_with_no_close_and_open_again());
         Flow.StepApart<MenuTests>("a pointer carried from an item across the gap into its submenu keeps it open and reaches its items", t => t.A_pointer_carried_from_an_item_across_the_gap_into_its_submenu_keeps_it_open_and_reaches_its_items());
+        Flow.StepApart<MenuTests>("a menus room and shadow stand only in a window the desktop draws see through", t => t.A_menus_room_and_shadow_stand_only_in_a_window_the_desktop_draws_see_through());
     }
 
     private void Settings_applied_again_keep_the_menu_bar_macOS_was_given_with_each_menu_once()
@@ -476,6 +477,37 @@ public sealed class MenuTests : IDisposable
         {
             MainWindow.SystemMenuBar = OperatingSystem.IsMacOS();
             window.Close();
+        }
+    }
+
+    /// <summary>A menu's frame that a window of its own holds keeps the room round it and its shadow while the window is
+    /// see-through, and stands alone, with neither, in one the desktop draws on no see-through ground, where the room would
+    /// be a black box (#3187): a context menu's and a menu flyout's frame alike.</summary>
+    private void A_menus_room_and_shadow_stand_only_in_a_window_the_desktop_draws_see_through()
+    {
+        Thickness room = (Thickness)Application.Current!.FindResource(TokenKeys.MenuShadowRoom)!;
+        foreach (Func<Control> frame in (Func<Control>[])[() => new ContextMenu { Items = { new MenuItem { Header = "Rename" } } }, () => new MenuFlyoutPresenter { Items = { new MenuItem { Header = "Rename" } } }])
+        {
+            foreach (bool seeThrough in (bool[])[true, false])
+            {
+                Control menu = frame();
+                Window window = new() { Width = 300, Height = 200, Content = menu, TransparencyLevelHint = [seeThrough ? WindowTransparencyLevel.Transparent : WindowTransparencyLevel.None] };
+                window.Show();
+                Ui.Settle();
+                try
+                {
+                    Border drawn = menu.GetVisualDescendants().OfType<Border>().First();
+                    bool shadowed = Enumerable.Range(0, drawn.BoxShadow.Count).Any(i => drawn.BoxShadow[i].Color.A > 0);
+                    Assert.True(window.ActualTransparencyLevel == (seeThrough ? WindowTransparencyLevel.Transparent : WindowTransparencyLevel.None), $"The window drew {window.ActualTransparencyLevel}");
+                    Assert.True(seeThrough ? menu.Margin == room && shadowed : menu.Margin == default && !shadowed,
+                        $"A {menu.GetType().Name} in a window {(seeThrough ? "drawn see-through" : "drawn on no see-through ground")} has room {menu.Margin} round its frame and {(shadowed ? "a" : "no")} shadow, "
+                        + (seeThrough ? "where its shadow is drawn in that room" : "where the room stands as a black box"));
+                }
+                finally
+                {
+                    window.Close();
+                }
+            }
         }
     }
 

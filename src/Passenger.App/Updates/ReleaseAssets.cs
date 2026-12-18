@@ -129,9 +129,8 @@ public static class ReleaseAssets
         {
             Directory.CreateDirectory(parent);
             say?.Invoke(UpdatesWords.Downloading(what));
-            string sums = await Releases.ReadTextAsync(new ReleaseFile("SHA256SUMS", new Uri(release, "SHA256SUMS"), 0), cancel).ConfigureAwait(false);
-            string? expected = sums.Split('\n').Select(line => line.Trim().Split(' ', 2, StringSplitOptions.TrimEntries))
-                .FirstOrDefault(parts => parts.Length == 2 && parts[1].TrimStart('*') == asset)?[0].ToLowerInvariant();
+            string sums = await Releases.ReadTextAsync(new ReleaseFile(ReleaseSums.Name, new Uri(release, ReleaseSums.Name), 0), cancel).ConfigureAwait(false);
+            string? expected = ReleaseSums.Of(sums, asset);
             if (expected is null)
             {
                 throw new ReleaseAssetException(UpdatesWords.AssetNotListed(what, Words.Verbatim(tag), Words.Verbatim(asset)));
@@ -140,7 +139,7 @@ public static class ReleaseAssets
                 percent => say?.Invoke(UpdatesWords.DownloadingPercent(what, percent)), cancel).ConfigureAwait(false);
             if (got != expected)
             {
-                IdeLog.Write(IdeLog.Debugger, $"{asset} of {tag} has SHA-256 {got}, where SHA256SUMS says {expected}: refused");
+                IdeLog.Write(IdeLog.Debugger, $"{asset} of {tag} has SHA-256 {got}, where {ReleaseSums.Name} says {expected}: refused");
                 throw new ReleaseAssetException(UpdatesWords.AssetNoMatch(what, Words.Verbatim(tag)));
             }
             say?.Invoke(UpdatesWords.Unpacking(what));
