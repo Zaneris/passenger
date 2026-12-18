@@ -1,4 +1,5 @@
-using Passenger.Languages.CSharp;
+
+using Passenger.Editor;
 
 namespace Passenger.UnitTests.Languages;
 

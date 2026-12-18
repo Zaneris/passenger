@@ -91,6 +91,8 @@ public sealed partial class CodeEditor : Control
         Cursor = IbeamCursor;
         stripe = new ErrorStripe(this);
         overlay = new Painted(DrawOverlay);
+        activeGuide = new Painted(DrawActiveGuide);
+        rulerBelow = new Painted(DrawRulerBelow);
         prepareFrame = _ => PrepareFrame();
         AddLayers();
         VisualChildren.Add(vertical);

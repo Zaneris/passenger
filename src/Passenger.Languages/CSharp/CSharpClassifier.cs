@@ -23,8 +23,6 @@ internal static class CSharpClassifier
         SyntaxKind.FinallyKeyword, SyntaxKind.YieldKeyword, SyntaxKind.AwaitKeyword, SyntaxKind.WhenKeyword,
     ];
 
-    private static readonly TokenKind[] Braces = [TokenKind.Brace1, TokenKind.Brace2, TokenKind.Brace3, TokenKind.Brace4, TokenKind.Brace5, TokenKind.Brace6];
-
     /// <summary>The spans of the tokens (and trivia) reaching into <paramref name="range"/>, sorted, a comment or excluded
     /// block starting before it whole; walked token by token from the first, so ten thousand members cost what the lines
     /// on screen cost. A bracket's depth counts on from the first token's (<see cref="DepthBefore"/>), a pair at the depth
@@ -47,13 +45,13 @@ internal static class CSharpClassifier
             int bracket = token.Parent is { IsStructuredTrivia: true } ? 0 : Bracket(token);
             if (bracket > 0)
             {
-                Add(spans, token.SpanStart, token.Span.Length, Braces[BraceLevels.Of(depth, braces)]);
+                Add(spans, token.SpanStart, token.Span.Length, BraceLevels.Kinds[BraceLevels.Of(depth, braces)]);
                 depth++;
             }
             else if (bracket < 0)
             {
                 depth = Math.Max(0, depth - 1);
-                Add(spans, token.SpanStart, token.Span.Length, Braces[BraceLevels.Of(depth, braces)]);
+                Add(spans, token.SpanStart, token.Span.Length, BraceLevels.Kinds[BraceLevels.Of(depth, braces)]);
             }
             else
             {

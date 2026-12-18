@@ -3,18 +3,50 @@ using Passenger.Text;
 
 namespace Passenger.Editor;
 
+/// <summary>Whether the editor draws indentation guides, and how.</summary>
 public enum GuideStyle
 {
     Off,
     Plain,
+
+    /// <summary>Each level's guide in its brackets' colour (<see cref="BraceLevels"/>).</summary>
     Levels,
+}
+
+/// <summary>How a language's blocks are read: what opens one where its folds say nothing.</summary>
+public enum BlockReading
+{
+    /// <summary>Prose, data and flat lists: no block.</summary>
+    None,
+
+    /// <summary>A line followed by lines indented deeper, but a line that runs on (ending in a comma or a bracket).</summary>
+    Indentation,
+
+    /// <summary>A line ending in an opening bracket; a directive or a label at the line's start breaks no block.</summary>
+    Brackets,
+
+    /// <summary>An element's start tag, its attributes on lines of their own down to its end.</summary>
+    Elements,
+
+    /// <summary>A line ending in a colon (Python, GDScript).</summary>
+    Colons,
+
+    /// <summary>Indentation, a list at its parent's own indent counting as inside it.</summary>
+    Yaml,
+
+    /// <summary>Gherkin's feature, rule, scenario and examples.</summary>
+    Gherkin,
+
+    /// <summary>Markdown: indentation inside a fenced code block alone.</summary>
+    Fenced,
 }
 
 /// <summary>A block and its opening line, shared by views of the document. Columns count expanded tabs.</summary>
 public readonly record struct CodeBlock(int Opening, int Last, int Column, int Depth);
 
-/// <summary>Reads the language's existing fold ranges and fills gaps from leading whitespace. Keep the
-/// scratch space across frames. Even a jump into unparsed text reads only a bounded prefix of nearby lines.</summary>
+/// <summary>The blocks of a stretch of lines, the one reader of them: the language's folds where they reach, its own reading
+/// (<see cref="BlockReading"/>) between them, from a bounded prefix of each line and of the lines above, so a jump into
+/// text never read costs what the stretch costs. Kept and read again in place, so a frame allocates nothing.</summary>
 public sealed class CodeBlocks
 {
     internal const int PrefixLength = 256;
@@ -24,20 +56,18 @@ public sealed class CodeBlocks
     private readonly List<int> widths = [];
     private int first;
 
-    public static bool Supports(string? language) => language is not (null or "" or "plaintext" or "ignore" or "gitattributes"
-        or "dotenv" or "properties" or "ini" or "csv" or "tsv" or "log" or "diff" or "patch" or "git-commit" or "image" or "font");
-
     public IReadOnlyList<CodeBlock> Blocks => blocks;
 
+    /// <summary>A line's indent in columns, where it is read (int.MaxValue for a blank line, which every guide passes).</summary>
     public int Width(int line) => widths[line - first];
 
-    public void Read(TextSnapshot text, IReadOnlyList<FoldRegion> folds, string language, int start, int end, int tab)
+    public void Read(TextSnapshot text, IReadOnlyList<FoldRegion> folds, BlockReading reading, int start, int end, int tab)
     {
         first = start;
         widths.Clear();
         stack.Clear();
         blocks.Clear();
-        if (!Supports(language))
+        if (reading == BlockReading.None)
         {
             return;
         }
@@ -50,7 +80,7 @@ public sealed class CodeBlocks
         for (int i = Math.Max(0, fold - 128); i < fold; i++)
         {
             FoldRegion region = folds[i];
-            if (Structural(region) && region.End >= visibleStart && region.End <= text.Length && language != "markdown")
+            if (Structural(region) && region.End >= visibleStart && region.End <= text.Length && reading != BlockReading.Fenced)
             {
                 int opening = text.GetLineFromOffset(region.Start);
                 Add(opening, text.GetLineFromOffset(region.End), Indent(text, text.GetLine(opening), tab));
@@ -60,10 +90,9 @@ public sealed class CodeBlocks
         Span<char> buffer = stackalloc char[PrefixLength];
         bool fenced = false;
         string? until = null;
-        bool yaml = language is "yaml" or "unity-yaml";
-        bool markup = language is "html" or "razor" or "xml" or "xaml" or "msbuild";
-        bool braces = language is "csharp" or "json" or "javascript" or "typescript" or "typescriptreact" or "css"
-            or "scss" or "less" or "graphql" or "proto" or "gdshader" or "shaderlab" or "hlsl";
+        bool yaml = reading == BlockReading.Yaml;
+        bool markup = reading == BlockReading.Elements;
+        bool braces = reading == BlockReading.Brackets;
         for (int line = from; line <= end; line++)
         {
             LineSpan span = text.GetLine(line);
@@ -83,7 +112,7 @@ public sealed class CodeBlocks
             {
                 continue;
             }
-            if (language == "markdown")
+            if (reading == BlockReading.Fenced)
             {
                 if (code.StartsWith("```") || code.StartsWith("~~~"))
                 {
@@ -115,8 +144,9 @@ public sealed class CodeBlocks
                 }
                 continue;
             }
-            if (code.StartsWith("//") || code[0] == '#' && language is "csharp" or "python" or "yaml" or "gdscript"
-                || language == "csharp" && code.TrimEnd().EndsWith(":"))
+            // A comment, a directive or a label stands where it likes, breaking no block (a selector opening one does).
+            if (code.StartsWith("//") || code[0] == '#' && (reading is BlockReading.Colons or BlockReading.Yaml or BlockReading.Indentation
+                || braces && !code.TrimEnd().EndsWith("{")) || braces && code.TrimEnd().EndsWith(":"))
             {
                 continue;
             }
@@ -144,10 +174,10 @@ public sealed class CodeBlocks
                 }
             }
             code = code.TrimEnd();
-            bool opens = language == "gherkin" ? code.StartsWith("Feature:") || code.StartsWith("Rule:") ||
+            bool opens = reading == BlockReading.Gherkin ? code.StartsWith("Feature:") || code.StartsWith("Rule:") ||
                 code.StartsWith("Scenario:") || code.StartsWith("Scenario Outline:") || code.StartsWith("Examples:")
                 : (braces || markup) ? code[^1] is '{' or '[' || (markup && code[0] == '<' && !code.StartsWith("</") && !code.EndsWith("/>"))
-                : language is "python" or "gdscript" ? code[^1] == ':'
+                : reading == BlockReading.Colons ? code[^1] == ':'
                 : !code.EndsWith(",") && !code.EndsWith("(") && !code.StartsWith(".");
             if ((opens || last > line) && (stack.Count == 0 || blocks[stack[^1]].Column < width))
             {

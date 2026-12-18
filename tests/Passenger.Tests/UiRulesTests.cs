@@ -4229,6 +4229,31 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     [AvaloniaFact]
     public void Text_icons_and_focus_rings_meet_WCAG_AA_on_what_they_are_drawn_on_dark_and_light() => Cases.Each(EveryLook, MeetsWcag);
 
+    /// <summary>Each level's indentation guide, its brackets' colour at <see cref="CodeEditor.QuietGuide"/>, stands apart
+    /// from the editor's ground in every look, dark and light, for every level the look gives: quieter than the brackets,
+    /// yet as plain as the whitespace shown is meant to be.</summary>
+    [AvaloniaFact]
+    public void Each_levels_guide_stands_apart_from_the_editors_ground_in_every_look_dark_and_light() => Cases.Each(EveryLook, look =>
+    {
+        const double Least = 12;
+        using IDisposable worn = CarriedThemes.Wearing(look);
+        List<string> faint = [];
+        foreach (ThemeVariant variant in (ThemeVariant[])[ThemeVariant.Dark, ThemeVariant.Light])
+        {
+            Color ground = Over(Colours(TokenKeys.Editor_Background, variant)[0], Colours(TokenKeys.Panel, variant)[0]);
+            for (int level = 0; level < BraceLevels.InForce; level++)
+            {
+                Color brace = Colours("Passenger.Syntax." + BraceLevels.Kinds[level], variant)[0];
+                double step = Step(Over(Color.FromArgb((byte)Math.Round(brace.A * CodeEditor.QuietGuide), brace.R, brace.G, brace.B), ground), ground);
+                if (step < Least)
+                {
+                    faint.Add($"{variant}: level {level + 1}'s guide is {step:0.0} apart in lightness");
+                }
+            }
+        }
+        Assert.True(faint.Count == 0, $"In {look}, guides by level fade into the editor's ground, under {Least} steps of lightness from it, so a block's line can hardly be seen:\n" + string.Join("\n", faint));
+    });
+
     /// <summary>The colour-blind safe palette laid over every look keeps what each state's colour is drawn on as readable as
     /// the look's own colours must be.</summary>
     [AvaloniaFact]
@@ -8236,8 +8261,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 }
             }
         }
-        // The icons' tint is no colour drawn alone but a wash over each icon's own.
-        foreach (string optional in ThemeFiles.Optional.Where(o => o.Value == ThemeTokenKind.Colour && o.Key != IconLook.TintToken).Select(o => o.Key))
+        // The icons' tint is no colour drawn alone but a wash over each icon's own; a guide is a line behind the code.
+        foreach (string optional in ThemeFiles.Optional.Where(o => o.Value == ThemeTokenKind.Colour && o.Key != IconLook.TintToken && !ThemeFiles.Guides.Contains(o.Key)).Select(o => o.Key))
         {
             Assert.True(optional.StartsWith("Syntax.Brace", StringComparison.Ordinal), $"{optional} is a colour a theme may give that no rule says what it is read on");
             pairs.AddRange(pairs.Where(p => p.Fore == TokenKeys.Syntax_Brace1).ToArray().Select(p => p with { Fore = "Passenger." + optional }));

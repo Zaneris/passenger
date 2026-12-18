@@ -1,55 +1,74 @@
 using Avalonia;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.Editor;
 
+/// <summary>The indentation guides and the line length guide. Each row draws the guides passing it, with what it is drawn
+/// from (<see cref="KeyOf"/>), so an edit draws again only the rows whose guides it moved and a scroll only the rows come
+/// into view; the caret's innermost block has its stronger line on a visual of its own, drawn again only as the caret
+/// leaves the block. The blocks are read for the lines on screen and a margin either side (<see cref="CodeBlocks"/>).</summary>
 public sealed partial class CodeEditor
 {
-    private static readonly SemaphoreSlim GuideWorkers = new(2);
-    private string? guideLanguage;
-    private GuideStyle guideStyle = GuideStyle.Plain;
-    private int defaultColumn;
-    private int? fileColumn;
-    private Painted? guideLayer;
-    private Painted? activeLayer;
-    private (int Part, int Block) highlighted = (-1, -1);
-    private GuidePage shownGuides = new();
-    private GuidePage spareGuides = new();
-    private bool readingGuides;
+    /// <summary>How much of its brackets' colour a level's guide takes: quieter than the brackets, apart from the ground.</summary>
+    public const double QuietGuide = 0.4;
 
-    public void SetGuideSource(string language, string? maxLineLength)
+    /// <summary>The theme's colours for the guides, which a theme may leave out: the plain guides then take the whitespace's,
+    /// the caret's block the line numbers', and the line length guide the whitespace's.</summary>
+    public const string IndentGuideToken = "Editor.IndentGuide";
+    public const string ActiveIndentGuideToken = "Editor.ActiveIndentGuide";
+    public const string RulerToken = "Editor.Ruler";
+
+    /// <summary>The lines read beyond those on screen, so a scroll of a few rows reads nothing again.</summary>
+    private const int GuideMargin = 32;
+
+    private readonly GuidePage guides = new();
+    private readonly Painted activeGuide;
+    private readonly Painted rulerBelow;
+    private BlockReading guideReading;
+    private GuideStyle guideStyle = GuideStyle.Levels;
+    private int rulerDefault;
+    private int? rulerOfFile;
+    private (int Part, int Block) caretBlock = (-1, -1);
+    private ulong activeDrawn;
+    private ulong rulerBelowDrawn;
+
+    /// <summary>How the shown file's blocks are read, and its <c>max_line_length</c> as its .editorconfig gives it.</summary>
+    public void SetGuideSource(BlockReading reading, string? maxLineLength)
     {
-        guideLanguage = CodeBlocks.Supports(language) ? language : null;
-        if (guideLanguage is not null && guideLayer is null)
+        int? ofFile = string.Equals(maxLineLength, "off", StringComparison.OrdinalIgnoreCase) ? 0 : EditorConfig.Number(maxLineLength);
+        if (reading != guideReading || ofFile != rulerOfFile)
         {
-            guideLayer = new Painted(context => DrawGuides(context, false));
-            activeLayer = new Painted(context => DrawGuides(context, true));
-            VisualChildren.Insert(1, guideLayer);
-            VisualChildren.Insert(2, activeLayer);
+            guideReading = reading;
+            rulerOfFile = ofFile;
+            Redraw();
         }
-        fileColumn = string.Equals(maxLineLength, "off", StringComparison.OrdinalIgnoreCase) ? 0 : EditorConfig.Number(maxLineLength);
-        RefreshGuides();
     }
 
-    /// <summary>A negative column disables even a ruler named by the file.</summary>
+    /// <summary>The guides as Settings has them: their style, and the line length guide's column where a file names none
+    /// (0 none); a negative column draws none, even where a file names one.</summary>
     public void SetGuides(GuideStyle style, int column)
     {
-        guideStyle = style;
-        defaultColumn = column;
-        RefreshGuides();
+        if (style != guideStyle || column != rulerDefault)
+        {
+            guideStyle = style;
+            rulerDefault = column;
+            Redraw();
+        }
     }
 
-    /// <summary>Two buffers per view. Only the worker touches the spare's blocks. Scroll through a margin
-    /// either side before requesting more. A collapsed stretch splits the request so its contents cost no scan.</summary>
+    /// <summary>The column the line length guide stands at, 0 for none: drawn only in a file whose blocks are read.</summary>
+    private int RulerColumn => rulerDefault < 0 || guideReading == BlockReading.None ? 0 : rulerOfFile ?? rulerDefault;
+
+    /// <summary>The blocks of the lines shown, in parts split where a fold hides lines, so what it hides costs nothing.</summary>
     private sealed class GuidePage
     {
         public TextSnapshot? Text;
         public IReadOnlyList<FoldRegion>? Folds;
-        public string Language = "";
+        public BlockReading Reading;
         public int Tab;
+        public long Read;
         public readonly List<(int First, int Last, CodeBlocks Blocks)> Parts = [];
         public int Count;
 
@@ -64,15 +83,6 @@ public sealed partial class CodeEditor
                 Parts[Count] = (first, last, Parts[Count].Blocks);
             }
             Count++;
-        }
-
-        public void Read()
-        {
-            for (int i = 0; i < Count; i++)
-            {
-                (int First, int Last, CodeBlocks Blocks) part = Parts[i];
-                part.Blocks.Read(Text!, Folds!, Language, part.First, part.Last, Tab);
-            }
         }
 
         public bool Covers(List<RowSpan> rows)
@@ -91,207 +101,223 @@ public sealed partial class CodeEditor
             }
             return true;
         }
-    }
 
-    /// <summary>Extending a name inside a line leaves the opening lines and the whitespace before them
-    /// unchanged. Keep both retained drawings and the analysis. A fresh parser answer has its own fold list
-    /// and will still invalidate this page.</summary>
-    private void FollowGuideEdit(DocumentChangedEventArgs change)
-    {
-        if (shownGuides.Text != change.Before || change.Edits.Count != 1 || guideLanguage is not
-            ("csharp" or "javascript" or "typescript" or "css" or "json" or "python" or "gdscript" or "proto" or "graphql"))
+        public int PartOf(int line)
         {
-            return;
-        }
-        TextEdit edit = change.Edits[0];
-        if (edit.Length != 0 || edit.Text.Length != 1 || !char.IsAsciiLetterOrDigit(edit.Text[0]) ||
-            edit.Start == 0 || !char.IsAsciiLetterOrDigit(change.Before[edit.Start - 1]))
-        {
-            return;
-        }
-        int line = change.Before.GetLineFromOffset(edit.Start);
-        if (change.Before.GetLine(line).Length >= CodeBlocks.PrefixLength)
-        {
-            return;
-        }
-        shownGuides.Text = change.After;
-        shownGuides.Folds = FoldRegions;
-    }
-
-    private void RequestGuides(TextSnapshot text, string language, int tab)
-    {
-        if (readingGuides)
-        {
-            return;
-        }
-        GuidePage page = spareGuides;
-        page.Text = text;
-        page.Language = language;
-        page.Tab = tab;
-        page.Folds = FoldRegions;
-        page.Count = 0;
-        int first = Math.Max(0, rowsShown[0].Line - 32);
-        for (int i = 1; i < rowsShown.Count; i++)
-        {
-            if (rowsShown[i].Line > rowsShown[i - 1].Line + 1)
+            for (int p = 0; p < Count; p++)
             {
-                page.Include(first, rowsShown[i - 1].Line);
-                first = rowsShown[i].Line;
-            }
-        }
-        page.Include(first, Math.Min(text.LineCount - 1, rowsShown[^1].Line + 32));
-        readingGuides = true;
-        _ = BackgroundWork.Run(async () =>
-        {
-            await GuideWorkers.WaitAsync().ConfigureAwait(false);
-            try
-            {
-                page.Read();
-            }
-            finally
-            {
-                GuideWorkers.Release();
-                Dispatcher.UIThread.Post(FinishGuides);
-            }
-        });
-    }
-
-    private void FinishGuides()
-    {
-        readingGuides = false;
-        (shownGuides, spareGuides) = (spareGuides, shownGuides);
-        spareGuides.Text = null;
-        spareGuides.Folds = null;
-        RefreshGuides();
-    }
-
-    // Retain every ordinary guide when only the caret moved. Its stronger stroke has its own visual.
-    private void RefreshGuides(bool redraw = true)
-    {
-        if (guideLayer is null || activeLayer is null || frameText is not { } text)
-        {
-            return;
-        }
-        if (redraw)
-        {
-            guideLayer.Place(new Rect(frameSize));
-            activeLayer.Place(new Rect(frameSize));
-            guideLayer.Redraw();
-        }
-        (int Part, int Block) next = (-1, -1);
-        if (guideLanguage is { } language && guideStyle != GuideStyle.Off && rowsShown.Count > 0 && text == document.Snapshot)
-        {
-            int tab = Math.Max(1, Indent.TabWidth);
-            GuidePage page = shownGuides;
-            if (page.Text != text || page.Folds != FoldRegions || page.Language != language || page.Tab != tab || !page.Covers(rowsShown))
-            {
-                RequestGuides(text, language, tab);
-                guideLayer.Redraw();
-            }
-            else
-            {
-                int caret = CaretPosition.Line;
-                for (int p = 0; p < page.Count; p++)
+                if (Parts[p].First <= line && line <= Parts[p].Last)
                 {
-                    (int First, int Last, CodeBlocks Blocks) part = page.Parts[p];
-                    if (caret < part.First || caret > part.Last)
-                    {
-                        continue;
-                    }
-                    IReadOnlyList<CodeBlock> blocks = part.Blocks.Blocks;
-                    for (int i = blocks.Count - 1; i >= 0; i--)
-                    {
-                        if (blocks[i].Opening <= caret && caret <= blocks[i].Last)
-                        {
-                            next = (p, i);
-                            break;
-                        }
-                    }
+                    return p;
                 }
             }
-        }
-        if (redraw || next != highlighted)
-        {
-            highlighted = next;
-            activeLayer.Redraw();
+            return -1;
         }
     }
 
-    private void DrawGuides(DrawingContext context, bool active)
+    /// <summary>The blocks of the rows a frame shows, read again only where the text, its folds or the rows outran them.</summary>
+    private void ReadGuides(TextSnapshot text, List<RowSpan> shown)
     {
-        if (guideLanguage is null || (active && highlighted.Part < 0))
+        GuidePage page = guides;
+        int tab = Math.Max(1, Indent.TabWidth);
+        if (guideStyle == GuideStyle.Off || guideReading == BlockReading.None || shown.Count == 0)
+        {
+            page.Count = 0;
+            page.Text = null;
+            return;
+        }
+        if (page.Text == text && page.Folds == FoldRegions && page.Reading == guideReading && page.Tab == tab && page.Covers(shown))
         {
             return;
         }
-        double left = TextLeft - scroll.X;
-        using DrawingContext.PushedState clip = context.PushClip(new Rect(frameGutter, 0, Math.Max(0, frameSize.Width - frameGutter), frameSize.Height));
-        int column = fileColumn ?? defaultColumn;
-        double ruler = left + column * metrics.CharWidth;
-        if (!active && defaultColumn >= 0 && column > 0 && ruler >= frameGutter && ruler < frameSize.Width)
+        page.Text = text;
+        page.Folds = FoldRegions;
+        page.Reading = guideReading;
+        page.Tab = tab;
+        page.Read++;
+        page.Count = 0;
+        int first = Math.Max(0, shown[0].Line - GuideMargin);
+        for (int i = 1; i < shown.Count; i++)
         {
-            context.DrawLine(palette.PenOf(palette.Ruler, 1), new(ruler, 0), new(ruler, frameSize.Height));
+            if (shown[i].Line > shown[i - 1].Line + 1)
+            {
+                page.Include(first, shown[i - 1].Line);
+                first = shown[i].Line;
+            }
         }
-        if (guideStyle == GuideStyle.Off || rowsShown.Count == 0)
-        {
-            return;
-        }
-        GuidePage page = shownGuides;
-        if (page.Text != frameText || page.Folds != FoldRegions || page.Language != guideLanguage
-            || page.Tab != Math.Max(1, Indent.TabWidth) || !page.Covers(rowsShown))
-        {
-            return;
-        }
+        page.Include(first, Math.Min(text.LineCount - 1, shown[^1].Line + GuideMargin));
         for (int p = 0; p < page.Count; p++)
         {
-            if (active && p != highlighted.Part)
-            {
-                continue;
-            }
             (int First, int Last, CodeBlocks Blocks) part = page.Parts[p];
-            IReadOnlyList<CodeBlock> blocks = part.Blocks.Blocks;
-            int limit = active ? highlighted.Block + 1 : blocks.Count;
-            for (int i = active ? highlighted.Block : 0; i < limit; i++)
+            part.Blocks.Read(text, page.Folds, page.Reading, part.First, part.Last, tab);
+        }
+    }
+
+    /// <summary>Whether a block's guide passes a row: below its opening line, down to its last, where the row leaves its
+    /// column empty (a wrapped row where its indent does).</summary>
+    private bool GuidePasses(CodeBlocks blocks, CodeBlock block, RowSpan span) =>
+        block.Opening < span.Line && span.Line <= block.Last
+        && (span.Row == 0 ? blocks.Width(span.Line) > block.Column : span.Indent > block.Column * metrics.CharWidth + 0.5);
+
+    /// <summary>The guides a row draws, mixed into its key.</summary>
+    private void AddGuides(ref RowKey key, RowSpan span)
+    {
+        int part = guides.PartOf(span.Line);
+        if (part < 0)
+        {
+            return;
+        }
+        CodeBlocks blocks = guides.Parts[part].Blocks;
+        IReadOnlyList<CodeBlock> all = blocks.Blocks;
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (GuidePasses(blocks, all[i], span))
             {
-                CodeBlock block = blocks[i];
-                double x = left + block.Column * metrics.CharWidth + 0.5;
-                if (x < frameGutter || x >= frameSize.Width || block.Last < rowsShown[0].Line || block.Opening >= rowsShown[^1].Line)
+                key.Add(all[i].Column);
+                key.Add(all[i].Depth);
+            }
+        }
+    }
+
+    /// <summary>A guide's x: the middle of the pixel column its block's column begins on.</summary>
+    private double GuideX(int column) => Math.Floor(TextLeft - scroll.X + (column * metrics.CharWidth)) + 0.5;
+
+    /// <summary>The line length guide and the quiet guides passing a row, behind its text; a row above a line takes those of
+    /// the blocks around it left of where its words begin (<paramref name="before"/>).</summary>
+    private void DrawGuides(DrawingContext context, RowSpan span, double before = double.MaxValue)
+    {
+        double height = metrics.LineHeight;
+        if (RulerColumn is > 0 and int column)
+        {
+            double x = GuideX(column);
+            context.DrawLine(palette.PenOf(palette.Ruler, 1), new Point(x, 0), new Point(x, height));
+        }
+        int part = guides.PartOf(span.Line);
+        if (part < 0)
+        {
+            return;
+        }
+        CodeBlocks blocks = guides.Parts[part].Blocks;
+        IReadOnlyList<CodeBlock> all = blocks.Blocks;
+        for (int i = 0; i < all.Count; i++)
+        {
+            CodeBlock block = all[i];
+            double x = GuideX(block.Column);
+            if (x < before && GuidePasses(blocks, block, span))
+            {
+                context.DrawLine(palette.PenOf(GuideBrush(block, active: false), 1), new Point(x, 0), new Point(x, height));
+            }
+        }
+    }
+
+    private IBrush GuideBrush(CodeBlock block, bool active) => guideStyle == GuideStyle.Levels ? palette.Level(block.Depth, active)
+        : active ? palette.ActiveIndentGuide : palette.IndentGuide;
+
+    /// <summary>The caret's innermost block's line and the line length guide below the text, each drawn again only where
+    /// what it draws changed: a scroll, the caret leaving the block, an edit reaching it.</summary>
+    private void PlaceGuides(bool stale)
+    {
+        (int Part, int Block) next = (-1, -1);
+        int caret = CaretPosition.Line;
+        if (guides.PartOf(caret) is int part and >= 0)
+        {
+            IReadOnlyList<CodeBlock> blocks = guides.Parts[part].Blocks.Blocks;
+            for (int i = blocks.Count - 1; i >= 0; i--)
+            {
+                if (blocks[i].Opening <= caret && caret <= blocks[i].Last)
                 {
-                    continue;
+                    next = (part, i);
+                    break;
                 }
-                IBrush brush = guideStyle == GuideStyle.Plain ? (active ? palette.ActiveIndentGuide : palette.IndentGuide)
-                    : (block.Depth % 4) switch
-                    {
-                        0 => palette.Guide1,
-                        1 => palette.Guide2,
-                        2 => palette.Guide3,
-                        _ => palette.Guide4,
-                    };
-                IPen pen = palette.PenOf(brush, active ? 2 : 1);
-                double top = double.NaN;
-                double bottom = 0;
-                for (int row = Sorted.FirstAtOrAfter(rowsShown, static r => r.Line, Math.Max(part.First, block.Opening + 1));
-                    row < rowsShown.Count && rowsShown[row].Line <= Math.Min(part.Last, block.Last); row++)
-                {
-                    RowSpan span = rowsShown[row];
-                    double y = rowsShownAt[row] * metrics.LineHeight - scroll.Y;
-                    if (span.Row == 0 ? part.Blocks.Width(span.Line) > block.Column : left + span.Indent > x)
-                    {
-                        if (double.IsNaN(top))
-                        {
-                            top = y;
-                        }
-                        bottom = y + metrics.LineHeight;
-                    }
-                    else if (!double.IsNaN(top))
-                    {
-                        context.DrawLine(pen, new(x, top), new(x, bottom));
-                        top = double.NaN;
-                    }
-                }
-                if (!double.IsNaN(top))
-                {
-                    context.DrawLine(pen, new(x, top), new(x, bottom));
-                }
+            }
+        }
+        caretBlock = next;
+        RowKey active = new();
+        if (next.Part >= 0 && rowsShown.Count > 0)
+        {
+            active.Add(guides.Read);
+            active.Add(next.Part);
+            active.Add(next.Block);
+            active.Add(scroll.Y);
+            active.Add(rowsShown[0].Start);
+            active.Add(rowsShown.Count);
+            active.Add(frameGutter);
+        }
+        if (stale || active.Value != activeDrawn)
+        {
+            activeDrawn = active.Value;
+            activeGuide.Place(new Rect(frameSize));
+            activeGuide.Redraw();
+        }
+        RowKey below = new();
+        double bottom = rowsShownAt.Count > 0 ? ((rowsShownAt[^1] + 1) * metrics.LineHeight) - scroll.Y : 0;
+        if (RulerColumn > 0 && bottom < frameSize.Height)
+        {
+            below.Add(bottom);
+            below.Add(frameSize.Height);
+        }
+        if (stale || below.Value != rulerBelowDrawn)
+        {
+            rulerBelowDrawn = below.Value;
+            rulerBelow.Place(new Rect(frameSize));
+            rulerBelow.Redraw();
+        }
+    }
+
+    /// <summary>The caret's innermost block's line, down the rows shown that leave its column empty.</summary>
+    private void DrawActiveGuide(DrawingContext context)
+    {
+        if (caretBlock.Part < 0 || caretBlock.Part >= guides.Count || rowsShown.Count == 0 || frameText is null)
+        {
+            return;
+        }
+        (int First, int Last, CodeBlocks Blocks) part = guides.Parts[caretBlock.Part];
+        IReadOnlyList<CodeBlock> blocks = part.Blocks.Blocks;
+        if (caretBlock.Block >= blocks.Count)
+        {
+            return;
+        }
+        CodeBlock block = blocks[caretBlock.Block];
+        double x = GuideX(block.Column);
+        if (x < frameGutter || x >= frameSize.Width)
+        {
+            return;
+        }
+        IPen pen = palette.PenOf(GuideBrush(block, active: true), 1);
+        double top = double.NaN;
+        double bottom = 0;
+        for (int row = Sorted.FirstAtOrAfter(rowsShown, static r => r.Line, Math.Max(part.First, block.Opening + 1));
+            row < rowsShown.Count && rowsShown[row].Line <= Math.Min(part.Last, block.Last); row++)
+        {
+            RowSpan span = rowsShown[row];
+            double y = (rowsShownAt[row] * metrics.LineHeight) - scroll.Y;
+            if (GuidePasses(part.Blocks, block, span))
+            {
+                top = double.IsNaN(top) ? y : top;
+                bottom = y + metrics.LineHeight;
+            }
+            else if (!double.IsNaN(top))
+            {
+                context.DrawLine(pen, new Point(x, top), new Point(x, bottom));
+                top = double.NaN;
+            }
+        }
+        if (!double.IsNaN(top))
+        {
+            context.DrawLine(pen, new Point(x, top), new Point(x, bottom));
+        }
+    }
+
+    /// <summary>The line length guide where no row stands, below the text's last.</summary>
+    private void DrawRulerBelow(DrawingContext context)
+    {
+        double top = rowsShownAt.Count > 0 ? ((rowsShownAt[^1] + 1) * metrics.LineHeight) - scroll.Y : 0;
+        if (RulerColumn is > 0 and int column && top < frameSize.Height)
+        {
+            double x = GuideX(column);
+            if (x >= frameGutter)
+            {
+                context.DrawLine(palette.PenOf(palette.Ruler, 1), new Point(x, Math.Max(0, top)), new Point(x, frameSize.Height));
             }
         }
     }

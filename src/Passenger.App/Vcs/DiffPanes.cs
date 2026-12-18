@@ -81,9 +81,9 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
     /// the theme's for the file's language over them.</summary>
     private static void ColourPane(CodeEditor pane, string path, OpenDocument? open, List<Action> letGo)
     {
-        string language = (open?.Language ?? Languages.Language.ForPath(path)).Id;
-        pane.SetGuideSource(language, open?.Conventions["max_line_length"]);
-        ThemeLanguages.Follow(pane, language);
+        Languages.Language language = open?.Language ?? Languages.Language.ForPath(path);
+        pane.SetGuideSource(language.Blocks, open?.Conventions["max_line_length"]);
+        ThemeLanguages.Follow(pane, language.Id);
         if (open is not null && ReferenceEquals(pane.Document, open.Text))
         {
             pane.Highlighter = open.Highlighter;
