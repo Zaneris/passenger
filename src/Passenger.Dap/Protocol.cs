@@ -726,7 +726,7 @@ public sealed record ContinuedEvent(int ThreadId, bool? AllThreadsContinued = nu
 /// <summary>A thread started or exited.</summary>
 public sealed record ThreadEvent([IdentifierOf(typeof(EventReasons))][property: IdentifierOf(typeof(EventReasons))] string Reason, int ThreadId);
 
-/// <summary>Output, of category stdout, stderr or console.</summary>
+/// <summary>Output, of a category <see cref="DapOutputCategories"/> names.</summary>
 public sealed record OutputEvent(string Output, string? Category = null)
 {
     /// <summary>Passenger's own: the breakpoint whose log message this is (a tracepoint's), by the debugger's id for it;

@@ -1583,6 +1583,10 @@ public sealed partial class DebugController : IDisposable
                         UiThread.Post(() => shown.Links.Claim(line, line.Length - by.Place.Length, by.Place.Length, new BreakpointLink(by.By)));
                     }
                 }
+                else if (output.Category == DapOutputCategories.ProgramLog)
+                {
+                    console.ProgramLogged(output.Output);
+                }
                 else if (stream is { } into)
                 {
                     console.Write(output.Output, into);
