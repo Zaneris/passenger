@@ -51,8 +51,8 @@ public static class ListRow
 
     /// <summary>A row's detail as every row shows it, last in its <see cref="ShrinkingRow"/>: muted at the caption's size, at
     /// the row's end (<see cref="Detail"/>), and the first to give way, so its name stays whole while the row has room for
-    /// it, the detail cut with an ellipsis at its end, or, a <paramref name="path"/>, among its middle folders; one that must
-    /// stay whole (keys, a kind) is kept so (<see cref="ShrinkingRow.KeepsWidthProperty"/>).</summary>
+    /// it, the detail cut with an ellipsis at its end, or, a <paramref name="path"/>, to its last names (<see cref="PathTrimming"/>);
+    /// one that must stay whole (keys, a kind) is kept so (<see cref="ShrinkingRow.KeepsWidthProperty"/>).</summary>
     public static TextBlock DetailText(bool path = false) => new()
     {
         Classes = { StyleClasses.Muted, StyleClasses.Caption },
