@@ -966,6 +966,15 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => view.Hunks.Count == 2, "Shop.cs's two changes");
         Assert.True(!view.SoftWrap && Unwrapped(view.Left) && Unwrapped(view.Right) && Sideways(view.Right), $"A diff opened with Soft-Wrap off in Settings is {Rows(view)}");
 
+        // The Settings menu names Soft-Wrap's keys as the keymap gives them, a chord too.
+        Shortcut wrapKeys = AppActions.Keymap().ShortcutsFor(AppActions.SoftWrap)[0];
+        view.SettingsButton.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
+        Ui.Settle();
+        string? wrapShown = view.SettingsButton.ContextMenu!.Items.OfType<MenuItem>().First(i => i.Header as string == "Soft-Wrap")
+            .GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Name == "PART_InputGestureText")?.Text;
+        view.SettingsButton.ContextMenu.Close();
+        Assert.True(wrapKeys.Second is not null && wrapShown == wrapKeys.Display().Shown,
+            $"The diff's Settings menu shows '{wrapShown}' beside Soft-Wrap where the keymap gives it {wrapKeys.Display().Shown}, so a person reads no keys for it there");
         Ui.ChooseFromMenu(view.SettingsButton, "Soft-Wrap");
         Wrapped(view, "Soft-Wrap chosen in the diff's Settings menu");
         Faces(view, 0, "with nothing scrolled");
