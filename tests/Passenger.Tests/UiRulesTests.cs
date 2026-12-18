@@ -85,7 +85,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         List<string> otherwise = SourceFiles.Lines(@"\bPathSegmentEllipsis\b");
         Assert.True(otherwise.Count == 0, $"A path's label is cut by PathTrimming.LastNames, every path's one rule, not Avalonia's first and last names:\n{string.Join("\n", otherwise)}");
-        ThemeSource gone = ThemeSource.Of(paths[0], out _)!;
+        ThemeSource gone = new(ThemeSourceKind.Folder, paths[0]);
         string said = ThemePicker.Unread(gone, Passenger.App.Theme.ThemeWords.NoFolderHere(gone.Name)).English;
         Assert.True(said.Split(gone.Name).Length == 2, $"A folder source that is gone was said as '{said}', naming it more than once");
 
