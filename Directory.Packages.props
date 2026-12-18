@@ -169,7 +169,7 @@
     <!-- The unit tests' workspaces, at the compiler's version above: what the extension inside Roslyn's server keeps by a
          solution's documents, held to each workspace apart. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
-    <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.5.0" />
     <!-- The NuGet window's package sources, read by NuGet's own code, so they match the CLI's. -->
     <PackageVersion Include="NuGet.Configuration" Version="8.0.1" />
     <PackageVersion Include="StreamJsonRpc" Version="2.26.154" />
@@ -273,7 +273,7 @@
     <PackageVersion Include="Snowflake.Data" Version="6.6.0" />
     <PackageVersion Include="MongoDB.Driver" Version="3.14.2" />
     <PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.65.0" />
-    <PackageVersion Include="StackExchange.Redis" Version="3.5.15" />
+    <PackageVersion Include="StackExchange.Redis" Version="3.6.0" />
     <PackageVersion Include="Microsoft.Identity.Client" Version="4.94.0" />
     <!-- AWS's SDK, each package at its newest stable release. -->
     <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.100" />
