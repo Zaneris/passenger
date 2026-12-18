@@ -73,6 +73,11 @@ public sealed class XamlValuesTests
             ("System.Windows.CornerRadius", "1,2"), ("System.Windows.CornerRadius", "1,2,3"), ("System.Windows.Point", "1"), ("System.Windows.Vector", "x,y"),
             ("System.Windows.GridLength", "x"), ("System.Windows.GridLength", "*2"),
         ], row => Assert.NotNull(XamlValues.Refused(WpfDialect.Instance, row.Type, row.Value)), row => $"{row.Type} '{row.Value}'")),
+        ("a list of grid lengths gives back the entry refused, any other value the whole of it", () => Cases.Each<(string Type, string Value, string Refused)>(
+        [
+            ("Avalonia.Controls.RowDefinitions", "Auto,Auto,*,Atuo,Auto", "Atuo"), ("Avalonia.Controls.ColumnDefinitions", "* Autox 2*", "Autox"),
+            ("Avalonia.Thickness", "1,2,3", "1,2,3"),
+        ], row => Assert.Equal(row.Refused, XamlValues.Refused(AvaloniaDialect.Instance, row.Type, row.Value)?.Text), row => $"{row.Type} '{row.Value}'")),
         ("another dialect's or another type's value is not read", () => Cases.Each<(XamlDialect Dialect, string Type, string Value)>(
         [
             (MauiDialect.Instance, "System.Double", "abc"),

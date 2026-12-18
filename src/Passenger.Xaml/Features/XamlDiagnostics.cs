@@ -386,7 +386,7 @@ public static class XamlDiagnostics
         }
         if (XamlValues.Refused(file.Dialect, type.Name, written, XamlValues.ConverterOf(property)) is { } refused)
         {
-            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, NotRead(refused, written)));
+            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, NotRead(refused.Kind, refused.Text)));
             return;
         }
         if (type.Name is "Avalonia.Media.IBrush" or "Avalonia.Media.Brush" or "Avalonia.Media.ISolidColorBrush" or "Avalonia.Media.SolidColorBrush" or "Avalonia.Media.Color"

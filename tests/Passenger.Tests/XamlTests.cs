@@ -811,8 +811,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     }
 
     /// <summary>A number, whole number, thickness, corner radius, grid length or relative point Avalonia's compiler can't
-    /// parse (AVLN1000, AVLN2005) is marked as it is typed, each value it parses as written beside them is not (one after
-    /// a {} escape too), and one put right is no longer marked (#3169).</summary>
+    /// parse (AVLN1000, AVLN2005) is marked as it is typed, a list of grid lengths naming the entry it can't, each value it
+    /// parses as written beside them is not (one after a {} escape too), and one put right is no longer marked (#3169).</summary>
     private void A_number_thickness_or_grid_length_avalonias_compiler_cant_parse_is_marked_and_what_it_parses_is_not()
     {
         string sizes = app.Write("Sizes.axaml", """
@@ -837,7 +837,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Replace(editor, "CornerRadius=\"4\"", "CornerRadius=\"1,,2\"");
         Replace(editor, "Grid.Row=\"1\"", "Grid.Row=\"x\"");
         Replace(editor, "FontSize=\"NaN\"", "FontSize=\"big\"");
-        Replace(editor, "\"Auto,*,2*,100\"", "\"Auto,*,x\"");
+        Replace(editor, "\"Auto,*,2*,100\"", "\"Auto,Auto,*,Atuo,Auto\"");
         Replace(editor, "RenderTransformOrigin=\"50%,50%\"", "RenderTransformOrigin=\"50%,0.5\"");
         Ui.WaitFor(() => document.Markers.Count(m => m.Kind == MarkerKind.Error) == 7,
             () => $"the seven values Avalonia's compiler can't parse marked as errors: {string.Join("; ", document.Markers.Select(m => m.Message))}");
@@ -846,7 +846,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotCornerRadius("1,,2").English, MarkerOn(editor, document, "1,,2").Message);
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotWholeNumber("x").English, MarkerOn(editor, document, "x").Message);
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("big").English, MarkerOn(editor, document, "big").Message);
-        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotGridLength("Auto,*,x").English, MarkerOn(editor, document, "Auto,*,x").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotGridLength("Atuo").English, MarkerOn(editor, document, "Auto,Auto,*,Atuo,Auto").Message);
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotRelativePoint("50%,0.5").English, MarkerOn(editor, document, "50%,0.5").Message);
 
         Replace(editor, "Width=\"abc\"", "Width=\"12\"");

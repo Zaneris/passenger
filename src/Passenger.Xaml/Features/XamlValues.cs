@@ -17,6 +17,10 @@ public enum XamlTextKind
     Vector,
 }
 
+/// <summary>A value its framework can't read: the kind it fails to be read as, and the text that fails, the whole value
+/// or, in a list of grid lengths, the first entry that does.</summary>
+public sealed record XamlRefusal(XamlTextKind Kind, string Text);
+
 /// <summary>A number, thickness, corner radius, grid length (and Avalonia's lists of them), point or vector written as
 /// text, read as the project's own framework reads it: Avalonia's as its compiler parses it (AVLN1000, AVLN2005),
 /// WPF's as its type converters do, a length's units and Auto included. Another dialect's, or another type's, is not
@@ -27,10 +31,10 @@ public static class XamlValues
 
     private static readonly string[] WpfUnits = ["px", "in", "cm", "pt"];
 
-    /// <summary>The kind <paramref name="value"/> fails to be read as, for a property of <paramref name="type"/> (its
-    /// full name) in the dialect, read by <paramref name="converter"/> where its property names one; null where it is
+    /// <summary>What of <paramref name="value"/> fails to be read, and as what, for a property of <paramref name="type"/>
+    /// (its full name) in the dialect, read by <paramref name="converter"/> where its property names one; null where it is
     /// read, or where the type, the converter or the dialect is not one read here.</summary>
-    public static XamlTextKind? Refused(XamlDialect dialect, string type, string value, string? converter = null) => dialect switch
+    public static XamlRefusal? Refused(XamlDialect dialect, string type, string value, string? converter = null) => dialect switch
     {
         AvaloniaDialect when converter is null => Avalonia(type, value),
         WpfDialect when converter is null or "System.Windows.LengthConverter" or "System.Windows.FontSizeConverter" => Wpf(type, value),
@@ -55,36 +59,38 @@ public static class XamlValues
         };
     }
 
-    private static XamlTextKind? Avalonia(string type, string value) => type switch
+    private static XamlRefusal? Avalonia(string type, string value) => type switch
     {
-        "System.Double" or "System.Single" => Unless(Number(value), XamlTextKind.Number),
+        "System.Double" or "System.Single" => Unless(Number(value), XamlTextKind.Number, value),
         "System.Byte" or "System.SByte" or "System.Int16" or "System.UInt16" or "System.Int32" or "System.UInt32" or "System.Int64" or "System.UInt64"
-            => Unless(WholeNumber(type, value, hex: false), XamlTextKind.WholeNumber),
-        "Avalonia.Thickness" => Unless(Tokens(value) is { Count: 1 or 2 or 4 } numbers && numbers.All(Number), XamlTextKind.Thickness),
-        "Avalonia.CornerRadius" => Unless(Tokens(value) is { Count: 1 or 2 or 4 } numbers && numbers.All(Number), XamlTextKind.CornerRadius),
-        "Avalonia.Point" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Point),
-        "Avalonia.Vector" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Vector),
-        "Avalonia.RelativePoint" => Unless(RelativePoint(value), XamlTextKind.RelativePoint),
-        "Avalonia.Controls.GridLength" => Unless(AvaloniaGridLength(value), XamlTextKind.GridLength),
+            => Unless(WholeNumber(type, value, hex: false), XamlTextKind.WholeNumber, value),
+        "Avalonia.Thickness" => Unless(Tokens(value) is { Count: 1 or 2 or 4 } numbers && numbers.All(Number), XamlTextKind.Thickness, value),
+        "Avalonia.CornerRadius" => Unless(Tokens(value) is { Count: 1 or 2 or 4 } numbers && numbers.All(Number), XamlTextKind.CornerRadius, value),
+        "Avalonia.Point" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Point, value),
+        "Avalonia.Vector" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Vector, value),
+        "Avalonia.RelativePoint" => Unless(RelativePoint(value), XamlTextKind.RelativePoint, value),
+        "Avalonia.Controls.GridLength" => Unless(AvaloniaGridLength(value), XamlTextKind.GridLength, value),
         "Avalonia.Controls.RowDefinitions" or "Avalonia.Controls.ColumnDefinitions"
-            => Unless(value.Split([',', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).All(AvaloniaGridLength), XamlTextKind.GridLength),
+            => value.Split([',', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(entry => !AvaloniaGridLength(entry)) is { } entry
+                ? new XamlRefusal(XamlTextKind.GridLength, entry)
+                : null,
         _ => null,
     };
 
-    private static XamlTextKind? Wpf(string type, string value) => type switch
+    private static XamlRefusal? Wpf(string type, string value) => type switch
     {
-        "System.Double" or "System.Single" => Unless(WpfLength(value), XamlTextKind.Number),
+        "System.Double" or "System.Single" => Unless(WpfLength(value), XamlTextKind.Number, value),
         "System.Byte" or "System.SByte" or "System.Int16" or "System.UInt16" or "System.Int32" or "System.UInt32" or "System.Int64" or "System.UInt64"
-            => Unless(WholeNumber(type, value.Trim(), hex: true), XamlTextKind.WholeNumber),
-        "System.Windows.Thickness" => Unless(Tokens(value) is { Count: 1 or 2 or 4 } lengths && lengths.All(WpfLength), XamlTextKind.Thickness),
-        "System.Windows.CornerRadius" => Unless(Tokens(value) is { Count: 1 or 4 } numbers && numbers.All(Number), XamlTextKind.CornerRadius),
-        "System.Windows.Point" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Point),
-        "System.Windows.Vector" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Vector),
-        "System.Windows.GridLength" => Unless(WpfGridLength(value.Trim()), XamlTextKind.GridLength),
+            => Unless(WholeNumber(type, value.Trim(), hex: true), XamlTextKind.WholeNumber, value),
+        "System.Windows.Thickness" => Unless(Tokens(value) is { Count: 1 or 2 or 4 } lengths && lengths.All(WpfLength), XamlTextKind.Thickness, value),
+        "System.Windows.CornerRadius" => Unless(Tokens(value) is { Count: 1 or 4 } numbers && numbers.All(Number), XamlTextKind.CornerRadius, value),
+        "System.Windows.Point" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Point, value),
+        "System.Windows.Vector" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Vector, value),
+        "System.Windows.GridLength" => Unless(WpfGridLength(value.Trim()), XamlTextKind.GridLength, value),
         _ => null,
     };
 
-    private static XamlTextKind? Unless(bool read, XamlTextKind kind) => read ? null : kind;
+    private static XamlRefusal? Unless(bool read, XamlTextKind kind, string value) => read ? null : new XamlRefusal(kind, value);
 
     private static bool Number(string text) => double.TryParse(text, Decimal, CultureInfo.InvariantCulture, out _);
 
