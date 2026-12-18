@@ -31,23 +31,81 @@ public static partial class Trash
         {
             return MoveToMacTrash(path);
         }
+        Trashed claimed = Claimed(path);
+        MoveTo(path, claimed.At);
+        return claimed;
+    }
+
+    /// <summary>Moves a file or folder to the Trash as <see cref="Move"/> does, but a folder only carrying takes there (to
+    /// another drive's Trash) is carried off the window's thread under the work <paramref name="carrying"/> begins, whose
+    /// Stop leaves it where it was, as an OperationCanceledException says.</summary>
+    public static async Task<Trashed?> MoveAsync(string path, Func<Working?> carrying)
+    {
+        if (!Carries(path))
+        {
+            return Move(path);
+        }
+        Trashed claimed = OperatingSystem.IsLinux() && Folder is null ? FreedesktopTrash.Claimed(path) : Claimed(path);
+        try
+        {
+            await Editors.MadeFolders.MoveAsync(claimed.From, claimed.At, carrying);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            ForgetRecord(claimed);
+            throw;
+        }
+        return claimed with { From = path };
+    }
+
+    /// <summary>Where the folder of <see cref="Folder"/> takes an item: by its own name, or, where the Trash holds one of
+    /// that name already, by the time beside it.</summary>
+    private static Trashed Claimed(string path)
+    {
         string bin = Folder ?? throw new UnreachableException("Passenger knows no Trash on this system");
         Directory.CreateDirectory(bin);
         string name = Path.GetFileName(path);
         string target = Path.Combine(bin, name);
-        // The Trash keeps what it already holds: a second one of a name takes the time beside it.
         if (Stands(target))
         {
             target = Path.Combine(bin, string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileNameWithoutExtension(name)} {DateTime.Now:HH-mm-ss-fff}{Path.GetExtension(name)}"));
         }
-        MoveTo(path, target);
         return new Trashed(path, target, null);
     }
+
+    /// <summary>Whether an item goes to the Trash by Passenger's own move, which carries a folder to another drive where its
+    /// own takes none: a folder, never a link, where the Trash is freedesktop.org's or <see cref="Folder"/>.</summary>
+    private static bool Carries(string path) =>
+        (Folder is not null || OperatingSystem.IsLinux()) && new DirectoryInfo(path) is { Exists: true, LinkTarget: null };
 
     /// <summary>Moves an item the Trash took back where it was, renamed as it is, its folder made again where it is gone,
     /// and lets go of the record the Trash kept of it. An IOException or UnauthorizedAccessException says why not, nothing
     /// moved: something is there now, or the item is no longer in the Trash.</summary>
     public static void PutBack(Trashed trashed)
+    {
+        Returnable(trashed);
+        MoveTo(trashed.At, trashed.From);
+        ForgetRecord(trashed);
+    }
+
+    /// <summary>Moves an item the Trash took back as <see cref="PutBack"/> does, but a folder only carrying brings back (from
+    /// another drive's Trash) is carried off the window's thread under the work <paramref name="carrying"/> begins, whose
+    /// Stop leaves it in the Trash, as an OperationCanceledException says.</summary>
+    public static async Task PutBackAsync(Trashed trashed, Func<Working?> carrying)
+    {
+        if (!Carries(trashed.At))
+        {
+            PutBack(trashed);
+            return;
+        }
+        Returnable(trashed);
+        await Editors.MadeFolders.MoveAsync(trashed.At, trashed.From, carrying);
+        ForgetRecord(trashed);
+    }
+
+    /// <summary>Throws why an item cannot go back where it was (something is there now, or it is no longer in the Trash),
+    /// else makes its folder again where it is gone.</summary>
+    private static void Returnable(Trashed trashed)
     {
         string name = Path.GetFileName(trashed.From);
         if (Stands(trashed.From))
@@ -59,7 +117,11 @@ public static partial class Trash
             throw new DiskRefusedException(NoLongerInTrash(Words.Verbatim(name)));
         }
         Directory.CreateDirectory(Path.GetDirectoryName(trashed.From)!);
-        MoveTo(trashed.At, trashed.From);
+    }
+
+    /// <summary>Lets go of the record the Trash kept of an item apart from it, if any: the item is back, or never went.</summary>
+    private static void ForgetRecord(Trashed trashed)
+    {
         if (trashed.Record is not { } record)
         {
             return;
@@ -70,7 +132,7 @@ public static partial class Trash
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            // The item is back: a record left names only what the Trash no longer holds.
+            // A record left names only what the Trash does not hold.
             IdeLog.Write(IdeLog.Ide, $"The Trash's record of {trashed.From} could not be deleted, {record}: {error.Message}");
         }
     }

@@ -22,8 +22,8 @@ public sealed class ContainerOverrideTests : IDisposable
     /// <summary>A compose service's override as one flow, each step one test's check in an instance of its own: a
     /// rootless engine's service running as its container's root and a rootful one's as the person, development in
     /// lower case mounting user secrets, ASPNETCORE_ENVIRONMENT winning, an image built as deployed taking its
-    /// project's build configuration, and a run's dashboard read where the engine is this machine's and refused where
-    /// another's.</summary>
+    /// project's build configuration, a collector its appsettings name left to it, and a run's dashboard read where the
+    /// engine is this machine's and refused where another's.</summary>
     [Fact]
     public async Task A_services_override_runs_it_as_its_engine_and_environment_ask_and_reads_its_dashboard_only_on_this_machine()
     {
@@ -31,6 +31,7 @@ public sealed class ContainerOverrideTests : IDisposable
         await Flow.StepApartAsync("a service whose environment is development in lower case has its user secrets mounted", () => new ContainerOverrideTests(), t => t.A_service_whose_environment_is_development_in_lower_case_has_its_user_secrets_mounted());
         await Flow.StepApartAsync("a service whose ASPNETCORE ENVIRONMENT is Staging runs in Staging whatever DOTNET ENVIRONMENT says", () => new ContainerOverrideTests(), t => t.A_service_whose_ASPNETCORE_ENVIRONMENT_is_Staging_runs_in_Staging_whatever_DOTNET_ENVIRONMENT_says());
         await Flow.StepApartAsync("an image built as deployed takes its projects build configuration where its dockerfile asks for one", () => new ContainerOverrideTests(), t => t.An_image_built_as_deployed_takes_its_projects_build_configuration_where_its_dockerfile_asks_for_one());
+        await Flow.StepApartAsync("a service whose appsettings name its own collector is left to it and its own service name is kept", () => new ContainerOverrideTests(), t => t.A_service_whose_appsettings_name_its_own_collector_is_left_to_it_and_its_own_service_name_is_kept());
         Flow.StepApart<ContainerOverrideTests>("a runs dashboard is read where the engine is this machines and refused where it is another machines", t => t.A_runs_dashboard_is_read_where_the_engine_is_this_machines_and_refused_where_it_is_another_machines());
     }
 
@@ -90,11 +91,43 @@ public sealed class ContainerOverrideTests : IDisposable
         });
     }
 
-    /// <summary>Runs <paramref name="test"/> with user secrets of an id of its own in the run's folder, deleted after.</summary>
-    private static async Task WithSecretsAsync(Func<string, Task> test)
+    /// <summary>A .NET service of a run that collects telemetry whose appsettings.json, or user secrets, name its own OTLP
+    /// endpoint is told nothing of the dashboard's and starts without waiting for it, as OpenTelemetry sends its records
+    /// there; one whose appsettings.Development.json, read in the Development a fast run gives it, names its service name
+    /// keeps that name and is told the dashboard's endpoint.</summary>
+    private async Task A_service_whose_appsettings_name_its_own_collector_is_left_to_it_and_its_own_service_name_is_kept()
+    {
+        foreach ((string file, string setting, string value, bool left) in ((string, string, string, bool)[])[
+            ("appsettings.json", OtelVariables.ExporterEndpoint, "http://collector.passenger-test.invalid:4317", true),
+            ("appsettings.Development.json", OtelVariables.ServiceName, "shop-web", false)])
+        {
+            foreach (string each in (string[])["appsettings.json", "appsettings.Development.json"])
+            {
+                TestFolders.Write(folder, $"Web/{each}", each == file ? $"{{\n  \"{setting}\": \"{value}\"\n}}\n" : "{}\n");
+            }
+            JsonObject web = await WebAsync(Engine(podman: false, rootless: false), Owner, ContainerMode.Fast, new Dictionary<string, string>(), telemetry: ContainerTelemetry.New());
+            JsonObject? environment = web["environment"] as JsonObject;
+            Assert.True(left == (environment?[OtelVariables.ExporterEndpoint] is null && web["depends_on"] is null),
+                $"With {setting} in its {file} web was {(left ? string.Empty : "not ")}to be left to its own collector: {web.ToJsonString()}");
+            Assert.True(left || environment?[OtelVariables.ServiceName] is null,
+                $"With {setting} in its {file} web was told Passenger's service name over its own, so its records go by another: {web.ToJsonString()}");
+        }
+        TestFolders.Write(folder, "Web/appsettings.json", "{}\n");
+        TestFolders.Write(folder, "Web/appsettings.Development.json", "{}\n");
+        await WithSecretsAsync(async id =>
+        {
+            JsonObject web = await WebAsync(Engine(podman: false, rootless: false), Owner, ContainerMode.Fast, new Dictionary<string, string>(), id, ContainerTelemetry.New());
+            Assert.True(web["environment"]?[OtelVariables.ExporterEndpoint] is null && web["depends_on"] is null,
+                $"With {OtelVariables.ExporterEndpoint} in its user secrets web was to be left to its own collector: {web.ToJsonString()}");
+        }, $"{{ \"{OtelVariables.ExporterEndpoint}\": \"http://collector.passenger-test.invalid:4317\" }}\n");
+    }
+
+    /// <summary>Runs <paramref name="test"/> with user secrets of an id of its own in the run's folder, <paramref name="text"/>
+    /// or a greeting, deleted after.</summary>
+    private static async Task WithSecretsAsync(Func<string, Task> test, string text = "{ \"Greeting\": \"from secrets\" }\n")
     {
         string id = $"passenger-test-override-{Guid.NewGuid():N}";
-        string secrets = TestFolders.Write(TestRun.UserSecrets, $"{id}/secrets.json", "{ \"Greeting\": \"from secrets\" }\n");
+        string secrets = TestFolders.Write(TestRun.UserSecrets, $"{id}/secrets.json", text);
         try
         {
             await test(id);
@@ -122,7 +155,8 @@ public sealed class ContainerOverrideTests : IDisposable
     }
 
     /// <summary>The override's entry for a .NET service web of a Web project, built from the folder, given the environment.</summary>
-    private async Task<JsonObject> WebAsync(EngineState engine, string? owner, ContainerMode mode, IReadOnlyDictionary<string, string> environment, string? secretsId = null)
+    private async Task<JsonObject> WebAsync(EngineState engine, string? owner, ContainerMode mode, IReadOnlyDictionary<string, string> environment, string? secretsId = null,
+        ContainerTelemetry? telemetry = null)
     {
         string project = TestFolders.Write(folder, "Web/Web.csproj", TestProjects.Web(secretsId is null ? [] : [$"<UserSecretsId>{secretsId}</UserSecretsId>"]));
         TestFolders.Write(folder, "Web/Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\nUSER $APP_UID\nWORKDIR /app\n");
@@ -137,7 +171,7 @@ public sealed class ContainerOverrideTests : IDisposable
         DotnetService web = new("web", project, "Web", Path.Combine(folder, "Web", "bin", "Debug", TestProjects.Framework), ServiceStart.Run, "base", ContainerPaths.None);
         ProjectModel loaded = new(project, "Web", null, [TestProjects.Framework], [], [], Exists: true);
         JsonObject written = await ContainerPlans.OverrideAsync(model, "shop", [web], mode, [], [loaded], Directory.CreateDirectory(Path.Combine(folder, "state")).FullName,
-            null, [], [], null, engine, owner, null, new Dictionary<string, IReadOnlyDictionary<string, string>>(), TestContext.Current.CancellationToken);
+            null, [], [], null, engine, owner, telemetry, new Dictionary<string, IReadOnlyDictionary<string, string>>(), TestContext.Current.CancellationToken);
         return (JsonObject)written["services"]!["web"]!;
     }
 

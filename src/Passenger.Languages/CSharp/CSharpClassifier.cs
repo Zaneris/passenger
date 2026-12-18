@@ -23,8 +23,6 @@ internal static class CSharpClassifier
         SyntaxKind.FinallyKeyword, SyntaxKind.YieldKeyword, SyntaxKind.AwaitKeyword, SyntaxKind.WhenKeyword,
     ];
 
-    private static readonly TokenKind[] Braces = [TokenKind.Brace1, TokenKind.Brace2, TokenKind.Brace3, TokenKind.Brace4, TokenKind.Brace5, TokenKind.Brace6];
-
     /// <summary>The spans of the tokens (and trivia) reaching into <paramref name="range"/>, sorted, a comment or excluded
     /// block starting before it whole; walked token by token from the first, so ten thousand members cost what the lines
     /// on screen cost. A bracket's depth counts on from the first token's (<see cref="DepthBefore"/>), a pair at the depth
@@ -47,13 +45,13 @@ internal static class CSharpClassifier
             int bracket = token.Parent is { IsStructuredTrivia: true } ? 0 : Bracket(token);
             if (bracket > 0)
             {
-                Add(spans, token.SpanStart, token.Span.Length, Braces[BraceLevels.Of(depth, braces)]);
+                Add(spans, token.SpanStart, token.Span.Length, BraceLevels.Kinds[BraceLevels.Of(depth, braces)]);
                 depth++;
             }
             else if (bracket < 0)
             {
                 depth = Math.Max(0, depth - 1);
-                Add(spans, token.SpanStart, token.Span.Length, Braces[BraceLevels.Of(depth, braces)]);
+                Add(spans, token.SpanStart, token.Span.Length, BraceLevels.Kinds[BraceLevels.Of(depth, braces)]);
             }
             else
             {
@@ -98,6 +96,19 @@ internal static class CSharpClassifier
             }
         }
         return Math.Max(0, depth);
+    }
+
+    /// <summary>How many brackets are open at an offset: those before the token there (<see cref="DepthBefore"/>), and that
+    /// token's own where it ends before the offset, which is then in the white space or a comment after it.</summary>
+    public static int DepthAt(SyntaxNode root, int offset)
+    {
+        if (root.FullSpan.IsEmpty)
+        {
+            return 0;
+        }
+        SyntaxToken token = root.FindToken(Math.Clamp(offset, 0, root.FullSpan.End - 1));
+        int depth = DepthBefore(token);
+        return token.Span.End <= offset && token.Parent is not { IsStructuredTrivia: true } ? Math.Max(0, depth + Bracket(token)) : depth;
     }
 
     /// <summary>Past this many children a node's own brackets are found once and kept (<see cref="Brackets"/>) rather

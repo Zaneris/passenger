@@ -43,6 +43,7 @@ public partial class MainWindow
         {
             ProjectNameOf = Editors.ProjectNameOf,
         };
+        TakeEditorSettings(popup.Preview, EditorSettingsTaken.Guides);
         popup.ScopeChanged += (_, scope) => KeepFindScope(scope, closing: false);
         // However it closes: a match chosen, Escape, a click outside.
         popup.DetachedFromVisualTree += (_, _) => KeepFindScope(popup.Scope, closing: true);

@@ -28,6 +28,9 @@ public sealed class DiffStrip : Control, ICustomHitTest
     /// <summary>How far round its icon a button takes the pointer.</summary>
     private const double Reach = 3;
 
+    /// <summary>How far from the icons' end the second icon stands.</summary>
+    private const double FarOffset = 18;
+
     /// <summary>How far past the strip's top or foot a band may stand and still have its icon or button in it.</summary>
     private const double Beyond = 2 * IconSize;
 
@@ -115,16 +118,7 @@ public sealed class DiffStrip : Control, ICustomHitTest
             }
             (string tint, string edge) = Colours(band.Kind);
             Pen pen = new(Tokens.Brush(this, edge), 1);
-            StreamGeometry shape = new();
-            using (StreamGeometryContext path = shape.Open())
-            {
-                path.BeginFigure(new Point(0, band.LeftTop), true);
-                path.CubicBezierTo(new Point(width / 2, band.LeftTop), new Point(width / 2, band.RightTop), new Point(width, band.RightTop));
-                path.LineTo(new Point(width, band.RightBottom));
-                path.CubicBezierTo(new Point(width / 2, band.RightBottom), new Point(width / 2, band.LeftBottom), new Point(0, band.LeftBottom));
-                path.EndFigure(true);
-            }
-            context.DrawGeometry(Tokens.Brush(this, tint), boxed ? pen : null, shape);
+            context.DrawGeometry(Tokens.Brush(this, tint), boxed ? pen : null, Shape(band, width));
             if (boxed)
             {
                 continue;
@@ -143,6 +137,23 @@ public sealed class DiffStrip : Control, ICustomHitTest
         }
     }
 
+    /// <summary>A band as it is drawn across a strip <paramref name="width"/> wide, each edge curving from one pane's
+    /// lines to the other's.</summary>
+    public static Geometry Shape(DiffBand band, double width)
+    {
+        StreamGeometry shape = new();
+        using StreamGeometryContext path = shape.Open();
+        path.BeginFigure(new Point(0, band.LeftTop), true);
+        path.CubicBezierTo(new Point(width / 2, band.LeftTop), new Point(width / 2, band.RightTop), new Point(width, band.RightTop));
+        path.LineTo(new Point(width, band.RightBottom));
+        path.CubicBezierTo(new Point(width / 2, band.RightBottom), new Point(width / 2, band.LeftBottom), new Point(0, band.LeftBottom));
+        path.EndFigure(true);
+        return shape;
+    }
+
+    /// <summary>The band of the change of <paramref name="index"/> while it stands in the strip.</summary>
+    public DiffBand? BandOf(int index) => bands().Where(b => b.Index == index).Select(b => (DiffBand?)b).FirstOrDefault();
+
     /// <summary>A change's tint and its edge's colour, which its icons are drawn in.</summary>
     private static (string Tint, string Edge) Colours(ChangeMarkKind kind) => kind switch
     {
@@ -158,18 +169,73 @@ public sealed class DiffStrip : Control, ICustomHitTest
         bands().Where(b => b.Index == index).Select(b => Icon(b, ignore)).FirstOrDefault();
 
     /// <summary>A band's arrow or X (or stage button) beside its first line at the icons' end, the arrow nearest the pane
-    /// and the other after it.</summary>
+    /// and the other after it: on one line, moved down or up only as far as keeps both whole inside the band where it
+    /// curves from one pane's lines to the other's, else each as far as keeps it whole.</summary>
     private Rect? Icon(DiffBand band, bool ignore)
     {
-        if (ignore ? !ignores && staged?.Invoke(band) is null : !takes())
+        if (!Shows(band, ignore))
         {
             return null;
         }
         (double top, double bottom) = iconSide == MergeSide.Left ? (band.LeftTop, band.LeftBottom) : (band.RightTop, band.RightBottom);
         double y = top + Math.Min(pane.LineHeight / 2, Math.Max((IconSize / 2) + 1, (bottom - top) / 2));
-        double offset = ignore ? 18 : 4;
-        double x = iconSide == MergeSide.Left ? offset : Bounds.Width - offset - IconSize;
-        return new Rect(x, y - (IconSize / 2), IconSize, IconSize);
+        (double Over, double Under) own = Room(band, ignore);
+        (double Over, double Under) other = Shows(band, !ignore) ? Room(band, !ignore) : own;
+        (double over, double under) = (Math.Max(own.Over, other.Over), Math.Min(own.Under, other.Under));
+        if (over > under)
+        {
+            (over, under) = own;
+        }
+        if (over <= under)
+        {
+            y = Math.Clamp(y, over, under);
+        }
+        return new Rect(XOf(ignore), y - (IconSize / 2), IconSize, IconSize);
+    }
+
+    private bool Shows(DiffBand band, bool ignore) => ignore ? ignores || staged?.Invoke(band) is not null : takes();
+
+    /// <summary>Where the arrow's (false) or other icon's left side stands.</summary>
+    private double XOf(bool ignore)
+    {
+        double offset = ignore ? FarOffset : 4;
+        return iconSide == MergeSide.Left ? offset : Bounds.Width - offset - IconSize;
+    }
+
+    /// <summary>Between which heights an icon's middle may stand with the icon whole inside the band over its own stretch
+    /// of the strip's width.</summary>
+    private (double Over, double Under) Room(DiffBand band, bool ignore)
+    {
+        double x = XOf(ignore);
+        double over = Math.Max(EdgeAt(band.LeftTop, band.RightTop, x), EdgeAt(band.LeftTop, band.RightTop, x + IconSize));
+        double under = Math.Min(EdgeAt(band.LeftBottom, band.RightBottom, x), EdgeAt(band.LeftBottom, band.RightBottom, x + IconSize));
+        return (over + (IconSize / 2) + 1, under - (IconSize / 2) - 1);
+    }
+
+    /// <summary>The height at <paramref name="x"/> of a band's edge drawn from <paramref name="left"/> to
+    /// <paramref name="right"/> as <see cref="Shape"/> curves it, whose x rises with the curve's parameter.</summary>
+    private double EdgeAt(double left, double right, double x)
+    {
+        double width = Bounds.Width;
+        if (width <= 0 || left == right)
+        {
+            return left;
+        }
+        (double low, double high) = (0.0, 1.0);
+        for (int step = 0; step < 24; step++)
+        {
+            double t = (low + high) / 2;
+            if (width * ((1.5 * t * (1 - t)) + (t * t * t)) < x)
+            {
+                low = t;
+            }
+            else
+            {
+                high = t;
+            }
+        }
+        double at = (low + high) / 2;
+        return left + ((right - left) * ((3 * at * at) - (2 * at * at * at)));
     }
 
     /// <summary>A button beside each icon in view, the buttons made once and taken again by whichever change stands where

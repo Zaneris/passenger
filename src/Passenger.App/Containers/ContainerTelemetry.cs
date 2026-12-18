@@ -60,13 +60,13 @@ public sealed record ContainerTelemetry(string OtlpKey, string ApiKey)
     }
 
     /// <summary>Tells a .NET service where to send its logs and traces, and as what (<see cref="OtlpEnvironment"/>), adding to the
-    /// environment Passenger's override gives it: what its own files set of OpenTelemetry's endpoint, name and headers stays
-    /// theirs, so a service that names its own endpoint is left to it. Started after the dashboard, which it depends on, so
-    /// nothing it sends as it starts is lost.</summary>
-    public bool Tell(ComposeService service, JsonObject entry, JsonObject environment)
+    /// environment Passenger's override gives it: what its compose files set of OpenTelemetry's endpoint, name and headers,
+    /// over what its configuration files give (<paramref name="configured"/>), stays its own, so a service that names its own
+    /// endpoint is left to it. Started after the dashboard, which it depends on, so nothing it sends as it starts is lost.</summary>
+    public bool Tell(ComposeService service, IReadOnlyDictionary<string, ConfiguredSetting> configured, JsonObject entry, JsonObject environment)
     {
         if (OtlpEnvironment.Of(string.Create(CultureInfo.InvariantCulture, $"http://{Service}:{OtlpPort}"), string.Create(CultureInfo.InvariantCulture, $"http://{Service}:{OtlpHttpPort}"),
-            OtlpKey, service.Name, service.Environment) is not { } told)
+            OtlpKey, service.Name, OtlpEnvironment.Over(configured, service.Environment)) is not { } told)
         {
             return false;
         }

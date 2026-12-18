@@ -92,7 +92,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     {
         Flow.StepApart("in a solution with an AppHost Runs first choice is the AppHosts configuration", () => new RunConfigurationsTests(folders), t => t.In_a_solution_with_an_AppHost_Runs_first_choice_is_the_AppHosts_configuration());
         Flow.StepApart("the configurations are listed by their projects names each projects together in its own order", () => new RunConfigurationsTests(folders), t => t.The_configurations_are_listed_by_their_projects_names_each_projects_together_in_its_own_order());
-        Flow.StepApart("a launch profile runs in the projects RunWorkingDirectory told its name and given RunArguments when it names none", () => new RunConfigurationsTests(folders), t => t.A_launch_profile_runs_in_the_projects_RunWorkingDirectory_told_its_name_and_given_RunArguments_when_it_names_none());
+        Flow.StepApart("a launch profile runs in the projects RunWorkingDirectory else its output folder told its name and given RunArguments when it names none", () => new RunConfigurationsTests(folders), t => t.A_launch_profile_runs_in_the_projects_RunWorkingDirectory_else_its_output_folder_told_its_name_and_given_RunArguments_when_it_names_none());
         Flow.StepApart("a generated configurations logs and traces turned on for an agent are kept with the folder", () => new RunConfigurationsTests(folders), t => t.A_generated_configurations_logs_and_traces_turned_on_for_an_agent_are_kept_with_the_folder());
         Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
         Flow.StepApart("a program drawing with a terminal package is generated running in the terminal and the person may turn it off", () => new RunConfigurationsTests(folders), t => t.A_program_drawing_with_a_terminal_package_is_generated_running_in_the_terminal_and_the_person_may_turn_it_off());
@@ -347,12 +347,12 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
             Assert.Equal(RunKind.Dockerfile, docker.Kind);
             Assert.Null(window.WhyNotHere(docker));
 
-            // A profile that names no working folder runs in the project's.
+            // A profile that names no working folder runs in the output folder, as the project sets no RunWorkingDirectory.
             Ui.Launched(window, window.RunAsync(), "the profile's run to start", TimeSpan.FromMinutes(2));
             Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "the profile's run to end");
             string profiled = window.BottomPanel.Run.Document.Snapshot.ToString();
-            Assert.True(profiled.Contains($"Hi [--name|Ada Lovelace] in {project}", StringComparison.Ordinal),
-                $"The program did not get its launch profile's arguments and variable in the project's folder:\n{profiled}");
+            Assert.True(profiled.Contains($"Hi [--name|Ada Lovelace] in {Path.Combine(project, "bin", "Debug", TestProjects.Framework)}", StringComparison.Ordinal),
+                $"The program did not get its launch profile's arguments and variable in the project's output folder:\n{profiled}");
             Ui.Launched(window, window.RunAsync("one \"two three\""), "the run with arguments of its own to start", TimeSpan.FromMinutes(2));
             Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "the run with arguments of its own to end");
             string given = window.BottomPanel.Run.Document.Snapshot.ToString();
@@ -394,11 +394,11 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
         }
     }
 
-    /// <summary>A launch profile that names no working folder runs where dotnet run runs it, in the project's
-    /// RunWorkingDirectory, and its program is told the profile's name in DOTNET_LAUNCH_PROFILE, as dotnet run tells it; one
+    /// <summary>A launch profile that names no working folder runs in the project's RunWorkingDirectory, else its output
+    /// folder, as every other configuration does, and its program is told the profile's name in DOTNET_LAUNCH_PROFILE; one
     /// that names no arguments gives the program the project's RunArguments, which dotnet watch gives it under Hot Reload,
     /// once. So a program that reads a file of its working folder finds it however it is run.</summary>
-    private void A_launch_profile_runs_in_the_projects_RunWorkingDirectory_told_its_name_and_given_RunArguments_when_it_names_none()
+    private void A_launch_profile_runs_in_the_projects_RunWorkingDirectory_else_its_output_folder_told_its_name_and_given_RunArguments_when_it_names_none()
     {
         Restored();
         Write("Hello/Hello.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>",
@@ -421,7 +421,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
         try
         {
             Assert.Equal(["Hello: Sample", "Hello: Bare"], Names(window));
-            Assert.Equal(RunConfiguration.DotnetRunFolder, window.Configurations[0].WorkingDirectory);
+            Assert.Equal(string.Empty, window.Configurations[0].WorkingDirectory);
             Assert.True(window.SelectConfiguration("Hello: Sample"));
             Said(window, "Hello: Sample", ["args=one|two three", $"cwd={data}", "profile=Sample", "marker=True"]);
             Assert.True(window.SelectConfiguration("Hello: Bare"));
@@ -432,6 +432,12 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
             Ui.WaitFor(() => Lines(window).Contains("marker=True"), () => $"Hello: Bare to run under dotnet watch, the Run window saying:\n{Run(window)}", TimeSpan.FromMinutes(2));
             Assert.True(Told(window).SequenceEqual(["args=alpha|beta gamma", $"cwd={data}", "profile=Bare", "marker=True"]),
                 $"Under dotnet watch the program was not given the project's RunArguments once, in its RunWorkingDirectory, told its profile:\n{Run(window)}");
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.IsRunning, "the run under dotnet watch to stop");
+            window.ApplySettings(window.Settings with { HotReload = false });
+
+            Write("Hello/Hello.csproj", TestProjects.Console("<ImplicitUsings>enable</ImplicitUsings>", "<RunArguments>alpha \"beta gamma\"</RunArguments>"));
+            Said(window, "Hello: Bare", ["args=alpha|beta gamma", $"cwd={Path.Combine(project, "bin", "Debug", TestProjects.Framework)}", "profile=Bare", "marker=False"]);
         }
         finally
         {
@@ -685,9 +691,9 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
 
     /// <summary>Save as Launch Profile, greyed with why on a generated configuration and a name a profile has, adds one made
     /// in the dialog (its project's name taken off its own) after the profiles of a launchSettings.json, the rest byte for
-    /// byte; dotnet run runs it by that name, listed as generated from it, the console kept here. Undo in the Explorer takes
-    /// the profile out, the folder's own configuration back, the keys left there for Redo to save it again; the folder
-    /// opened again lists it as generated, the console still kept here.</summary>
+    /// byte; dotnet run runs it by that name, listed as generated from it, the console and the folder dotnet run names kept
+    /// here. Undo in the Explorer takes the profile out, the folder's own configuration back, the keys left there for Redo
+    /// to save it again; the folder opened again lists it as generated, the console still kept here.</summary>
     private void Save_as_launch_profile_adds_a_configuration_made_here_to_launchSettings_json_which_dotnet_run_runs_and_Undo_takes_it_back()
     {
         Restored();
@@ -727,8 +733,8 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
             Assert.Equal(["Hello: Greet", "Hello: Other", "Hello: Staging"], dialog.Rows.Select(r => r.Name));
             Assert.True(dialog.Chosen is { Generated: true, LaunchProfile: "Staging" }, $"The configuration saved is not chosen as generated from its new profile: {dialog.Chosen?.Name}");
             Assert.Equal("Saved as the launch profile Staging in Hello's Properties/launchSettings.json: it is now Hello: Staging, generated from that profile. "
-                + "Kept here, as launchSettings.json has no place for it: Use external console.", dialog.Changes);
-            Assert.Equal(["Use external console"], dialog.Marked);
+                + "Kept here, as launchSettings.json has no place for it: Working directory, Use external console.", dialog.Changes);
+            Assert.Equal(["Working directory", "Use external console"], dialog.Marked);
             Ui.Click(dialog.OkButton);
             Assert.Equal(["Hello: Greet", "Hello: Other", "Hello: Staging"], Names(window));
             Assert.True(window.Configuration is { Name: "Hello: Staging", Generated: true, Console: ConsoleKind.Terminal, Source.Console: ConsoleKind.Internal },
@@ -811,7 +817,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
                 + "      \"commandLineArgs\": \"--name Grace\",\n      \"environmentVariables\": {\n        \"GREETING\": \"Hi\"\n      }\n    }\n  }\n}\n",
                 File.Exists(settingsFile) ? File.ReadAllText(settingsFile) : "no file");
             Assert.Equal("Saved as the launch profile Greeting in Hello's Properties/launchSettings.json, made for it: it is now Hello: Greeting, generated from that profile. "
-                + "Kept here, as launchSettings.json has no place for it: Before launch.", dialog.Changes);
+                + "Kept here, as launchSettings.json has no place for it: Working directory, Before launch.", dialog.Changes);
             // A project one of whose profiles runs it is listed by its profiles alone.
             Assert.Equal(["Hello: Greeting"], dialog.Rows.Select(r => r.Name));
             Ui.Click(dialog.OkButton);

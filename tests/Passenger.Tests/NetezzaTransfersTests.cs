@@ -166,7 +166,16 @@ public sealed class NetezzaTransfersTests
                 DateTime written = File.GetLastWriteTimeUtc(kept);
                 string make = named(Path.Combine(folder, "made.txt"));
                 string file = asked == Asked.Make ? make : named(kept);
-                Waits waits = new() { Statement = $"INSERT INTO orders SELECT * FROM EXTERNAL '{file}' USING (DELIMITER '|' REMOTESOURCE 'dotnet')" };
+                Waits waits = new()
+                {
+                    // Each transfer asked of a statement declaring it, as the driver binds them: a load's source, an unload's target, a load's LOGDIR.
+                    Statement = asked switch
+                    {
+                        Asked.Make => $"CREATE EXTERNAL TABLE '{file}' USING (DELIMITER '|' REMOTESOURCE 'dotnet') AS SELECT * FROM orders",
+                        Asked.Log => $"INSERT INTO orders SELECT * FROM EXTERNAL '{file}' USING (DELIMITER '|' REMOTESOURCE 'dotnet' LOGDIR '{folder}')",
+                        _ => $"INSERT INTO orders SELECT * FROM EXTERNAL '{file}' USING (DELIMITER '|' REMOTESOURCE 'dotnet')",
+                    },
+                };
                 await using StandInNetezza server = new(async (client, statement) =>
                 {
                     if (statement is "BEGIN" or "begin" || opening && !statement.StartsWith("select version()", StringComparison.Ordinal))
@@ -270,7 +279,8 @@ public sealed class NetezzaTransfersTests
         public TaskCompletionSource Running { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Cancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        /// <summary>The statement run, which names the file its server asks for as an external table's.</summary>
+        /// <summary>The statement run, which declares the transfer its server asks for: an external table's file, or the
+        /// folder of its load's log.</summary>
         public required string Statement { get; init; }
 
         public async Task HoldAsync()

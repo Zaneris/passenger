@@ -292,7 +292,7 @@ public partial class MainWindow
                 }
             }
             came.Add(target);
-            if (replaced && recording.PutBack(target) is { } kept)
+            if (replaced && await recording.PutBackAsync(target) is { } kept)
             {
                 said.Add(kept);
             }

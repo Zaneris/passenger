@@ -683,7 +683,7 @@ public partial class MainWindow
     /// <summary>How the window's diffs and merges are made: Highlighting Differences as Settings has it, kept when a diff
     /// changes it, each pane taking the editor's settings as the window's editors do, and Soft-Wrap as Settings starts one.</summary>
     private DiffPanes Diffs => diffs ??= new(() => settings.DiffHighlighting, way => ApplySettings(settings with { DiffHighlighting = way }),
-        pane => TakeEditorSettings(pane, whole: false), () => settings.DiffSoftWrap);
+        pane => TakeEditorSettings(pane, EditorSettingsTaken.Look), () => settings.DiffSoftWrap);
 
     /// <summary>What a commit did to a file: its first parent's text beside its own, both read-only.</summary>
     public async Task<IDiffHost?> ShowCommitDiffAsync(CommitInfo commit, FileChange file)

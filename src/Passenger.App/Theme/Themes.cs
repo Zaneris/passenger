@@ -403,7 +403,7 @@ public static class Themes
             UseVariant(app, chosenVariant);
         }
         // Depths cycle through as many brace colours as the theme and the scheme give, from three to six.
-        Passenger.Languages.CSharp.BraceLevels.InForce = Passenger.Languages.CSharp.BraceLevels.Given(level =>
+        Editor.BraceLevels.InForce = Editor.BraceLevels.Given(level =>
             ((ThemeFile?[])[theme, scheme]).Any(file => file is not null && Gives(file, string.Create(CultureInfo.InvariantCulture, $"Syntax.Brace{level}"))));
         ThemeLanguages.Use(theme, scheme);
         ThemeBackdrops.Use(theme, images);

@@ -70,16 +70,16 @@ public static class FormRows
     }
 
     /// <summary>What a screen reader hears of a form's rows whose fields are words: each label, then its words.</summary>
-    public static IEnumerable<string> Said(Panel form) =>
-        form.Children.OfType<Grid>().Where(row => row.Children is [TextBlock, TextBlock]).Select(row => $"{((TextBlock)row.Children[0]).Text}: {((TextBlock)row.Children[1]).Text}");
+    public static IEnumerable<string> Said(Panel form) => form.Children.OfType<Grid>().Where(row => row.Children is [TextBlock, TextBlock])
+        .Select(row => $"{((TextBlock)row.Children[0]).Text}: {((TextBlock)row.Children[1]).Text?.Replace(TrimmedTip.PartBreak.ToString(), string.Empty, StringComparison.Ordinal)}");
 
     /// <summary>A row of words to read where a form has a field (the source a comparison reads), laid out as a question's
-    /// rows are (<see cref="Asked"/>): the words whole, wrapping to the room and breaking a long address or name where they
-    /// must, there to select and copy, their label at their first line, heard as the label, then the words; a
+    /// rows are (<see cref="Asked"/>): the words whole, wrapping to the room and breaking a long address or name between its
+    /// parts (a host at its dots) where they must, there to select and copy, their label at their first line, heard as the label, then the words; a
     /// <paramref name="look"/> (a style class: strong for what is new, muted for what was) gives them a look of their own.</summary>
     public static Grid Read(Words label, Words words, [IdentifierOf(typeof(StyleClasses))] string? look = null)
     {
-        SelectableWords value = new() { [ShownWords.TextProperty] = words, TextWrapping = TextWrapping.Wrap };
+        SelectableWords value = new(breaksAtParts: true) { [ShownWords.TextProperty] = words, TextWrapping = TextWrapping.Wrap };
         if (look is not null)
         {
             value.Classes.Add(look);

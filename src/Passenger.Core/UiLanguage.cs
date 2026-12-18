@@ -81,10 +81,13 @@ public sealed class UiLanguage
         {
             return new UiLanguage(CultureInfo.InvariantCulture, null, tag.ToLowerInvariant());
         }
-        if (Known(tag) is not { } asked)
-        {
-            return null;
-        }
+        return Known(tag) is { } asked ? Of(asked, carried) : null;
+    }
+
+    /// <summary>The language of <paramref name="asked"/> among <paramref name="carried"/>, its numbers and dates written by
+    /// that culture's own patterns as given; null where its chain reaches neither a carried language nor English.</summary>
+    internal static UiLanguage? Of(CultureInfo asked, IReadOnlyList<CultureInfo> carried)
+    {
         foreach (CultureInfo step in Chain(asked))
         {
             if (step.Name == "en")

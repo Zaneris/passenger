@@ -1,6 +1,10 @@
 using System.Text;
 using System.Text.Json;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Tags;
 using Passenger.Lsp;
+using Passenger.Roslyn.Extension;
 
 namespace Passenger.UnitTests.Lsp;
 
@@ -15,6 +19,7 @@ public class CompletionAnswerTests
     public void A_completion_answer_reads_once_as_the_same_list_sent_whole_its_items_given_the_lists_defaults() => Cases.All(
         ("a list with its range format and data said once reads as the same list sent whole", A_list_with_its_range_format_and_data_said_once_reads_as_the_same_list_sent_whole),
         ("each item reads how well it fits from the runs beside the list and never sends it back", Each_item_reads_how_well_it_fits_from_the_runs_beside_the_list_and_never_sends_it_back),
+        ("an overloaded method's item names the same kind whichever overload its tags are of", An_overloaded_methods_item_names_the_same_kind_whichever_overload_its_tags_are_of),
         ("an answer of items alone or of nothing reads as the protocol says", An_answer_of_items_alone_or_of_nothing_reads_as_the_protocol_says));
 
     private void A_list_with_its_range_format_and_data_said_once_reads_as_the_same_list_sent_whole()
@@ -68,6 +73,45 @@ public class CompletionAnswerTests
         CompletionList miscounted = Read($$"""{"isIncomplete":false,"matchPriorities":[600,2],"items":[{{items}}]}""");
         Assert.All(miscounted.Items, i => Assert.Equal(0, i.MatchPriority));
         Assert.All(Read($$"""{"isIncomplete":false,"items":[{{items}}]}""").Items, i => Assert.Equal(0, i.MatchPriority));
+    }
+
+    /// <summary>An item of a type's overloads, some declared as extension methods (JsonSerializer.Deserialize's), is a method
+    /// whichever overload the server tagged it by, and one of extension methods alone is one in every order (#3098).</summary>
+    private void An_overloaded_methods_item_names_the_same_kind_whichever_overload_its_tags_are_of()
+    {
+        const string Code = """
+            public sealed class Element;
+
+            public static class Serializer
+            {
+                public static T Deserialize<T>(string json) => default!;
+                public static T Deserialize<T>(this Element element) => default!;
+                public static T Read<T>(this Element element) => default!;
+                public static T Read<T>(this string text) => default!;
+            }
+            """;
+        CSharpCompilation compilation = CSharpCompilation.Create("Overloads", [CSharpSyntaxTree.ParseText(Code, cancellationToken: TestContext.Current.CancellationToken)],
+            [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        INamedTypeSymbol serializer = compilation.GetTypeByMetadataName("Serializer")!;
+        List<(string Label, CompletionKind Kind)> named = [];
+        foreach ((string name, CompletionKind kind) in new[] { ("Deserialize", CompletionKind.AsListed), ("Read", CompletionKind.ExtensionMethod) })
+        {
+            ISymbol[] overloads = [.. serializer.GetMembers(name)];
+            Assert.Equal(2, overloads.Length);
+            // The server tags an item by one of its overloads, the first it lists: each of them first in turn.
+            foreach (ISymbol[] order in new[] { overloads, [overloads[1], overloads[0]] })
+            {
+                string tag = order[0] is IMethodSymbol { IsExtensionMethod: true } ? WellKnownTags.ExtensionMethod : WellKnownTags.Method;
+                CompletionKind said = CompletionItemNames.Of([tag, WellKnownTags.Public], null, order);
+                Assert.True(said == kind, $"{name}<>'s item tagged by {order[0].ToDisplayString()} names {said}, where it names {kind} whichever overload it was tagged by: its badge would differ from run to run");
+                named.Add((name, said));
+            }
+        }
+        // Said beside the list, each item reads it as named.
+        int[]? runs = CompletionKinds.Runs(named.Count, i => named[i].Kind);
+        string items = string.Join(",", named.Select(n => $$"""{"label":"{{n.Label}}<>","kind":2}"""));
+        CompletionList list = Read($$"""{"isIncomplete":false,"{{CompletionKinds.Member}}":[{{string.Join(",", runs ?? [])}}],"items":[{{items}}]}""");
+        Assert.Equal(named.Select(n => n.Kind), list.Items.Select(i => i.Names));
     }
 
     private void An_answer_of_items_alone_or_of_nothing_reads_as_the_protocol_says()

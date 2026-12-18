@@ -20,6 +20,7 @@ public sealed class FolderMovesTests : IDisposable
         ("A file and a link carried alone arrive as themselves", test => test.A_file_and_a_link_carried_alone_arrive_as_themselves()),
         ("A file last written through another hard link keeps that time", test => test.A_file_last_written_through_another_hard_link_keeps_that_time()),
         ("A carry refused leaves the folder where it was as it was and says why", test => test.A_carry_refused_leaves_the_folder_where_it_was_as_it_was_and_says_why()),
+        ("A carry stopped leaves the folder where it was as it was and says it stopped", test => test.A_carry_stopped_leaves_the_folder_where_it_was_as_it_was_and_says_it_stopped()),
         ("A rename refused for a file held under the folder is thrown never taken for another volume", test => test.A_rename_refused_for_a_file_held_under_the_folder_is_thrown_never_taken_for_another_volume()));
 
     private void A_folder_carried_away_and_back_keeps_its_links_build_output_hidden_files_and_times()
@@ -108,6 +109,22 @@ public sealed class FolderMovesTests : IDisposable
         Assert.Equal(before, Listed(made));
         Assert.Equal(["Shop"], Directory.EnumerateFileSystemEntries(Path.Join(root, "volume-a")).Select(Path.GetFileName));
         Assert.Equal("a file where the folder would go\n", File.ReadAllText(taken));
+    }
+
+    /// <summary>A carry Stop ends (a delete to another drive's Trash) puts the folder back whole and says it stopped, not
+    /// that the disk refused it, leaving nothing where it was going (#3125).</summary>
+    private void A_carry_stopped_leaves_the_folder_where_it_was_as_it_was_and_says_it_stopped()
+    {
+        string made = Path.Join(root, "volume-a", "Shop");
+        Write(Path.Join(made, "Program.cs"), "class Program { }\n");
+        Write(Path.Join(made, "bin", "Shop.dll"), "built\n");
+        List<string> before = Listed(made);
+        string aside = Path.Join(root, "volume-b", "Shop");
+
+        Assert.ThrowsAny<OperationCanceledException>(() => FolderMoves.Carry(made, aside, new CancellationToken(canceled: true)));
+        Assert.Equal(before, Listed(made));
+        Assert.Equal(["Shop"], Directory.EnumerateFileSystemEntries(Path.Join(root, "volume-a")).Select(Path.GetFileName));
+        Assert.False(Path.Exists(aside), "A carry stopped left a copy where the folder was going");
     }
 
     /// <summary>Windows refuses a folder's rename while a file under it is open, however its reader shares it, as a virus
