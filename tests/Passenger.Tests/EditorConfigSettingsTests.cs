@@ -10,7 +10,7 @@ namespace Passenger.Tests;
 /// layouts), what the open folder's .editorconfig files set over it, naming the file, the section's glob and the value, for
 /// the files the row is for, and follows the files as they are written and deleted; a row's note names its keys from its
 /// declaration alone. Every key the XAML and GDScript
-/// layouts read is declared on the rows whose settings it changes, and on no other.</summary>
+/// layouts read is declared on the rows of theirs whose settings it changes, and on no other of theirs.</summary>
 public sealed class EditorConfigSettingsTests
 {
     private const string LineLength = "Line length (columns)";
@@ -91,8 +91,9 @@ public sealed class EditorConfigSettingsTests
             "true", "false", "0", "1", "2", "3", "80", "120", "off", "x:Name; *",
             .. typeof(XamlFormatSettings).GetProperties().Select(p => p.PropertyType).Where(t => t.IsEnum).SelectMany(Enum.GetNames),
         ];
-        Setting[] declaring = [.. Declared.Every.Where(s => s.Row?.Over is not null)];
         Dictionary<Setting, string> kept = Declared.Every.ToDictionary(s => s, s => Assert.Single(SettingMembers.Changed(plain, s.Other(plain))));
+        // A row the editor reads a key for itself (the line length guide's column) is no layout's.
+        Setting[] declaring = [.. Declared.Every.Where(s => s.Row?.Over is not null && kept[s].Split('.')[0] is "xamlFormat" or "gdScriptFormat")];
         List<string> wrong = [];
         foreach (string key in keys)
         {
@@ -108,7 +109,7 @@ public sealed class EditorConfigSettingsTests
                 wrong.Add($"{key} changes {Listed(changes)} but is declared on {Listed(declared)}");
             }
         }
-        foreach (Setting setting in declaring.Where(s => kept[s].Split('.')[0] is "xamlFormat" or "gdScriptFormat"))
+        foreach (Setting setting in declaring)
         {
             EditorConfigOver over = setting.Row!.Over!;
             wrong.AddRange(over.Keys.Concat(over.Aliases).Where(k => !keys.Contains(k)).Select(k => $"{setting.Row.Label.English} declares {k}, which no layout reads"));

@@ -3327,42 +3327,50 @@
   </data>
   <data name="GuidesOff" xml:space="preserve">
     <value>Off</value>
-    <comment>Editor settings for vertical guides. GuidesOff.</comment>
+    <comment>Settings › Editor, Indentation guides' choice: no guides.</comment>
   </data>
   <data name="GuidesPlain" xml:space="preserve">
     <value>One color</value>
-    <comment>Editor settings for vertical guides. GuidesPlain.</comment>
+    <comment>Settings › Editor, Indentation guides' choice: every guide in one quiet color.</comment>
   </data>
   <data name="GuidesLevels" xml:space="preserve">
     <value>Color by level</value>
-    <comment>Editor settings for vertical guides. GuidesLevels.</comment>
+    <comment>Settings › Editor, Indentation guides' choice: each nesting level's guide in its brackets' color, as rainbow braces are.</comment>
   </data>
   <data name="IndentGuidesLabel" xml:space="preserve">
     <value>Indentation guides</value>
-    <comment>Editor settings for vertical guides. IndentGuidesLabel.</comment>
+    <comment>Settings row label: the vertical lines down each block of code, at its indentation.</comment>
   </data>
   <data name="IndentGuidesWords" xml:space="preserve">
     <value>indent nesting block vertical lines rainbow</value>
-    <comment>Editor settings for vertical guides. IndentGuidesWords.</comment>
+    <comment>Settings search words for the indentation guides' row, space-separated.</comment>
   </data>
   <data name="ShowRulerLabel" xml:space="preserve">
     <value>Show line length guide</value>
-    <comment>Editor settings for vertical guides. ShowRulerLabel.</comment>
+    <comment>Settings row label: a vertical line at the column a line of code should not pass.</comment>
   </data>
   <data name="ShowRulerWords" xml:space="preserve">
     <value>ruler right margin maximum column</value>
-    <comment>Editor settings for vertical guides. ShowRulerWords.</comment>
+    <comment>Settings search words for the line length guide's row, space-separated.</comment>
   </data>
   <data name="RulerColumnLabel" xml:space="preserve">
     <value>Default line length</value>
-    <comment>Editor settings for vertical guides. RulerColumnLabel.</comment>
+    <comment>Settings row label: the column the line length guide stands at where a file names no length of its own.</comment>
   </data>
   <data name="RulerColumnWords" xml:space="preserve">
     <value>ruler column max_line_length</value>
-    <comment>Editor settings for vertical guides. RulerColumnWords.</comment>
+    <comment>Settings search words for the default line length's row, space-separated; max_line_length is an .editorconfig key, kept as written.</comment>
   </data>
   <data name="RulerColumnNote" xml:space="preserve">
-    <value>Use 0 for no default. A file’s .editorconfig takes precedence, including off.</value>
-    <comment>Editor settings for vertical guides. RulerColumnNote.</comment>
+    <value>At 0, the guide shows only where a file names a length.</value>
+    <comment>Settings: the note under the default line length's row, before the sentence naming the .editorconfig key that says over it.</comment>
+  </data>
+  <data name="ShowRulerOff" xml:space="preserve">
+    <value>The line length guide is off</value>
+    <comment>Why the default line length's row is greyed: the line length guide is switched off.</comment>
+  </data>
+  <data name="UnitCharacters" xml:space="preserve">
+    <value>characters</value>
+    <comment>Settings: the unit after the default line length's number box, a count of characters.</comment>
   </data>
 </root>

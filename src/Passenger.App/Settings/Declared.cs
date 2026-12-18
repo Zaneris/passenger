@@ -214,11 +214,12 @@ public static class Declared
     public static readonly ToggleSetting ShowRuler = new(s => s.ShowRuler, (s, v) => s with { ShowRuler = v },
         new(D.EditorPage, SettingsWords.ShowRulerLabel, SettingsWords.ShowRulerWords));
 
-    public static readonly NumberSetting RulerColumn = new(s => s.RulerColumn, (s, v) => s with { RulerColumn = (int)v }, 0, 10000, 1,
+    public static readonly NumberSetting RulerColumn = new(s => s.RulerColumn, (s, v) => s with { RulerColumn = (int)v }, 0, 1000, 1,
         new(D.EditorPage, SettingsWords.RulerColumnLabel, SettingsWords.RulerColumnWords, SettingsWords.RulerColumnNote)
         {
+            When = new(s => s.ShowRuler, SettingsWords.ShowRulerOff),
             Over = new(["max_line_length"]),
-        });
+        }, SettingsWords.UnitCharacters);
 
     public static readonly ToggleSetting RainbowBraces = new(s => s.RainbowBraces, (s, v) => s with { RainbowBraces = v },
         new(D.EditorPage, SettingsWords.RainbowBracesLabel, SettingsWords.RainbowBracesWords));
