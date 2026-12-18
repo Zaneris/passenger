@@ -17,6 +17,8 @@ public sealed class WinFormsDesignerCodeTests
             ("each component's creation and property lines are found whether the code names them with this. or not, and a nested class's by its holder's name",
                 Places),
             ("each value is read as the code writes it, its names left for the designer, and a form's fields, usings and base with it", Values),
+            ("a component made with a cast or in parentheses is read as made without, a local's new() as of its declared type, a line not taken apart by what it acts on and names, and a class's names are all it declares",
+                Made),
             ("an added control's creation, section under its comment, Controls.Add and field go where the designer writes them, a moved one's line is written again, and the file's line breaks are kept",
                 Added),
             ("a deleted control takes its lines, its section's comment and its field with it, a statement first in a section goes under that section's comment, and a class declaring no component's field takes the first past its #endregion",
@@ -164,7 +166,7 @@ public sealed class WinFormsDesignerCodeTests
     }
 
     /// <summary>A text with edits made to it, the last first.</summary>
-    private static string Applied(string text, IReadOnlyList<Passenger.Text.TextEdit> edits)
+    internal static string Applied(string text, IReadOnlyList<Passenger.Text.TextEdit> edits)
     {
         Assert.NotEmpty(edits);
         string made = text;
@@ -173,6 +175,40 @@ public sealed class WinFormsDesignerCodeTests
             made = made[..edit.Start] + edit.Text + made[(edit.Start + edit.Length)..];
         }
         return made;
+    }
+
+    private static void Made()
+    {
+        const string Designer = """
+            namespace Shop;
+
+            partial class MainForm
+            {
+                private void InitializeComponent()
+                {
+                    ListViewItem item = new("One");
+                    this.first = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
+                    second = (ColumnHeader)new();
+                    third = (new ColumnHeader());
+                    ((DataGridView)this.grid).Columns[0].Width = first.Width;
+                    if (first != null) { grid.Text = "x"; }
+                }
+
+                private ColumnHeader first, second, third;
+                private DataGridView grid;
+                private string Title { get; } = "";
+                private event EventHandler? Told;
+                private void Own() { int inside = 0; }
+                private enum Kind { One }
+            }
+            """;
+        DesignerSource read = DesignerCode.Read(Designer, "Shop.MainForm") ?? throw new InvalidOperationException("MainForm's designer code was not read");
+        Assert.Equal(["new ListViewItem(One string)", "new System.Windows.Forms.ColumnHeader()", "new ColumnHeader()", "new ColumnHeader()"], read.Statements.Take(4).Select(s => Said(s.Value!)));
+        HashSet<string> locals = ["item"];
+        Assert.Equal(["item", "first", "second", "third", "grid", null], read.Statements.Select(s => s.Owner(locals)));
+        Assert.Equal(["grid", "DataGridView", "Columns", "Width", "first"], read.Statements[4].Names().Distinct());
+        Assert.Equal(["InitializeComponent", "Kind", "Own", "Title", "Told", "first", "grid", "item", "second", "third"],
+            DesignerCode.NamesOf(Designer, "Shop.MainForm").Order(StringComparer.Ordinal));
     }
 
     private static void Values()

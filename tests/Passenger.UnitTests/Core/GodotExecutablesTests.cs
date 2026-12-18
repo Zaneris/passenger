@@ -102,8 +102,8 @@ public sealed class GodotExecutablesTests : IDisposable
     private void The_Windows_console_wrapper_is_taken_for_the_Godot_it_starts()
     {
         string folder = Folder("Godot_v4.7.2-stable_mono_windows_arm64");
-        string started = Touch(Path.Combine(folder, "Godot_v4.7.2-stable_mono_windows_arm64.exe"));
-        string wrapper = Touch(Path.Combine(folder, "Godot_v4.7.2-stable_mono_windows_arm64_console.exe"));
+        string started = StandInProgram.Write(Path.Combine(folder, "Godot_v4.7.2-stable_mono_windows_arm64.exe"));
+        string wrapper = StandInProgram.Write(Path.Combine(folder, "Godot_v4.7.2-stable_mono_windows_arm64_console.exe"));
         Sharp(Path.Combine(folder, "GodotSharp"), "4.7.2");
         GodotFound found = GodotExecutables.At(wrapper, GodotExecutables.Variable, windows: true);
         Assert.True(found.Executable == started && found.WhyNot is null,
@@ -113,7 +113,7 @@ public sealed class GodotExecutablesTests : IDisposable
     private void Godot_3_is_refused_for_running_its_CSharp_on_Mono()
     {
         string folder = Folder("Godot_v3.6-stable_mono_x11_64");
-        string godot = Touch(Path.Combine(folder, "Godot_v3.6-stable_mono_x11.64"));
+        string godot = StandInProgram.Write(Path.Combine(folder, "Godot_v3.6-stable_mono_x11.64"));
         Directory.CreateDirectory(Path.Combine(folder, "GodotSharp", "Api"));
         Directory.CreateDirectory(Path.Combine(folder, "GodotSharp", "Mono"));
         GodotFound found = GodotExecutables.At(godot, GodotExecutables.Variable, windows: false);
@@ -232,25 +232,18 @@ public sealed class GodotExecutablesTests : IDisposable
 
     private string Folder(string name) => Directory.CreateDirectory(Path.Combine(root, name)).FullName;
 
-    private static string Touch(string file)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        File.WriteAllText(file, string.Empty);
-        return file;
-    }
-
     /// <summary>A GodotSharp folder as a .NET build carries it, its packages of the version given.</summary>
     private static void Sharp(string sharp, string version)
     {
         Directory.CreateDirectory(Path.Combine(sharp, "Api", "Debug"));
-        Touch(Path.Combine(sharp, "Tools", "nupkgs", $"GodotSharp.{version}.nupkg"));
-        Touch(Path.Combine(sharp, "Tools", "nupkgs", $"Godot.NET.Sdk.{version}.nupkg"));
+        StandInProgram.Write(Path.Combine(sharp, "Tools", "nupkgs", $"GodotSharp.{version}.nupkg"));
+        StandInProgram.Write(Path.Combine(sharp, "Tools", "nupkgs", $"Godot.NET.Sdk.{version}.nupkg"));
     }
 
     /// <summary>An app bundle's executable, with the GodotSharp of a .NET build of the version given, or none.</summary>
     private static string Bundle(string folder, string name, string? dotnet)
     {
-        string executable = Touch(Path.Combine(folder, name, "Contents", "MacOS", "Godot"));
+        string executable = StandInProgram.Write(Path.Combine(folder, name, "Contents", "MacOS", "Godot"));
         if (dotnet is not null)
         {
             Sharp(Path.Combine(folder, name, "Contents", "Resources", "GodotSharp"), dotnet);
@@ -261,7 +254,7 @@ public sealed class GodotExecutablesTests : IDisposable
     /// <summary>An official Linux download of a .NET build, its executable beside its GodotSharp.</summary>
     private static string Download(string folder, string version)
     {
-        string godot = Touch(Path.Combine(folder, $"Godot_v{version}-stable_mono_linux.arm64"));
+        string godot = StandInProgram.Write(Path.Combine(folder, $"Godot_v{version}-stable_mono_linux.arm64"));
         Sharp(Path.Combine(folder, "GodotSharp"), version);
         return godot;
     }

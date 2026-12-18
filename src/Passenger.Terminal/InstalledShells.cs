@@ -15,7 +15,7 @@ public static class InstalledShells
     {
         if (!OperatingSystem.IsWindows())
         {
-            return File.Exists(ShellsFile) ? Listed(await File.ReadAllTextAsync(ShellsFile, cancel), File.Exists) : [];
+            return File.Exists(ShellsFile) ? Listed(await File.ReadAllTextAsync(ShellsFile, cancel), Programs.Runs) : [];
         }
         string system = Environment.SystemDirectory;
         List<string> found = [];
@@ -25,23 +25,23 @@ public static class InstalledShells
             Environment.GetEnvironmentVariable("ComSpec") ?? WindowsCommandLine.Cmd])
         {
             // A command line, so a path with spaces (Program Files) is quoted.
-            if (File.Exists(shell) && WindowsCommandLine.Of([shell]) is var line && !found.Contains(line, StringComparer.OrdinalIgnoreCase))
+            if (Programs.Runs(shell) && WindowsCommandLine.Of([shell]) is var line && !found.Contains(line, StringComparer.OrdinalIgnoreCase))
             {
                 found.Add(line);
             }
         }
         string wsl = Path.Combine(system, "wsl.exe");
-        if (File.Exists(wsl))
+        if (Programs.Runs(wsl))
         {
             found.AddRange((await DistributionsAsync(wsl, cancel)).Select(name => WindowsCommandLine.Of([wsl, "-d", name])));
         }
         return found;
     }
 
-    /// <summary>The shells an /etc/shells text names that <paramref name="exists"/>: its lines but blank ones and comments,
-    /// each once, in its order.</summary>
-    public static IReadOnlyList<string> Listed(string text, Func<string, bool> exists) =>
-        [.. text.Split('\n').Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0 && exists(line)).Distinct(StringComparer.Ordinal)];
+    /// <summary>The shells an /etc/shells text names that <paramref name="runs"/> says may run: its lines but blank ones and
+    /// comments, each once, in its order.</summary>
+    public static IReadOnlyList<string> Listed(string text, Func<string, bool> runs) =>
+        [.. text.Split('\n').Select(line => line.Split('#')[0].Trim()).Where(line => line.Length > 0 && runs(line)).Distinct(StringComparer.Ordinal)];
 
     /// <summary>WSL's distributions as wsl.exe -l -q writes them, a name a line (in UTF-16 where WSL_UTF8 is not taken, its
     /// NULs left out), Docker Desktop's own left out, as no shell is run in them.</summary>

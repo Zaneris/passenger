@@ -720,7 +720,7 @@
       <trans-unit id="NoFixesHere">
         <source>No fixes or refactorings here</source>
         <target state="translated" state-qualifier="leveraged-mt">此处没有修复或重构</target>
-        <note>Show Context Actions at a place where nothing is offered.</note>
+        <note>Show Fixes and Refactorings at a place where nothing is offered.</note>
       </trans-unit>
       <trans-unit id="NoRefactoringsHere">
         <source>No refactorings here</source>
@@ -1185,12 +1185,12 @@
       <trans-unit id="QuickFixKind">
         <source>Quick-fix</source>
         <target state="translated" state-qualifier="leveraged-mt">快速修复</target>
-        <note>What Show Context Actions says beside a language server's fix.</note>
+        <note>What Show Fixes and Refactorings says beside a language server's fix.</note>
       </trans-unit>
-      <trans-unit id="ContextActionKind">
-        <source>Context action</source>
-        <target state="translated" state-qualifier="leveraged-mt">上下文操作</target>
-        <note>What Show Context Actions says beside a language server's refactoring.</note>
+      <trans-unit id="RefactoringKind">
+        <source>Refactoring</source>
+        <target state="translated" state-qualifier="leveraged-mt">重构</target>
+        <note>What Show Fixes and Refactorings says beside a language server's refactoring.</note>
       </trans-unit>
       <trans-unit id="NotXamlRead">
         <source>{file} is not XAML Passenger reads</source>
@@ -1622,12 +1622,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       <trans-unit id="NoXamlFixesHere">
         <source>No fixes here</source>
         <target state="translated" state-qualifier="leveraged-mt">此处没有修复</target>
-        <note>What Show Context Actions in a XAML file says where it has nothing to offer at the caret.</note>
-      </trans-unit>
-      <trans-unit id="Fixes">
-        <source>Fixes</source>
-        <target state="translated" state-qualifier="leveraged-mt">修复</target>
-        <note>The title of the list of a XAML file's fixes at the caret.</note>
+        <note>What Show Fixes and Refactorings in a XAML file says where it has nothing to offer at the caret.</note>
       </trans-unit>
       <trans-unit id="DeclaredOutsideCode">
         <source>{name} is declared outside the folder''s code</source>
@@ -3735,6 +3730,11 @@ Click to toggle the increments at the ends of lines</source>
         <source>Last restore failed: {said}</source>
         <target state="translated" state-qualifier="leveraged-mt">上次还原失败：{said}</target>
         <note>A project load problem: the project's last restore failed, and its load read the error again from what the restore wrote; {said} what NuGet said of it, in its words. A restore of the project as it stands may clear it.</note>
+      </trans-unit>
+      <trans-unit id="RestoringPackagesGone">
+        <source>Restoring the missing packages of {project}{more, plural, =0 {} one { and # more project} other { and # more projects}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在还原 {project}{more, plural, =0 {} other { 和另外 # 个项目}}缺少的包</target>
+        <note>The status bar as a folder opens whose projects' packages are gone from NuGet's package folder since they were last restored, while the C# language server restores them: {project} is the first such project, {more} how many others.</note>
       </trans-unit>
       <trans-unit id="RestoreEndedUnsaid">
         <source>dotnet restore ended with an error; the C# language server's log has what it said</source>

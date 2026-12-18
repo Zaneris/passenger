@@ -284,7 +284,7 @@ public sealed class MachineDotnetTests : IDisposable
         System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(program, 0xFEEDFACF);
         System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(program.AsSpan(4), cpu);
         Directory.CreateDirectory(Path.Combine(root, "shared", "Microsoft.NETCore.App", "11.0.0"));
-        File.WriteAllBytes(Path.Combine(root, DotnetName), program);
+        StandInProgram.Write(Path.Combine(root, DotnetName), program);
         foreach (string sdk in sdks)
         {
             TestFolders.Write(root, $"sdk/{sdk}/dotnet.dll", string.Empty);

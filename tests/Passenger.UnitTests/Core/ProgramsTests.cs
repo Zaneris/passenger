@@ -14,6 +14,7 @@ public sealed class ProgramsTests
         ("A bare name on Windows is tried with each extension of what Windows starts in PATHEXTs order", A_bare_name_on_Windows_is_tried_with_each_extension_of_what_Windows_starts_in_PATHEXTs_order),
         ("A name given with an extension of what Windows starts is looked for as it is", A_name_given_with_an_extension_of_what_Windows_starts_is_looked_for_as_it_is),
         ("Each folder on the PATH is searched whole before the next and a file with no extension is never taken", Each_folder_on_the_PATH_is_searched_whole_before_the_next_and_a_file_with_no_extension_is_never_taken),
+        ("A dead link a folder and a file not to be run are passed over for the program after them", A_dead_link_a_folder_and_a_file_not_to_be_run_are_passed_over_for_the_program_after_them),
         ("A folder put first on the PATH is there once and every other entry kept an empty one too", A_folder_put_first_on_the_PATH_is_there_once_and_every_other_entry_kept_an_empty_one_too));
 
     private void A_bare_name_on_Windows_is_tried_with_each_extension_of_what_Windows_starts_in_PATHEXTs_order()
@@ -49,6 +50,55 @@ public sealed class ProgramsTests
         files = [Path.Combine(tools, "npm.exe")];
         Assert.True(Programs.First(folders, Programs.WindowsNames("npm", Default), files.Contains) == Path.Combine(tools, "npm.exe"),
             "An npm.exe shim was missed, where a terminal runs it as npm");
+    }
+
+    /// <summary>What a shell passes over on its way along the PATH: the link an uninstaller left to a program gone, a folder
+    /// of the command's name and, off Windows, a file the person may not run.</summary>
+    private void A_dead_link_a_folder_and_a_file_not_to_be_run_are_passed_over_for_the_program_after_them()
+    {
+        string top = Directory.CreateTempSubdirectory("programs-").FullName;
+        try
+        {
+            string name = OperatingSystem.IsWindows() ? "docker.cmd" : "docker";
+            string[] folders = [.. ((string[])["dead", "linked", "folder", "unrunnable", "linkedOn", "real"]).Select(f => Directory.CreateDirectory(Path.Combine(top, f)).FullName)];
+            string real = StandInProgram.Write(Path.Combine(folders[5], name));
+            Directory.CreateDirectory(Path.Combine(folders[2], name));
+            if (!OperatingSystem.IsWindows())
+            {
+                File.WriteAllText(Path.Combine(folders[3], name), "notes\n");
+                File.SetUnixFileMode(Path.Combine(folders[3], name), UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            }
+            if (Linked(Path.Combine(folders[0], name), Path.Combine(top, "Docker.app", name)) && Linked(Path.Combine(folders[1], name), Path.Combine(folders[0], name)))
+            {
+                Linked(Path.Combine(folders[4], name), real);
+            }
+            else
+            {
+                folders = [.. folders.Where(f => f != folders[4])];
+            }
+            string found = Path.Combine(folders[4], name);
+            Assert.True(Programs.CommandIn(folders, "docker") == found,
+                $"docker was taken to be {Programs.CommandIn(folders, "docker") ?? "nothing"}, where a terminal passes over a dead link, a folder and a file not to be run and starts {found}");
+            Assert.Null(Programs.CommandIn(folders[..4], "docker"));
+        }
+        finally
+        {
+            Directory.Delete(top, recursive: true);
+        }
+    }
+
+    /// <summary>A symlink made at a path; false where Windows lets this user make none.</summary>
+    private static bool Linked(string path, string target)
+    {
+        try
+        {
+            File.CreateSymbolicLink(path, target);
+            return true;
+        }
+        catch (Exception refused) when (OperatingSystem.IsWindows() && refused is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     /// <summary>A POSIX shell reads an empty entry of the PATH as the folder it works in.</summary>

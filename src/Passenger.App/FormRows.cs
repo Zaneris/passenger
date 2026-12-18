@@ -65,6 +65,10 @@ public static class FormRows
         return row;
     }
 
+    /// <summary>What a screen reader hears of a form's rows whose fields are words: each label, then its words.</summary>
+    public static IEnumerable<string> Said(Panel form) =>
+        form.Children.OfType<Grid>().Where(row => row.Children is [TextBlock, TextBlock]).Select(row => $"{((TextBlock)row.Children[0]).Text}: {((TextBlock)row.Children[1]).Text}");
+
     /// <summary>A field's note, under it in its row: muted, at the caption's size, wrapping as every wrapping words do, or
     /// for a path (<paramref name="path"/>) on one line, cut short by its folders.</summary>
     public static TextBlock Note(Words? words = null, bool path = false) => path

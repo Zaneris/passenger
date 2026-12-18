@@ -1,12 +1,13 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using Passenger.Core;
 using Passenger.Host;
 
 namespace Passenger.Workspace;
 
 /// <summary>The folders passed over wherever the open folder is walked (<see cref="FolderWalk"/>) or watched, and dimmed
-/// in the Explorer: version control's own stores, build output, dependencies and other IDEs' state. A project's build
-/// output and dependencies are read as their folder reads names, as its own folders are (<see cref="ProjectFolders.Passed"/>);
+/// in the Explorer: version control's own stores, build output, dependencies, other IDEs' state and a drive's Trash. A
+/// project's build output and dependencies are read as their folder reads names, as its own folders are (<see cref="ProjectFolders.Passed"/>);
 /// every other name only as written, so a folder of the person's named Artifacts or Packages is their code. Go to File and
 /// Find in Files search none of their files but what a project holds there that a search takes (<see cref="Searched"/>), a
 /// folder with no solution never takes its projects from them, and the folder watcher never hears of them (on Linux never
@@ -38,8 +39,15 @@ public static class IgnoredFolders
     /// over as other IDEs' folders are.</summary>
     public const string PassengerState = ".passenger";
 
+    /// <summary>The Trash an administrator makes at the top of a drive on Linux, with a folder in it for each user.</summary>
+    public const string SharedTrash = ".Trash";
+
+    /// <summary>The person's own Trash at the top of a drive on Linux but their home's; null on every other system.</summary>
+    public static readonly string? OwnTrash = OperatingSystem.IsLinux() ? string.Create(CultureInfo.InvariantCulture, $".Trash-{Libc.EffectiveUserId()}") : null;
+
     /// <summary>The names passed over as written, beside a project's build output and dependencies.</summary>
-    private static readonly HashSet<string> Written = [".git", ".hg", ".svn", "artifacts", ".vs", ".idea", PassengerState, "TestResults", GodotCache, GdUnit4Runner];
+    private static readonly HashSet<string> Written = [".git", ".hg", ".svn", "artifacts", ".vs", ".idea", PassengerState, "TestResults", GodotCache, GdUnit4Runner,
+        .. OwnTrash is null ? Array.Empty<string>() : [SharedTrash, OwnTrash]];
 
     /// <summary><see cref="Written"/> asked of a name inside a path, which takes no string of it.</summary>
     private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> WrittenIn = Written.GetAlternateLookup<ReadOnlySpan<char>>();
@@ -95,13 +103,14 @@ public static class IgnoredFolders
     private static readonly string[] CompiledLanguages = [".cs", ".vb", ".fs"];
 
     /// <summary>Whether a file lies in a folder a test framework writes into the person's project as its own output
-    /// (<see cref="GdUnit4Runner"/>), which no one means to commit. Its folders are read in place: every file of a status
-    /// is asked.</summary>
+    /// (<see cref="GdUnit4Runner"/>), or in the Trash of the drive a repository is the top of (<see cref="OwnTrash"/>), which
+    /// no one means to commit. Its folders are read in place: every file of a status is asked.</summary>
     public static bool InToolOutput(string path)
     {
         for (ReadOnlySpan<char> folder = Path.GetDirectoryName(path.AsSpan()); !folder.IsEmpty; folder = Path.GetDirectoryName(folder))
         {
-            if (Path.GetFileName(folder).SequenceEqual(GdUnit4Runner))
+            ReadOnlySpan<char> name = Path.GetFileName(folder);
+            if (name.SequenceEqual(GdUnit4Runner) || OwnTrash is { } trash && (name.SequenceEqual(trash) || name.SequenceEqual(SharedTrash)))
             {
                 return true;
             }

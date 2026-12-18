@@ -147,6 +147,21 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਕੋਈ ਕੰਟਰੋਲ ਅਤੇ ਉਸ ਵਿੱਚ ਰੱਖੀਆਂ ਚੀਜ਼ਾਂ ਕਾਪੀ ਹੁੰਦੀਆਂ ਹਨ, ਅਜਿਹੇ ਫ਼ਾਰਮ ਤੋਂ ਜੋ ਲੋਕਲਾਈਜ਼ ਕਰਨਯੋਗ ਨਹੀਂ ਹੈ, ਅਤੇ ਡਿਫ਼ਾਲਟ ਫ਼ੌਂਟ ਵਾਲੇ ਫ਼ਾਰਮ ਵਿੱਚ, ਕਿਸੇ ਪੈਨਲ ਵਿੱਚ ਜਾਂ ਕਿਸੇ ਟੈਬ ਪੇਜ ਵਿੱਚ ਪੇਸਟ ਹੁੰਦੀਆਂ ਹਨ</target>
         <note>Cut, Copy or Paste in a Windows Forms design of what the design's model does not copy or paste there (a tray component, a localizable form, a container that lays out what it holds).</note>
       </trans-unit>
+      <trans-unit id="KeptAsWritten">
+        <source>Changing {name} here would lose or repeat some of the code that sets it: change it in the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ {name} ਬਦਲਣ ਨਾਲ ਇਸਨੂੰ ਸੈੱਟ ਕਰਨ ਵਾਲੇ ਕੋਡ ਦਾ ਕੁਝ ਹਿੱਸਾ ਗੁਆਚ ਜਾਵੇਗਾ ਜਾਂ ਦੁਹਰਾਇਆ ਜਾਵੇਗਾ: ਇਸਨੂੰ ਕੋਡ ਵਿੱਚ ਬਦਲੋ</target>
+        <note>Why a change of a Windows Forms design was refused: the form's code sets that property or fills that list in a way the designer does not read or does not write itself; {name} the property or list, as listView1.Columns.</note>
+      </trans-unit>
+      <trans-unit id="StillUsedUnread">
+        <source>{name} is still used by code the designer does not read: take it out there first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ਦੀ ਵਰਤੋਂ ਹਾਲੇ ਵੀ ਅਜਿਹੇ ਕੋਡ ਵਿੱਚ ਹੈ ਜਿਸਨੂੰ ਡਿਜ਼ਾਈਨਰ ਨਹੀਂ ਪੜ੍ਹਦਾ: ਪਹਿਲਾਂ ਇਸਨੂੰ ਉੱਥੋਂ ਹਟਾਓ</target>
+        <note>Why a control of a Windows Forms design was not deleted: a line of the form's designer code that the designer does not read names it too; {name} the control, as button1.</note>
+      </trans-unit>
+      <trans-unit id="FormFileKept">
+        <source>{file} could not be read whole, so the designer writes nothing to it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ਪੂਰੀ ਨਹੀਂ ਪੜ੍ਹੀ ਜਾ ਸਕੀ, ਇਸ ਲਈ ਡਿਜ਼ਾਈਨਰ ਇਸ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਲਿਖਦਾ</target>
+        <note>Why a change of a Windows Forms design was refused: it would write a value into the form's .resx file, which holds something the designer could not read; {file} the file's name.</note>
+      </trans-unit>
       <trans-unit id="DesignChangesNothing">
         <source>That changes nothing the form's code says</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਨਾਲ ਫ਼ਾਰਮ ਦੇ ਕੋਡ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਬਦਲਦਾ</target>
@@ -576,6 +591,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <source>No .NET is installed: files open and edit, and Git and the terminal work, but projects need the .NET SDK to load, build, run and test</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ .NET ਇੰਸਟਾਲ ਨਹੀਂ ਹੈ: ਫ਼ਾਈਲਾਂ ਖੁੱਲ੍ਹਦੀਆਂ ਅਤੇ ਸੋਧੀਆਂ ਜਾਂਦੀਆਂ ਹਨ, ਅਤੇ Git ਅਤੇ ਟਰਮੀਨਲ ਕੰਮ ਕਰਦੇ ਹਨ, ਪਰ ਪ੍ਰੋਜੈਕਟਾਂ ਨੂੰ ਲੋਡ, ਬਿਲਡ, ਰਨ ਅਤੇ ਟੈਸਟ ਕਰਨ ਲਈ .NET SDK ਚਾਹੀਦਾ ਹੈ</target>
         <note>No dotnet at all, runtime or SDK, was found.</note>
+      </trans-unit>
+      <trans-unit id="SdkNotFoundShellUnread">
+        <source>No .NET SDK was found, and your shell's settings couldn't be read. Quit Passenger and start it from a terminal to use them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ .NET SDK ਨਹੀਂ ਮਿਲਿਆ, ਅਤੇ ਤੁਹਾਡੇ ਸ਼ੈੱਲ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਪੜ੍ਹੀਆਂ ਨਹੀਂ ਜਾ ਸਕੀਆਂ। ਉਨ੍ਹਾਂ ਨੂੰ ਵਰਤਣ ਲਈ Passenger ਬੰਦ ਕਰੋ ਅਤੇ ਉਸਨੂੰ ਟਰਮੀਨਲ ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ।</target>
+        <note>No .NET SDK was found where Passenger, started from the desktop, could not read the environment the person's login shell sets up, which may say where one is. Started from a terminal, Passenger has the terminal's; one already running keeps its own, so it is quit first.</note>
       </trans-unit>
       <trans-unit id="AgentChangesPathAt">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
@@ -1007,6 +1027,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">SQLite ਸਿਰਫ਼ ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਦੇ ਅੰਦਰ ਹੀ ਡਾਟਾਬੇਸ ਜੋੜਦਾ ਅਤੇ ਲਿਖਦਾ ਹੈ, ਉਸ ਦੇ ਭਰੋਸੇਯੋਗ ਹੋਣ ਤੋਂ ਬਾਅਦ, ਅਤੇ ਜਿੱਥੇ ਉਹ ਲਿਖਦਾ ਹੈ ਉਸ ਨੂੰ ਨਹੀਂ ਬਦਲਦਾ</target>
         <note>A statement in DB Deck, the databases' tool window, refused because SQLite, which runs inside Passenger, would attach or write a database outside the open folder (or any while the folder is not trusted), or move where it writes its temporary files.</note>
       </trans-unit>
+      <trans-unit id="ServerAskedFile">
+        <source>{database} asked to read or write a file on this machine, which Passenger lets no server do: {import} and {export} move rows from and to a file</source>
+        <target state="translated" state-qualifier="leveraged-mt">{database} ਨੇ ਇਸ ਮਸ਼ੀਨ ਦੀ ਕੋਈ ਫ਼ਾਈਲ ਪੜ੍ਹਨ ਜਾਂ ਲਿਖਣ ਲਈ ਕਿਹਾ, ਅਤੇ Passenger ਕਿਸੇ ਸਰਵਰ ਨੂੰ ਇਹ ਨਹੀਂ ਕਰਨ ਦਿੰਦਾ: {import} ਅਤੇ {export} ਕਤਾਰਾਂ ਨੂੰ ਫ਼ਾਈਲ ਤੋਂ ਲਿਆਉਂਦੇ ਅਤੇ ਫ਼ਾਈਲ ਵਿੱਚ ਲੈ ਜਾਂਦੇ ਹਨ</target>
+        <note>A statement in DB Deck, the databases' tool window, stopped because the database's server asked Passenger to send it a file of this machine or to write one here, as a statement of some databases does (IBM Netezza's external tables, MySQL's LOAD DATA LOCAL). {database} the kind of database, as IBM Netezza; {import} and {export} the actions Import Data and Export Data, as their menu items are named.</note>
+      </trans-unit>
       <trans-unit id="DuckDbHeldWider">
         <source>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</source>
         <target state="translated" state-qualifier="leveraged-mt">{database} ਕਿਸੇ ਹੋਰ ਵਿੰਡੋ ਵਿੱਚ ਖੁੱਲ੍ਹਾ ਹੈ ਅਤੇ ਕਿਸੇ ਹੋਰ ਫੋਲਡਰ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ: ਪਹਿਲਾਂ ਉੱਥੇ ਉਸ ਦੇ ਕੰਸੋਲ ਅਤੇ ਟੇਬਲ ਬੰਦ ਕਰੋ</target>
@@ -1131,6 +1156,31 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <source>Azure refused {what}: {said}</source>
         <target state="translated" state-qualifier="leveraged-mt">Azure ਨੇ {what} ਨਾਮਨਜ਼ੂਰ ਕੀਤਾ: {said}</target>
         <note>Microsoft Entra ID's sign-in failed, or Azure refused what was asked of it.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotEncrypted">
+        <source>{host} takes no encrypted connection, so your sign-in wasn't sent: turn on SSL at the server</source>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਕੋਈ ਐਨਕ੍ਰਿਪਟਡ ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਲੈਂਦਾ, ਇਸ ਲਈ ਤੁਹਾਡਾ ਸਾਈਨ-ਇਨ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ: ਸਰਵਰ 'ਤੇ SSL ਚਾਲੂ ਕਰੋ</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server taking no SSL: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="ServerNotVerified">
+        <source>{host}'s certificate couldn't be verified, so your sign-in wasn't sent: check the host, or give its certificate file under SSL in the connection's settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">{host} ਦਾ ਸਰਟੀਫਿਕੇਟ ਪ੍ਰਮਾਣਿਤ ਨਹੀਂ ਹੋ ਸਕਿਆ, ਇਸ ਲਈ ਤੁਹਾਡਾ ਸਾਈਨ-ਇਨ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ: ਹੋਸਟ ਜਾਂਚੋ, ਜਾਂ ਕਨੈਕਸ਼ਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ SSL ਹੇਠ ਇਸ ਦੀ ਸਰਟੀਫਿਕੇਟ ਫਾਈਲ ਦਿਓ</target>
+        <note>A connection that signs in through a cloud (AWS, Microsoft Entra ID), its server's certificate not verified: {host} is the server's host.</note>
+      </trans-unit>
+      <trans-unit id="SignInForAnotherServer">
+        <source>{connection} now points to {server}, not {chosen}, so its sign-in wasn't sent: confirm the server in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} ਹੁਣ {chosen} ਦੀ ਥਾਂ {server} ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ ਇਸ ਦਾ ਸਾਈਨ-ਇਨ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ: DB Deck ਵਿੱਚ ਆਪ ਸਰਵਰ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) chosen for another server than the connection names now: {connection} is its name, {server} the host and port it names now, {chosen} those the sign-in was chosen for. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInForNoServer">
+        <source>{connection}'s sign-in wasn't sent to {server}: confirm the server in DB Deck yourself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} ਦਾ ਸਾਈਨ-ਇਨ {server} ਨੂੰ ਨਹੀਂ ਭੇਜਿਆ ਗਿਆ: DB Deck ਵਿੱਚ ਆਪ ਸਰਵਰ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ</target>
+        <note>A database connection refused, its cloud sign-in (AWS, Microsoft Entra ID) not yet chosen for any server: {connection} is its name, {server} the host and port it names. Also what an AI agent is told, "yourself" being the person.</note>
+      </trans-unit>
+      <trans-unit id="SignInServerByThePerson">
+        <source>Only the person chooses which server a sign-in goes to, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਈਨ-ਇਨ ਕਿਸ ਸਰਵਰ ਨੂੰ ਜਾਵੇ, ਇਹ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਚੁਣਦਾ ਹੈ, ਕਦੇ ਕੋਈ ਏਜੰਟ ਨਹੀਂ</target>
+        <note>Why an AI agent's input cannot answer whether a connection's cloud sign-in goes to the server it names.</note>
       </trans-unit>
       <trans-unit id="AwsSignInNotApproved">
         <source>AWS profile {profile}'s sign-in was not approved in the browser before its code ran out</source>
@@ -1805,7 +1855,7 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
       <trans-unit id="ProblemNamesNoFile">
         <source>The problem names no file</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਮੱਸਿਆ ਕਿਸੇ ਫ਼ਾਈਲ ਦਾ ਨਾਂ ਨਹੀਂ ਲੈਂਦੀ</target>
-        <note>A problem's Go to Source or Show Context Actions where it is said of no file (a build's, the toolset's).</note>
+        <note>A problem's Go to Source or Show Fixes and Refactorings where it is said of no file (a build's, the toolset's).</note>
       </trans-unit>
       <trans-unit id="ProblemHasNoLink">
         <source>The problem gives no link</source>
@@ -1813,14 +1863,14 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>A problem's Open Link where it gives none.</note>
       </trans-unit>
       <trans-unit id="ToolsetUnfixed">
-        <source>No context action fixes a problem of the toolset or the environment</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਕੌਂਟੈਕਸਟ ਐਕਸ਼ਨ ਟੂਲਸੈੱਟ ਜਾਂ ਇਨਵਾਇਰਨਮੈਂਟ ਦੀ ਸਮੱਸਿਆ ਠੀਕ ਨਹੀਂ ਕਰਦਾ</target>
-        <note>Show Context Actions on a problem of the toolset or the environment, which no code action fixes.</note>
+        <source>No fix is offered for a problem of the toolset or the environment</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੂਲਸੈੱਟ ਜਾਂ ਇਨਵਾਇਰਨਮੈਂਟ ਦੀ ਸਮੱਸਿਆ ਲਈ ਕੋਈ ਫਿਕਸ ਉਪਲਬਧ ਨਹੀਂ ਹੈ</target>
+        <note>Show Fixes and Refactorings on a problem of the toolset or the environment, which no code action fixes.</note>
       </trans-unit>
       <trans-unit id="BindingUnfixed">
         <source>No member of the binding's source is near enough its path to offer</source>
         <target state="translated" state-qualifier="leveraged-mt">ਬਾਈਂਡਿੰਗ ਦੇ ਸੋਰਸ ਦਾ ਕੋਈ ਮੈਂਬਰ ਉਸ ਦੇ ਪਾਥ ਦੇ ਇੰਨਾ ਨੇੜੇ ਨਹੀਂ ਕਿ ਸੁਝਾਇਆ ਜਾ ਸਕੇ</target>
-        <note>Show Context Actions on a failed binding whose source's type has no member near its path.</note>
+        <note>Show Fixes and Refactorings on a failed binding whose source's type has no member near its path.</note>
       </trans-unit>
       <trans-unit id="TestUnplaced">
         <source>The test's runner gives no file for it</source>

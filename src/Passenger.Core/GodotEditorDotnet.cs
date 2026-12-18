@@ -67,7 +67,7 @@ public static partial class GodotEditorDotnet
         string arch = ProcessorOf(found.Executable);
         string[] path = (Variable("PATH") ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
         string? onPath = Programs.CommandIn(path, Dotnet.HostName);
-        string? builder = Builder(arch, File.Exists) ?? onPath;
+        string? builder = Builder(arch, Programs.Runs) ?? onPath;
         if (builder is null || RunsOn(arch, Variable, Directory.Exists, FirstLine, File.Exists) is not { } runsOn)
         {
             return null;

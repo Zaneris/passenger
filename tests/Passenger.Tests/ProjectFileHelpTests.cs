@@ -372,7 +372,7 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         Assert.Equal(Broken, MarkerOn(editor, document, "../Core/Core.csproj").Message);
 
         Ui.PlaceAfter(editor, "../Core/Co");
-        Ui.Run(window, AppActions.QuickFix);
+        Ui.ShowFixes(window);
         const string Fix = "Let App Use Core in passenger-layers.json";
         Ui.WaitFor(() => window.Assist.Offered.Contains(Fix), () => $"the reference's fix among [{string.Join(", ", window.Assist.Offered)}]");
         for (int i = 0; i < window.Assist.Offered.ToList().IndexOf(Fix); i++)

@@ -62,6 +62,12 @@ internal sealed class FormRun
             case (DesignerAct.Assign, "Location") when FormModel.PairOf(statement.Value) is var (x, y):
                 owner.SetBounds(new LayoutRectangle(x, y, 0, 0), BoundsSpecified.Location);
                 break;
+            case (DesignerAct.Assign, "Left") when FormModel.WholeOf(statement.Value) is int left:
+                owner.SetBounds(new LayoutRectangle(left, 0, 0, 0), BoundsSpecified.X);
+                break;
+            case (DesignerAct.Assign, "Top") when FormModel.WholeOf(statement.Value) is int top:
+                owner.SetBounds(new LayoutRectangle(0, top, 0, 0), BoundsSpecified.Y);
+                break;
             case (DesignerAct.Assign, "Size") when FormModel.PairOf(statement.Value) is var (width, height):
                 (int Width, int Height) frame = owner == Root ? ((RootKind)owner.Kind).Frame : (0, 0);
                 owner.SetBounds(new LayoutRectangle(0, 0, width - frame.Width, height - frame.Height), BoundsSpecified.Size);

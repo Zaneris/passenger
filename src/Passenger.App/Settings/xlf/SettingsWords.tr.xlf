@@ -422,6 +422,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Açık olsun olmasın her C# dosyasının hataları ve uyarıları, kod değiştikçe derleme olmadan Sorunlar’ın Çözüm sekmesinde listelenir. Dil sunucusu bunun için tüm çözümü analiz eder; bu, büyük bir çözümde daha fazla işlemci zamanı ve bellek alır. Kapalıyken yalnızca açık dosyaları analiz eder. Durum çubuğunun analiz simgesi de bunu açıp kapatır.</target>
         <note>Settings row note: SolutionWideAnalysis.</note>
       </trans-unit>
+      <trans-unit id="MarkFixesLabel">
+        <source>Show a light bulb beside the caret's line</source>
+        <target state="translated" state-qualifier="leveraged-mt">İmlecin satırının yanında ampul göster</target>
+        <note>Settings row label: MarkFixes; the bulb shows in the editor's gutter, left of the line numbers. Its choices say which lines it shows at.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesNote">
+        <source>Once the caret rests, at its line: lit where something fixes a problem there, unlit where there are only refactorings. A click opens Show Fixes and Refactorings.</source>
+        <target state="translated" state-qualifier="leveraged-mt">İmleç durunca, bulunduğu satırda: bir şey oradaki bir sorunu düzeltiyorsa yanık, yalnızca yeniden düzenlemeler varsa sönük. Tıklamak Düzeltmeleri ve Yeniden Düzenlemeleri Göster eylemini açar.</target>
+        <note>Settings row note: MarkFixes, the light bulb; Show Fixes and Refactorings is an action's title, as ActionTitles' QuickFix says it.</note>
+      </trans-unit>
       <trans-unit id="ParameterHintsLabel">
         <source>Show parameter name hints</source>
         <target state="translated" state-qualifier="leveraged-mt">Parametre adı ipuçlarını göster</target>
@@ -1712,6 +1722,11 @@
         <target state="translated" state-qualifier="leveraged-mt">hatalar sorunlar tüm çözüm analiz incelemeler derlemesiz maliyet bellek işlemci yavaş büyük</target>
         <note>Settings' search: the words that find the row “Solution-wide analysis”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="MarkFixesWords">
+        <source>light bulb lightbulb fixes quick fix quick actions code actions context actions refactorings gutter mark</source>
+        <target state="translated" state-qualifier="leveraged-mt">ampul düzeltmeler hızlı düzeltme hızlı eylemler kod eylemleri bağlam eylemleri yeniden düzenlemeler gösterge kenar boşluğu light bulb quick fix</target>
+        <note>Settings' search: the words that find the row “Show a light bulb beside the caret's line”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="ParameterHintsWords">
         <source>inlay hints parameter names arguments</source>
         <target state="translated" state-qualifier="leveraged-mt">satır içi ipuçları parametre adları bağımsız değişkenler</target>
@@ -2301,6 +2316,21 @@
         <source>Never</source>
         <target state="translated" state-qualifier="leveraged-mt">Hiçbir zaman</target>
         <note>Settings | Play sound cues: the name of the choice Never.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesAllChoice">
+        <source>For fixes and refactorings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Düzeltmeler ve yeniden düzenlemeler için</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it wherever Show Fixes and Refactorings lists something.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesFixesChoice">
+        <source>For fixes only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yalnızca düzeltmeler için</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it only where a problem of the line has a fix.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesNeverChoice">
+        <source>Never</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir zaman</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNeverChoice">
         <source>Never</source>
@@ -3188,8 +3218,8 @@
         <note>Settings' search: the words that find the row “Configuration” on the ESLint and Prettier pages, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EslintConfigurationNote">
-        <source>Automatic: the eslint package installed in the project, found from each file's folder up, with the project's own configuration (eslint.config.js, or .eslintrc). Its problems show as you type, and Show Context Actions fixes them. ESLint runs on the runtime the Web page names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Otomatik: projede yüklü, her dosyanın klasöründen yukarı doğru bulunan eslint paketi, projenin kendi yapılandırmasıyla (eslint.config.js veya .eslintrc). Sorunları siz yazarken gösterilir ve Bağlam Eylemlerini Göster bunları düzeltir. ESLint, Web sayfasının adlandırdığı çalışma zamanında çalışır.</target>
+        <source>Automatic: the eslint package installed in the project, found from each file's folder up, with the project's own configuration (eslint.config.js, or .eslintrc). Its problems show as you type, and Show Fixes and Refactorings fixes them. ESLint runs on the runtime the Web page names.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Otomatik: projede yüklü, her dosyanın klasöründen yukarı doğru bulunan eslint paketi, projenin kendi yapılandırmasıyla (eslint.config.js veya .eslintrc). Sorunları siz yazarken gösterilir ve Düzeltmeleri ve Yeniden Düzenlemeleri Göster bunları düzeltir. ESLint, Web sayfasının adlandırdığı çalışma zamanında çalışır.</target>
         <note>Settings row note: ESLint's Configuration.</note>
       </trans-unit>
       <trans-unit id="PrettierConfigurationNote">

@@ -422,6 +422,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Los errores y advertencias de todos los archivos de C#, abiertos o no, se muestran en la pestaña Solución de Problemas a medida que cambia el código, sin compilar. El servidor de lenguaje analiza para ello toda la solución, lo que en una solución grande requiere más tiempo de procesador y memoria; desactivado, analiza solo los archivos abiertos. El icono de análisis de la barra de estado también lo activa y desactiva.</target>
         <note>Settings row note: SolutionWideAnalysis.</note>
       </trans-unit>
+      <trans-unit id="MarkFixesLabel">
+        <source>Show a light bulb beside the caret's line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar una bombilla junto a la línea del cursor</target>
+        <note>Settings row label: MarkFixes; the bulb shows in the editor's gutter, left of the line numbers. Its choices say which lines it shows at.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesNote">
+        <source>Once the caret rests, at its line: lit where something fixes a problem there, unlit where there are only refactorings. A click opens Show Fixes and Refactorings.</source>
+        <target state="translated" state-qualifier="leveraged-mt">En la línea del cursor, en cuanto este se detiene: encendida si algo corrige un problema de la línea, apagada si solo hay refactorizaciones. Un clic abre Mostrar correcciones y refactorizaciones.</target>
+        <note>Settings row note: MarkFixes, the light bulb; Show Fixes and Refactorings is an action's title, as ActionTitles' QuickFix says it.</note>
+      </trans-unit>
       <trans-unit id="ParameterHintsLabel">
         <source>Show parameter name hints</source>
         <target state="translated" state-qualifier="leveraged-mt">Mostrar sugerencias de nombre de parámetro</target>
@@ -1712,6 +1722,11 @@
         <target state="translated" state-qualifier="leveraged-mt">errores problemas toda la solución análisis inspecciones sin compilar costo memoria procesador lento grande</target>
         <note>Settings' search: the words that find the row “Solution-wide analysis”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="MarkFixesWords">
+        <source>light bulb lightbulb fixes quick fix quick actions code actions context actions refactorings gutter mark</source>
+        <target state="translated" state-qualifier="leveraged-mt">bombilla correcciones corrección rápida acciones rápidas acciones de código acciones contextuales refactorizaciones margen light bulb quick fix</target>
+        <note>Settings' search: the words that find the row “Show a light bulb beside the caret's line”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="ParameterHintsWords">
         <source>inlay hints parameter names arguments</source>
         <target state="translated" state-qualifier="leveraged-mt">sugerencias insertadas nombres de parámetro argumentos</target>
@@ -2301,6 +2316,21 @@
         <source>Never</source>
         <target state="translated" state-qualifier="leveraged-mt">Nunca</target>
         <note>Settings | Play sound cues: the name of the choice Never.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesAllChoice">
+        <source>For fixes and refactorings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Para correcciones y refactorizaciones</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it wherever Show Fixes and Refactorings lists something.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesFixesChoice">
+        <source>For fixes only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Solo para correcciones</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it only where a problem of the line has a fix.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesNeverChoice">
+        <source>Never</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nunca</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNeverChoice">
         <source>Never</source>
@@ -3188,8 +3218,8 @@
         <note>Settings' search: the words that find the row “Configuration” on the ESLint and Prettier pages, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EslintConfigurationNote">
-        <source>Automatic: the eslint package installed in the project, found from each file's folder up, with the project's own configuration (eslint.config.js, or .eslintrc). Its problems show as you type, and Show Context Actions fixes them. ESLint runs on the runtime the Web page names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Automática: el paquete eslint instalado en el proyecto, buscado desde la carpeta de cada archivo hacia arriba, con la configuración propia del proyecto (eslint.config.js o .eslintrc). Sus problemas se muestran mientras escribe, y Mostrar acciones contextuales los corrige. ESLint se ejecuta en el runtime que indica la página Web.</target>
+        <source>Automatic: the eslint package installed in the project, found from each file's folder up, with the project's own configuration (eslint.config.js, or .eslintrc). Its problems show as you type, and Show Fixes and Refactorings fixes them. ESLint runs on the runtime the Web page names.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Automática: el paquete eslint instalado en el proyecto, buscado desde la carpeta de cada archivo hacia arriba, con la configuración propia del proyecto (eslint.config.js o .eslintrc). Sus problemas se muestran mientras escribe, y Mostrar correcciones y refactorizaciones los corrige. ESLint se ejecuta en el runtime que indica la página Web.</target>
         <note>Settings row note: ESLint's Configuration.</note>
       </trans-unit>
       <trans-unit id="PrettierConfigurationNote">

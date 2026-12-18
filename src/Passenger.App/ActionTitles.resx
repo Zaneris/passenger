@@ -1181,7 +1181,7 @@
     <comment>The title of the action app.code.complete, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="QuickFix" xml:space="preserve">
-    <value>Show Context Actions</value>
+    <value>Show Fixes and Refactorings</value>
     <comment>The title of the action app.code.quickFix, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="Rename" xml:space="preserve">

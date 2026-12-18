@@ -450,9 +450,10 @@ public sealed record BuiltProject(string Path, RawJson Infos, IReadOnlyList<Stam
 /// the project's last restore logged, which the build read again from its assets (<see cref="MSBuildNames.ResolvePackageAssets"/>):
 /// one a restore of the project as it stands may clear. Its code (NU1101, MSB4025) and its line and column, counted from 1,
 /// where MSBuild gave them (0 for none), in the project's own file, or in <paramref name="File"/>, another its words name
-/// (a .feature a generator read, a referenced project's file), canonical.</summary>
+/// (a .feature a generator read, a referenced project's file), canonical. <paramref name="PackageGone"/> is whether it says a
+/// package the last restore brought is in no package folder any more, which a restore brings again.</summary>
 public sealed record BuildDiagnostic(bool Error, string Message, string Project, bool Restored = false, string? Code = null, int Line = 0, int Column = 0,
-    string? File = null);
+    string? File = null, bool PackageGone = false);
 
 /// <summary>What a hold is asked with: nothing.</summary>
 public sealed record HoldParams;

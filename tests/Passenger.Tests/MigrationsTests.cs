@@ -129,7 +129,7 @@ public sealed class MigrationsTests
             Ui.Settle();
             ListBox found = window.ProblemsWindow.GetVisualDescendants().OfType<ListBox>().First();
             found.SelectedItem = problems.Rows.Single(r => r.Problem == pending);
-            Ui.ChooseFromMenu(found, "Show Context Actions");
+            Ui.ChooseFromMenu(found, "Show Fixes and Refactorings");
             Ui.WaitFor(() => window.Assist.Offered.Contains("Add Migration…"), "Add Migration… offered at the context");
             Assert.Equal("Add Migration…", window.Assist.Offered[0]);
             Ui.Press(window, "ENTER");
@@ -316,7 +316,7 @@ public sealed class MigrationsTests
                 && Said("MigrationsStartup") == (true, "The project dotnet ef starts to make the context, as its run does"),
                 $"The project chooser is {Said("MigrationsProject")} and the startup chooser {Said("MigrationsStartup")}: a chooser greyed for its one choice says nothing of why under the pointer");
             Assert.True(migrations.Declared is [{ Context: "AppDbContext" } declared] && Path.GetFileName(declared.File) == "AppDbContext.cs",
-                $"The context was found declared as [{string.Join(", ", migrations.Declared)}]: Show Context Actions there would offer none of the window's fixes");
+                $"The context was found declared as [{string.Join(", ", migrations.Declared)}]: Show Fixes and Refactorings there would offer none of the window's fixes");
         }
         finally
         {

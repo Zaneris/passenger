@@ -151,11 +151,16 @@ public static partial class Refusals
     /// emulation.</summary>
     private static string TranslatingSystem => OperatingSystem.IsMacOS() ? "macos" : "other";
 
+    /// <summary>No .NET found: none is installed, unless the login shell's environment could not be read
+    /// (<see cref="ShellEnvironment.Unread"/>), which may name one.</summary>
+    public static Words DotnetNotFound => ShellEnvironment.Unread ? SdkNotFoundShellUnread : NoDotnet;
+
     /// <summary>What .NET the machine or the folder lacks, as the banner, an action's refusal and an agent say it; null with
     /// nothing lacking.</summary>
     public static Words? Dotnet(DotnetWant want, string? folder) => want.Lack switch
     {
-        DotnetLack.NoDotnet => NoDotnet,
+        DotnetLack.NoDotnet => DotnetNotFound,
+        DotnetLack.RuntimeOnly or DotnetLack.OtherProcessor when ShellEnvironment.Unread && want.SystemsOwn is null => DotnetNotFound,
         DotnetLack.RuntimeOnly => want.Root is { } root ? OnlyRuntimeInstalledIn(PathNames.Shown(root, null)) : OnlyRuntimeInstalled,
         DotnetLack.OtherProcessor => want.SystemsOwn is null ? TranslatedWithoutSdk(want.Root) : OnlyNativeSdk,
         DotnetLack.GlobalJsonSdk or DotnetLack.NoSdk => NoSdk(want.Missing!, folder),

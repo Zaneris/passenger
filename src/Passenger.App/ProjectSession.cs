@@ -2529,6 +2529,13 @@ public sealed class ProjectSession : IAsyncDisposable
                     Tests.Finder.ServerLoading = !started.IsReady;
                 }
             };
+            started.PackagesRestored += (_, _) =>
+            {
+                if (CSharp == started)
+                {
+                    Evaluate();
+                }
+            };
             CSharp.Start(opening);
             foreach (FolderChanges held in unheardAhead?.Take() ?? [])
             {

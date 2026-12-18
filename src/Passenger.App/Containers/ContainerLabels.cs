@@ -420,7 +420,7 @@ public static partial class ContainerLabels
         string folder = stateFolder ?? global::Passenger.App.State.StateStore.DefaultRoot;
         List<string> removed = [.. await Aspire.AspireContainerOwnership.RemoveLeftoversAsync(folder, engine, cancel)];
         // Not held: nothing it does is drawn; finding the CLI may wait on the login shell, never on the caller's thread.
-        if (!EverLabelledIn(folder) || await BackgroundWork.Unheld(() => engine.Cli, cancel) is null)
+        if (!EverLabelledIn(folder) || await BackgroundWork.Unheld(engine.Look, cancel) is null)
         {
             return removed;
         }

@@ -25,6 +25,13 @@ public static class TypingPauses
     /// <summary>Before the uses of what the caret rests on are asked for, or a word chosen is looked for.</summary>
     public static TimeSpan Uses => Of(TimeSpan.FromMilliseconds(300));
 
+    /// <summary>Before what Show Fixes and Refactorings has at the caret is asked for, for the mark beside its line.</summary>
+    public static TimeSpan Fixes => Of(TimeSpan.FromMilliseconds(500));
+
+    /// <summary>Before that mark shows unlit, from the answer that the line has refactorings alone: most lines have, so the
+    /// gutter keeps still through the pauses of typing and of reading line by line.</summary>
+    public static TimeSpan Refactorings => Of(TimeSpan.FromMilliseconds(1000));
+
     /// <summary>Before the run icons of a file with an entry point, a run file's or an AppHost's are read again.</summary>
     public static TimeSpan RunMarks => Of(TimeSpan.FromMilliseconds(300));
 

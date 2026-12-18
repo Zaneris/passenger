@@ -348,6 +348,14 @@
     <value>Every C# file's errors and warnings, open or not, are listed in Problems' Solution tab as the code changes, without a build. The language server analyzes the whole solution for it, which in a large solution takes more processor time and memory; off, it analyzes the open files alone. The status bar's analysis icon turns it on and off too.</value>
     <comment>Settings row note: SolutionWideAnalysis.</comment>
   </data>
+  <data name="MarkFixesLabel" xml:space="preserve">
+    <value>Show a light bulb beside the caret's line</value>
+    <comment>Settings row label: MarkFixes; the bulb shows in the editor's gutter, left of the line numbers. Its choices say which lines it shows at.</comment>
+  </data>
+  <data name="MarkFixesNote" xml:space="preserve">
+    <value>Once the caret rests, at its line: lit where something fixes a problem there, unlit where there are only refactorings. A click opens Show Fixes and Refactorings.</value>
+    <comment>Settings row note: MarkFixes, the light bulb; Show Fixes and Refactorings is an action's title, as ActionTitles' QuickFix says it.</comment>
+  </data>
   <data name="ParameterHintsLabel" xml:space="preserve">
     <value>Show parameter name hints</value>
     <comment>Settings row label: ParameterHints.</comment>
@@ -1380,6 +1388,10 @@
     <value>errors problems whole solution analysis inspections without build cost memory processor slow large</value>
     <comment>Settings' search: the words that find the row “Solution-wide analysis”, apart by spaces; add your language's own words for it.</comment>
   </data>
+  <data name="MarkFixesWords" xml:space="preserve">
+    <value>light bulb lightbulb fixes quick fix quick actions code actions context actions refactorings gutter mark</value>
+    <comment>Settings' search: the words that find the row “Show a light bulb beside the caret's line”, apart by spaces; add your language's own words for it.</comment>
+  </data>
   <data name="ParameterHintsWords" xml:space="preserve">
     <value>inlay hints parameter names arguments</value>
     <comment>Settings' search: the words that find the row “Show parameter name hints”, apart by spaces; add your language's own words for it.</comment>
@@ -1851,6 +1863,18 @@
   <data name="SoundCuesNeverChoice" xml:space="preserve">
     <value>Never</value>
     <comment>Settings | Play sound cues: the name of the choice Never.</comment>
+  </data>
+  <data name="MarkFixesAllChoice" xml:space="preserve">
+    <value>For fixes and refactorings</value>
+    <comment>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it wherever Show Fixes and Refactorings lists something.</comment>
+  </data>
+  <data name="MarkFixesFixesChoice" xml:space="preserve">
+    <value>For fixes only</value>
+    <comment>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it only where a problem of the line has a fix.</comment>
+  </data>
+  <data name="MarkFixesNeverChoice" xml:space="preserve">
+    <value>Never</value>
+    <comment>Settings | Show a light bulb beside the caret's line: the name of the choice Never.</comment>
   </data>
   <data name="ConfirmBeforeClosingNeverChoice" xml:space="preserve">
     <value>Never</value>
@@ -2561,7 +2585,7 @@
     <comment>Settings' search: the words that find the row “Configuration” on the ESLint and Prettier pages, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="EslintConfigurationNote" xml:space="preserve">
-    <value>Automatic: the eslint package installed in the project, found from each file's folder up, with the project's own configuration (eslint.config.js, or .eslintrc). Its problems show as you type, and Show Context Actions fixes them. ESLint runs on the runtime the Web page names.</value>
+    <value>Automatic: the eslint package installed in the project, found from each file's folder up, with the project's own configuration (eslint.config.js, or .eslintrc). Its problems show as you type, and Show Fixes and Refactorings fixes them. ESLint runs on the runtime the Web page names.</value>
     <comment>Settings row note: ESLint's Configuration.</comment>
   </data>
   <data name="PrettierConfigurationNote" xml:space="preserve">

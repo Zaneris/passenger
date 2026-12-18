@@ -46,9 +46,15 @@ public readonly record struct Marker(TextRange Range, MarkerKind Kind, string Me
         _ => "other",
     }, line.ToString(System.Globalization.CultureInfo.InvariantCulture), column.ToString(System.Globalization.CultureInfo.InvariantCulture), Told);
 
-    /// <summary>What it says without its code.</summary>
-    public string Said => Code is { } code && Message.StartsWith(code, StringComparison.Ordinal) && Message.AsSpan(code.Length).StartsWith(": ")
-        ? Message[(code.Length + 2)..] : Message;
+    /// <summary>What it says without its code, written anew at each read where its message begins with one.</summary>
+    public string Said => Message[SaidFrom..];
+
+    /// <summary>Whether what it says without its code (<see cref="Said"/>) is <paramref name="words"/>, compared in its message
+    /// as it stands, so looking through thousands of markers writes none of their words.</summary>
+    public bool Says(string words) => Message.AsSpan(SaidFrom).SequenceEqual(words);
+
+    /// <summary>Where in its message what it says begins, after its code.</summary>
+    private int SaidFrom => Code is { } code && Message.StartsWith(code, StringComparison.Ordinal) && Message.AsSpan(code.Length).StartsWith(": ") ? code.Length + 2 : 0;
 
     public Uri? Link { get; init; }
 

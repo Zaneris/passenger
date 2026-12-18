@@ -153,7 +153,8 @@ where the word alone could leave it in doubt.
 | optimize imports | optimiser les imports |  | removes and sorts the usings |
 | code cleanup | nettoyage du code |  |  |
 | reformat code | reformater le code |  |  |
-| context actions | actions contextuelles |  | Show Context Actions |
+| fixes and refactorings | correctifs et refactorisations |  | Show Fixes and Refactorings, whose list is titled so (AssistWords, FixesAndRefactorings) |
+| light bulb | ampoule |  | the gutter's mark of fixes; SettingsWords, MarkFixesLabel |
 | completion | complétion |  | the code completion list; Visual Studio 2026's French (*Complétion d'instruction*) and developers' word, where Visual Studio 2022's *saisie semi-automatique* is older and longer |
 | parameter info | info sur les paramètres |  |  |
 | go to declaration | atteindre la déclaration |  |  |

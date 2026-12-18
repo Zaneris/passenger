@@ -508,6 +508,10 @@ public sealed class WinFormsDesignModelTests
             + "  <data name=\"Count.Image\" type=\"System.Drawing.Bitmap, System.Drawing\" mimetype=\"application/x-microsoft.net.object.bytearray.base64\">\n    <value>\n"
             + "        iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAA\n        AABJRU5ErkJggg==\n</value>\n  </data>\n</root>\n", pictures);
         Assert.Null(FormEdits.Picture(Model(Tree), "FormsTreeApp.MainForm", "Count", image, [1, 2, 3, 4]));
+        // Where Windows Forms does not run to read it, the .resx reads whole with the picture written, and not with bytes of none or no XML.
+        Assert.False(FormEdits.Misread(pictures), "A .resx holding the picture the model wrote is taken for one that can't be read whole, so every edit writing in it would be refused");
+        Assert.True(FormEdits.Misread(pictures.Replace("iVBORw0KGgo", "AAAAAAAAAAA", StringComparison.Ordinal)) && FormEdits.Misread("<root>"),
+            "A .resx keeping bytes of no picture, or of no XML, is taken for one that reads whole, so a value written beside them stands in a file no resource manager reads");
         FormEdited taken = FormEdits.Delete(Model(withPicture), ["Count"]) ?? throw new InvalidOperationException("The model deleted nothing");
         Assert.Equal(Edited(Tree, model => FormEdits.Delete(model, ["Count"])?.Changes), Edited(withPicture, _ => taken.Changes));
         Assert.Equal(resx, ResourceFiles.WithElements(pictures, taken.Resources, "\n"));

@@ -33,6 +33,11 @@ internal static class RoslynNames
     /// <summary>How Encapsulate Field's actions begin.</summary>
     public const string EncapsulateField = "Encapsulate field";
 
+    /// <summary>How the actions begin that leave a diagnostic unsaid: a suppression's, and those of its severity.</summary>
+    public const string Suppress = "Suppress";
+
+    public const string Configure = "Configure";
+
     /// <summary>The diagnostic of a using nothing needs.</summary>
     public const string UnnecessaryUsing = "IDE0005";
 

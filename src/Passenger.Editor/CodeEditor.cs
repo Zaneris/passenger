@@ -84,6 +84,8 @@ public sealed partial class CodeEditor : Control
 
     public CodeEditor()
     {
+        // An editor belongs to the thread it is made on: made on another than the window's, its every change would throw.
+        Dispatcher.UIThread.VerifyAccess();
         Focusable = true;
         ClipToBounds = true;
         Cursor = IbeamCursor;
@@ -494,6 +496,8 @@ public sealed partial class CodeEditor : Control
 
     private void ShowText(TextDocument value, DocumentDecorations? shared)
     {
+        VerifyAccess();
+        value.HoldToThread();
         KeepWraps();
         StopWrapping();
         document.ChangedFirst -= OnChangedFirst;
@@ -852,6 +856,7 @@ public sealed partial class CodeEditor : Control
     {
         vertical.Measure(availableSize);
         horizontal.Measure(availableSize);
+        standing.Measure(availableSize);
         double width = double.IsInfinity(availableSize.Width) ? 600 : availableSize.Width;
         double height = double.IsInfinity(availableSize.Height) ? 400 : availableSize.Height;
         return new Size(width, height);
@@ -864,6 +869,7 @@ public sealed partial class CodeEditor : Control
         Rect bar = new(finalSize.Width - barWidth, 0, barWidth, Math.Max(0, finalSize.Height - barHeight));
         vertical.Arrange(bar);
         stripe.Arrange(bar);
+        standing.Arrange(new Rect(finalSize));
         horizontal.Arrange(new Rect(GutterWidth, finalSize.Height - barHeight, Math.Max(0, finalSize.Width - GutterWidth - barWidth), barHeight));
         UpdateScrollBars();
         if (pendingEnd && finalSize.Height > 0)

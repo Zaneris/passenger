@@ -241,6 +241,7 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         OpenDocument items = window.EditorArea.Active!;
         Ui.WaitFor(() => window.Session.Web?.For(items) is { Lsp: not null }, "TypeScript's document of items.ts");
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "export interface It");
+        Ui.WaitFor(() => window.Assist.FixMark is { Lit: false }, () => $"the light bulb unlit beside the interface, where TypeScript has refactorings alone, not {window.Assist.FixMark}");
         Ui.Run(window, AppActions.QuickFix);
         ChooseOffered(window, "Move to a new file");
         string moved = app.PathOf("Scripts/Item.ts");
@@ -865,7 +866,7 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => file.Markers.Any(m => m.Message.StartsWith("TS2420:", StringComparison.Ordinal)),
             () => $"the class marked as not implementing Item in {file.Name}: {string.Join("; ", file.Markers.Select(m => m.Message))}");
         Ui.PlaceAfter(editor, $"export class {name[..2]}");
-        Ui.Run(window, AppActions.QuickFix);
+        Ui.ShowFixes(window);
         ChooseOffered(window, "Implement interface 'Item'");
         string written = $"export class {name} implements Item {{\n{indent}name: string;\n{indent}price: number;\n}}";
         Ui.WaitFor(() => file.Text.Snapshot.ToString().Contains(written, StringComparison.Ordinal),

@@ -25,11 +25,16 @@ namespace Passenger.Tests;
 [AboutMacOS]
 public sealed class ExplorerFilesTests : IDisposable
 {
-    private readonly string folder = TestFolders.Create("files-");
+    private readonly string folder;
     private readonly string trash = TestFolders.Create("trash-");
 
-    public ExplorerFilesTests()
+    public ExplorerFilesTests() : this(TestFolders.Create("files-"))
     {
+    }
+
+    private ExplorerFilesTests(string folder)
+    {
+        this.folder = folder;
         File.WriteAllText(Path.Combine(folder, "Shop.csproj"), TestProjects.Library());
         Directory.CreateDirectory(Path.Combine(folder, "Models"));
         Trash.Folder = trash;
@@ -38,6 +43,11 @@ public sealed class ExplorerFilesTests : IDisposable
     public void Dispose()
     {
         Trash.Folder = null;
+        if (OperatingSystem.IsLinux())
+        {
+            FreedesktopTrash.Home = null;
+            OtherDrive.Forget(folder);
+        }
         TestFolders.Delete(folder);
         TestFolders.Delete(trash);
     }
@@ -88,6 +98,16 @@ public sealed class ExplorerFilesTests : IDisposable
     {
         Flow.StepApart<ExplorerFilesTests>("a folder a program works in is refused on Windows naming the program", t => t.A_folder_a_program_works_in_is_refused_on_Windows_naming_the_program());
         Flow.StepApart<ExplorerFilesTests>("a folder whose file a program holds is refused on Windows naming the program and the file (\"rename\")", t => t.A_folder_whose_file_a_program_holds_is_refused_on_Windows_naming_the_program_and_the_file("rename"));
+    }
+
+    /// <summary>On Linux what the Explorer deletes on another drive than home's goes to that drive's own Trash, and Undo and
+    /// Redo find it there, as a file, a folder and several chosen together do in the home one (#3120).</summary>
+    [AvaloniaFact]
+    public void On_Linux_a_file_a_folder_or_several_deleted_on_another_drive_go_to_its_own_Trash_and_back()
+    {
+        OtherDrive.Needed();
+        Flow.StepApart("Delete of a file a folder or several on another drive is one command Undo brings back from its own Trash and Redo sends there again",
+            () => new ExplorerFilesTests(OtherDrive.Create("files-")), t => t.Delete_of_a_file_a_folder_or_several_is_one_command_Undo_brings_back_from_the_Trash_and_Redo_sends_again());
     }
 
     /// <summary>A folder moved, renamed or deleted waits for the design-time builds and the language server's watches
@@ -1295,12 +1315,18 @@ public sealed class ExplorerFilesTests : IDisposable
 
     /// <summary>The Explorer's Delete, of a file, a folder or several chosen together, is one command of global undo named
     /// after them: Undo asks by that name and brings each back from the Trash with what it held, the Trash keeping it no
-    /// more, and Redo sends it there again. On Windows through the Recycle Bin itself.</summary>
+    /// more, and Redo sends it there again. On Windows through the Recycle Bin itself, and in a folder on another drive than
+    /// home's on Linux through that drive's own Trash.</summary>
     private void Delete_of_a_file_a_folder_or_several_is_one_command_Undo_brings_back_from_the_Trash_and_Redo_sends_again()
     {
-        if (OperatingSystem.IsWindows())
+        bool elsewhere = OperatingSystem.IsLinux() && OtherDrive.Holds(folder);
+        if (OperatingSystem.IsWindows() || elsewhere)
         {
             Trash.Folder = null;
+        }
+        if (OperatingSystem.IsLinux())
+        {
+            FreedesktopTrash.Home = trash;
         }
         File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes\n");
         File.WriteAllText(Path.Combine(folder, "Models", "Order.cs"), "class Order { }\n");
@@ -1333,6 +1359,7 @@ public sealed class ExplorerFilesTests : IDisposable
             Assert.Equal(command, done.Name.English);
             Trashed[] went = [.. done.Deleted.Select(d => d.Went ?? throw new Xunit.Sdk.XunitException($"The Trash kept {Path.GetFileName(d.Path)} nowhere Passenger finds"))];
             Assert.True(went.Length == names.Length && went.All(Trash.Holds), $"{command} put [{string.Join(", ", went.Select(w => w.At))}] in the Trash, not each of {string.Join(", ", names)}");
+            Assert.True(!elsewhere || went.All(w => OtherDrive.Holds(w.At)), $"{command} on {OtherDrive.Top} put [{string.Join(", ", went.Select(w => w.At))}] elsewhere than that drive's own Trash");
 
             asked.Clear();
             Step(EditorActions.Undo);

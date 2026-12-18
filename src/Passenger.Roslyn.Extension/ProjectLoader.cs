@@ -156,6 +156,12 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     public override async ValueTask<ImmutableArray<string>> GetPathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, CancellationToken cancellationToken)
     {
         RestoreEnvironment.Give(Volatile.Read(ref restoredWith));
+        foreach (string project in projectsThatNeedRestore.Where(packagesGone.ContainsKey))
+        {
+            packagesGone[project] = true;
+            // The next batch, which waits for this restore: its assets may come out as they were, which the server loads nothing for.
+            _projectsToReload.AddWork(project, (int)ProjectReloadPriority.Medium);
+        }
         if (_workspaceFactory.HostProjectFactory.SolutionPath is not { } solution)
         {
             return projectsThatNeedRestore;
@@ -180,7 +186,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     {
         if (given.TryRemove(projectPath, out (string Infos, IReadOnlyList<ProjectDiagnostic>? Logged) held))
         {
-            return Result(projectPath, Read(held.Infos), Logged(held.Logged));
+            return Loaded(projectPath, Read(held.Infos), held.Logged);
         }
         ProjectInfoResult answer = await client.SendRequestAsync<ProjectInfoParams, ProjectInfoResult>(ProjectMethods.Info, new ProjectInfoParams(projectPath), cancellationToken).ConfigureAwait(false);
         if (answer.Infos is null)
@@ -189,14 +195,35 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
             return Result(projectPath, [], answer.Diagnostics is { Count: > 0 } said ? Logged(said)
                 : [new DiagnosticLogItem(DiagnosticLogItemKind.Error, answer.Problem ?? "Passenger's project host gave no design-time build", projectPath)]);
         }
-        return Result(projectPath, Read(answer.Infos), Logged(answer.Diagnostics));
+        return Loaded(projectPath, Read(answer.Infos), answer.Diagnostics);
+    }
+
+    /// <summary>The projects whose packages were gone from the package folders as they last loaded, each to be restored by the
+    /// batch that loaded it, and whether that restore was asked: the load after it says what is still gone.</summary>
+    private readonly ConcurrentDictionary<string, bool> packagesGone = new(global::Roslyn.Utilities.PathUtilities.Comparer);
+
+    /// <summary>What the server loads of a project's builds. One whose packages are gone since its last restore is given no
+    /// assets file, without which the server restores it (it reads the assets alone, which still name every package), and one
+    /// warning that it is to be restored in place of all its builds logged without them: the load after the restore says what
+    /// still stands.</summary>
+    private RemoteProjectLoadResult Loaded(string projectPath, ProjectFileInfo[] infos, IReadOnlyList<ProjectDiagnostic>? logged)
+    {
+        bool restored = packagesGone.TryRemove(projectPath, out bool asked) && asked;
+        if (restored || logged?.FirstOrDefault(d => d is { Error: true, PackageGone: true }) is not { } gone
+            || !GlobalOptionService.GetOption(LanguageServerProjectSystemOptionsStorage.EnableAutomaticRestore))
+        {
+            return Result(projectPath, infos, Logged(logged));
+        }
+        packagesGone[projectPath] = false;
+        return Result(projectPath, [.. infos.Select(i => i with { ProjectAssetsFilePath = null })],
+            [new DiagnosticLogItem(DiagnosticLogItemKind.Warning, ProjectDiagnostic.ToRestore + gone.Logged, projectPath)]);
     }
 
     /// <summary>What the builds logged, as the server's log items, each with its code and place (<see cref="ProjectDiagnostic.Logged"/>):
-    /// an error of the project's last restore a warning, as the server loads nothing of a project whose load met an error,
-    /// so would never restore it again.</summary>
+    /// an error of the project's last restore, or of a package gone since, a warning, as the server loads nothing of a project
+    /// whose load met an error, so would never restore it again.</summary>
     private static DiagnosticLogItem[] Logged(IReadOnlyList<ProjectDiagnostic>? logged) =>
-        [.. (logged ?? []).Select(d => new DiagnosticLogItem(d is { Error: true, Restored: false } ? DiagnosticLogItemKind.Error : DiagnosticLogItemKind.Warning, d.Logged, d.Project))];
+        [.. (logged ?? []).Select(d => new DiagnosticLogItem(d is { Error: true, Restored: false, PackageGone: false } ? DiagnosticLogItemKind.Error : DiagnosticLogItemKind.Warning, d.Logged, d.Project))];
 
     private RemoteProjectLoadResult Result(string projectPath, ProjectFileInfo[] infos, DiagnosticLogItem[] problems)
     {

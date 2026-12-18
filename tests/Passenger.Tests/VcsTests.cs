@@ -1009,7 +1009,10 @@ public sealed partial class VcsTests : IDisposable
         Assert.False(view.SoftWrap, "The Commit window's diff opened wrapped with Soft-Wrap off in Settings");
         Ui.ChooseFromMenu(view.SettingsButton, "Soft-Wrap");
         Ui.DoubleClick(Ui.Row(changes, window.CommitView.Rows.OfType<CommitRow>().First(r => r.Change.Name == "Notes.txt")));
-        Ui.Landed(() => diff.Shown.Path == notes && diff.View is { Hunks.Count: > 0 }, "Notes.txt's diff taken by the tab that follows the Commit window");
+        Ui.Settle();
+        Assert.True(diff.Shown.Path == PathNames.Canonical(notes) && diff.View is { Hunks.Count: > 0 },
+            $"The tab that follows the Commit window shows {diff.Shown.Path} ({(diff.View is { } taken ? $"{taken.Hunks.Count} changes" : "no view")}) after a double click on {notes}, "
+            + $"{(changes.SelectedItem as CommitRow)?.Change.Name ?? "nothing"} chosen, the status bar saying '{window.Status}'");
         Wrapped(OpenDiffs.ViewOf(diff), "the wrapped tab taking Notes.txt");
 
         // Split, both groups' views of the tab wrap, and Soft-Wrap turned in one turns the other.

@@ -198,8 +198,9 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.App.Unity.UnityUserFolders.HomeVariable, Path.Combine(Root, "unity"));
         // Nor the person's Biome: its daemon's socket, cache and logs, under the run's shortest folder, as its socket's path is long.
         Environment.SetEnvironmentVariable(Passenger.App.Web.WebTool.BiomeHomeVariable, Temporary != PersonsTemporary ? Temporary : Path.Combine(Root, "biome"));
+        // A repository with no author of its own refuses a commit on every system, where a Mac's git would guess one from the account.
         string gitConfig = Path.Combine(Root, "gitconfig");
-        File.WriteAllText(gitConfig, string.Empty);
+        File.WriteAllText(gitConfig, "[user]\n\tuseConfigOnly = true\n");
         Environment.SetEnvironmentVariable(StateStore.Variable, Settings);
         // As Passenger's Main has it, which no test's window runs.
         SdkTemporary.State = () => StateStore.DefaultRoot;
@@ -1128,9 +1129,7 @@ public static class TestFolders
         {
             return Write(folder, $"{name}.cmd", $"@echo off\r\n{cmd}\r\n");
         }
-        string program = Write(folder, name, $"#!/bin/sh\n{sh}\n");
-        File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        return program;
+        return StandInProgram.Write(Path.GetFullPath(Path.Combine(folder, name)), $"#!/bin/sh\n{sh}\n");
     }
 
     /// <summary>The lines of a stand-in's .cmd that write one line at the end of <paramref name="record"/>, the record of its
@@ -2313,6 +2312,17 @@ public static class Ui
     public static int RowOf(CodeEditor editor, int offset) =>
         (int)Math.Round((editor.PointOf(offset).Y + editor.ScrollOffset.Y) / editor.LineHeight);
 
+    /// <summary>Show Fixes and Refactorings at the caret once the light bulb stands lit beside its line, as it does wherever
+    /// the list has a fix for a problem there.</summary>
+    public static void ShowFixes(Passenger.App.MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        WaitFor(() => window.Assist.FixMark is { Lit: true } mark && mark.Line == editor.CaretPosition.Line,
+            () => $"the light bulb lit beside line {editor.CaretPosition.Line + 1}, whose problem has a fix, not {window.Assist.FixMark}");
+        Run(window, Passenger.App.AppActions.QuickFix);
+    }
+
     /// <summary>The caret put just after the first place some text is in an editor, failing when the text is not there.</summary>
     public static void PlaceAfter(CodeEditor editor, string text)
     {
@@ -2939,14 +2949,30 @@ public static class TestProjects
 
     /// <summary>C# compiled into a library at <paramref name="path"/>, against the runtime's own assemblies and the
     /// <paramref name="references"/> given; <paramref name="what"/> names it where it does not compile.</summary>
-    public static void CompileLibrary(string path, string code, string what, params string[] references)
+    public static void CompileLibrary(string path, string code, string what, params string[] references) =>
+        Compile(path, code, what, references, Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary);
+
+    /// <summary>C# compiled into a program at <paramref name="path"/> (a .dll) that the tests' own .NET runs (dotnet exec),
+    /// with the <paramref name="references"/> given beside it.</summary>
+    public static void CompileProgram(string path, string code, string what, params string[] references)
+    {
+        Compile(path, code, what, references, Microsoft.CodeAnalysis.OutputKind.ConsoleApplication);
+        foreach (string reference in references)
+        {
+            File.Copy(reference, Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileName(reference)));
+        }
+        File.WriteAllText(Path.ChangeExtension(path, ".runtimeconfig.json"),
+            $$"""{"runtimeOptions": {"tfm": "net{{Environment.Version.Major}}.0", "framework": {"name": "Microsoft.NETCore.App", "version": "{{Environment.Version}}"} } }""");
+    }
+
+    private static void Compile(string path, string code, string what, string[] references, Microsoft.CodeAnalysis.OutputKind kind)
     {
         IEnumerable<Microsoft.CodeAnalysis.MetadataReference> referenced = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
             .Concat(references)
             .Select(p => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(p));
         Microsoft.CodeAnalysis.CSharp.CSharpCompilation compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create(Path.GetFileNameWithoutExtension(path),
-            [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code)], referenced, new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
+            [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code)], referenced, new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(kind));
         Microsoft.CodeAnalysis.Emit.EmitResult emitted = Microsoft.CodeAnalysis.FileSystemExtensions.Emit(compilation, path);
         Assert.True(emitted.Success, $"{what} does not compile: {string.Join("; ", emitted.Diagnostics)}");
     }
@@ -3425,11 +3451,22 @@ public static class TestGit
     public static async Task InitAsync(string folder)
     {
         await RunAsync(folder, "init", "-q", "-b", "main");
-        await RunAsync(folder, "config", Passenger.Vcs.GitConfigKeys.UserEmail, "tests@passenger.invalid");
-        await RunAsync(folder, "config", "user.name", "Passenger Tests");
+        await AuthorAsync(folder);
         await RunAsync(folder, "config", "core.autocrlf", "false");
         await RunAsync(folder, "add", "-A");
         await RunAsync(folder, "commit", "-q", "-m", "First");
+    }
+
+    /// <summary><see cref="AuthorAsync"/> from the UI thread, as <see cref="Run"/> runs git there.</summary>
+    public static void Author(string folder) =>
+        Ui.AwaitPumped(Waiting.Apart(() => AuthorAsync(folder)), $"the tests' author given to {folder}", (Limit * 2) + TestFolders.Spare);
+
+    /// <summary>The tests' author given to a repository not made by <see cref="InitAsync"/> (one fast-import fills, a clone),
+    /// whose commits git refuses without one.</summary>
+    public static async Task AuthorAsync(string folder)
+    {
+        await RunAsync(folder, "config", Passenger.Vcs.GitConfigKeys.UserEmail, "tests@passenger.invalid");
+        await RunAsync(folder, "config", "user.name", "Passenger Tests");
     }
 }
 

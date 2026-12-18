@@ -94,6 +94,7 @@ internal static class Program
             _ = Web.DockerHubTags.Named;
             _ = Database.AwsProfiles.StandIn;
             _ = Database.AzureSignIn.StandIn;
+            _ = Database.CloudHosts.Localhost;
             _ = OpenVsx.Registry;
             _ = Packages.UnityRegistries.StandIn;
             _ = Mobile.AndroidLicences.Repository;

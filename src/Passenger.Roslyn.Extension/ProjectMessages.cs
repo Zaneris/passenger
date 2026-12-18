@@ -66,7 +66,9 @@ public sealed record ProjectInfoResult(
 /// project's last restore logged (<see cref="Restored"/>), which the server takes as a warning, its message begun with
 /// <see cref="LastRestoreFailed"/>, so it loads the project and restores it as it does any other. Its code (NU1101,
 /// MSB4025) and its line and column, counted from 1, where MSBuild gave them (0 for none), in the project's file or in
-/// <paramref name="File"/>, another its words name.</summary>
+/// <paramref name="File"/>, another its words name. One of a package gone since the last restore
+/// (<see cref="PackageGone"/>) the server takes as a warning too: it has the project restored again, and says which of
+/// the two it is (<see cref="ToRestore"/>, <see cref="PackagesGone"/>).</summary>
 public sealed record ProjectDiagnostic(
     [property: JsonPropertyName("error")] bool Error,
     [property: JsonPropertyName("message")] string Message,
@@ -75,7 +77,8 @@ public sealed record ProjectDiagnostic(
     [property: JsonPropertyName("code")] string? Code = null,
     [property: JsonPropertyName("line")] int Line = 0,
     [property: JsonPropertyName("column")] int Column = 0,
-    [property: JsonPropertyName("file")] string? File = null)
+    [property: JsonPropertyName("file")] string? File = null,
+    [property: JsonPropertyName("packageGone")] bool PackageGone = false)
 {
     /// <summary>What begins the part of <see cref="Logged"/>'s brackets naming another file, its path escaped as a URI's
     /// data is, so it holds no space.</summary>
@@ -85,9 +88,17 @@ public sealed record ProjectDiagnostic(
     /// reads it as that error.</summary>
     public const string LastRestoreFailed = "The project's last restore failed: ";
 
+    /// <summary>What begins the one warning the server logs for a project whose packages are gone that it restores once the
+    /// batch loading it ends, then loads again: the error after it is none yet.</summary>
+    public const string ToRestore = "The project's packages are to be restored: ";
+
+    /// <summary>What begins the warning the server logs for a package gone that no restore is to bring: one that ran has not,
+    /// or the server restores nothing.</summary>
+    public const string PackagesGone = "The project's packages are gone: ";
+
     /// <summary>What the server logs of it: its message after its code, place and other file in brackets where it has any
     /// ("[NU1101 12,5] ", "[2,1 file:%2Fs%2FA.feature] "), which <see cref="Read"/> takes back, an error of the last restore
-    /// begun with <see cref="LastRestoreFailed"/>.</summary>
+    /// begun with <see cref="LastRestoreFailed"/> and one of a package gone with <see cref="PackagesGone"/>.</summary>
     public string Logged
     {
         get
@@ -95,12 +106,12 @@ public sealed record ProjectDiagnostic(
             string[] parts = [.. (Code is { Length: > 0 } code ? [code] : Array.Empty<string>()),
                 .. (Line > 0 ? [string.Create(CultureInfo.InvariantCulture, $"{Line},{Math.Max(Column, 1)}")] : Array.Empty<string>()),
                 .. (File is { Length: > 0 } file ? [FilePart + Uri.EscapeDataString(file)] : Array.Empty<string>())];
-            return (Error && Restored ? LastRestoreFailed : string.Empty) + (parts.Length == 0 ? string.Empty : $"[{string.Join(' ', parts)}] ") + Message;
+            return (Error && Restored ? LastRestoreFailed : Error && PackageGone ? PackagesGone : string.Empty) + (parts.Length == 0 ? string.Empty : $"[{string.Join(' ', parts)}] ") + Message;
         }
     }
 
     /// <summary>The code, place and other file a logged message begins with (<see cref="Logged"/>, less its
-    /// <see cref="LastRestoreFailed"/>) and its words after them; none for a message that begins with none.</summary>
+    /// <see cref="LastRestoreFailed"/> or <see cref="PackagesGone"/>) and its words after them; none for a message that begins with none.</summary>
     public static (string? Code, int Line, int Column, string? File, string Message) Read(string logged)
     {
         int end = logged.StartsWith('[') ? logged.IndexOf("] ", StringComparison.Ordinal) : -1;

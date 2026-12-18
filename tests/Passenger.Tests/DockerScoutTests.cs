@@ -57,7 +57,7 @@ public sealed class DockerScoutTests
             Assert.Contains(window.BottomPanel.Problems.ContainerProblems, p => p.Message == expected);
 
             window.EditorArea.CodeEditor.Selections = SelectionSet.Single(document.Text.Snapshot.GetText(0, 30).IndexOf("aspnet", StringComparison.Ordinal));
-            Ui.Run(window, AppActions.QuickFix);
+            Ui.ShowFixes(window);
             Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the FROM's fixes");
             Assert.Equal("Use mcr.microsoft.com/dotnet/aspnet:8.0.11", window.Assist.Offered[0]);
             Ui.Press(window, "ENTER");

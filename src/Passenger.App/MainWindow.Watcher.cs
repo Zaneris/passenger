@@ -226,6 +226,11 @@ public partial class MainWindow
         {
             dependencyMap?.CodeMoved();
         }
+        // XAML written on disk: what it binds is counted again among the signposts' usages.
+        if (changes.Lost || changes.Paths.Any(Passenger.App.Xaml.XamlService.IsXaml))
+        {
+            signposts?.Recount();
+        }
         // The class diagram's .cd written: shown again as it now stands.
         DiagramFilesChanged(changes.Paths, every: changes.Lost);
         // The folder's layer rules written, made or deleted: read again, and every open C# file checked against them.

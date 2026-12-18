@@ -108,6 +108,9 @@ ICONS = [
     # Local History's tool window and its labels.
     ("History", "History", "20_regular"),
     ("Label", "Tag", "16_regular"),
+    # The gutter's mark where Show Fixes and Refactorings lists something: lit for a fix, unlit for refactorings alone.
+    ("Fix", "Lightbulb", "16_filled"),
+    ("Refactoring", "Lightbulb", "16_regular"),
     # A change bar's popup's Highlight Words: a highlighter pen.
     ("Highlight", "Highlight", "16_regular"),
     # Git log branches: a favourite's star (filled once marked), Update Selected, Navigate Log to Selected Branch Head.

@@ -1794,6 +1794,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.SkipUnless(OperatingSystem.IsWindows(), RestoredOnWindows);
         string designer = app.PathOf("MainForm.Designer.cs");
         string code = app.PathOf("MainForm.cs");
+        string wasDesigned = File.ReadAllText(designer);
+        string wasCode = File.ReadAllText(code);
         MainWindow window = app.Open(code);
         FormDesignPane pane = Drawn(window);
         DesignedBox counter = Component(pane, "Counter");
@@ -1816,6 +1818,29 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.Contains("        Controls.Add(Tally);\n", renamed);
         Assert.DoesNotContain("Counter", renamed, StringComparison.Ordinal);
         Ui.WaitFor(() => pane.Chosen?.Field == "Tally", () => $"the renamed component to stay chosen, not {pane.Chosen?.Field ?? "nothing"}");
+
+        // Undo in the design takes a rename back, of a component the form's code uses and of one only the designer file names.
+        void Undone(string what)
+        {
+            pane.Focus();
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => (window.EditorArea.TextOf(designer)?.ToString() ?? File.ReadAllText(designer)) == wasDesigned && window.EditorArea.TextOf(code)?.ToString() == wasCode,
+                () => $"Undo to take back the rename of {what}, where the status bar says {window.Status}");
+            Ui.WaitFor(() => !pane.Design.Editing && pane.Design.Components.Any(c => c.Field == what), () => $"{what} to be drawn again under its name");
+        }
+        Undone("Counter");
+        window.StructureView.ChooseRow(r => r.Name == "Bold");
+        Ui.Click((Control)window.StructureView.GetVisualDescendants().OfType<ListBox>().First().ContainerFromItem(window.StructureView.Rows.First(r => r.Name == "Bold"))!);
+        Ui.WaitFor(() => properties.Rows.Any(r => r.Naming && r.Property!.Text == "Bold"), () => $"Bold's (Name) to be listed, not \"{properties.Said}\"");
+        properties.Choose("Name");
+        Keyed(properties.GetVisualDescendants().OfType<ListBox>().First(), properties.Chosen!);
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => properties.Typing is { IsFocused: true }, "Enter to open Bold's (Name) to type");
+        window.KeyTextInput("Flank");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => (window.EditorArea.TextOf(designer)?.ToString() ?? File.ReadAllText(designer)).Contains("Flank.Name = \"Flank\"", StringComparison.Ordinal),
+            () => $"Bold to be renamed, where the status bar says {window.Status}", TimeSpan.FromMinutes(3));
+        Undone("Bold");
         window.Close();
     }
 

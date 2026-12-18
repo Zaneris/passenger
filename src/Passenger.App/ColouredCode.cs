@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Passenger.Editor;
 using Passenger.Text;
 using TextRun = Avalonia.Controls.Documents.Run;
@@ -13,8 +14,8 @@ namespace Passenger.App;
 /// <c>Passenger.Syntax.*</c> and <c>Passenger.SyntaxStyle.*</c> as the theme gives them the code's language
 /// (<see cref="ThemeLanguages"/>), followed as the look changes. Coloured by the spans a server gives (C#'s,
 /// <see cref="Languages.CSharp.ServerCode"/>), else by its language's highlighter while it is on screen, let go as it
-/// leaves, else plain; selectable and wrapped rather than cut, a card's signature too long for its width laid out a
-/// parameter a line (<see cref="Signature"/>).</summary>
+/// leaves, else plain; selectable and wrapped rather than cut, a card's code too long for its width broken only between its
+/// tokens, a signature first laid out a parameter a line (<see cref="Signature"/>).</summary>
 public sealed class ColouredCode : Border
 {
     private readonly SelectableWords text;
@@ -29,6 +30,15 @@ public sealed class ColouredCode : Border
     /// <summary>The code laid out a parameter a line, for a card's signature that has parameters; and whether it shows so.</summary>
     private Languages.SignatureLines? signature;
     private bool laidOut;
+
+    /// <summary>Whether it is a card's code, laid out to the card's width (<see cref="Signature"/>).</summary>
+    private bool card;
+
+    /// <summary>The code as laid out broken between its tokens to the card's width; null where it fits as laid out.</summary>
+    private Languages.CodeLines? broken;
+
+    /// <summary>The width of a column of the code's font, for the face and size it was measured in.</summary>
+    private (FontFamily Face, double Size, double Width)? column;
 
     protected override Type StyleKeyOverride => typeof(Border);
 
@@ -73,32 +83,52 @@ public sealed class ColouredCode : Border
     /// <summary>The code as given, on one line where a signature is laid out a parameter a line.</summary>
     public string Code { get; }
 
-    /// <summary>The code as it shows now: a signature laid out a parameter a line where its width breaks it.</summary>
-    public string Shown => laidOut && signature is not null ? signature.Text : Code;
+    /// <summary>The code as it shows now: a signature laid out a parameter a line where its width breaks it, and a line still
+    /// too wide broken between its tokens.</summary>
+    public string Shown => broken?.Text ?? Laid;
 
-    /// <summary>Whether a signature on one line wider than the room it is given shows laid out a parameter a line, as a
-    /// card's does.</summary>
+    /// <summary>The code on one line, or a signature laid out a parameter a line.</summary>
+    private string Laid => laidOut && signature is not null ? signature.Text : Code;
+
+    /// <summary>Whether it is a card's code: a signature on one line wider than the room it is given laid out a parameter a
+    /// line, and a line still wider than the room broken only between its tokens (after a '.', '(' or ',', or at a space),
+    /// never inside a name (<see cref="Languages.CodeLines"/>).</summary>
     public bool Signature
     {
-        get => signature is not null;
+        get => card;
         set
         {
+            card = value;
             signature = value ? Languages.SignatureLines.Of(Code) : null;
             laidOut = false;
+            broken = null;
             InvalidateMeasure();
         }
     }
 
-    /// <summary>A signature as wide as its one line where that fits the room, else laid out a parameter a line.</summary>
+    /// <summary>A card's code as wide as its one line where that fits the room, else a signature laid out a parameter a line
+    /// and its lines broken between their tokens to the room's columns, the code's font giving every character one.</summary>
     protected override Size MeasureOverride(Size availableSize)
     {
-        if (signature is not null && !double.IsPositiveInfinity(availableSize.Width))
+        if (card && double.IsFinite(availableSize.Width))
         {
-            LayOut(false);
-            double whole = base.MeasureOverride(new Size(double.PositiveInfinity, availableSize.Height)).Width;
-            LayOut(whole > availableSize.Width);
+            int columns = ColumnsIn(availableSize.Width);
+            LayOut(signature is not null && Languages.CodeLines.Widest(Code) > columns);
+            Break(columns);
         }
         return base.MeasureOverride(availableSize);
+    }
+
+    /// <summary>How many columns of the code's font a width holds inside the code's padding and border.</summary>
+    private int ColumnsIn(double width)
+    {
+        double room = width - Padding.Left - Padding.Right - BorderThickness.Left - BorderThickness.Right;
+        if (column is not { } measured || measured.Face != text.FontFamily || measured.Size != text.FontSize)
+        {
+            using TextLayout one = new("0", new Typeface(text.FontFamily, text.FontStyle, text.FontWeight), text.FontSize, null);
+            column = measured = (text.FontFamily, text.FontSize, one.WidthIncludingTrailingWhitespace);
+        }
+        return measured.Width > 0 ? Math.Max(1, (int)Math.Floor((room + 0.01) / measured.Width)) : int.MaxValue;
     }
 
     /// <summary>The signature shown on one line or a parameter a line, in its colours.</summary>
@@ -109,6 +139,25 @@ public sealed class ColouredCode : Border
             return;
         }
         laidOut = parameterALine;
+        broken = null;
+        Show();
+    }
+
+    /// <summary>The code as laid out broken between its tokens to <paramref name="columns"/>, shown where that changes it.</summary>
+    private void Break(int columns)
+    {
+        Languages.CodeLines? next = Languages.CodeLines.Of(Laid, columns);
+        if (next?.Text == broken?.Text)
+        {
+            return;
+        }
+        broken = next;
+        Show();
+    }
+
+    /// <summary>The code as it shows now, in its colours.</summary>
+    private void Show()
+    {
         if (spans is not null)
         {
             Colour(spans);
@@ -211,11 +260,13 @@ public sealed class ColouredCode : Border
         spans = given;
         string shown = Shown;
         IReadOnlyList<SyntaxSpan> placed = laidOut && signature is not null ? signature.Map(given) : given;
+        placed = broken?.Map(placed) ?? placed;
         (int Start, int End)? strong = null;
         if (marked is { } mark)
         {
             SyntaxSpan stretch = new(mark.Start, mark.Length, TokenKind.Text);
             stretch = laidOut && signature is not null ? signature.Map([stretch])[0] : stretch;
+            stretch = broken?.Map([stretch])[0] ?? stretch;
             strong = (stretch.Start, stretch.End);
         }
         List<Inline> runs = [];

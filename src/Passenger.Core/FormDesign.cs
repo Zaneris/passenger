@@ -23,7 +23,8 @@ public enum DesignerAct
 /// <summary>A statement of a Windows Forms class's InitializeComponent: what it does, to which component (the class's field,
 /// empty for the class's own root) and which of its members (a property's dotted path, an event, a method's), where it
 /// starts in the text as an offset (the editor's lines, never Roslyn's, are counted from it), and its value (what a
-/// creation makes, an assignment sets, a hook hooks) or a call's arguments, as the code writes them.</summary>
+/// creation makes, an assignment sets, a hook hooks) or a call's arguments, as the code writes them. One the reader takes
+/// apart no further is other, of no target, its value unread, naming what it acts on where it acts on one.</summary>
 public sealed record DesignerStatement(DesignerAct Act, string Target, string? Member, int At)
 {
     public DesignerValue? Value { get; init; }
@@ -36,6 +37,18 @@ public sealed record DesignerStatement(DesignerAct Act, string Target, string? M
     /// <summary>The interface a call is made through, as written (<c>System.ComponentModel.ISupportInitialize</c>); none for a
     /// call on the component itself.</summary>
     public string? Via { get; init; }
+
+    /// <summary>The names it starts at: the component it acts on, the local it makes, what its values read, and every name in
+    /// code the reader doesn't take apart.</summary>
+    public IEnumerable<string> Names() =>
+        [.. Target.Length > 0 ? [Target] : Member is { } member ? [First(member)] : Array.Empty<string>(), .. Value?.Names() ?? [], .. (Arguments ?? []).SelectMany(a => a.Names())];
+
+    /// <summary>The component or local it is a statement of: the one it acts on or makes, one of <paramref name="locals"/> its
+    /// path starts at, or what a statement the reader doesn't take apart acts on; null for the class's own.</summary>
+    public string? Owner(IReadOnlySet<string> locals) =>
+        Target.Length > 0 ? Target : Member is { } member ? locals.Contains(First(member)) ? First(member) : null : Act == DesignerAct.Other ? Value?.Name : null;
+
+    internal static string First(string dotted) => dotted.IndexOf('.') is var dot and > 0 ? dotted[..dot] : dotted;
 }
 
 /// <summary>A value of designer code as the code writes it, its names unresolved (the designer resolves them by the file's
@@ -54,6 +67,12 @@ public sealed record DesignerValue(string Kind)
     public string? Text { get; init; }
 
     public IReadOnlyList<DesignerValue>? Arguments { get; init; }
+
+    /// <summary>The names code the reader doesn't take apart holds, none for what it does.</summary>
+    public IReadOnlyList<string>? Unread { get; init; }
+
+    /// <summary>The names the value reads, each a dotted one's first.</summary>
+    public IEnumerable<string> Names() => [.. Name is { } name ? [DesignerStatement.First(name)] : Array.Empty<string>(), .. Unread ?? [], .. (Arguments ?? []).SelectMany(a => a.Names())];
 }
 
 /// <summary>The kinds of <see cref="DesignerValue"/>.</summary>
@@ -158,6 +177,9 @@ public sealed record FormDesignRequest
     /// <summary>With a trial, an item of a type for a component's collection, to say how its collection's editor makes one
     /// (<see cref="FormDesignReply.Making"/>); none for none.</summary>
     public DesignItem? MakingItem { get; init; }
+
+    /// <summary>Whether a trial says which of the form's .resx files cannot be read whole (<see cref="FormDesignReply.Misread"/>).</summary>
+    public bool ReadingResources { get; init; }
 
     /// <summary>The form laid out as its app lays it out at 96 DPI rather than on a design surface, for its controls' bounds
     /// alone (<see cref="FormDesignReply.Components"/>): the judge of the design's layout, which Windows Forms alone answers.</summary>
@@ -501,6 +523,10 @@ public sealed record FormDesignReply
 
     public IReadOnlyList<DesignNote>? Notes { get; init; }
 
+    /// <summary>The names ending in a number, as a new component's does, that the class's base and the rest of it, as last
+    /// built, use: a new component takes none of them.</summary>
+    public IReadOnlyList<string>? Names { get; init; }
+
     public DesignerSaid? Message { get; init; }
 
     public IReadOnlyList<ToolboxEntry>? Toolbox { get; init; }
@@ -517,6 +543,10 @@ public sealed record FormDesignReply
     public IReadOnlyList<DesignProperty>? Properties { get; init; }
 
     public IReadOnlyList<DesignEvent>? Events { get; init; }
+
+    /// <summary>The cultures whose .resx cannot be read whole (empty for the form's own), so that a value written beside what it
+    /// holds could lose it; where a trial asked (<see cref="FormDesignRequest.ReadingResources"/>).</summary>
+    public IReadOnlyList<string>? Misread { get; init; }
 
     /// <summary>InitializeComponent's body as Windows Forms' own serializers write the form as drawn, its lines unindented and
     /// in the file's style, each component's statements under its section's comment; where asked (<see cref="FormDesignRequest.Written"/>).</summary>

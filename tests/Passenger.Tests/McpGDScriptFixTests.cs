@@ -8,7 +8,7 @@ using Passenger.Editor;
 
 namespace Passenger.Tests;
 
-/// <summary>An agent's code_actions in a GDScript lists the fixes Show Context Actions offers there, in its order and words,
+/// <summary>An agent's code_actions in a GDScript lists the fixes Show Fixes and Refactorings offers there, in its order and words,
 /// and apply_code_action makes one as the window does, saved, the person's one Undo taking it back. Godot's server for the
 /// script starts where a Godot is found (its user folders the test's), so run alone; the fixes need none.</summary>
 [Collection(Alone.Name)]
@@ -39,7 +39,7 @@ public sealed class McpGDScriptFixTests : McpRig
             Dictionary<string, object?> place = new() { ["path"] = "main.gd", ["line"] = 5, ["column"] = 7 };
             string[] listed = [.. Await(Waiting.Apart(() => Call(client, McpTools.CodeActions, place)), "the agent's code_actions").EnumerateArray().Select(a => a.GetString()!)];
             OpenDocument document = Assert.Single(window.EditorArea.Documents, d => d.Name == "main.gd");
-            string[] offered = [.. Ui.Await(window.Assist.OwnFixTitlesAsync(document, Script.IndexOf("unused", StringComparison.Ordinal)), "Show Context Actions' fixes there")
+            string[] offered = [.. Ui.Await(window.Assist.OwnFixTitlesAsync(document, Script.IndexOf("unused", StringComparison.Ordinal)), "Show Fixes and Refactorings' fixes there")
                 .Select(f => $"{f} [quickfix]")];
             Assert.Equal(["Add type annotation ': int' [quickfix]", "Prefix 'unused' with an underscore [quickfix]"], listed);
             Assert.Equal(offered, listed);

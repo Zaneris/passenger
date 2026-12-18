@@ -64,6 +64,7 @@ publish_app "$root" "$rid" "$version" -o "$publish" -nologo -v quiet
 [ -f "$publish/debugger/x86/passenger-helper.exe" ] && [ -f "$publish/debugger/x86/dbgshim.dll" ] \
     || fail "the publish has no debugger/x86 holding passenger-helper.exe and dbgshim.dll, the debugger's 32-bit host"
 mv "$publish/debugger/x86" "$work/debugger-x86"
+check_processors "$root" "$publish" "$work/debugger-x86"
 # DuckDB's engine is a release file of its own too, downloaded the first time a DuckDB connection opens.
 duckdb_engine=$(duckdb_engine_of "$rid")
 take_duckdb "$publish" "$duckdb_engine" "$work/duckdb"

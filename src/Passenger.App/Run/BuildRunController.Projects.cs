@@ -376,7 +376,7 @@ public sealed partial class BuildRunController
             string named = words[0];
             // A program named by a path is the folder's; one named alone is found as a terminal finds it.
             string? program = named.IndexOfAny(['/', '\\']) >= 0 ? Path.GetFullPath(named, folder) : Programs.Command(named);
-            if (program is null || !File.Exists(program))
+            if (program is null || !FileLinks.LeadsToFile(program))
             {
                 return (null, [], named.IndexOfAny(['/', '\\']) >= 0 ? LaunchWords.ProgramNotFound(named) : LaunchWords.ProgramNotOnPath(named));
             }

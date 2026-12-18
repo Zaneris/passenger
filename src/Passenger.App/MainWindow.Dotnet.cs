@@ -24,6 +24,7 @@ public partial class MainWindow
     private Button? globalJsonLink;
     private Button? pathLink;
     private Button? hideLink;
+    private Button? logLink;
 
     /// <summary>What .NET the machine or the folder open lacks, as the banner says it.</summary>
     public DotnetWant DotnetWant { get; private set; } = DotnetWant.Nothing;
@@ -36,7 +37,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.AddDotnetToPath, ActionTitles.AddDotnetToPath, ActionGroups.Ide, _ => IdeErrors.Observe(AddDotnetToPathAsync()))
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.AgentChangesPath
-                : machine?.Found is not { } found ? Refusals.NoDotnet
+                : machine?.Found is not { } found ? Refusals.DotnetNotFound
                 : shellPath is null ? Refusals.OnPathAlready(found.Root)
                 : null,
             Menus = [new MenuPlace("Tools", 1, 0)],
@@ -46,6 +47,7 @@ public partial class MainWindow
         systemsOwnLink = DotnetBanner.Link(OperatingSystem.IsMacOS() ? MachineWords.DownloadForAppleSilicon : MachineWords.DownloadForArm64, () => SystemsOwnPlace.Go());
         globalJsonLink = DotnetBanner.Link(MachineWords.OpenGlobalJson, OpenGlobalJson);
         pathLink = DotnetBanner.Link(actions[AppActions.AddDotnetToPath]!.Title, () => Request(AppActions.AddDotnetToPath));
+        logLink = DotnetBanner.Link(ActionTitles.ShowLog(FileManager.Name), ShowLog);
         hideLink = HideLink(DotnetBanner, () => machine?.Found is { } found ? OffPathKey(found) : null, ShowDotnet);
         Activated += (_, _) => ReadDotnet();
         // A C# file of no project shown or left changes what the banner says of it.
@@ -126,8 +128,8 @@ public partial class MainWindow
     }
 
     /// <summary>The banner names what the machine or the folder lacks, with its links: Passenger for this computer where it
-    /// loads no SDK there is, global.json where it asks, Add to PATH and Hide for an SDK no PATH names; nothing with nothing
-    /// lacking.</summary>
+    /// loads no SDK there is, global.json where it asks, Add to PATH and Hide for an SDK no PATH names, the log where the
+    /// shell's settings could not be read; nothing with nothing lacking.</summary>
     private void ShowDotnet()
     {
         UiThread.Check();
@@ -151,6 +153,8 @@ public partial class MainWindow
         globalJsonLink!.IsVisible = said is not null && DotnetWant.GlobalJson is not null;
         pathLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath && shellPath is not null;
         hideLink!.IsVisible = DotnetWant.Lack == DotnetLack.OffPath;
+        // Why the shell's settings could not be read is in it.
+        logLink!.IsVisible = ShellEnvironment.Unread && DotnetWant is { Lack: DotnetLack.NoDotnet or DotnetLack.RuntimeOnly or DotnetLack.OtherProcessor, SystemsOwn: null };
         // The status bar's word of the folder's want, said before the machine's .NET was read, in the banner's words.
         if (sdkSaid is not null && status.Text == sdkSaid && session.Models.MissingSdk is { } missing && SdkWords(missing) != sdkSaid)
         {

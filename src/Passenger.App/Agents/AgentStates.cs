@@ -169,5 +169,5 @@ public static class AgentStates
 
     /// <summary>Whether the program an entry names is there: its file, or for a bare name a command on the PATH.</summary>
     private static bool Stands(string program, AgentMachine machine) =>
-        Path.IsPathFullyQualified(program) ? File.Exists(program) : machine.Command(program) is not null;
+        Path.IsPathFullyQualified(program) ? Programs.Runs(program) : machine.Command(program) is not null;
 }

@@ -275,7 +275,7 @@ public static class ThemePalettes
         t["Editor.Breakpoint"] = L("Editor.Breakpoint", p.Red, [gutterGround, panel, row], Mark, dark);
         t["Editor.BreakpointLine"] = Mix(editor, p.Red, 0.12);
         t["Editor.BreakpointMuted"] = t["Icon"];
-        t["Editor.Tracepoint"] = Legible(p.Yellow, [gutterGround], Mark, dark);
+        t["Editor.Tracepoint"] = Legible(p.Yellow, [gutterGround, popup], Mark, dark);
         t["Editor.ExecutionLine"] = execution;
         t["Editor.ExecutionPoint"] = Legible(glance, [gutterGround], Mark, dark);
         t["Editor.ExceptionBack"] = Mix(editor, p.Red, 0.18);

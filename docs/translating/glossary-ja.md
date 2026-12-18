@@ -160,7 +160,8 @@ but keep each exact case the English has (`=0 {ファイルが見つかりませ
 | optimize imports | インポートの最適化 |  | removes and sorts the usings |
 | code cleanup | コードのクリーンアップ |  |  |
 | reformat code | コードの再フォーマット |  |  |
-| context actions | コンテキスト アクション |  | Show Context Actions |
+| fixes and refactorings | 修正とリファクタリング |  | Show Fixes and Refactorings, whose list is titled so (AssistWords, FixesAndRefactorings) |
+| light bulb | 電球 |  | the gutter's mark of fixes; SettingsWords, MarkFixesLabel |
 | completion | コード補完 |  | the code completion list; an item in it is a 候補 |
 | parameter info | パラメーター ヒント |  |  |
 | go to declaration | 宣言へ移動 |  |  |

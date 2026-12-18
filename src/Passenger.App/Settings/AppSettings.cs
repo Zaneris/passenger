@@ -152,6 +152,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// after it where the code does not say it.</summary>
     public bool TypeHints { get; init; } = true;
 
+    /// <summary>The light bulb in the gutter beside the caret's line where Show Fixes and Refactorings lists something: wherever
+    /// it does, at first; only where it lists a fix; or never.</summary>
+    public FixesMarked MarkFixes { get; init; }
+
     /// <summary>Signposts: a row above each C# type and member saying how many places use it, what implements, overrides or
     /// derives from it, who changed it most, and how complex its control flow is. Each word can be pressed for details.</summary>
     public bool Signposts { get; init; } = true;
@@ -724,7 +728,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         [nameof(SoftWrapIndent)] = PersonsOwn.Sight, [nameof(FoldFileHeader)] = PersonsOwn.Sight, [nameof(FoldImports)] = PersonsOwn.Sight,
         [nameof(FoldDocComments)] = PersonsOwn.Sight, [nameof(FoldMethodBodies)] = PersonsOwn.Sight, [nameof(FoldPreprocessorRegions)] = PersonsOwn.Sight,
         [nameof(FoldComments)] = PersonsOwn.Sight, [nameof(FoldXmlTags)] = PersonsOwn.Sight, [nameof(FullDocumentationOnHover)] = PersonsOwn.Sight,
-        [nameof(ParameterHints)] = PersonsOwn.Sight, [nameof(TypeHints)] = PersonsOwn.Sight, [nameof(Signposts)] = PersonsOwn.Sight,
+        [nameof(ParameterHints)] = PersonsOwn.Sight, [nameof(TypeHints)] = PersonsOwn.Sight, [nameof(MarkFixes)] = PersonsOwn.Sight, [nameof(Signposts)] = PersonsOwn.Sight,
         [nameof(SignpostUsages)] = PersonsOwn.Sight, [nameof(SignpostInheriting)] = PersonsOwn.Sight, [nameof(SignpostAuthors)] = PersonsOwn.Sight,
         [nameof(SignpostComplexity)] = PersonsOwn.Sight, [nameof(ShowElapsedAtStops)] = PersonsOwn.Sight, [nameof(GreyCodeAhead)] = PersonsOwn.Sight,
         [nameof(DiffHighlighting)] = PersonsOwn.Sight, [nameof(DiffSoftWrap)] = PersonsOwn.Sight, [nameof(ChangePopupWords)] = PersonsOwn.Sight, [nameof(GodotLiveValues)] = PersonsOwn.Sight,
@@ -1114,6 +1118,14 @@ public enum MiddleClick
 {
     Gesture,
     Autoscroll,
+}
+
+/// <summary>The lines the light bulb stands beside, in the order Settings lists them.</summary>
+public enum FixesMarked
+{
+    FixesAndRefactorings,
+    Fixes,
+    Never,
 }
 
 /// <summary>When the sound cues play, in the order Settings lists them.</summary>

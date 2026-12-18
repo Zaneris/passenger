@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
     export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.";
-    export const modified = "2026-12-13";
+    export const modified = "2026-12-16";
     export const nav = {
         label: "Sections",
         links: [
@@ -25,9 +25,9 @@
         "url": null,
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows, macOS, Linux",
-        "softwareVersion": "0.5.5",
+        "softwareVersion": "0.5.7",
         "downloadUrl": "https://github.com/Zaneris/passenger/releases",
-        "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.5",
+        "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.7",
         "offers": {
             "@type": "Offer",
             "price": "0",
@@ -559,11 +559,11 @@
                     <p>A text control of its own over an immutable rope: multiple carets, folding, soft wrap, live, postfix
                         and surround templates, inlay hints, and splits and tabs in windows of their own. A key costs what it
                         changed, not the file's size.</p>
-                    <p>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes and refactorings such as
-                        Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base
-                        Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's
-                        without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a
-                        string is colored as its own language.</p>
+                    <p>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes a light bulb points to,
+                        refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration,
+                        Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems
+                        lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A
+                        regex, JSON or SQL in a string is colored as its own language.</p>
                 </div>
                 <Shot name="editor" alt="Passenger's C# editor: completion open after a dot, inlay hints, and the change bars of uncommitted lines" />
             </div>
@@ -824,7 +824,7 @@
                 </details>
                 <details>
                     <summary>Is it ready for daily work?</summary>
-                    <p>Passenger is young (0.5.5), and its own development runs through it every day: the coding agents
+                    <p>Passenger is young (0.5.7), and its own development runs through it every day: the coding agents
                         that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real
                         keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass
                         on all three. Each release's notes say what it does and its known limits, so you can judge for

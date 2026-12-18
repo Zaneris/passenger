@@ -1463,8 +1463,8 @@
         <note>The title of the action app.code.complete, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="QuickFix">
-        <source>Show Context Actions</source>
-        <target state="translated" state-qualifier="leveraged-mt">コンテキスト アクションの表示</target>
+        <source>Show Fixes and Refactorings</source>
+        <target state="translated" state-qualifier="leveraged-mt">修正とリファクタリングの表示</target>
         <note>The title of the action app.code.quickFix, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Rename">

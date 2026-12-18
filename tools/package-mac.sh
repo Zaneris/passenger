@@ -184,6 +184,7 @@ mkdir -p "$work"
 publish_app "$root" "$rid" "$version" -o "$publish" -nologo -v quiet
 # The recorder a recorded program loads, which cargo builds for the package's processor (tools/recorder-rust.sh RID first).
 [ -f "$publish/debugger/recorder/libpassenger_recorder.dylib" ] || fail "the publish has no debugger/recorder/libpassenger_recorder.dylib: cargo builds it for $rid"
+check_processors "$root" "$publish"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp -R "$publish/." "$app/Contents/MacOS/"
 # DuckDB's engine is a release file of its own, downloaded the first time a DuckDB connection opens.

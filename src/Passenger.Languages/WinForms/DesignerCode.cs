@@ -179,6 +179,21 @@ public static partial class DesignerCode
         return (brace, indent);
     }
 
+    /// <summary>Every name a file's text declares in a class, by its full name: its members', its nested types' and the locals
+    /// of its InitializeComponent.</summary>
+    public static IReadOnlyList<string> NamesOf(string text, string fullName) =>
+        [.. Classes((CompilationUnitSyntax)CSharpParsing.Parse(text).GetRoot()).Where(type => FullName(type) == fullName).SelectMany(type => type.Members).SelectMany(member => member switch
+        {
+            BaseFieldDeclarationSyntax fields => fields.Declaration.Variables.Select(v => v.Identifier.ValueText),
+            MethodDeclarationSyntax { Identifier.ValueText: "InitializeComponent" } method => method.DescendantNodes().OfType<VariableDeclaratorSyntax>().Select(v => v.Identifier.ValueText).Append(method.Identifier.ValueText),
+            MethodDeclarationSyntax method => [method.Identifier.ValueText],
+            PropertyDeclarationSyntax property => [property.Identifier.ValueText],
+            EventDeclarationSyntax raised => [raised.Identifier.ValueText],
+            BaseTypeDeclarationSyntax nested => [nested.Identifier.ValueText],
+            DelegateDeclarationSyntax handler => [handler.Identifier.ValueText],
+            _ => Enumerable.Empty<string>(),
+        }).Distinct(StringComparer.Ordinal)];
+
     /// <summary>Whether a file's text declares a class, by its full name.</summary>
     public static bool Declares(string text, string fullName) => Classes((CompilationUnitSyntax)CSharpParsing.Parse(text).GetRoot()).Any(type => FullName(type) == fullName);
 
@@ -269,14 +284,40 @@ public static partial class DesignerCode
                     Via = Written(via),
                 };
         }
-        // A local the code declares (a resource manager) is the designer's own: its name tells it from another, its value what it is.
-        return statement is LocalDeclarationStatementSyntax { Declaration: { Variables: [var local] } declared }
-            ? new DesignerStatement(DesignerAct.Other, local.Identifier.ValueText, null, statement.SpanStart)
+        // A local the code declares (a resource manager, an item) is the designer's own: its name tells it from another, its value what it is.
+        if (statement is LocalDeclarationStatementSyntax { Declaration: { Variables: [var local] } declared })
+        {
+            DesignerValue made = local.Initializer is { } given ? Value(given.Value) : new DesignerValue(DesignerValueKinds.Declared);
+            return new DesignerStatement(DesignerAct.Other, local.Identifier.ValueText, null, statement.SpanStart)
             {
-                Value = local.Initializer is { } made ? Value(made.Value) : new DesignerValue(DesignerValueKinds.Declared) { Type = Written(declared.Type) },
-            }
-            : new DesignerStatement(DesignerAct.Other, string.Empty, null, statement.SpanStart);
+                Value = made is { Kind: DesignerValueKinds.New or DesignerValueKinds.Declared, Type: null } ? made with { Type = Written(declared.Type) } : made,
+            };
+        }
+        return new DesignerStatement(DesignerAct.Other, string.Empty, null, statement.SpanStart)
+        {
+            Value = Unread(statement) with { Name = statement is ExpressionStatementSyntax { Expression: var acting } ? ActsOn(acting) : null },
+        };
     }
+
+    /// <summary>The first name of what an expression acts on, past <c>this.</c>, casts and parentheses (a grid's, for one of
+    /// its columns' width); null for one that starts at no name.</summary>
+    private static string? ActsOn(ExpressionSyntax expression) => Inside(expression) switch
+    {
+        AssignmentExpressionSyntax assigned => ActsOn(assigned.Left),
+        InvocationExpressionSyntax called => ActsOn(called.Expression),
+        ElementAccessExpressionSyntax element => ActsOn(element.Expression),
+        CastExpressionSyntax cast => ActsOn(cast.Expression),
+        MemberAccessExpressionSyntax { Expression: ThisExpressionSyntax, Name: var name } => name.Identifier.ValueText,
+        MemberAccessExpressionSyntax access => ActsOn(access.Expression),
+        IdentifierNameSyntax name => name.Identifier.ValueText,
+        _ => null,
+    };
+
+    /// <summary>Code the designer does not take apart: the names it holds.</summary>
+    private static DesignerValue Unread(SyntaxNode code) => new(DesignerValueKinds.Unread)
+    {
+        Unread = [.. code.DescendantTokens().Where(t => t.IsKind(SyntaxKind.IdentifierToken)).Select(t => t.ValueText).Distinct(StringComparer.Ordinal)],
+    };
 
     /// <summary>Whether a chain of member accesses starts at <c>this</c> (<c>this.button1.Text</c>).</summary>
     private static bool FromThis(ExpressionSyntax expression)
@@ -324,6 +365,9 @@ public static partial class DesignerCode
                 return new DesignerValue(DesignerValueKinds.Array) { Arguments = [.. items.Expressions.Select(Value)] };
             case CollectionExpressionSyntax collection when collection.Elements.All(e => e is ExpressionElementSyntax):
                 return new DesignerValue(DesignerValueKinds.Array) { Arguments = [.. collection.Elements.Cast<ExpressionElementSyntax>().Select(e => Value(e.Expression))] };
+            case CastExpressionSyntax { Expression: var created } cast when Inside(created) is BaseObjectCreationExpressionSyntax && Value(created) is { Kind: DesignerValueKinds.New } made:
+                // The .NET Framework's designer casts a component to the type it just made it of.
+                return made with { Type = made.Type ?? Written(cast.Type) };
             case CastExpressionSyntax cast:
                 return new DesignerValue(DesignerValueKinds.Cast) { Type = Written(cast.Type), Arguments = [Value(cast.Expression)] };
             case BinaryExpressionSyntax { RawKind: (int)SyntaxKind.BitwiseOrExpression } ored:
@@ -338,7 +382,7 @@ public static partial class DesignerCode
             case TypeOfExpressionSyntax typed:
                 return new DesignerValue(DesignerValueKinds.TypeOf) { Type = Written(typed.Type) };
         }
-        return new DesignerValue(DesignerValueKinds.Unread) { Text = at.ToString() };
+        return Unread(at) with { Text = at.ToString() };
     }
 
     private static IReadOnlyList<DesignerValue> Values(ArgumentListSyntax? arguments) => [.. (arguments?.Arguments ?? []).Select(a => Value(a.Expression))];

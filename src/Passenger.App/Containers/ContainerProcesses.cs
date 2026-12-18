@@ -20,7 +20,7 @@ public static class ContainerProcesses
     /// <summary>Every running container's .NET programs; none when there is no CLI or the engine is not running.</summary>
     public static async Task<IReadOnlyList<DotnetProcess>> ListAsync(ContainerEngine engine, CancellationToken cancel)
     {
-        if (engine.Cli is null || !(await engine.StateAsync(cancel: cancel)).IsReady)
+        if (engine.Look() is null || !(await engine.StateAsync(cancel: cancel)).IsReady)
         {
             return [];
         }

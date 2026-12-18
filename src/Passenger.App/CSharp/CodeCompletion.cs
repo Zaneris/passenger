@@ -54,13 +54,16 @@ internal sealed partial class CodeCompletion
             if (completion.Selected is null)
             {
                 // Filtered to no row: no item to describe.
-                itemCard.IsVisible = false;
+                popups.HideBeside(itemCard);
             }
             IdeErrors.Observe(DescribeSelected());
         };
         completion.Swatch = item => open?.Own?.Swatch(item);
         completion.Filters.Changed += (_, _) => Filter();
     }
+
+    /// <summary>The list opened over the caret.</summary>
+    public event EventHandler? Opened;
 
     /// <summary>The list closed, however it closed: what a language kept of it goes.</summary>
     public event EventHandler? Closed;
@@ -212,7 +215,7 @@ internal sealed partial class CodeCompletion
         {
             return;
         }
-        if (itemCard.IsVisible)
+        if (CardHolds)
         {
             popups.Tell(itemCard.Text, Urgency.Polite, itemCard);
             return;
@@ -220,6 +223,9 @@ internal sealed partial class CodeCompletion
         documentationAsked = row.Item;
         IdeErrors.Observe(DescribeSelected());
     }
+
+    /// <summary>Whether the card beside the list holds the chosen item's words: shown, or waiting for room beside it.</summary>
+    private bool CardHolds => itemCard.IsVisible || popups.WaitsBeside(itemCard);
 
     /// <summary>The card beside the list came, or none will, for an item: its words told where they were asked for.</summary>
     private void Described(CompletionItem item)
@@ -229,7 +235,7 @@ internal sealed partial class CodeCompletion
             return;
         }
         documentationAsked = null;
-        popups.Tell(itemCard.IsVisible ? itemCard.Text : AssistWords.NoDocumentationFor(Words.Verbatim(item.Label)).Shown, Urgency.Polite, itemCard);
+        popups.Tell(CardHolds ? itemCard.Text : AssistWords.NoDocumentationFor(Words.Verbatim(item.Label)).Shown, Urgency.Polite, itemCard);
     }
 
     /// <summary>What a kind of item is called, said after its name.</summary>
@@ -813,7 +819,7 @@ internal sealed partial class CodeCompletion
             {
                 completion.Show([]);
                 completion.IsVisible = false;
-                itemCard.IsVisible = false;
+                popups.HideBeside(itemCard);
                 filtered = (narrowing.List, narrowing.Typed, narrowing.Kinds);
                 return;
             }
@@ -839,7 +845,12 @@ internal sealed partial class CodeCompletion
             completion.Filters.Offer(AfterDot(narrowing.List) || narrowing.List.KindOf is not null ? narrowing.Ranked.Kinds : MemberKinds.None, fresh: opening);
         }
         filtered = (narrowing.List, narrowing.Typed, narrowing.Kinds);
+        bool opens = !completion.IsVisible;
         completion.IsVisible = true;
+        if (opens)
+        {
+            Opened?.Invoke(this, EventArgs.Empty);
+        }
         completion.Within(popups.Widest);
         popups.Place(completion, narrowing.List.Start, above: false);
         if (opening)
@@ -1172,7 +1183,7 @@ internal sealed partial class CodeCompletion
         lastAsked = null;
         completion.Filters.Offer(MemberKinds.None, fresh: true);
         completion.IsVisible = false;
-        itemCard.IsVisible = false;
+        popups.HideBeside(itemCard);
         if (shown && !committed)
         {
             popups.Tell("Completion closed", Urgency.Polite, completion);
@@ -1185,13 +1196,12 @@ internal sealed partial class CodeCompletion
     private async Task DescribeSelected()
     {
         describing?.Cancel();
-        itemCard.IsVisible = false;
+        popups.HideBeside(itemCard);
         if (completion.IsVisible && completion.Selected is { } chosen && open?.Own is { } language)
         {
             itemCard.Clear();
             if (language.Describe(chosen.Item, itemCard) && !itemCard.IsEmpty)
             {
-                itemCard.IsVisible = true;
                 popups.PlaceBeside(itemCard, completion);
             }
             Described(chosen.Item);
@@ -1257,7 +1267,6 @@ internal sealed partial class CodeCompletion
         }
         if (!itemCard.IsEmpty)
         {
-            itemCard.IsVisible = true;
             popups.PlaceBeside(itemCard, completion);
         }
         Described(row.Item);

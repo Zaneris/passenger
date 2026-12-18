@@ -680,7 +680,7 @@ def variant(theme, p, dark):
     t["Passenger.Editor.Breakpoint"] = legible(hue("red"), [editor, panel, row], M, dark)
     t["Passenger.Editor.BreakpointLine"] = mix(editor, hue("red"), 0.12)
     t["Passenger.Editor.BreakpointMuted"] = t["Passenger.Icon"]
-    t["Passenger.Editor.Tracepoint"] = legible(hue("yellow"), [editor], M, dark)
+    t["Passenger.Editor.Tracepoint"] = legible(hue("yellow"), [editor, popup], M, dark)
     t["Passenger.Editor.ExecutionLine"] = execution
     t["Passenger.Editor.ExecutionPoint"] = legible(glance, [editor], M, dark)
     t["Passenger.Editor.ExceptionBack"] = mix(editor, hue("red"), 0.18)

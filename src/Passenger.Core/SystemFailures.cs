@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Net.Http;
 using System.Net.Sockets;
 
@@ -13,6 +14,41 @@ public static partial class SystemFailures
     /// failure of .NET's in Passenger's words, else its message as written.</summary>
     public static Words Of(Exception failure) => failure is IWordedFailure worded ? worded.Why
         : Worded(failure) is { } said ? said.InEnglishAs(failure.Message) : AsWritten(failure);
+
+    /// <summary>Why the system did not start a program, with the path it was started by, asked of the disk: the folder it was
+    /// to work in is gone; it is a link that leads nowhere; it is not there; this user may not run it; else the system's
+    /// reason. Passenger's in English too, where .NET's message names the folder before the reason.</summary>
+    internal static Words NotStarted(Win32Exception failed, string program, string folder)
+    {
+        Words named = Words.Verbatim(program);
+        int code = failed.NativeErrorCode;
+        if (folder.Length > 0 && !Directory.Exists(folder))
+        {
+            return FolderToWorkInGone(named, Words.Verbatim(folder));
+        }
+        bool placed = Path.IsPathRooted(program);
+        if (placed && File.Exists(program) && !FileLinks.LeadsToFile(program) && FileLinks.End(program) is { } end)
+        {
+            return LinkLeadsNowhere(named, Words.Verbatim(end));
+        }
+        if ((code == NoSuchFile || (OperatingSystem.IsWindows() && code == NoSuchPath)) && !(placed && File.Exists(program)))
+        {
+            return NotFound(named);
+        }
+        return code == (OperatingSystem.IsWindows() ? WindowsAccessDenied : MayNotAccess) ? MayNotRun(named) : CouldNotRun(named, AsWritten(new Win32Exception(code)));
+    }
+
+    /// <summary>ENOENT, and Windows' ERROR_FILE_NOT_FOUND.</summary>
+    private const int NoSuchFile = 2;
+
+    /// <summary>Windows' ERROR_PATH_NOT_FOUND.</summary>
+    private const int NoSuchPath = 3;
+
+    /// <summary>Windows' ERROR_ACCESS_DENIED.</summary>
+    private const int WindowsAccessDenied = 5;
+
+    /// <summary>EACCES on macOS and Linux.</summary>
+    private const int MayNotAccess = 13;
 
     /// <summary>A failure's message as .NET or the program that failed wrote it, said so where Passenger has no words of
     /// its own for the failure.</summary>

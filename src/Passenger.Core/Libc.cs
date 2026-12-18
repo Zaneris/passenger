@@ -63,6 +63,11 @@ public static partial class Libc
     [LibraryImport("libc", EntryPoint = "read", SetLastError = true)]
     public static unsafe partial nint Read(int descriptor, byte* buffer, nuint count);
 
+    /// <summary>write: up to <paramref name="count"/> bytes of <paramref name="buffer"/> into a descriptor; how many, or
+    /// -1.</summary>
+    [LibraryImport("libc", EntryPoint = "write", SetLastError = true)]
+    public static unsafe partial nint Write(int descriptor, byte* buffer, nuint count);
+
     /// <summary>FIOCLEX: macOS's _IO('f', 1), Linux's 0x5451.</summary>
     private static readonly nuint CloseOnExecRequest = OperatingSystem.IsMacOS() ? 0x20006601u : 0x5451u;
 

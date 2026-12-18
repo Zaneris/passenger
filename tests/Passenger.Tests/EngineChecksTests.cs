@@ -341,7 +341,7 @@ public sealed class EngineChecksTests
     }
 
     /// <summary>A name Compose finds a service uses that the file does not declare is marked where it is written, and Show
-    /// Context Actions there offers Passenger's own fixes first: a service depended on that is not there, removed from
+    /// Fixes and Refactorings there offers Passenger's own fixes first: a service depended on that is not there, removed from
     /// depends_on or changed to the service of a near name; a volume or secret declared at the top level, under its key or
     /// a key made for it, as the file indents. Each is one undo step, and the marker goes once Compose reads the text again.</summary>
     private void A_compose_files_undeclared_names_are_fixed_by_changing_removing_or_declaring_them_each_one_undo_step()
@@ -428,7 +428,7 @@ public sealed class EngineChecksTests
 
     /// <summary>A .NET service whose project reads connection strings neither its environment nor its settings set is
     /// warned of on its name, once the language server has read the project; one its appsettings give at localhost (in
-    /// its container, the container itself) more softly; one given elsewhere not at all. Show Context Actions offers
+    /// its container, the container itself) more softly; one given elsewhere not at all. Show Fixes and Refactorings offers
     /// Passenger's fix first: set in the service's environment, one undo step, to the Postgres the file runs, else to a
     /// value the person fills in; a localhost one of a kind the file does not run has none.</summary>
     private void A_dotnet_services_connection_strings_its_environment_never_sets_are_marked_and_set_by_their_fixes()
@@ -455,7 +455,7 @@ public sealed class EngineChecksTests
             Assert.Contains(window.BottomPanel.Problems.ContainerProblems, p => p.Message == db.Message);
 
             editor.Selections = SelectionSet.Single(db.Range.Start + 1);
-            Ui.Run(window, AppActions.QuickFix);
+            Ui.ShowFixes(window);
             Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the fixes of the connection strings api's environment never sets");
             Assert.Equal(["Set ConnectionStrings__db in api's environment", "Set ConnectionStrings__shop in api's environment", "Set ConnectionStrings__cache in api's environment"],
                 window.Assist.Offered.Take(3));
@@ -534,7 +534,7 @@ public sealed class EngineChecksTests
 
     /// <summary>The connection strings a .NET service reads that its compose file's environment does not set are marked
     /// in its own code too, where it reads each (GetConnectionString's name, a ConnectionStrings: key), the one its
-    /// settings give at localhost more softly. Show Context Actions on a read offers the compose file's fix first, one
+    /// settings give at localhost more softly. Show Fixes and Refactorings on a read offers the compose file's fix first, one
     /// undo step there, the code left as it was, and the read's mark goes with the compose file's. An agent's
     /// code_actions on a read lists the same fix first, and apply_code_action makes it, saved.</summary>
     private void A_services_reads_of_connection_strings_its_compose_environment_never_sets_are_marked_in_its_code_and_set_from_there()
@@ -653,11 +653,11 @@ public sealed class EngineChecksTests
     private static string Under(OpenDocument document, Marker marker) =>
         marker.Range.End <= document.Text.Snapshot.Length ? document.Text.Snapshot.GetText(marker.Range.Start, marker.Range.Length) : string.Empty;
 
-    /// <summary>Show Context Actions on a marker: Passenger's own fixes first, these and no other of its own.</summary>
+    /// <summary>Show Fixes and Refactorings on a marker: Passenger's own fixes first, these and no other of its own.</summary>
     private static void Fixes(MainWindow window, Marker marker, string[] expected)
     {
         Assert.Equal(MarkerKind.Error, marker.Kind);
-        Ui.Run(window, AppActions.QuickFix);
+        Ui.ShowFixes(window);
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, $"the fixes of {marker.Message}");
         string[] own = [.. window.Assist.Offered.Where(o => o.StartsWith("Remove ", StringComparison.Ordinal) || o.StartsWith("Change to ", StringComparison.Ordinal)
             || o.StartsWith("Declare ", StringComparison.Ordinal))];

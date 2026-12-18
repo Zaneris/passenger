@@ -34,7 +34,7 @@ public static partial class ChromiumBrowsers
                 .Select(Environment.GetFolderPath).Where(f => f.Length > 0).Distinct(PathNames.Comparer)]
             : OperatingSystem.IsMacOS() ? MacFolders(Libc.AccountHome, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)) : [];
         return Find(chosen, [.. Programs.PathFolders()],
-            roots, OperatingSystem.IsWindows(), File.Exists);
+            roots, OperatingSystem.IsWindows(), Programs.Runs);
     }
 
     /// <summary>The folders macOS's browsers are installed in: /Applications, then the account's own ~/Applications, in its

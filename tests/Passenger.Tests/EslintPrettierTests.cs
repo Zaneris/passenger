@@ -116,7 +116,7 @@ public sealed class EslintPrettierTests : IClassFixture<EslintPrettierTests.Proj
             Assert.Contains(window.BottomPanel.Problems.FileProblems, p => p.Message == problem.Message);
 
             Ui.PlaceAfter(editor, "let tot");
-            Ui.Run(window, AppActions.QuickFix);
+            Ui.ShowFixes(window);
             Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the fixes for the line");
             Assert.StartsWith("Oxlint: Replace `let total = items.length;` with `const total", window.Assist.Offered[0], StringComparison.Ordinal);
             Assert.Contains("Oxlint: Fix current file", window.Assist.Offered);
@@ -185,7 +185,7 @@ public sealed class EslintPrettierTests : IClassFixture<EslintPrettierTests.Proj
             Assert.Equal("https://biomejs.dev/linter/rules/use-const", problem.Link?.AbsoluteUri);
 
             Ui.PlaceAfter(editor, "let tot");
-            Ui.Run(window, AppActions.QuickFix);
+            Ui.ShowFixes(window);
             Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the fixes for the line");
             Assert.StartsWith("Biome: ", window.Assist.Offered[0], StringComparison.Ordinal);
             Assert.Contains("Biome: Fix current file", window.Assist.Offered);
@@ -242,7 +242,7 @@ public sealed class EslintPrettierTests : IClassFixture<EslintPrettierTests.Proj
             Assert.Equal(["https://eslint.org/docs/latest/rules/prefer-const"], window.Browsed.Select(u => u.AbsoluteUri));
 
             Ui.PlaceAfter(editor, "let tot");
-            Ui.Run(window, AppActions.QuickFix);
+            Ui.ShowFixes(window);
             Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the fixes for the line");
             Assert.Equal("ESLint: Fix 'prefer-const'", window.Assist.Offered[0]);
             Assert.Contains("ESLint: Suppress 'prefer-const' for current line", window.Assist.Offered);

@@ -9,7 +9,7 @@ using Passenger.Core;
 
 namespace Passenger.App.CSharp;
 
-/// <summary>The folder's linters' fixes and its formatters' layout: Show Context Actions lists the fixes of ESLint, Oxlint
+/// <summary>The folder's linters' fixes and its formatters' layout: Show Fixes and Refactorings lists the fixes of ESLint, Oxlint
 /// and Biome for the caret's line first ("ESLint: Fix 'prefer-const'"), Fix ESLint Problems fixes the whole file as
 /// <c>eslint --fix</c> would, Reformat Code lays a file out with the formatter the folder names for it (Oxfmt, Biome) or
 /// with Prettier for the files its glob covers (Reformat with Prettier any file it reads), and an explicit save runs ESLint's
@@ -90,14 +90,14 @@ internal sealed partial class WebAssist
 
     /// <summary>The fixes of each linter that checks the file for the problems on the caret's line, ESLint's first; none
     /// where none checks it.</summary>
-    internal async Task<IReadOnlyList<LintFix>> LintFixes(OpenDocument document, int caret)
+    internal async Task<IReadOnlyList<LintFix>> LintFixes(OpenDocument document, int caret, CancellationToken cancel = default)
     {
         List<LintFix> fixes = [];
         foreach (ToolDocument tool in context.Web?.Invoke()?.Tools.For(document) ?? [])
         {
             try
             {
-                fixes.AddRange(await tool.FixesAsync(caret));
+                fixes.AddRange(await tool.FixesAsync(caret, cancel));
             }
             catch (LanguageServerFailed)
             {

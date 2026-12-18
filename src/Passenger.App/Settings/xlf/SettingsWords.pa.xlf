@@ -422,6 +422,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਹਰ C# ਫ਼ਾਈਲ ਦੀਆਂ ਗਲਤੀਆਂ ਅਤੇ ਚਿਤਾਵਨੀਆਂ, ਖੁੱਲ੍ਹੀ ਹੋਵੇ ਜਾਂ ਨਹੀਂ, ਕੋਡ ਬਦਲਣ ਦੇ ਨਾਲ ਸਮੱਸਿਆਵਾਂ ਦੀ ਸੋਲਿਊਸ਼ਨ ਟੈਬ ਵਿੱਚ ਬਿਨਾਂ ਬਿਲਡ ਦੇ ਸੂਚੀਬੱਧ ਹੁੰਦੀਆਂ ਹਨ। ਇਸ ਲਈ ਲੈਂਗੂਏਜ ਸਰਵਰ ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਦਾ ਹੈ, ਜੋ ਵੱਡੇ ਸੋਲਿਊਸ਼ਨ ਵਿੱਚ ਵੱਧ ਪ੍ਰੋਸੈਸਰ ਸਮਾਂ ਅਤੇ ਮੈਮਰੀ ਲੈਂਦਾ ਹੈ; ਬੰਦ ਹੋਣ 'ਤੇ, ਇਹ ਸਿਰਫ਼ ਖੁੱਲ੍ਹੀਆਂ ਫ਼ਾਈਲਾਂ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਦਾ ਹੈ। ਸਥਿਤੀ ਪੱਟੀ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਆਈਕਨ ਵੀ ਇਸ ਨੂੰ ਚਾਲੂ ਅਤੇ ਬੰਦ ਕਰਦਾ ਹੈ।</target>
         <note>Settings row note: SolutionWideAnalysis.</note>
       </trans-unit>
+      <trans-unit id="MarkFixesLabel">
+        <source>Show a light bulb beside the caret's line</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਰਸਰ ਦੀ ਲਾਈਨ ਕੋਲ ਬਲਬ ਦਿਖਾਓ</target>
+        <note>Settings row label: MarkFixes; the bulb shows in the editor's gutter, left of the line numbers. Its choices say which lines it shows at.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesNote">
+        <source>Once the caret rests, at its line: lit where something fixes a problem there, unlit where there are only refactorings. A click opens Show Fixes and Refactorings.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਰਸਰ ਦੇ ਰੁਕਦੇ ਹੀ ਉਸ ਦੀ ਲਾਈਨ 'ਤੇ: ਜਿੱਥੇ ਕੁਝ ਉਸ ਲਾਈਨ ਦੀ ਸਮੱਸਿਆ ਠੀਕ ਕਰਦਾ ਹੈ ਉੱਥੇ ਜਗਦਾ, ਜਿੱਥੇ ਸਿਰਫ਼ ਰੀਫੈਕਟਰਿੰਗ ਹਨ ਉੱਥੇ ਬੁਝਿਆ। ਕਲਿੱਕ ਕਰਨ 'ਤੇ ਫਿਕਸ ਅਤੇ ਰੀਫੈਕਟਰਿੰਗ ਦਿਖਾਓ ਖੁੱਲ੍ਹਦਾ ਹੈ।</target>
+        <note>Settings row note: MarkFixes, the light bulb; Show Fixes and Refactorings is an action's title, as ActionTitles' QuickFix says it.</note>
+      </trans-unit>
       <trans-unit id="ParameterHintsLabel">
         <source>Show parameter name hints</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪੈਰਾਮੀਟਰ ਨਾਂ ਦੇ ਸੰਕੇਤ ਦਿਖਾਓ</target>
@@ -1712,6 +1722,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਗਲਤੀਆਂ ਸਮੱਸਿਆਵਾਂ ਪੂਰਾ ਸੋਲਿਊਸ਼ਨ ਵਿਸ਼ਲੇਸ਼ਣ ਬਿਨਾਂ ਬਿਲਡ ਮੈਮਰੀ ਪ੍ਰੋਸੈਸਰ</target>
         <note>Settings' search: the words that find the row “Solution-wide analysis”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="MarkFixesWords">
+        <source>light bulb lightbulb fixes quick fix quick actions code actions context actions refactorings gutter mark</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਬਲਬ ਲਾਈਟ ਬਲਬ ਫਿਕਸ ਕੁਇੱਕ ਫਿਕਸ ਕੁਇੱਕ ਐਕਸ਼ਨ ਕੋਡ ਐਕਸ਼ਨ ਕੰਟੈਕਸਟ ਐਕਸ਼ਨ ਰੀਫੈਕਟਰਿੰਗ ਗਟਰ light bulb quick fix</target>
+        <note>Settings' search: the words that find the row “Show a light bulb beside the caret's line”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="ParameterHintsWords">
         <source>inlay hints parameter names arguments</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੰਕੇਤ ਪੈਰਾਮੀਟਰ ਨਾਂ ਆਰਗੂਮੈਂਟ</target>
@@ -2301,6 +2316,21 @@
         <source>Never</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਦੇ ਨਹੀਂ</target>
         <note>Settings | Play sound cues: the name of the choice Never.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesAllChoice">
+        <source>For fixes and refactorings</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫਿਕਸ ਅਤੇ ਰੀਫੈਕਟਰਿੰਗ ਲਈ</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it wherever Show Fixes and Refactorings lists something.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesFixesChoice">
+        <source>For fixes only</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਫਿਕਸ ਲਈ</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it only where a problem of the line has a fix.</note>
+      </trans-unit>
+      <trans-unit id="MarkFixesNeverChoice">
+        <source>Never</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਦੇ ਨਹੀਂ</target>
+        <note>Settings | Show a light bulb beside the caret's line: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNeverChoice">
         <source>Never</source>
@@ -3188,8 +3218,8 @@
         <note>Settings' search: the words that find the row “Configuration” on the ESLint and Prettier pages, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EslintConfigurationNote">
-        <source>Automatic: the eslint package installed in the project, found from each file's folder up, with the project's own configuration (eslint.config.js, or .eslintrc). Its problems show as you type, and Show Context Actions fixes them. ESLint runs on the runtime the Web page names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਆਟੋਮੈਟਿਕ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਇੰਸਟਾਲ eslint ਪੈਕੇਜ, ਹਰ ਫ਼ਾਈਲ ਦੇ ਫੋਲਡਰ ਤੋਂ ਉੱਪਰ ਵੱਲ ਲੱਭਿਆ, ਪ੍ਰੋਜੈਕਟ ਦੀ ਆਪਣੀ ਕੌਨਫਿਗਰੇਸ਼ਨ ਨਾਲ (eslint.config.js, ਜਾਂ .eslintrc)। ਇਸ ਦੀਆਂ ਸਮੱਸਿਆਵਾਂ ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ ਦਿਖਦੀਆਂ ਹਨ, ਅਤੇ ਕੰਟੈਕਸਟ ਐਕਸ਼ਨ ਦਿਖਾਓ ਉਨ੍ਹਾਂ ਨੂੰ ਠੀਕ ਕਰਦਾ ਹੈ। ESLint ਉਸ ਰਨਟਾਈਮ 'ਤੇ ਚੱਲਦਾ ਹੈ ਜਿਸ ਦਾ ਨਾਂ ਵੈੱਬ ਪੰਨਾ ਦਿੰਦਾ ਹੈ।</target>
+        <source>Automatic: the eslint package installed in the project, found from each file's folder up, with the project's own configuration (eslint.config.js, or .eslintrc). Its problems show as you type, and Show Fixes and Refactorings fixes them. ESLint runs on the runtime the Web page names.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਆਟੋਮੈਟਿਕ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ ਇੰਸਟਾਲ eslint ਪੈਕੇਜ, ਹਰ ਫ਼ਾਈਲ ਦੇ ਫੋਲਡਰ ਤੋਂ ਉੱਪਰ ਵੱਲ ਲੱਭਿਆ, ਪ੍ਰੋਜੈਕਟ ਦੀ ਆਪਣੀ ਕੌਨਫਿਗਰੇਸ਼ਨ ਨਾਲ (eslint.config.js, ਜਾਂ .eslintrc)। ਇਸ ਦੀਆਂ ਸਮੱਸਿਆਵਾਂ ਟਾਈਪ ਕਰਦੇ ਸਮੇਂ ਦਿਖਦੀਆਂ ਹਨ, ਅਤੇ ਫਿਕਸ ਅਤੇ ਰੀਫੈਕਟਰਿੰਗ ਦਿਖਾਓ ਉਨ੍ਹਾਂ ਨੂੰ ਠੀਕ ਕਰਦਾ ਹੈ। ESLint ਉਸ ਰਨਟਾਈਮ 'ਤੇ ਚੱਲਦਾ ਹੈ ਜਿਸ ਦਾ ਨਾਂ ਵੈੱਬ ਪੰਨਾ ਦਿੰਦਾ ਹੈ।</target>
         <note>Settings row note: ESLint's Configuration.</note>
       </trans-unit>
       <trans-unit id="PrettierConfigurationNote">
