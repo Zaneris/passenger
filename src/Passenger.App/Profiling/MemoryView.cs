@@ -89,6 +89,12 @@ public sealed class MemoryView : DockPanel
     private IReadOnlyList<RetentionPath> keyPathOrder = [];
     /// <summary>The object set whose objects are listed, or null.</summary>
     private ObjectSet? listedSet;
+    /// <summary>The set whose objects the list holds now, a pass over another's still under way meanwhile.</summary>
+    private ObjectSet? objectsShown;
+    /// <summary>The filter's latest pass over a set's objects, which ends any earlier one, and what the next waits for
+    /// (<see cref="HoldNextObjectsPass"/>).</summary>
+    private CancellationTokenSource? objectsPass;
+    private (Task Until, TaskCompletionSource Holding)? objectsHeld;
     /// <summary>A set's pages: its objects, its shortest paths to roots, its key retention paths.</summary>
     private readonly ToolTabs.Strip<int> setTabs = new() { Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, Gaps.Tight), [DockProperty] = Dock.Top };
     private readonly DockPanel typePage;
@@ -269,6 +275,15 @@ public sealed class MemoryView : DockPanel
 
     public IReadOnlyList<HeapObject> ObjectRows => objects.ItemsSource as IReadOnlyList<HeapObject> ?? [];
 
+    /// <summary>Holds the filter's next pass over a set's objects, on its worker before it reads one, until
+    /// <paramref name="until"/> ends, for a test of what the window does meanwhile: done once it is held.</summary>
+    public Task HoldNextObjectsPass(Task until)
+    {
+        TaskCompletionSource holding = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        objectsHeld = (until, holding);
+        return holding.Task;
+    }
+
     public IReadOnlyList<RetentionRow> PathRows => pathRows;
 
     public IReadOnlyList<RetentionPath> KeyPathRows => keyPaths.ItemsSource as IReadOnlyList<RetentionPath> ?? [];
@@ -435,6 +450,8 @@ public sealed class MemoryView : DockPanel
         if (page is not SetPage)
         {
             listedSet = null;
+            objectsShown = null;
+            objectsPass?.Cancel();
             objects.ItemsSource = null;
         }
         typePage.IsVisible = page is SnapshotPage;
@@ -470,8 +487,7 @@ public sealed class MemoryView : DockPanel
             case SetPage set:
                 ShownWords.Set(summary, TextBlock.TextProperty, ProfilingWords.SetSummary(set.Set.Count, Sizes.Words(set.Set.Bytes), Sizes.Words(set.Set.RetainedBytes), set.Set.Snapshot.NameWords));
                 listedSet = set.Set;
-                NarrowObjects(set.ObjectsFilter);
-                objects.SelectedIndex = objects.ItemCount > 0 ? 0 : -1;
+                NarrowObjects(set.ObjectsFilter, chooseFirst: true);
                 ShowPaths(set.Paths);
                 keyPathOrder = set.KeyPaths;
                 NarrowKeyPaths(set.KeyPathsFilter);
@@ -517,12 +533,68 @@ public sealed class MemoryView : DockPanel
         Narrowed(list, order.Count, words.Length == 0 ? order : [.. order.Where(row => words.All(word => fits(row, word)))]);
     }
 
-    /// <summary>The object set's objects holding every word typed, made as the list asks for them, as the set's own are.</summary>
-    private void NarrowObjects(string typed)
+    /// <summary>The object set's objects holding every word typed, made as the list asks for them, as the set's own are:
+    /// found off the window's thread, a set's objects being as many as millions, the latest key's pass ending any earlier
+    /// one; with no word typed, the set's own at once.</summary>
+    private void NarrowObjects(string typed, bool chooseFirst = false)
     {
-        if (listedSet is { } set)
+        objectsPass?.Cancel();
+        objectsPass = null;
+        if (listedSet is not { } set)
         {
-            Narrowed(objects, set.Count, set.ObjectsHolding(Split(typed)));
+            return;
+        }
+        string[] words = Split(typed);
+        if (words.Length == 0)
+        {
+            ListObjects(set, set.Objects, chooseFirst);
+            return;
+        }
+        if (!ReferenceEquals(objectsShown, set))
+        {
+            objectsShown = null;
+            objects.ItemsSource = null;
+        }
+        CancellationTokenSource pass = objectsPass = new();
+        IdeErrors.Observe(NarrowObjectsAsync(set, words, chooseFirst, pass));
+    }
+
+    private async Task NarrowObjectsAsync(ObjectSet set, string[] words, bool chooseFirst, CancellationTokenSource pass)
+    {
+        (Task Until, TaskCompletionSource Holding)? held = objectsHeld;
+        objectsHeld = null;
+        CancellationToken cancel = pass.Token;
+        IReadOnlyList<HeapObject>? rows = await BackgroundWork.Run(async () =>
+        {
+            if (held is { } hold)
+            {
+                hold.Holding.TrySetResult();
+                await hold.Until;
+            }
+            try
+            {
+                return set.ObjectsHolding(words, cancel);
+            }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                return null;
+            }
+        });
+        pass.Dispose();
+        if (rows is not null && !cancel.IsCancellationRequested && ReferenceEquals(listedSet, set))
+        {
+            objectsPass = null;
+            ListObjects(set, rows, chooseFirst);
+        }
+    }
+
+    private void ListObjects(ObjectSet set, IReadOnlyList<HeapObject> rows, bool chooseFirst)
+    {
+        objectsShown = set;
+        Narrowed(objects, set.Count, rows);
+        if (chooseFirst)
+        {
+            objects.SelectedIndex = objects.ItemCount > 0 ? 0 : -1;
         }
     }
 

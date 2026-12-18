@@ -393,6 +393,22 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal("Static reference: Heap.Nodes", memory.PathRows[^1].Node.Text);
         Assert.True(compared.IsCompletedSuccessfully);
 
+        // The filter's pass over 200,000 objects is a worker's, held there with the rows kept, ended by a later key's pass.
+        HeapObject last = memory.ObjectRows[^1];
+        TaskCompletionSource release = new();
+        Task held = memory.HoldNextObjectsPass(release.Task);
+        memory.Filter = "NoNodeIsCalledThis";
+        Ui.PumpUntil(() => held.IsCompleted, "the filter's pass over the nodes to be held on its worker");
+        Assert.Equal(200_000, memory.ObjectRows.Count);
+        Assert.Null(memory.NoneFits);
+        memory.Filter = $"node 0x{last.Address:x}";
+        release.SetResult();
+        Ui.Settle();
+        Assert.Equal([last], memory.ObjectRows);
+        memory.Filter = string.Empty;
+        Ui.Settle();
+        Assert.Equal(200_000, memory.ObjectRows.Count);
+
         TestContext.Current.TestOutputHelper?.WriteLine($"Snapshot 1, {first.Objects:N0} objects: {first.Phases.Words.English}; snapshot 2, {second.Objects:N0} objects: {second.Phases.Words.English}");
         window.Profiling.Kill();
         window.Close();
