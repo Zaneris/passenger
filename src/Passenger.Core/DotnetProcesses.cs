@@ -97,7 +97,7 @@ public sealed record DotnetProcess(int Id, string Name, string CommandLine, stri
 
     /// <summary>A command line's words as one is joined (<see cref="ChildProcesses.Quote"/>, or Windows' own): apart by
     /// white space, a stretch in double quotes held in its word, a quote escaped by a backslash.</summary>
-    private static List<string> Words(string commandLine)
+    internal static List<string> Words(string commandLine)
     {
         List<string> words = [];
         StringBuilder word = new();
@@ -708,9 +708,9 @@ public static partial class DotnetProcesses
     }
 
     /// <summary>Whether a Windows process started a program that runs a shell on another machine, or one it started did in
-    /// turn, a few deep: the system's processes listed once, and only those the walk reaches opened, each its parent's only
-    /// where it began no earlier (Windows keeps a gone parent's id, which a later process may be given). Null where the
-    /// process is gone.</summary>
+    /// turn, a few deep, each told by its program and the arguments it was given: the system's processes listed once, and
+    /// only those the walk reaches opened, each its parent's only where it began no earlier (Windows keeps a gone parent's
+    /// id, which a later process may be given). Null where the process is gone.</summary>
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static bool? RemoteUnderWindows(int ancestor)
     {
@@ -735,7 +735,8 @@ public static partial class DotnetProcesses
                 {
                     continue;
                 }
-                if (Kernel32.ExecutableOf(opened) is { } program && RemoteShells.Runs([program]))
+                if (Kernel32.ExecutableOf(opened) is { } program
+                    && RemoteShells.Runs([program, .. DotnetProcess.Words(WindowsCommandLine(opened) ?? string.Empty).Skip(1)]))
                 {
                     return true;
                 }

@@ -163,11 +163,11 @@ public sealed class TerminalTests
         Flow.StepApart<TerminalTests>("a relative path printed while ssh runs in front of the shell is no link until the shell is back", t => t.A_relative_path_printed_while_ssh_runs_in_front_of_the_shell_is_no_link_until_the_shell_is_back());
     }
 
-    /// <summary>A relative path printed while ssh runs in front of the shell is the other machine's: no link while it runs,
-    /// and one again once the shell is back in front, whatever folder the server said and with nothing drawn or pointed at
-    /// since, in a shell marking its prompts as its own (zsh, bash, cmd) and one marking none (sh); a program of this machine
-    /// run next leaves it a link (#3207). The stand-in ssh waits on the terminal under ssh's name: cat on macOS and sh on
-    /// Linux, linked, ended by Ctrl+D, and on Windows sort copied as ssh.exe, ended by Ctrl+Z.</summary>
+    /// <summary>A relative path printed while ssh or a container tool's exec runs in front of the shell is the other machine's:
+    /// no link while it runs, and one again once the shell is back in front, whatever folder the server said and with nothing
+    /// drawn or pointed at since, in a shell marking its prompts as its own (zsh, bash, cmd) and one marking none (sh); a
+    /// program of this machine run next leaves it a link (#3207). The stand-ins wait on the terminal under the other's name:
+    /// cat on macOS and sh on Linux, linked, ended by Ctrl+D; on Windows sort copied as ssh.exe and docker.exe, by Ctrl+Z.</summary>
     private void A_relative_path_printed_while_ssh_runs_in_front_of_the_shell_is_no_link_until_the_shell_is_back()
     {
         (string Program, string[] Arguments)[] shells = OperatingSystem.IsWindows() ? [("cmd.exe", [])]
@@ -178,14 +178,17 @@ public sealed class TerminalTests
             {
                 TestFolders.Write(folder, "src/Program.cs", "class Program\n{\n}\n");
                 string bin = Directory.CreateDirectory(Path.Combine(folder, "bin")).FullName;
-                if (OperatingSystem.IsWindows())
+                foreach (string name in (string[])["ssh", "docker"])
                 {
-                    File.Copy(Path.Combine(Environment.SystemDirectory, "sort.exe"), Path.Combine(bin, "ssh.exe"));
-                }
-                else
-                {
-                    // Linux's coreutils may be one program that refuses to run by another name (Ubuntu's from 26.04).
-                    File.CreateSymbolicLink(Path.Combine(bin, "ssh"), OperatingSystem.IsMacOS() ? "/bin/cat" : "/bin/sh");
+                    if (OperatingSystem.IsWindows())
+                    {
+                        File.Copy(Path.Combine(Environment.SystemDirectory, "sort.exe"), Path.Combine(bin, name + ".exe"));
+                    }
+                    else
+                    {
+                        // Linux's coreutils may be one program that refuses to run by another name (Ubuntu's from 26.04).
+                        File.CreateSymbolicLink(Path.Combine(bin, name), OperatingSystem.IsMacOS() ? "/bin/cat" : "/bin/sh");
+                    }
                 }
                 (MainWindow window, TerminalSession shell) = Open(folder, program, arguments);
                 TerminalView view = window.TerminalPanel.View;
@@ -240,6 +243,14 @@ public sealed class TerminalTests
                 Assert.True(Looked(), $"A program of this machine run in {program} after ssh was taken for ssh still in front, so the paths it prints are no links");
                 shell.Write(end);
                 WaitForScreen(window, shell, s => s.CursorColumn > 0 && DotnetProcesses.ShellInFront(shell.ProcessId!.Value) == true, $"{program} back in front of this machine's program");
+
+                // A container tool's exec is told by its arguments, read from the system on each.
+                Print();
+                Run(window, OperatingSystem.IsWindows() ? "bin\\docker.exe /o exec" : OperatingSystem.IsMacOS() ? "./bin/docker - exec" : "./bin/docker -s exec");
+                Ui.WaitFor(() => !Linked(), () => $"the path to be no link while docker exec runs in front of {program}, as the container's; the system says"
+                    + $" a shell elsewhere in front: {DotnetProcesses.ElsewhereInFront(shell.ProcessId!.Value)?.ToString() ?? "unsaid"}. The terminal shows:\n{Screen(shell)}");
+                shell.Write(end);
+                Ui.WaitFor(Linked, () => $"the path to be a link again once {program} is back in front of docker exec. The terminal shows:\n{Screen(shell)}");
                 window.Close();
             });
         }
