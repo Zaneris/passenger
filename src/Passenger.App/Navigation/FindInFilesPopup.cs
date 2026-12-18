@@ -564,7 +564,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         {
             return;
         }
-        if (Environment.TickCount64 - countedAt >= CountEvery.TotalMilliseconds)
+        if (System.Diagnostics.Stopwatch.GetElapsedTime(countedAt) >= CountEvery)
         {
             ShowCount();
         }
@@ -582,7 +582,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         {
             return;
         }
-        countedAt = Environment.TickCount64;
+        countedAt = System.Diagnostics.Stopwatch.GetTimestamp();
         Words listed = NavigationWords.FoundIn(NavigationWords.Matches(lines.Sum(line => line.Matches.Count)), lines.Select(line => line.Path).Distinct().Count());
         ShownWords.Set(status, TextBlock.TextProperty, NavigationWords.SearchingFound(listed));
     }
