@@ -278,7 +278,7 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         // A line typed while the file is read for its types stays, the layout made for the text it was worked out in.
         const string Typed = "<!-- typed meanwhile -->\n";
         editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, before[..start] + Untidy + before[end..])]);
-        Ui.Run(window, AppActions.Reformat);
+        Assert.Null(window.Actions.Run(AppActions.Reformat)?.Shown);
         editor.ApplyEdits([new TextEdit(0, 0, Typed)]);
         Ui.Settle();
         Assert.True(editor.Document.Snapshot.ToString() == Typed + laid,
