@@ -1300,7 +1300,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Parameter Info of a call of forty overloads, taller than the room over or under its line, gives way: its
     /// overloads scroll with the one chosen in sight, the first and one stepped to, the card clear of the line typed and the
-    /// caret and inside the window, at 960x700 with and without the Run window open and at 960x500 (#3092).</summary>
+    /// caret and inside the window, at 960x700 with and without the Run window open and at 960x500 (#3092); the one chosen
+    /// drawn as a chosen row is, its mark beside its ground, in Passenger's look and Cubicle's, dark and light (#3310).</summary>
     private void Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight()
     {
         foreach ((double height, bool run) in new[] { (700.0, false), (700.0, true), (MainWindow.SmallestHeight, true) })
@@ -1327,6 +1328,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.WaitFor(() => window.Assist.SignatureText?.Contains(Passenger.App.CSharp.AssistWords.OverloadOf(at: 4, count: 40).Shown, StringComparison.Ordinal) == true,
                 () => $"the fourth overload chosen at {at} after Next Overload's keys three times: {window.Assist.SignatureText}");
             AssertPlaced("its fourth overload, stepped to");
+            if (!run)
+            {
+                AssertChosenAsARow();
+            }
             window.Close();
 
             Border? Chosen() => window.Assist.SignatureCard?.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains(StyleClasses.Chosen));
@@ -1347,6 +1352,40 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 Rect row = new(chosen.TranslatePoint(default, window)!.Value, chosen.Bounds.Size);
                 Assert.True(rows.Extent.Height > rows.Viewport.Height + 1 && view.Inflate(0.5).Contains(row),
                     $"At {at} the overloads at {chosenOne} show whole ({rows.Extent.Height:0.#} in {rows.Viewport.Height:0.#}) or the one chosen at {row} lies out of their sight at {view}");
+            }
+
+            // The overload chosen drawn as a chosen row is, its mark beside its ground, in each look dark and light (#3310).
+            void AssertChosenAsARow()
+            {
+                try
+                {
+                    foreach (SourcedTheme? look in new[] { null, SourcedTheme.BuiltIn("Cubicle") })
+                    {
+                        window.ApplySettings(window.Settings with { Look = look });
+                        foreach (ThemeVariant variant in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+                        {
+                            window.RequestedThemeVariant = variant;
+                            Ui.Settle();
+                            Border chosen = Chosen()!;
+                            Point middle = chosen.TranslatePoint(new Point(0, chosen.Bounds.Height / 2), window)!.Value;
+                            Color[] drawn = Ui.Pixels(window, [middle + new Point(1, 0), middle + new Point(ChosenMark.Breadth + 2, 0)]);
+                            Color mark = TokenColour(TokenKeys.ChosenMark);
+                            Color ground = TokenColour(TokenKeys.RowSelected);
+                            Assert.True(Near(drawn[0], mark) && Near(drawn[1], ground),
+                                $"At {at} in {look?.Name ?? "Passenger"}'s {variant} look the overload chosen draws {drawn[0]} at its start and {drawn[1]} beside it, "
+                                + $"where a chosen row draws the chosen mark's {mark} beside its ground's {ground}");
+                        }
+                    }
+                }
+                finally
+                {
+                    window.RequestedThemeVariant = null;
+                    window.ApplySettings(window.Settings with { Look = null });
+                }
+
+                Color TokenColour(string key) => window.TryFindResource(key, window.ActualThemeVariant, out object? found) && found is ISolidColorBrush brush ? brush.Color : default;
+
+                static bool Near(Color one, Color other) => Math.Abs(one.R - other.R) <= 3 && Math.Abs(one.G - other.G) <= 3 && Math.Abs(one.B - other.B) <= 3;
             }
         }
     }
