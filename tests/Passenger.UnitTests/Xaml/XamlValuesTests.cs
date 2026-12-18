@@ -56,20 +56,20 @@ public sealed class XamlValuesTests
         [
             ("System.Double", "12"), ("System.Double", "Auto"), ("System.Double", "auto"), ("System.Double", "12px"), ("System.Double", "1in"),
             ("System.Double", "2.5cm"), ("System.Double", "12pt"), ("System.Double", " 12 "), ("System.Double", "NaN"), ("System.Double", "Infinity"),
-            ("System.Int32", "1"), ("System.Int32", " 1 "), ("System.Int32", "0x10"), ("System.Int32", "#10"), ("System.Int32", "&h10"),
+            ("System.Int32", "1"), ("System.Int32", " 1 "), ("System.Int32", "0x10"), ("System.Int32", "#10"), ("System.Int32", "&h10"), ("System.Int32", "#0x10"),
             ("System.Windows.Thickness", "1"), ("System.Windows.Thickness", "1,2"), ("System.Windows.Thickness", "1,2,3,4"), ("System.Windows.Thickness", "1 2 3 4"),
-            ("System.Windows.Thickness", "1px,2in"),
+            ("System.Windows.Thickness", "1px,2in"), ("System.Windows.Thickness", " 12 px"),
             ("System.Windows.CornerRadius", "4"), ("System.Windows.CornerRadius", "1,2,3,4"),
             ("System.Windows.Point", "1,2"), ("System.Windows.Vector", "1 2"),
             ("System.Windows.GridLength", "Auto"), ("System.Windows.GridLength", "*"), ("System.Windows.GridLength", "2*"), ("System.Windows.GridLength", "100"),
-            ("System.Windows.GridLength", "100px"), ("System.Windows.GridLength", " 2* "),
+            ("System.Windows.GridLength", "100px"), ("System.Windows.GridLength", " 2* "), ("System.Windows.GridLength", "-1"), ("System.Windows.GridLength", "-1*"),
         ], row => Assert.Null(XamlValues.Refused(WpfDialect.Instance, row.Type, row.Value)), row => $"{row.Type} '{row.Value}'")),
         ("wpf's converters refuse each", () => Cases.Each<(string Type, string Value)>(
         [
             ("System.Double", "abc"), ("System.Double", "big"), ("System.Double", "12em"), ("System.Int32", "x"), ("System.Int32", "1.0"),
             ("System.Windows.Thickness", "1,2,3"), ("System.Windows.Thickness", "1,,2"), ("System.Windows.Thickness", "a"),
             ("System.Windows.CornerRadius", "1,2"), ("System.Windows.CornerRadius", "1,2,3"), ("System.Windows.Point", "1"), ("System.Windows.Vector", "x,y"),
-            ("System.Windows.GridLength", "x"), ("System.Windows.GridLength", "-1"), ("System.Windows.GridLength", "*2"),
+            ("System.Windows.GridLength", "x"), ("System.Windows.GridLength", "*2"),
         ], row => Assert.NotNull(XamlValues.Refused(WpfDialect.Instance, row.Type, row.Value)), row => $"{row.Type} '{row.Value}'")),
         ("another dialect's or another type's value is not read", () => Cases.Each<(XamlDialect Dialect, string Type, string Value)>(
         [

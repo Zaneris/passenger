@@ -90,9 +90,42 @@ public static class XamlValues
         // WPF's integer converters read 0x, &h and # as hexadecimal, as TypeConverter does; Avalonia's compiler does not.
         if (hex && (text.StartsWith("0x", StringComparison.OrdinalIgnoreCase) || text.StartsWith("&h", StringComparison.OrdinalIgnoreCase) || text.StartsWith('#')))
         {
-            return Whole(type, text[(text[0] == '#' ? 1 : 2)..], NumberStyles.AllowHexSpecifier);
+            return Hexadecimal(type, text[(text[0] == '#' ? 1 : 2)..]);
         }
         return Whole(type, text, NumberStyles.Integer);
+    }
+
+    /// <summary>Whether a whole number's digits after its hexadecimal mark read as WPF's converters read them: by .NET's own
+    /// reading of base 16, which takes a second 0x and a sign of its own that no number style does.</summary>
+    private static bool Hexadecimal(string type, string digits)
+    {
+        try
+        {
+            object read = type switch
+            {
+                "System.Byte" => Convert.ToByte(digits, 16),
+                "System.SByte" => Convert.ToSByte(digits, 16),
+                "System.Int16" => Convert.ToInt16(digits, 16),
+                "System.UInt16" => Convert.ToUInt16(digits, 16),
+                "System.UInt32" => Convert.ToUInt32(digits, 16),
+                "System.Int64" => Convert.ToInt64(digits, 16),
+                "System.UInt64" => Convert.ToUInt64(digits, 16),
+                _ => Convert.ToInt32(digits, 16),
+            };
+            return read is not null;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+        catch (OverflowException)
+        {
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     private static bool Whole(string type, string text, NumberStyles styles)
@@ -175,7 +208,8 @@ public static class XamlValues
         return double.TryParse(number, Decimal, CultureInfo.InvariantCulture, out double length) && length >= 0 && double.IsFinite(length);
     }
 
-    /// <summary>A length as WPF's LengthConverter reads one: Auto, or a number with px, in, cm or pt after it.</summary>
+    /// <summary>A length as WPF's LengthConverter reads one: Auto, or a number with px, in, cm or pt after it, a unit with
+    /// none before it read as nothing.</summary>
     private static bool WpfLength(string text)
     {
         string trimmed = text.Trim();
@@ -183,21 +217,25 @@ public static class XamlValues
         {
             return true;
         }
-        return Number(WithoutUnit(trimmed));
+        string number = WithoutUnit(trimmed);
+        return number.Length == 0 || Number(number);
     }
 
+    /// <summary>A grid length as WPF's GridLengthConverter reads one: Auto, a share (<c>*</c>, <c>2*</c>) or a length with
+    /// its unit, any number but NaN or an endless one, a negative too, which only the property it is given refuses.</summary>
     private static bool WpfGridLength(string text)
     {
         if (text.Equals("Auto", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
-        string number = text.EndsWith('*') ? text[..^1] : WithoutUnit(text);
-        if (number.Length == 0 && text.EndsWith('*'))
+        bool share = !text.EndsWith("px", StringComparison.OrdinalIgnoreCase) && text.EndsWith('*');
+        string number = share ? text[..^1] : WithoutUnit(text);
+        if (number.Length == 0)
         {
-            return true;
+            return share;
         }
-        return double.TryParse(number, Decimal, CultureInfo.InvariantCulture, out double length) && length >= 0 && double.IsFinite(length);
+        return double.TryParse(number, Decimal, CultureInfo.InvariantCulture, out double length) && double.IsFinite(length);
     }
 
     private static string WithoutUnit(string text) =>
