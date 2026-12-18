@@ -6,8 +6,9 @@ namespace Passenger.App;
 
 /// <summary>How a path gives way to a row too narrow for it, every path's one rule: it keeps as many of its last names as fit
 /// after an ellipsis (…/themes/dark), so two paths differing only before their ends read apart and the whole is in the
-/// label's tip (<see cref="TrimmedTip"/>); a last name too long for the row keeps its end, and words of no path end in an
-/// ellipsis.</summary>
+/// label's tip (<see cref="TrimmedTip"/>); a last name too long for the row keeps its end. An address (https://…), which
+/// its host tells from another and whose last names every feed shares, keeps its start and ends in an ellipsis, as words
+/// of no path do.</summary>
 public sealed class PathTrimming : TextTrimming
 {
     private const string Ellipsis = "…";
@@ -33,7 +34,7 @@ public sealed class PathTrimming : TextTrimming
         public override TextRun[]? Collapse(TextLine textLine)
         {
             string text = TextOf(textLine);
-            if (text.IndexOfAny(['/', '\\']) < 0)
+            if (text.IndexOfAny(['/', '\\']) < 0 || text.Contains("://", StringComparison.Ordinal))
             {
                 return new TextTrailingCharacterEllipsis(Ellipsis, width, properties, direction).Collapse(textLine);
             }

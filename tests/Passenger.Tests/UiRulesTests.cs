@@ -54,31 +54,37 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// of tokens alone (<see cref="EveryLook"/>) and their grounds' steps checked as tools/themes.py writes them.</summary>
     private static readonly SourcedTheme?[] Looks = [null, SourcedTheme.Repository("Harbour")];
 
-
     /// <summary>#3104: a path too long for its label keeps as many of its last names as fit after an ellipsis, so two theme
-    /// folders differing only before their ends read apart, the whole in the tip; one that fits is whole; and a folder
-    /// source that is gone is named once in what is said of it.</summary>
+    /// folders differing only before their ends read apart, one of names in another script too, the whole in the tip; one
+    /// that fits is whole; a feed's address keeps its start, where its host is; every path's label is cut this one way;
+    /// and a folder source that is gone is named once in what is said of it.</summary>
     [AvaloniaFact]
     public void A_path_too_long_keeps_its_last_names_that_fit_and_two_folders_differing_inside_read_apart()
     {
-        string[] paths = ["/Users/someone/Projects/themes/first/kept/dark", "/Users/someone/Projects/themes/second/kept/dark"];
+        string[] paths = ["/Users/someone/Projects/themes/first/kept/dark", "/Users/someone/Projects/themes/second/kept/dark", "/Users/誰か/プロジェクト/themes/third/kept/dark"];
+        const string Feed = "https://pkgs.example.com/someone/project/_packaging/feed/nuget/v3/index.json";
         TextBlock[] labels = [.. paths.Select(p => new TextBlock { Text = p, TextTrimming = PathTrimming.LastNames, Width = 150, HorizontalAlignment = HorizontalAlignment.Left })];
         TextBlock whole = new() { Text = paths[0], TextTrimming = PathTrimming.LastNames, HorizontalAlignment = HorizontalAlignment.Left };
-        Window window = new() { Width = 800, Height = 200, Content = new StackPanel { Children = { labels[0], labels[1], whole } } };
+        TextBlock address = new() { Text = Feed, TextTrimming = PathTrimming.LastNames, Width = 150, HorizontalAlignment = HorizontalAlignment.Left };
+        Window window = new() { Width = 800, Height = 200, Content = new StackPanel { Children = { labels[0], labels[1], labels[2], whole, address } } };
         window.Show();
         try
         {
             Ui.Settle();
             string[] shown = [.. labels.Select(Shown)];
-            Assert.True(shown.All(s => s.StartsWith("…/", StringComparison.Ordinal)) && shown.Distinct().Count() == 2
+            Assert.True(shown.All(s => s.StartsWith("…/", StringComparison.Ordinal)) && shown.Distinct().Count() == paths.Length
                 && shown.Zip(paths).All(p => p.Second.EndsWith(p.First[1..], StringComparison.Ordinal)) && labels.All(TrimmedTip.IsCutShort),
-                $"Two folders differing inside were shown as [{string.Join(", ", shown)}], where each keeps its last names whole after an ellipsis");
+                $"Folders differing inside were shown as [{string.Join(", ", shown)}], where each keeps its last names whole after an ellipsis");
             Assert.True(!TrimmedTip.IsCutShort(whole) && Shown(whole) == paths[0], $"A path with room for it was shown as '{Shown(whole)}'");
+            Assert.True(Shown(address).StartsWith("https://pkgs.", StringComparison.Ordinal) && Shown(address).EndsWith('…') && TrimmedTip.IsCutShort(address),
+                $"A feed's address was shown as '{Shown(address)}', where its host, at its start, tells it from another feed's and its last names are every feed's");
         }
         finally
         {
             window.Close();
         }
+        List<string> otherwise = SourceFiles.Lines(@"\bPathSegmentEllipsis\b");
+        Assert.True(otherwise.Count == 0, $"A path's label is cut by PathTrimming.LastNames, every path's one rule, not Avalonia's first and last names:\n{string.Join("\n", otherwise)}");
         ThemeSource gone = ThemeSource.Of(paths[0], out _)!;
         string said = ThemePicker.Unread(gone, Passenger.App.Theme.ThemeWords.NoFolderHere(gone.Name)).English;
         Assert.True(said.Split(gone.Name).Length == 2, $"A folder source that is gone was said as '{said}', naming it more than once");
@@ -112,7 +118,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             try
             {
                 Ui.Settle();
-                cut.AddRange(made.Where(m => m.Code.Words.TextLayout.TextLines.Any(l => l.HasCollapsed)).Select(m => $"{m.Length} at {scale}"));
+                cut.AddRange(made.Where(m => m.Code.Words.TextLayout.TextLines.Any(l => l.HasCollapsed)).Select(m => FormattableString.Invariant($"{m.Length} at {scale}")));
             }
             finally
             {
