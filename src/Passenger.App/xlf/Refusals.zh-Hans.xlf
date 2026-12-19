@@ -1212,6 +1212,16 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">这是最后一页</target>
         <note>A table's Next Page on its last page.</note>
       </trans-unit>
+      <trans-unit id="CountRowsFirst">
+        <source>Count matching rows first to find the last page</source>
+        <target state="translated" state-qualifier="leveraged-mt">请先统计匹配的行数以确定最后一页</target>
+        <note>Last Page cannot run until the person asks for an exact count.</note>
+      </trans-unit>
+      <trans-unit id="InvalidTablePage">
+        <source>Enter a valid page number starting at 1</source>
+        <target state="translated" state-qualifier="leveraged-mt">请输入从 1 开始的有效页码</target>
+        <note>The page number entered in a table tab is invalid or past the end.</note>
+      </trans-unit>
       <trans-unit id="DatabaseNotReading">
         <source>Nothing of this table is being read or written</source>
         <target state="translated" state-qualifier="leveraged-mt">当前未读取或写入此表的任何内容</target>

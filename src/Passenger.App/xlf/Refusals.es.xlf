@@ -1212,6 +1212,16 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Esta es la última página</target>
         <note>A table's Next Page on its last page.</note>
       </trans-unit>
+      <trans-unit id="CountRowsFirst">
+        <source>Count matching rows first to find the last page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cuenta primero las filas coincidentes para encontrar la última página</target>
+        <note>Last Page cannot run until the person asks for an exact count.</note>
+      </trans-unit>
+      <trans-unit id="InvalidTablePage">
+        <source>Enter a valid page number starting at 1</source>
+        <target state="translated" state-qualifier="leveraged-mt">Introduce un número de página válido a partir de 1</target>
+        <note>The page number entered in a table tab is invalid or past the end.</note>
+      </trans-unit>
       <trans-unit id="DatabaseNotReading">
         <source>Nothing of this table is being read or written</source>
         <target state="translated" state-qualifier="leveraged-mt">No se está leyendo ni escribiendo nada de esta tabla</target>

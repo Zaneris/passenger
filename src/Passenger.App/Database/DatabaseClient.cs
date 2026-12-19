@@ -510,19 +510,19 @@ internal static partial class DatabaseClient
         static string Text(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
     }
 
-    internal static async Task<DatabaseRows> PageAsync(DatabaseSource source, DatabaseSchema schema, int offset, CancellationToken cancel, DatabaseFilter? filter = null,
+    internal static async Task<DatabaseRows> PageAsync(DatabaseSource source, DatabaseSchema schema, long offset, int pageSize, CancellationToken cancel, DatabaseFilter? filter = null,
         (string Column, bool Descending)? sort = null)
     {
         if (StoreClient.Of(source.Kind) is { } store)
         {
-            return await store.Page(source, schema, offset, cancel, filter, sort);
+            return await store.Page(source, schema, checked((int)offset), cancel, filter, sort);
         }
         await using DbConnection connection = await OpenAsync(source, cancel);
         (string sql, List<(string Name, object? Value)> parameters) = Selecting(source, schema, filter, sort);
         parameters.Add(("@offset", offset));
-        parameters.Add(("@take", PageSize + 1));
+        parameters.Add(("@take", pageSize + 1));
         sql += source.Kind == DatabaseKind.SqlServer ? " OFFSET @offset ROWS FETCH NEXT @take ROWS ONLY" : " LIMIT @take OFFSET @offset";
-        DatabaseRows rows = await ReadAsync(connection, sql, parameters, cancel, PageSize);
+        DatabaseRows rows = await ReadAsync(connection, sql, parameters, cancel, pageSize);
         return new DatabaseRows(rows.Columns, rows.Rows, rows.More)
         {
             Schema = schema,
@@ -543,8 +543,31 @@ internal static partial class DatabaseClient
         {
             throw new RefusedException(DatabaseWords.ChooseTableColumn);
         }
-        string order = sort is { } by ? Quote(kind, by.Column) + (by.Descending ? " DESC" : string.Empty)
-            : string.Join(",", schema.Columns.Where(c => c.Primary).Select(c => Quote(kind, c.Name)));
+        // Break ties by key so two pages of the same sort don't repeat or miss a row.
+        List<string> order = [];
+        if (sort is { } by)
+        {
+            order.Add(Quote(kind, by.Column) + (by.Descending ? " DESC" : string.Empty));
+        }
+        order.AddRange(schema.Columns.Where(c => c.Primary && c.Name != sort?.Column).Select(c => Quote(kind, c.Name)));
+        (string from, List<(string Name, object? Value)> parameters) = Filtered(source, schema, filter);
+        return ($"SELECT * {from} ORDER BY {(order.Count == 0 ? "1" : string.Join(",", order))}", parameters);
+    }
+
+    /// <summary>An exact count can scan the whole table. Only Count Matching Rows asks for one, which takes as long as it
+    /// takes until Stop, as a console's statement does.</summary>
+    internal static async Task<long> CountAsync(DatabaseSource source, DatabaseSchema schema, DatabaseFilter? filter, CancellationToken cancel)
+    {
+        (string from, List<(string Name, object? Value)> parameters) = Filtered(source, schema, filter);
+        string count = source.Kind == DatabaseKind.SqlServer ? "COUNT_BIG(*)" : "COUNT(*)";
+        await using DbConnection connection = await OpenAsync(source, cancel);
+        DatabaseRows result = await ReadAsync(connection, $"SELECT {count} {from}", parameters, cancel, limit: 1, seconds: 0);
+        return Convert.ToInt64(result.Rows[0][0], CultureInfo.InvariantCulture);
+    }
+
+    private static (string From, List<(string Name, object? Value)> Parameters) Filtered(DatabaseSource source, DatabaseSchema schema, DatabaseFilter? filter)
+    {
+        DatabaseKind kind = source.Kind;
         List<(string Name, object? Value)> parameters = [];
         string where = string.Empty;
         if (filter is not null)
@@ -572,7 +595,7 @@ internal static partial class DatabaseClient
                 .Replace("_", "!_", StringComparison.Ordinal).Replace("[", "![", StringComparison.Ordinal) + "%" : filter.Value;
             parameters.Add(("@filter", value));
         }
-        return ($"SELECT * FROM {Full(source, schema.Table)}{where} ORDER BY {(order.Length == 0 ? "1" : order)}", parameters);
+        return ($"FROM {Full(source, schema.Table)}{where}", parameters);
     }
 
     /// <summary>The databases of the connection's server; SQLite's main database alone.</summary>
@@ -1074,11 +1097,14 @@ internal static partial class DatabaseClient
         };
     }
 
-    internal static async Task<DatabaseRows> ReadAsync(DbConnection connection, string sql, IReadOnlyList<(string Name, object? Value)> parameters, CancellationToken cancel, int limit = 10000)
+    /// <summary>A statement's rows, at most <paramref name="limit"/>, its server given <paramref name="seconds"/> to answer
+    /// (0 for as long as it takes, until <paramref name="cancel"/>).</summary>
+    internal static async Task<DatabaseRows> ReadAsync(DbConnection connection, string sql, IReadOnlyList<(string Name, object? Value)> parameters, CancellationToken cancel, int limit = 10000,
+        int seconds = 30)
     {
         await using DbCommand command = connection.CreateCommand();
         command.CommandText = sql;
-        command.CommandTimeout = 30;
+        command.CommandTimeout = seconds;
         foreach ((string name, object? value) in parameters)
         {
             Add(command, name, value);

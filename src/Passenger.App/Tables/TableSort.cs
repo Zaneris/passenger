@@ -91,7 +91,7 @@ public sealed class SortedTable(Table source, int by, bool descending, int[] ord
 
     public override string Header(int column) => source.Header(column);
 
-    public override int RowNumber(int row) => source.RowNumber(order[row]);
+    public override long RowNumber(int row) => source.RowNumber(order[row]);
 
     public override string RowLabel(int row) => source.RowLabel(order[row]);
 

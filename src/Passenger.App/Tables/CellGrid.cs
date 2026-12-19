@@ -507,7 +507,7 @@ public sealed class CellGrid : Control, IOwnKeys
             widths[column] = FittedWidth(column);
         }
         Place();
-        int last = table is { RowCount: > 0 } ? table.Unsorted.RowNumber(table.RowCount - 1) : 1;
+        long last = table is { RowCount: > 0 } ? table.Unsorted.RowNumber(table.RowCount - 1) : 1;
         gutter = Math.Max(3, last.ToString(CultureInfo.InvariantCulture).Length) * charWidth + 2 * Pad;
     }
 

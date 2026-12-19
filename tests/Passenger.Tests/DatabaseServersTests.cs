@@ -388,6 +388,9 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
                 Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English, TimeSpan.FromMinutes(1));
                 Assert.Equal(["green tea", "coffee", "water"], Names(kind, connection));
+                // Count Matching Rows asks the server in its own SQL.
+                Assert.True(window.Perform(AppActions.DatabaseTableCount), $"Count Matching Rows did not run: {window.Status}");
+                Ui.WaitFor(() => data is { Reading: false } && data.Said.English == DatabaseWords.RowsCount(3).English, () => data.Said.English, TimeSpan.FromMinutes(1));
 
                 // A console in manual commit holds its transaction until Commit or Rollback.
                 window.EditorArea.Activate(sql);

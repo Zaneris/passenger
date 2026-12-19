@@ -637,6 +637,11 @@
         <target state="translated" state-qualifier="leveraged-mt">टेबल डेटा फिर से पढ़ें</target>
         <note>The title of the action app.database.tableReadAgain, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DatabaseTableFirstPage">
+        <source>First Page of Table Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">तालिका के डेटा का पहला पेज</target>
+        <note>Opens the first page with the current filter and order.</note>
+      </trans-unit>
       <trans-unit id="DatabaseTablePreviousPage">
         <source>Previous Page of Table Data</source>
         <target state="translated" state-qualifier="leveraged-mt">टेबल डेटा का पिछला पेज</target>
@@ -646,6 +651,16 @@
         <source>Next Page of Table Data</source>
         <target state="translated" state-qualifier="leveraged-mt">टेबल डेटा का अगला पेज</target>
         <note>The title of the action app.database.tableNextPage, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableLastPage">
+        <source>Last Page of Table Data</source>
+        <target state="translated" state-qualifier="leveraged-mt">तालिका के डेटा का आखिरी पेज</target>
+        <note>Opens the last page once the person has counted the matching rows.</note>
+      </trans-unit>
+      <trans-unit id="DatabaseTableCount">
+        <source>Count Matching Rows</source>
+        <target state="translated" state-qualifier="leveraged-mt">मेल खाने वाली पंक्तियाँ गिनें</target>
+        <note>Asks the server for the exact number of rows matching the table tab's filter.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableStop">
         <source>Stop Reading Table Data</source>

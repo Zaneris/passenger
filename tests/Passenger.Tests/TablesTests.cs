@@ -227,7 +227,7 @@ public sealed class TablesTests : IDisposable
         MainWindow window = Open(path);
         CellGrid grid = Grid(window);
         string[] Names() => [.. Enumerable.Range(0, grid.Table!.RowCount).Select(row => grid.Table.Cell(row, 0))];
-        int[] Numbers() => [.. Enumerable.Range(0, grid.Table!.RowCount).Select(row => grid.Table.RowNumber(row))];
+        long[] Numbers() => [.. Enumerable.Range(0, grid.Table!.RowCount).Select(row => grid.Table.RowNumber(row))];
         void SortBy(int column, (int, bool)? sorted)
         {
             Ui.Click(grid, grid.SortArrow(column).Center);

@@ -973,6 +973,14 @@ The databases its files name</value>
     <value>This is the last page</value>
     <comment>A table's Next Page on its last page.</comment>
   </data>
+  <data name="CountRowsFirst" xml:space="preserve">
+    <value>Count matching rows first to find the last page</value>
+    <comment>Last Page cannot run until the person asks for an exact count.</comment>
+  </data>
+  <data name="InvalidTablePage" xml:space="preserve">
+    <value>Enter a valid page number starting at 1</value>
+    <comment>The page number entered in a table tab is invalid or past the end.</comment>
+  </data>
   <data name="DatabaseNotReading" xml:space="preserve">
     <value>Nothing of this table is being read or written</value>
     <comment>A table's Stop with nothing of it being read or written.</comment>

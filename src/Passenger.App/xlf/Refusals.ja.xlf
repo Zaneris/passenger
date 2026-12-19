@@ -1212,6 +1212,16 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">これは最後のページです</target>
         <note>A table's Next Page on its last page.</note>
       </trans-unit>
+      <trans-unit id="CountRowsFirst">
+        <source>Count matching rows first to find the last page</source>
+        <target state="translated" state-qualifier="leveraged-mt">最後のページを特定するには、まず一致する行をカウントしてください</target>
+        <note>Last Page cannot run until the person asks for an exact count.</note>
+      </trans-unit>
+      <trans-unit id="InvalidTablePage">
+        <source>Enter a valid page number starting at 1</source>
+        <target state="translated" state-qualifier="leveraged-mt">1 以上の有効なページ番号を入力してください</target>
+        <note>The page number entered in a table tab is invalid or past the end.</note>
+      </trans-unit>
       <trans-unit id="DatabaseNotReading">
         <source>Nothing of this table is being read or written</source>
         <target state="translated" state-qualifier="leveraged-mt">このテーブルについて読み込みも書き込みも行われていません</target>

@@ -520,6 +520,10 @@
     <value>Read Table Data Again</value>
     <comment>The title of the action app.database.tableReadAgain, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="DatabaseTableFirstPage" xml:space="preserve">
+    <value>First Page of Table Data</value>
+    <comment>Opens the first page with the current filter and order.</comment>
+  </data>
   <data name="DatabaseTablePreviousPage" xml:space="preserve">
     <value>Previous Page of Table Data</value>
     <comment>The title of the action app.database.tablePreviousPage, as the menus, Find Action and its tips show it.</comment>
@@ -527,6 +531,14 @@
   <data name="DatabaseTableNextPage" xml:space="preserve">
     <value>Next Page of Table Data</value>
     <comment>The title of the action app.database.tableNextPage, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DatabaseTableLastPage" xml:space="preserve">
+    <value>Last Page of Table Data</value>
+    <comment>Opens the last page once the person has counted the matching rows.</comment>
+  </data>
+  <data name="DatabaseTableCount" xml:space="preserve">
+    <value>Count Matching Rows</value>
+    <comment>Asks the server for the exact number of rows matching the table tab's filter.</comment>
   </data>
   <data name="DatabaseTableStop" xml:space="preserve">
     <value>Stop Reading Table Data</value>

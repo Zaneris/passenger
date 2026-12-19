@@ -161,7 +161,7 @@ public sealed class PendingTable(DatabaseRows page, PendingEdits edits, bool edi
         return values[0] is null ? null : new RowKey(values);
     }
 
-    public override int RowNumber(int row) => Page.Offset + row + 1;
+    public override long RowNumber(int row) => Page.RowNumber(row);
 
     public override string RowLabel(int row) => IsNewRow(row) ? "+" : base.RowLabel(row);
 

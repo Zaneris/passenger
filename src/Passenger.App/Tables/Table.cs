@@ -25,7 +25,7 @@ public abstract class Table
     public virtual string Header(int column) => Letters(column);
 
     /// <summary>The number shown beside a row, counting from 1.</summary>
-    public virtual int RowNumber(int row) => row + 1;
+    public virtual long RowNumber(int row) => row + 1L;
 
     /// <summary>What is shown beside a row: its number.</summary>
     public virtual string RowLabel(int row) => RowNumber(row).ToString(CultureInfo.InvariantCulture);
