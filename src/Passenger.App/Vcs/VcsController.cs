@@ -3154,20 +3154,17 @@ public sealed class VcsController : IDisposable
     }
 
     /// <summary>A changed file's text compared with the last commit's: its open text where it is open, else what the disk
-    /// holds. Null where the last commit has no such file or it is open as its bytes.</summary>
-    public async Task<FileDiff?> WorkingDiffAsync(string path)
+    /// holds, a side with no text (new, gone, binary, unreadable) empty.</summary>
+    public async Task<FileDiff> WorkingDiffAsync(string path)
     {
         UiThread.Check();
-        if (documents.Keys.FirstOrDefault(d => PathNames.Same(d.Path, path)) is { } open)
+        if (Holding(path) is { } open && await DiffAsync(open) is { } diff)
         {
-            return await DiffAsync(open);
+            return diff;
         }
-        if (await HeadTextAsync(path) is not { } head)
-        {
-            return null;
-        }
-        string? text = await BackgroundWork.Run(() => Passenger.App.Editors.EditorArea.ReadText(path));
-        return text is null ? null : await BackgroundWork.Run(() => FileDiff.Compare(head, new TextDocument(text).Snapshot));
+        string head = await HeadTextAsync(path) ?? string.Empty;
+        TextSnapshot text = Holding(path)?.Text.Snapshot ?? await BackgroundWork.Run(() => Passenger.App.Editors.EditorArea.Read(path)) ?? TextSnapshot.From(string.Empty);
+        return await BackgroundWork.Run(() => FileDiff.Compare(head, text));
     }
 
     private async Task<FileDiff> CompareAsync(string head, FileDiff? earlier, TextSnapshot text)

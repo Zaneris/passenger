@@ -15,10 +15,8 @@ public sealed record CommitState : IStateDocument<CommitState>
 
     public const int LongestMessage = 20_000;
 
-    /// <summary>The most files held back in a repository, and the longest text a change held back keeps of either side.</summary>
+    /// <summary>The most files held back in a repository.</summary>
     public const int MostHeld = 500;
-
-    public const int LongestHeldChange = 20_000;
 
     /// <summary>Whether a commit made here is signed off (git commit --signoff), as the Commit window's Sign-off was left.</summary>
     public bool SignOff { get; init; }
@@ -44,7 +42,7 @@ public sealed record CommitState : IStateDocument<CommitState>
         Messages = (Messages ?? []).Where(m => m.Key.Length > 0 && m.Value is not null).Take(MostRepositories)
             .ToDictionary(m => m.Key, m => m.Value.Where(t => t is { Length: > 0 and <= LongestMessage }).Distinct(StringComparer.Ordinal).Take(MostMessages).ToList()),
         Held = (Held ?? []).Where(h => h.Key.Length > 0 && h.Value is not null).Take(MostRepositories)
-            .ToDictionary(h => h.Key, h => h.Value.Where(f => f is { Path.Length: > 0 } && (f.Changes is null || f.Changes.Count > 0 && f.Changes.All(c => c is { Was: not null, Is: not null })))
+            .ToDictionary(h => h.Key, h => h.Value.Where(f => f is { Path.Length: > 0 } && (f.Changes is null || f.Changes.Count > 0 && f.Changes.All(c => c is { Length: HeldBack.ChangeLength })))
                 .DistinctBy(f => f.Path, StringComparer.Ordinal).Take(MostHeld).ToList()),
     };
 }
@@ -54,9 +52,6 @@ public sealed record CommitState : IStateDocument<CommitState>
 public sealed record ReturningStash(string Repository, string Branch, string Stash);
 
 /// <summary>A file held back from the Commit window's commits, by its path from the repository's top as git names it: whole,
-/// or only <paramref name="Changes"/> of it.</summary>
-public sealed record HeldFile(string Path, List<HeldChange>? Changes = null);
-
-/// <summary>A change of a file held back, by what it does: the lines of the last commit it replaces (<paramref name="Was"/>)
-/// and the lines it puts there (<paramref name="Is"/>), each side's lines joined by line feeds. It is held while the file makes it.</summary>
-public sealed record HeldChange(string Was, string Is);
+/// or only the changes of it whose hashes are <paramref name="Changes"/> (<see cref="HeldBack.ChangesOf"/>), each held while
+/// the file makes it.</summary>
+public sealed record HeldFile(string Path, List<string>? Changes = null);

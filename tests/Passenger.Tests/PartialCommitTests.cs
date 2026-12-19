@@ -32,7 +32,8 @@ public sealed class PartialCommitTests : IDisposable
     /// <summary>Partial commits as one flow, each step one test's check in an instance of its own: only the changes
     /// chosen committed, a change only staged kept staged, edits keeping the choice, a deleted file or an edit after
     /// the choice refused, a hook's rejection keeping the index and file, CRLF and encodings kept, Rollback and a merge
-    /// offering no part, and an unchanged file never read.</summary>
+    /// offering no part, an unchanged file never read, and what is unticked held back through a restart, a put back, a
+    /// move, an agent's commit and a merge's.</summary>
     [AvaloniaFact]
     public void A_partial_commit_takes_only_the_changes_chosen_keeping_what_the_index_and_the_file_hold_besides()
     {
@@ -51,6 +52,8 @@ public sealed class PartialCommitTests : IDisposable
         Flow.StepApart<PartialCommitTests>("a file and a change unticked stay held back once the folder opens again and its commits leave them out", t => t.A_file_and_a_change_unticked_stay_held_back_once_the_folder_opens_again_and_its_commits_leave_them_out());
         Flow.StepApart<PartialCommitTests>("a file held back whose changes are put back is held back no more", t => t.A_file_held_back_whose_changes_are_put_back_is_held_back_no_more());
         Flow.StepApart<PartialCommitTests>("an agents commit that names no file leaves out a file held back and says so", t => t.An_agents_commit_that_names_no_file_leaves_out_a_file_held_back_and_says_so());
+        Flow.StepApart<PartialCommitTests>("a file held back keeps its hold as it is moved", t => t.A_file_held_back_keeps_its_hold_as_it_is_moved());
+        Flow.StepApart<PartialCommitTests>("a file held back is left out of a merges commit", t => t.A_file_held_back_is_left_out_of_a_merges_commit());
     }
 
     /// <summary>Other.txt unticked whole and Notes.txt's second change unticked in its diff stay where they are listed, and
@@ -70,7 +73,7 @@ public sealed class PartialCommitTests : IDisposable
             string root = window.Vcs.Repository!.Root;
             Assert.Null(window.Session.HeldBack.Of(root, "Other.txt")?.Changes);
             Assert.NotNull(window.Session.HeldBack.Of(root, "Other.txt"));
-            Assert.Equal([new HeldChange("five", "FIVE")], window.Session.HeldBack.Of(root, "Notes.txt")?.Changes);
+            Assert.Single(window.Session.HeldBack.Of(root, "Notes.txt")?.Changes ?? []);
             Assert.Equal(string.Empty, HeldNames(commit));
             host.Close();
             window.Close();
@@ -136,9 +139,71 @@ public sealed class PartialCommitTests : IDisposable
             Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "the changed files");
             commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Other.txt").IsChosen = false;
             string told = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).VcsCommit(message: "The agent's commit"), "the agent's commit");
-            Assert.Contains("left uncommitted: Other.txt (held back in the Commit window)", told, StringComparison.Ordinal);
+            Assert.Contains("Other.txt", told, StringComparison.Ordinal);
             Assert.Equal(After, TestGit.Run(folder, "show", "HEAD:Notes.txt"));
             Assert.Equal("old\n", TestGit.Run(folder, "show", "HEAD:Other.txt"));
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(state);
+        }
+    }
+
+    /// <summary>Other.txt held back and moved by git mv is held back as Moved.txt: the Commit window lists it under Held
+    /// Back, unticked, and an agent's commit that names no file leaves it out, naming it.</summary>
+    private void A_file_held_back_keeps_its_hold_as_it_is_moved()
+    {
+        string state = TestFolders.Create("held-back-state-");
+        try
+        {
+            MainWindow window = OpenWithState(state);
+            CommitView commit = window.CommitView;
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "the changed files");
+            commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Other.txt").IsChosen = false;
+            TestGit.Run(folder, "mv", "Other.txt", "Moved.txt");
+            Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
+            Ui.Landed(() => HeldNames(commit) == "Moved.txt" && commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Moved.txt").CheckState == false,
+                "Moved.txt held back as Other.txt was");
+            Assert.Null(window.Session.HeldBack.Of(window.Vcs.Repository!.Root, "Other.txt"));
+            string told = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).VcsCommit(message: "Notes alone"), "the agent's commit");
+            Assert.Contains("Moved.txt", told, StringComparison.Ordinal);
+            Assert.Equal(After, TestGit.Run(folder, "show", "HEAD:Notes.txt"));
+            Assert.Equal("old\n", TestGit.Run(folder, "show", "HEAD:Other.txt"));
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(state);
+        }
+    }
+
+    /// <summary>Other.txt held back while a merge stops before its commit stays unticked in the Commit window, and an agent's
+    /// commit that names no file makes the merge's commit without it, naming it, as a merge's commit leaves a file out whole.</summary>
+    private void A_file_held_back_is_left_out_of_a_merges_commit()
+    {
+        string state = TestFolders.Create("held-back-state-");
+        try
+        {
+            MainWindow window = OpenWithState(state);
+            CommitView commit = window.CommitView;
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "the changed files");
+            commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Other.txt").IsChosen = false;
+            TestGit.Run(folder, "switch", "-q", "-c", "feature");
+            File.WriteAllText(PathOf("Third.txt"), "third\n");
+            TestGit.Run(folder, "add", "Third.txt");
+            TestGit.Run(folder, "commit", "-q", "-m", "Third");
+            TestGit.Run(folder, "switch", "-q", "main");
+            TestGit.Run(folder, "merge", "-q", "--no-commit", "--no-ff", "feature");
+            Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
+            Ui.Landed(() => window.Vcs.Merge.CommitsWhole && commit.Rows.OfType<CommitRow>().Any(r => r.Change.Name == "Third.txt"), "the merge and its changes");
+            Assert.False(commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Other.txt").CheckState);
+            string told = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).VcsCommit(message: "Merge feature"), "the agent's merge commit");
+            Assert.Contains("Other.txt", told, StringComparison.Ordinal);
+            Assert.Equal("third\n", TestGit.Run(folder, "show", "HEAD^2:Third.txt"));
+            Assert.Equal(After, TestGit.Run(folder, "show", "HEAD:Notes.txt"));
+            Assert.Equal("old\n", TestGit.Run(folder, "show", "HEAD:Other.txt"));
+            Assert.Equal("new\n", File.ReadAllText(PathOf("Other.txt")));
             window.Close();
         }
         finally

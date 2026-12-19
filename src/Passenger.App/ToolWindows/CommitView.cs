@@ -859,9 +859,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
     public Func<HeldBack?>? Held { get; set; }
 
     /// <summary>What is held back and the repository listed, while what is ticked goes in: never while git's index holds
-    /// staged changes, which a commit takes instead, nor while a merge's commit, which takes files whole, is under way.</summary>
+    /// staged changes, which a commit takes instead.</summary>
     private (HeldBack Kept, Git Repository)? HoldingBack =>
-        !staging && !vcs.Merge.CommitsWhole && Held?.Invoke() is { } kept && vcs.Repository is { } repository ? (kept, repository) : null;
+        !staging && Held?.Invoke() is { } kept && vcs.Repository is { } repository ? (kept, repository) : null;
 
     /// <summary>The files that go into the next commit.</summary>
     public IReadOnlyList<FileChange> Chosen => [.. Files.Where(r => r.IsChosen).Select(r => r.Change)];
@@ -912,7 +912,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     /// modified or renamed, its mode as it was, no submodule.</summary>
     private CommitRow? ChoosableRow(string path) =>
         staging || vcs.Merge.CommitsWhole ? null
-        : Files.FirstOrDefault(r => PathNames.Same(r.Change.Path, path)) is { CanChoose: true, Change: { Kind: ChangeKind.Modified or ChangeKind.Renamed, Mode: null, Submodule: SubmoduleChange.None } } row
+        : Files.FirstOrDefault(r => PathNames.Same(r.Change.Path, path)) is { CanChoose: true, Change.ChangesApart: true } row
             ? row : null;
 
     public string Message
@@ -1127,9 +1127,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             kept.TryAdd((row.Change, row.Staged), row);
         }
         IReadOnlyList<FileChange> changes = vcs.Changes;
-        (HeldBack Kept, Git Repository)? holding = HoldingBack;
-        // A file no longer changed, committed elsewhere or put back, is held back no more, and its box is forgotten: changed
-        // again, it goes in as any change does.
+        // A file no longer changed, committed elsewhere or put back, has its box forgotten: changed again, it goes in as any does.
         if (vcs.Repository is { } repository && vcs.ChangesOf is { } of && PathNames.Same(of, repository.Root))
         {
             HashSet<string> listed = new(changes.Select(c => c.Path), PathNames.Comparer);
@@ -1137,11 +1135,13 @@ public sealed class CommitView : DockPanel, IOwnKeys
             {
                 chosen.Remove(gone);
             }
-            holding?.Kept.Changed(repository.Root, changes.Where(c => c.Kind is not ChangeKind.Unversioned).Select(c => repository.Relative(c.Path)));
         }
         List<CommitGroup> filled = [];
         List<CommitBranch> under = [];
         staging = vcs.HoldsStaged;
+        (HeldBack Kept, Git Repository)? holding = HoldingBack;
+        // A merge's commit takes or leaves each file whole.
+        bool whole = vcs.Merge.CommitsWhole;
         // Set before the rows' depths move, as a row shown hears its depth change and shows its folder by it.
         grouped = vcs.GroupsByDirectory;
         Group(MergeConflicts, [.. changes.Where(c => c.Kind is ChangeKind.Conflicted).OrderBy(c => c.Path, StringComparer.Ordinal).Select(c => Row(c, false))]);
@@ -1213,11 +1213,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         Recount();
         Listed?.Invoke(this, EventArgs.Empty);
 
-        // What is held back of a file that can go in, while what is ticked goes in: changes of it only while it is a text
-        // modified or moved, as they were held.
-        HeldFile? HeldOf(FileChange change) =>
-            holding is { } h && change.Uncommittable is null && h.Kept.Of(h.Repository.Root, h.Repository.Relative(change.Path)) is { } held
-            && (held.Changes is null || change is { Kind: ChangeKind.Modified or ChangeKind.Renamed, Mode: null, Submodule: SubmoduleChange.None }) ? held : null;
+        HeldFile? HeldOf(FileChange change) => holding is { } h ? h.Kept.Of(h.Repository, change) : null;
 
         // A row listed already stays where it is; a new one goes under Held Back where its file is held back.
         bool UnderHeld(FileChange change) => kept.TryGetValue((change, null), out CommitRow? listed) ? listed.ListedHeld : HeldOf(change) is not null;
@@ -1228,9 +1224,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
             {
                 return same;
             }
-            // A conflicted file or a submodule with nothing to commit here never goes in; one listed under Staged does; one
-            // held back whole does not, and one held back in part goes in but for its changes held back, once they are found.
-            CommitRow row = new(change, staged ?? (held is not null ? held.Changes is not null : chosen.TryGetValue(change.Path, out bool before) ? before : byDefault), staged)
+            // Never in: conflicted, nothing to commit here, or held back whole or in a merge; held in part: in but for its changes, once found.
+            CommitRow row = new(change, staged ?? (held is not null ? held.Changes is not null && !whole : chosen.TryGetValue(change.Path, out bool before) ? before : byDefault), staged)
             {
                 ListedHeld = held is not null,
             };
@@ -1245,7 +1240,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                     Hold(row);
                 }
             };
-            if (held?.Changes is { } some)
+            if (held?.Changes is { } some && !whole)
             {
                 Resolve(row, some);
             }
@@ -1321,9 +1316,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             holding.Kept.Hold(root, path);
         }
-        else if (row.Partial is { } part && HeldBack.ChangesOf(part.Diff, part.Diff.Hunks.Where(h => !part.Hunks.Contains(h))) is { } left)
+        else if (row.Partial is { } part)
         {
-            holding.Kept.Hold(root, path, left);
+            holding.Kept.Hold(root, path, HeldBack.ChangesOf(part.Diff, part.Diff.Hunks.Where(h => !part.Hunks.Contains(h))));
         }
     }
 
@@ -1335,7 +1330,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             return;
         }
         regrouping = true;
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        UiThread.Post(() =>
         {
             regrouping = false;
             Fill();
@@ -1344,7 +1339,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
 
     /// <summary>The changes held back of a file found in it as it is now, and its box set to leave them out: those it no
     /// longer makes are held back no more, and with none left the file goes in whole and leaves Held Back.</summary>
-    private void Resolve(CommitRow row, IReadOnlyList<HeldChange> changes)
+    private void Resolve(CommitRow row, IReadOnlyList<string> changes)
     {
         Task found = Found();
         if (!found.IsCompleted)
@@ -1357,14 +1352,14 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             try
             {
-                FileDiff? diff = await vcs.WorkingDiffAsync(row.Change.Path);
+                FileDiff diff = await vcs.WorkingDiffAsync(row.Change.Path);
+                (IReadOnlyList<DiffHunk> held, IReadOnlyList<string> still) = await BackgroundWork.Run(() => HeldBack.Matching(diff, changes));
                 if (HoldingBack is not { } holding || !Files.Contains(row))
                 {
                     return;
                 }
                 string root = holding.Repository.Root;
                 string path = holding.Repository.Relative(row.Change.Path);
-                IReadOnlyList<DiffHunk> held = diff is null ? [] : HeldBack.Matching(diff, changes);
                 restoring = true;
                 try
                 {
@@ -1376,11 +1371,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
                     }
                     else
                     {
-                        row.HoldOut(diff!, held);
-                        if (held.Count < changes.Count && HeldBack.ChangesOf(diff!, held) is { } still)
-                        {
-                            holding.Kept.Hold(root, path, still);
-                        }
+                        row.HoldOut(diff, held);
+                        holding.Kept.Hold(root, path, still);
                     }
                 }
                 finally
@@ -1447,9 +1439,14 @@ public sealed class CommitView : DockPanel, IOwnKeys
         choosing = true;
         try
         {
-            foreach (CommitRow row in chosen)
+            // What each box holds back or lets go is kept once, after them all.
+            if (Held?.Invoke() is { } kept)
             {
-                row.IsChosen = to;
+                kept.Together(SetEach);
+            }
+            else
+            {
+                SetEach();
             }
         }
         finally
@@ -1457,6 +1454,14 @@ public sealed class CommitView : DockPanel, IOwnKeys
             choosing = false;
         }
         Recount();
+
+        void SetEach()
+        {
+            foreach (CommitRow row in chosen)
+            {
+                row.IsChosen = to;
+            }
+        }
     }
 
     /// <summary>Each group's and folder's box and the buttons follow the rows' boxes, the deepest folders first.</summary>

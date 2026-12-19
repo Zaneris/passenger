@@ -278,6 +278,7 @@ public sealed class ProjectSession : IAsyncDisposable
         // What a Git operation changes in the files is one change set of the folder's Local History, under its name.
         Vcs.Activity = name => LocalHistory?.During(name.Shown);
         Vcs.LookFirst = paths => LocalHistory?.LookBeforeAsync(paths) ?? Task.CompletedTask;
+        Vcs.Changed += (_, _) => HeldBack.Follow(Vcs);
         Models.Changed += (_, changed) => OnEvaluated(changed);
         Packages = new FolderPackages(() => Projects, () => Solution?.Path is { } solution ? Path.GetDirectoryName(solution) : Folder)
         {
@@ -1695,6 +1696,7 @@ public sealed class ProjectSession : IAsyncDisposable
             VcsController other = new() { Work = setup.Work, Watching = setup.Watching };
             other.Activity = name => LocalHistory?.During(name.Shown);
             other.LookFirst = paths => LocalHistory?.LookBeforeAsync(paths) ?? Task.CompletedTask;
+            other.Changed += (_, _) => HeldBack.Follow(other);
             others.Add(other);
             await other.OpenAsync(tree.Root);
         }
@@ -1743,7 +1745,7 @@ public sealed class ProjectSession : IAsyncDisposable
     public Passenger.App.Vcs.CommitMessages CommitMessages { get; } = new();
 
     /// <summary>The files and changes unticked in the Commit window in each of the folder's repositories, left out of its
-    /// commits and of an agent's that names no file.</summary>
+    /// commits and of an agent's that names no file, followed through each status read of them.</summary>
     public Passenger.App.Vcs.HeldBack HeldBack { get; } = new();
 
     /// <summary>The language server on the folder's projects, or null for a folder with none (or no folder).</summary>
@@ -2165,6 +2167,10 @@ public sealed class ProjectSession : IAsyncDisposable
         Publishing.Keep(kept.Publish);
         CommitMessages.Keep(kept.Commit);
         HeldBack.Keep(kept.Commit);
+        foreach (VcsController each in (VcsController[])[Vcs, .. others])
+        {
+            HeldBack.Follow(each);
+        }
         FindScope = kept.Find.Value;
         WorkspaceState workspace = kept.Workspace.Value;
         foreach (string project in workspace.UnloadedProjects)
