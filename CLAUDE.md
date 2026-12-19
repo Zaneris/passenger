@@ -708,7 +708,7 @@ Each names the class that handles it, whose own comments say more.
   the page under it (`DropDown.Install`); a Button lets go of its press when it greys; Tapped is raised whatever handled
   the press (`TakenPress`); overlay popups lie outside their window's pointer route and a flipped tooltip keeps its
   offset (`PointerTips`); a run of clicks counts per button, and a control with no background is no pointer target;
-  every scrollbar's thumb is a `ScrollThumb` (#2914, UiRulesTests); a headless `KeyTextInput`, `KeyPress` or `MouseUp`
+  every scrollbar's thumb is a `ScrollThumb` (#2914; Track's own drag still drifts, AvaloniaUI/Avalonia#23103; UiRulesTests); a headless `KeyTextInput`, `KeyPress` or `MouseUp`
   runs the window's queued work first.
 - **Avalonia's layout and drawing.** Bounds are set only after `ArrangeOverride` (`OnSizeChanged`); `Measure` returns a
   control's last size while its measure is valid (`PopupPlacement.Measured`, #3042); a visual renders again when its
