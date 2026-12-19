@@ -791,8 +791,8 @@ public sealed class GitLogTests : IDisposable
         Ui.Landed(() => log.Selected?.Hash == hash, $"{name} chosen by a click on the arrow leading to it");
     }
 
-    /// <summary>Under Cubicle's default layout, whose Git log stands narrow beside Problems, HEAD's row keeps its branch's
-    /// label at the smallest window, its subject giving way first, to nothing where it must, where every label but a plain
+    /// <summary>Under Cubicle at the smallest window, its Git log narrow beside Problems put at the bottom right, HEAD's row
+    /// keeps its branch's label, its subject giving way first, to nothing where it must, where every label but a plain
     /// five-letter one went, HEAD's too; the other rows' labels go before their subjects narrow past their least (#3246).</summary>
     private void Heads_branch_stays_named_in_Cubicles_narrow_log_its_subject_giving_way_first()
     {
@@ -802,6 +802,8 @@ public sealed class GitLogTests : IDisposable
         try
         {
             window.Perform(AppActions.ShowGit);
+            window.DockHost.Move(window.DockHost[ToolWindowIds.Problems], Passenger.App.Docking.ToolAnchor.BottomRight);
+            window.DockHost.Show(ToolWindowIds.Problems);
             GitLogView log = window.GitLog;
             Ui.Landed(() => log.Rows.Count == 12, "the twelve commits");
             Ui.Settle();

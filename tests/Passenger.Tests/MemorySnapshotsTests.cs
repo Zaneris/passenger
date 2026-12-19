@@ -161,6 +161,7 @@ public sealed class MemorySnapshotsTests : IDisposable
         MemorySnapshot second = Snapshot(window, 2);
         Assert.Equal([first, second], memory.Snapshots);
         Assert.Same(second, memory.Snapshot);
+        InCubiclesBottom(window, memory);
 
         Ui.ClickButton(memory, "Compare with…");
         MenuItem older = Assert.Single(memory.CompareMenu!.Items.OfType<MenuItem>());
@@ -872,6 +873,36 @@ public sealed class MemorySnapshotsTests : IDisposable
         }
         Ui.PumpUntil(() => Console(window).Contains("ready", StringComparison.Ordinal), "the program to be ready");
         return window;
+    }
+
+    /// <summary>Under Cubicle's default layout at the least window, 640 high, the profiler stands alone across the bottom's
+    /// whole width, its Memory page with a few of its types in sight (#3280); then the window as it was.</summary>
+    private static void InCubiclesBottom(MainWindow window, MemoryView memory)
+    {
+        DockLayout own = window.DockHost.Capture();
+        Passenger.App.Settings.AppSettings settings = window.Settings;
+        (double Width, double Height) size = (window.Width, window.Height);
+        try
+        {
+            window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
+            (window.Width, window.Height) = (MainWindow.SmallestWidth, 640);
+            Assert.True(window.Perform(AppActions.RestoreDefaultLayout), "Restore Default Layout was refused");
+            window.DockHost.Show(ToolWindowIds.Profiler);
+            Ui.Settle();
+            DockPanel place = window.ProfilerView.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane));
+            Grid bottom = (Grid)place.GetVisualParent()!;
+            Assert.True(Math.Abs(place.Bounds.Width - bottom.Bounds.Width) < 1,
+                $"In Cubicle's layout at {window.Bounds.Width} by {window.Bounds.Height} the profiler stands {place.Bounds.Width:0.#} wide in a bottom {bottom.Bounds.Width:0.#} wide, beside another place there");
+            Assert.True(memory.TypeList.IsEffectivelyVisible && memory.TypeList.Bounds.Height >= 3 * ListRow.Height,
+                $"In Cubicle's layout at {window.Bounds.Width} by {window.Bounds.Height} the Memory page's types stand {memory.TypeList.Bounds.Height:0.#} high, too few to read where three are in sight");
+        }
+        finally
+        {
+            window.ApplySettings(settings);
+            window.DockHost.Apply(own);
+            (window.Width, window.Height) = size;
+            Ui.Settle();
+        }
     }
 
     /// <summary>Whether a table's part lies whole within what its sideways scroller shows.</summary>

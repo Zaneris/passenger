@@ -985,7 +985,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Debugger.Breakpoints.Toggle(Program, 18);
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 19, "the stop after the serializer read the record");
-        // Cubicle's short Debug window at 960 by 880 shows a frame and two values, its steps on the tabs' line, the Timeline's bar given up (#2686).
+        // Cubicle's short Debug window at 960 by 880, narrow beside Problems, shows a frame and two values, its steps on the tabs' line (#2686).
         Passenger.App.Docking.DockLayout own = window.DockHost.Capture();
         AppSettings before = window.Settings;
         (double, double) size = (window.Width, window.Height);
@@ -995,6 +995,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             (window.Width, window.Height) = (MainWindow.SmallestWidth, 880);
             Assert.True(window.Perform(AppActions.RestoreDefaultLayout), $"Restore Default Layout did not run: {Ui.Said(window)}");
             window.DockHost.Show(ToolWindowIds.Debug);
+            window.DockHost.Move(window.DockHost[ToolWindowIds.Problems], Passenger.App.Docking.ToolAnchor.BottomRight);
+            window.DockHost.Show(ToolWindowIds.Problems);
             Ui.Settle();
             Panel tools = (Panel)view.Steps.Parent!;
             ListBox frameList = view.GetVisualDescendants().OfType<TreeList>().Single(list => list.ItemsSource == debug.FrameRows);
