@@ -10,7 +10,8 @@ namespace Passenger.App.Editors;
 /// below it: every other block stands as its height, as last measured or estimated from its words, so a long file costs
 /// the window what is on screen. A block keeps its control while it stays within two sights of the one shown, and the
 /// page keeps its controls while it is put aside, so a file shown again makes none. The blocks in sight anchor the scroll,
-/// so a block measured above them moves nothing a person sees; a scroll the preview sets (<see cref="Jump"/>) is its own.</summary>
+/// so a block measured above them moves nothing a person sees; a scroll the preview sets (<see cref="Jump"/>) is its own.
+/// A block changed keeps its control where the control can take what it became (a long paragraph's parts, a list's items).</summary>
 public sealed class MarkdownBlocks : Panel
 {
     public static readonly StyledProperty<double> SpacingProperty = AvaloniaProperty.Register<MarkdownBlocks, double>(nameof(Spacing));
@@ -19,6 +20,7 @@ public sealed class MarkdownBlocks : Panel
     private const double FirstWidth = 600;
 
     private readonly Func<Markdown.Block, Control> make;
+    private readonly Func<Control, Markdown.Block, Markdown.Block, bool> retake;
     private readonly Func<bool> arrive;
     private readonly List<Entry> shown = [];
     private Entry[] entries = [];
@@ -36,17 +38,19 @@ public sealed class MarkdownBlocks : Panel
     static MarkdownBlocks() => AffectsMeasure<MarkdownBlocks>(SpacingProperty);
 
     /// <param name="make">A block's control.</param>
+    /// <param name="retake">Has a block's control take the block it became; whether it did.</param>
     /// <param name="arrive">Scrolls the preview as the page arrives in it, once its height is known; whether it moved.</param>
-    internal MarkdownBlocks(Func<Markdown.Block, Control> make, Func<bool> arrive)
+    internal MarkdownBlocks(Func<Markdown.Block, Control> make, Func<Control, Markdown.Block, Markdown.Block, bool> retake, Func<bool> arrive)
     {
         this.make = make;
+        this.retake = retake;
         this.arrive = arrive;
         EffectiveViewportChanged += OnSight;
     }
 
     /// <summary>A top-level block of the page: the lines it was read from, its heading's anchor, its control while it has
     /// one, and its height as measured at <see cref="MeasuredAt"/> (NaN until it is) or else estimated.</summary>
-    internal sealed class Entry(int index, Markdown.Placed placed, string? anchor, Entry? kept)
+    internal sealed class Entry(int index, Markdown.Placed placed, string? anchor, Entry? kept, Entry? changed = null)
     {
         /// <summary>Its place among the page's blocks.</summary>
         public int Index { get; } = index;
@@ -57,6 +61,9 @@ public sealed class MarkdownBlocks : Panel
 
         /// <summary>The block drawn before that this one is, whose control and height it takes as the page takes it.</summary>
         public Entry? Kept { get; set; } = kept;
+
+        /// <summary>The block drawn before at its place that this one changed, whose control may take it.</summary>
+        public Entry? Changed { get; set; } = changed;
 
         public Control? Control { get; set; }
 
@@ -74,6 +81,12 @@ public sealed class MarkdownBlocks : Panel
     /// <summary>Raised when a block drawn changes its height (a picture read, a narrower page), which moves those under it.</summary>
     public event EventHandler? Moved;
 
+    /// <summary>Raised as the preview sets a scroll (<see cref="Jump"/>): nothing inside a block anchors it either.</summary>
+    internal event EventHandler? Jumping;
+
+    /// <summary>Whether what is drawn in sight anchors the scroll now, as the blocks do: not while a scroll the preview set is on its way.</summary>
+    internal bool Anchoring => !jumped && sighted;
+
     /// <summary>The text the blocks were read from and its version, null until they are.</summary>
     internal (TextDocument Text, int Version)? From { get; private set; }
 
@@ -82,19 +95,22 @@ public sealed class MarkdownBlocks : Panel
     /// <summary>The blocks' controls drawn now, in order.</summary>
     internal IReadOnlyList<Entry> Shown => shown;
 
-    /// <summary>Takes a text's blocks: a kept block's control and height its own, the controls of blocks gone let go.</summary>
+    /// <summary>Takes a text's blocks: a kept block's control and height its own, a changed block's control where it takes
+    /// what the block became, the controls of blocks gone let go.</summary>
     internal void Take(Entry[] next, TextDocument text, int version)
     {
         foreach (Entry entry in next)
         {
-            if (entry.Kept is { } old)
+            Entry? old = entry.Kept ?? (entry.Changed is { Control: { } control } was && retake(control, was.Placed.Block, entry.Placed.Block) ? was : null);
+            if (old is not null)
             {
                 entry.Control = old.Control;
                 entry.Height = old.Height;
                 entry.MeasuredAt = old.MeasuredAt;
                 old.Control = null;
-                entry.Kept = null;
             }
+            entry.Kept = null;
+            entry.Changed = null;
         }
         foreach (Entry gone in shown)
         {
@@ -136,6 +152,7 @@ public sealed class MarkdownBlocks : Panel
         {
             anchors?.UnregisterAnchorCandidate(entry.Control!);
         }
+        Jumping?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>The index of the block at a line of the file (from zero) or the last before it, -1 for none.</summary>
@@ -420,5 +437,5 @@ public sealed class MarkdownBlocks : Panel
     }
 
     /// <summary>Words wrapped at a width, a line of 21 for each width's worth of their characters.</summary>
-    private static double Wrapped(int characters, double width) => 21 * Math.Max(1, Math.Ceiling(characters * 7.0 / Math.Max(width, 100)));
+    internal static double Wrapped(int characters, double width) => 21 * Math.Max(1, Math.Ceiling(characters * 7.0 / Math.Max(width, 100)));
 }

@@ -141,6 +141,9 @@ public sealed class MarkdownPreviewTests
         OpenWindows.CloseAll();
         Flow.Step(nameof(A_paragraph_of_many_code_spans_is_drawn_at_the_cost_of_its_words_not_their_square),
             A_paragraph_of_many_code_spans_is_drawn_at_the_cost_of_its_words_not_their_square);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(A_wheel_step_and_a_key_cost_a_file_of_long_paragraphs_what_they_cost_one_of_short_ones),
+            A_wheel_step_and_a_key_cost_a_file_of_long_paragraphs_what_they_cost_one_of_short_ones);
     }
 
     private void A_README_shows_each_kind_of_block_beside_its_editor_follows_typing_and_scrolling_and_opens_its_links()
@@ -529,6 +532,125 @@ public sealed class MarkdownPreviewTests
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.Contains(last, Shown(window.EditorArea.ActiveGroup).Text, StringComparison.Ordinal);
             return allocated;
+        }
+    }
+
+    /// <summary>A file of 15,000-character paragraphs and list items (a file of rules) costs a wheel step of its preview, in
+    /// the worst of a long scroll, about what one of 1,500-character ones does, and a key typed in the middle of one about
+    /// what a key in a short one costs, each on the window's thread: a long paragraph is laid out by the lines in sight and
+    /// what an edit reached, never whole as any of it comes into sight or changes; and a drag from one part of its lines
+    /// into the next selects across them, which Copy takes whole (#2843).</summary>
+    private void A_wheel_step_and_a_key_cost_a_file_of_long_paragraphs_what_they_cost_one_of_short_ones()
+    {
+        string folder = TestFolders.Create("markdown-long-");
+        File.WriteAllText(Path.Combine(folder, "SHORT.md"), Rules(1_500, 200_000));
+        File.WriteAllText(Path.Combine(folder, "LONG.md"), Rules(15_000, 200_000));
+        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+        (long shortStep, long shortKey) = Costs("SHORT.md");
+        (long longStep, long longKey) = Costs("LONG.md");
+        TestContext.Current.TestOutputHelper?.WriteLine($"The worst wheel step allocated {shortStep / 1024} KB on the window's thread over paragraphs of 1,500 "
+            + $"characters, {longStep / 1024} KB over ones of 15,000; a key {shortKey / 1024} KB and {longKey / 1024} KB");
+        Assert.True(longStep <= (shortStep * 3 / 2) + (256 * 1024),
+            $"The worst wheel step over paragraphs of 15,000 characters allocated {longStep / 1024} KB on the window's thread, against {shortStep / 1024} KB "
+            + "over ones of 1,500: a long paragraph is laid out whole as any of it comes into sight, a frame a person feels");
+        Assert.True(longKey <= (shortKey * 3 / 2) + (256 * 1024),
+            $"A key typed in a paragraph of 15,000 characters allocated {longKey / 1024} KB on the window's thread, against {shortKey / 1024} KB in one of 1,500: "
+            + "the preview lays the whole paragraph out again at each typing pause");
+
+        Scroll(window.EditorArea.ActiveGroup.Editor, 0);
+        MarkdownPreview shown = Shown(window.EditorArea.ActiveGroup);
+        Rect sight = new(shown.TranslatePoint(default, window)!.Value, shown.Bounds.Size);
+        bool InSight(Control part) => sight.Contains(new Rect(part.TranslatePoint(default, window)!.Value, part.Bounds.Size));
+        LongMarkdownText rule = shown.GetLogicalDescendants().OfType<LongMarkdownText>().FirstOrDefault(r => r.Parts.Count >= 2 && InSight(r.Parts[0]) && InSight(r.Parts[1]))
+            ?? throw new Xunit.Sdk.XunitException($"No long paragraph shows two parts of its lines in sight at the preview's top, {shown.Offset.Y:0} down");
+        MarkdownLines first = rule.Parts[0], second = rule.Parts[1];
+        Ui.Drag(window, first.TranslatePoint(new Point(1, first.Bounds.Height / 2), window)!.Value,
+            second.TranslatePoint(new Point(second.Bounds.Width / 2, second.Bounds.Height / 2), window)!.Value);
+        Assert.True(first.IsKeyboardFocusWithin, "A press on a long paragraph's lines left the keys elsewhere");
+        Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
+        string copied = Ui.Await(ClipboardText.ReadAsync(window), "the clipboard's words") ?? "";
+        Assert.True(copied.Length > first.Shown.Length / 2 && rule.Shown.Contains(copied, StringComparison.Ordinal) && copied.Contains(first.Shown[^30..], StringComparison.Ordinal)
+            && copied.Contains(second.Shown[..30], StringComparison.Ordinal),
+            $"A drag from a long paragraph's first part of lines into its second copied '{copied}', not the words between across both");
+        window.Close();
+
+        // The worst wheel step of a long scroll, and the least of three keys typed in a paragraph in sight.
+        (long Step, long Key) Costs(string name)
+        {
+            Assert.Null(window.OpenFile(name));
+            Ui.Settle();
+            EditorGroup group = window.EditorArea.ActiveGroup;
+            MarkdownPreview preview = Shown(group);
+            Point over = Ui.Centre(preview, window);
+            long worst = 0;
+            for (int step = 0; step < 150; step++)
+            {
+                GC.Collect(1, GCCollectionMode.Forced, blocking: true);
+                GC.WaitForPendingFinalizers();
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                window.MouseWheel(over, new Vector(0, -1));
+                Ui.Settle();
+                worst = Math.Max(worst, GC.GetAllocatedBytesForCurrentThread() - before);
+            }
+            Assert.True(preview.Offset.Y > 0, $"150 wheel steps over the preview of {name} left it at its top");
+            CodeEditor editor = group.Editor;
+            int line = editor.LinesShown.First + ((editor.LinesShown.Last - editor.LinesShown.First) / 2);
+            TextSnapshot text = editor.Document.Snapshot;
+            while (text.GetLineText(line).Length < 40)
+            {
+                line++;
+            }
+            editor.Focus();
+            editor.Selections = SelectionSet.Single(text.GetLineStart(line) + 20);
+            Ui.Settle();
+            long key = long.MaxValue;
+            for (int typed = 0; typed < 3; typed++)
+            {
+                GC.Collect(1, GCCollectionMode.Forced, blocking: true);
+                GC.WaitForPendingFinalizers();
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                window.KeyTextInput("x");
+                Ui.Settle();
+                key = Math.Min(key, GC.GetAllocatedBytesForCurrentThread() - before);
+            }
+            Assert.Contains("xxx", preview.Text, StringComparison.Ordinal);
+            return (worst, key);
+        }
+    }
+
+    /// <summary>Rules as a long file of them is written: each part a heading, a paragraph and a list of two items, each
+    /// paragraph and item about <paramref name="length"/> characters of sentences with strong words, code and links in them,
+    /// in lines of about a hundred characters, about <paramref name="size"/> characters in all.</summary>
+    private static string Rules(int length, int size)
+    {
+        StringBuilder text = new("# Rules\n\n");
+        int sentence = 0;
+        for (int part = 1; text.Length < size; part++)
+        {
+            text.Append($"## Part {part}\n\n");
+            Words("");
+            Words("- ");
+            Words("- ");
+        }
+        return text.ToString();
+
+        void Words(string mark)
+        {
+            int line = 0;
+            text.Append(mark);
+            for (int written = 0; written < length; sentence++)
+            {
+                string said = $"Rule {sentence} holds **every program** the IDE starts to `ChildProcesses`, as [the rules](https://example.com/{sentence}) say. ";
+                if (line + said.Length > 100)
+                {
+                    text.Append('\n').Append(' ', mark.Length);
+                    line = 0;
+                }
+                text.Append(said);
+                line += said.Length;
+                written += said.Length;
+            }
+            text.Append("\n\n");
         }
     }
 

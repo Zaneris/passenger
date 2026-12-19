@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
@@ -53,7 +52,7 @@ internal static partial class Markdown
         (string Light, string Dark)?[] files = [.. parts.Select(p => p is Image image ? page.FilesOf(image) : null)];
         if (files.All(f => f is null))
         {
-            return MarkdownText.Of(parts, page, kind);
+            return WordsOf(parts, page, kind);
         }
         StackPanel rows = new() { Classes = { StyleClasses.MdItem } };
         List<Inline> words = [];
@@ -85,9 +84,73 @@ internal static partial class Markdown
         {
             if (words.Any(w => w is not Words { Text: var text } || !string.IsNullOrWhiteSpace(text)))
             {
-                rows.Children.Add(MarkdownText.Of([.. words], page, kind));
+                rows.Children.Add(WordsOf([.. words], page, kind));
             }
             words.Clear();
+        }
+    }
+
+    /// <summary>A paragraph's words: long ones in parts of whole lines, each laid out as it comes into sight
+    /// (<see cref="LongMarkdownText"/>), others as one block of runs.</summary>
+    private static Control WordsOf(IReadOnlyList<Inline> parts, MarkdownPage page, [IdentifierOf(typeof(StyleClasses))] string kind)
+    {
+        MarkdownWords words = MarkdownWords.Of(parts, page);
+        return words.Text.Length > LongMarkdownText.Longest ? new LongMarkdownText(words, page, kind) : MarkdownText.Of(words, page, kind);
+    }
+
+    /// <summary>Has a block's control take the block it became, keeping what did not change: a long paragraph's parts, a
+    /// list's or a quote's blocks alike; whether it did, where it did not the block is drawn anew.</summary>
+    public static bool Retake(Control control, Block before, Block after, MarkdownPage page, int depth = 0)
+    {
+        switch (before, after, control)
+        {
+            case (Paragraph, Paragraph paragraph, LongMarkdownText drawn):
+                IReadOnlyList<Inline> parts = Inlines(paragraph.Text);
+                if (parts.Any(p => p is Image image && page.FilesOf(image) is not null))
+                {
+                    return false;
+                }
+                MarkdownWords words = MarkdownWords.Of(parts, page);
+                if (words.Text.Length <= LongMarkdownText.Longest)
+                {
+                    return false;
+                }
+                drawn.Take(words);
+                return true;
+            case (Listing was, Listing now, StackPanel list) when was.Ordered == now.Ordered && was.Start == now.Start && was.Items.Count == now.Items.Count
+                && list.Children.Count == now.Items.Count && (was.Checks ?? []).SequenceEqual(now.Checks ?? []):
+                for (int i = 0; i < now.Items.Count; i++)
+                {
+                    if (list.Children[i] is not Grid { Children: [_, StackPanel content] })
+                    {
+                        return false;
+                    }
+                    RetakeAll(content, was.Items[i], now.Items[i], page, depth + 1);
+                }
+                return true;
+            case (Quote was, Quote now, Border { Child: StackPanel content }):
+                RetakeAll(content, was.Blocks, now.Blocks, page, depth);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>Has a panel of blocks drawn take the blocks they became: each alike kept, each changed taken or drawn anew.</summary>
+    private static void RetakeAll(Panel into, IReadOnlyList<Block> before, IReadOnlyList<Block> after, MarkdownPage page, int depth)
+    {
+        if (before.Count != after.Count || into.Children.Count != after.Count)
+        {
+            into.Children.Clear();
+            Render(after, into, page, depth);
+            return;
+        }
+        for (int i = 0; i < after.Count; i++)
+        {
+            if (!Equals(before[i], after[i]) && !Retake(into.Children[i], before[i], after[i], page, depth))
+            {
+                into.Children[i] = Control(after[i], page, depth);
+            }
         }
     }
 
@@ -129,6 +192,10 @@ internal static partial class Markdown
             if (inside is MarkdownText text && !text.IsSet(TextBlock.TextAlignmentProperty))
             {
                 text.TextAlignment = words;
+            }
+            else if (inside is LongMarkdownText parts && !parts.Aligned)
+            {
+                parts.TextAlignment = words;
             }
             else if (inside is WrapPanel row && !row.IsSet(Layoutable.HorizontalAlignmentProperty))
             {
@@ -226,127 +293,71 @@ internal static partial class Markdown
 /// in the link colour, the hand over them and a click opening one (when it selected nothing), through the window.</summary>
 public sealed class MarkdownText : SelectableWords
 {
-    private readonly List<WordsLink> links = [];
-    private readonly StringBuilder shown = new();
-    private readonly MarkdownPage page;
+    private readonly string shown;
 
-    /// <summary>Whether the line being put has a word yet (<see cref="Wrapping"/>).</summary>
-    private bool worded;
-
-    /// <summary>The runs as they are made, given to the block together: each one added to the block's own would have its
-    /// whole text read again to hold its selection in it, a paragraph's cost the square of its runs.</summary>
-    private readonly Avalonia.Controls.Documents.InlineCollection runs = [];
-
-    private MarkdownText(MarkdownPage page)
+    private MarkdownText(MarkdownPage page, string shown)
     {
-        this.page = page;
+        this.shown = shown;
         TextWrapping = TextWrapping.Wrap;
         Follow = link => page.Follow((Uri)link.Target);
     }
 
     /// <summary>The words as drawn.</summary>
-    public string Shown => shown.ToString();
+    public string Shown => shown;
 
     /// <summary>Each link's words and address.</summary>
     public IEnumerable<(string Words, Uri Target)> Links => WordLinks.Select(l => (Shown[l.Start..l.End], (Uri)l.Target));
 
-    internal static MarkdownText Of(IReadOnlyList<Markdown.Inline> parts, MarkdownPage page, [IdentifierOf(typeof(StyleClasses))] string kind)
+    internal static MarkdownText Of(IReadOnlyList<Markdown.Inline> parts, MarkdownPage page, [IdentifierOf(typeof(StyleClasses))] string kind) =>
+        Of(MarkdownWords.Of(parts, page), page, kind);
+
+    /// <summary>The words as one block of runs, given to it together: each run added to the block's own would have its whole
+    /// text read again to hold its selection in it, a paragraph's cost the square of its runs.</summary>
+    internal static MarkdownText Of(MarkdownWords words, MarkdownPage page, [IdentifierOf(typeof(StyleClasses))] string kind)
     {
-        MarkdownText block = new(page) { Classes = { kind } };
-        block.Add(parts, bold: false, italic: false, link: null);
-        block.Inlines = block.runs;
-        block.WordLinks = block.links;
+        MarkdownText block = new(page, words.Text) { Classes = { kind } };
+        InlineCollection runs = [];
+        foreach (MarkdownWords.Piece piece in words.Pieces)
+        {
+            runs.Add(block.RunOf(words.Text.Substring(piece.Start, piece.Length), piece.Look, piece.Link is not null));
+        }
+        block.Inlines = runs;
+        block.WordLinks = words.Links;
         return block;
     }
 
-    private void Add(IReadOnlyList<Markdown.Inline> parts, bool bold, bool italic, Uri? link)
+    /// <summary>A stretch's run, its look set only where it differs, so the block's own (a heading's weight) holds for the rest.</summary>
+    private Avalonia.Controls.Documents.Run RunOf(string text, MarkdownWords.Look look, bool linked)
     {
-        foreach (Markdown.Inline part in parts)
-        {
-            switch (part)
-            {
-                case Markdown.Words words:
-                    Put(words.Text, bold, italic, link, code: false);
-                    break;
-                case Markdown.CodeSpan code:
-                    Put(code.Text, bold, italic, link, code: true);
-                    break;
-                case Markdown.Strong strong:
-                    Add(strong.Parts, bold: true, italic, link);
-                    break;
-                case Markdown.Emphasis emphasis:
-                    Add(emphasis.Parts, bold, italic: true, link);
-                    break;
-                case Markdown.Underline underlined:
-                    int first = runs.Count;
-                    Add(underlined.Parts, bold, italic, link);
-                    foreach (Avalonia.Controls.Documents.Run run in runs.Skip(first).OfType<Avalonia.Controls.Documents.Run>())
-                    {
-                        run.TextDecorations = Avalonia.Media.TextDecorations.Underline;
-                    }
-                    break;
-                case Markdown.Link linked when page.LinkOf(linked.Target) is { } target:
-                    int start = shown.Length;
-                    Add(linked.Parts, bold, italic, target);
-                    links.Add(new WordsLink(start, shown.Length, target));
-                    break;
-                case Markdown.Link unlinked:
-                    // A link the page opens nothing of (the notes' to a file) is its words.
-                    Add(unlinked.Parts, bold, italic, link);
-                    break;
-                case Markdown.Image image when page.ImageFile is not null:
-                    // An image not drawn (a web one, one outside the folder) is the words it was given to stand for it.
-                    Put(image.Alt, bold, italic: true, link, code: false, muted: link is null);
-                    break;
-                case Markdown.Break:
-                    Put("\n", bold, italic, link, code: false);
-                    break;
-            }
-        }
-    }
-
-    private void Put(string text, bool bold, bool italic, Uri? link, bool code, bool muted = false)
-    {
-        if (page.WrapsAtEverySpace)
-        {
-            text = Wrapping(text, code);
-        }
-        // Set only where it differs, so the block's own weight (a heading's) holds for the rest.
         Avalonia.Controls.Documents.Run run = new(text);
-        if (bold)
+        if ((look & MarkdownWords.Look.Bold) != 0)
         {
             run.FontWeight = FontWeight.Bold;
         }
-        if (italic)
+        if ((look & MarkdownWords.Look.Italic) != 0)
         {
             run.FontStyle = FontStyle.Italic;
         }
-        if (code)
+        if ((look & MarkdownWords.Look.Underline) != 0)
+        {
+            run.TextDecorations = Avalonia.Media.TextDecorations.Underline;
+        }
+        if ((look & MarkdownWords.Look.Code) != 0)
         {
             run.InCodeFont();
             run.Bind(TextElement.BackgroundProperty, this.GetResourceObservable(TokenKeys.Hover));
         }
-        if (link is not null)
+        if (linked)
         {
             run.Bind(TextElement.ForegroundProperty, this.GetResourceObservable(TokenKeys.Link));
         }
-        else if (muted)
+        else if ((look & MarkdownWords.Look.Muted) != 0)
         {
             run.Bind(TextElement.ForegroundProperty, this.GetResourceObservable(TokenKeys.TextMuted));
         }
-        runs.Add(run);
-        shown.Append(text);
+        return run;
     }
-
-    /// <summary>The words put next, but code, with each no-break space past their line's first word a plain one, which the
-    /// line wraps at.</summary>
-    private string Wrapping(string text, bool code) => string.Concat(text.Select(c =>
-    {
-        worded = c != '\n' && (worded || !char.IsWhiteSpace(c));
-        return c == '\u00A0' && worded && !code ? ' ' : c;
-    }));
 
     /// <summary>Where a link's first word is drawn in the block, for a click on it.</summary>
     public Point PointOf(Uri target) => PointOf(WordLinks.First(l => Equals(l.Target, target)));
-
 }

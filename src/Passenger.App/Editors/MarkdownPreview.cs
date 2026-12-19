@@ -70,8 +70,9 @@ public sealed class MarkdownPreview : ScrollViewer
     /// <summary>The controls of the top-level blocks drawn now, in order.</summary>
     public IReadOnlyList<Control> Blocks => page is null ? [] : [.. page.Shown.Select(e => e.Control!)];
 
-    /// <summary>The words drawn now, a block of words a line.</summary>
-    public string Text => page is null ? "" : string.Join('\n', page.GetLogicalDescendants().OfType<MarkdownText>().Select(b => b.Shown));
+    /// <summary>The words drawn now, a block of words a line, a long block's whole.</summary>
+    public string Text => page is null ? "" : string.Join('\n', page.GetLogicalDescendants()
+        .Select(b => b switch { MarkdownText words => words.Shown, LongMarkdownText words => words.Shown, _ => null }).OfType<string>());
 
     /// <summary>The control of the block drawn whose lines hold a line of the file (from zero), null for a line of none
     /// or of a block not drawn now.</summary>
@@ -143,7 +144,10 @@ public sealed class MarkdownPreview : ScrollViewer
 
     private MarkdownBlocks NewPage()
     {
-        MarkdownBlocks blocks = new(block => Markdown.Control(block, links), FollowEditor) { Classes = { StyleClasses.MdPage } };
+        MarkdownBlocks blocks = new(block => Markdown.Control(block, links), (control, before, after) => Markdown.Retake(control, before, after, links), FollowEditor)
+        {
+            Classes = { StyleClasses.MdPage },
+        };
         // A block that grew (a picture read, a narrower page) moves those under it: they follow once laid out.
         blocks.Moved += (_, _) => FollowLaidOut();
         return blocks;
@@ -253,7 +257,8 @@ public sealed class MarkdownPreview : ScrollViewer
     }
 
     /// <summary>A text's blocks, read again only where it changed since the document's last read (<see cref="Markdown.ReadOf"/>),
-    /// each taking the block drawn it is (by its lines as written, in order), and each heading's anchor.</summary>
+    /// each taking the block drawn it is (by its lines as written, in order), a block changed the one drawn at its place before
+    /// (of its kind, the block after the one kept before it), and each heading's anchor.</summary>
     private static (MarkdownBlocks.Entry[] Read, Markdown.Parsed Parsed) Read(TextDocument document, TextSnapshot text, IReadOnlyList<MarkdownBlocks.Entry> drawn)
     {
         Markdown.Parsed parsed = Markdown.ReadOf(document, text);
@@ -267,20 +272,40 @@ public sealed class MarkdownPreview : ScrollViewer
             }
             same.Enqueue(entry);
         }
-        MarkdownBlocks.Entry[] read = new MarkdownBlocks.Entry[placed.Count];
-        Dictionary<string, int> taken = new(StringComparer.Ordinal);
+        MarkdownBlocks.Entry?[] kept = new MarkdownBlocks.Entry?[placed.Count];
+        bool[] taken = new bool[drawn.Count];
         for (int i = 0; i < placed.Count; i++)
         {
-            MarkdownBlocks.Entry? kept = byLines.TryGetValue(placed[i].Source, out Queue<MarkdownBlocks.Entry>? same) && same.TryDequeue(out MarkdownBlocks.Entry? at) ? at : null;
+            if (byLines.TryGetValue(placed[i].Source, out Queue<MarkdownBlocks.Entry>? same) && same.TryDequeue(out MarkdownBlocks.Entry? at))
+            {
+                kept[i] = at;
+                taken[at.Index] = true;
+            }
+        }
+        MarkdownBlocks.Entry[] read = new MarkdownBlocks.Entry[placed.Count];
+        Dictionary<string, int> slugs = new(StringComparer.Ordinal);
+        int before = -1;
+        for (int i = 0; i < placed.Count; i++)
+        {
+            MarkdownBlocks.Entry? changed = null;
+            if (kept[i] is { } same)
+            {
+                before = same.Index;
+            }
+            else if (before + 1 < drawn.Count && !taken[before + 1] && drawn[before + 1].Placed.Block.GetType() == placed[i].Block.GetType())
+            {
+                changed = drawn[++before];
+                taken[before] = true;
+            }
             string? anchor = null;
             if (placed[i].Block is Markdown.Heading heading)
             {
                 // A second heading of the same words is GitHub's "-1", a third "-2".
                 string slug = Slugs.GetValue(heading, static read => Markdown.Slug(Markdown.Plain(Markdown.Inlines(read.Text))));
-                anchor = taken.TryGetValue(slug, out int count) ? string.Create(CultureInfo.InvariantCulture, $"{slug}-{count}") : slug;
-                taken[slug] = count + 1;
+                anchor = slugs.TryGetValue(slug, out int count) ? string.Create(CultureInfo.InvariantCulture, $"{slug}-{count}") : slug;
+                slugs[slug] = count + 1;
             }
-            read[i] = new MarkdownBlocks.Entry(i, placed[i], anchor, kept);
+            read[i] = new MarkdownBlocks.Entry(i, placed[i], anchor, kept[i], changed);
         }
         return (read, parsed);
     }
