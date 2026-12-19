@@ -322,7 +322,7 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
                     break;
                 case "--click-name":
                     string controlName = Value(args, ref i, flag);
-                    // A control's name: an x:Name, or the id of the action a button asks for (app.debug.stop).
+                    // A control's x:Name, or an action's id (app.debug.stop).
                     steps.Add(controlName.Length > 0 && controlName.All(c => c == '.' || CSharp.AssistContext.IsIdentifierChar(c))
                         ? new ScriptStep.ClickNamed(controlName)
                         : throw new MalformedException(CommandLineWords.ClickNameTakes(Words.Verbatim(controlName))));
@@ -656,7 +656,7 @@ public abstract record ScriptStep
     }
 
     /// <summary>A click at the centre of the control of an x:Name shown in the window, found by name rather than by a
-    /// point read off a picture.</summary>
+    /// point read off a picture; with no such control, the action of that id, run as Find Action runs it.</summary>
     public sealed record ClickNamed(string Name) : ScriptStep;
 
     /// <summary>The left button pressed at one point and moved to another, let go there unless the capture is to show

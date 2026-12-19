@@ -128,6 +128,11 @@ public static class Screenshot
             {
                 settled &= (picture ?? throw new InvalidOperationException("A picture step was given no camera."))(taken.Path, true);
             }
+            else if (step is ScriptStep.ClickNamed { Name: { } id } && id.Contains('.') && window.Frontmost == window && Named(window, id) is null)
+            {
+                // A name shaped as an action's id that no control shown has: the action, as Find Action runs it.
+                Act(window, id);
+            }
             else
             {
                 // A dialog a step opened takes the next ones, as it takes a person's keys and clicks.
@@ -262,17 +267,36 @@ public static class Screenshot
         }
     }
 
-    /// <summary>The centre of the control of a name shown in a window, the window's own before a template's part of that
-    /// name; a name no control shown has is refused, since a step that clicks nothing would picture the wrong thing.</summary>
+    /// <summary>The centre of the control of a name shown in a window (<see cref="Named"/>); a name no control shown has is
+    /// refused, since a step that clicks nothing would picture the wrong thing.</summary>
     private static Point Centre(Avalonia.Controls.Window window, string name)
     {
-        Avalonia.Controls.Control control = window.GetVisualDescendants().OfType<Avalonia.Controls.Control>()
-            .Where(c => c.Name == name && c.IsEffectivelyVisible && c.Bounds.Width > 0 && c.Bounds.Height > 0)
-            .OrderBy(c => c.TemplatedParent is null ? 0 : 1)
-            .FirstOrDefault()
-            ?? throw new StepRefused($"--click-name {name}: no control named {name} is shown in the window");
+        Avalonia.Controls.Control control = Named(window, name) ?? throw new StepRefused($"--click-name {name}: no control named {name} is shown in the window");
         return control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)
             ?? throw new StepRefused($"--click-name {name}: {name} is not in the window");
+    }
+
+    /// <summary>The control of a name shown in a window, the window's own before a template's part of that name; null for none.</summary>
+    private static Avalonia.Controls.Control? Named(Avalonia.Controls.Window window, string name) =>
+        window.GetVisualDescendants().OfType<Avalonia.Controls.Control>()
+            .Where(c => c.Name == name && c.IsEffectivelyVisible && c.Bounds.Width > 0 && c.Bounds.Height > 0)
+            .OrderBy(c => c.TemplatedParent is null ? 0 : 1)
+            .FirstOrDefault();
+
+    /// <summary>Runs the window's action of an id as Find Action runs its choice; an id no action has is refused naming the
+    /// nearest ids, and an action that cannot run here saying why, since a step that runs nothing would picture the wrong
+    /// thing.</summary>
+    private static void Act(MainWindow window, string id)
+    {
+        if (window.Actions[id] is not { } action)
+        {
+            throw new StepRefused($"--click-name {id}: no control named {id} is shown in the window, and no action has that id; the nearest ids are "
+                + string.Join(", ", Spelling.Nearest(id, window.Actions.All.Select(a => a.Id))));
+        }
+        if (window.RunAsChosen(id) is { } why)
+        {
+            throw new StepRefused($"--click-name {id}: {action.Title.English} cannot run: {why.English}");
+        }
     }
 
     /// <summary>Runs an agent in the Terminal window, its calls answered by the window as they come, until it ends: held as

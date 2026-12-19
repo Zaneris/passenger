@@ -73,8 +73,8 @@
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
       </trans-unit>
       <trans-unit id="ClickNameTakes">
-        <source>--click-name takes a control's x:Name, not ''{text}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">--click-name attend le x:Name d’un contrôle, et non « {text} »</target>
+        <source>--click-name takes a control's x:Name or an action's id, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--click-name attend le x:Name d’un contrôle ou l’identifiant d’une action, et non « {text} »</target>
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
       </trans-unit>
       <trans-unit id="UnknownFlag">

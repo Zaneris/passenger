@@ -69,7 +69,7 @@
     <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
   </data>
   <data name="ClickNameTakes" xml:space="preserve">
-    <value>--click-name takes a control's x:Name, not ''{text}''</value>
+    <value>--click-name takes a control's x:Name or an action's id, not ''{text}''</value>
     <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
   </data>
   <data name="UnknownFlag" xml:space="preserve">

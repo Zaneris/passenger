@@ -74,16 +74,17 @@ public sealed class CommandLineTests : IDisposable
         await Flow.StepAsync("a variable naming no https address for a host ends Passenger with exit code 2 and the reason before anything starts", () => Cases.EachAsync<(string, string)>([(global::Passenger.App.Updates.ReleaseFeed.Variable, "http://192.0.2.10/repos/Zaneris/passenger/releases")], row => Flow.StepApartAsync($"a variable naming no https address for a host ends Passenger with exit code 2 and the reason before anything starts ({row})", () => new CommandLineTests(), t => t.A_variable_naming_no_https_address_for_a_host_ends_Passenger_with_exit_code_2_and_the_reason_before_anything_starts(row.Item1, row.Item2))));
     }
 
-    /// <summary>A screenshot wears the look named, types a key as the character it makes, opens on the settings kept
-    /// where its state is named, ends where a crop reaches past a dialog, writes no file its steps type into but one a
-    /// step saves, and pictures its one window in another language or theme as a start in it draws it, as one flow,
-    /// each step the check one test made in an instance of its own.</summary>
+    /// <summary>A screenshot wears the look named, types a key as the character it makes, runs an action by its id, opens
+    /// on the settings kept where its state is named, ends where a crop reaches past a dialog, writes no file its steps
+    /// type into but one a step saves, and pictures its one window in another language or theme as a start in it draws
+    /// it, as one flow, each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public async Task A_screenshot_wears_its_look_types_its_keys_on_the_settings_kept_and_writes_only_what_it_saves()
     {
         await Flow.StepApartAsync("look names a theme Passenger carries by its word and a screenshot wears it", () => new CommandLineTests(), t => t.Look_names_a_theme_Passenger_carries_by_its_word_and_a_screenshot_wears_it());
         await Flow.StepApartAsync("a crop reaching past the dialog the steps left in front ends the screenshot with exit code 2 saying so", () => new CommandLineTests(), t => t.A_crop_reaching_past_the_dialog_the_steps_left_in_front_ends_the_screenshot_with_exit_code_2_saying_so());
         await Flow.StepApartAsync("a screenshot s key takes a key as the character it types so meta comma opens settings", () => new CommandLineTests(), t => t.A_screenshot_s_key_takes_a_key_as_the_character_it_types_so_meta_comma_opens_settings());
+        await Flow.StepApartAsync("a screenshot step runs an action by its id and an id no action has ends it with exit code 2 naming the nearest", () => new CommandLineTests(), t => t.A_screenshot_step_runs_an_action_by_its_id_and_an_id_no_action_has_ends_it_with_exit_code_2_naming_the_nearest());
         await Flow.StepApartAsync("a screenshot opens on the settings kept where its state is named and its keys type shifted characters", () => new CommandLineTests(), t => t.A_screenshot_opens_on_the_settings_kept_where_its_state_is_named_and_its_keys_type_shifted_characters());
         await Flow.StepApartAsync("a screenshot's picture in another language is the one a window started in it draws", () => new CommandLineTests(), t => t.A_screenshots_picture_in_another_language_is_the_one_a_window_started_in_it_draws());
         await Flow.StepApartAsync("a screenshot's picture after a theme change is the one a window started in it draws", () => new CommandLineTests(), t => t.A_screenshots_picture_after_a_theme_change_is_the_one_a_window_started_in_it_draws());
@@ -204,6 +205,22 @@ public sealed class CommandLineTests : IDisposable
         Assert.True(code == 2 && error.Contains("screenshot: --crop 0,950,800,40 reaches past the", StringComparison.Ordinal)
             && error.Contains("window the steps left in front (Settings)", StringComparison.Ordinal) && !File.Exists(Path.Combine(folder, "cut.png")),
             $"A crop past the Settings dialog in front was to end the screenshot with exit code 2 saying so; it exited {code} and wrote:\n{error}");
+    }
+
+    /// <summary>A screenshot's --click-name given an action's id no control shown is named by runs the action as Find Action
+    /// does, the steps after it going to what it opened: Settings, whose search for IntelliJ shows its Keymap choice to
+    /// click. An id no action has ends the screenshot with exit code 2 naming the nearest ids, and takes no picture.</summary>
+    private async Task A_screenshot_step_runs_an_action_by_its_id_and_an_id_no_action_has_ends_it_with_exit_code_2_naming_the_nearest()
+    {
+        (int code, string error) = await Run([".", "--click-name", AppActions.ShowSettings, "--type", "IntelliJ", "--click-name", "KeymapChoice", "--size", "1600x1000", "--scale", "1",
+            "--screenshot", "settings.png"], settings);
+        Assert.True(code == 0 && File.Exists(Path.Combine(folder, "settings.png")),
+            $"--click-name {AppActions.ShowSettings} was to open Settings, whose search for IntelliJ shows its Keymap choice to click; the run exited {code} and wrote:\n{error}");
+
+        string misspelt = AppActions.ShowSettings.Remove(AppActions.ShowSettings.Length - 2, 1);
+        (code, error) = await Run([".", "--click-name", misspelt, "--screenshot", "nothing.png"], settings);
+        Assert.True(code == 2 && error.Contains(AppActions.ShowSettings, StringComparison.Ordinal) && !File.Exists(Path.Combine(folder, "nothing.png")),
+            $"--click-name {misspelt}, an id no action has, was to end the screenshot with exit code 2 naming {AppActions.ShowSettings} among the nearest ids; it exited {code} and wrote:\n{error}");
     }
 
     /// <summary>A screenshot's --key takes a key a US keyboard types as that character, as the keymap's own keys are read:

@@ -35,13 +35,25 @@ public partial class MainWindow
     {
         context ??= actions!.Context();
         action = ByPlace(action, context);
-        if (actions!.Run(action, FromDiff(action, context) ?? context) is not { } why)
+        if (RunAsked(action, context) is not { } why)
         {
             return true;
         }
         Refuse(why, RefusalPlace(action));
         return false;
     }
+
+    /// <summary>Runs an action by id as Find Action runs its choice, where it is asked for now (a screenshot's
+    /// <c>--click-name</c>): null once it has run, else why it could not.</summary>
+    public Words? RunAsChosen(string action)
+    {
+        ActionContext context = actions!.Context();
+        return RunAsked(ByPlace(action, context), context);
+    }
+
+    /// <summary>Runs an action in the context it was asked in, Go to Declaration from a diff's working side at the file
+    /// (<see cref="FromDiff"/>): null once it has run, else why it could not.</summary>
+    private Words? RunAsked(string action, ActionContext context) => actions!.Run(action, FromDiff(action, context) ?? context);
 
     /// <summary>The tool windows' buttons that run actions show those actions' work, as the toolbar's do.</summary>
     private void ShowActionWork()
