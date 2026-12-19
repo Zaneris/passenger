@@ -301,54 +301,15 @@ developer() {
         "$@"
     fi
 }
-# A Developer ID's or the notary's command that Apple's services answer (a signature's timestamp, the notary, a ticket),
-# which now and then fail a while: apple_service FAILED COMMAND... runs it as developer does, and while it fails and the
-# function FAILED finds in its answer ($apple_answer) or words ($apple_said) that the service failed it, tries it again,
-# five tries at most, a growing pause apart. Any other failure is never tried again, so a real one is said at once; it
-# returns the last try's status, each try's answer and words passed on as they came.
+# A Developer ID's or the notary's command that Apple's services answer: apple_service FAILED COMMAND... writes it as
+# developer does in a dry run, else runs it through outside_service, tried again while FAILED finds the service failed.
 apple_service() {
-    apple_failed=$1
-    shift
     if [ -n "$dry_run" ]; then
+        shift
         developer "$@"
-        return
+    else
+        outside_service "$work" "$@"
     fi
-    apple_answer="$work/apple-answer.txt"
-    apple_said="$work/apple-said.txt"
-    apple_tool=$1
-    [ "$1" != xcrun ] || apple_tool=$2
-    apple_try=1
-    until "$@" > "$apple_answer" 2> "$apple_said"; do
-        apple_status=$?
-        cat "$apple_answer"
-        cat "$apple_said" >&2
-        if ! "$apple_failed"; then
-            return "$apple_status"
-        fi
-        if [ "$apple_try" -ge 5 ]; then
-            echo "package-mac: Apple's service still failed $apple_tool after $apple_try tries" >&2
-            return "$apple_status"
-        fi
-        echo "package-mac: Apple's service failed $apple_tool (try $apple_try), so it is tried again in $((apple_try * 30)) s" >&2
-        sleep $((apple_try * 30))
-        apple_try=$((apple_try + 1))
-    done
-    cat "$apple_answer"
-    cat "$apple_said" >&2
-}
-# Whether codesign says Apple's timestamp service failed it (Security's errSecTimestampServiceNotAvailable,
-# TimeNotAvailable, SystemFailure and Waiting, as codesign words them in English).
-timestamp_failed() {
-    grep -Eq 'The timestamp service is not available|The time source for the Timestamp Authority is not available|The timestamp request cannot be handled due to system failure|A timestamp transaction is waiting' "$apple_said"
-}
-# Whether notarytool says the notary failed it: no answer, the service's own failure (5xx) or its limit (429), or
-# notarytool's own tries of a request or an upload run out. A verdict on what was sent is the answer's status instead.
-notary_failed() {
-    grep -Eq 'HTTP status code: (5[0-9][0-9]|429)([^0-9]|$)|Failed to receive a response from the server|retry attempts|resume attempts' "$apple_said"
-}
-# Whether stapler says Apple's ticketing service failed it, or has no ticket yet, as for a while after the notary accepts.
-ticket_failed() {
-    grep -Eq 'CloudKit query for .* (failed due to|did not return expected JSON data)|Could not establish secure connection to' "$apple_answer" "$apple_said"
 }
 # Under the hardened runtime: with the Developer ID, timestamped, else ad hoc the same way, so a package made here runs
 # as the shipped one does. A dry run also signs ad hoc, so its package runs too.
@@ -365,11 +326,11 @@ sign() {
 notarize() {
     apple_service notary_failed xcrun notarytool submit "$1" --keychain-profile "$profile" --wait --output-format json || true
     [ -z "$dry_run" ] || return 0
-    status=$(plutil -extract status raw -o - "$apple_answer" 2>/dev/null || true)
+    status=$(plutil -extract status raw -o - "$service_answer" 2>/dev/null || true)
     if [ "$status" != Accepted ]; then
         echo "package-mac: notarizing $(basename "$1") came back ${status:-with no verdict}" >&2
         if [ -n "$status" ]; then
-            xcrun notarytool log "$(plutil -extract id raw -o - "$apple_answer")" --keychain-profile "$profile" >&2
+            xcrun notarytool log "$(plutil -extract id raw -o - "$service_answer")" --keychain-profile "$profile" >&2
         fi
         exit 1
     fi

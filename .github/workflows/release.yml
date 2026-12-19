@@ -317,8 +317,10 @@ jobs:
           fi
           key=$RUNNER_TEMP/notary-key.p8
           echo "$APPLE_API_KEY_P8_BASE64" | base64 --decode > "$key"
-          xcrun notarytool store-credentials passenger-notary --key "$key" --key-id "$APPLE_API_KEY_ID" \
-            --issuer "$APPLE_API_ISSUER_ID" --keychain "$keychain"
+          # The notary checks the credentials first, tried again while it fails (tools/release-common.sh).
+          . tools/release-common.sh
+          outside_service "$RUNNER_TEMP" notary_failed xcrun notarytool store-credentials passenger-notary --key "$key" \
+            --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID" --keychain "$keychain"
           rm -f "$key"
           echo "PASSENGER_NOTARY_PROFILE=passenger-notary" >> "$GITHUB_ENV"
 

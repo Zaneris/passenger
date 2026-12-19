@@ -7,8 +7,8 @@ namespace Passenger.Tests;
 
 /// <summary>What the tools' recipes share is written once: a fetch of another project's file, and the Godot commit the
 /// GDScript port's tables are read at, in tools/fetched.py; a failure said, the checkout's root and a Release publish in
-/// tools/release-common.sh; a command Apple's services answer, tried again while they fail it, in tools/package-mac.sh's
-/// apple_service; the .NET every workflow installs in .github/actions/dotnet; each Python script writes its
+/// tools/release-common.sh, and there too a command an outside signing service answers, tried again while it fails it,
+/// in outside_service; the .NET every workflow installs in .github/actions/dotnet; each Python script writes its
 /// standard output and error as UTF-8 by the same two lines, and puts a module it loads from its file in sys.modules
 /// first, read from the scripts as written, comments passed over. The tools follow no symbolic link: the repository holds
 /// none, as git's index says, and a tool given a folder stops at one in it (tools/unlinked.py), each run as a recipe runs
@@ -52,23 +52,26 @@ public sealed partial class ToolsRulesTests
             + $"or its publish restores unlocked and leaves MSBuild's nodes running: take fail, checkout_root and publish_project from release-common.sh:\n{string.Join('\n', found)}");
     }
 
-    /// <summary>Every command Apple's services answer in the tools and workflows, codesign with --timestamp, stapler and
-    /// notarytool's submit, runs through tools/package-mac.sh's apple_service with its tool's judge, which tries it again
-    /// only while the tool's own words say the service failed it: one run bare failed 0.5.8's Release on "The timestamp
-    /// service is not available." partway through signing the app. A command's continued lines are read as one.</summary>
+    /// <summary>Every command an outside signing service answers in the tools and workflows (codesign with --timestamp,
+    /// notarytool, stapler, signtool and vpk's pack, which runs signtool) goes through release-common.sh's outside_service
+    /// with its tool's judge, or package-mac.sh's apple_service, its dry run's door to it, so a moment's failure of the
+    /// service is tried again: one run bare failed 0.5.8's Release on "The timestamp service is not available." partway
+    /// through signing the app. A command's continued lines are read as one.</summary>
     [Fact]
-    public void Every_command_Apples_services_answer_runs_through_apple_service()
+    public void Every_command_an_outside_service_answers_runs_through_outside_service()
     {
         string root = Debuggees.Root;
+        string tools = Path.Combine(root, "tools");
         string github = Path.Combine(root, ".github");
+        string mac = Path.Combine(tools, "package-mac.sh");
         string[] files =
         [
-            .. Directory.EnumerateFiles(Path.Combine(root, "tools"), "*.sh", SearchOption.AllDirectories),
-            .. Directory.EnumerateFiles(Path.Combine(root, "tools"), "*.py", SearchOption.AllDirectories),
+            .. Directory.EnumerateFiles(tools, "*.sh", SearchOption.AllDirectories),
+            .. Directory.EnumerateFiles(tools, "*.py", SearchOption.AllDirectories),
             .. Directory.EnumerateFiles(github, "*.yml", SearchOption.AllDirectories),
             Path.Combine(root, "justfile"),
         ];
-        int through = 0;
+        Dictionary<string, int> through = OutsideServiceCommands.Select(each => each.Judge).Distinct().ToDictionary(judge => judge, _ => 0);
         List<string> found = [];
         foreach (string file in files.Order(StringComparer.Ordinal))
         {
@@ -81,13 +84,14 @@ public sealed partial class ToolsRulesTests
                 {
                     command = command[..^1] + " " + lines[++at].Trim();
                 }
-                if (command.TrimStart().StartsWith('#') || AppleServiceCommands.FirstOrDefault(each => each.Command.IsMatch(command)) is not { Judge: { } judge })
+                if (command.TrimStart().StartsWith('#') || OutsideServiceCommands.FirstOrDefault(each => each.Command.IsMatch(command)) is not { Judge: { } judge })
                 {
                     continue;
                 }
-                if (command.Contains($"apple_service {judge} ", StringComparison.Ordinal))
+                string door = PathNames.Same(file, mac) ? @"(?:\boutside_service\s+\S+|\bapple_service)" : @"\boutside_service\s+\S+";
+                if (Regex.IsMatch(command, $@"{door}\s+{judge}\s"))
                 {
-                    through++;
+                    through[judge]++;
                 }
                 else
                 {
@@ -95,9 +99,16 @@ public sealed partial class ToolsRulesTests
                 }
             }
         }
-        Assert.True(found.Count == 0, "A command Apple's services answer runs bare, or judged by another tool's words, so a moment's failure of the timestamp service, "
-            + $"the notary or the ticketing service fails the release: run it as apple_service with its tool's judge (tools/package-mac.sh):\n{string.Join('\n', found)}");
-        Assert.True(through >= 6, $"Only {through} commands Apple's services answer run through apple_service: the rule no longer reads tools/package-mac.sh");
+        Assert.True(found.Count == 0, "A command an outside signing service answers runs bare, or judged by another tool's words, so a moment's failure of a "
+            + $"timestamp server, the notary or the ticketing service fails the release: run it as outside_service with its tool's judge (tools/release-common.sh):\n{string.Join('\n', found)}");
+        string[] unread = [.. through.Where(each => each.Value == 0).Select(each => each.Key)];
+        Assert.True(unread.Length == 0, $"No command judged by {string.Join(", ", unread)} runs through outside_service: the rule no longer reads the tools that sign");
+        string common = File.ReadAllText(Path.Combine(tools, "release-common.sh"));
+        string[] unjudged = [.. through.Keys.Where(judge => !Regex.IsMatch(common, $@"^{judge}\(\) \{{", RegexOptions.Multiline))];
+        Assert.True(unjudged.Length == 0, $"tools/release-common.sh defines no {string.Join(", ", unjudged)}, so outside_service judges by nothing and fails the release");
+        Match apple = Regex.Match(File.ReadAllText(mac), @"^apple_service\(\) \{\n(?<body>(?:.*\n)*?)\}$", RegexOptions.Multiline);
+        Assert.True(apple.Success && apple.Groups["body"].Value.Contains("outside_service \"$work\" \"$@\"", StringComparison.Ordinal),
+            "tools/package-mac.sh's apple_service no longer runs its command through outside_service, so a signature or the notary is tried once");
     }
 
     /// <summary>Every workflow sets .NET up through .github/actions/dotnet, never setup-dotnet itself, and that action
@@ -523,13 +534,15 @@ public sealed partial class ToolsRulesTests
         ("tests/Passenger.Tests/DockerFilesTests.cs", "mcr.microsoft.com/mssql/server:", "SQL Server's images Passenger writes for a service (BackingServices) and a compose file's own, none a test runs"),
     ];
 
-    /// <summary>Each command Apple's services answer, and the function of tools/package-mac.sh that judges by its words
-    /// whether the service failed it.</summary>
-    private static readonly (Regex Command, string Judge)[] AppleServiceCommands =
+    /// <summary>Each command an outside signing service answers, and the function of tools/release-common.sh that judges by
+    /// its words whether the service failed it.</summary>
+    private static readonly (Regex Command, string Judge)[] OutsideServiceCommands =
     [
         (new Regex(@"\bcodesign\b.*(?<![\w-])--timestamp\b(?!=none)"), "timestamp_failed"),
-        (new Regex(@"\bnotarytool\b\W+submit\b"), "notary_failed"),
+        (new Regex(@"\bnotarytool\b\W+(?:submit|store-credentials)\b"), "notary_failed"),
         (new Regex(@"\bstapler\b\W+(?:staple|validate)\b"), "ticket_failed"),
+        (new Regex(@"\bsigntool(?:\.exe)?\W+sign\b"), "signtool_timestamp_failed"),
+        (new Regex(@"\bvpk\s+(?:'\[\w+\]'\s+)?pack\b"), "signtool_timestamp_failed"),
     ];
 
     /// <summary>Each line of the tools' own folder's files of a pattern but one, outside comments, that matches.</summary>
