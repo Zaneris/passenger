@@ -199,8 +199,8 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>An agent's commits as one flow, each step one test's check in an instance of its own: a resolved rebase
     /// still said, an amend at an interactive rebase's edit stop, an amend with no paths rewording alone, one of a
-    /// file's two changes committed, what the person holds back shown and left out, lines and files staged and committed
-    /// alone, a change only staged kept staged, a moved and rewritten file's move first, an edit whose save was refused
+    /// file's two changes committed, what the person holds back shown and left out, lines and files staged and a file
+    /// staged in part committed as staged, a change only staged kept staged, a moved and rewritten file's move first, an edit whose save was refused
     /// refusing the commit, a stash dropped by its commit, and a login profile's job holding up no git.</summary>
     [Fact]
     public async Task An_agents_commits_take_the_paths_and_lines_it_names_keeping_what_the_index_holds_besides()
@@ -210,7 +210,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("an agents amend with no paths rewords the last commit and leaves what the index holds out of it", () => new McpTests(restored), t => t.An_agents_amend_with_no_paths_rewords_the_last_commit_and_leaves_what_the_index_holds_out_of_it());
         await Flow.StepApartAsync("an agents commit of one of a files two changes leaves the other and refuses lines that name none", () => new McpTests(restored), t => t.An_agents_commit_of_one_of_a_files_two_changes_leaves_the_other_and_refuses_lines_that_name_none());
         await Flow.StepApartAsync("an agents own passenger shows what the person holds back in the commit window and its commit leaves it out", () => new McpTests(restored), t => t.An_agents_own_Passenger_shows_what_the_person_holds_back_in_the_Commit_window_and_its_commit_leaves_it_out());
-        await Flow.StepApartAsync("an agent stages lines and files sees what is staged and commits it alone", () => new McpTests(restored), t => t.An_agent_stages_lines_and_files_sees_what_is_staged_and_commits_it_alone());
+        await Flow.StepApartAsync("an agent stages lines and files sees what is staged and commits a file staged in part as staged", () => new McpTests(restored), t => t.An_agent_stages_lines_and_files_sees_what_is_staged_and_commits_a_file_staged_in_part_as_staged());
         await Flow.StepApartAsync("an agents commit of some lines keeps a change only staged staged", () => new McpTests(restored), t => t.An_agents_commit_of_some_lines_keeps_a_change_only_staged_staged());
         await Flow.StepApartAsync("an agents commit of a moved and rewritten file with moves first commits the move as a rename first", () => new McpTests(restored), t => t.An_agents_commit_of_a_moved_and_rewritten_file_with_moves_first_commits_the_move_as_a_rename_first());
         await Flow.StepApartAsync("an agents commit with an edit whose save was refused is refused naming the file", () => new McpTests(restored), t => t.An_agents_commit_with_an_edit_whose_save_was_refused_is_refused_naming_the_file());
@@ -2713,8 +2713,9 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>An agent stages into git's index as the person does: vcs_commit's stage stages a line of a change of several,
     /// vcs_status then says the file is staged in part and shows what the index holds of it apart, stage false takes a
-    /// staged file back out, and vcs_commit with nothing named commits what the index holds alone.</summary>
-    private async Task An_agent_stages_lines_and_files_sees_what_is_staged_and_commits_it_alone()
+    /// staged file back out, and vcs_commit with nothing named commits the file staged in part as staged and the other
+    /// whole, as the Commit window does, its answer naming what was not staged as left.</summary>
+    private async Task An_agent_stages_lines_and_files_sees_what_is_staged_and_commits_a_file_staged_in_part_as_staged()
     {
         string repository = TestFolders.Create("mcp-stage-");
         DeleteAtEnd(repository);
@@ -2743,10 +2744,12 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Text(await Call(client, McpTools.VcsCommit, new() { ["stage"] = false, ["paths"] = new[] { "Other.txt" } }));
         Assert.Equal("Notes.txt", (await TestGit.RunAsync(repository, "diff", "--cached", "--name-only")).Trim());
         string made = Text(await Call(client, McpTools.VcsCommit, new() { ["message"] = "Capital two" }));
-        Assert.Contains("Capital two", made, StringComparison.Ordinal);
+        Assert.True(made.Contains("Capital two", StringComparison.Ordinal) && made.Contains("Notes.txt", StringComparison.Ordinal) && !made.Contains("Other.txt", StringComparison.Ordinal),
+            $"vcs_commit's answer names neither the commit nor Notes.txt's changes not staged as left: {made}");
         Assert.Equal("one\nTWO\nthree\nfour\n", await TestGit.RunAsync(repository, "show", "HEAD:Notes.txt"));
-        Assert.Equal("old\n", await TestGit.RunAsync(repository, "show", "HEAD:Other.txt"));
+        Assert.Equal("new\n", await TestGit.RunAsync(repository, "show", "HEAD:Other.txt"));
         Assert.Equal("ONE\nTWO\nTHREE\nfour\n", File.ReadAllText(notes));
+        Assert.Equal(string.Empty, (await TestGit.RunAsync(repository, "diff", "--cached", "--name-only")).Trim());
     }
 
     /// <summary>vcs_commit's lines commit one change of a file whose index holds a change taken back out of the working

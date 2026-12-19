@@ -1103,13 +1103,13 @@ public sealed class VcsController : IDisposable
         : message.Trim().Length == 0 ? Refusals.EmptyCommitMessage
         : null;
 
-    /// <summary>Commits the chosen files (what git's index holds, <paramref name="staged"/>) with a message, signed as
-    /// <paramref name="signing"/> says (as git's config says where it is null), then pushes when asked (as <see cref="PushAsync"/>
+    /// <summary>Commits the chosen files with a message, each as the disk has it but a staged one (<see cref="GoesInAsStaged"/>),
+    /// signed as <paramref name="signing"/> says (as git's config says where it is null), then pushes when asked (as <see cref="PushAsync"/>
     /// asks): the commit's outcome with the commit made, and the push's. A commit not signed says why. Given
     /// <paramref name="movesFirst"/>, the moves of the files chosen whole are a commit of their own first, with that message
     /// (<see cref="Git.CommitMovesAsync"/>), unless amending or finishing a merge.</summary>
     public async Task<CommitResult> CommitAsync(IReadOnlyList<FileChange> chosen, string message, bool amend, bool push, bool ask = true, CommitSigning? signing = null,
-        IReadOnlyDictionary<string, PartialCommit>? partial = null, string? movesFirst = null, bool staged = false)
+        IReadOnlyDictionary<string, PartialCommit>? partial = null, string? movesFirst = null)
     {
         UiThread.Check();
         if (git is not { } repository)
@@ -1141,7 +1141,7 @@ public sealed class VcsController : IDisposable
             string[] excluded = merging ? [.. Paths(Changes.Where(c => c.Kind is not ChangeKind.Unversioned && !chosen.Contains(c)))] : [];
             (Signer signer, SigningSetup setup) = await SignerAsync(repository, signing ?? CommitSigning.AsConfigured);
             CommitSigning given = signer.Signing;
-            List<(string From, string To)> moved = movesFirst is null || amend || merging || staged ? [] : [.. Moves(chosen, partial)];
+            List<(string From, string To)> moved = movesFirst is null || amend || merging ? [] : [.. Moves(chosen, partial)];
             CommitInfo? first = null;
             if (moved.Count > 0)
             {
@@ -1155,8 +1155,8 @@ public sealed class VcsController : IDisposable
                 // The last commit has them where they went now, and their old names no more.
                 paths = [.. paths.Except(moved.Select(m => m.From), PathNames.Comparer)];
             }
-            GitResult commit = staged ? await repository.CommitIndexAsync(message, amend, given, signer.Asker)
-                : await repository.CommitAsync(paths, message, amend, merging, excluded, given, signer.Asker, partial);
+            string[] staged = [.. Paths(chosen.Where(c => GoesInAsStaged(c, partial))).Intersect(paths, PathNames.Comparer)];
+            GitResult commit = await repository.CommitAsync(paths, message, amend, merging, excluded, given, signer.Asker, partial, staged);
             if (Failed(commit, given, setup) is { } unmade)
             {
                 VcsOutcome failed = Report(false, first is null ? unmade : VcsWords.MovesCommittedNotRest(Words.Verbatim(first.Short), unmade));
@@ -1175,6 +1175,12 @@ public sealed class VcsController : IDisposable
 
         static IEnumerable<string> Paths(IEnumerable<FileChange> changes) => changes.SelectMany(c => c.From is { } from ? new[] { c.Path, from } : [c.Path]);
     }
+
+    /// <summary>Whether a chosen file goes into a commit as git's index holds it, as git commit takes it: one whose index
+    /// holds some of what changed in it, its changes not chosen one by one (<paramref name="partial"/>), outside a merge's
+    /// commit, which takes files whole. The rest of a file staged in part stays a change.</summary>
+    public bool GoesInAsStaged(FileChange change, IReadOnlyDictionary<string, PartialCommit>? partial = null) =>
+        change.HoldsStaged && !Merge.CommitsWhole && partial?.ContainsKey(change.Path) != true;
 
     /// <summary>Why a commit failed in the person's words (its signing's, where it was to be signed); null once it was made.</summary>
     private static Words? Failed(GitResult commit, CommitSigning given, SigningSetup setup)
@@ -2471,11 +2477,6 @@ public sealed class VcsController : IDisposable
     /// <summary>Drops a stash, the one of its commit wherever the list now has it.</summary>
     public Task<VcsOutcome> DropStashAsync(StashInfo stash) =>
         SwitchAsync(repository => repository.DropStashAsync(stash), VcsWords.DroppedStash(Words.Verbatim(stash.Message)), VcsWords.GitStash);
-
-    /// <summary>Whether git's index holds changes beyond moves Passenger keeps there, staged by the person or another of
-    /// git's tools: a commit then takes what the index holds, the Commit window listing those changes apart. Never while
-    /// a merge's commit, which takes files whole, is under way.</summary>
-    public bool HoldsStaged => !Merge.CommitsWhole && Changes.Any(c => c.HoldsStaged);
 
     /// <summary>Why files cannot be staged or unstaged: none chosen, one in conflict (resolved first), or a folder of no
     /// repository.</summary>

@@ -277,6 +277,26 @@
         <target state="translated" state-qualifier="leveraged-mt">sous-module</target>
         <note>The tag of a changed submodule in a list of changed files: a Git repository of its own, which this one records at a commit.</note>
       </trans-unit>
+      <trans-unit id="StagedTag">
+        <source>staged</source>
+        <target state="translated" state-qualifier="leveraged-mt">indexé</target>
+        <note>The tag of a changed file in the Commit window whose whole change Git's index holds (staged, as git add leaves it), which the commit takes as staged.</note>
+      </trans-unit>
+      <trans-unit id="PartlyStagedTag">
+        <source>partly staged</source>
+        <target state="translated" state-qualifier="leveraged-mt">partiellement indexé</target>
+        <note>The tag of a changed file in the Commit window only part of whose change Git's index holds (staged, as git add leaves it): the commit takes the staged part alone.</note>
+      </trans-unit>
+      <trans-unit id="StagedTip">
+        <source>Git's index holds this change, and the commit takes it as staged</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’index Git contient cette modification, et le commit la prend telle qu’elle est indexée</target>
+        <note>The tip of a changed file's "staged" tag in the Commit window.</note>
+      </trans-unit>
+      <trans-unit id="PartlyStagedTip">
+        <source>Git's index holds part of this change: the commit takes the staged part and leaves the rest as it is</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’index Git contient une partie de cette modification : le commit en prend la partie indexée et laisse le reste tel quel</target>
+        <note>The tip of a changed file's "partly staged" tag in the Commit window: the changes not staged stay in the file, uncommitted.</note>
+      </trans-unit>
       <trans-unit id="SubmoduleMoved">
         <source>Its commit moved from {from} to {to}</source>
         <target state="translated" state-qualifier="leveraged-mt">Son commit est passé de {from} à {to}</target>

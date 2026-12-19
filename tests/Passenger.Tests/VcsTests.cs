@@ -105,8 +105,8 @@ public sealed partial class VcsTests : IDisposable
     }
 
     /// <summary>The Commit window as one flow, each step one test's check in an instance of its own: git started off
-    /// the window's thread, the diff's keys, renames by git mv or the Explorer committed as renames, Amend rewording
-    /// alone and keeping what was typed, a message file another program holds, a hook's job holding git's output
+    /// the window's thread, the diff's keys, renames by git mv or the Explorer committed as renames, a git add outside
+    /// moving nothing and its staged part what a commit takes, Amend rewording alone and keeping what was typed, a message file another program holds, a hook's job holding git's output
     /// done within seconds, the messages committed offered again, and the Git keys of VCS Operations, Commit and Push and
     /// New Branch.</summary>
     [AvaloniaFact]
@@ -117,6 +117,7 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("a file git mv renamed elsewhere is compared with where the last commit has it", t => t.A_file_git_mv_renamed_elsewhere_is_compared_with_where_the_last_commit_has_it());
         Flow.StepApart<VcsTests>("amend with no file chosen rewords the last commit and leaves a rename out of it", t => t.Amend_with_no_file_chosen_rewords_the_last_commit_and_leaves_a_rename_out_of_it());
         Flow.StepApart<VcsTests>("a file renamed in the Explorer is committed as a rename", t => t.A_file_renamed_in_the_Explorer_is_committed_as_a_rename());
+        Flow.StepApart<VcsTests>("a git add outside leaves the commit window as it was and the commit takes what is staged of a file staged in part", t => t.A_git_add_outside_leaves_the_commit_window_as_it_was_and_the_commit_takes_what_is_staged_of_a_file_staged_in_part());
         Flow.StepApart<VcsTests>("a copy made at the name an undone rename gave its file is new and compared with nothing", t => t.A_copy_made_at_the_name_an_undone_rename_gave_its_file_is_new_and_compared_with_nothing());
         Flow.StepApart<VcsTests>("amends last message read late keeps what was typed meanwhile and lands nowhere once amend is off", t => t.Amends_last_message_read_late_keeps_what_was_typed_meanwhile_and_lands_nowhere_once_amend_is_off());
         Flow.StepApart<VcsTests>("a commit whose message file another program holds is made and the file goes once let go", t => t.A_commit_whose_message_file_another_program_holds_is_made_and_the_file_goes_once_let_go());
@@ -492,6 +493,73 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(made.Commit.Succeeded, $"Committing the renamed file failed with: {made.Commit.Message}");
         Assert.Equal("R\tShop.cs\tStore.cs", Git("show", "--name-status", "--format=", "-M", "HEAD").Trim().Replace("R100", "R", StringComparison.Ordinal));
         window.Close();
+    }
+
+    /// <summary>A git add made outside the window, of two files whole and of one change of a third, leaves the Commit window
+    /// as it was: one Changes group in the same order, every box as it was, the files tagged staged and partly staged. A box
+    /// unticked leaves git's index as it was, and Commit takes the staged change of the file staged in part and the other
+    /// ticked files whole, the index left holding what was staged and not committed.</summary>
+    private void A_git_add_outside_leaves_the_commit_window_as_it_was_and_the_commit_takes_what_is_staged_of_a_file_staged_in_part()
+    {
+        const string NotesStaged = "ONE\ntwo\nthree\nfour\nfive\n";
+        const string NotesNow = "ONE\ntwo\nthree\nfour\nFIVE\n";
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "one\ntwo\nthree\nfour\nfive\n");
+        File.WriteAllText(Path.Combine(folder, "Other.txt"), "old\n");
+        File.WriteAllText(Path.Combine(folder, "Kept.txt"), "kept\n");
+        Git("add", "-A");
+        Git("commit", "-q", "-m", "Notes");
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), NotesNow);
+        File.WriteAllText(Path.Combine(folder, "Other.txt"), "new\n");
+        File.WriteAllText(Path.Combine(folder, "Kept.txt"), "kept, staged\n");
+        File.AppendAllText(Path.Combine(folder, "Shop.cs"), "// changed\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.Perform(AppActions.ShowCommit);
+            CommitView commit = window.CommitView;
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 4, "the four changed files listed");
+            Avalonia.Controls.ListBox list = Find(commit, commit.Rows);
+            string before = Layout();
+            Assert.True(before == "Changes: Kept.txt+ Notes.txt+ Other.txt+ Shop.cs+", $"The Commit window listed {before}");
+
+            File.WriteAllText(Path.Combine(folder, "Notes.txt"), NotesStaged);
+            Git("add", "Notes.txt", "Other.txt", "Kept.txt");
+            File.WriteAllText(Path.Combine(folder, "Notes.txt"), NotesNow);
+            Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count(r => r.Change.HoldsStaged) == 3, "the three files git add staged read as staged");
+            Assert.True(Layout() == before, $"A git add outside moved the Commit window's files or turned their boxes: it listed {before}, then {Layout()}");
+            Assert.True(TagOf("Notes.txt") == VcsWords.PartlyStagedTag.Shown && TagOf("Other.txt") == VcsWords.StagedTag.Shown && TagOf("Shop.cs") is null,
+                $"The rows are tagged Notes.txt [{TagOf("Notes.txt")}], Other.txt [{TagOf("Other.txt")}] and Shop.cs [{TagOf("Shop.cs")}]");
+
+            Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Ui.Row(list, RowOf("Kept.txt"))).OfType<Avalonia.Controls.CheckBox>().First(b => b.IsVisible));
+            Ui.Landed(() => RowOf("Kept.txt").CheckState == false, "Kept.txt unticked");
+            Assert.Equal("Kept.txt\nNotes.txt\nOther.txt\n", Git("diff", "--cached", "--name-only"));
+
+            commit.Message = "What is ticked";
+            Assert.True(Ui.Landed(commit.CommitAsync(false), "the commit"), window.Status);
+            Assert.Equal(NotesStaged, Git("show", "HEAD:Notes.txt"));
+            Assert.Equal("new\n", Git("show", "HEAD:Other.txt"));
+            Assert.EndsWith("// changed\n", Git("show", "HEAD:Shop.cs"), StringComparison.Ordinal);
+            Assert.Equal("kept\n", Git("show", "HEAD:Kept.txt"));
+            Assert.Equal(NotesNow, File.ReadAllText(Path.Combine(folder, "Notes.txt")));
+            Assert.True(Git("diff", "--cached", "--name-only") == "Kept.txt\n" && Git("diff", "--name-only") == "Notes.txt\n",
+                $"After the commit git's index holds [{Git("diff", "--cached", "--name-only").Trim()}] apart from the last commit and the working tree [{Git("diff", "--name-only").Trim()}] apart from the index");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        // Each group with its files and their boxes: + ticked, - unticked, ~ in part.
+        string Layout() => string.Join("; ", window.CommitView.Rows.OfType<CommitGroup>().Select(g =>
+            $"{g.Name}: {string.Join(' ', g.Rows.Select(r => r.Change.Name + (r.CheckState switch { true => "+", false => "-", null => "~" })))}"));
+
+        CommitRow RowOf(string name) => window.CommitView.Rows.OfType<CommitRow>().Single(r => r.Change.Name == name);
+
+        // The staged tag the row shows, if any.
+        string? TagOf(string name) => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Ui.Row(Find(window.CommitView, window.CommitView.Rows), RowOf(name)))
+            .OfType<Avalonia.Controls.TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text)
+            .FirstOrDefault(t => t == VcsWords.StagedTag.Shown || t == VcsWords.PartlyStagedTag.Shown);
     }
 
     /// <summary>A copy of a file made at the name a rename gave it, once Undo took the rename back, is new: Git lists it

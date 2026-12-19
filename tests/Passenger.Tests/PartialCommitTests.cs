@@ -316,8 +316,7 @@ public sealed class PartialCommitTests : IDisposable
         }
     }
 
-    /// <summary>Notes.txt staged and unstaged again by another program leaves Other.txt's box as it was, ticked, where the
-    /// round's Unstaged row, its box the index's, unticked it.</summary>
+    /// <summary>Notes.txt staged and unstaged again by another program leaves every box as it was, ticked.</summary>
     private void Staging_and_unstaging_a_file_leaves_every_other_files_box_as_it_was()
     {
         MainWindow window = Ui.OpenFolder(folder);
@@ -328,10 +327,10 @@ public sealed class PartialCommitTests : IDisposable
             Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "the changed files");
             TestGit.Run(folder, "add", "Notes.txt");
             Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
-            Ui.Landed(() => commit.Rows.OfType<CommitGroup>().Any(g => g.Name == CommitView.StagedGroup), "Notes.txt staged");
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Any(r => r.Change is { Name: "Notes.txt", HoldsStaged: true }), "Notes.txt staged");
             TestGit.Run(folder, "reset", "-q", "Notes.txt");
             Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
-            Ui.Landed(() => !commit.Rows.OfType<CommitGroup>().Any(g => g.Name == CommitView.StagedGroup) && commit.Rows.OfType<CommitRow>().Count() == 2, "Notes.txt unstaged");
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().All(r => !r.Change.HoldsStaged) && commit.Rows.OfType<CommitRow>().Count() == 2, "Notes.txt unstaged");
             Assert.All(commit.Rows.OfType<CommitRow>(), r => Assert.True(r.CheckState == true, $"{r.Change.Name} came back unticked from a round of staging"));
         }
         finally

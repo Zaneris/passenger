@@ -1580,16 +1580,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {No hay nada de él almacenado provisionalmente} other {No hay nada de ellos almacenado provisionalmente}}</target>
         <note>Why Unstage is greyed: git's index holds nothing of the files chosen.</note>
       </trans-unit>
-      <trans-unit id="StagedGroup">
-        <source>Staged</source>
-        <target state="translated" state-qualifier="leveraged-mt">Almacenados provisionalmente</target>
-        <note>The Commit window's group of the files git's index holds changes of.</note>
-      </trans-unit>
-      <trans-unit id="UnstagedGroup">
-        <source>Unstaged</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sin almacenar provisionalmente</target>
-        <note>The Commit window's group of the files with changes git's index does not hold.</note>
-      </trans-unit>
       <trans-unit id="ChangesGroup">
         <source>Changes</source>
         <target state="translated" state-qualifier="leveraged-mt">Cambios</target>

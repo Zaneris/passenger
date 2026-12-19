@@ -2110,22 +2110,25 @@ public sealed partial class Git
         return log.Succeeded ? log.Output.TrimEnd() : null;
     }
 
-    /// <summary>Commits these files' changes (new ones added first) and nothing else the index holds, with a message,
-    /// amending the last commit when asked (with no files, its message alone), signed and signed off as
-    /// <paramref name="signing"/> says, a key's passphrase asked of <paramref name="asker"/>. Finishing a merge (or a
-    /// cherry-pick or a revert stopped for conflicts), which git commits only whole, the files
-    /// <paramref name="excluded"/> are taken out of it and kept as changes.</summary>
+    /// <summary>Commits these files' changes and nothing else the index holds, with a message, amending the last commit when
+    /// asked (with no files, its message alone), signed as <paramref name="signing"/> says, a passphrase asked of <paramref name="asker"/>:
+    /// each as the disk has it, those of <paramref name="asStaged"/> as the index holds them, those of <paramref name="partial"/>
+    /// with their chosen changes alone (<see cref="CommitApartAsync"/>). Finishing a merge (or a cherry-pick or a revert
+    /// stopped for conflicts), which git commits only whole, the files <paramref name="excluded"/> are kept out as changes.</summary>
     public async Task<GitResult> CommitAsync(IReadOnlyList<string> paths, string message, bool amend = false, bool merging = false, IReadOnlyList<string>? excluded = null,
-        CommitSigning? signing = null, GitAsker? asker = null, IReadOnlyDictionary<string, PartialCommit>? partial = null)
+        CommitSigning? signing = null, GitAsker? asker = null, IReadOnlyDictionary<string, PartialCommit>? partial = null, IReadOnlyCollection<string>? asStaged = null)
     {
         if (await UnfilteredAsync([.. paths.Select(Relative).Distinct().Where(StillThere)]) is { } unfiltered)
         {
             return unfiltered;
         }
-        if (partial is { Count: > 0 })
+        if (partial is { Count: > 0 } && merging)
         {
-            return merging ? GitResult.Refusal(GitWords.MergeCommitsWhole)
-                : await CommitPartialAsync(paths, message, amend, signing ?? CommitSigning.AsConfigured, asker, partial);
+            return GitResult.Refusal(GitWords.MergeCommitsWhole);
+        }
+        if (!merging && (partial is { Count: > 0 } || asStaged is { Count: > 0 }))
+        {
+            return await CommitApartAsync(paths, message, amend, signing ?? CommitSigning.AsConfigured, asker, partial ?? new Dictionary<string, PartialCommit>(), asStaged ?? []);
         }
         signing ??= CommitSigning.AsConfigured;
         string[] relative = [.. paths.Select(Relative).Distinct()];
@@ -2166,16 +2169,6 @@ public sealed partial class Git
         return merging ? await RunAsync(Root, commit, environment: signing.Environment, asker: asker)
             : relative.Length > 0 ? await PutBackAsync(await OnFilesAsync([.. commit, "--only"], relative, asker, signing.Environment), relative, before)
             : await RunAsync(Root, [.. commit, .. amend ? new[] { "--only" } : []], environment: signing.Environment, asker: asker);
-    }
-
-    /// <summary>Commits what the index holds, as git commit with no files named does (amending the last commit when asked),
-    /// signed and signed off as <paramref name="signing"/> says, a key's passphrase asked of <paramref name="asker"/>.</summary>
-    public async Task<GitResult> CommitIndexAsync(string message, bool amend, CommitSigning? signing = null, GitAsker? asker = null)
-    {
-        signing ??= CommitSigning.AsConfigured;
-        using CommitFile file = CommitFile.Message(message);
-        return await RunAsync(Root, [.. signing.Before, "commit", "-F", file.Path, .. amend ? new[] { "--amend" } : [], .. signing.After],
-            environment: signing.Environment, asker: asker);
     }
 
     /// <summary>Stages files whole, as git add does: each as the disk has it now, one gone taken out of the index (a rename's
@@ -2337,7 +2330,11 @@ public sealed partial class Git
     }
 
     /// <summary>Puts the index's entry at each file as its entry has it, taking it out where that is null, by one git.</summary>
-    public async Task<GitResult> PutIndexEntriesAsync(IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)> entries)
+    public Task<GitResult> PutIndexEntriesAsync(IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)> entries) => PutIndexEntriesAsync(entries, null);
+
+    /// <summary><see cref="PutIndexEntriesAsync(IReadOnlyList{ValueTuple{string, ValueTuple{string, string}?}})"/> in the index
+    /// <paramref name="environment"/> points git at (a commit's own), the real one where it is null.</summary>
+    private async Task<GitResult> PutIndexEntriesAsync(IReadOnlyList<(string Path, (string Mode, string Blob)? Entry)> entries, IReadOnlyDictionary<string, string>? environment)
     {
         bool composed = entries.Any(e => !Ascii.IsValid(Relative(e.Path))) && await ComposesAsync();
         StringBuilder lines = new();
@@ -2347,7 +2344,7 @@ public sealed partial class Git
             // A mode of zeros takes the entry out.
             lines.Append(entry is { } put ? $"{put.Mode} {put.Blob}\t{name}\0" : $"0 {new string('0', 40)}\t{name}\0");
         }
-        return lines.Length == 0 ? Done : await RunAsync(Root, ["update-index", "-z", "--index-info"], lines.ToString());
+        return lines.Length == 0 ? Done : await RunAsync(Root, ["update-index", "-z", "--index-info"], lines.ToString(), environment);
     }
 
     /// <summary>The index's stage-0 entry at a name as git writes it, or null where it has none.</summary>
@@ -2477,7 +2474,8 @@ public sealed partial class Git
             Dictionary<string, string> environment = new(signing.Environment ?? new Dictionary<string, string>()) { [GitVariables.IndexFile] = index.Path };
             // The real index's stats go along, or the commit reads every file again; -i asks nothing of a file staged and changed since.
             GitResult read = await RunAsync(Root, ["read-tree", "-m", "-i", $"--index-output={index.Path}", "HEAD"]);
-            return new PrivateIndex(index, environment, read);
+            // Before the first commit there is no tree to read, and an index git finds no file of is empty.
+            return new PrivateIndex(index, environment, !read.Succeeded && await HeadAsync() is null ? Done : read);
         }
         catch
         {
@@ -2493,10 +2491,13 @@ public sealed partial class Git
         public void Dispose() => File.Dispose();
     }
 
-    /// <summary>A private index keeps excluded changes out of the commit and leaves the real index untouched on failure;
-    /// once made, a file committed in part keeps staged what the index held of it beside what went in (<see cref="RestagedAsync"/>).</summary>
-    private async Task<GitResult> CommitPartialAsync(IReadOnlyList<string> paths, string message, bool amend, CommitSigning signing, GitAsker? asker,
-        IReadOnlyDictionary<string, PartialCommit> partial)
+    /// <summary>A commit through an index of its own (<see cref="PrivateIndexAsync"/>), which keeps excluded changes out of
+    /// it and leaves the real index untouched on failure: each file as the disk has it, those of <paramref name="fromIndex"/>
+    /// as the real index holds them, those of <paramref name="partial"/> with their chosen changes alone. Once made, the
+    /// real index holds what was committed from the disk, a file committed in part keeping staged what the index held of
+    /// it beside what went in (<see cref="RestagedAsync"/>), and the files taken from it as they were.</summary>
+    private async Task<GitResult> CommitApartAsync(IReadOnlyList<string> paths, string message, bool amend, CommitSigning signing, GitAsker? asker,
+        IReadOnlyDictionary<string, PartialCommit> partial, IReadOnlyCollection<string> fromIndex)
     {
         Dictionary<string, byte[]> contents = new(PathNames.Comparer);
         foreach ((string path, PartialCommit selection) in partial)
@@ -2512,19 +2513,28 @@ public sealed partial class Git
         {
             return index.Read;
         }
-        string[] relative = [.. paths.Select(Relative).Distinct()];
-        GitResult added = await OnFilesAsync(["add", "-A"], relative, environment: index.Environment);
+        string[] taken = [.. paths.Where(p => fromIndex.Contains(p, PathNames.Comparer)).Distinct(PathNames.Comparer)];
+        string[] relative = [.. paths.Except(taken, PathNames.Comparer).Select(Relative).Distinct()];
+        // An empty list of paths would add the whole tree.
+        GitResult added = relative.Length > 0 ? await OnFilesAsync(["add", "-A"], relative, environment: index.Environment) : Done;
         if (!added.Succeeded)
         {
             return added;
         }
-        GitResult entries = await RunAsync(Root, ["ls-files", "--stage", "-z"], environment: index.Environment);
+        IReadOnlyList<(string Mode, string Blob)?> held = taken.Length > 0 ? await IndexEntriesAsync(taken) : [];
+        GitResult put = taken.Length > 0 ? await PutIndexEntriesAsync([.. taken.Select((p, i) => (p, held[i]))], index.Environment) : Done;
+        if (!put.Succeeded)
+        {
+            return put;
+        }
+        // What the commit's index and the real one hold is read only for the files committed in part.
+        GitResult entries = contents.Count > 0 ? await RunAsync(Root, ["ls-files", "--stage", "-z"], environment: index.Environment) : Done;
         if (!entries.Succeeded)
         {
             return entries;
         }
-        bool composed = await ComposesAsync();
-        (GitResult listed, Dictionary<string, StagedEntry> staged) = await StagedAsync();
+        bool composed = contents.Count > 0 && await ComposesAsync();
+        (GitResult listed, Dictionary<string, StagedEntry> staged) = contents.Count > 0 ? await StagedAsync() : (Done, []);
         if (!listed.Succeeded)
         {
             return listed;

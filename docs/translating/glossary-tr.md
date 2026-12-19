@@ -477,7 +477,7 @@ Microsoft's Turkish would not write.
 | Unwrap | Sarmalamayı Kaldır |  | ActionTitles, Unwrap |
 | mute breakpoints | Kesme Noktalarını Sessize Al |  | ActionTitles, MuteBreakpoints |
 | Callers / Callees; Supertypes / Subtypes | Çağıranlar / Çağrılanlar; Üst Türler / Alt Türler |  | ToolWindowWords, Callers |
-| Staged / Unstaged; Unversioned Files | Hazırlananlar / Hazırlanmayanlar; Sürümü Denetlenmeyen Dosyalar |  | ToolWindowWords, StagedGroup |
+| staged / partly staged (a changed file's tag); Unversioned Files | hazırlanmış / kısmen hazırlanmış; Sürümü Denetlenmeyen Dosyalar |  | VcsWords, StagedTag; ToolWindowWords, UnversionedGroup |
 | stash pop; Soft / Mixed / Hard (reset), Sign-off | Pop; kept |  | ToolWindowWords, PopStash |
 | advisory; severity (Low / Moderate / High / Critical) | danışma belgesi; önem derecesi (Düşük / Orta / Yüksek / Kritik) |  | ToolWindowWords, Advisory |
 | package source mapping; credentials | paket kaynağı eşlemesi; kimlik bilgileri |  | ToolWindowWords, SourceMapping |

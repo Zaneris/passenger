@@ -30,7 +30,7 @@ public sealed partial class PassengerTools
         "branches yours and theirs are (in a rebase yours is the branch being rebased) and whether each side modified or " +
         "deleted each file in conflict; vcs_resolve resolves them. underWay names a merge, rebase, cherry-pick or revert still " +
         "in progress, its conflicts resolved or not, or a rebase stopped at an edit, break or exec, where vcs_commit commits " +
-        "and amends. staged and held say how much of a change git's index holds and the Commit window holds back (left out by vcs_commit): part or whole. With path, a folder's changes alone, or a file's since the last commit as a unified diff: the editor's " +
+        "and amends. staged and held say how much of a change git's index holds (what vcs_commit takes of it) and the Commit window holds back (left out): part or whole. With path, a folder's changes alone, or a file's since the last commit as a unified diff: the editor's " +
         "text when it is open (unsaved changes included), else the file on disk, then what the index holds apart.")]
     public Task<object> VcsStatus(string? path = null, CancellationToken cancel = default) => OnUi<object>(cancel, async () =>
     {
@@ -95,10 +95,9 @@ public sealed partial class PassengerTools
             };
     }
 
-    /// <summary>What the Commit window holds back of a change, which a commit naming no file leaves out: none while git's
-    /// index holds staged changes, which such a commit takes instead.</summary>
+    /// <summary>What the Commit window holds back of a change, which a commit naming no file leaves out.</summary>
     private Task<HeldNow?> HeldNowAsync(VcsController vcs, FileChange change) =>
-        vcs.HoldsStaged || vcs.Repository is not { } repository || Session.HeldBack.Of(repository, change) is null
+        vcs.Repository is not { } repository || Session.HeldBack.Of(repository, change) is null
             ? Task.FromResult<HeldNow?>(null) : Session.HeldBack.NowAsync(vcs, change, vcs.Merge.CommitsWhole);
 
     [McpServerTool(Name = McpTools.VcsResolve, Title = "Resolve a conflict", Destructive = true), Description(
@@ -171,7 +170,7 @@ public sealed partial class PassengerTools
     }
 
     [McpServerTool(Name = McpTools.VcsCommit, Title = "Commit", Destructive = true), Description(
-        "Commits the paths given (a folder's, every change under it, new files too), else what git's index holds where it holds staged changes, else all changes but the unversioned and those held back (saved first), with message; amend changes the " +
+        "Commits the paths given (a folder's, every change under it, new files too), else all changes but the unversioned and those held back (saved first), each staged file as the index holds it, with message; amend changes the " +
         "last commit (with paths [], its message alone), push pushes after; signed and signed off as the Commit window does. lines maps a modified file to its lines to commit (\"3,12-14\", as vcs_status given " +
         "its path numbers its diff now), each changed line they name (a deletion beside one whole), the rest left uncommitted; with lines and no paths, only its files. " +
         "stage true stages the paths and lines given instead (false unstages them), each one Undo in the window. With movesFirst, where git would no " +
@@ -238,14 +237,8 @@ public sealed partial class PassengerTools
         {
             return await StagedForAgentAsync(vcs, [.. chosen.Where(c => !parts.ContainsKey(c))], parts, staging);
         }
-        // With nothing named, what the index holds goes in where it holds staged changes, as the Commit window commits.
-        if (paths is null && lines is not { Count: > 0 } && vcs.HoldsStaged)
-        {
-            chosen = [.. vcs.Changes.Where(c => c.Staged != StagedState.None && c.Kind is not (ChangeKind.Unversioned or ChangeKind.Conflicted))];
-            passed = [];
-        }
         // With nothing named, what the Commit window holds back stays out as its commit leaves it out, whole in a merge's commit.
-        if (paths is null && lines is not { Count: > 0 } && !vcs.HoldsStaged)
+        if (paths is null && lines is not { Count: > 0 })
         {
             await Session.HeldBack.ReadAgainAsync();
             foreach (FileChange change in chosen.ToArray())
@@ -266,12 +259,13 @@ public sealed partial class PassengerTools
                 }
             }
         }
+        // A file staged in part goes in as the index holds it, as the Commit window commits it, the rest left.
+        left.AddRange(chosen.Where(c => c.Staged == StagedState.Part && vcs.GoesInAsStaged(c, partial)).Select(c => $"{Relative(c.Path)}'s changes not staged"));
         // The moves go first only where git would lose one, as the Commit window offers it.
         string? first = movesFirst is not null && !amend && (await vcs.LostMovesAsync(chosen, partial)).Count > 0 ? movesFirst : null;
         AgentCall.Say($"Committing {Plural.Of(chosen.Count, "file")}{(first is null ? string.Empty : ", their moves first")}{(push ? " and pushing" : string.Empty)}");
-        bool index = paths is null && lines is not { Count: > 0 } && vcs.HoldsStaged;
         CommitResult result = await vcs.CommitAsync(chosen, message ?? string.Empty, amend, push, ask: false, signing: new CommitSigning(SignOff: vcs.SignOff),
-            partial: index ? null : partial, movesFirst: index ? null : first, staged: index);
+            partial: partial, movesFirst: first);
         if (!result.Commit.Succeeded)
         {
             // A rebase stopped for conflicts goes on by its own action, which an agent runs by its id.

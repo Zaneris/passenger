@@ -1272,14 +1272,6 @@
     <value>{count, plural, one {Nothing of it is staged} other {Nothing of them is staged}}</value>
     <comment>Why Unstage is greyed: git's index holds nothing of the files chosen.</comment>
   </data>
-  <data name="StagedGroup" xml:space="preserve">
-    <value>Staged</value>
-    <comment>The Commit window's group of the files git's index holds changes of.</comment>
-  </data>
-  <data name="UnstagedGroup" xml:space="preserve">
-    <value>Unstaged</value>
-    <comment>The Commit window's group of the files with changes git's index does not hold.</comment>
-  </data>
   <data name="ChangesGroup" xml:space="preserve">
     <value>Changes</value>
     <comment>The Commit window's group of the changed files, while git's index holds nothing staged.</comment>

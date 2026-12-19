@@ -232,6 +232,22 @@
     <value>submodule</value>
     <comment>The tag of a changed submodule in a list of changed files: a Git repository of its own, which this one records at a commit.</comment>
   </data>
+  <data name="StagedTag" xml:space="preserve">
+    <value>staged</value>
+    <comment>The tag of a changed file in the Commit window whose whole change Git's index holds (staged, as git add leaves it), which the commit takes as staged.</comment>
+  </data>
+  <data name="PartlyStagedTag" xml:space="preserve">
+    <value>partly staged</value>
+    <comment>The tag of a changed file in the Commit window only part of whose change Git's index holds (staged, as git add leaves it): the commit takes the staged part alone.</comment>
+  </data>
+  <data name="StagedTip" xml:space="preserve">
+    <value>Git's index holds this change, and the commit takes it as staged</value>
+    <comment>The tip of a changed file's "staged" tag in the Commit window.</comment>
+  </data>
+  <data name="PartlyStagedTip" xml:space="preserve">
+    <value>Git's index holds part of this change: the commit takes the staged part and leaves the rest as it is</value>
+    <comment>The tip of a changed file's "partly staged" tag in the Commit window: the changes not staged stay in the file, uncommitted.</comment>
+  </data>
   <data name="SubmoduleMoved" xml:space="preserve">
     <value>Its commit moved from {from} to {to}</value>
     <comment>A changed submodule's tip: the commit its repository recorded, {from}, and the one it is at, {to}, as short hashes.</comment>

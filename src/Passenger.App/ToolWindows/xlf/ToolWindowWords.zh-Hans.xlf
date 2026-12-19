@@ -1580,16 +1580,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {尚未暂存任何内容}}</target>
         <note>Why Unstage is greyed: git's index holds nothing of the files chosen.</note>
       </trans-unit>
-      <trans-unit id="StagedGroup">
-        <source>Staged</source>
-        <target state="translated" state-qualifier="leveraged-mt">已暂存</target>
-        <note>The Commit window's group of the files git's index holds changes of.</note>
-      </trans-unit>
-      <trans-unit id="UnstagedGroup">
-        <source>Unstaged</source>
-        <target state="translated" state-qualifier="leveraged-mt">未暂存</target>
-        <note>The Commit window's group of the files with changes git's index does not hold.</note>
-      </trans-unit>
       <trans-unit id="ChangesGroup">
         <source>Changes</source>
         <target state="translated" state-qualifier="leveraged-mt">更改</target>

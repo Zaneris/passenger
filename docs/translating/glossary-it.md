@@ -451,7 +451,7 @@ uses for branch.
 | stash (noun) | accantonamento | | ToolWindowWords, ChooseStashFirst; the noun of accantona, one word with it |
 | stash Pop / Apply / Drop | Ripristina ed elimina / Applica / Elimina… | | ToolWindowWords, PopStash; plain Italian for what each does |
 | Stashes (tab) | Accantonamenti | | ToolWindowWords, StashesTab; the noun of accantona |
-| staged / unstaged (groups) | In staging / Non in staging | | ToolWindowWords, StagedGroup; Visual Studio's Italian Git docs (file in staging) |
+| staged / partly staged (a changed file's tag) | in staging / in parte in staging | | VcsWords, StagedTag; Visual Studio's Italian Git docs (file in staging) |
 | Unversioned Files | File senza versione | | ToolWindowWords, UnversionedGroup; plain Italian, as Italian Git writing says senza versione |
 | severity: Low, Moderate, High, Critical | gravità: Bassa, Moderata, Alta, Critica | | ToolWindowWords, SeverityLow; NuGet's Italian Package Manager |
 | downgrade | Effettua il downgrade | | ToolWindowWords, DowngradePackage; the English word, as Italian developers and Microsoft Learn's Italian write it |

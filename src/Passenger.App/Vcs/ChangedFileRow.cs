@@ -13,10 +13,11 @@ namespace Passenger.App.Vcs;
 /// <summary>A changed file's line, as every list of changed files shows one (the Commit window's, a commit's in the Git
 /// log, the changes between a branch and the working tree, a folder's Local History): its icon, its name in its change's
 /// colour (struck through when deleted), the change's letter in that colour (<see cref="LetterOf"/>, so it reads without
-/// the colour), where a moved file came from ("← Shop.cs") or a submodule's commit moved (tagged, "1a2b3c4d → 5e6f7a8b"),
-/// and its folder, which gives way first in a narrow list, then where it came from, then the name, each ending in an
-/// ellipsis; in a list too narrow for its icon and letter, the letter and the tag go whole rather than be cut. Made once
-/// with its list's container and shown another file in place.</summary>
+/// the colour), how much of it git's index holds where its list says so (<see cref="ShowStaged"/>), where a moved file came
+/// from ("← Shop.cs") or a submodule's commit moved (tagged, "1a2b3c4d → 5e6f7a8b"), and its folder, which gives way first
+/// in a narrow list, then where it came from, then the name, each ending in an ellipsis; in a list too narrow for its icon
+/// and letter, the letter and the tags go whole rather than be cut. Made once with its list's container and shown another
+/// file in place.</summary>
 public sealed class ChangedFileRow
 {
     /// <summary>How far the icon sits from its list's edge where nothing comes before it.</summary>
@@ -27,6 +28,7 @@ public sealed class ChangedFileRow
     private readonly TextBlock letter = new() { Classes = { StyleClasses.Caption, StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, 0, 0) };
     private string? letterColour;
     private readonly TextBlock came = MutedText.Of(string.Empty);
+    private readonly Border staged = Tags.Of(null);
     private readonly Border submodule = Tags.Of(null);
     private readonly TextBlock folder = MutedText.Of(string.Empty);
     private string? colour;
@@ -42,11 +44,14 @@ public sealed class ChangedFileRow
         ShrinkingRow.SetKeepsWidth(letter, true);
         ShrinkingRow.SetGoesWhole(letter, true);
         ShownWords.Set(Tags.WordsOf(submodule), TextBlock.TextProperty, VcsWords.SubmoduleTag);
-        submodule.Margin = new Thickness(Gaps.Small, 0, 0, 0);
-        submodule.IsVisible = false;
-        ShrinkingRow.SetKeepsWidth(submodule, true);
-        ShrinkingRow.SetGoesWhole(submodule, true);
-        Line = new ShrinkingRow { Height = ListRow.Height, Margin = new Thickness(Inset, 0, 0, 0), Children = { icon, name, letter, submodule, came, folder } };
+        foreach (Border tag in (Border[])[staged, submodule])
+        {
+            tag.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+            tag.IsVisible = false;
+            ShrinkingRow.SetKeepsWidth(tag, true);
+            ShrinkingRow.SetGoesWhole(tag, true);
+        }
+        Line = new ShrinkingRow { Height = ListRow.Height, Margin = new Thickness(Inset, 0, 0, 0), Children = { icon, name, letter, staged, submodule, came, folder } };
     }
 
     /// <summary>The line, <see cref="Inset"/> from its list's edge (none where a box comes before it).</summary>
@@ -68,7 +73,17 @@ public sealed class ChangedFileRow
         ShownWords.Set(folder, TextBlock.TextProperty, Words.Verbatim(where));
         came.IsVisible = false;
         came[ShownWords.TipProperty] = null;
+        staged.IsVisible = false;
         submodule.IsVisible = false;
+    }
+
+    /// <summary>Tags the file shown with how much of its change git's index holds, which a commit takes as staged: part of
+    /// it or all of it; no tag where it holds none.</summary>
+    public void ShowStaged(StagedState held)
+    {
+        staged.IsVisible = held is not StagedState.None;
+        ShownWords.Set(Tags.WordsOf(staged), TextBlock.TextProperty, held is StagedState.Part ? VcsWords.PartlyStagedTag : VcsWords.StagedTag);
+        staged[ShownWords.TipProperty] = held is StagedState.Part ? VcsWords.PartlyStagedTip : VcsWords.StagedTip;
     }
 
     /// <summary>Shows a changed file of a repository, its folder from the repository's top (<paramref name="why"/> in its

@@ -450,7 +450,7 @@ takes it off by that character); never …… or ...
 | Callers / Callees | 调用方 / 被调用方 |  | ToolWindowWords Callers |
 | Supertypes / Subtypes | 超类型 / 子类型 |  | ToolWindowWords Supertypes |
 | token (lexical) | 标记 |  | ToolWindowWords CloneSetTip |
-| Staged / Unstaged (groups) | 已暂存 / 未暂存 |  | ToolWindowWords StagedGroup |
+| staged / partly staged (a changed file's tag) | 已暂存 / 部分暂存 |  | VcsWords StagedTag |
 | Unversioned Files | 未受版本控制的文件 |  | ToolWindowWords UnversionedGroup |
 | Pop / Apply / Drop (a stash) | 弹出 / 应用 / 删除 |  | ToolWindowWords PopStash |
 | advisory (security) | 公告 |  | ToolWindowWords Advisory |
