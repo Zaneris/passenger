@@ -19,9 +19,9 @@ namespace Passenger.App.ToolWindows;
 /// class with how many tests under it its filters and search let through; the chosen one's message, stack trace (its
 /// frames links to their lines), output and attachments beside the tree (a run's first failure chosen as it ends, and
 /// with nothing to show, why), the pictures among them (a failing headless test's windows) as thumbnails over it; above
-/// it the test sessions' tabs while there are any (every test's, then each session's), the toolbar (Group By, a filter
-/// for each outcome with how many tests have it, the search) and the run's tally; and while there are none, why.
-/// Double-click or F4 goes to a test's source.</summary>
+/// it the toolbar (Group By, a filter for each outcome with how many tests have it, the search) and the run's tally; and
+/// while there are none, why; in the window's header the test sessions' tabs while there are any (every test's, then each
+/// session's) and Run Test Session (<see cref="Sessions"/>). Double-click or F4 goes to a test's source.</summary>
 public sealed class TestsView : DockPanel
 {
     /// <summary>The column a test's state mark is centred in, an icon's width.</summary>
@@ -49,7 +49,9 @@ public sealed class TestsView : DockPanel
 
     /// <summary>The sessions' tabs, shown while there is a session.</summary>
     private readonly ToolTabs.Strip<object> sessionTabs = new() { Name = "TestSessions" };
-    private readonly Border sessionBar;
+
+    /// <summary>Run Test Session, beside the sessions' tabs while there is a session.</summary>
+    private readonly Button runSession;
 
     /// <summary>The sessions the tabs were last drawn for, each with its name then, in their order.</summary>
     private (TestSession Session, string Name)[] drawnSessions = [];
@@ -207,16 +209,9 @@ public sealed class TestsView : DockPanel
             ToolButtons.Of(AppActions.RerunFailedTests, IconKeys.Rerun, ActionTitles.RerunFailedTests, Request),
             stop);
         sessionTabs.Chosen += (_, key) => model.ShowSession(key as TestSession);
-        Button runSession = ToolButtons.Of(AppActions.RunTestSession, IconKeys.Run, ActionTitles.RunTestSession, Request);
-        DockPanel.SetDock(runSession, Dock.Right);
-        sessionBar = ToolBars.Top(new DockPanel
-        {
-            Margin = new Thickness(Gaps.Normal, 0),
-            Children = { runSession, TabStrips.ScrollingAcross(sessionTabs) },
-        });
+        runSession = ToolButtons.Of(AppActions.RunTestSession, IconKeys.Run, ActionTitles.RunTestSession, Request);
+        Sessions = new ShrinkingRow { Spacing = Gaps.Tight, Children = { sessionTabs, runSession } };
         ShowSessions();
-        // The sessions' tabs over the whole window, its side bar beneath them.
-        Children.Add(sessionBar);
         Children.Add(leftBar);
         Children.Add(topBar);
         Children.Add(split);
@@ -238,8 +233,12 @@ public sealed class TestsView : DockPanel
             }
         }
         sessionTabs.Choice = (object?)Model.Shown ?? AllTests;
-        sessionBar.IsVisible = sessions.Length > 0;
+        runSession.IsVisible = sessions.Length > 0;
     }
+
+    /// <summary>The sessions' tabs and Run Test Session, for the window's header, where the tabs give way as every header's
+    /// tabs do.</summary>
+    public Control Sessions { get; }
 
     /// <summary>A session's tab's menu: Rename… and Close of that session, whichever tab is chosen, the session renamed shown.</summary>
     private ContextMenu SessionMenu(TestSession session) => new()

@@ -410,13 +410,13 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Equal("DoublerTests", window.Tests.Tree.Shown?.Name);
         Assert.Equal(["Sums.Tests", "  Sums.Tests", "    DoublerTests", "      Twice_two"], Shown(window));
         // Renamed from its tab's menu in the naming popup, the session's tab takes the name.
-        Passenger.App.ToolWindows.ToolTabs.Strip<object> sessionTabs = window.BottomPanel.Tests.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
+        Passenger.App.ToolWindows.ToolTabs.Strip<object> sessionTabs = window.BottomPanel.Tests.Sessions.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
         Ui.ChooseFromMenu(sessionTabs.Toggles[2], Titled(window, AppActions.RenameTestSession));
         Assert.IsType<Passenger.App.Vcs.NamePopup>(window.Popup).Text = string.Empty;
         window.KeyTextInput("Doubling");
         Ui.Press(window, "ENTER");
         Assert.True(window.Tests.Tree.Sessions.Select(s => s.Name).SequenceEqual(["Two_and_two_make_four", "Doubling"])
-            && window.BottomPanel.Tests.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Doubling" && t.IsEffectivelyVisible),
+            && window.BottomPanel.Tests.Sessions.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Doubling" && t.IsEffectivelyVisible),
             $"Rename Unit Test Session left the sessions [{string.Join(", ", window.Tests.Tree.Sessions.Select(s => s.Name))}], where the shown one is Doubling on its tab too");
 
         editor.Focus();
@@ -446,7 +446,7 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.Equal(["Two_and_two_make_four", "Doubling"], again.Tests.Tree.Sessions.Select(s => s.Name));
         Assert.Equal("Doubling", again.Tests.Tree.Shown?.Name);
         Assert.Equal(["Sums.Tests", "  Sums.Tests", "    SumTests", "      Doubles"], Shown(again).Take(4));
-        Passenger.App.ToolWindows.ToolTabs.Strip<object> tabs = again.BottomPanel.Tests.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
+        Passenger.App.ToolWindows.ToolTabs.Strip<object> tabs = again.BottomPanel.Tests.Sessions.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolTabs.Strip<object>>().Single();
         Assert.Equal(3, tabs.Toggles.Count);
         Ui.Click(tabs.Toggles[1]);
         Assert.Equal("Two_and_two_make_four", again.Tests.Tree.Shown?.Name);

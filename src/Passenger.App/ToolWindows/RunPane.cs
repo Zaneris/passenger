@@ -1,7 +1,5 @@
 using System.Globalization;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Passenger.App.Run;
 using Passenger.App.Telemetry;
 using Passenger.Core;
@@ -10,19 +8,17 @@ using Passenger.Editor;
 namespace Passenger.App.ToolWindows;
 
 /// <summary>The Run window: its console, and while its run collects logs and traces (<see cref="Dashboard"/>), the run's
-/// Telemetry beside it, Console and Telemetry tabs over the two; with no records to show, the console alone. While a run of
-/// several parts is the last started, a tab of each part's own console in their place (<see cref="ShowParts"/>), each saying
-/// where its part stands.</summary>
+/// Telemetry beside it, Console and Telemetry tabs in the window's header (<see cref="Pages"/>); with no records to show,
+/// the console alone. While a run of several parts is the last started, a tab of each part's own console in their place
+/// (<see cref="ShowParts"/>), each saying where its part stands.</summary>
 public sealed class RunPane : DockPanel
 {
-    private readonly Border tabBar;
     /// <summary>The Console and Telemetry tabs, the latter's key true.</summary>
-    private readonly ToolTabs.Strip<bool> tabs = new() { Margin = new Thickness(Gaps.Normal, 0) };
+    private readonly ToolTabs.Strip<bool> tabs = new();
     private RunDashboard? dashboard;
 
     /// <summary>The tabs of a run of several parts, a part's console each.</summary>
-    private readonly ToolTabs.Strip<PartRun> partTabs = new() { Margin = new Thickness(Gaps.Normal, 0) };
-    private readonly Border partBar;
+    private readonly ToolTabs.Strip<PartRun> partTabs = new();
     private readonly Panel consoles;
     private readonly List<PartRun> parts = [];
 
@@ -33,20 +29,17 @@ public sealed class RunPane : DockPanel
         tabs.Add(true, RunWindows.TitleOf(RunWindows.TelemetryTab), name: "runTelemetryTab");
         tabs.Choice = false;
         tabs.Chosen += (_, telemetry) => Show(telemetry);
-        tabBar = ToolBars.Top(tabs);
-        tabBar[DockProperty] = Dock.Top;
-        tabBar.IsVisible = false;
+        tabs.IsVisible = false;
         Telemetry.IsVisible = false;
-        Children.Add(tabBar);
         partTabs.Chosen += (_, part) => ShowPart(part);
-        partBar = ToolBars.Top(new ScrollViewer { Content = partTabs, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled });
-        partBar[DockProperty] = Dock.Top;
-        // A run left with one part shows no strip, and no empty bar in its place.
-        partBar.Bind(IsVisibleProperty, partTabs.GetObservable(IsVisibleProperty));
-        Children.Add(partBar);
+        // One of the two at a time: a run of several parts shows its parts' tabs, a run of one its Console and Telemetry.
+        Pages = new ShrinkingRow { Children = { tabs, partTabs } };
         consoles = new Panel { Children = { console, Telemetry } };
         Children.Add(consoles);
     }
+
+    /// <summary>The pages' tabs, for the window's header, where they give way as every header's tabs do.</summary>
+    public Control Pages { get; }
 
     /// <summary>The parts whose consoles it shows, in their order; none while the console shows.</summary>
     public IReadOnlyList<PartRun> Parts => parts;
@@ -87,7 +80,7 @@ public sealed class RunPane : DockPanel
         }
         if (parts.Count > 0)
         {
-            tabBar.IsVisible = false;
+            tabs.IsVisible = false;
             ShowPart(parts[0]);
         }
         else
@@ -167,7 +160,7 @@ public sealed class RunPane : DockPanel
     {
         TelemetrySource? source = dashboard?.Telemetry;
         Telemetry.Source = source;
-        tabBar.IsVisible = source is not null && parts.Count == 0;
+        tabs.IsVisible = source is not null && parts.Count == 0;
         if (source is null)
         {
             Show(telemetry: false);

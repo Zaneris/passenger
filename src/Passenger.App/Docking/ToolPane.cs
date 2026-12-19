@@ -372,7 +372,7 @@ internal sealed class ToolPane : DockPanel
             {
                 holder.Content = null;
             }
-            tools.Content = ToolWindows.ToolTabs.InHeader(window.HeaderTools);
+            tools.Content = window.HeaderTools;
         }
         tools.IsVisible = tools.Content is not null;
         if (own is not null)

@@ -101,6 +101,7 @@ public partial class MainWindow
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowCommit,
             ActionTitle = ActionTitles.ShowCommit,
+            Tools = () => commitView?.Pages,
             Menus = [new MenuPlace("Git", 3, 0)],
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Git, ToolWindowTitles.Git, IconKeys.Branch, MakeGit, Docking.ToolAnchor.BottomLeft)

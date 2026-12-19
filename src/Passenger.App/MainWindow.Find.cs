@@ -48,6 +48,7 @@ public partial class MainWindow
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowFind,
             ActionTitle = ActionTitles.ShowFind,
+            Tools = () => find?.Tabs,
             ExpandAll = () => Find.ExpandAll(),
             CollapseAll = () => Find.CollapseAll(),
         });

@@ -229,7 +229,8 @@ public sealed class ProjectTelemetryTests : McpRig
             held.LetGo(HeldPort.GateIn(folder));
             project = Assert.Single(window.Session.Dashboards).ProjectName;
             RunPane run = window.BottomPanel.RunWindow;
-            ToggleButton tab = run.GetVisualDescendants().OfType<ToggleButton>().Single(t => t.Name == "runTelemetryTab");
+            // In the Run window's header, beside its title.
+            ToggleButton tab = window.GetVisualDescendants().OfType<ToggleButton>().Single(t => t.Name == "runTelemetryTab");
             Assert.True(tab.IsEffectivelyVisible, "The Run window offers no Telemetry tab for a run that collects logs and traces");
             Ui.Pumped(() => Answer(port) is not null, TimeSpan.FromMinutes(1));
             Ui.WaitFor(() => !window.IsRunning, $"web to end with its error\n{ContainerRunsTests.Run(window)}", TimeSpan.FromMinutes(1));
@@ -261,7 +262,7 @@ public sealed class ProjectTelemetryTests : McpRig
         }
         Assert.Equal(string.Empty, Docker.Run("network", "ls", "-q", "--filter", $"label=com.docker.compose.project={project}"));
         Ui.WaitFor(() => window.Session.Dashboards.Count == 0, "the session to let go of the dashboard");
-        Ui.WaitFor(() => !window.BottomPanel.RunWindow.GetVisualDescendants().OfType<ToggleButton>().Any(t => t.Name == "runTelemetryTab" && t.IsEffectivelyVisible),
+        Ui.WaitFor(() => !window.GetVisualDescendants().OfType<ToggleButton>().Any(t => t.Name == "runTelemetryTab" && t.IsEffectivelyVisible),
             "the Run window's Telemetry tab to go with the dashboard");
         window.Close();
     }

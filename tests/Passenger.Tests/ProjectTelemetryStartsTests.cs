@@ -58,10 +58,10 @@ public sealed class ProjectTelemetryStartsTests
                 $"web's log of its order at its dashboard under {start} ({view.Telemetry.LogsStatus})", TimeSpan.FromMinutes(1));
             Assert.StartsWith("shop-web", ProjectTelemetryTests.Logged(view.Telemetry)!.Data.GetProperty("resourceName").GetString(), StringComparison.Ordinal);
             // Beside the program's console too: the Debug window's for its session, the Run window's for Profile's.
-            Control beside = start == AppActions.Debug ? window.DebugWindow : window.BottomPanel.RunWindow;
+            Control beside = start == AppActions.Debug ? window.DebugWindow : window;
             window.ShowToolWindow(start == AppActions.Debug ? ToolWindowIds.Debug : ToolWindowIds.Run);
             Ui.Settle();
-            ToggleButton besideTab = beside.GetVisualDescendants().OfType<ToggleButton>().Single(t => t.Name is "debugTelemetryTab" or "runTelemetryTab");
+            ToggleButton besideTab = beside.GetVisualDescendants().OfType<ToggleButton>().Single(t => t.Name == (start == AppActions.Debug ? "debugTelemetryTab" : "runTelemetryTab"));
             Ui.WaitFor(() => besideTab.IsEffectivelyVisible, $"the Telemetry tab beside the console of the program {start} started");
             Ui.Click(besideTab);
             TelemetryView besideView = start == AppActions.Debug ? window.DebugWindow.Telemetry.View : window.BottomPanel.RunWindow.Telemetry.View;

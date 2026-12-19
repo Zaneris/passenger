@@ -171,7 +171,8 @@ public sealed class CommitFolder(string key, string name, int depth, IReadOnlyLi
 /// <summary>The Commit window: the changed files under Changes and the new ones under Unversioned Files, each with a box
 /// for whether it goes in (changes are in and new files out until chosen), a changed file unticked whole or in part under
 /// Held Back at the foot, moved there and back as its box is set (kept for the repository, <see cref="HeldBack"/>), and
-/// files in conflict above them under Merge Conflicts, with its Resolve link and no box; Amend, Sign-off (kept for the folder) and whether this commit is signed
+/// files in conflict above them under Merge Conflicts, with its Resolve link and no box; its Changes and Stashes tabs in
+/// the window's header (<see cref="Pages"/>); Amend, Sign-off (kept for the folder) and whether this commit is signed
 /// and with which key (git's config, turned on or off for one commit; Commit Signing… sets it up) and the message history,
 /// then the message (a merge's own message while one is under way); Commit and Commit and Push. Group By | Directory lists each group's files
 /// under their folders, each folder with a box for every file under it. Double-click opens a file's diff, or a
@@ -458,7 +459,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         pages.Add(true, ToolWindowWords.StashesTab, name: "commitStashesTab");
         pages.Choice = false;
         pages.Chosen += (_, shown) => ShowStashes(shown);
-        bar = new ToolFlow { Margin = new Thickness(Gaps.Small, Gaps.Hair), Children = { pages, ToolFlow.Spring(), tools } };
+        bar = new ToolFlow { Margin = new Thickness(Gaps.Small, Gaps.Hair), Children = { tools } };
         Border top = ToolBars.Top(bar);
         changes = new DockPanel { Children = { form, new Panel { Children = { list, placeholder } } } };
         // However short the window, three rows of the changes stay in sight: the form scrolls first.
@@ -575,7 +576,10 @@ public sealed class CommitView : DockPanel, IOwnKeys
         return repository.Changes.Count > 0 ? ToolWindowWords.RepositoryTabCounted(name, branch, repository.Changes.Count) : ToolWindowWords.RepositoryTab(name, branch);
     }
 
-    /// <summary>The Stashes tab's own toggle in the toolbar.</summary>
+    /// <summary>The Changes and Stashes tabs, for the window's header, where they give way as every header's tabs do.</summary>
+    public Control Pages => pages;
+
+    /// <summary>The Stashes tab's own toggle in the window's header.</summary>
     public Avalonia.Controls.Primitives.ToggleButton StashesTab => pages[true];
 
     /// <summary>Whether the Stashes tab is shown, else the changes and the commit's form.</summary>

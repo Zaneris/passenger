@@ -927,6 +927,7 @@ public partial class MainWindow : IdeWindow
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowRun,
             ActionTitle = ActionTitles.ShowRun,
+            HeaderTools = Bottom.RunWindow.Pages,
         });
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Debug, ToolWindowTitles.Debug, IconKeys.Debug, () => debugView = new ToolWindows.DebugView(Bottom.Debug), Docking.ToolAnchor.BottomLeft)
         {
@@ -956,6 +957,7 @@ public partial class MainWindow : IdeWindow
         {
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowTests,
+            HeaderTools = Bottom.Tests.Sessions,
             Menus = [new MenuPlace("Tests", 2, 0)],
             Chosen = () => Bottom.Tests.Selected,
             ExpandAll = Bottom.TestTree.ExpandAll,

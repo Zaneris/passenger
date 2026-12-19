@@ -578,7 +578,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// <summary>A tool window's tab is ToolTabs' own, and a window's tabs are a ToolTabs.Strip, which keeps one open and
     /// says each press: the tabs' class given anywhere else fails here, naming its line, as does a tab ToolTabs.Tab makes
     /// for anything but a list's row (a session's tab, which its list makes and its model keeps one open). Such a list
-    /// stands in a tool window's header, so it lays its tabs in ToolTabs.Row, as the header lays a Strip's, or they go whole
+    /// stands in a tool window's header, so it lays its tabs in ToolTabs.Row, as a Strip lays its own, or they go whole
     /// there with no Hidden Tabs to reach them.</summary>
     [Fact]
     public void Every_tool_windows_tab_is_ToolTabs_own_and_a_windows_tabs_are_a_strip()
@@ -599,6 +599,81 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(lone, "        consoleTab = ToolTabs.Tab(\"Console\", true);");
         Assert.Matches(row, "            ItemsPanel = new FuncTemplate<Panel?>(ToolTabs.Row),");
         Assert.DoesNotMatch(row, "            ItemsPanel = new FuncTemplate<Panel?>(() => new ShrinkingRow { Spacing = Gaps.Hair }),");
+    }
+
+    /// <summary>Every row of tabs gives way one way, as a tool window header's do: a window's pages, a pane's and a dialog's
+    /// tabs stand on one row however narrow their place, the open one whole and those with no room behind Hidden Tabs,
+    /// never wrapped a tab a line nor scrolled out of sight. A ChoiceRow of tabs of its own, whose toggles wrap, or a
+    /// ToolTabs.Strip a scroller holds, fails here, naming its line; and a Strip given a few tabs' room in a pane's bar, in
+    /// a tool window's bar beside a tool and in a dialog's grid keeps its tabs on one row.</summary>
+    [AvaloniaFact]
+    public void Every_row_of_tabs_gives_way_on_one_row_never_wrapping_a_tab_a_line_or_scrolling()
+    {
+        List<string> rows = SourceFiles.Lines(@":\s*ChoiceRow<", homes: ["src/Passenger.App/Segments.cs", "src/Passenger.App/ToolWindows/ToolTabs.cs"]);
+        Assert.True(rows.Count == 0, $"{rows.Count} rows of choices are of a kind of their own, whose toggles wrap onto lines of their own in a narrow "
+            + $"place: make a row of tabs a ToolTabs.Strip, which gives way as a header's tabs do, and a few choices side by side Segments:\n{string.Join("\n", rows)}");
+        Regex strip = new(@"\bStrip<[\w.<>, ?]+>\s+(\w+)");
+        Regex scrolled = new(@"\bnew\s+ScrollViewer\s*\{[^{}]*?\bContent\s*=\s*(\w+)");
+        List<string> held = [];
+        foreach ((string relative, string file) in SourceFiles.CSharp())
+        {
+            string text = File.ReadAllText(file);
+            HashSet<string> strips = [.. strip.Matches(text).Select(m => m.Groups[1].Value)];
+            held.AddRange(scrolled.Matches(text).Where(m => strips.Contains(m.Groups[1].Value))
+                .Select(m => $"{relative}:{LineOf(text, m.Index)}: {text.Split('\n')[LineOf(text, m.Index) - 1].Trim()}"));
+        }
+        Assert.True(held.Count == 0, $"{held.Count} rows of tabs scroll, so in a narrow place a window's pages go out of sight with nothing saying they "
+            + $"are there: give the Strip its place's width, a window's pages its header through ToolWindow.Tools:\n{string.Join("\n", held)}");
+        Assert.Matches(strip, "    private readonly ToolTabs.Strip<PartRun> partTabs = new();");
+        Assert.Equal("partTabs", scrolled.Match("        partBar = ToolBars.Top(new ScrollViewer { Content = partTabs, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto });").Groups[1].Value);
+
+        List<(string Where, Passenger.App.ToolWindows.ToolTabs.Strip<int> Tabs)> placed = [];
+        Control Placed(string where, Func<Passenger.App.ToolWindows.ToolTabs.Strip<int>, Control> place)
+        {
+            Passenger.App.ToolWindows.ToolTabs.Strip<int> tabs = new();
+            foreach (string name in (string[])["Structured Logs", "Traces", "Paths to Roots", "Key Paths", "Environment", "Ports"])
+            {
+                tabs.Add(tabs.Keys.Count, Passenger.Core.Words.Verbatim(name));
+            }
+            tabs.Choice = 3;
+            placed.Add((where, tabs));
+            return place(tabs);
+        }
+        StackPanel shown = new()
+        {
+            Width = 220,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Spacing = Gaps.Wide,
+            Children =
+            {
+                Placed("a pane's bar", Passenger.App.ToolWindows.ToolBars.Top),
+                Placed("a tool window's bar beside a tool", tabs => Passenger.App.ToolWindows.ToolBars.Top(Passenger.App.ToolWindows.ToolBars.Flow(tabs,
+                    ToolButtons.Of(IconKeys.Filter, Passenger.Core.Words.Verbatim("Filter"), () => { })))),
+                Placed("a dialog's grid", tabs => new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { tabs } }),
+            },
+        };
+        Window window = new() { Width = 400, Height = 400, Content = shown };
+        window.Show();
+        try
+        {
+            Ui.Settle();
+            foreach ((string where, Passenger.App.ToolWindows.ToolTabs.Strip<int> tabs) in placed)
+            {
+                ShrinkingRow row = Assert.IsType<ShrinkingRow>(tabs.Toggles[0].GetVisualParent());
+                ToggleButton[] standing = [.. tabs.Toggles.Where(tab => !row.GoneWhole.Contains(tab))];
+                double[] tops = [.. standing.Select(tab => Math.Round(tab.TranslatePoint(default, window)?.Y ?? double.NaN))];
+                Assert.True(tops.Distinct().Count() == 1 && standing.All(tab => tab.Bounds.Width >= tab.DesiredSize.Width - 0.5),
+                    $"In {where}, the tabs stand at [{string.Join(", ", tops)}], [{string.Join(", ", standing.Select(t => $"{t.Bounds.Width:0.#} of {t.DesiredSize.Width:0.#}"))}] "
+                    + "wide: a row of tabs short of room stands on one row, each tab whole or gone behind Hidden Tabs");
+                Assert.True(standing.Contains(tabs[3]) && row.GoneWhole.Count > 0 && row.Lister is { IsEffectivelyVisible: true },
+                    $"In {where}, {row.GoneWhole.Count} of six tabs went behind Hidden Tabs ({(row.Lister?.IsEffectivelyVisible == true ? "shown" : "not shown")}) and the open "
+                    + $"one {(standing.Contains(tabs[3]) ? "stands" : "went")}: in a few tabs' room the rest go behind a Hidden Tabs that shows, the open one staying");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A few choices side by side, or one thing turned on or off by its words, are Segments, so each looks, keeps

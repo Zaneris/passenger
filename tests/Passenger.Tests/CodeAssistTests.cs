@@ -2266,9 +2266,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     }
 
     /// <summary>Find Usages says so with no search yet and shows nothing else; it groups usages by what they do,
-    /// project and file, previews the chosen one beside a divider that drags, keeps each search, goes to a usage on
-    /// Enter, lists a usage in a closed UTF-16 file at its line with its code, and lists a declaration once where a
-    /// primary constructor or a record's property is declared with it.</summary>
+    /// project and file, previews the chosen one beside a divider that drags, keeps each search, a tab in the window's
+    /// header, goes to a usage on Enter, lists a usage in a closed UTF-16 file at its line with its code, and lists a
+    /// declaration once where a primary constructor or a record's property is declared with it.</summary>
     private void Find_usages_groups_them_previews_the_chosen_one_keeps_each_search_and_lists_each_place_once_at_its_line()
     {
         MainWindow window = project.Open("Loop.cs");
@@ -2280,7 +2280,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.PlaceAfter(editor, "int tot");
         Ui.Run(window, AppActions.FindUsages);
         Ui.WaitFor(() => find.Rows.Count > 0, "the usages in the Find window");
-        Assert.True(Rules().Length > 0, "A search's tab has no row of its own over the usages");
+        Assert.True(find.Tabs.IsEffectivelyVisible && !find.Tabs.GetVisualAncestors().Contains(find) && Rules().Length == 0,
+            "A search's tab stands somewhere other than the Find window's header, or a bar of its own stands over the usages");
         Assert.True(window.DockHost.IsShown(ToolWindowIds.Find));
         Assert.Equal(["Declaration", "Write access", "Read access"], find.Rows.Where(r => r.Depth == 0).Select(r => r.Label));
         Assert.All(find.Rows.Where(r => r.Depth == 1), r => Assert.Equal("Sample", r.Label));

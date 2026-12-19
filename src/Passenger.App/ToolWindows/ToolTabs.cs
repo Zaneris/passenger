@@ -15,7 +15,7 @@ namespace Passenger.App.ToolWindows;
 /// its name, the open one underlined in the accent), a press on the open one leaving it open (<see cref="ChoiceToggle"/>),
 /// and a × on one that closes (a search's, a shell's, a history's), shown on the open tab and the one under the pointer; a
 /// middle-click closes it too. A window's tabs are a <see cref="Strip{TKey}"/>, but for a list's rows (a session's tab),
-/// which the list makes and its model keeps one open. In a tool window's header they stand in a <see cref="Row"/>.</summary>
+/// which the list makes and its model keeps one open. Wherever they stand they give way in a <see cref="Row"/>.</summary>
 public static class ToolTabs
 {
     /// <summary>The least a tab's name gives way to: a few letters and its ellipsis.</summary>
@@ -39,25 +39,24 @@ public static class ToolTabs
         bool CloseTab();
     }
 
-    /// <summary>Tabs a tool window's header may hold, which it lays in a <see cref="Row"/>.</summary>
-    private interface IHeaderTabs
-    {
-        void InHeader();
-    }
-
-    /// <summary>A tool window's row of tabs, one open: <see cref="ChoiceRow{TKey}"/>'s tabs, each standing for what it opens,
-    /// which Next Tab and Previous Tab step through while the window has the keys. In a tool window's header its tabs stand
-    /// in a <see cref="Row"/> (<see cref="InHeader(Control?)"/>). It shows only while it offers the person something
-    /// (<see cref="Offers"/>), whatever its owner sets: a lone tab that closes nothing says only what the window shows
-    /// below it.</summary>
-    public sealed class Strip<TKey> : ChoiceRow<TKey>, ITabbed, IHeaderTabs
+    /// <summary>A row of tabs, one open: <see cref="ChoiceRow{TKey}"/>'s tabs, each standing for what it opens, which Next
+    /// Tab and Previous Tab step through while its tool window has the keys. Its tabs stand in a <see cref="Row"/> wherever
+    /// it is, a window's pages in its header (<see cref="Docking.ToolWindow.Tools"/>), a pane's or a dialog's over what
+    /// they open, so short of room they give way as every header's tabs do, never onto another line. It shows only while
+    /// it offers the person something (<see cref="Offers"/>), whatever its owner sets: a lone tab that closes nothing says
+    /// only what the window shows below it.</summary>
+    public sealed class Strip<TKey> : ChoiceRow<TKey>, ITabbed
         where TKey : notnull
     {
         private readonly Dictionary<TKey, Action> closes = [];
 
         static Strip() => IsVisibleProperty.OverrideMetadata<Strip<TKey>>(new StyledPropertyMetadata<bool>(coerce: (strip, shown) => shown && ((Strip<TKey>)strip).Offers));
 
-        public Strip() => CoerceValue(IsVisibleProperty);
+        public Strip()
+        {
+            HoldIn(Row());
+            CoerceValue(IsVisibleProperty);
+        }
 
         protected override void TogglesChanged() => CoerceValue(IsVisibleProperty);
 
@@ -72,8 +71,6 @@ public static class ToolTabs
         }
 
         public bool StepTab(int step) => StepChoice(step);
-
-        void IHeaderTabs.InHeader() => HoldIn(Row());
 
         public bool CloseTab()
         {
@@ -108,18 +105,7 @@ public static class ToolTabs
         }
     }
 
-    /// <summary>What a tool window's header shows after its title, each <see cref="Strip{TKey}"/> in it laying its tabs in
-    /// a <see cref="Row"/>, as every header's tabs stand.</summary>
-    internal static Control? InHeader(Control? tools)
-    {
-        foreach (IHeaderTabs tabs in tools?.GetSelfAndLogicalDescendants().OfType<IHeaderTabs>() ?? [])
-        {
-            tabs.InHeader();
-        }
-        return tools;
-    }
-
-    /// <summary>A tool window header's row of tabs, a <see cref="Strip{TKey}"/>'s there or a list's (the Terminal's shells,
+    /// <summary>A row of tabs, a <see cref="Strip{TKey}"/>'s or a list's in a tool window's header (the Terminal's shells,
     /// the Debug window's programs): short of room, they narrow, the last first, each to a few letters and its ellipsis;
     /// then those with no room go whole, the last first, the open one staying, and Hidden Tabs at the row's end lists them,
     /// each opening as a press on its tab does. Its tabs are never cut away whole, so a longer language loses none.</summary>

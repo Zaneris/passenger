@@ -8,9 +8,8 @@ namespace Passenger.App;
 /// its toggle and leaves the others unchosen, a press on the chosen one leaves it chosen, and <see cref="Chosen"/> says
 /// every press, which the view follows by showing what it stands for. The view says what it shows through
 /// <see cref="Choice"/>, which raises nothing. Its toggles wrap onto another line where the row has no room for them all, so
-/// none is cut, unless it lays them in a row of its own (<see cref="HoldIn"/>: a tool window header's tabs). Each kind is
-/// its own look: a tool window's tabs (<see cref="ToolWindows.ToolTabs.Strip{TKey}"/>), a few choices side by side
-/// (<see cref="Segments{TKey}"/>).</summary>
+/// none is cut, unless it lays them in a row of its own (<see cref="HoldIn"/>: every row of tabs). Each kind is its own
+/// look: tabs (<see cref="ToolWindows.ToolTabs.Strip{TKey}"/>), a few choices side by side (<see cref="Segments{TKey}"/>).</summary>
 public abstract class ChoiceRow<TKey> : WrapPanel
     where TKey : notnull
 {
@@ -97,7 +96,7 @@ public abstract class ChoiceRow<TKey> : WrapPanel
     }
 
     /// <summary>Lays its toggles, those to come too, in <paramref name="row"/>, its one child from then on, where they
-    /// wrapped onto another line: a row that gives way as a tool window header's tabs do. Once only.</summary>
+    /// wrapped onto another line: a row that gives way as every row of tabs does. Once only.</summary>
     protected void HoldIn(Panel row)
     {
         if (holder != this)

@@ -6,17 +6,17 @@ using Avalonia.Interactivity;
 
 namespace Passenger.App;
 
-/// <summary>A row of tabs wider than its room, scrolled across with no bar of its own: the mouse wheel turned up or down
-/// over it moves it across as a sideways turn does, so tabs out of sight come into view without the list of them. No tab
-/// is wider than the strip's sight: one longer narrows, its words ending in an ellipsis, so a tab brought into view stands
-/// whole, never cut at the strip's end under the tools beside it.</summary>
+/// <summary>An editor group's row of file tabs wider than its room, scrolled across with no bar of its own: the mouse wheel
+/// turned up or down over it moves it across as a sideways turn does, so tabs out of sight come into view without the list
+/// of them. No tab is wider than the strip's sight: one longer narrows, its words ending in an ellipsis, so a tab brought
+/// into view stands whole, never cut at the strip's end under the tools beside it.</summary>
 public static class TabStrips
 {
     /// <summary>How far a notch of the wheel moves a strip, as far as it scrolls the editor's lines.</summary>
     private const double WheelStep = 50;
 
-    /// <summary>The scroller of a row of tabs: an items control's, each in its container, or a panel's, each its child.</summary>
-    public static ScrollViewer ScrollingAcross(Control tabs)
+    /// <summary>The scroller of a list's tabs, each in its container.</summary>
+    public static ScrollViewer ScrollingAcross(ItemsControl tabs)
     {
         ScrollViewer strip = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = tabs };
         // Seen before the scroller's own handling, which moves a strip only by a sideways turn.
@@ -28,22 +28,13 @@ public static class TabStrips
                 HoldTabs(strip, tabs);
             }
         };
-        switch (tabs)
-        {
-            case ItemsControl items:
-                items.ContainerPrepared += (_, e) => HoldTab(strip, e.Container);
-                break;
-            case Panel row:
-                row.Children.CollectionChanged += (_, _) => HoldTabs(strip, tabs);
-                break;
-        }
+        tabs.ContainerPrepared += (_, e) => HoldTab(strip, e.Container);
         return strip;
     }
 
-    private static void HoldTabs(ScrollViewer strip, Control tabs)
+    private static void HoldTabs(ScrollViewer strip, ItemsControl tabs)
     {
-        IEnumerable<Control> each = tabs switch { ItemsControl items => items.GetRealizedContainers(), Panel row => row.Children, _ => [] };
-        foreach (Control tab in each)
+        foreach (Control tab in tabs.GetRealizedContainers())
         {
             HoldTab(strip, tab);
         }
