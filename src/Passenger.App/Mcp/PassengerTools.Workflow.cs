@@ -147,7 +147,7 @@ public sealed partial class PassengerTools
     }
 
     [McpServerTool(Name = McpTools.VcsCommit, Title = "Commit", Destructive = true), Description(
-        "Commits the paths given (a folder's, every change under it, new files too), else what git's index holds where it holds staged changes, else every changed file but the unversioned (saved first), with message; amend changes the " +
+        "Commits the paths given (a folder's, every change under it, new files too), else what git's index holds where it holds staged changes, else every changed file but the unversioned and what the Commit window holds back (files or changes unticked there), saved first, with message; amend changes the " +
         "last commit (with paths [], its message alone), push pushes after; signed and signed off as the Commit window does. lines maps a modified file to its lines to commit (\"3,12-14\", as vcs_status given " +
         "its path numbers its diff now), each changed line they name (a deletion beside one whole), the rest left uncommitted; with lines and no paths, only its files. " +
         "stage true stages the paths and lines given into git's index instead (false unstages them), each one Undo in the window. With movesFirst, where git would no " +
@@ -220,6 +220,30 @@ public sealed partial class PassengerTools
             chosen = [.. vcs.Changes.Where(c => c.Staged != StagedState.None && c.Kind is not (ChangeKind.Unversioned or ChangeKind.Conflicted))];
             passed = [];
         }
+        // With nothing named, what the Commit window holds back stays out, as its commit leaves it out: a file whole, or the
+        // changes of it held back while it still makes them.
+        if (paths is null && lines is not { Count: > 0 } && !vcs.HoldsStaged && !vcs.Merge.CommitsWhole && vcs.Repository is { } repository)
+        {
+            foreach (FileChange change in chosen.ToArray())
+            {
+                if (Session.HeldBack.Of(repository.Root, repository.Relative(change.Path)) is not { } held)
+                {
+                    continue;
+                }
+                FileDiff? diff = held.Changes is null ? null : await vcs.WorkingDiffAsync(change.Path);
+                IReadOnlyList<DiffHunk> kept = held.Changes is { } changes && diff is not null ? HeldBack.Matching(diff, changes) : [];
+                if (held.Changes is null || kept.Count == diff!.Hunks.Count && kept.Count > 0)
+                {
+                    chosen.Remove(change);
+                    left.Add($"{Relative(change.Path)} (held back in the Commit window)");
+                }
+                else if (kept.Count > 0)
+                {
+                    partial[change.Path] = new PartialCommit(diff, [.. diff.Hunks.Where(h => !kept.Contains(h))], change.From);
+                    left.Add($"{Plural.Of(kept.Count, "change")} of {Relative(change.Path)} (held back in the Commit window)");
+                }
+            }
+        }
         // The moves go first only where git would lose one, as the Commit window offers it.
         string? first = movesFirst is not null && !amend && (await vcs.LostMovesAsync(chosen, partial)).Count > 0 ? movesFirst : null;
         AgentCall.Say($"Committing {Plural.Of(chosen.Count, "file")}{(first is null ? string.Empty : ", their moves first")}{(push ? " and pushing" : string.Empty)}");
@@ -231,7 +255,7 @@ public sealed partial class PassengerTools
             // A rebase stopped for conflicts goes on by its own action, which an agent runs by its id.
             throw new InvalidOperationException(vcs.Merge is { Operation: MergeOperation.Rebase, Stop: null }
                 ? $"{result.Commit.Message} (ide_action {AppActions.ContinueRebase} and {AppActions.AbortRebase})"
-                : chosen.Count == 0 && passed.Count > 0 && result.Commit.Message == Refusals.NoFilesChosenToCommit.English ? $"{result.Commit.Message}: {Plural.Listed(left)}"
+                : chosen.Count == 0 && left.Count > 0 && result.Commit.Message == Refusals.NoFilesChosenToCommit.English ? $"{result.Commit.Message}: {Plural.Listed(left)}"
                 : result.Commit.Message);
         }
         string made = result.Made is { } head ? $"{head.Short} {head.Subject}" : result.Commit.Message;
