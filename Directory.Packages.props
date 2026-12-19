@@ -225,10 +225,10 @@
     <PackageVersion Include="MP.Microsoft.CodeAnalysis.CSharp.ExpressionEvaluator.ExpressionCompiler" Version="5.12.0" />
     <PackageVersion Include="ZLinq" Version="1.6.1" />
   </ItemGroup>
-  <!-- Tests. xunit v3 stays on 3.2, the line Avalonia.Headless.XUnit is built against: its newest, 12.2.1, fails every
-       [AvaloniaFact] at discovery on 4 (MissingMethodException, a method of 3's extensibility that 4 removed), until
-       AvaloniaUI/Avalonia.Headless.Integrations#3 brings a build for 4; the unit tests stay with them, so the repository's
-       own tests are of one line. -->
+  <!-- Tests. xunit v3 stays on 3.2, the line Avalonia.Headless.XUnit is built against: its newest, 12.2.2, asks for 3.2.2
+       and below 4, as it calls a method of 3's extensibility that 4 removed (MissingMethodException at the discovery of
+       every [AvaloniaFact]), until AvaloniaUI/Avalonia.Headless.Integrations#3 brings a build for 4; the unit tests stay
+       with them, so the repository's own tests are of one line. -->
   <ItemGroup>
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="$(AspireTemplatesVersion)" />
     <PackageVersion Include="Aspire.Hosting.Azure.Functions" Version="$(AspireTemplatesVersion)" />

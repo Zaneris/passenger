@@ -630,6 +630,10 @@
       "for": "a tip at the pointer placed through PointerTips"
     },
     {
+      "item": "AvaloniaUI/Avalonia#23103",
+      "for": "every scrollbar's thumb a ScrollThumb of Passenger's own, as Track's thumb drifts from the pointer under layout rounding"
+    },
+    {
       "item": "AvaloniaUI/Avalonia.Headless.Integrations#3",
       "for": "the repository's own tests held to xunit.v3 3.2"
     },
