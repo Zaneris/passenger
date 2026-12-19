@@ -101,7 +101,7 @@ public sealed class ProfilerView : DockPanel
     private readonly EmptyState placeholder;
     private readonly Button stop;
     private readonly Button kill;
-    private readonly ToolTabs.Strip<ProfilerPage> pages = new() { Margin = new Thickness(Gaps.Small, 0) };
+    private readonly ToolTabs.Strip<ProfilerPage> pages = new();
     private readonly DispatcherTimer ticking;
     private readonly Timeline timeline;
     private readonly Border timelineBand;
@@ -206,10 +206,8 @@ public sealed class ProfilerView : DockPanel
         StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Margin = new Thickness(Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center, Children = { heap, stop, kill, open } };
         DockPanel bar = new();
         DockPanel.SetDock(right, Dock.Right);
-        // The run's summary follows the pages, wrapping with them where the pane has no room for both on one line.
-        pages.Children.Add(status);
         bar.Children.Add(right);
-        bar.Children.Add(pages);
+        bar.Children.Add(status);
         Border top = ToolBars.Top(bar);
         Children.Add(top);
         offerLink = offer.Link(null, () => offering?.TakeOffer());
@@ -229,6 +227,9 @@ public sealed class ProfilerView : DockPanel
             ToolButtons.Grey(page, Refusals.NoProfileShown);
         }
     }
+
+    /// <summary>The pages' tabs, for the tool window's header, where they give way as every header's tabs do.</summary>
+    public Control Pages => pages;
 
     /// <summary>The Frames page: an Avalonia app's frames and their layout by control.</summary>
     public FramesView FramesPage => frames;
@@ -264,7 +265,7 @@ public sealed class ProfilerView : DockPanel
     {
         Memory = snapshot;
         memory.Add(snapshot);
-        pages[ProfilerPage.Memory].IsEnabled = true;
+        ToolButtons.Grey(pages[ProfilerPage.Memory], null);
         ShowPage(ProfilerPage.Memory);
     }
 
@@ -298,7 +299,7 @@ public sealed class ProfilerView : DockPanel
         keptFolder = folder;
         kept.ItemsSource = files;
         ShownWords.Set(keptSummary, TextBlock.TextProperty, files.Count == 0 ? ProfilingWords.NoSnapshotsKept(folder, Snapshots.Kept) : ProfilingWords.SnapshotsKept(files.Count, folder, Snapshots.Kept));
-        pages[ProfilerPage.Snapshots].IsEnabled = true;
+        ToolButtons.Grey(pages[ProfilerPage.Snapshots], null);
         ShowPage(Snapshot is null && Memory is null && !ticking.IsEnabled && files.Count > 0 ? ProfilerPage.Snapshots : pages.Choice);
     }
 

@@ -93,6 +93,7 @@ public sealed class ProfilerCommands
         {
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowProfiler,
+            Tools = () => view?.Pages,
             Menus = [new MenuPlace("Tools", 0, 1)],
         };
         parts.Dock.Add(window);

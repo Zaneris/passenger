@@ -8,7 +8,9 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Docking;
 using Passenger.App.Profiling;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Profiler;
 
@@ -329,8 +331,41 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal("Dead objects of the type Doomed", memory.Set!.Title);
         Assert.Same(first, memory.Set.Snapshot);
         Assert.Equal(300, memory.ObjectRows.Count);
+
+        // Beside Build in the smallest window, the pages' tabs give way in one row and the Memory page keeps its room.
+        window.Width = MainWindow.SmallestWidth;
+        window.DockHost.Move(window.DockHost[ToolWindowIds.Profiler], ToolAnchor.BottomRight);
+        window.DockHost.Show(ToolWindowIds.Build);
+        Ui.Settle();
+        Assert.True(window.DockHost[ToolWindowIds.Build].IsShown && view.Bounds.Width <= window.Bounds.Width / 2,
+            $"The profiler is {view.Bounds.Width:0.#} wide in the {window.Bounds.Width:0.#} window, not in half the bottom beside Build");
+        PagesInOneRow(window, view);
+        double under = memory.TranslatePoint(default, view)?.Y ?? double.NaN;
+        Assert.True(under <= ToolBars.Height + 1 && memory.Bounds.Height >= view.Bounds.Height - ToolBars.Height - 1,
+            $"In half the bottom at {MainWindow.SmallestWidth} wide, the Memory page stands {under:0.#} down the profiler's {view.Bounds.Height:0.#}, {memory.Bounds.Height:0.#} high: the bar over it takes the page's room");
         window.Profiling.Kill();
         window.Close();
+    }
+
+    /// <summary>The profiler's page tabs as a header's tabs short of room stand: on one row, each standing whole, the open one
+    /// among them, those with no room gone behind Hidden Tabs (one of them cut at the row's end), none wrapped to a line of
+    /// its own.</summary>
+    private static void PagesInOneRow(MainWindow window, ProfilerView view)
+    {
+        ToggleButton[] tabs = [.. ((ToolTabs.Strip<ProfilerPage>)view.Pages).Toggles];
+        Assert.True(tabs[0].Parent is ShrinkingRow, $"The profiler's page tabs stand in a {tabs[0].Parent?.GetType().Name}, wrapping onto lines of their own where the place is narrow, not in a row of tabs that gives way");
+        ShrinkingRow row = (ShrinkingRow)tabs[0].Parent!;
+        ToggleButton[] standing = [.. tabs.Where(t => !row.GoneWhole.Contains(t))];
+        double top = standing[0].TranslatePoint(default, window)?.Y ?? double.NaN;
+        foreach (ToggleButton tab in standing)
+        {
+            Point at = tab.TranslatePoint(default, window) ?? throw new InvalidOperationException("A page's tab is out of the window");
+            Assert.True(Math.Abs(at.Y - top) < 0.5 && tab.Bounds.Width >= tab.DesiredSize.Width - 0.5 && tab.TranslatePoint(new Point(tab.Bounds.Width, 0), view)?.X <= view.Bounds.Width + 0.5,
+                $"The page tab {Array.IndexOf(tabs, tab)} stands at {at.Y:0.#} beside the first at {top:0.#}, {tab.Bounds.Width:0.#} of its {tab.DesiredSize.Width:0.#} wide: a tab shown is whole on the row");
+        }
+        Assert.True(standing.Contains(tabs[(int)ProfilerPage.Memory]), "The Memory page's tab went behind Hidden Tabs while its page is shown, so nothing says which page it is");
+        Assert.True(row.GoneWhole.Count == 0 || row.Lister is { IsEffectivelyVisible: true },
+            $"{row.GoneWhole.Count} of the profiler's page tabs have no room and Hidden Tabs, which lists them, is not shown");
     }
 
     private void A_types_objects_open_to_their_shortest_paths_from_the_roots_with_each_roots_kind_and_what_they_retain()

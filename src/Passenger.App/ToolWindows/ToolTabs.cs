@@ -133,7 +133,8 @@ public static class ToolTabs
         return row;
     }
 
-    /// <summary>Hidden Tabs' menu: each tab the row has no room for, by its words, opening it as a press on it does.</summary>
+    /// <summary>Hidden Tabs' menu: each tab the row has no room for, by its words, opening it as a press on it does, or
+    /// greyed as its tab is, saying why (<see cref="ToolButtons.Grey"/>).</summary>
     private static void ShowHidden(ShrinkingRow row)
     {
         if (row.Lister is not { } hidden)
@@ -146,7 +147,7 @@ public static class ToolTabs
             // The tab itself, or the one a list's presenter holds.
             if ((gone as ToggleButton ?? gone.GetVisualDescendants().OfType<ToggleButton>().FirstOrDefault()) is { } tab)
             {
-                menu.Items.Add(ListMenus.Item(Named(tab), () => tab.RaiseEvent(new RoutedEventArgs(Button.ClickEvent))));
+                menu.Items.Add(ListMenus.Item(Named(tab), () => tab.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)), ToolButtons.WhyGreyed(tab)));
             }
         }
         menu.Open(hidden);
