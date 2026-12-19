@@ -332,7 +332,9 @@ pointer's "never" is a rule.
   `GitAskPass`, GPG's `GpgLoopback`; a revision's bytes `Git.BytesAtAsync`, never `git show` decoded as UTF-8; whether
   git stores line breaks alike `Git.BreaksStoredAlikeAsync`, never a rule of autocrlf; a write of the working tree tells
   its files first (`Git.Writing`); a commit's own index `Git.PrivateIndexAsync`, never a plain `read-tree`; moves reach
-  the index through `VcsController.Moved`, never one git per file; an agent's commit lines `PartialCommit`; a merge with
+  the index through `VcsController.Moved`, never one git per file; an agent's commit lines `PartialCommit`; what the Commit window holds back
+  `HeldBack` (a change by its hash, never its text; through a stash until `KeptUnchanged`; one check, `NowAsync`, for
+  the window, `vcs_commit` and `vcs_status`; a window keeping no state reads the person's unwritten, `ReadFrom`); a merge with
   changes in its way `MainWindow.MergeWithChangesAsync`; a project holding a package of a family
   `ProjectModel.InFamily`.
 - `Passenger.Dap`, `Passenger.Debugger`, `Passenger.DebugAdapter`: Passenger's own debugger behind its own DAP; a
