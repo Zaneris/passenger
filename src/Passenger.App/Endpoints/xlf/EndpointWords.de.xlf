@@ -2,6 +2,11 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="de" original="../EndpointWords.resx">
     <body>
+      <trans-unit id="FilterEndpoints">
+        <source>Filter endpoints</source>
+        <target state="translated" state-qualifier="leveraged-mt">Endpunkte filtern</target>
+        <note>The Endpoints window's filter, as a screen reader names it.</note>
+      </trans-unit>
       <trans-unit id="ReadFile">
         <source>the file {path}</source>
         <target state="translated" state-qualifier="leveraged-mt">die Datei {path}</target>
