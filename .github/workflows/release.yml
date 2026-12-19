@@ -2,12 +2,13 @@
 # Release --ref vX.Y.Z -f dry_run=false`; pushing the tag alone runs nothing): the gate's tests (unless Skip the tests
 # is ticked), then each system's package, its portable build, DuckDB's engine, the container tools and the debugger's
 # 32-bit host at the tag's version, each build checked to say that version, published as the tag's GitHub release with
-# SHA256SUMS, the version's notes and Velopack's feed for each Windows channel, then told to Homebrew, WinGet and the
-# AUR. The files' names never change, since the site's download links, an installed Passenger and a package manager's manifest take them
-# by name. Signed only when the repository's secrets hold the credentials (the signing steps name them), else unsigned.
-# A dry run, the default and from a branch the only kind, builds and checks everything and keeps what the release would
-# carry as the run's artifact. Only the job that publishes writes to this repository, and only the last, with secrets of
-# its own, reaches the package managers. Actions are pinned to a release's commit.
+# SHA256SUMS, the version's notes, Velopack's feed for each Windows channel and the release's own file, by which every
+# Passenger finds the latest release, then told to Homebrew, WinGet and the AUR. The files' names never change, since the
+# site's download links, an installed Passenger and a package manager's manifest take them by name. Signed only when the
+# repository's secrets hold the credentials (the signing steps name them), else unsigned. A dry run, the default and from
+# a branch the only kind, builds and checks everything and keeps what the release would carry as the run's artifact. Only
+# the job that publishes writes to this repository, and only the last, with secrets of its own, reaches the package
+# managers. Actions are pinned to a release's commit.
 name: Release
 
 on:
@@ -605,6 +606,14 @@ jobs:
           mv ../SHA256SUMS .
           cat SHA256SUMS
           echo "sums=$(jq -cRn '[inputs | capture("^(?<sum>[0-9a-f]{64}) [ *](?<name>.+)$") | {(.name): .sum}] | add' < SHA256SUMS)" >> "$GITHUB_OUTPUT"
+
+      # The release's own file, which every Passenger reads through releases/latest/download/ to find the latest release, as
+      # GitHub's API counts each question against a limit shared by a whole network: its tag, its files and the newest
+      # security release up to it (tools/release-file.py). After the sums, which never list it.
+      - name: The release's own file
+        run: |
+          python3 -I tools/release-file.py "$VERSION" release/assets
+          cat release/assets/Passenger-release.json
 
       # What Homebrew, WinGet and the AUR are told of the release, written from its sums: kept beside the assets, so a
       # dry run shows what would be sent.

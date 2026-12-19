@@ -80,6 +80,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     {
         Flow.StepApart("a release answered late is announced as its answer comes and the notice never shows without its words", () => new UpdatesTests(images), t => t.A_release_answered_late_is_announced_as_its_answer_comes_and_the_notice_never_shows_without_its_words());
         Flow.StepApart("a failed check is asked again at the next look and an answered one a day later by the wall clock however long the machine slept", () => new UpdatesTests(images), t => t.A_failed_check_is_asked_again_at_the_next_look_and_an_answered_one_a_day_later_by_the_wall_clock_however_long_the_machine_slept());
+        Flow.StepApart("a latest release without its own file is found in GitHubs list asked again with the ETag it came with across a restart", () => new UpdatesTests(images), t => t.A_latest_release_without_its_own_file_is_found_in_GitHubs_list_asked_again_with_the_ETag_it_came_with_across_a_restart());
+        Flow.StepApart("GitHubs list refused for its limit is not asked again before the moment it names Retry After first across a restart", () => new UpdatesTests(images), t => t.GitHubs_list_refused_for_its_limit_is_not_asked_again_before_the_moment_it_names_Retry_After_first_across_a_restart());
         Flow.StepApart("a release whose notes mark it a security release is named one saying what it fixes and one unmarked is said as before", () => new UpdatesTests(images), t => t.A_release_whose_notes_mark_it_a_security_release_is_named_one_saying_what_it_fixes_and_one_unmarked_is_said_as_before());
         Flow.StepApart("a release after a security release this version lacks is a security update in that releases words", () => new UpdatesTests(images), t => t.A_release_after_a_security_release_this_version_lacks_is_a_security_update_in_that_releases_words());
         await Flow.StepApartAsync("a 0 3 4 is told 0 4 1 is a security update in 0 4 0s words and a 0 4 0 that it is out", () => new UpdatesTests(images), t => t.A_0_3_4_is_told_0_4_1_is_a_security_update_in_0_4_0s_words_and_a_0_4_0_that_it_is_out());
@@ -309,10 +311,11 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         string? before = window.Status;
         window.WatchForUpdates();
         Ui.Settle();
-        Assert.True(github.Requests.Count == 1, $"The window asked for the latest release {github.Requests.Count} times as it started, not once");
+        Assert.True(github.Checks == 1, $"The window asked for the latest release {github.Checks} times as it started, not once");
+        Assert.True(github.Listings == 0, $"The window asked GitHub's API for its list of releases {github.Listings} times, where the latest release's own file names it");
 
         Assert.True(Notice(window) == $"Passenger {newer} available", $"A newer release, v{newer}, is out, but {UpdatesSaid(window)}");
-        string download = $"https://github.com/Zaneris/passenger/releases/download/v{newer}/{ThisSystemsDownload()}";
+        string download = new Uri(github.Downloads, $"v{newer}/{ThisSystemsDownload()}").AbsoluteUri;
         Assert.True(window.UpdateShown?.Link.AbsoluteUri == download,
             $"The notice's link opens {window.UpdateShown?.Link}, not this system's download from the release, {download}");
         Assert.Contains(download, ToolTip.GetTip(window.FindControl<Button>("UpdateButton")!) as string ?? string.Empty);
@@ -322,17 +325,17 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Assert.Contains(Ui.IdeLog().Split('\n'), line => line.Contains($"Updates: Passenger {newer} is out (v{newer}; this is {Product.Version}): {download}", StringComparison.Ordinal));
 
         string[] head = github.Requests[0].Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal($"GET {github.Listing.PathAndQuery} HTTP/1.1", head[0]);
+        Assert.Equal($"GET {github.Latest.PathAndQuery} HTTP/1.1", head[0]);
         Assert.Contains($"User-Agent: Passenger/{Product.Version}", head);
         string[] headers = [.. head.Skip(1).Select(h => h.Split(':')[0]).Order(StringComparer.OrdinalIgnoreCase)];
-        Assert.True(headers.SequenceEqual(["Accept", "Host", "User-Agent"], StringComparer.OrdinalIgnoreCase),
+        Assert.True(headers.SequenceEqual(["Host", "User-Agent"], StringComparer.OrdinalIgnoreCase),
             $"The request sent more than the request itself: {string.Join(", ", headers)}");
         window.Close();
 
         window = Started();
         window.WatchForUpdates();
         Ui.Settle();
-        Assert.True(github.Requests.Count == 2, "The window started again did not ask for the latest release");
+        Assert.True(github.Checks == 2, "The window started again did not ask for the latest release");
         Assert.True(Notice(window) is null, $"v{newer} was announced already, yet the window started again announces it once more: {UpdatesSaid(window)}");
 
         CheckForUpdates(window);
@@ -359,18 +362,18 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         window.OpenFolder(shop);
         window.WatchForUpdates();
         Ui.Settle();
-        Assert.True(github.Requests.Count == 1, $"The window asked for the latest release {github.Requests.Count} times as it started, not once");
+        Assert.True(github.Checks == 1, $"The window asked for the latest release {github.Checks} times as it started, not once");
 
         // Another solution in a window of its own: the process has asked already.
         window.ApplySettings(window.Settings with { OpenProjectIn = Passenger.App.Settings.OpenProjectIn.NewWindow });
         Assert.Null(window.Open(bank));
         Ui.Settle();
         MainWindow second = Assert.Single(PassengerApp.Windows, w => w != window);
-        Assert.True(github.Requests.Count == 1, $"Two windows of one Passenger asked for the latest release {github.Requests.Count} times, not once");
+        Assert.True(github.Checks == 1, $"Two windows of one Passenger asked for the latest release {github.Checks} times, not once");
 
         window.Close();
         Ui.Settle();
-        Assert.True(github.Requests.Count == 2, $"The window left did not take the watch for updates over: {github.Requests.Count} requests");
+        Assert.True(github.Checks == 2, $"The window left did not take the watch for updates over: {github.Checks} checks");
         second.Close();
         TestFolders.Delete(shop);
         TestFolders.Delete(bank);
@@ -384,7 +387,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         string? before = window.Status;
         window.WatchForUpdates();
         Ui.Settle();
-        Assert.True(github.Requests.Count == 1, "The window did not ask for the latest release as it started");
+        Assert.True(github.Checks == 1, "The window did not ask for the latest release as it started");
         Assert.True(Notice(window) is null && window.Status == before,
             $"The latest release is the running version, yet {UpdatesSaid(window)}");
 
@@ -402,9 +405,9 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         foreach ((string what, StandIn.Reply answer) in nothingNewer)
         {
             github.Answer = answer;
-            int asked = github.Requests.Count;
+            int asked = github.Checks;
             CheckForUpdates(window);
-            Assert.True(github.Requests.Count == asked + 1, $"Check for Updates did not ask for the latest release with {what} out");
+            Assert.True(github.Checks == asked + 1, $"Check for Updates did not ask for the latest release with {what} out");
             Assert.True(window.Status == MainWindow.UpToDate.English, $"With {what} out, Check for Updates says '{window.Status}', not '{MainWindow.UpToDate.English}'");
             Assert.True(Notice(window) is null, $"With {what} out, {UpdatesSaid(window)}");
         }
@@ -438,7 +441,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         window.ApplySettings(window.Settings with { CheckForUpdates = true });
         Ui.Settle();
-        Assert.True(github.Requests.Count == 1, "Check for updates turned on again did not ask for the latest release");
+        Assert.True(github.Checks == 1, "Check for updates turned on again did not ask for the latest release");
         Assert.True(Notice(window) is not null, $"Check for updates turned on again did not announce the newer release: {UpdatesSaid(window)}");
         window.Close();
     }
@@ -453,7 +456,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         string? before = window.Status;
         window.WatchForUpdates();
         Ui.Settle();
-        Assert.True(github.Requests.Count == 1, "The window did not ask for the latest release as it started");
+        Assert.True(github.Checks == 1 && github.Listings == 1, $"The window asked for the latest release's own file {github.Checks} times and GitHub's list {github.Listings} times as it started, not once each");
         Assert.True(Notice(window) is null && window.Status == before, $"A check that failed was shown or said, where it is only logged: {UpdatesSaid(window)}");
         Assert.Contains(Ui.IdeLog().Split('\n'), line => line.Contains($"Updates: could not ask {github.Listing} for the latest release: {github.Listing} answers 500 Internal Server Error", StringComparison.Ordinal));
         window.Close();
@@ -463,9 +466,9 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         window = Started(feedLimit: TimeSpan.FromSeconds(1));
         window.WatchForUpdates();
         Ui.Settle();
-        Assert.True(github.Requests.Count == 2, "The window did not ask for the latest release as it started");
+        Assert.True(github.Checks == 2 && github.Listings == 1, $"The window asked for the latest release's own file {github.Checks} times and GitHub's list {github.Listings} times, where the second check was to give up on the first unanswered");
         Assert.True(Notice(window) is null && window.Status == before, $"A check never answered was shown or said, where it is only logged: {UpdatesSaid(window)}");
-        Assert.Contains(Ui.IdeLog().Split('\n'), line => line.Contains($"Updates: could not ask {github.Listing} for the latest release: no answer in 1 s", StringComparison.Ordinal));
+        Assert.Contains(Ui.IdeLog().Split('\n'), line => line.Contains($"Updates: could not ask {github.Latest} for the latest release: no answer in 1 s", StringComparison.Ordinal));
 
         CheckForUpdates(window);
         Assert.Equal("Could not check for updates: no answer in 1 s", window.Status);
@@ -484,7 +487,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         List<string?> shown = [];
         using IDisposable following = FollowNotice(window, shown);
         window.WatchForUpdates();
-        Ui.PumpUntil(() => github.Requests.Count == 1, "the window to ask for the latest release as it started");
+        Ui.PumpUntil(() => github.Checks == 1, "the window to ask for the latest release as it started");
         Ui.Hold(TimeSpan.FromSeconds(2), "an answer later than a second, which a busy machine's first request may take");
         Assert.True(Notice(window) is null, $"The window shows a notice while its check still waits for the answer: {UpdatesSaid(window)}");
 
@@ -494,7 +497,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             $"v{newer} was answered 2 s after the window asked, well within its feed's limit, yet {UpdatesSaid(window)}");
         Assert.True(shown.SequenceEqual([$"Passenger {newer} available"]),
             $"The notice's button came into view {shown.Count} time(s), with [{string.Join(", ", shown.Select(words => words is null ? "no words" : $"'{words}'"))}], not once with its words");
-        Assert.True(github.Requests.Count == 1, $"The window asked for the latest release {github.Requests.Count} times, not once");
+        Assert.True(github.Checks == 1, $"The window asked for the latest release {github.Checks} times, not once");
         window.Close();
     }
 
@@ -510,7 +513,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         MainWindow window = Started(clock: clock, look: look);
         window.WatchForUpdates();
         Ui.Settle();
-        Assert.True(github.Requests.Count >= 1, "The window did not ask for the latest release as it started");
+        Assert.True(github.Checks >= 1, "The window did not ask for the latest release as it started");
         Assert.True(Notice(window) is null, $"A check that failed was shown, where it is only logged: {UpdatesSaid(window)}");
 
         // GitHub answers again: the next look asks, where a day's wait would leave the release unsaid until tomorrow.
@@ -518,22 +521,112 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         github.Answer = Release($"v{newer}");
         Ui.WaitFor(() => Notice(window) == $"Passenger {newer} available",
             () => $"v{newer} is out and the check before failed, yet the window's next looks did not ask again: {UpdatesSaid(window)}");
-        int asked = github.Requests.Count;
+        int asked = github.Checks;
 
         string later = Bumped(1, 1);
         github.Answer = Release($"v{later}");
         clock.Advance(TimeSpan.FromHours(23));
         Ui.Hold(look * 4, "several looks less than a day after the last answer");
-        Assert.True(github.Requests.Count == asked,
-            $"The window asked for the latest release {github.Requests.Count - asked} more time(s) within a day of its answer, where it asks once a day");
+        Assert.True(github.Checks == asked,
+            $"The window asked for the latest release {github.Checks - asked} more time(s) within a day of its answer, where it asks once a day");
 
         // A night asleep: the wall clock passed the day while the window's timer counted nothing of it.
         clock.Advance(TimeSpan.FromHours(1));
         Ui.WaitFor(() => Notice(window) == $"Passenger {later} available",
             () => $"A day passed on the wall clock since the window's last answer, yet its next looks did not ask for v{later}: {UpdatesSaid(window)}");
-        Assert.True(github.Requests.Count == asked + 1, $"The window asked {github.Requests.Count - asked} times a day after its answer, not once");
+        Assert.True(github.Checks == asked + 1, $"The window asked {github.Checks - asked} times a day after its answer, not once");
         window.Close();
     }
+
+    /// <summary>A latest release from before releases carried their own file is found in GitHub's list, which the next check
+    /// asks with the ETag it came with, a restart's too, and reads from what it kept when GitHub answers it is unchanged
+    /// (304), reading it whole again once it changed.</summary>
+    private void A_latest_release_without_its_own_file_is_found_in_GitHubs_list_asked_again_with_the_ETag_it_came_with_across_a_restart()
+    {
+        using IDisposable theme = TestsTheme();
+        string newer = Bumped(1, 0);
+        github.Own = new StandIn.Reply(404, "Not Found");
+        github.Answer = Release($"v{newer}") with { ETag = "\"listed-1\"" };
+        MainWindow window = Started();
+        window.WatchForUpdates();
+        Ui.Settle();
+        Assert.True(Notice(window) == $"Passenger {newer} available", $"v{newer}, whose release carries no file of its own, is in GitHub's list, but {UpdatesSaid(window)}");
+        Assert.True(github.Checks == 1 && github.Listings == 1, $"The window asked for the latest release's own file {github.Checks} times and GitHub's list {github.Listings} times, not once each");
+        string[] headers = [.. Head(github.ListingRequests[0]).Skip(1).Select(h => h.Split(':')[0]).Order(StringComparer.OrdinalIgnoreCase)];
+        Assert.True(headers.SequenceEqual(["Accept", "Host", "User-Agent"], StringComparer.OrdinalIgnoreCase),
+            $"The first question of GitHub's list sent more than the request itself: {string.Join(", ", headers)}");
+        window.Close();
+
+        window = Started();
+        window.WatchForUpdates();
+        Ui.Settle();
+        Assert.True(github.Listings == 2 && Head(github.ListingRequests[1]).Contains("If-None-Match: \"listed-1\""),
+            $"The window started again did not ask GitHub's list with the ETag it last came with: {string.Join(" | ", github.ListingRequests.Skip(1).Select(Head).Select(head => string.Join(", ", head)))}");
+        CheckForUpdates(window);
+        Assert.True(github.Listings == 3 && Notice(window) == $"Passenger {newer} available" && window.UpdateShown?.Version == newer,
+            $"GitHub answered its list unchanged since its ETag (304), and Check for Updates, asking it {github.Listings - 2} times, did not read v{newer} from the list kept: {UpdatesSaid(window)}");
+
+        string later = Bumped(1, 1);
+        github.Answer = Release($"v{later}") with { ETag = "\"listed-2\"" };
+        CheckForUpdates(window);
+        Assert.True(Notice(window) == $"Passenger {later} available", $"GitHub's list changed, with a new ETag, but Check for Updates did not read v{later} in it: {UpdatesSaid(window)}");
+        CheckForUpdates(window);
+        Assert.True(Head(github.ListingRequests[^1]).Contains("If-None-Match: \"listed-2\"") && Notice(window) == $"Passenger {later} available",
+            $"The list read whole again was not asked next with its own ETag, or not read from what was kept: {UpdatesSaid(window)}");
+        window.Close();
+    }
+
+    /// <summary>GitHub's list refused for its limit of questions from one network is not asked again before its limit resets
+    /// (or its Retry-After, which comes first), whatever the window's looks, Check for Updates or a restart ask, Check for
+    /// Updates saying until when, while the latest release's own file is still read at each check; past that moment it is
+    /// asked again.</summary>
+    private void GitHubs_list_refused_for_its_limit_is_not_asked_again_before_the_moment_it_names_Retry_After_first_across_a_restart()
+    {
+        using IDisposable theme = TestsTheme();
+        WallClock clock = new();
+        TimeSpan look = TimeSpan.FromMilliseconds(400);
+        github.Own = new StandIn.Reply(404, "Not Found");
+        DateTimeOffset reset = clock.GetUtcNow() + TimeSpan.FromMinutes(30);
+        github.Answer = new StandIn.Reply(403, """{"message":"API rate limit exceeded"}""",
+            Headers: $"x-ratelimit-limit: 60\r\nx-ratelimit-remaining: 0\r\nx-ratelimit-reset: {reset.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)}\r\nx-ratelimit-resource: core\r\n");
+        MainWindow window = Started(clock: clock, look: look);
+        window.WatchForUpdates();
+        Ui.Settle();
+        Assert.True(github.Listings == 1, $"The window asked GitHub's list {github.Listings} times as it started, not once");
+        Ui.Hold(look * 4, "several looks after a check GitHub refused for its limit");
+        CheckForUpdates(window);
+        Assert.True(github.Checks > 2 && github.Listings == 1,
+            $"Within GitHub's limit the window read the latest release's own file {github.Checks} times and asked GitHub's list {github.Listings} times, where it was to read the file at each look and ask the list no more");
+        Assert.Equal(UpdatesWords.CouldNotCheck(UpdatesWords.TakesNoQuestions(Moments.Words(reset + TimeSpan.FromSeconds(1)))).Shown, window.Status);
+        window.Close();
+
+        window = Started(clock: clock, look: look);
+        int checks = github.Checks;
+        window.WatchForUpdates();
+        Ui.Settle();
+        Assert.True(github.Checks > checks && github.Listings == 1, $"The window started again asked GitHub's list before the moment its limit resets: {github.Listings} questions of it");
+
+        string newer = Bumped(1, 0);
+        github.Answer = Release($"v{newer}");
+        clock.Advance(TimeSpan.FromMinutes(31));
+        Ui.WaitFor(() => Notice(window) == $"Passenger {newer} available",
+            () => $"GitHub's limit has reset, yet the window's next looks did not ask its list again ({github.Listings} questions of it): {UpdatesSaid(window)}");
+
+        DateTimeOffset retry = clock.GetUtcNow() + TimeSpan.FromSeconds(120);
+        github.Answer = new StandIn.Reply(429, """{"message":"You have exceeded a secondary rate limit"}""",
+            Headers: $"Retry-After: 120\r\nx-ratelimit-remaining: 0\r\nx-ratelimit-reset: {(clock.GetUtcNow() + TimeSpan.FromHours(1)).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture)}\r\n");
+        CheckForUpdates(window);
+        int asked = github.Listings;
+        Assert.Equal(UpdatesWords.CouldNotCheck(UpdatesWords.TakesNoQuestions(Moments.Words(retry))).Shown, window.Status);
+        Ui.Hold(look * 3, "several looks within the Retry-After GitHub gave");
+        Assert.True(github.Listings == asked, $"The window asked GitHub's list {github.Listings - asked} times within the Retry-After it gave");
+        clock.Advance(TimeSpan.FromSeconds(121));
+        Ui.WaitFor(() => github.Listings == asked + 1, () => $"the window's next looks to ask GitHub's list once its Retry-After passed, before its limit's reset an hour later ({github.Listings - asked} questions)");
+        window.Close();
+    }
+
+    /// <summary>A request's head, a line each.</summary>
+    private static string[] Head(string request) => request.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>A release's notes marked a security release's say what it fixes in their Security section's first line.</summary>
     private static string SecurityNotes(string version) =>
@@ -622,12 +715,12 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             Made("v0.3.4", body: "Passenger 0.3.4 fixes things.\n"));
         ReleaseFeed feed = new(github.Listing, ReleaseFeed.ShortTimeout.Scaled());
 
-        ReleaseAnswer older = await Releases.AskAsync(feed, "0.3.4", TestContext.Current.CancellationToken);
+        ReleaseAnswer older = (await Releases.AskAsync(feed, "0.3.4", GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
         Assert.True(older is ReleaseAnswer.Newer { Release: { Version: "0.4.1", Security: SecurityFixes } },
             $"A Passenger 0.3.4, which lacks 0.4.0's security fixes, was not told 0.4.1 brings them: {older.Said}");
-        Assert.True(github.Requests.Count == 1, $"Passenger asked {github.Requests.Count} times for the releases, not once");
+        Assert.True(github.Checks == 1 && github.Listings == 0, $"Passenger asked {github.Checks} times for the latest release's own file and {github.Listings} times for GitHub's list, not once for the file alone");
 
-        ReleaseAnswer current = await Releases.AskAsync(feed, "0.4.0", TestContext.Current.CancellationToken);
+        ReleaseAnswer current = (await Releases.AskAsync(feed, "0.4.0", GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
         Assert.True(current is ReleaseAnswer.Newer { Release: { Version: "0.4.1", Security: null } },
             $"A Passenger 0.4.0, which has 0.4.0's security fixes, was told 0.4.1 is other than an update with none: {current.Said}");
     }
@@ -808,8 +901,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             string offered = $"Restart to update to Passenger {newer}";
             Ui.WaitFor(() => Notice(second) == offered && second.UpdateReady?.Version == newer,
                 () => $"the window in front to take the download over as the watching one closed, offering Restart to Update to v{newer}: {UpdatesSaid(second)}");
-            Assert.True(updater.Downloads == 1 && github.Requests.Count == 1,
-                $"The window taking the watch over downloaded v{newer} {updater.Downloads} times in {github.Requests.Count} requests, where the download under way was its");
+            Assert.True(updater.Downloads == 1 && github.Asked == 1,
+                $"The window taking the watch over downloaded v{newer} {updater.Downloads} times in {github.Asked} requests, where the download under way was its");
 
             // A quit closes the watching window first, then the one whose question keeps it open.
             Ui.Click(second.FindControl<Button>("UpdateButton")!);
@@ -931,8 +1024,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             Assert.True(headers.SequenceEqual(["Host", "User-Agent"], StringComparer.OrdinalIgnoreCase),
                 $"The download of {name} sent more than the request itself: {string.Join(", ", headers)}");
         }
-        Assert.True(github.Requests.Count == update.Count + 1,
-            $"The window made {github.Requests.Count} requests, not one for the release and one for each of the {update.Count} files of this system's update");
+        Assert.True(github.Asked == update.Count + 1,
+            $"The window made {github.Asked} requests, not one for the release and one for each of the {update.Count} files of this system's update");
         window.Close();
 
         // Started again, as a person who closed Passenger with the update waiting: it is checked again, not downloaded again.
@@ -987,14 +1080,14 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
                 $"A window opened after v{newer} was made ready does not offer Restart to Update: {UpdatesSaid(later)}");
             Assert.True(later.Actions.WhyNot(AppActions.RestartToUpdate, later.Actions.Context())?.Shown is null,
                 "A window opened after the update was made ready cannot run Restart to Update");
-            Assert.True(github.Requests.Count == update.Count + 1,
-                $"Three windows made {github.Requests.Count} requests, not one for the release and one for each of the {update.Count} files of this system's update");
+            Assert.True(github.Asked == update.Count + 1,
+                $"Three windows made {github.Asked} requests, not one for the release and one for each of the {update.Count} files of this system's update");
 
             later.Perform(AppActions.CheckForUpdates);
             Ui.WaitFor(() => later.Status == $"Passenger {newer} is ready: restart to update",
                 () => $"Check for Updates in the window opened later to say there that v{newer} is ready, where {UpdatesSaid(later)}");
-            Assert.True(github.Requests.Count == update.Count + 2,
-                $"Check for Updates in a window that does not watch made {github.Requests.Count - update.Count - 1} requests, not one for the release alone");
+            Assert.True(github.Asked == update.Count + 2,
+                $"Check for Updates in a window that does not watch made {github.Asked - update.Count - 1} requests, not one for the release alone");
             Assert.True(github.RequestsFor(copy.Package(newer)).Length == 1, $"{copy.Package(newer)} was downloaded again for another window");
         }
         finally
@@ -1327,9 +1420,9 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         window.WatchForUpdates();
         Ui.Settle();
         Assert.True(Notice(window) == $"Passenger {newer} available", $"A copy that cannot update itself does not show the newer release's link: {UpdatesSaid(window)}");
-        Assert.True(github.Requests.Count == 1, $"A copy that cannot update itself made {github.Requests.Count} requests, not only the one for the latest release");
+        Assert.True(github.Asked == 1, $"A copy that cannot update itself made {github.Asked} requests, not only the one for the latest release");
         CheckForUpdates(window);
-        Assert.True(github.Requests.Count == 2 && files.Keys.All(name => github.RequestsFor(name).Length == 0),
+        Assert.True(github.Asked == 2 && files.Keys.All(name => github.RequestsFor(name).Length == 0),
             "Check for Updates had a copy that cannot update itself download the release");
         Assert.Equal("No update is downloaded and ready to install", window.Actions.WhyNot(AppActions.RestartToUpdate, window.Actions.Context())?.Shown);
         window.Close();
@@ -2973,17 +3066,22 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
     }
 
-    /// <summary>GitHub on a loopback port of its own: its list of releases, answered as the test says, once it lets the
-    /// answers go where it held them, or taken and never answered until the client gives up, and a release's downloads, each
-    /// request's head kept as it came. A file held is sent half way and the rest only once the test lets it go.</summary>
-    internal sealed class StandIn : IDisposable
+    /// <summary>GitHub on a loopback port of its own: the latest release's own file, as the release workflow writes it from
+    /// the release the list's answer names latest (<see cref="OwnFile"/>), reached by GitHub's redirect to its tag's download;
+    /// its list of releases, answered as the test says, a list unchanged since the ETag a request sends answered 304; each
+    /// answer once the test lets the answers go where it held them, or taken and never answered until the client gives up;
+    /// and a release's downloads, each request's head kept as it came. A file held is sent half way and the rest only once
+    /// the test lets it go.</summary>
+    internal sealed class StandIn : IDisposable, IAsyncDisposable
     {
         private const string DownloadPath = "/Zaneris/passenger/releases/download/";
+        private const string LatestPath = "/Zaneris/passenger/releases/latest/download/" + ReleaseFeed.OwnFile;
 
         private readonly List<string> heads = [];
         private readonly ConcurrentDictionary<string, byte[]> files = new(StringComparer.Ordinal);
         private readonly StandInHttp http;
         private Reply? answer;
+        private Reply? own;
         private Held? holding;
         private TaskCompletionSource? answersHeld;
 
@@ -2992,9 +3090,11 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             http = new StandInHttp(AnswerAsync);
             Listing = new Uri($"{http.Root}/repos/Zaneris/passenger/releases");
             Downloads = new Uri(http.Root + DownloadPath);
+            Latest = new Uri(http.Root + LatestPath);
         }
 
-        public sealed record Reply(int Status, string Body);
+        /// <summary>An answer: its status, its body, the ETag it carries and any other header lines, each ending in CRLF.</summary>
+        public sealed record Reply(int Status, string Body, string? ETag = null, string Headers = "");
 
         /// <summary>The list of releases, which the answer answers.</summary>
         public Uri Listing { get; }
@@ -3002,11 +3102,22 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         /// <summary>Where a release's files download from, under each release's tag.</summary>
         public Uri Downloads { get; }
 
+        /// <summary>The latest release's own file.</summary>
+        public Uri Latest { get; }
+
         /// <summary>The answer to each request from now on; null takes it and never answers.</summary>
         public Reply? Answer
         {
             get => Volatile.Read(ref answer);
             set => Volatile.Write(ref answer, value);
+        }
+
+        /// <summary>The answer for the latest release's own file in place of the one written from <see cref="Answer"/>'s
+        /// list: a 404 as a release from before the file has it.</summary>
+        public Reply? Own
+        {
+            get => Volatile.Read(ref own);
+            set => Volatile.Write(ref own, value);
         }
 
         public IReadOnlyList<string> Requests
@@ -3020,6 +3131,19 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             }
         }
 
+        /// <summary>The checks for the latest release: the requests for its own file, each check's first.</summary>
+        public int Checks => Requests.Count(head => Target(head) == LatestPath);
+
+        /// <summary>The requests for the list of releases.</summary>
+        public int Listings => ListingRequests.Length;
+
+        /// <summary>The requests for the list of releases, each head as it came.</summary>
+        public string[] ListingRequests => [.. Requests.Where(head => Target(head) == Listing.PathAndQuery)];
+
+        /// <summary>Every request but where GitHub's redirect from the latest release's own file leads: one for each check,
+        /// each list asked for and each download.</summary>
+        public int Asked => Requests.Count(head => !(Target(head) is var path && path.StartsWith(DownloadPath, StringComparison.Ordinal) && path.EndsWith("/" + ReleaseFeed.OwnFile, StringComparison.Ordinal)));
+
         /// <summary>Serves a release's file from now on, and gives where.</summary>
         public Uri Serve(string tag, string name, byte[] content)
         {
@@ -3029,12 +3153,13 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         /// <summary>The requests for a file of a release, by its name.</summary>
         public string[] RequestsFor(string name) => [.. Requests.Where(head => head.StartsWith("GET ", StringComparison.Ordinal)
-            && head.Split(' ')[1] is var path && path.StartsWith(DownloadPath, StringComparison.Ordinal) && path.EndsWith("/" + name, StringComparison.Ordinal))];
+            && Target(head) is var path && path.StartsWith(DownloadPath, StringComparison.Ordinal) && path.EndsWith("/" + name, StringComparison.Ordinal))];
 
         /// <summary>Holds a file half sent until <see cref="Let"/>.</summary>
         public void Hold(string name) => Volatile.Write(ref holding, new Held(name, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)));
 
-        /// <summary>Holds each answer to the list of releases, its request taken, until <see cref="Let"/>.</summary>
+        /// <summary>Holds each answer to the latest release's own file and to the list of releases, its request taken, until
+        /// <see cref="Let"/>.</summary>
         public void HoldAnswers() => Volatile.Write(ref answersHeld, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
 
         /// <summary>Lets go of the file and the answers held.</summary>
@@ -3050,27 +3175,103 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             http.Dispose();
         }
 
+        public ValueTask DisposeAsync()
+        {
+            Let();
+            return http.DisposeAsync();
+        }
+
+        /// <summary>The release's own file as the release workflow writes it (tools/release-file.py) for the release a list
+        /// names latest as GitHub does, the newest neither a draft nor marked a pre-release: its tag, its files by name and
+        /// size, and the newest release up to it whose notes mark it a security release, with those notes; null where the list
+        /// names none.</summary>
+        public static (string Tag, string File)? OwnFile(string listing)
+        {
+            JsonObject[] releases = [.. (JsonNode.Parse(listing) as JsonArray ?? []).OfType<JsonObject>()
+                .Where(release => release["draft"]?.GetValue<bool>() != true && release["prerelease"]?.GetValue<bool>() != true)];
+            if (releases.Length == 0 || releases[0]["tag_name"]?.GetValue<string>() is not { } tag)
+            {
+                return null;
+            }
+            string version = tag.TrimStart('v');
+            JsonObject? security = releases
+                .Select(release => (Tag: release["tag_name"]?.GetValue<string>() ?? string.Empty, Notes: release["body"]?.GetValue<string>()))
+                .Where(release => release.Notes is { } notes && notes.Split('\n').Any(line => line.Trim() == ReleaseNotes.SecurityMarker)
+                    && !release.Tag.Contains('-', StringComparison.Ordinal) && VersionOrder.Instance.Compare(release.Tag.TrimStart('v'), version) <= 0)
+                .OrderByDescending(release => release.Tag.TrimStart('v'), VersionOrder.Instance)
+                .Select(release => new JsonObject { ["tag"] = release.Tag, ["notes"] = release.Notes })
+                .FirstOrDefault();
+            JsonArray carried = [.. (releases[0]["assets"] as JsonArray ?? []).OfType<JsonObject>()
+                .Select(asset => new JsonObject { ["name"] = asset["name"]?.GetValue<string>(), ["size"] = asset["size"]?.GetValue<long>() ?? 0 })];
+            return (tag, new JsonObject { ["format"] = Releases.OwnFormat, ["tag"] = tag, ["files"] = carried, ["security"] = security }.ToJsonString());
+        }
+
+        private static string Target(string head) => head.Split(' ', 3) is [_, var path, ..] ? path : string.Empty;
+
         private async Task AnswerAsync(StandInHttp.Exchange exchange)
         {
             lock (heads)
             {
                 heads.Add(exchange.Head);
             }
-            if (exchange.Path.StartsWith(DownloadPath, StringComparison.Ordinal))
+            if (exchange.Path == LatestPath)
+            {
+                await AnswerLatestAsync(exchange);
+            }
+            else if (exchange.Path.StartsWith(DownloadPath, StringComparison.Ordinal))
             {
                 await SendFileAsync(exchange, exchange.Path[DownloadPath.Length..]);
             }
             else if (Answer is { } reply)
             {
-                if (Volatile.Read(ref answersHeld) is { } held)
+                await HeldAsync(exchange);
+                if (reply.ETag is { } etag && exchange.Header("If-None-Match") == etag)
                 {
-                    await held.Task.WaitAsync(exchange.Ending);
+                    await exchange.ReplyAsync(304, null, [], $"ETag: {etag}\r\n{reply.Headers}");
                 }
-                await exchange.ReplyAsync(reply.Status, "application/json; charset=utf-8", reply.Body);
+                else
+                {
+                    await exchange.ReplyAsync(reply.Status, "application/json; charset=utf-8", reply.Body, (reply.ETag is { } given ? $"ETag: {given}\r\n" : string.Empty) + reply.Headers);
+                }
             }
             else
             {
                 await exchange.UntilClosedAsync();
+            }
+        }
+
+        /// <summary>The latest release's own file: the test's answer for it, else a redirect to its tag's download as GitHub
+        /// gives one, where the file written from the list's latest release is served; the list's own failure where it fails,
+        /// and 404 where it names no release.</summary>
+        private async Task AnswerLatestAsync(StandInHttp.Exchange exchange)
+        {
+            Reply? given = Own;
+            if (given is null && Answer is not { } reply)
+            {
+                await exchange.UntilClosedAsync();
+                return;
+            }
+            await HeldAsync(exchange);
+            if (given is not null)
+            {
+                await exchange.ReplyAsync(given.Status, "application/octet-stream", given.Body, given.Headers);
+            }
+            else if (Answer is { Status: 200 } listed && OwnFile(listed.Body) is ({ } tag, { } file))
+            {
+                Uri at = Serve(tag, ReleaseFeed.OwnFile, Encoding.UTF8.GetBytes(file));
+                await exchange.ReplyAsync(302, null, [], $"Location: {at.AbsoluteUri}\r\n");
+            }
+            else
+            {
+                await exchange.ReplyAsync(Answer is { Status: not 200 } failed ? failed.Status : 404, "application/json; charset=utf-8", Answer?.Body ?? string.Empty);
+            }
+        }
+
+        private async Task HeldAsync(StandInHttp.Exchange exchange)
+        {
+            if (Volatile.Read(ref answersHeld) is { } held)
+            {
+                await held.Task.WaitAsync(exchange.Ending);
             }
         }
 

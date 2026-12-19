@@ -68,41 +68,53 @@ public static partial class OutboundHttp
     public static Task<(byte[]? Bytes, Words? Why)> ReadAsync(HttpClient client, Uri address, long most, Words named, Words missing, CancellationToken cancel) =>
         ReadAsync(client, address, most, named, missing, accepting: null, cancel);
 
-    /// <summary>What an address answers as <see cref="ReadAsync(HttpClient, Uri, long, string, string, CancellationToken)"/>
+    /// <summary>What an address answers as <see cref="ReadAsync(HttpClient, Uri, long, Words, Words, CancellationToken)"/>
     /// reads it, the request asking for <paramref name="accepting"/>'s media type where one is given (GitHub's API's own).</summary>
     public static async Task<(byte[]? Bytes, Words? Why)> ReadAsync(HttpClient client, Uri address, long most, Words named, Words missing, string? accepting, CancellationToken cancel)
     {
+        using HttpRequestMessage request = Request(HttpMethod.Get, address);
+        if (accepting is not null)
+        {
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(accepting));
+        }
+        OutboundAnswer answer = await AskAsync(client, request, most, named, missing, cancel).ConfigureAwait(false);
+        return (answer.Bytes, answer.Why);
+    }
+
+    /// <summary>What a request made by <see cref="Request"/> is answered, its caller's own headers added (a conditional
+    /// request's If-None-Match), read as <see cref="ReadAsync(HttpClient, Uri, long, Words, Words, CancellationToken)"/>
+    /// reads it, with the answer's status and headers, for what its caller reads of them (a 304, a word on when to ask
+    /// again); both null where no answer came.</summary>
+    public static async Task<OutboundAnswer> AskAsync(HttpClient client, HttpRequestMessage request, long most, Words named, Words missing, CancellationToken cancel)
+    {
+        string address = request.RequestUri?.ToString() ?? string.Empty;
         try
         {
-            using HttpRequestMessage request = Request(HttpMethod.Get, address);
-            if (accepting is not null)
-            {
-                request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(accepting));
-            }
             using HttpResponseMessage response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
-            if (response.StatusCode == HttpStatusCode.NotFound)
+            HttpStatusCode status = response.StatusCode;
+            if (status == HttpStatusCode.NotFound)
             {
-                return (null, missing);
+                return new(null, missing, status, response.Headers);
             }
             if (!response.IsSuccessStatusCode)
             {
-                return (null, Answers(address.ToString(), ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture), response.ReasonPhrase ?? string.Empty));
+                return new(null, Answers(address, ((int)status).ToString(CultureInfo.InvariantCulture), response.ReasonPhrase ?? string.Empty), status, response.Headers);
             }
             if (response.Content.Headers.ContentLength is > 0 and var length && length > most)
             {
-                return (null, TooLarge(named, Sizes.Words(length), Sizes.Words(most)));
+                return new(null, TooLarge(named, Sizes.Words(length), Sizes.Words(most)), status, response.Headers);
             }
             Stream stream = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
             await using (stream.ConfigureAwait(false))
             {
                 return await Streams.BoundedAsync(stream, most, cancel).ConfigureAwait(false) is { } bytes
-                    ? (bytes, null)
-                    : (null, MoreThan(named, Sizes.Words(most)));
+                    ? new(bytes, null, status, response.Headers)
+                    : new(null, MoreThan(named, Sizes.Words(most)), status, response.Headers);
             }
         }
         catch (Exception error) when (error is HttpRequestException or IOException || (error is TaskCanceledException && !cancel.IsCancellationRequested))
         {
-            return (null, error is TaskCanceledException ? NoAnswerIn(address.ToString(), Durations.Words(client.Timeout)) : Unread(address.ToString(), SystemFailures.Of(error)));
+            return new(null, error is TaskCanceledException ? NoAnswerIn(address, Durations.Words(client.Timeout)) : Unread(address, SystemFailures.Of(error)), null, null);
         }
     }
 
@@ -125,3 +137,7 @@ public static partial class OutboundHttp
         public bool IsBypassed(Uri host) => WebAddress.OnThisMachine(host) || proxy.IsBypassed(host);
     }
 }
+
+/// <summary>What a request <see cref="OutboundHttp.AskAsync"/> made came to: the answer's body read whole, or why not; and
+/// its status and headers, null where no answer came.</summary>
+public sealed record OutboundAnswer(byte[]? Bytes, Words? Why, HttpStatusCode? Status, HttpResponseHeaders? Headers);

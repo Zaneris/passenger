@@ -5,13 +5,16 @@ using Passenger.Core;
 namespace Passenger.App.Updates;
 
 /// <summary>What the update check keeps: the newest release's version it has said is out, so each newer version is
-/// announced once, however often Passenger starts while it stays the latest; the version a session closed to install,
-/// so the next start says whether it did, and why it did not where the install said; and the version whose notes What's
-/// New showed last (or a fresh state began on), so a newer one shows its own once; and whether the first start's question of
-/// the theme still waits for the person.</summary>
+/// announced once, however often Passenger starts while it stays the latest; what it last read of GitHub's list of releases
+/// and when GitHub said to ask again (<see cref="GitHubListing"/>); the version a session closed to install, so the next
+/// start says whether it did, and why it did not where the install said; the version whose notes What's New showed last
+/// (or a fresh state began on), so a newer one shows its own once; and whether the first start's question of the theme
+/// still waits for the person.</summary>
 public sealed record UpdatesState : IStateDocument<UpdatesState>
 {
     public string? Announced { get; init; }
+
+    public GitHubListing? GitHub { get; init; }
 
     public string? Installing { get; init; }
 

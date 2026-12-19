@@ -12,8 +12,9 @@ namespace Passenger.Tests;
 /// standard output and error as UTF-8 by the same two lines, and puts a module it loads from its file in sys.modules
 /// first, read from the scripts as written, comments passed over. The tools follow no symbolic link: the repository holds
 /// none, as git's index says, and a tool given a folder stops at one in it (tools/unlinked.py), each run as a recipe runs
-/// it. Every pin is one just versions reads, and each supported program's version is written in
-/// tools/supported-versions.json alone. Git and the tools run here, so the class runs on each system.</summary>
+/// it. Every pin is one just versions reads, each supported program's version is written in tools/supported-versions.json
+/// alone, and the release's own file is read as tools/release-file.py writes it. Git and the tools run here, so the class runs
+/// on each system.</summary>
 [Collection(Beside.Name)]
 public sealed partial class ToolsRulesTests
 {
@@ -342,6 +343,49 @@ public sealed partial class ToolsRulesTests
                 limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
             return (ran.Succeeded, ran.Output + ran.Error);
         }
+    }
+
+    /// <summary>The file tools/release-file.py writes among a release's files is what the check for updates reads: the release
+    /// by the version given, each file from its tag, and the newest security release up to it by its notes (a later one's, a
+    /// pre-release's and an unmarked one's passed over), said only to a version older than that one, GitHub's list never
+    /// asked; a file it could not read would send every Passenger back to GitHub's API, which a network sharing one address
+    /// uses up (#3299).</summary>
+    [Fact]
+    public async Task The_release_file_the_release_workflow_writes_is_what_the_check_for_updates_reads()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        string top = TestFolders.Create("release-file-");
+        string assets = Path.Combine(top, "assets");
+        string notes = Path.Combine(top, "notes");
+        string asset = Passenger.App.Updates.Releases.ThisSystemsAsset(portable: false) ?? "Passenger-linux-x64.tar.gz";
+        TestFolders.Write(assets, asset, "12345");
+        TestFolders.Write(assets, ReleaseSums.Name, $"{new string('0', 64)}  {asset}\n");
+        string marker = Passenger.App.Updates.ReleaseNotes.SecurityMarker;
+        TestFolders.Write(notes, "0.1.0.md", $"{marker}\nPassenger 0.1.0 closes a hole.\n\n## Security\n\n- **Agents reach only the open folder**: a path outside it is refused.\n");
+        TestFolders.Write(notes, "0.1.5.md", "Passenger 0.1.5 fixes things.\n\n## Security\n\n- Not marked a security release.\n");
+        TestFolders.Write(notes, "0.2.0.md", "Passenger 0.2.0 fixes things.\n");
+        TestFolders.Write(notes, "0.2.1-rc.1.md", $"{marker}\n\n## Security\n\n- A pre-release's fix.\n");
+        TestFolders.Write(notes, "0.3.0.md", $"{marker}\n\n## Security\n\n- A fix not yet released.\n");
+        ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", "release-file.py"), "0.2.0", assets, notes], top),
+            limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+        Assert.True(ran.Succeeded, $"tools/release-file.py failed with exit {ran.ExitCode}:\n{ran.Output}{ran.Error}");
+
+        await using UpdatesTests.StandIn github = new() { Own = new(200, File.ReadAllText(Path.Combine(assets, Passenger.App.Updates.ReleaseFeed.OwnFile))) };
+        Passenger.App.Updates.ReleaseFeed feed = new(github.Listing, Passenger.App.Updates.ReleaseFeed.ShortTimeout.Scaled());
+        async Task<Passenger.App.Updates.ReleaseAnswer> Asked(string running) => (await Passenger.App.Updates.Releases.AskAsync(feed, running,
+            Passenger.App.Updates.GitHubListing.None, TimeProvider.System, TestContext.Current.CancellationToken)).Answer;
+        Passenger.App.Updates.ReleaseAnswer older = await Asked("0.0.9");
+        Assert.True(older is Passenger.App.Updates.ReleaseAnswer.Newer { Release: { Version: "0.2.0", Tag: "v0.2.0", Security: "Agents reach only the open folder: a path outside it is refused" } release }
+            && release.File(asset) is { Size: 5 } download && download.Url == new Uri(github.Downloads, $"v0.2.0/{asset}") && release.File(ReleaseSums.Name) is not null
+            && release.File(Passenger.App.Updates.ReleaseFeed.OwnFile) is null && release.Page.AbsoluteUri == "https://github.com/Zaneris/passenger/releases/tag/v0.2.0",
+            $"The file tools/release-file.py wrote does not read as v0.2.0, carrying {asset} and {ReleaseSums.Name} from its tag, a security update in 0.1.0's words to a Passenger 0.0.9: {older.Said}");
+        Passenger.App.Updates.ReleaseAnswer marked = await Asked("0.1.0");
+        Assert.True(marked is Passenger.App.Updates.ReleaseAnswer.Newer { Release: { Version: "0.2.0", Security: null } },
+            $"A Passenger 0.1.0, which has 0.1.0's security fixes, was told otherwise than that 0.2.0 is out: {marked.Said}");
+        Passenger.App.Updates.ReleaseAnswer current = await Asked("0.2.0");
+        Assert.True(current is Passenger.App.Updates.ReleaseAnswer.Current, $"A Passenger 0.2.0 was not told it is up to date: {current.Said}");
+        Assert.True(github.Listings == 0, $"With the release's own file read, GitHub's list of releases was asked {github.Listings} times");
     }
 
     /// <summary>Every pin is one just versions reads (tools/versions.py --pins, which asks nothing): each package version and

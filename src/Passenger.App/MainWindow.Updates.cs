@@ -47,6 +47,10 @@ public partial class MainWindow
     /// <summary>The release announced, for a window that keeps no state; the person's keeps it in the store.</summary>
     private string? announcedHere;
 
+    /// <summary>What the checks keep of GitHub's list of releases, for a window that keeps no state; the person's keeps it in
+    /// the store.</summary>
+    private GitHubListing? listingHere;
+
     /// <summary>The download under way, ended when the setting goes off or a newer release replaces it.</summary>
     private CancellationTokenSource? downloading;
     private LatestRelease? downloadingRelease;
@@ -202,6 +206,7 @@ public partial class MainWindow
         shownRelease = from.shownRelease ?? shownRelease;
         byHand = from.byHand ?? byHand;
         announcedHere ??= from.announcedHere;
+        listingHere ??= from.listingHere;
         answeredAt ??= from.answeredAt;
         if (selfUpdate is not null)
         {
@@ -314,11 +319,18 @@ public partial class MainWindow
         }
         ReleaseFeed feed = Releases;
         CancellationToken end = updatesEnd.Token;
-        ReleaseAnswer answer = await BackgroundWork.Run(() => Updates.Releases.AskAsync(feed, Product.Version, end));
+        GitHubListing kept = GitHubKept;
+        TimeProvider clock = UpdateClock;
+        ReleaseCheck check = await BackgroundWork.Run(() => Updates.Releases.AskAsync(feed, Product.Version, kept, clock, end));
         if (end.IsCancellationRequested)
         {
             return;
         }
+        if (check.Kept != kept)
+        {
+            GitHubKept = check.Kept;
+        }
+        ReleaseAnswer answer = check.Answer;
         answeredAt = answer is ReleaseAnswer.Failed ? null : UpdateClock.GetUtcNow();
         IdeErrors.Write($"Updates: {answer.Said}");
         UpdatedElsewhere? elsewhere = SelfUpdate is null ? updatesElsewhere : null;
@@ -651,6 +663,21 @@ public partial class MainWindow
             if (keepsSettings)
             {
                 state!.Updates.Set(state.Updates.Value with { Announced = value });
+            }
+        }
+    }
+
+    /// <summary>What the checks keep of GitHub's list of releases: the store's in the window a person uses, so a restart
+    /// neither asks before GitHub said to nor takes the whole list again where it has not changed.</summary>
+    private GitHubListing GitHubKept
+    {
+        get => (keepsSettings ? state!.Updates.Value.GitHub : listingHere) ?? GitHubListing.None;
+        set
+        {
+            listingHere = value;
+            if (keepsSettings)
+            {
+                state!.Updates.Set(state.Updates.Value with { GitHub = value });
             }
         }
     }
