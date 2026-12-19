@@ -80,7 +80,7 @@ public sealed class SettingsPreview : IDisposable
         EditorLineSpacing = Shown(from.EditorLineSpacing, to.EditorLineSpacing, saved.EditorLineSpacing),
         CaretWidth = Shown(from.CaretWidth, to.CaretWidth, saved.CaretWidth),
         Ligatures = Shown(from.Ligatures, to.Ligatures, saved.Ligatures),
-        ShowLineNumbers = Shown(from.ShowLineNumbers, to.ShowLineNumbers, saved.ShowLineNumbers),
+        LineNumbers = Shown(from.LineNumbers, to.LineNumbers, saved.LineNumbers),
         ShowNavigationBar = Shown(from.ShowNavigationBar, to.ShowNavigationBar, saved.ShowNavigationBar),
         RainbowBraces = Shown(from.RainbowBraces, to.RainbowBraces, saved.RainbowBraces),
         ParameterHints = Shown(from.ParameterHints, to.ParameterHints, saved.ParameterHints),

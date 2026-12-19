@@ -22,7 +22,7 @@ internal sealed class IlViewerPane : UserControl
         IsReadOnly = true,
         ReadOnlyWhy = Refusals.OnlyToRead(KeyWords.Of(Avalonia.Input.Key.Escape)),
         ShowErrorStripe = false,
-        ShowLineNumbers = false,
+        LineNumbers = LineNumbering.Off,
         FontSize = TypeRamp.Code,
     };
     private readonly Segments<CompiledView> modes = new();

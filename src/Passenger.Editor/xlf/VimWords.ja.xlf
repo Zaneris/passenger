@@ -137,11 +137,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Vim の \@ 先読み・後読みには、ここで対応するものがありません。多くの場合 \zs と \ze で代用できます</target>
         <note>Why a Vim pattern can't be searched for: a \@ lookaround.</note>
       </trans-unit>
-      <trans-unit id="RowLineNumbers">
-        <source>Show line numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">行番号を表示</target>
-        <note>A row of Settings | Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's number option.</note>
-      </trans-unit>
       <trans-unit id="RowSoftWrap">
         <source>Soft-wrap these files</source>
         <target state="translated" state-qualifier="leveraged-mt">次のファイルをソフト折り返し</target>

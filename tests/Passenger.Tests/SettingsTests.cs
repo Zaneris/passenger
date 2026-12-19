@@ -76,7 +76,7 @@ public sealed class SettingsTests : IDisposable
         Flow.StepApart<SettingsTests>("a shortcut set in the keymap runs its action and one taken from another action leaves it", t => t.A_shortcut_set_in_the_keymap_runs_its_action_and_one_taken_from_another_action_leaves_it());
         Flow.StepApart<SettingsTests>("a shortcut kept under an actions former id stays reset once reset and read again", t => t.A_shortcut_kept_under_an_actions_former_id_stays_reset_once_reset_and_read_again());
         Flow.StepApart<SettingsTests>("a shell path naming no program is refused in settings and a terminal tab met with it says why", t => t.A_shell_path_naming_no_program_is_refused_in_settings_and_a_terminal_tab_met_with_it_says_why());
-        Flow.StepApart<SettingsTests>("the browser kept for debugging is the browser settings shows and keeps under its name and no program row looks on the windows thread", t => t.The_browser_kept_for_debugging_is_the_browser_settings_shows_and_keeps_under_its_name_and_no_program_row_looks_on_the_windows_thread());
+        Flow.StepApart<SettingsTests>("the browser kept for debugging and line numbers kept shown or not are what settings shows and keeps under their names and no program row looks on the windows thread", t => t.The_browser_kept_for_debugging_and_line_numbers_kept_shown_or_not_are_what_settings_shows_and_keeps_under_their_names_and_no_program_row_looks_on_the_windows_thread());
     }
 
     /// <summary>Every page of Settings at its least width and smallest size cuts no word and runs no row under its
@@ -330,7 +330,7 @@ public sealed class SettingsTests : IDisposable
             dialog.Page = SettingsDialog.EditorPage;
             Ui.Settle();
             Editor<NumericUpDown>(dialog, "Font size").Value = 19;
-            Ui.Click(Editor<CheckBox>(dialog, "Show line numbers"));
+            Choose(Editor<ComboBox>(dialog, Declared.LineNumbers.Row!.Label.English), SettingsWords.LineNumbersOff.English);
             dialog.Page = SettingsDialog.AnalysisPage;
             Ui.Settle();
             Assert.True(dialog.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text?.Contains("takes more processor time and memory", StringComparison.Ordinal) == true && t.IsEffectivelyVisible),
@@ -338,7 +338,7 @@ public sealed class SettingsTests : IDisposable
             bool analysed = window.Settings.SolutionWideAnalysis;
             dialog.Change(s => s with { CloseTags = false, TerminalFontSize = 21, SolutionWideAnalysis = !analysed });
             Assert.All(window.EditorArea.Groups, g => Assert.Equal(19, g.Editor.FontSize));
-            Assert.False(window.EditorArea.CodeEditor.ShowLineNumbers);
+            Assert.Equal(LineNumbering.Off, window.EditorArea.CodeEditor.LineNumbers);
             Assert.True(window.EditorArea.CodeEditor.ClosesTags);
             Assert.Equal(analysed, window.Settings.SolutionWideAnalysis);
             Assert.Equal(15, window.Settings.EditorFontSize);
@@ -346,7 +346,7 @@ public sealed class SettingsTests : IDisposable
             Assert.Equal(saved, File.ReadAllText(file));
             dialog.Close();
             Assert.All(window.EditorArea.Groups, g => Assert.Equal(15, g.Editor.FontSize));
-            Assert.True(window.EditorArea.CodeEditor.ShowLineNumbers);
+            Assert.Equal(LineNumbering.On, window.EditorArea.CodeEditor.LineNumbers);
 
             dialog = window.ShowSettings();
             dialog.Change(s => s with { EditorFontSize = 17 });
@@ -928,7 +928,7 @@ public sealed class SettingsTests : IDisposable
         dialog.Page = SettingsDialog.EditorPage;
         Ui.Settle();
         Assert.Contains("Font size", dialog.Shown);
-        Assert.DoesNotContain("Show line numbers", dialog.Shown);
+        Assert.DoesNotContain(Declared.LineNumbers.Row!.Label.English, dialog.Shown);
         // A group a search keeps only for a page under it names what the search found there.
         dialog.Page = SettingsDialog.BuildRunDebugPage;
         Ui.Settle();
@@ -1065,7 +1065,7 @@ public sealed class SettingsTests : IDisposable
         Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         long restyles = editor.Restyles;
-        dialog.Change(s => s with { ShowLineNumbers = false, TerminalFontSize = 15 });
+        dialog.Change(s => s with { LineNumbers = LineNumbering.Off, TerminalFontSize = 15 });
         dialog.Apply();
         Ui.Settle();
         Assert.True(editor.Restyles == restyles,
@@ -1075,7 +1075,7 @@ public sealed class SettingsTests : IDisposable
         Ui.Settle();
         Assert.True(editor.Restyles == restyles + 1, $"An Apply of a new code size laid out the editor's every line {editor.Restyles - restyles} times, where once is all it needs");
         Assert.Equal(17, window.EditorArea.CodeEditor.FontSize);
-        Assert.False(window.EditorArea.CodeEditor.ShowLineNumbers);
+        Assert.Equal(LineNumbering.Off, window.EditorArea.CodeEditor.LineNumbers);
         Assert.Equal(15, window.TerminalPanel.View.FontSize);
         window.Perform(AppActions.SplitRight);
         Ui.Settle();
@@ -1213,18 +1213,21 @@ public sealed class SettingsTests : IDisposable
 
     /// <summary>The browser debugging was given, kept as debugBrowser, is Settings' Browser, the one pages open and are
     /// debugged in: Settings | Run shows it there, the system's default browser said where it is empty, and a change to it is
-    /// kept under browser alone. The program a row runs when empty is looked for off the window's thread: Settings opens
-    /// without a search for Godot there, and shows the Godot found once looked for.</summary>
-    private void The_browser_kept_for_debugging_is_the_browser_settings_shows_and_keeps_under_its_name_and_no_program_row_looks_on_the_windows_thread()
+    /// kept under browser alone. Line numbers kept as not shown (showLineNumbers false) are Line numbers' Off, which the
+    /// editor and Settings | Editor show, kept under lineNumbers alone. The program a row runs when empty is looked for off
+    /// the window's thread: Settings opens without a search for Godot there, and shows the Godot found once looked for.</summary>
+    private void The_browser_kept_for_debugging_and_line_numbers_kept_shown_or_not_are_what_settings_shows_and_keeps_under_their_names_and_no_program_row_looks_on_the_windows_thread()
     {
         string file = Path.Combine(settings, StateStore.SettingsFile);
         string line = $"\"{Path.Combine(folder, "Chrome Dev", "chrome")}\" --lang=fr";
-        File.WriteAllText(file, new JsonObject { ["version"] = AppSettings.Upgrades.Count, ["debugBrowser"] = line }.ToJsonString());
+        File.WriteAllText(file, new JsonObject { ["version"] = AppSettings.Upgrades.Count, ["debugBrowser"] = line, ["showLineNumbers"] = false }.ToJsonString());
         MainWindow window = Open();
         try
         {
             window.KeepSettings();
             Assert.Equal(line, window.Settings.Browser);
+            Assert.True(window.Settings.LineNumbers == LineNumbering.Off && window.EditorArea.CodeEditor.LineNumbers == LineNumbering.Off,
+                $"Line numbers kept as not shown read as {window.Settings.LineNumbers}, the editor numbering {window.EditorArea.CodeEditor.LineNumbers}: the person's choice was lost");
             int searched = Passenger.Core.GodotExecutables.SearchedOnThisThread;
             SettingsDialog dialog = window.ShowSettings();
             Ui.Settle();
@@ -1234,6 +1237,11 @@ public sealed class SettingsTests : IDisposable
                 + "which walks every PATH folder and the Applications folders while the window draws nothing");
             string godot = GodotLaunch.Found(null) is { Exists: true } found ? found.Executable : "Not found";
             Assert.Equal(godot, Editor<TextBox>(dialog, Declared.GodotExecutable.Row!.Label.English).PlaceholderText);
+            dialog.Page = SettingsDialog.EditorPage;
+            Ui.Settle();
+            ComboBox numbers = Editor<ComboBox>(dialog, Declared.LineNumbers.Row!.Label.English);
+            Assert.True(Chosen(numbers) == SettingsWords.LineNumbersOff.Shown && Choices(numbers).Length == 3,
+                $"Settings | Editor's Line numbers shows \"{Chosen(numbers)}\" of [{string.Join(", ", Choices(numbers))}], where they were kept as not shown");
             dialog.Page = SettingsDialog.RunPage;
             Ui.Settle();
             TextBox browser = Editor<TextBox>(dialog, PageBrowsers.Row.English);
@@ -1248,6 +1256,8 @@ public sealed class SettingsTests : IDisposable
             JsonObject written = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
             Assert.True(written["browser"]?.GetValue<string>() == $"{line} --incognito" && !written.ContainsKey("debugBrowser"),
                 $"settings.json keeps the browser so: {written.ToJsonString()}");
+            Assert.True(written["lineNumbers"]?.GetValue<string>() == nameof(LineNumbering.Off) && !written.ContainsKey("showLineNumbers"),
+                $"settings.json keeps the line numbers so: {written.ToJsonString()}");
         }
         finally
         {
@@ -1458,7 +1468,7 @@ public sealed class SettingsTests : IDisposable
             Ui.Settle();
             Assert.True(window.EditorArea.CodeEditor.FontSize == 15, "settings.json was read again as its watcher overflowed, though only the window's own change had moved it");
 
-            window.ApplySettings(window.Settings with { ShowLineNumbers = false });
+            window.ApplySettings(window.Settings with { LineNumbers = LineNumbering.Off });
             Assert.True(window.EditorArea.CodeEditor.FontSize == 16,
                 $"The window's next change did not find the font settings.json was given under its stamp (its font is {window.EditorArea.CodeEditor.FontSize}), so the test showed nothing of what is read");
         }

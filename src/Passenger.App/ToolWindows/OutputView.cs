@@ -46,7 +46,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
             IsReadOnly = true,
             ReadOnlyWhy = Refusals.OutputReadOnly,
             LineCommentPrefix = null,
-            ShowLineNumbers = false,
+            LineNumbers = LineNumbering.Off,
             ShowErrorStripe = false,
             SoftWrap = true,
             WrapsShortOfFoldLabels = true,

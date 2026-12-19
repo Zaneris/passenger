@@ -317,10 +317,30 @@
         <target state="translated" state-qualifier="leveraged-mt">Ligaturen aktivieren</target>
         <note>Settings row label: Ligatures.</note>
       </trans-unit>
-      <trans-unit id="ShowLineNumbersLabel">
-        <source>Show line numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilennummern anzeigen</target>
-        <note>Settings row label: ShowLineNumbers.</note>
+      <trans-unit id="LineNumbersLabel">
+        <source>Line numbers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zeilennummern</target>
+        <note>Settings row label: how the gutter beside the code numbers its lines (Off, On, Relative).</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersOff">
+        <source>Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aus</target>
+        <note>Settings | Editor | Line numbers: the choice that shows no line numbers, and no gutter beside the code.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersOn">
+        <source>On</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ein</target>
+        <note>Settings | Editor | Line numbers: the choice that shows each line's own number.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersRelative">
+        <source>Relative</source>
+        <target state="translated" state-qualifier="leveraged-mt">Relativ</target>
+        <note>Settings | Editor | Line numbers: the choice that numbers each line by how many lines it is from the caret's line, which shows its own number.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersNote">
+        <source>Relative shows how many lines each line is from the caret's, a closed fold counting as one, and the caret's line its own number. In Vim mode, {number} and {relativenumber} change it too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Relativ zeigt bei jeder Zeile, wie viele Zeilen sie von der Zeile des Cursors entfernt ist (ein eingeklappter Bereich zählt als eine), und bei der Zeile des Cursors deren eigene Nummer. Im Vim-Modus ändern auch {number} und {relativenumber} diese Einstellung.</target>
+        <note>Settings row note: Line numbers. {number} and {relativenumber} are Vim's commands, kept as written: “:set number” and “:set relativenumber”.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarLabel">
         <source>Show navigation bar</source>
@@ -1642,10 +1662,10 @@
         <target state="translated" state-qualifier="leveraged-mt">ligaturen schrift pfeile</target>
         <note>Settings' search: the words that find the row “Enable ligatures”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="ShowLineNumbersWords">
-        <source>gutter appearance</source>
-        <target state="translated" state-qualifier="leveraged-mt">zeilennummern indikatorrand darstellung</target>
-        <note>Settings' search: the words that find the row “Show line numbers”, apart by spaces; add your language's own words for it.</note>
+      <trans-unit id="LineNumbersWords">
+        <source>gutter appearance show relative relativenumber hybrid</source>
+        <target state="translated" state-qualifier="leveraged-mt">zeilennummern indikatorrand darstellung anzeigen relativ relativenumber hybrid</target>
+        <note>Settings' search: the words that find the row “Line numbers”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarWords">
         <source>breadcrumbs path namespace type member outline structure jump appearance</source>

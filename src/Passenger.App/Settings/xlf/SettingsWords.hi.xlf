@@ -317,10 +317,30 @@
         <target state="translated" state-qualifier="leveraged-mt">लिगेचर सक्षम करें</target>
         <note>Settings row label: Ligatures.</note>
       </trans-unit>
-      <trans-unit id="ShowLineNumbersLabel">
-        <source>Show line numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">पंक्ति संख्याएँ दिखाएँ</target>
-        <note>Settings row label: ShowLineNumbers.</note>
+      <trans-unit id="LineNumbersLabel">
+        <source>Line numbers</source>
+        <target state="translated" state-qualifier="leveraged-mt">पंक्ति संख्याएँ</target>
+        <note>Settings row label: how the gutter beside the code numbers its lines (Off, On, Relative).</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersOff">
+        <source>Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">बंद</target>
+        <note>Settings | Editor | Line numbers: the choice that shows no line numbers, and no gutter beside the code.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersOn">
+        <source>On</source>
+        <target state="translated" state-qualifier="leveraged-mt">चालू</target>
+        <note>Settings | Editor | Line numbers: the choice that shows each line's own number.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersRelative">
+        <source>Relative</source>
+        <target state="translated" state-qualifier="leveraged-mt">सापेक्ष</target>
+        <note>Settings | Editor | Line numbers: the choice that numbers each line by how many lines it is from the caret's line, which shows its own number.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersNote">
+        <source>Relative shows how many lines each line is from the caret's, a closed fold counting as one, and the caret's line its own number. In Vim mode, {number} and {relativenumber} change it too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">सापेक्ष हर पंक्ति के आगे दिखाता है कि वह कर्सर वाली पंक्ति से कितनी पंक्तियाँ दूर है, फ़ोल्ड किए गए क्षेत्र को एक पंक्ति गिनते हुए, और कर्सर वाली पंक्ति के आगे उसकी अपनी संख्या। Vim मोड में {number} और {relativenumber} भी इसे बदलते हैं।</target>
+        <note>Settings row note: Line numbers. {number} and {relativenumber} are Vim's commands, kept as written: “:set number” and “:set relativenumber”.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarLabel">
         <source>Show navigation bar</source>
@@ -1642,10 +1662,10 @@
         <target state="translated" state-qualifier="leveraged-mt">फ़ॉन्ट तीर लिगेचर</target>
         <note>Settings' search: the words that find the row “Enable ligatures”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="ShowLineNumbersWords">
-        <source>gutter appearance</source>
-        <target state="translated" state-qualifier="leveraged-mt">गटर रूप पंक्ति संख्या</target>
-        <note>Settings' search: the words that find the row “Show line numbers”, apart by spaces; add your language's own words for it.</note>
+      <trans-unit id="LineNumbersWords">
+        <source>gutter appearance show relative relativenumber hybrid</source>
+        <target state="translated" state-qualifier="leveraged-mt">गटर रूप पंक्ति संख्या दिखाएँ सापेक्ष relativenumber हाइब्रिड</target>
+        <note>Settings' search: the words that find the row “Line numbers”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarWords">
         <source>breadcrumbs path namespace type member outline structure jump appearance</source>

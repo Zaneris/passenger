@@ -204,7 +204,7 @@ public sealed partial class CodeEditor
             e.Handled = true;
             return;
         }
-        if (point.Properties.IsRightButtonPressed && point.Position.X < GutterWidth && GutterClicked is not null && ShowLineNumbers)
+        if (point.Properties.IsRightButtonPressed && point.Position.X < GutterWidth && GutterClicked is not null && ShowsNumbers)
         {
             int line = LineAtY(point.Position.Y);
             if (line < document.Snapshot.LineCount)
@@ -277,7 +277,7 @@ public sealed partial class CodeEditor
         KeyModifiers mods = e.KeyModifiers;
 
         int pressed = LineAtY(point.Position.Y);
-        if (point.Position.X < GutterWidth && ShowLineNumbers && pressed < text.LineCount)
+        if (point.Position.X < GutterWidth && ShowsNumbers && pressed < text.LineCount)
         {
             drag = default;
             if (PressColumns(new GutterClick(pressed, mods, point.Position, Context: false), e.Pointer))
@@ -286,7 +286,7 @@ public sealed partial class CodeEditor
                 return;
             }
         }
-        if (point.Position.X < GutterWidth && GutterClicked is not null && ShowLineNumbers)
+        if (point.Position.X < GutterWidth && GutterClicked is not null && ShowsNumbers)
         {
             if (pressed < text.LineCount)
             {
@@ -534,7 +534,7 @@ public sealed partial class CodeEditor
         if (hoverAt.X < GutterWidth)
         {
             int rested = LineAtY(hoverAt.Y);
-            if (!standing.IsPointerOver && ShowLineNumbers && rested < document.Snapshot.LineCount && GutterHovered is not null)
+            if (!standing.IsPointerOver && ShowsNumbers && rested < document.Snapshot.LineCount && GutterHovered is not null)
             {
                 hovering = true;
                 GutterHovered(this, new GutterClick(rested, KeyModifiers.None, hoverAt, Context: false));

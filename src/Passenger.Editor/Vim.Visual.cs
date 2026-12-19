@@ -117,6 +117,13 @@ public sealed partial class Vim
     public IReadOnlyList<int> VisualCursors(SelectionSet selections) =>
         IsVisual(Mode) && shownVisual is { } shown && (ReferenceEquals(shown, selections) || shown.SameAs(selections)) ? [.. regions.Select(r => r.Cursor)] : [];
 
+    /// <summary>Where visual mode's main cursor stands while the editor shows its selections, the line Vim's cursor is on
+    /// (a linewise stretch's selection ending past it); null otherwise.</summary>
+    public int? VisualCursor(SelectionSet selections) =>
+        IsVisual(Mode) && regions.Count > 0 && shownVisual is { } shown && (ReferenceEquals(shown, selections) || shown.SameAs(selections))
+            ? regions[Math.Clamp(visualPrimary, 0, regions.Count - 1)].Cursor
+            : null;
+
     /// <summary>The editor's selections changed by something other than Vim's keys (a drag, the keymap's Select All, a
     /// click): a selection in normal mode begins visual mode, and visual mode with every selection gone ends; true where
     /// the mode changed.</summary>

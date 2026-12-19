@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
+using Passenger.Text;
 
 namespace Passenger.Editor;
 
@@ -190,7 +191,7 @@ public sealed partial class CodeEditor
             return;
         }
         (double left, double width) = StripOf(stand.Column);
-        bool shown = ShowLineNumbers && width > 0 && stand.Line < document.Snapshot.LineCount && !IsHidden(stand.Line);
+        bool shown = ShowsNumbers && width > 0 && stand.Line < document.Snapshot.LineCount && !IsHidden(stand.Line);
         if (shown)
         {
             (stand.Control.Width, stand.Control.Height) = (width, metrics.LineHeight);
@@ -216,7 +217,7 @@ public sealed partial class CodeEditor
 
     private int HoveredNumberLine()
     {
-        if (!ShowLineNumbers || drag.Mode != DragMode.None || pointer is not { } at
+        if (!ShowsNumbers || drag.Mode != DragMode.None || pointer is not { } at
             || at.X < columnRoom.Left || at.X >= NumbersRight || at.Y < 0 || at.Y >= Bounds.Height)
         {
             return -1;
@@ -321,7 +322,7 @@ public sealed partial class CodeEditor
     {
         LineTints tints = lineTints ??= new LineTints(this);
         tints.Begin(first, last);
-        if (ShowLineNumbers && last >= first)
+        if (ShowsNumbers && last >= first)
         {
             for (int i = 0; i < leftColumns.Count; i++)
             {
@@ -340,7 +341,7 @@ public sealed partial class CodeEditor
     /// wrapped line's other rows and the rows above a line draw what the columns draw down beside them.</summary>
     private void DrawGutterRow(DrawingContext context, int row, int line, bool firstRow)
     {
-        if (!ShowLineNumbers)
+        if (!ShowsNumbers)
         {
             return;
         }
@@ -386,14 +387,44 @@ public sealed partial class CodeEditor
                 continue;
             }
             bool current = caretLines.Contains(shown.Line);
+            (int value, bool from) = NumberOf(shown.Line, frameNumberedFrom);
             // Found without a closure made for each number each frame.
-            if (!numbers.TryGet((shown.Line + 1, current), out TextLine? number))
+            if (!numbers.TryGet((value, current), out TextLine? number))
             {
-                number = numbers.Add((shown.Line + 1, current), Format((shown.Line + 1).ToString(CultureInfo.InvariantCulture), [], current ? numberRuns.Current : numberRuns.Other));
+                number = numbers.Add((value, current), Format(value.ToString(CultureInfo.InvariantCulture), [], current ? numberRuns.Current : numberRuns.Other));
             }
             double y = shown.Top + (lineHeight - number.Height) / 2;
-            number.Draw(context, new Point(right - number.WidthIncludingTrailingWhitespace, y));
+            // The line the distances count from stands at the numbers' left, its own number told apart from them.
+            number.Draw(context, new Point(from ? columnRoom.Left : right - number.WidthIncludingTrailingWhitespace, y));
         }
         frame.End();
     }
+
+    /// <summary>The line relative numbers count from in the frame shown, and its row among the lines left showing; no line
+    /// (-1) while each line shows its own number.</summary>
+    private (int Line, int Row) frameNumberedFrom = (-1, 0);
+
+    /// <summary>The line relative numbers count from, with its row among the lines left showing, a closed fold one row as
+    /// Vim's j and k count it: the main caret's line, visual mode's cursor's while it shows its selections, the fold's for a
+    /// line a closed fold hides; no line (-1) while each line shows its own number.</summary>
+    private (int Line, int Row) NumberedFrom(TextSnapshot text)
+    {
+        if (lineNumbers != LineNumbering.Relative)
+        {
+            return (-1, 0);
+        }
+        int caret = Math.Min(vim?.VisualCursor(selections) ?? selections.Primary.Caret, text.Length);
+        FoldLines folds = Folding;
+        int line = folds.Shown(text.GetLineFromOffset(caret));
+        return (line, folds.RowOf(line));
+    }
+
+    /// <summary>The number a line's first row shows, and whether it is the line relative numbers count from
+    /// (<paramref name="from"/>): its own number, from one, or under relative numbering how many lines it stands from that
+    /// line, which shows its own.</summary>
+    private (int Number, bool From) NumberOf(int line, (int Line, int Row) from) =>
+        from.Line < 0 ? (line + 1, false) : line == from.Line ? (line + 1, true) : (Math.Abs(Folding.RowOf(line) - from.Row), false);
+
+    /// <summary>The number the gutter shows beside a line's first row as the carets stand now; null with no numbers.</summary>
+    internal int? NumberShown(int line) => ShowsNumbers ? NumberOf(line, NumberedFrom(document.Snapshot)).Number : null;
 }

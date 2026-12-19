@@ -325,13 +325,15 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Every editor taking the editor's settings takes them as they are now.</summary>
+    /// <summary>Every editor taking the editor's settings takes them as they are now, and Vim mode's options the line
+    /// numbers.</summary>
     private void FollowEditorSettings(AppSettings with)
     {
         foreach ((CodeEditor editor, EditorSettingsTaken taken) in settingsTakers)
         {
             Take(editor, taken, with);
         }
+        vimRegisters.Options.Numbers = with.LineNumbers;
     }
 
     private static void Take(CodeEditor editor, EditorSettingsTaken taken, AppSettings with)
@@ -352,7 +354,7 @@ public partial class MainWindow
         editor.WrapIndent = with.SoftWrapIndent;
         if (taken == EditorSettingsTaken.Whole)
         {
-            editor.ShowLineNumbers = with.ShowLineNumbers;
+            editor.LineNumbers = with.LineNumbers;
             editor.ShowParameterHints = with.ParameterHints;
             editor.ShowTypeHints = with.TypeHints;
             editor.UsesVim = with.VimMode;

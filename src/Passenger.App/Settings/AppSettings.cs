@@ -100,7 +100,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>How broad the editor's caret is, and the terminal's line and underline cursors, in the window's units.</summary>
     public double CaretWidth { get; init; } = Passenger.Editor.Carets.DefaultWidth;
     public bool Ligatures { get; init; }
-    public bool ShowLineNumbers { get; init; } = true;
+
+    /// <summary>How the gutter numbers the lines: not at all (and no gutter), each by its own number, or each by how far it
+    /// stands from the caret's line.</summary>
+    public Editor.LineNumbering LineNumbers { get; init; } = Editor.LineNumbering.On;
 
     /// <summary>The navigation bar over each editor of a file with an outline, naming where its caret is.</summary>
     public bool ShowNavigationBar { get; init; } = true;
@@ -692,11 +695,25 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>The name <see cref="Browser"/> was kept under while it named the browser of debugging alone.</summary>
     private const string FormerBrowser = "debugBrowser";
 
+    /// <summary>The name <see cref="LineNumbers"/> was kept under while the numbers were only shown or not.</summary>
+    private const string FormerLineNumbers = "showLineNumbers";
+
     /// <summary>A shortcut kept under an action's former id is kept under its id now, unless one is there already, as
     /// <see cref="Clamped"/> reads them: written so, the former id leaves the file, and an action's shortcuts reset stay so.
-    /// The browser debugging named is the browser, unless one is named there already.</summary>
+    /// The browser debugging named is the browser, and line numbers kept shown or not are the numbering On or Off, unless
+    /// one is kept there already.</summary>
     public static void Renamed(JsonObject settings)
     {
+        if (settings.ContainsKey(FormerLineNumbers))
+        {
+            JsonNode? shown = settings[FormerLineNumbers];
+            settings.Remove(FormerLineNumbers);
+            string numbers = StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(LineNumbers));
+            if (shown is JsonValue kept && kept.TryGetValue(out bool on) && settings[numbers] is null)
+            {
+                settings[numbers] = (on ? Editor.LineNumbering.On : Editor.LineNumbering.Off).ToString();
+            }
+        }
         if (settings.ContainsKey(FormerBrowser))
         {
             JsonNode? named = settings[FormerBrowser];

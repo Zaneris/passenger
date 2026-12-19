@@ -335,7 +335,7 @@ public sealed partial class CodeEditor : Control
     public bool IsOnGutterColumn(IGutterColumn column, Point at)
     {
         (double left, double width) = StripOf(column);
-        return ShowLineNumbers && at.X >= left && at.X < left + width;
+        return ShowsNumbers && at.X >= left && at.X < left + width;
     }
 
     /// <summary>The markers at an offset, for a tooltip.</summary>
@@ -450,8 +450,30 @@ public sealed partial class CodeEditor : Control
     public static readonly RoutedEvent<RoutedEventArgs> TypingRefusedEvent =
         RoutedEvent.Register<CodeEditor, RoutedEventArgs>("TypingRefused", RoutingStrategies.Bubble);
 
-    /// <summary>Whether the gutter shows line numbers; a console's output goes without.</summary>
-    public bool ShowLineNumbers { get; set; } = true;
+    /// <summary>How the gutter numbers the lines; a console's output goes without numbers or gutter.</summary>
+    public LineNumbering LineNumbers
+    {
+        get => lineNumbers;
+        set
+        {
+            if (lineNumbers == value)
+            {
+                return;
+            }
+            // Off and on change the gutter's width; on and relative only the numbers drawn.
+            if ((lineNumbers == LineNumbering.Off) != (value == LineNumbering.Off))
+            {
+                InvalidateArrange();
+            }
+            lineNumbers = value;
+            Redraw();
+        }
+    }
+
+    private LineNumbering lineNumbers = LineNumbering.On;
+
+    /// <summary>Whether the gutter shows, its numbers with it.</summary>
+    private bool ShowsNumbers => lineNumbers != LineNumbering.Off;
 
     /// <summary>Whether the scroll bars show when there is more to see; a few lines shown as a picture of a place go
     /// without, a long line cut at the edge.</summary>
@@ -578,7 +600,7 @@ public sealed partial class CodeEditor : Control
 
     private Typeface Typeface => new(FontFamily);
 
-    private double GutterWidth => ShowLineNumbers ? NumbersRight + columnRoom.Right + FoldWidth : 4;
+    private double GutterWidth => ShowsNumbers ? NumbersRight + columnRoom.Right + FoldWidth : 4;
 
     /// <summary>Where the line numbers end: past the columns left of them and the numbers' widest.</summary>
     private double NumbersRight => columnRoom.Left + (Math.Max(2, Digits(document.Snapshot.LineCount)) * metrics.CharWidth);
@@ -1085,7 +1107,7 @@ public sealed partial class CodeEditor : Control
         if (e.After.LineCount != e.Before.LineCount)
         {
             // An arrange draws the ground again, and the compositor every row: only the gutter's width needs one, the extent none.
-            if (ShowLineNumbers && Math.Max(2, Digits(e.After.LineCount)) != Math.Max(2, Digits(e.Before.LineCount)))
+            if (ShowsNumbers && Math.Max(2, Digits(e.After.LineCount)) != Math.Max(2, Digits(e.Before.LineCount)))
             {
                 InvalidateArrange();
             }

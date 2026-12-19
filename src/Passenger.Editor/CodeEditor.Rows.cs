@@ -33,7 +33,7 @@ public sealed partial class CodeEditor
     private long frameNumber;
 
     /// <summary>What the rows drawn last were drawn with, any of which changed draws them all again.</summary>
-    private (Size Size, double Gutter, double ScrollX, bool Focused, Palette? Palette, Metrics Metrics, bool OverGutter, bool Numbers) drawnWith;
+    private (Size Size, double Gutter, double ScrollX, bool Focused, Palette? Palette, Metrics Metrics, bool OverGutter, LineNumbering Numbers) drawnWith;
 
     /// <summary>What the frame being drawn shows: its rows' first and the offsets they span, which lines bear a caret, the
     /// tints, and the look of a focused or unfocused editor.</summary>
@@ -128,7 +128,7 @@ public sealed partial class CodeEditor
         double lineHeight = metrics.LineHeight;
         TextSnapshot text = document.Snapshot;
         bool focused = IsFocused;
-        (Size, double, double, bool, Palette?, Metrics, bool, bool) drawing = (size, gutter, scroll.X, focused, palette, metrics, overGutter, ShowLineNumbers);
+        (Size, double, double, bool, Palette?, Metrics, bool, LineNumbering) drawing = (size, gutter, scroll.X, focused, palette, metrics, overGutter, lineNumbers);
         bool stale = rowsStale || drawing != drawnWith;
         int hoveredNumberLine = HoveredNumberLine();
         bool moved = frameText is null || scroll.Y != frameScrollY || rowsChanged || hoveredNumberLine != frameHoveredNumberLine;
@@ -188,6 +188,7 @@ public sealed partial class CodeEditor
             frameEnd = Math.Max(frameEnd, past);
         }
         CaretLines(text, frameStart, frameEnd);
+        frameNumberedFrom = NumberedFrom(text);
         frameCaretLineMarked = marksCaretLine && NoneSelected();
         frameFocused = focused;
         frameBraced = MatchedBraces;
@@ -483,7 +484,7 @@ public sealed partial class CodeEditor
 
     /// <summary>What a row is drawn from, mixed into one number: its view, its hints, whether a caret is on it, and every
     /// tint, change, use, bracket, selection, match, choice, link, squiggle, placeholder and annotation on it by where it
-    /// stands on the row; its line's number, and its fold's chevron. The rest a row draws with is the frame's
+    /// stands on the row; the number its line shows, and its fold's chevron. The rest a row draws with is the frame's
     /// (<see cref="drawnWith"/>), whose change draws every row again.</summary>
     private ulong KeyOf(RowSpan span, LineView view)
     {
@@ -617,6 +618,9 @@ public sealed partial class CodeEditor
         {
             key.Add(FoldedAt(line) is not null);
             key.Add(FirstStartingOn(frameText!, line));
+            (int number, bool from) = NumberOf(line, frameNumberedFrom);
+            key.Add(number);
+            key.Add(from);
         }
         AddGuides(ref key, span);
         return key.Value;

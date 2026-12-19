@@ -137,11 +137,6 @@
         <target state="translated" state-qualifier="leveraged-mt">las aserciones \@ de Vim no tienen equivalente aquí; \zs y \ze a menudo sí</target>
         <note>Why a Vim pattern can't be searched for: a \@ lookaround.</note>
       </trans-unit>
-      <trans-unit id="RowLineNumbers">
-        <source>Show line numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostrar números de línea</target>
-        <note>A row of Settings | Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's number option.</note>
-      </trans-unit>
       <trans-unit id="RowSoftWrap">
         <source>Soft-wrap these files</source>
         <target state="translated" state-qualifier="leveraged-mt">Ajustar línea en estos archivos</target>

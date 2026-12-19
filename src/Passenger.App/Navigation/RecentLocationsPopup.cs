@@ -115,7 +115,7 @@ public sealed class RecentLocationsPopup : SearchPopup<RecentLocation>
             IsReadOnly = true,
             ReadOnlyWhy = Refusals.PreviewReadOnly,
             ShowErrorStripe = false,
-            ShowLineNumbers = false,
+            LineNumbers = LineNumbering.Off,
             ShowScrollBars = false,
             Focusable = false,
             // The row takes the clicks, so a click chooses the place and a double-click goes there.

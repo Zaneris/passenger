@@ -23,12 +23,14 @@ public sealed class RetainedRowsTests
     /// <summary>The editor's retained rows show what rows drawn afresh show, scrolled by the wheel, where lines were
     /// deleted, put back, pasted and worked on, and typed into after scrolling away, and with the guides of blocks a key
     /// opened and closed; and a key draws again only the rows it changed and those the caret left or entered, never a row
-    /// above a line it did not change, the caret leaving a block for another none for the guides.</summary>
+    /// above a line it did not change, the caret leaving a block for another none for the guides, under relative line
+    /// numbers only the numbers a move changed.</summary>
     [AvaloniaFact]
     public void Retained_rows_show_what_rows_drawn_afresh_show_and_a_key_draws_again_only_what_it_changed()
     {
         Flow.StepApart<RetainedRowsTests>("a view the wheel scrolled shows every row as the rows drawn afresh there do", t => t.A_view_the_wheel_scrolled_shows_every_row_as_the_rows_drawn_afresh_there_do());
         Flow.StepApart<RetainedRowsTests>("a key draws again only the rows it changed and those the caret left or entered", t => t.A_key_draws_again_only_the_rows_it_changed_and_those_the_caret_left_or_entered());
+        Flow.StepApart<RetainedRowsTests>("relative line numbers count from the caret and a move draws again only the numbers it changed, laying out no line", t => t.Relative_line_numbers_count_from_the_caret_and_a_move_draws_again_only_the_numbers_it_changed_laying_out_no_line());
         Flow.StepApart<RetainedRowsTests>("a host's control standing in the gutter comes, moves, scrolls with its line and goes with no row drawn again", t => t.A_hosts_control_standing_in_the_gutter_comes_moves_scrolls_with_its_line_and_goes_with_no_row_drawn_again());
         Flow.StepApart<RetainedRowsTests>("rows where lines were deleted or put back show what an editor opened on the text shows", t => t.Rows_where_lines_were_deleted_or_put_back_show_what_an_editor_opened_on_the_text_shows());
         Flow.StepApart<RetainedRowsTests>("rows where lines were pasted and worked on show what an editor opened on the text shows", t => t.Rows_where_lines_were_pasted_and_worked_on_show_what_an_editor_opened_on_the_text_shows());
@@ -326,6 +328,58 @@ public sealed class RetainedRowsTests
         int differs = typedInto.AsSpan().CommonPrefixLength(fresh);
         Assert.True(differs == typedInto.Length,
             $"After the keys the view differs from its rows drawn afresh at {differs / 4 % PixelWidth(rig, editor)}, {differs / 4 / PixelWidth(rig, editor)} (pixels): a row kept through a key shows what it showed before");
+    }
+
+    /// <summary>Under relative line numbers each line's first row shows how far the line stands from the caret's, a closed
+    /// fold counting as one line and a wrapped line as one, and the caret's line its own number, as Vim's number and
+    /// relativenumber draw them. A move to another line draws again the rows whose number changed, every line's first on
+    /// screen and none of a wrapped line's others, lays out no line's text (only a number it had not drawn) and draws no
+    /// ground, its pixels what rows drawn afresh show; a move along the line draws the caret's row alone.</summary>
+    private void Relative_line_numbers_count_from_the_caret_and_a_move_draws_again_only_the_numbers_it_changed_laying_out_no_line()
+    {
+        EditorRig rig = Steady(string.Join('\n', Enumerable.Range(0, 200).Select(Line)));
+        CodeEditor editor = rig.Editor;
+        TextSnapshot text = rig.Document.Snapshot;
+        editor.SoftWrap = true;
+        // Lines 16 to 18 hidden in line 15's fold.
+        editor.SetFoldRegions([new FoldRegion(text.GetLine(14).End, text.GetLine(17).End, "{...}", Folded: true)]);
+        editor.LineNumbers = LineNumbering.Relative;
+        editor.Selections = SelectionSet.Single(text.GetLineStart(12) + 8);
+        Ui.Settle();
+
+        void Numbered(string where, params (int Line, int Shown)[] expected)
+        {
+            string[] wrong = [.. expected.Where(e => editor.NumberShown(e.Line) != e.Shown).Select(e => $"line {e.Line + 1} shows {editor.NumberShown(e.Line)}, not {e.Shown}")];
+            Assert.True(wrong.Length == 0, $"With the caret {where}, relative numbering counts otherwise than Vim's j and k: {string.Join("; ", wrong)}");
+        }
+
+        Numbered("on line 13", (12, 13), (11, 1), (0, 12), (13, 1), (14, 2), (18, 3), (19, 4), (20, 5));
+        Assert.True(text.GetLine(19).Length > 100, "The text's line 20 is no longer one that wraps, so the step shows nothing of wrapped lines");
+        List<(int First, int Last)> shown = [];
+        editor.AddLinesShown(0, shown);
+        int linesOnScreen = shown.Sum(run => run.Last - run.First + 1);
+        long drawn = editor.RowsDrawn;
+        long formatted = editor.CharactersFormatted;
+        long grounds = editor.GroundsDrawn;
+        Ui.Press(rig.Window, "down");
+        Ui.Settle();
+        Numbered("moved down to line 14", (13, 14), (12, 1), (0, 13), (14, 1), (18, 2), (19, 3));
+        Assert.True(editor.RowsDrawn - drawn == linesOnScreen,
+            $"Down drew {editor.RowsDrawn - drawn} rows, where the {linesOnScreen} lines on screen each show a new number on their first row alone");
+        Assert.True(editor.CharactersFormatted - formatted <= 6,
+            $"Down formatted {editor.CharactersFormatted - formatted} characters, where at most the numbers of the two lines it left and entered are new: it laid out a line's text again");
+        Assert.True(editor.GroundsDrawn == grounds, "Down under relative numbers drew the editor's ground again, which has the compositor draw every row again");
+        drawn = editor.RowsDrawn;
+        Ui.Press(rig.Window, "right");
+        Ui.Settle();
+        Assert.True(editor.RowsDrawn - drawn == 1, $"Right along the caret's line drew {editor.RowsDrawn - drawn} rows, where only the caret's own row changed and no number");
+        byte[] moved = Pixels(rig, editor);
+        editor.ShowWhitespaces = editor.ShowWhitespaces;
+        Ui.Settle();
+        byte[] fresh = Pixels(rig, editor);
+        int differs = moved.AsSpan().CommonPrefixLength(fresh);
+        Assert.True(differs == moved.Length,
+            $"After the moves the view differs from its rows drawn afresh at {differs / 4 % PixelWidth(rig, editor)}, {differs / 4 / PixelWidth(rig, editor)} (pixels): a row kept through a move shows the number it showed before");
     }
 
     /// <summary>The most rows of an editor a frame drew again since <see cref="Most"/> was set: those whose middle the

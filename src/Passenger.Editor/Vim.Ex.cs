@@ -942,8 +942,16 @@ public sealed partial class Vim
     }
 
     /// <summary>:set: each option named turned on (name), off (noname), round (invname, name!) or said (name?); with none,
-    /// those that differ from their defaults said.</summary>
+    /// those that differ from their defaults said. A change of the line numbers, those it made before an option it refused
+    /// too, is asked of the host.</summary>
     private VimResult Set(string args)
+    {
+        LineNumbering numbers = Options.Numbers;
+        VimResult result = SetEach(args);
+        return Options.Numbers == numbers ? result : result with { Request = new VimRequest(VimRequestKind.LineNumbers) };
+    }
+
+    private VimResult SetEach(string args)
     {
         if (args.Length == 0 || args == "all")
         {
@@ -1025,7 +1033,6 @@ public sealed partial class Vim
     /// one Passenger has no row for.</summary>
     private static Words? SettingOf(string name) => name switch
     {
-        "nu" or "number" => VimWords.RowLineNumbers,
         "wrap" => VimWords.RowSoftWrap,
         "list" => VimWords.RowWhitespaces,
         _ => null,
@@ -1041,6 +1048,10 @@ public sealed partial class Vim
         ("gdefault", o => o.GlobalDefault, (o, v) => o.GlobalDefault = v),
         ("timeout", o => o.Timeout, (o, v) => o.Timeout = v),
         ("ttimeout", o => o.KeyCodeTimeout, (o, v) => o.KeyCodeTimeout = v),
+        // The two are one setting of three: number off takes relative numbering with it, relativenumber on brings numbers.
+        ("number", o => o.Numbers != LineNumbering.Off, (o, v) => o.Numbers = !v ? LineNumbering.Off : o.Numbers == LineNumbering.Off ? LineNumbering.On : o.Numbers),
+        ("relativenumber", o => o.Numbers == LineNumbering.Relative,
+            (o, v) => o.Numbers = v ? LineNumbering.Relative : o.Numbers == LineNumbering.Relative ? LineNumbering.On : o.Numbers),
     ];
 
     /// <summary>The options of a number, by name and short name, with the least each takes.</summary>
@@ -1055,7 +1066,8 @@ public sealed partial class Vim
     {
         string full = name switch
         {
-            "ic" => "ignorecase", "scs" => "smartcase", "hls" => "hlsearch", "ws" => "wrapscan", "js" => "joinspaces", "gd" => "gdefault", "to" => "timeout", _ => name,
+            "ic" => "ignorecase", "scs" => "smartcase", "hls" => "hlsearch", "ws" => "wrapscan", "js" => "joinspaces", "gd" => "gdefault", "to" => "timeout",
+            "nu" => "number", "rnu" => "relativenumber", _ => name,
         };
         foreach ((string Name, Func<VimOptions, bool> Get, Action<VimOptions, bool> Set) option in OptionTable)
         {

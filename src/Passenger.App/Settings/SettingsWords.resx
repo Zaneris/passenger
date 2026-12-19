@@ -264,9 +264,25 @@
     <value>Enable ligatures</value>
     <comment>Settings row label: Ligatures.</comment>
   </data>
-  <data name="ShowLineNumbersLabel" xml:space="preserve">
-    <value>Show line numbers</value>
-    <comment>Settings row label: ShowLineNumbers.</comment>
+  <data name="LineNumbersLabel" xml:space="preserve">
+    <value>Line numbers</value>
+    <comment>Settings row label: how the gutter beside the code numbers its lines (Off, On, Relative).</comment>
+  </data>
+  <data name="LineNumbersOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>Settings | Editor | Line numbers: the choice that shows no line numbers, and no gutter beside the code.</comment>
+  </data>
+  <data name="LineNumbersOn" xml:space="preserve">
+    <value>On</value>
+    <comment>Settings | Editor | Line numbers: the choice that shows each line's own number.</comment>
+  </data>
+  <data name="LineNumbersRelative" xml:space="preserve">
+    <value>Relative</value>
+    <comment>Settings | Editor | Line numbers: the choice that numbers each line by how many lines it is from the caret's line, which shows its own number.</comment>
+  </data>
+  <data name="LineNumbersNote" xml:space="preserve">
+    <value>Relative shows how many lines each line is from the caret's, a closed fold counting as one, and the caret's line its own number. In Vim mode, {number} and {relativenumber} change it too.</value>
+    <comment>Settings row note: Line numbers. {number} and {relativenumber} are Vim's commands, kept as written: “:set number” and “:set relativenumber”.</comment>
   </data>
   <data name="ShowNavigationBarLabel" xml:space="preserve">
     <value>Show navigation bar</value>
@@ -1324,9 +1340,9 @@
     <value>font arrows</value>
     <comment>Settings' search: the words that find the row “Enable ligatures”, apart by spaces; add your language's own words for it.</comment>
   </data>
-  <data name="ShowLineNumbersWords" xml:space="preserve">
-    <value>gutter appearance</value>
-    <comment>Settings' search: the words that find the row “Show line numbers”, apart by spaces; add your language's own words for it.</comment>
+  <data name="LineNumbersWords" xml:space="preserve">
+    <value>gutter appearance show relative relativenumber hybrid</value>
+    <comment>Settings' search: the words that find the row “Line numbers”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ShowNavigationBarWords" xml:space="preserve">
     <value>breadcrumbs path namespace type member outline structure jump appearance</value>

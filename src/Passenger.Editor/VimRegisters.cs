@@ -163,4 +163,8 @@ public sealed class VimOptions
     public bool KeyCodeTimeout { get; set; }
 
     public int KeyCodeTimeoutLength { get; set; } = -1;
+
+    /// <summary>The line numbers in force, which the host keeps as its setting has them: number reads them shown,
+    /// relativenumber reads them relative, and :set of either asks the host to put the change in force.</summary>
+    public LineNumbering Numbers { get; set; } = LineNumbering.On;
 }

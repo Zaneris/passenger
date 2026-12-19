@@ -39,6 +39,10 @@ public enum VimRequestKind
 
     /// <summary>A command line of several commands joined by '|', run in turn in the file shown as one change.</summary>
     Commands,
+
+    /// <summary>:set of number or relativenumber: the line numbers its options now say (<see cref="VimOptions.Numbers"/>)
+    /// put in force as the host's setting.</summary>
+    LineNumbers,
 }
 
 /// <summary>A request of the host: what to do, the file to open (or the action to run), and how many steps.</summary>

@@ -196,8 +196,11 @@ public static class Declared
         new(D.EditorPage, SettingsWords.CaretWidthLabel, SettingsWords.CaretWidthWords,
             SettingsWords.CaretWidthNote), SettingsWords.UnitPixels);
 
-    public static readonly ToggleSetting ShowLineNumbers = new(s => s.ShowLineNumbers, (s, v) => s with { ShowLineNumbers = v },
-        new(D.EditorPage, SettingsWords.ShowLineNumbersLabel, SettingsWords.ShowLineNumbersWords));
+    public static readonly ChoiceSetting<Editor.LineNumbering> LineNumbers = new(s => s.LineNumbers, (s, v) => s with { LineNumbers = v },
+        [(Editor.LineNumbering.Off, SettingsWords.LineNumbersOff), (Editor.LineNumbering.On, SettingsWords.LineNumbersOn),
+            (Editor.LineNumbering.Relative, SettingsWords.LineNumbersRelative)],
+        new(D.EditorPage, SettingsWords.LineNumbersLabel, SettingsWords.LineNumbersWords,
+            SettingsWords.LineNumbersNote(number: Words.Code(":set number"), relativenumber: Words.Code(":set relativenumber"))));
 
     public static readonly ToggleSetting ShowNavigationBar = new(s => s.ShowNavigationBar, (s, v) => s with { ShowNavigationBar = v },
         new(D.EditorPage, SettingsWords.ShowNavigationBarLabel, SettingsWords.ShowNavigationBarWords,

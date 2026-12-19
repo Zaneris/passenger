@@ -317,10 +317,30 @@
         <target state="translated" state-qualifier="leveraged-mt">启用连字</target>
         <note>Settings row label: Ligatures.</note>
       </trans-unit>
-      <trans-unit id="ShowLineNumbersLabel">
-        <source>Show line numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">显示行号</target>
-        <note>Settings row label: ShowLineNumbers.</note>
+      <trans-unit id="LineNumbersLabel">
+        <source>Line numbers</source>
+        <target state="translated" state-qualifier="leveraged-mt">行号</target>
+        <note>Settings row label: how the gutter beside the code numbers its lines (Off, On, Relative).</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersOff">
+        <source>Off</source>
+        <target state="translated" state-qualifier="leveraged-mt">关闭</target>
+        <note>Settings | Editor | Line numbers: the choice that shows no line numbers, and no gutter beside the code.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersOn">
+        <source>On</source>
+        <target state="translated" state-qualifier="leveraged-mt">开启</target>
+        <note>Settings | Editor | Line numbers: the choice that shows each line's own number.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersRelative">
+        <source>Relative</source>
+        <target state="translated" state-qualifier="leveraged-mt">相对</target>
+        <note>Settings | Editor | Line numbers: the choice that numbers each line by how many lines it is from the caret's line, which shows its own number.</note>
+      </trans-unit>
+      <trans-unit id="LineNumbersNote">
+        <source>Relative shows how many lines each line is from the caret's, a closed fold counting as one, and the caret's line its own number. In Vim mode, {number} and {relativenumber} change it too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">相对：每行显示与光标所在行相隔的行数，折叠区域计为一行，光标所在行显示其自身的行号。在 Vim 模式下，{number} 和 {relativenumber} 也会更改此项。</target>
+        <note>Settings row note: Line numbers. {number} and {relativenumber} are Vim's commands, kept as written: “:set number” and “:set relativenumber”.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarLabel">
         <source>Show navigation bar</source>
@@ -1642,10 +1662,10 @@
         <target state="translated" state-qualifier="leveraged-mt">字体 连字 箭头</target>
         <note>Settings' search: the words that find the row “Enable ligatures”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="ShowLineNumbersWords">
-        <source>gutter appearance</source>
-        <target state="translated" state-qualifier="leveraged-mt">行号 装订线 外观</target>
-        <note>Settings' search: the words that find the row “Show line numbers”, apart by spaces; add your language's own words for it.</note>
+      <trans-unit id="LineNumbersWords">
+        <source>gutter appearance show relative relativenumber hybrid</source>
+        <target state="translated" state-qualifier="leveraged-mt">行号 装订线 外观 显示 相对 relativenumber 混合</target>
+        <note>Settings' search: the words that find the row “Line numbers”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarWords">
         <source>breadcrumbs path namespace type member outline structure jump appearance</source>
