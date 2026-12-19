@@ -28,6 +28,23 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-19
+
+- `ThemeBackgroundTests`' step of a key under a theme's picture, CI 49614365457 (Windows x64), at 51492606f, as written
+  under 2026-12-15: "A picture added 712 bytes to a key in a file of 20,000 lines and 72 to one of 200". **Not the windows
+  opened before it**, as that entry says. The probe that found a key costing about 500 bytes more for each window opened
+  and closed before reopened one folder in every window, and each window's close saved the keys it typed into the two
+  files there, so the middle line the next window typed in was 72 characters longer each time; a key costs about 6.5
+  bytes for each character of its line (36,544 bytes in a line of 60 characters, 64,480 in one of 4,000), stepping by
+  over 1 KB at some lengths (37,928 at 120, 36,560 at 250), and the 5th, 17th and 25th windows it failed at fail again
+  as the line reaches the same lengths. The same probe with the files written anew for each window costs a key the same
+  to 8 bytes over 21 windows, 40 runs of the step in one process, each in its own folder as the test makes it, measure
+  its margin at 200 ± 24 bytes from the 3rd on, and every closed window is collected. CI's run was at the light bulb's
+  first commit, whose pause began at each key of plain text (gone in 3102bc576); the step has passed on Windows x64 in
+  each CI run since (50380356678, 50402138163, 50412302710). What moved that one measure is not known. ProjectWindowsTests'
+  closed-window step now holds a key in the window that stays open to what it cost before six more windows came and
+  went (542187587, #3134).
+
 ## 2026-12-18
 
 - `CSharpParsingTests`' `A_change_reads_again_only_what_it_reached_and_costs_its_statement_not_the_file`, its row "a key
