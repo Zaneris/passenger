@@ -1896,6 +1896,22 @@ public static class Ui
     public static void Click(Control control, Point? at = null, RawInputModifiers modifiers = RawInputModifiers.None, bool settle = true) =>
         Click(control, at, MouseButton.Left, modifiers, settle);
 
+    /// <summary>Opens a tab as a person does: a click on it where it stands in its row, else on the row's Hidden Tabs and its
+    /// item there, as a tab with no room has gone behind them.</summary>
+    public static void OpenTab(Avalonia.Controls.Primitives.ToggleButton tab)
+    {
+        if (!Passenger.App.ShrinkingRow.HasGone(tab))
+        {
+            Click(tab);
+            return;
+        }
+        Control hidden = (tab.GetVisualParent() as Passenger.App.ShrinkingRow)?.Lister ?? throw new Xunit.Sdk.XunitException($"{Named(tab)} went whole from a row with no Hidden Tabs");
+        Click(hidden);
+        ContextMenu menu = TopLevel.GetTopLevel(tab)!.GetVisualDescendants().OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen)
+            ?? throw new Xunit.Sdk.XunitException($"Hidden Tabs opened no menu to choose {Named(tab)} from");
+        Choose(menu, tab.Content as string ?? throw new Xunit.Sdk.XunitException($"{Named(tab)} has no words for Hidden Tabs to list"));
+    }
+
     /// <summary>A click as <see cref="Click(Control, Point?, RawInputModifiers, bool)"/> makes one, its button held down while
     /// <paramref name="meanwhile"/> runs (work landing between a person's press and release), then let go where it went down.</summary>
     public static void ClickAcross(Control control, Action meanwhile)

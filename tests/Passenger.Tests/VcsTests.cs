@@ -2308,7 +2308,7 @@ public sealed partial class VcsTests : IDisposable
         window.Confirm = (_, _, _) => Task.FromResult(true);
         window.Perform(AppActions.ShowCommit);
         CommitView view = window.CommitView;
-        Ui.Click(view.StashesTab);
+        Ui.OpenTab(view.StashesTab);
         Assert.True(view.ShowsStashes, "The Stashes tab's click left the changes shown");
         StashesView stashes = view.Stashes;
         Ui.Landed(() => stashes.Stashes.Count == 2, "the stashes listed");
