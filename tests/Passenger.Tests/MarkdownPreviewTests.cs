@@ -1,10 +1,12 @@
 using System.Text;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -144,6 +146,9 @@ public sealed class MarkdownPreviewTests
         OpenWindows.CloseAll();
         Flow.Step(nameof(A_wheel_step_and_a_key_cost_a_file_of_long_paragraphs_what_they_cost_one_of_short_ones),
             A_wheel_step_and_a_key_cost_a_file_of_long_paragraphs_what_they_cost_one_of_short_ones);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(A_long_paragraph_selects_copies_and_reads_whole_across_the_parts_of_its_lines),
+            A_long_paragraph_selects_copies_and_reads_whole_across_the_parts_of_its_lines);
     }
 
     private void A_README_shows_each_kind_of_block_beside_its_editor_follows_typing_and_scrolling_and_opens_its_links()
@@ -538,8 +543,7 @@ public sealed class MarkdownPreviewTests
     /// <summary>A file of 15,000-character paragraphs and list items (a file of rules) costs a wheel step of its preview, in
     /// the worst of a long scroll, about what one of 1,500-character ones does, and a key typed in the middle of one about
     /// what a key in a short one costs, each on the window's thread: a long paragraph is laid out by the lines in sight and
-    /// what an edit reached, never whole as any of it comes into sight or changes; and a drag from one part of its lines
-    /// into the next selects across them, which Copy takes whole (#2843).</summary>
+    /// what an edit reached, never whole as any of it comes into sight or changes (#2843).</summary>
     private void A_wheel_step_and_a_key_cost_a_file_of_long_paragraphs_what_they_cost_one_of_short_ones()
     {
         string folder = TestFolders.Create("markdown-long-");
@@ -556,22 +560,6 @@ public sealed class MarkdownPreviewTests
         Assert.True(longKey <= (shortKey * 3 / 2) + (256 * 1024),
             $"A key typed in a paragraph of 15,000 characters allocated {longKey / 1024} KB on the window's thread, against {shortKey / 1024} KB in one of 1,500: "
             + "the preview lays the whole paragraph out again at each typing pause");
-
-        Scroll(window.EditorArea.ActiveGroup.Editor, 0);
-        MarkdownPreview shown = Shown(window.EditorArea.ActiveGroup);
-        Rect sight = new(shown.TranslatePoint(default, window)!.Value, shown.Bounds.Size);
-        bool InSight(Control part) => sight.Contains(new Rect(part.TranslatePoint(default, window)!.Value, part.Bounds.Size));
-        LongMarkdownText rule = shown.GetLogicalDescendants().OfType<LongMarkdownText>().FirstOrDefault(r => r.Parts.Count >= 2 && InSight(r.Parts[0]) && InSight(r.Parts[1]))
-            ?? throw new Xunit.Sdk.XunitException($"No long paragraph shows two parts of its lines in sight at the preview's top, {shown.Offset.Y:0} down");
-        MarkdownLines first = rule.Parts[0], second = rule.Parts[1];
-        Ui.Drag(window, first.TranslatePoint(new Point(1, first.Bounds.Height / 2), window)!.Value,
-            second.TranslatePoint(new Point(second.Bounds.Width / 2, second.Bounds.Height / 2), window)!.Value);
-        Assert.True(first.IsKeyboardFocusWithin, "A press on a long paragraph's lines left the keys elsewhere");
-        Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
-        string copied = Ui.Await(ClipboardText.ReadAsync(window), "the clipboard's words") ?? "";
-        Assert.True(copied.Length > first.Shown.Length / 2 && rule.Shown.Contains(copied, StringComparison.Ordinal) && copied.Contains(first.Shown[^30..], StringComparison.Ordinal)
-            && copied.Contains(second.Shown[..30], StringComparison.Ordinal),
-            $"A drag from a long paragraph's first part of lines into its second copied '{copied}', not the words between across both");
         window.Close();
 
         // The worst wheel step of a long scroll, and the least of three keys typed in a paragraph in sight.
@@ -616,6 +604,66 @@ public sealed class MarkdownPreviewTests
             Assert.Contains("xxx", preview.Text, StringComparison.Ordinal);
             return (worst, key);
         }
+    }
+
+    /// <summary>A long paragraph drawn in parts of its lines selects across them as it did whole: a drag from one part into
+    /// the next, a Shift click in the next and Select All in one, each copied whole, Select All every word of it, those of
+    /// parts not laid out too; and a screen reader reads it as one text, whole, with its words and lines, while only some
+    /// of its parts are laid out, no part read on its own (#2843).</summary>
+    private void A_long_paragraph_selects_copies_and_reads_whole_across_the_parts_of_its_lines()
+    {
+        string folder = TestFolders.Create("markdown-long-");
+        File.WriteAllText(Path.Combine(folder, "LONG.md"), Rules(15_000, 40_000));
+        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+        Assert.Null(window.OpenFile("LONG.md"));
+        Ui.Settle();
+        MarkdownPreview shown = Shown(window.EditorArea.ActiveGroup);
+        Rect sight = new(shown.TranslatePoint(default, window)!.Value, shown.Bounds.Size);
+        bool InSight(Control part) => sight.Contains(new Rect(part.TranslatePoint(default, window)!.Value, part.Bounds.Size));
+        LongMarkdownText rule = shown.GetLogicalDescendants().OfType<LongMarkdownText>().FirstOrDefault(r => r.Parts.Count >= 2 && InSight(r.Parts[0]) && InSight(r.Parts[1]))
+            ?? throw new Xunit.Sdk.XunitException("No long paragraph shows two parts of its lines in sight at the preview's top");
+        MarkdownLines first = rule.Parts[0], second = rule.Parts[1];
+        // On a word's letters, as the words take a press only where they are drawn.
+        Point middleOfFirst = OnWord(first), middleOfSecond = OnWord(second);
+
+        Ui.Drag(window, first.TranslatePoint(new Point(1, first.Bounds.Height / 2), window)!.Value, second.TranslatePoint(middleOfSecond, window)!.Value);
+        Assert.True(first.IsKeyboardFocusWithin, "A press on a long paragraph's lines left the keys elsewhere");
+        string dragged = Copied();
+        Assert.True(Across(dragged), $"A drag from a long paragraph's first part of lines into its second copied '{dragged}', not the words between across both");
+
+        Ui.Click(first, middleOfFirst);
+        Ui.Click(second, middleOfSecond, RawInputModifiers.Shift);
+        string extended = Copied();
+        Assert.True(Across(extended), $"A Shift click in a long paragraph's second part of lines after a click in its first copied '{extended}', not the words between");
+
+        Ui.Press(window, Ui.Shortcut(EditorActions.SelectAll));
+        string whole = Copied();
+        Assert.True(rule.Parts.Sum(p => p.Shown.Length) < rule.Shown.Length && whole == rule.Shown,
+            $"Select All in a long paragraph copied {whole.Length} of its {rule.Shown.Length} characters, where it selects the paragraph whole, as it did before it was drawn in parts");
+
+        AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(rule);
+        AccessibleText read = rule.AccessibleText;
+        int far = rule.Shown.LastIndexOf("Rule ", StringComparison.Ordinal);
+        Assert.True(peer.GetAutomationControlType() == AutomationControlType.Document && read.Read(0, read.Length) == rule.Shown
+            && read.LineCount == 1 && read.Line(0).Length == rule.Shown.Length && read.Read(read.WordAt(far)) == "Rule ",
+            $"A screen reader reads the long paragraph as a {peer.GetAutomationControlType()} of {read.Length} characters in {read.LineCount} lines, its last rule's first word "
+            + $"'{read.Read(read.WordAt(far))}', where it reads its {rule.Shown.Length} characters whole, one line, word by word, of only {rule.Parts.Count} parts laid out");
+        Assert.True(rule.Parts.All(p => ControlAutomationPeer.CreatePeerForElement(p) is { } part && !part.IsControlElement() && !part.IsContentElement()),
+            "A part of a long paragraph's lines reads to a screen reader on its own, beside the paragraph read whole");
+        window.Close();
+
+        static Point OnWord(MarkdownLines lines) =>
+            lines.TextLayout.HitTestTextPosition(lines.Shown.IndexOf("holds", lines.Shown.Length / 2, StringComparison.Ordinal) + 2).Center;
+
+        string Copied()
+        {
+            Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
+            return Ui.Await(ClipboardText.ReadAsync(window), "the clipboard's words") ?? "";
+        }
+
+        // Words from the end of the first part into the start of the second, as one stretch of the paragraph.
+        bool Across(string copied) => rule.Shown.Contains(copied, StringComparison.Ordinal)
+            && copied.Contains(first.Shown[^30..], StringComparison.Ordinal) && copied.Contains(second.Shown[..30], StringComparison.Ordinal);
     }
 
     /// <summary>Rules as a long file of them is written: each part a heading, a paragraph and a list of two items, each

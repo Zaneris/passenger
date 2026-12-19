@@ -631,7 +631,7 @@ public partial class MainWindow
     private static readonly Dictionary<string, Action<SelectableWords>> WordsEdits = new(StringComparer.Ordinal)
     {
         [EditorActions.Copy] = words => words.Copy(),
-        [EditorActions.SelectAll] = words => words.SelectAll(),
+        [EditorActions.SelectAll] = words => words.SelectWhole(),
     };
 
     /// <summary>Why words with the keys refuse an action they take (<see cref="WordsEdits"/>): Copy with none selected.</summary>

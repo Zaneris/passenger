@@ -99,6 +99,10 @@ public class SelectableWords : SelectableTextBlock
         }
     }
 
+    /// <summary>Selects the words whole, as Select All does, in the menu or by its keys: a block's whole where the words are
+    /// a part of one.</summary>
+    public virtual void SelectWhole() => SelectAll();
+
     /// <summary>A link's words, as drawn.</summary>
     public string TextOf(WordsLink link) => ((Inlines is { Count: > 0 } runs ? runs.Text : Text) ?? string.Empty)[link.Start..link.End];
 
