@@ -66,7 +66,7 @@ artifacts/bin/Passenger.App/debug/Passenger . --file src/Passenger.App/App.axaml
 
 Steps: `--key` (as a US keyboard types it: `shift+4` is `$`), `--type` (one input, so completion opens only on a trigger
 typed alone), `--click`, `--right-click`, `--middle-click`, `--hover X,Y` (logical units), `--click-name NAME` (a
-control's name or an action's id), `--drag[-hold]`, `--wait MS`, `--picture PATH` (a picture partway),
+control's name, else an action's id run as Find Action runs it; exit 2 if neither, naming the nearest ids), `--drag[-hold]`, `--wait MS`, `--picture PATH` (a picture partway),
 `--set-language TAG`, `--set-theme T`, `--set-look`, `--set-scheme`, `--window-buttons`, `--untrusted`,
 `--agent COMMAND` (an agent in the Terminal's Agent tab), `--offer-agents`; a step after one that opens a dialog goes to
 the dialog. State is kept only where PASSENGER_SETTINGS names a folder (short on macOS: a socket path holds 103 bytes);
@@ -829,7 +829,7 @@ stop's evaluations, so stop once it has run a round (#599); `SelfDebuggingTests`
   Passenger's own consistency settles a design question. The shared pieces, by name (UiRulesTests holds them): dialogs
   `DialogFooter`, `DialogWidths.Fix`, `DialogSide.Of`, `ConfirmDialog` (`Lasting`), `FormRows` (`Read`, `Asked`),
   `CheckRows`; menus `MenuChoice`, `ListMenus`, `RowMenuItem`, `FilterMenu`, `MenuTrimming`, `ChoicePopup`; tabs
-  `ToolTabs`, `Segments`, `TabStrips`; popups `PopupFrame` (`HoldKeys`; a key it takes is the keymap's,
+  `ToolTabs` (a window's page tabs in its header, `ToolWindow.Tools`, never a bar of their own), `Segments`, `TabStrips`; popups `PopupFrame` (`HoldKeys`; a key it takes is the keymap's,
   `AppActions.Presses`), `PopupHost`, `PopupPlacement.Place` (`SpotOn`, `HideBeside`, `OverWindow`; a card beside the list
   never narrower than its code reads, `InfoCard.CodeLinesBroken`), `InfoCard` (its code `CodeLines`, at the code size in
   force through `.code.atCodeSize`, `CodeFonts.SizeKey`; Parameter Info giving way to its signature, `IGivesWayToItsHead`); rows `ListRow` (`Height` 24, cut only as `ListRow.CutOf` says), `ShrinkingRow` (a row's parts side
