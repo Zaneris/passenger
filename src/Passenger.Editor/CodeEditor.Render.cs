@@ -79,18 +79,39 @@ public sealed partial class CodeEditor
     /// <summary>The lines with a caret on them on screen, found again for each frame.</summary>
     private readonly HashSet<int> caretLines = [];
 
-    /// <summary>The lines with a caret on them between two offsets: those on screen, a caret after a placeholder on its line.</summary>
+    /// <summary>The lines with a caret on them between two offsets: those on screen, a caret after a placeholder on its line;
+    /// in visual mode its cursors' lines, where its selections end past them.</summary>
     private HashSet<int> CaretLines(TextSnapshot text, int start, int end)
     {
         HashSet<int> lines = caretLines;
         lines.Clear();
+        IReadOnlyList<int> cursors = VisualCursors;
+        if (cursors.Count > 0)
+        {
+            foreach (int cursor in cursors)
+            {
+                if (cursor >= start && cursor <= end)
+                {
+                    AddCaretLine(text, cursor);
+                }
+            }
+            return lines;
+        }
         IReadOnlyList<Selection> items = selections.Items;
         for (int i = FirstCaretFrom(start); i < items.Count && items[i].Caret <= end; i++)
         {
-            int line = text.GetLineFromOffset(items[i].Caret);
-            lines.Add(IsHidden(line) && FoldBefore(text, items[i].Caret) is int shown ? shown : line);
+            AddCaretLine(text, items[i].Caret);
         }
         return lines;
+    }
+
+    /// <summary>Whether the frame shown marks a line as a caret's, its number and its ground.</summary>
+    internal bool ShowsCaretLine(int line) => caretLines.Contains(line);
+
+    private void AddCaretLine(TextSnapshot text, int caret)
+    {
+        int line = text.GetLineFromOffset(caret);
+        caretLines.Add(IsHidden(line) && FoldBefore(text, caret) is int shown ? shown : line);
     }
 
     /// <summary>The carets on rows <paramref name="first"/> to <paramref name="last"/>, each on the row it stands on.</summary>

@@ -307,9 +307,11 @@ public sealed class StatusBar
             shownCaret = default;
             return;
         }
-        TextPosition at = editor.CaretPosition;
-        int carets = editor.Selections.Count;
-        int selected = carets > 1 ? 0 : editor.Selections.Primary.Length;
+        // Vim's visual mode shows its cursor's place and all it selects, a block's rows as one.
+        TextPosition? cursor = editor.VimCursorPosition;
+        TextPosition at = cursor ?? editor.CaretPosition;
+        int carets = cursor is null ? editor.Selections.Count : 1;
+        int selected = cursor is not null ? editor.Selections.Items.Sum(s => s.Length) : carets > 1 ? 0 : editor.Selections.Primary.Length;
         if (shownCaret == (at, carets, selected) && caret.Text is { Length: > 0 })
         {
             return;

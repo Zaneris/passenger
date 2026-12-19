@@ -693,6 +693,9 @@ public sealed class VimModeTests : IDisposable
             Keys(window, "Vjj");
             Assert.True(editor.NumberShown(6) == 7 && editor.NumberShown(4) == 2 && editor.NumberShown(7) == 1,
                 $"With V over lines 5 to 7, lines 5, 7 and 8 are numbered {editor.NumberShown(4)}, {editor.NumberShown(6)} and {editor.NumberShown(7)}, where Vim counts from its cursor on line 7: 2, 7 and 1");
+            // The status bar and the gutter's caret line follow the cursor too, not the selection's end on line 8.
+            Assert.True(Status(window).Caret == WindowWords.CaretSelected("7", "1", 21).Shown && editor.ShowsCaretLine(6) && !editor.ShowsCaretLine(7),
+                $"With V over lines 5 to 7 the status bar says {Status(window).Caret} and the gutter marks line 7 {editor.ShowsCaretLine(6)}, line 8 {editor.ShowsCaretLine(7)}, where Vim's cursor is on line 7");
             Keys(window, "<Esc>5G:set relativenumber?<CR>");
             Assert.Equal("relativenumber", StatusWords(window));
             Numbers(":set norelativenumber<CR>", LineNumbering.On, 2, 5);

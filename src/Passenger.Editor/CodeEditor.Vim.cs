@@ -68,6 +68,10 @@ public sealed partial class CodeEditor
     /// <summary>Vim's mode now, or null with Vim mode off: for the status bar.</summary>
     public VimMode? VimModeShown => vim?.Mode;
 
+    /// <summary>Where visual mode's main cursor stands while it shows its selections, which end past it (a linewise one at
+    /// the next line's start): for the status bar's place; null outside visual mode.</summary>
+    public TextPosition? VimCursorPosition => vim?.VisualCursor(selections) is int cursor ? document.Snapshot.GetPosition(cursor) : null;
+
     /// <summary>The keys of a Vim command typed so far ("2d"), and the register q records into, empty with none or Vim
     /// mode off.</summary>
     public string VimPending => vim is null ? string.Empty : vim.Recording is { } register ? $"{vim.Pending} recording @{register}".TrimStart() : vim.Pending;
