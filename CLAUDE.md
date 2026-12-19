@@ -521,7 +521,10 @@ pointer's "never" is a rule.
   (`Updater.OfThisCopy`), as root only as `RootInstalls` decides; What's New from `docs/release-notes/X.Y.Z.md` and its
   languages (`ReleaseNotes`), a machine's translation marked by its first line `<!-- leveraged-mt: … -->`, taken out
   only by a person's review. A graph's edge `GraphEdges`, a class diagram `ClassDiagramFile`.
-- **MCP.** `PassengerTools` (every tool on the UI thread), `McpHost`, `McpProxy`, `AgentConnection`; a tool that changes
+- **MCP.** `PassengerTools` (every tool on the UI thread), `McpHost`, `McpProxy` (`--mcp-attach`'s relay keeps the
+  folder the agent works in, `McpProxy.working`, moved only by its own open, joins a window holding it, else the nearest
+  inside it, and sends an open of what another window is on to that window, `McpProxy.Taking`, never a folder open
+  twice), `AgentConnection`; a tool that changes
   files answers once its saves landed (`SaveLandedAsync`). An agent's setup is an `AgentSetup` member and a `Setup(…)`
   line in Settings › Agents, written from the agent's own documentation, its name in UiRulesTests' `ShownAsWritten` and
   the site's `reading.json`; where each agent keeps its servers is `AgentSurface.All` alone, read through `AgentStates`,
