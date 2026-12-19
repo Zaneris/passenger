@@ -299,15 +299,21 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
     }
 
     /// <summary>The solution of a VSTest project and a Testing Platform project over one library, restored, with an xUnit v3
-    /// project as its template makes it too where <paramref name="xunitV3"/>: its folder and the library's file.</summary>
-    private (string Solution, string Shapes) Suite(bool xunitV3 = false)
+    /// project as its template makes it too where <paramref name="xunitV3"/>, and the VSTest project naming run settings that
+    /// don't read where <paramref name="unreadSettings"/>: its folder and the library's file.</summary>
+    private (string Solution, string Shapes) Suite(bool xunitV3 = false, bool unreadSettings = false)
     {
         string solution = NewFolder();
         string shapes = Write(solution, "Shapes/Measure.cs", Measured);
         Write(solution, "Shapes/Shapes.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
         const string Library = "  <ItemGroup>\n    <ProjectReference Include=\"../Shapes/Shapes.csproj\" />\n  </ItemGroup>\n</Project>";
+        if (unreadSettings)
+        {
+            Write(solution, "Vs.Tests/Unread.runsettings", "<RunSettings>\n  <RunConfiguration>\n");
+        }
         Write(solution, "Vs.Tests/Vs.Tests.csproj",
-            $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n" +
+            $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n" +
+            (unreadSettings ? "    <RunSettingsFilePath>Unread.runsettings</RunSettingsFilePath>\n" : string.Empty) + "  </PropertyGroup>\n" +
             $"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n    <PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />\n" +
             $"    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />\n  </ItemGroup>\n{Library}\n");
         Write(solution, "Vs.Tests/MeasureTests.cs",
@@ -341,7 +347,8 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
 
     internal void Continuous_testing_asked_once_reruns_only_the_tests_that_ran_a_line_saved_and_nothing_once_off()
     {
-        (string solution, string shapes) = Suite();
+        // The VSTest project's run settings don't read, which VSTest's runner says as it reads them on a worker of its own.
+        (string solution, string shapes) = Suite(unreadSettings: true);
         MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Unseen = false };
         window.Show();
         window.OpenFolder(solution);
@@ -357,8 +364,11 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Assert.DoesNotContain(asked.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
         Ui.ClickButton(asked, "Turn On");
         Assert.True(window.Questions.Answered(Declared.ContinuousTesting), "Turn On was not kept as the repository's answer");
-        Ui.WaitFor(() => !window.Tests.IsBusy && window.Continuous is { Rounds: > 0, IsRunning: false } && window.Continuous.Map.Tests.Count > 0,
+        Ui.WaitFor(() => !window.Tests.IsBusy && window.Continuous is { Rounds: > 0, IsRunning: false }
+            && (window.Continuous.Map.Tests.Count > 0 || window.Continuous.Said.Key == nameof(TestingWords.ContinuousCouldNotRun)),
             () => $"continuous testing's first round, after the person's run: {window.Continuous.Said}", TimeSpan.FromSeconds(300));
+        // What its runners say on threads of their own reaches the Build window's console on the window's, the round going on.
+        Assert.True(window.Continuous.Map.Tests.Count > 0, $"Continuous testing's round, its runner saying the run settings were left out, ended: {window.Continuous.Said}");
         Assert.Equal(["Doubles", "Doubles_too", "Signs_a_negative", "Signs_a_positive"], window.Continuous.LastRan.Select(t => t.Method[(t.Method.LastIndexOf('.') + 1)..]).Order());
         // The Unit Tests window's toggle stands pressed while it is on, its tip what the round came to.
         Avalonia.Controls.Primitives.ToggleButton toggle = window.BottomPanel.Tests.ContinuousToggle;
