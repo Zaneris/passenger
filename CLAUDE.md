@@ -827,8 +827,9 @@ stop's evaluations, so stop once it has run a round (#599); `SelfDebuggingTests`
   `DialogFooter`, `DialogWidths.Fix`, `DialogSide.Of`, `ConfirmDialog` (`Lasting`), `FormRows` (`Read`, `Asked`),
   `CheckRows`; menus `MenuChoice`, `ListMenus`, `RowMenuItem`, `FilterMenu`, `MenuTrimming`, `ChoicePopup`; tabs
   `ToolTabs`, `Segments`, `TabStrips`; popups `PopupFrame` (`HoldKeys`; a key it takes is the keymap's,
-  `AppActions.Presses`), `PopupHost`, `PopupPlacement.Place` (`SpotOn`, `HideBeside`, `OverWindow`), `InfoCard` (its
-  code `CodeLines`); rows `ListRow` (`Height` 24, cut only as `ListRow.CutOf` says), `ShrinkingRow` (a row's parts side
+  `AppActions.Presses`), `PopupHost`, `PopupPlacement.Place` (`SpotOn`, `HideBeside`, `OverWindow`; a card beside the list
+  never narrower than its code reads, `InfoCard.CodeLinesBroken`), `InfoCard` (its code `CodeLines`, at the code size in
+  force through `.code.atCodeSize`, `CodeFonts.SizeKey`; Parameter Info giving way to its signature, `IGivesWayToItsHead`); rows `ListRow` (`Height` 24, cut only as `ListRow.CutOf` says), `ShrinkingRow` (a row's parts side
   by side, never a horizontal StackPanel; a part's least `ShrinkingRow.Least`, never `MinWidth`; `KeptLeast`,
   `Readable`), `ReusedRows`, `RowIcon` and `RowGlyphs` (never `PathIcon`), `ChangedFileRow`, `ChangedFileList`,
   `RunRows`, `MarkedCode`, `FilePlace.Of`, `SymbolBadge`, `Tags`, `FilterChip`, `ChosenMark`; lists `ListKeys` (`Move`,
