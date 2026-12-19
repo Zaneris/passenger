@@ -1123,6 +1123,11 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <target state="translated" state-qualifier="leveraged-mt">Trigger</target>
         <note>A group of DB Deck's tree: a table's triggers.</note>
       </trans-unit>
+      <trans-unit id="PartitionsGroup">
+        <source>Partitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Partizioni</target>
+        <note>A group of DB Deck's tree: a partitioned table's partitions, each a table of its own holding the rows whose key falls within its bound.</note>
+      </trans-unit>
       <trans-unit id="TablesGroup">
         <source>Tables</source>
         <target state="translated" state-qualifier="leveraged-mt">Tabelle</target>
@@ -1177,6 +1182,11 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <source>No triggers</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun trigger</target>
         <note>A note of DB Deck's tree where a group holds none: triggers.</note>
+      </trans-unit>
+      <trans-unit id="NoPartitions">
+        <source>No partitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna partizione</target>
+        <note>A note of DB Deck's tree where a group holds none: a partitioned table's partitions.</note>
       </trans-unit>
       <trans-unit id="NoTables">
         <source>No tables</source>

@@ -368,6 +368,10 @@ public sealed class DatabaseServersTests
                 Assert.True(window.Perform(AppActions.DatabaseExplain), "Explain Plan did not run");
                 Ui.WaitFor(() => !console.Running && console.Planned.StartsWith("SELECT", StringComparison.Ordinal), () => console.Said.English, TimeSpan.FromMinutes(1));
                 Assert.Contains(window.EditorArea.ActiveGroup.Console!.PlanShown, r => r.Costliest);
+                if (kind == DatabaseKind.Postgres)
+                {
+                    Partitioned(window, sql);
+                }
 
                 // A cell written, a row deleted and one added wait as changes until Submit writes them as one.
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "products"));
@@ -1097,6 +1101,98 @@ public sealed class DatabaseServersTests
         Assert.True(window.Perform(AppActions.DatabaseDiagram), "Show Schema Diagram did not run");
         Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTab is SchemaDiagramTab { Shown.Panel.Boxes.Count: > 0 }, () => window.Database.Said.English);
         return (SchemaDiagramTab)window.EditorArea.Active!.DatabaseTab!;
+    }
+
+    /// <summary>PostgreSQL's partitioned table stands among its schema's tables alone, its partitions under it in a group of
+    /// their own after its others, one in another schema and one partitioned in turn, its key among its keys; completion,
+    /// an agent and the schema's diagram list it so too, a statement naming a partition still reading its columns; and its
+    /// data is every partition's rows.</summary>
+    private static void Partitioned(MainWindow window, Passenger.App.Workspace.OpenDocument sql)
+    {
+        DatabaseExplorer explorer = window.DatabaseExplorer;
+        DatabaseNode Row(DatabaseNodeKind kind, string schema, string title) => explorer.Rows.Single(r => r.Kind == kind && r.Schema == schema && r.Title == title);
+        DatabaseNode Group(DatabaseNode under, Words said) => under.Children!.Single(r => r.Kind == DatabaseNodeKind.Group && r.Said == said);
+        void Open(DatabaseNode node)
+        {
+            Ui.Await(explorer.ToggleAsync(node), $"{node.Title} to open");
+            Assert.True(node.IsExpanded, $"{node.Title} did not open: {window.Database.Said}");
+        }
+        string[] Tables(DatabaseNode group) => [.. group.Children!.Where(r => r.Kind == DatabaseNodeKind.Table).Select(r => r.Title)];
+
+        foreach (string schema in (string[])["archive", "ledger"])
+        {
+            Open(Row(DatabaseNodeKind.Schema, schema, schema));
+        }
+        Assert.DoesNotContain(Row(DatabaseNodeKind.Schema, "archive", "archive").Children!.SelectMany(g => g.Children ?? []), r => r.Kind == DatabaseNodeKind.Table);
+        Open(Group(Row(DatabaseNodeKind.Schema, "ledger", "ledger"), DatabaseWords.TablesGroup));
+        Assert.Equal(["sales"], Tables(Group(Row(DatabaseNodeKind.Schema, "ledger", "ledger"), DatabaseWords.TablesGroup)));
+        DatabaseNode sales = Row(DatabaseNodeKind.Table, "ledger", "sales");
+        Open(sales);
+        Assert.Equal(DatabaseWords.PartitionsGroup, sales.Children!.Last().Said);
+        Assert.Contains(Group(sales, DatabaseWords.KeysGroup).Children!, r => r.Kind == DatabaseNodeKind.Key && r.Title.EndsWith("RANGE (sold)", StringComparison.Ordinal));
+        DatabaseNode partitions = Group(sales, DatabaseWords.PartitionsGroup);
+        Open(partitions);
+        Assert.Equal([("archive", "sales_2024"), ("ledger", "sales_2025"), ("ledger", "sales_2026")],
+            partitions.Children!.Select(r => (r.Schema, r.Object)));
+        Assert.All(partitions.Children!, r => Assert.False(r.Detail.IsEmpty, $"{r.Title} shows no bound"));
+        DatabaseNode under = partitions.Children!.Single(r => r.Object == "sales_2026");
+        Open(under);
+        Open(Group(under, DatabaseWords.PartitionsGroup));
+        Assert.Equal(["sales_2026_east"], Tables(Group(under, DatabaseWords.PartitionsGroup)));
+        // A partition partitioned in turn is made as the server makes it: under its table, by its bound and its own key.
+        explorer.Choose(under);
+        Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("sales_2026.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said.English);
+        string ddl = window.EditorArea.Active!.Text.Snapshot.ToString();
+        foreach (string made in (string[])["PARTITION OF ledger.sales", "FOR VALUES FROM", "PARTITION BY LIST (region)"])
+        {
+            Assert.Contains(made, ddl, StringComparison.Ordinal);
+        }
+        window.EditorArea.Close(window.EditorArea.Active!);
+
+        // The partitioned table's data is all its partitions' rows.
+        explorer.Choose(sales);
+        Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Table.Name: "sales", Rows.RowCount: 3 }, () => window.Database.Said.English);
+        window.EditorArea.Close(window.EditorArea.Active!);
+
+        // The schema's diagram draws the partitioned table alone.
+        explorer.Choose(Row(DatabaseNodeKind.Schema, "ledger", "ledger"));
+        Assert.True(window.Perform(AppActions.DatabaseDiagram), "Show Schema Diagram did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTab is SchemaDiagramTab { Shown.Panel.Boxes.Count: > 0 }, () => window.Database.Said.English);
+        SchemaDiagramTab diagram = (SchemaDiagramTab)window.EditorArea.Active!.DatabaseTab!;
+        Assert.Equal(["sales"], diagram.Shown!.Panel.Boxes.Select(b => b.Table.Name));
+        window.EditorArea.Close(diagram.Document);
+
+        // An agent reads them as the tree lists them.
+        Passenger.App.Mcp.PassengerTools tools = new(window);
+        Passenger.App.Mcp.DatabaseHolds holds = (Passenger.App.Mcp.DatabaseHolds)Ui.Await(tools.Database(connection: "Shop"), "an agent's read of Shop");
+        Passenger.App.Mcp.DatabaseSchemaInfo ledger = holds.Schemas.Single(s => s.Schema == "ledger");
+        Assert.Equal(["sales"], ledger.Tables ?? []);
+        Assert.Equal(["sales"], ledger.Partitioned ?? []);
+        Assert.Empty(holds.Schemas.Single(s => s.Schema == "archive").Tables ?? []);
+        Passenger.App.Mcp.DatabaseTableInfo described = (Passenger.App.Mcp.DatabaseTableInfo)Ui.Await(tools.Database(connection: "Shop", table: "ledger.sales"), "an agent's read of sales");
+        Assert.Equal(["archive.sales_2024", "ledger.sales_2025", "ledger.sales_2026"], (described.Partitions ?? []).Select(p => p.Split(" · ")[0]));
+        Assert.Equal("ledger.sales_2026", ((Passenger.App.Mcp.DatabaseTableInfo)Ui.Await(tools.Database(connection: "Shop", table: "ledger.sales_2026_east"),
+            "an agent's read of a partition")).PartitionOf);
+
+        // Completion offers the partitioned table alone, and a statement naming a partition reads its columns.
+        window.EditorArea.Activate(sql);
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console again");
+        Replace(window, "SELECT * FROM ");
+        window.EditorArea.CodeEditor.Selections = SelectionSet.Single("SELECT * FROM ".Length);
+        window.KeyTextInput("s");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("sales"), () => $"sales offered, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
+        Assert.DoesNotContain(window.Assist.CompletionLabels, label => label.StartsWith("sales_", StringComparison.Ordinal));
+        Ui.Press(window, "ESCAPE");
+        Replace(window, "SELECT nope FROM ledger.sales_2025");
+        Ui.WaitFor(() => sql.Markers.Any(m => m.Message.Contains("nope", StringComparison.Ordinal)), () => $"nope marked, where the marks are {string.Join("; ", sql.Markers.Select(m => m.Message))}");
+        string named = sql.Text.Snapshot.ToString();
+        Assert.All(sql.Markers, m => Assert.Equal("nope", named[m.Range.Start..m.Range.End]));
+        foreach (string schema in (string[])["ledger", "archive"])
+        {
+            Ui.Await(explorer.ToggleAsync(Row(DatabaseNodeKind.Schema, schema, schema)), $"{schema} to close");
+        }
     }
 
     /// <summary>Compare Schemas… on the chosen row, its dialog's target the connection at <paramref name="at"/>.</summary>
@@ -3038,6 +3134,20 @@ public sealed class DatabaseServersTests
                 INSERT INTO products VALUES (1, 'tea', 2.5), (2, 'coffee', 3.5), (3, 'milk', 1.25)
                 """);
             Execute(kind, connection, "CREATE VIEW cheap AS SELECT id, name FROM products WHERE price < 3");
+            if (kind == DatabaseKind.Postgres)
+            {
+                // A partitioned table, one partition in another schema and one partitioned in turn, a row in each.
+                Execute(kind, connection, """
+                    CREATE SCHEMA ledger;
+                    CREATE SCHEMA archive;
+                    CREATE TABLE ledger.sales (id int, sold date NOT NULL, region text NOT NULL, PRIMARY KEY (id, sold, region)) PARTITION BY RANGE (sold);
+                    CREATE TABLE archive.sales_2024 PARTITION OF ledger.sales FOR VALUES FROM ('2024-01-01') TO ('2025-01-01');
+                    CREATE TABLE ledger.sales_2025 PARTITION OF ledger.sales FOR VALUES FROM ('2025-01-01') TO ('2026-01-01');
+                    CREATE TABLE ledger.sales_2026 PARTITION OF ledger.sales FOR VALUES FROM ('2026-01-01') TO ('2027-01-01') PARTITION BY LIST (region);
+                    CREATE TABLE ledger.sales_2026_east PARTITION OF ledger.sales_2026 FOR VALUES IN ('east');
+                    INSERT INTO ledger.sales VALUES (1, '2024-03-01', 'east'), (2, '2025-03-01', 'west'), (3, '2026-03-01', 'east')
+                    """);
+            }
             Execute(kind, connection, kind switch
             {
                 DatabaseKind.Postgres => "CREATE FUNCTION keep() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$; "

@@ -205,12 +205,17 @@ public enum DatabaseObjectKind
     File,
 }
 
-/// <summary>A table, view or routine of a schema; a routine's detail says whether it is a function or a procedure.</summary>
+/// <summary>A table, view or routine of a schema; a routine's detail says whether it is a function or a procedure, a
+/// partition's its bound.</summary>
 public sealed record DatabaseObject(string Schema, string Name, DatabaseObjectKind Kind, string Detail = "")
 {
     /// <summary>Its detail in each reader's language where Passenger words it (a Redis key's time to live), which its row
     /// shows; null where <see cref="Detail"/> is the database's own.</summary>
     public Words? DetailSaid { get; init; }
+
+    /// <summary>A partitioned table's partitions, each a table holding its own where it is partitioned too; null for a table
+    /// that is not partitioned (<see cref="DatabasePartitions"/>).</summary>
+    public IReadOnlyList<DatabaseObject>? Partitions { get; init; }
 }
 
 /// <summary>A field a document lacks, which its row's cell stands for apart from null: shown muted as "missing", a cell

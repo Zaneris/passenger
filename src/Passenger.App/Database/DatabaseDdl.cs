@@ -358,16 +358,31 @@ internal static class DatabaseDdl
                 : r[3] is not null ? $" DEFAULT {Text(r[3])}" : string.Empty;
             return line + (r[2] is true ? " NOT NULL" : string.Empty);
         })];
+        // A partition is made under its table, which gives it its columns, keys, indexes and triggers; a partitioned table by its key.
+        object?[] partitioning = DatabasePartitions.Kept(connection, DatabaseKind.Postgres) && (await Read(connection, "SELECT quote_ident(pn.nspname) || '.' || quote_ident(p.relname), "
+            + "pg_get_expr(c.relpartbound, c.oid), CASE WHEN c.relkind='p' THEN pg_get_partkeydef(c.oid) END FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
+            + "LEFT JOIN pg_inherits i ON i.inhrelid=c.oid AND c.relispartition LEFT JOIN pg_class p ON p.oid=i.inhparent LEFT JOIN pg_namespace pn ON pn.oid=p.relnamespace "
+            + "WHERE n.nspname=@schema AND c.relname=@name", named, cancel)).Rows is [var read, ..] ? read : [null, null, null];
+        string? partitionOf = partitioning[0] as string;
+        string by = partitioning[2] is string key ? $"\nPARTITION BY {key}" : string.Empty;
         // NOT NULL is the column's own, though PostgreSQL 18 keeps it among the constraints too.
-        lines.AddRange((await Read(connection, "SELECT k.conname, pg_get_constraintdef(k.oid, true) FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid "
-            + "JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=@schema AND c.relname=@name AND k.contype::text<>'n' ORDER BY k.contype::text<>'p', k.conname", named, cancel))
-            .Rows.Select(r => $"CONSTRAINT {DatabaseClient.Quote(DatabaseKind.Postgres, Text(r[0]))} {Text(r[1])}"));
-        List<string> parts = [$"CREATE TABLE {Named(DatabaseKind.Postgres, target)} (\n    {string.Join(",\n    ", lines)}\n)"];
+        List<string> constraints = [.. (await Read(connection, "SELECT k.conname, pg_get_constraintdef(k.oid, true) FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid "
+            + "JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=@schema AND c.relname=@name AND k.contype::text<>'n'"
+            + (partitionOf is null ? string.Empty : " AND k.conislocal") + " ORDER BY k.contype::text<>'p', k.conname", named, cancel))
+            .Rows.Select(r => $"CONSTRAINT {DatabaseClient.Quote(DatabaseKind.Postgres, Text(r[0]))} {Text(r[1])}")];
+        List<string> parts =
+        [
+            partitionOf is null ? $"CREATE TABLE {Named(DatabaseKind.Postgres, target)} (\n    {string.Join(",\n    ", lines.Concat(constraints))}\n){by}"
+                : $"CREATE TABLE {Named(DatabaseKind.Postgres, target)} PARTITION OF {partitionOf}{(constraints.Count > 0 ? $" (\n    {string.Join(",\n    ", constraints)}\n)" : string.Empty)}"
+                    + $"\n{Text(partitioning[1])}{by}",
+        ];
         parts.AddRange(Texts(await Read(connection, "SELECT pg_get_indexdef(i.indexrelid) FROM pg_index i JOIN pg_class c ON c.oid=i.indrelid "
             + "JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=@schema AND c.relname=@name AND NOT EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conindid=i.indexrelid) "
-            + "ORDER BY 1", named, cancel)));
+            + "AND NOT EXISTS (SELECT 1 FROM pg_inherits ii WHERE ii.inhrelid=i.indexrelid) ORDER BY 1", named, cancel)));
+        // Leaves out the triggers a partition takes from its table, which PostgreSQL before 13 keeps internal.
+        string cloned = connection is Npgsql.NpgsqlConnection { PostgreSqlVersion.Major: >= 13 } ? " AND t.tgparentid=0" : string.Empty;
         parts.AddRange(Texts(await Read(connection, "SELECT pg_get_triggerdef(t.oid, true) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid "
-            + "JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=@schema AND c.relname=@name AND NOT t.tgisinternal ORDER BY t.tgname", named, cancel)));
+            + $"JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=@schema AND c.relname=@name AND NOT t.tgisinternal{cloned} ORDER BY t.tgname", named, cancel)));
         return parts;
     }
 

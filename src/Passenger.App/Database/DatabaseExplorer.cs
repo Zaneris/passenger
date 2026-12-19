@@ -28,8 +28,8 @@ public enum DatabaseNodeKind
 }
 
 /// <summary>A row of the explorer: a connection, a database, a schema, a group of a schema's tables, views or routines or
-/// of a table's columns, keys, indexes or triggers, one of those, or a note (none, or why a read failed). What is under it
-/// is read as it is first opened.</summary>
+/// of a table's columns, keys, indexes, triggers or partitions, one of those, or a note (none, or why a read failed). What
+/// is under it is read as it is first opened.</summary>
 public sealed class DatabaseNode(DatabaseNodeKind kind, string title, int depth, DatabaseSource source) : Observable, ITreeRow
 {
     private bool expanded;
@@ -56,6 +56,9 @@ public sealed class DatabaseNode(DatabaseNodeKind kind, string title, int depth,
     /// <summary>A column's, index's or trigger's own name, and a column's type.</summary>
     public string Member { get; init; } = string.Empty;
     public string Type { get; init; } = string.Empty;
+
+    /// <summary>A partitioned table's partitions, listed under it as it opens; null for any other row.</summary>
+    public IReadOnlyList<DatabaseObject>? Partitions { get; init; }
 
     public List<DatabaseNode>? Children { get; set; }
 
@@ -375,6 +378,15 @@ public sealed class DatabaseExplorer : DockPanel
                 {
                     parts.Add(Group((DatabaseWords.TriggersGroup, DatabaseWords.NoTriggers), depth, node, [.. schema.Triggers.Select(t => Part(DatabaseNodeKind.Trigger, t.Name, t.Name, t.Said))]));
                 }
+                if (node.Partitions is { } partitions)
+                {
+                    // Last, as there may be thousands; each a table, named with its schema where that is not its table's.
+                    parts.Add(Group((DatabaseWords.PartitionsGroup, DatabaseWords.NoPartitions), depth, node, [.. partitions.Select(p =>
+                        new DatabaseNode(DatabaseNodeKind.Table, p.Schema == node.Schema ? p.Name : $"{p.Schema}.{p.Name}", depth + 1, source)
+                        {
+                            Database = node.Database, Schema = p.Schema, Object = p.Name, Detail = p.Detail, Partitions = p.Partitions,
+                        })]));
+                }
                 return parts;
 
                 DatabaseNode Part(DatabaseNodeKind kind, string title, string member, Words? detail = null, string type = "", Words? said = null) => new(kind, title, depth + 1, source)
@@ -430,7 +442,7 @@ public sealed class DatabaseExplorer : DockPanel
                     DatabaseObjectKind.Table => DatabaseNodeKind.Table,
                     DatabaseObjectKind.View or DatabaseObjectKind.File => DatabaseNodeKind.View,
                     _ => DatabaseNodeKind.Routine,
-                }, o.Name, level + 1, source) { Database = database, Schema = o.Schema, Object = o.Name, Detail = o.Detail })];
+                }, o.Name, level + 1, source) { Database = database, Schema = o.Schema, Object = o.Name, Detail = o.Detail, Partitions = o.Partitions })];
                 if (members.Count > 0 || kind == DatabaseObjectKind.Table && objects.Any(o => o.Kind != DatabaseObjectKind.File))
                 {
                     groups.Add(Group(title, level, node, members));

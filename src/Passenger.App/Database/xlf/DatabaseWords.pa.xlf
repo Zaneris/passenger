@@ -1123,6 +1123,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">ਟ੍ਰਿਗਰ</target>
         <note>A group of DB Deck's tree: a table's triggers.</note>
       </trans-unit>
+      <trans-unit id="PartitionsGroup">
+        <source>Partitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਾਰਟੀਸ਼ਨ</target>
+        <note>A group of DB Deck's tree: a partitioned table's partitions, each a table of its own holding the rows whose key falls within its bound.</note>
+      </trans-unit>
       <trans-unit id="TablesGroup">
         <source>Tables</source>
         <target state="translated" state-qualifier="leveraged-mt">ਟੇਬਲਾਂ</target>
@@ -1177,6 +1182,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <source>No triggers</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਟ੍ਰਿਗਰ ਨਹੀਂ</target>
         <note>A note of DB Deck's tree where a group holds none: triggers.</note>
+      </trans-unit>
+      <trans-unit id="NoPartitions">
+        <source>No partitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਪਾਰਟੀਸ਼ਨ ਨਹੀਂ</target>
+        <note>A note of DB Deck's tree where a group holds none: a partitioned table's partitions.</note>
       </trans-unit>
       <trans-unit id="NoTables">
         <source>No tables</source>

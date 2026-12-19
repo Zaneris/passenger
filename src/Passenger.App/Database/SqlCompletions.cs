@@ -3,7 +3,12 @@ using Passenger.Core;
 namespace Passenger.App.Database;
 
 /// <summary>A table or view of a connection's database, with its columns and their types, as completion offers them.</summary>
-public sealed record SqlTableInfo(string Schema, string Name, IReadOnlyList<(string Name, string Type)> Columns);
+public sealed record SqlTableInfo(string Schema, string Name, IReadOnlyList<(string Name, string Type)> Columns)
+{
+    /// <summary>Whether it is a partition, which stands under its table rather than among the tables, as DB Deck's tree lists it:
+    /// completion offers it no more, a statement naming it still reading its columns.</summary>
+    public bool IsPartition { get; init; }
+}
 
 /// <summary>What a connection's database holds for completion: its tables and views with their columns, read once, the
 /// schema its session reads a name with no schema in (PostgreSQL's current_schema(), SQL Server's SCHEMA_NAME()), where it
@@ -13,7 +18,10 @@ public sealed record SqlCatalog(IReadOnlyList<SqlTableInfo> Tables, string? Defa
 {
     /// <summary>The schema a name needs no prefix in: the session's own; where it said none, the one schema every table
     /// stands in, else none, every table's name then written with its schema.</summary>
-    public string? Usual => Default ?? (Tables.Select(t => t.Schema).Distinct().Take(2).ToArray() is [string only] ? only : null);
+    public string? Usual => Default ?? (Listed.Select(t => t.Schema).Distinct().Take(2).ToArray() is [string only] ? only : null);
+
+    /// <summary>The tables and views completion offers: every one but a partition.</summary>
+    public IEnumerable<SqlTableInfo> Listed => Tables.Where(t => !t.IsPartition);
 }
 
 /// <summary>What completion offers at a caret in a console's SQL, from the live schema: after a name and a dot, a table's
@@ -110,8 +118,8 @@ public static class SqlCompletions
                 return (start, items);
             }
             IEnumerable<SqlTableInfo> tables = catalog.DatabaseDefaultSchema is string schema
-                ? catalog.Tables.Where(t => string.Equals(t.Schema, schema, StringComparison.OrdinalIgnoreCase))
-                : catalog.Tables;
+                ? catalog.Listed.Where(t => string.Equals(t.Schema, schema, StringComparison.OrdinalIgnoreCase))
+                : catalog.Listed;
             items.AddRange(tables.Select(t => new Candidate(t.Name, Quoted(t.Name, kind), Kind.Table,
                 t.Schema.Length > 0 ? Words.Verbatim(t.Schema) : DatabaseWords.CompletionTable)).DistinctBy(i => i.Insert));
             return (start, items);
@@ -130,7 +138,7 @@ public static class SqlCompletions
             }
             else
             {
-                items.AddRange(catalog.Tables.Where(t => string.Equals(t.Schema, qualifier, StringComparison.OrdinalIgnoreCase))
+                items.AddRange(catalog.Listed.Where(t => string.Equals(t.Schema, qualifier, StringComparison.OrdinalIgnoreCase))
                     .Select(t => new Candidate(t.Name, Quoted(t.Name, kind), Kind.Table, t.Schema)));
             }
             return (start, items);
@@ -140,7 +148,7 @@ public static class SqlCompletions
             items.AddRange(table.Columns.Select(c => new Candidate(c.Name, Quoted(c.Name, kind), Kind.Column, DatabaseWords.CompletionColumnOf(table.Name, c.Type))));
         }
         string? usual = catalog.Usual;
-        items.AddRange(catalog.Tables.Select(t => new Candidate(t.Name, t.Schema == usual ? Quoted(t.Name, kind) : $"{Quoted(t.Schema, kind)}.{Quoted(t.Name, kind)}",
+        items.AddRange(catalog.Listed.Select(t => new Candidate(t.Name, t.Schema == usual ? Quoted(t.Name, kind) : $"{Quoted(t.Schema, kind)}.{Quoted(t.Name, kind)}",
             Kind.Table, t.Schema.Length > 0 ? Words.Verbatim(t.Schema) : DatabaseWords.CompletionTable)));
         items.AddRange(catalog.Tables.Select(t => t.Schema).Where(s => s.Length > 0 && s != usual).Distinct()
             .Select(s => new Candidate(s, Quoted(s, kind), Kind.Schema, DatabaseWords.CompletionSchema)));

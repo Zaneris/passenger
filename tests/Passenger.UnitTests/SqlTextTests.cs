@@ -271,7 +271,8 @@ public sealed class SqlTextTests
             ("PostgreSQL's value is text it reads as its place's type", DatabaseKind.Postgres, "42", "42"),
         }, row => Assert.Equal(row.Value, SqlParameters.Value(row.Written, row.Kind)), row => row.Holds);
         SqlCatalog shop = new([new SqlTableInfo("", "Products", [("Id", "integer"), ("Name", "text"), ("Note", "text")]), new SqlTableInfo("", "Orders", [("Id", "integer"), ("Product", "integer")])]);
-        SqlCatalog served = new([new SqlTableInfo("public", "products", [("id", "integer"), ("name", "text")])]);
+        SqlCatalog served = new([new SqlTableInfo("public", "products", [("id", "integer"), ("name", "text")]),
+            new SqlTableInfo("public", "products_old", [("id", "integer")]) { IsPartition = true }]);
         Cases.Each(new (string Holds, DatabaseKind Kind, string Sql, string[] Marked)[]
         {
             ("an unknown table, and a known one's unknown column after its alias", DatabaseKind.Sqlite, "SELECT p.Nme FROM Products p JOIN Ordrs o ON o.Id = p.Id", ["Nme", "Ordrs"]),
@@ -290,17 +291,18 @@ public sealed class SqlTextTests
                 + "CREATE TABLE Shipments (Id int, Sent date, PRIMARY KEY (Id)); SELECT Sent, Lost FROM Shipments; ALTER TABLE Products DROP COLUMN Note; SELECT Note FROM Products",
                 ["Price", "Lost", "Note"]),
             ("a column renamed, by PostgreSQL's folding", DatabaseKind.Postgres, "ALTER TABLE products RENAME COLUMN name TO title; SELECT title, name FROM products", ["name"]),
+            ("a partition known by its columns, though completion offers it no more", DatabaseKind.Postgres, "SELECT id, nme FROM products_old", ["nme"]),
             ("a schema's table named whole, quoted", DatabaseKind.Postgres,
                 "ALTER TABLE \"public\".\"products\" ADD COLUMN \"price\" numeric(6,2);\nCREATE VIEW \"public\".\"cheap\" AS SELECT products.id FROM products WHERE products.price < 3 AND price > 1", []),
         }, row => Assert.Equal(row.Marked, SqlChecks.Of(row.Sql, row.Kind, row.Kind == DatabaseKind.Postgres ? served : shop).Select(p => row.Sql[p.Start..p.End])), row => row.Holds);
         SqlCatalog schemas = new([new SqlTableInfo("other", "orders", [("id", "integer")]), new SqlTableInfo("other", "items", [("id", "integer")]),
-            new SqlTableInfo("public", "orders", [("id", "integer")])]);
+            new SqlTableInfo("public", "orders", [("id", "integer")]), new SqlTableInfo("public", "orders_2026", [("id", "integer")]) { IsPartition = true }]);
         Cases.Each(new (string Holds, string? Default, string[] Inserts)[]
         {
-            ("the session's schema's table written bare, another schema's of its name with its schema, both offered", "public", ["other.orders", "orders"]),
+            ("the session's schema's table written bare, another schema's of its name with its schema, both offered, a partition not", "public", ["other.orders", "orders"]),
             ("where the session says no schema of several, each table written with its own", null, ["other.orders", "public.orders"]),
         }, row => Assert.Equal(row.Inserts, SqlCompletions.At("SELECT * FROM ord", 17, DatabaseKind.Postgres, schemas with { Default = row.Default }).Items
-            .Where(i => i is { Kind: SqlCompletions.Kind.Table, Label: "orders" }).Select(i => i.Insert)), row => row.Holds);
+            .Where(i => i.Kind == SqlCompletions.Kind.Table && i.Label.StartsWith("orders", StringComparison.Ordinal)).Select(i => i.Insert)), row => row.Holds);
         SqlCatalog netezza = new([new SqlTableInfo("ADMIN", "ORDERS", [("ID", "INTEGER"), ("TOTAL", "NUMERIC(10,2)")]),
             new SqlTableInfo("SALES", "CUSTOMERS", [("ID", "INTEGER")]), new SqlTableInfo("SALES", "ORDERS", [("ID", "INTEGER")])],
             Default: "SALES", Database: "MYDB", DatabaseDefaultSchema: "ADMIN");

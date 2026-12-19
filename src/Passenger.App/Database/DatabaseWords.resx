@@ -904,6 +904,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Triggers</value>
     <comment>A group of DB Deck's tree: a table's triggers.</comment>
   </data>
+  <data name="PartitionsGroup" xml:space="preserve">
+    <value>Partitions</value>
+    <comment>A group of DB Deck's tree: a partitioned table's partitions, each a table of its own holding the rows whose key falls within its bound.</comment>
+  </data>
   <data name="TablesGroup" xml:space="preserve">
     <value>Tables</value>
     <comment>A group of DB Deck's tree: a schema's tables.</comment>
@@ -947,6 +951,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   <data name="NoTriggers" xml:space="preserve">
     <value>No triggers</value>
     <comment>A note of DB Deck's tree where a group holds none: triggers.</comment>
+  </data>
+  <data name="NoPartitions" xml:space="preserve">
+    <value>No partitions</value>
+    <comment>A note of DB Deck's tree where a group holds none: a partitioned table's partitions.</comment>
   </data>
   <data name="NoTables" xml:space="preserve">
     <value>No tables</value>

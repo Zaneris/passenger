@@ -6,7 +6,8 @@ namespace Passenger.App.Database;
 /// <summary>A schema's shape read from its server's own catalog (PostgreSQL's pg_catalog, MySQL's information_schema and
 /// SHOW CREATE, SQL Server's sys views, SQLite's schema table and pragmas): every table's columns with their full types,
 /// NULL and defaults, its primary key, its foreign keys and the indexes no constraint makes, and every view's, trigger's
-/// and routine's definition and sequence's settings (an extension's routines and a column's own sequence left out).</summary>
+/// and routine's definition and sequence's settings (an extension's routines, a column's own sequence and a partition, which
+/// stands under its table, left out).</summary>
 internal static class SchemaReads
 {
     public static async Task<SchemaShape> ReadAsync(DatabaseSource source, string schema, CancellationToken cancel)
@@ -90,8 +91,11 @@ internal static class SchemaReads
         DatabaseRows viewRows = await DatabaseClient.ReadAsync(connection, sql.Views, named, cancel, limit: 10_000);
         Dictionary<(string Table, string Column), string> vectors = kind == DatabaseKind.SqlServer
             ? await DatabaseDdl.SqlServerVectorsAsync(connection, columnRows.Rows.Select(r => Text(r[2])), schema, null, cancel) : [];
+        // A partition stands under its table, with its keys, indexes and triggers; the catalog read here holds every partition's table.
+        DatabasePartitions partitions = await DatabasePartitions.ReadAsync(connection, kind, cancel);
+        bool Partition(string table) => partitions.StandsUnder(schema, table, static (_, _) => true);
         List<TableShape> tables = [];
-        foreach (IGrouping<string, object?[]> table in columnRows.Rows.GroupBy(r => Text(r[0])))
+        foreach (IGrouping<string, object?[]> table in columnRows.Rows.GroupBy(r => Text(r[0])).Where(t => !Partition(t.Key)))
         {
             List<ColumnShape> columns = [.. table.Select(r => new ColumnShape(Text(r[1]), vectors.GetValueOrDefault((table.Key, Text(r[1])), Text(r[2])), Truth(r[3]), Default(kind, r[4])))];
             IEnumerable<object?[]> keys = keyRows.Where(k => Text(k[0]) == table.Key);
@@ -110,7 +114,7 @@ internal static class SchemaReads
             qualifier.Length > 0 ? Text(r[1]).Replace(qualifier, string.Empty, StringComparison.Ordinal) : Text(r[1])))];
         return new SchemaShape(kind, kind == DatabaseKind.Sqlite ? string.Empty : schema, tables, views)
         {
-            Triggers = [.. (await ReadAsync(connection, Triggers(kind), named, cancel)).Select(r => new TriggerShape(Text(r[0]), Text(r[1]), Text(r[2])))],
+            Triggers = [.. (await ReadAsync(connection, Triggers(kind), named, cancel)).Where(r => !Partition(Text(r[1]))).Select(r => new TriggerShape(Text(r[0]), Text(r[1]), Text(r[2])))],
             Routines = await RoutinesAsync(connection, kind, schema, named, cancel),
             Sequences = await SequencesAsync(connection, kind, schema, named, cancel),
         };

@@ -411,6 +411,12 @@ internal static partial class DatabaseClient
                 + "JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu ON tc.CONSTRAINT_NAME=kcu.CONSTRAINT_NAME AND tc.TABLE_SCHEMA=kcu.TABLE_SCHEMA AND tc.TABLE_NAME=kcu.TABLE_NAME "
                 + "WHERE tc.TABLE_SCHEMA=@schema AND tc.TABLE_NAME=@table ORDER BY tc.CONSTRAINT_NAME,kcu.ORDINAL_POSITION", parameters, cancel);
             keys.AddRange(constraints.Rows.Select(r => $"{r[2]} · {r[0]} · {r[1]}"));
+            if (DatabasePartitions.Kept(connection, source.Kind))
+            {
+                // A partitioned table's rows stand in its partitions by this key.
+                keys.AddRange((await ReadAsync(connection, "SELECT pg_get_partkeydef(c.oid) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace "
+                    + "WHERE n.nspname=@schema AND c.relname=@table AND c.relkind='p'", parameters, cancel)).Rows.Select(r => $"PARTITION BY · {r[0]}"));
+            }
             Dictionary<(string Table, string Column), string> vectors = source.Kind == DatabaseKind.SqlServer
                 ? await DatabaseDdl.SqlServerVectorsAsync(connection, info.Rows.Select(r => (string)r[1]!), table.Schema, table.Name, cancel) : [];
             foreach (object?[] row in info.Rows)
@@ -624,8 +630,8 @@ internal static partial class DatabaseClient
         return [.. rows.Rows.Select(r => Convert.ToString(r[named], CultureInfo.InvariantCulture) ?? string.Empty)];
     }
 
-    /// <summary>A database's schemas (none of the system's) with the tables, views and routines each holds; MySQL's database is
-    /// its one schema, and SQLite's has none of a name.</summary>
+    /// <summary>A database's schemas (none of the system's) with the tables, views and routines each holds, a partition under
+    /// its table (<see cref="DatabasePartitions"/>); MySQL's database is its one schema, and SQLite's has none of a name.</summary>
     internal static async Task<IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)>> ObjectsAsync(DatabaseSource source, CancellationToken cancel)
     {
         if (StoreClient.Of(source.Kind) is { } store)
@@ -698,10 +704,12 @@ internal static partial class DatabaseClient
             schemas.Add(DuckDbFiles.Schema);
             objects.AddRange(files.Select(f => new DatabaseObject(DuckDbFiles.Schema, f, DatabaseObjectKind.File)));
         }
-        return [.. schemas.Union(objects.Select(o => o.Schema)).Select(schema => (schema, (IReadOnlyList<DatabaseObject>)[.. objects.Where(o => o.Schema == schema)]))];
+        IReadOnlyList<DatabaseObject> listed = (await DatabasePartitions.ReadAsync(connection, source.Kind, cancel)).Nested(objects);
+        return [.. schemas.Union(listed.Select(o => o.Schema)).Select(schema => (schema, (IReadOnlyList<DatabaseObject>)[.. listed.Where(o => o.Schema == schema)]))];
     }
 
-    /// <summary>The tables and views of the connection's database with their columns, for completion.</summary>
+    /// <summary>The tables and views of the connection's database with their columns, for completion, each partition known
+    /// as one (<see cref="DatabasePartitions"/>).</summary>
     internal static async Task<SqlCatalog> CatalogAsync(DatabaseSource source, CancellationToken cancel)
     {
         if (StoreClient.Of(source.Kind) is { } store)
@@ -744,8 +752,13 @@ internal static partial class DatabaseClient
             DatabaseRows defaults = await ReadAsync(connection, "SELECT DEFSCHEMA FROM _v_database WHERE DATABASE=@db", named, cancel, limit: 1);
             databaseDefaultSchema = defaults.Rows is [[{ } defValue, ..], ..] && defValue is not DBNull ? Text(defValue) : null;
         }
+        DatabasePartitions partitions = await DatabasePartitions.ReadAsync(connection, source.Kind, cancel);
+        HashSet<(string, string)> listed = [.. rows.Rows.Select(r => (Text(r[0]), Text(r[1])))];
         return new SqlCatalog([.. rows.Rows.GroupBy(r => (Schema: Text(r[0]), Table: Text(r[1])))
-            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Select(r => (Text(r[2]), Text(r[3])))]))], own, source.Database, databaseDefaultSchema);
+            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Select(r => (Text(r[2]), Text(r[3])))])
+            {
+                IsPartition = partitions.StandsUnder(g.Key.Schema, g.Key.Table, (schema, table) => listed.Contains((schema, table))),
+            })], own, source.Database, databaseDefaultSchema);
 
         static string Text(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
     }
