@@ -692,8 +692,9 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 /// <summary>Parameter Info's card: a card as every other (<see cref="InfoCard"/>), whose signature stays whole while what
 /// lies under it (<see cref="Below"/>) gives way in height, scrolled, where the room under and over the line is short, so
 /// the card never stands over the line typed (<see cref="PopupPlacement"/>); a call's overloads, listed a row each
-/// (<see cref="Overloads"/>), giving way after it, scrolled with the one chosen kept in sight.</summary>
-internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard(called, browse)
+/// (<see cref="Overloads"/>), giving way after it, scrolled with the one chosen kept in sight; beside the completion list,
+/// down to the signature chosen alone (<see cref="WithinHeightToHead"/>).</summary>
+internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard(called, browse), IGivesWayToItsHead
 {
     /// <summary>The least of what lies under the signature the card shows as it gives way: a few lines of words.</summary>
     private const double LeastBelow = ListRow.Height * 2;
@@ -746,10 +747,44 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
 
     private protected override ScrollViewer? Scrolling => scroller.Parent is null ? null : scroller;
 
+    /// <summary>The parts under the signature left out as the card gave way to it (<see cref="WithinHeightToHead"/>).</summary>
+    private readonly List<Control> leftOut = [];
+
     /// <summary>Held to a room lower than it would be, what lies under the signature scrolled, down to
     /// <see cref="LeastBelow"/>, then a call's overloads, down to the one chosen, kept in sight; as tall as it is of itself
     /// in a taller one.</summary>
     public override void WithinHeight(double room)
+    {
+        foreach (Control part in leftOut)
+        {
+            part.IsVisible = true;
+        }
+        leftOut.Clear();
+        Hold(room);
+    }
+
+    /// <summary>Held to a room lower than <see cref="WithinHeight"/> holds it in: what lies under the signature, then how many
+    /// overloads there are, left out from the last as far as it takes, down to the signature chosen alone.</summary>
+    public void WithinHeightToHead(double room)
+    {
+        WithinHeight(room);
+        Control? head = rows.Parent is not null ? rows : Parts.Children.FirstOrDefault();
+        for (int i = Parts.Children.Count - 1; i >= 0 && Parts.Children[i] != head && double.IsFinite(room); i--)
+        {
+            Measure(Size.Infinity);
+            if (DesiredSize.Height <= room)
+            {
+                return;
+            }
+            Control part = Parts.Children[i];
+            part.IsVisible = false;
+            leftOut.Add(part);
+            Hold(room);
+        }
+    }
+
+    /// <summary>What lies under the signature, then a call's overloads, held to a room as <see cref="WithinHeight"/> says.</summary>
+    private void Hold(double room)
     {
         scroller.MaxHeight = double.PositiveInfinity;
         rows.MaxHeight = double.PositiveInfinity;

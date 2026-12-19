@@ -80,7 +80,11 @@ internal sealed class PopupPlacement
         // Keys lost while it is hidden were lost by its going, once the focus has settled nowhere.
         popup.PropertyChanged += (_, e) =>
         {
-            if (e.Property == Visual.IsVisibleProperty && e.NewValue is false && !givers.Contains(popup))
+            if (e.Property == Visual.IsVisibleProperty && e.NewValue is false && givers.Contains(popup))
+            {
+                BesidesFollowGivers();
+            }
+            else if (e.Property == Visual.IsVisibleProperty && e.NewValue is false && !besideCards.Contains(popup))
             {
                 PlaceGivers(popup);
             }
@@ -181,7 +185,11 @@ internal sealed class PopupPlacement
             }
         });
         PlaceBesides(popup);
-        if (!givers.Contains(popup))
+        if (givers.Contains(popup))
+        {
+            BesidesFollowGivers();
+        }
+        else
         {
             PlaceGivers(popup);
         }
@@ -270,7 +278,7 @@ internal sealed class PopupPlacement
         }
         if (givers.Contains(popup))
         {
-            y = ClearOfOthers(popup, onto, at.Y, new Rect(x, y, size.Width, size.Height), y >= at.Y ? (fitsOver ? over : null) : (fitsUnder ? below : null));
+            y = ClearOfOthers(popup, onto, (at.Y, at.Y + lineHeight), room, new Rect(x, y, size.Width, size.Height));
         }
         Canvas.SetLeft(popup, x);
         Canvas.SetTop(popup, y);
@@ -347,29 +355,42 @@ internal sealed class PopupPlacement
     private readonly HashSet<Control> moved = [];
     private readonly HashSet<Control> gaveWay = [];
 
-    /// <summary>A popup placed at a line that gives way to the others at it (Parameter Info's card to the completion list
-    /// and its card): it takes the other side of its line from them where it shows whole there, else waits unseen while
+    /// <summary>A popup placed at a line that gives way to the others at it (Parameter Info's card to the completion list):
+    /// it takes the other side of its line from them where it shows there whole or given way to its head
+    /// (<see cref="IGivesWayToItsHead"/>), ahead of a card beside them (<see cref="PlaceBeside"/>), else waits unseen while
     /// they show, and comes back where it would stand alone as they go.</summary>
     public void GivesWayAtLine(Control popup) => givers.Add(popup);
 
     /// <summary>Whether a popup that gives way at its line (<see cref="GivesWayAtLine"/>) waits unseen under another.</summary>
     public bool GivesWay(Control popup) => gaveWay.Contains(popup);
 
-    /// <summary>Where a popup that gives way at its line stands, from <paramref name="alone"/>, where it would alone: there
-    /// where it covers none of the others shown at its line (whose top is <paramref name="line"/>) or beside one there, else
-    /// on the other side of its line where it fits whole there (<paramref name="otherSide"/>, null where it does not) and
-    /// covers none, else there, unseen while they show.</summary>
-    private double ClearOfOthers(Control popup, Canvas onto, double line, Rect alone, double? otherSide)
+    /// <summary>Where a popup that gives way at its line stands, from <paramref name="alone"/>, where it would alone in
+    /// <paramref name="room"/>: there where it covers none of the others shown at its line (its top and foot
+    /// <paramref name="line"/>), else on the other side of its line, whole where it fits there, else given way to its head
+    /// (<see cref="IGivesWayToItsHead"/>), covering none; else there, unseen while they show.</summary>
+    private double ClearOfOthers(Control popup, Canvas onto, (double Top, double Bottom) line, Rect room, Rect alone)
     {
-        List<Rect> taken = Taken(popup, onto, line);
-        bool Clear(double top) => !taken.Exists(t => t.Intersects(alone.WithY(top)));
+        List<Rect> taken = Taken(popup, onto, line.Top);
+        bool Clear(Rect at) => !taken.Exists(t => t.Intersects(at));
+        bool underLine = alone.Y >= line.Top;
+        // The other side of its line, from the line to the room's edge there, and where a popup of a height stands in it.
+        double free = underLine ? line.Top - LineGap - room.Top : room.Bottom - line.Bottom - LineGap;
+        double TopThere(double height) => underLine ? line.Top - LineGap - height : line.Bottom + LineGap;
         double y = alone.Y;
         bool hidden = false;
-        if (!Clear(y))
+        if (!Clear(alone))
         {
-            if (otherSide is { } other && Clear(other))
+            if (alone.Height <= free && Clear(alone.WithY(TopThere(alone.Height))))
             {
-                y = other;
+                y = TopThere(alone.Height);
+            }
+            else if (popup is IGivesWayToItsHead head && free > 0)
+            {
+                head.WithinHeightToHead(free);
+                Size lowered = Measured(popup);
+                Rect there = new(alone.X, TopThere(lowered.Height), lowered.Width, lowered.Height);
+                hidden = lowered.Height > free + 0.5 || !Clear(there);
+                y = hidden ? y : there.Y;
             }
             else
             {
@@ -394,8 +415,9 @@ internal sealed class PopupPlacement
         return y;
     }
 
-    /// <summary>Where every other popup shown at the line whose top is <paramref name="line"/>, or beside one there, stands,
-    /// in <paramref name="onto"/>'s coordinates, whichever layer it is on; none that gives way itself.</summary>
+    /// <summary>Where every other popup shown at the line whose top is <paramref name="line"/> stands, in
+    /// <paramref name="onto"/>'s coordinates, whichever layer it is on; none that gives way itself, nor a card beside one,
+    /// which gives way in its turn (<see cref="PlaceBeside"/>).</summary>
     private List<Rect> Taken(Control popup, Canvas onto, double line)
     {
         List<Rect> taken = [];
@@ -406,21 +428,26 @@ internal sealed class PopupPlacement
         }
         foreach (Control other in shown)
         {
-            Control atLine = besides.Find(b => b.Card == other)?.Popup ?? other;
-            if (other == popup || givers.Contains(other) || !other.IsVisible || other.Parent is not Visual on
-                || atLine.Parent is not Visual lineOn || !lines.TryGetValue(atLine, out StrongBox<(double Y, Rect Room)>? placed)
-                || Math.Abs((lineOn == onto ? placed.Value.Y : lineOn.TranslatePoint(new Point(0, placed.Value.Y), onto)?.Y ?? placed.Value.Y) - line) > 0.5)
+            if (other != popup && !givers.Contains(other) && !besideCards.Contains(other) && At(other, onto, line) is { } at)
             {
-                continue;
-            }
-            Point from = new(Canvas.GetLeft(other), Canvas.GetTop(other));
-            Point at = on == onto ? from : on.TranslatePoint(from, onto) ?? from;
-            if (!double.IsNaN(at.X) && !double.IsNaN(at.Y))
-            {
-                taken.Add(new Rect(at, other.DesiredSize));
+                taken.Add(at);
             }
         }
         return taken;
+    }
+
+    /// <summary>Where a popup shown at the line whose top is <paramref name="line"/> stands, in <paramref name="onto"/>'s
+    /// coordinates, whichever layer it is on; null for one hidden, placed at no line or at another.</summary>
+    private Rect? At(Control popup, Visual onto, double line)
+    {
+        if (!popup.IsVisible || popup.Parent is not Visual on || !lines.TryGetValue(popup, out StrongBox<(double Y, Rect Room)>? placed)
+            || Math.Abs((on == onto ? placed.Value.Y : on.TranslatePoint(new Point(0, placed.Value.Y), onto)?.Y ?? placed.Value.Y) - line) > 0.5)
+        {
+            return null;
+        }
+        Point from = new(Canvas.GetLeft(popup), Canvas.GetTop(popup));
+        Point at = on == onto ? from : on.TranslatePoint(from, onto) ?? from;
+        return double.IsNaN(at.X) || double.IsNaN(at.Y) ? null : new Rect(at, popup.DesiredSize);
     }
 
     /// <summary>The popups that give way at their line placed again where <paramref name="by"/>, just placed or gone, now
@@ -519,9 +546,9 @@ internal sealed class PopupPlacement
 
     /// <summary>A card shown beside a popup at its top, on its side of the line it was placed at: inside the editor's rows
     /// over the editors, or over the window (<c>LineOverflow</c>, <see cref="OverWindow"/>), wherever it shows more of
-    /// itself, the editor where that is as much and where the popup stands in it. Never over the popup or its line, so
-    /// where even at its least it has no room on either, hidden until the popup is placed where it has
-    /// (<see cref="BesideCard"/>).</summary>
+    /// itself, the editor where that is as much and where the popup stands in it. Never over the popup or its line, nor
+    /// over a popup giving way at the line that shows (<see cref="GivesWayAtLine"/>), so where even at its least it has no
+    /// room on either, hidden until the popup is placed where it has, or that one goes (<see cref="BesideCard"/>).</summary>
     public void PlaceBeside(InfoCard card, Control beside)
     {
         besides.RemoveAll(b => b.Card == card && b.Popup != beside);
@@ -530,6 +557,7 @@ internal sealed class PopupPlacement
             standing = new BesideCard(card, beside);
             besides.Add(standing);
         }
+        besideCards.Add(card);
         card.IsVisible = true;
         MainWindow? window = TopLevel.GetTopLevel(layer) as MainWindow;
         // Its edge kept from the editor's sides; above and below, the rows whole, as a popup placed at a line has.
@@ -544,6 +572,7 @@ internal sealed class PopupPlacement
         }
         standing.By = Standing(beside);
         standing.Waiting = !placed;
+        standing.GaveWay = givers.Any(Shown);
         if (!placed)
         {
             card.IsVisible = false;
@@ -556,9 +585,41 @@ internal sealed class PopupPlacement
                 PlaceBeside(card, beside);
             }
         });
-        if (!givers.Contains(beside))
+    }
+
+    /// <summary>The cards ever placed beside a popup (<see cref="PlaceBeside"/>), which no popup giving way at its line
+    /// gives way to.</summary>
+    private readonly HashSet<Control> besideCards = [];
+
+    /// <summary>Whether a popup that gives way at its line shows, neither hidden nor waiting unseen.</summary>
+    private bool Shown(Control giver) => giver.IsVisible && giver.Parent is not null && !gaveWay.Contains(giver);
+
+    /// <summary>Whether the cards beside popups are being placed again for a popup that gives way at its line.</summary>
+    private bool following;
+
+    /// <summary>The cards beside popups placed again as a popup that gives way at its line is placed or goes: one it now
+    /// stands over, and one that waits for room or stood where it gave way to one, which may now have more.</summary>
+    private void BesidesFollowGivers()
+    {
+        if (following)
         {
-            PlaceGivers(card);
+            return;
+        }
+        following = true;
+        try
+        {
+            foreach (BesideCard standing in besides.ToList())
+            {
+                if (besides.Contains(standing) && standing.Popup.IsVisible && standing.Popup.Parent is not null
+                    && (standing.Waiting || standing.GaveWay || givers.Any(giver => Shown(giver) && StandsOver(giver, standing.Card))))
+                {
+                    PlaceBeside(standing.Card, standing.Popup);
+                }
+            }
+        }
+        finally
+        {
+            following = false;
         }
     }
 
@@ -602,8 +663,14 @@ internal sealed class PopupPlacement
         double bandBottom = Math.Max(top + popup.Height, lineBottom);
         double under = room.Bottom - bandBottom - (belowLine ? Gap : LineGap);
         double over = bandTop - room.Y - (belowLine ? LineGap : Gap);
-        double? besideShown = width <= side || side >= LeastBeside ? Tried(card, side, toBottom - fromTop) : null;
-        double? bandShown = besideShown is not >= 1 ? Tried(card, room.Width, Math.Max(under, over)) : null;
+        // Where a popup giving way at the line shows (Parameter Info, on the line's other side), the card does not.
+        List<Rect> giving = [.. givers.Where(Shown).Select(giver => At(giver, onto, lineTop)).OfType<Rect>()];
+        bool Open(double x, double y, double wide, double high) => !giving.Exists(g => g.Intersects(new Rect(x, y, Math.Max(0, wide), Math.Max(0, high))));
+        under = Open(room.X, room.Bottom - under, room.Width, under) ? under : 0;
+        over = Open(room.X, room.Y, room.Width, over) ? over : 0;
+        bool besideOpen = Open(right ? left + popup.Width + Gap : room.X, fromTop, side, toBottom - fromTop);
+        double? besideShown = besideOpen && (width <= side || side >= LeastBeside) ? Tried(card, side, toBottom - fromTop) : null;
+        double? bandShown = besideShown is not >= 1 && Math.Max(under, over) > 0 ? Tried(card, room.Width, Math.Max(under, over)) : null;
         if (besideShown is { } shown && !(bandShown > shown))
         {
             return new Spot(onto, side, toBottom - fromTop, shown, size =>
@@ -703,6 +770,9 @@ internal sealed class PopupPlacement
 
         /// <summary>Whether it waits hidden for room beside the popup.</summary>
         public bool Waiting { get; set; }
+
+        /// <summary>Whether a popup giving way at the line showed as it was last placed, so it stood clear of it.</summary>
+        public bool GaveWay { get; set; }
     }
 
     /// <summary>Where a popup stands: the layer it is on, its place there and the size it is laid out at.</summary>
@@ -992,4 +1062,14 @@ internal interface IGivesWayInHeight : IHeldToEditor
     /// <summary>Held to a room lower than it would be, as far as it can give way; as tall as it is of itself in a taller
     /// one.</summary>
     void WithinHeight(double room);
+}
+
+/// <summary>A popup giving way at its line (<see cref="PopupPlacement.GivesWayAtLine"/>) that, on the other side of its line
+/// from the others there, gives way further than in height alone where it would not show whole: down to its head (Parameter
+/// Info's signature chosen), so it stays in sight wherever that fits.</summary>
+internal interface IGivesWayToItsHead : IGivesWayInHeight
+{
+    /// <summary>Held to a room lower than <see cref="IGivesWayInHeight.WithinHeight"/> holds it in, what lies under its head
+    /// left out as far as it takes; as that holds it in a taller one.</summary>
+    void WithinHeightToHead(double room);
 }

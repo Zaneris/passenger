@@ -127,6 +127,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("parameter info of many overloads gives way clear of its line inside the window, its chosen overload in sight", () => new CodeAssistTests(project), t => t.Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight());
         Flow.StepApart("parameter info and the completion list at one line never cover each other, a card at the editor's foot keeps the window's gap, and stepped overloads keep the card's left edge", () => new CodeAssistTests(project),
             t => t.Parameter_info_and_the_completion_list_at_one_line_never_cover_each_other_a_card_at_the_editors_foot_keeps_the_windows_gap_and_stepped_overloads_keep_the_cards_left_edge());
+        Flow.StepApart("parameter info at an editor's top rows stays in sight beside the completion list, given way to its signature", () => new CodeAssistTests(project),
+            t => t.Parameter_info_at_an_editors_top_rows_stays_in_sight_beside_the_completion_list_given_way_to_its_signature());
         Flow.StepApart("the completion list and its cards show code at the code's size, their rows following, and take the display scale", () => new CodeAssistTests(project),
             t => t.The_completion_list_and_its_cards_show_code_at_the_codes_size_their_rows_following_and_take_the_display_scale());
         Flow.StepApart("Quick Documentation of a long description stands inside the editor, and pressed again gives its card the keys to read it and follow a link", () => new CodeAssistTests(project),
@@ -1431,6 +1433,79 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             widest = Math.Max(widest, stepped.Bounds.Width);
         }
         wide.Close();
+    }
+
+    /// <summary>Parameter Info at an editor's top rows, where its whole card fits clear of the completion list on neither side
+    /// of its line, stays in sight once the list opens (#3308): at 1400x880 with Problems open, the room over the caret's
+    /// line holding its signature but not its whole card, the list opens under the line and the card stands over it, lower
+    /// than alone, its signature whole in sight, covering neither the list, the list's card nor the line; and back whole
+    /// as the list closes.</summary>
+    private void Parameter_info_at_an_editors_top_rows_stays_in_sight_beside_the_completion_list_given_way_to_its_signature()
+    {
+        MainWindow window = project.Open("Scenes.cs", width: 1400, height: 880);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Problems);
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.PlaceAfter(editor, "// Typed here.");
+            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
+            editor.Focus();
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("child.AddChild(");
+            Ui.WaitFor(() => window.Assist.SignatureText?.Contains("Node node", StringComparison.Ordinal) == true, () => $"AddChild's card mid-editor: {window.Assist.SignatureText}");
+            Ui.Settle();
+            Border alone = window.Assist.SignatureCard!;
+            double whole = alone.Bounds.Height;
+            double head = Head(alone).Bounds.Height + alone.Padding.Top + alone.Padding.Bottom + alone.BorderThickness.Top + alone.BorderThickness.Bottom;
+            Assert.True(whole - head > editor.LineHeight, $"AddChild's card at {whole:0.#} is little more than its signature at {head:0.#}, so nothing here shows it giving way");
+
+            // The caret's line where the room over it holds the signature but not the whole card.
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => window.Assist.SignatureCard is null, () => $"Parameter Info closed by Escape, not {window.Assist.SignatureText}");
+            double over = (head + whole) / 2;
+            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - over - Gaps.Hair));
+            Ui.Settle();
+            Ui.Press(window, "BACK");
+            window.KeyTextInput("(");
+            Ui.WaitFor(() => window.Assist.SignatureCard is not null, () => "AddChild's card at the editor's top rows");
+            window.KeyTextInput("o");
+            Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("other") && window.Assist.SignatureCard is not null,
+                () => $"other offered beside AddChild's card, where the list holds [{string.Join(", ", window.Assist.CompletionLabels.Take(10))}]");
+            Ui.Settle();
+            Rect list = window.Assist.CompletionPlace!.Value;
+            double line = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y;
+            Assert.True(list.Top >= line + editor.LineHeight - 0.5, $"The completion list at {list} stands over the line at {line:0.#}, where the top rows leave it no room");
+            Border card = window.Assist.SignatureCard!;
+            Assert.False(window.Assist.SignatureGivesWay, $"Parameter Info waits unseen beside the completion list at {list}, though its signature, {head:0.#} tall, fits in the {over:0.#} over its line");
+            Assert.True(card.Opacity == 1 && card.IsHitTestVisible, "Parameter Info stands over its line, yet is drawn unseen or takes no pointer");
+            Rect shown = Where(card);
+            Assert.True(shown.Bottom <= line + 0.5 && shown.Top >= line - over - Gaps.Hair - 0.5,
+                $"Parameter Info at {shown} stands elsewhere than in the {over:0.#} over its line at {line:0.#}");
+            Assert.True(shown.Height < whole - 0.5, $"Parameter Info at {shown} stands {shown.Height:0.#} tall, as tall as alone at {whole:0.#}, where over its line it gives way");
+            Rect signature = Where(Head(card));
+            Assert.True(Head(card).IsEffectivelyVisible && signature.Top >= shown.Top - 0.5 && signature.Bottom <= shown.Bottom + 0.5,
+                $"Parameter Info's signature at {signature} is cut short or hidden in its card at {shown}");
+            Assert.False(shown.Intersects(list), $"Parameter Info at {shown} stands over the completion list at {list}");
+            if (window.Assist.ItemCard is { IsVisible: true } item)
+            {
+                Assert.False(shown.Intersects(Where(item)), $"Parameter Info at {shown} stands over the list's card at {Where(item)}");
+                Assert.True(Where(item).Top >= line + editor.LineHeight - 0.5, $"The list's card at {Where(item)} stands on Parameter Info's side of the line at {line:0.#}, where it gives way to it");
+            }
+
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => !window.Assist.IsCompletionOpen, () => "the completion list closed by Escape");
+            Ui.WaitFor(() => window.Assist.SignatureCard is { } back && !window.Assist.SignatureGivesWay && Math.Abs(back.Bounds.Height - whole) < 0.5,
+                () => $"Parameter Info back whole, {whole:0.#} tall, as the list closed, not {window.Assist.SignatureCard?.Bounds.Height:0.#}");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        Rect Where(Control control) => new(control.TranslatePoint(default, window)!.Value, control.Bounds.Size);
+
+        static Control Head(Border card) => card.GetVisualDescendants().OfType<ColouredCode>().First();
     }
 
     /// <summary>The code the completion list and its cards show takes the code's size in force as the editor's does, and the
