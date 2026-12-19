@@ -100,10 +100,13 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
     }
 
     /// <summary>A second window closed with a file open and tool windows shown (the Terminal's shell, Git, Problems, Local
-    /// History, Find): the window and its session go, held by nothing the first window or the process keeps.</summary>
+    /// History, Find): the window and its session go, held by nothing the first window or the process keeps, and a key in
+    /// the first window costs what it did before however many such windows came and went (#3134).</summary>
     private void A_window_closed_is_let_go_with_its_session()
     {
         File.WriteAllText(Path.Combine(beta, "One.cs"), "class One { }\n");
+        string notes = Path.Combine(alpha, "Notes.txt");
+        File.WriteAllText(notes, string.Concat(Enumerable.Range(0, 200).Select(i => $"The {i}th note of the window that stays open\n")));
         MainWindow first = Started(LaunchOptions.Empty with { Folder = alpha }, languageServer: false);
         try
         {
@@ -111,11 +114,49 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
             Ui.Collected(window, "the closed window to be let go: held by the process or the window still open, each window closed "
                 + "would keep its editors, tool windows and their output for good");
             Ui.Collected(session, "the closed window's session to be let go: its workspace, Git, index and services kept for good");
+            long before = KeyBytes(first, notes);
+            const int Windows = 6;
+            for (int i = 0; i < Windows; i++)
+            {
+                OpenedAndClosed(first, beta);
+            }
+            long after = KeyBytes(first, notes);
+            TestContext.Current.TestOutputHelper?.WriteLine($"A key in the window still open allocated {before:N0} bytes on its thread, and {after:N0} once {Windows} more windows had come and gone");
+            Assert.True(after <= before + 768, $"A key in the window still open allocated {after:N0} bytes on its thread once {Windows} more windows "
+                + $"had come and gone, where it allocated {before:N0} before them: each window closed leaves something every key walks");
         }
         finally
         {
             first.Close();
         }
+    }
+
+    /// <summary>The least a key in the middle of a plain text file allocates on the window's thread with its frame, of twelve,
+    /// each key taken out again unmeasured, so the line every measure types in stays as long.</summary>
+    private static long KeyBytes(MainWindow window, string file)
+    {
+        window.OpenFile(file);
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string text = editor.Document.Snapshot.ToString();
+        editor.Selections = SelectionSet.Single(text.Length / 2);
+        editor.Focus();
+        Ui.Settle();
+        GC.Collect(1, GCCollectionMode.Forced, blocking: true);
+        long least = long.MaxValue;
+        for (int i = 0; i < 12; i++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            window.KeyTextInput("x");
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+            Ui.Settle();
+            Ui.Press(window, "BACK_SPACE");
+        }
+        Assert.Equal(text, editor.Document.Snapshot.ToString());
+        return least;
     }
 
     /// <summary>A second window on a folder with a file open and tool windows shown, then closed: held only weakly here.</summary>
