@@ -554,13 +554,14 @@ internal static partial class DatabaseClient
         return ($"SELECT * {from} ORDER BY {(order.Count == 0 ? "1" : string.Join(",", order))}", parameters);
     }
 
-    /// <summary>An exact count can scan the whole table. Only Count Matching Rows asks for one.</summary>
+    /// <summary>An exact count can scan the whole table. Only Count Matching Rows asks for one, which takes as long as it
+    /// takes until Stop, as a console's statement does.</summary>
     internal static async Task<long> CountAsync(DatabaseSource source, DatabaseSchema schema, DatabaseFilter? filter, CancellationToken cancel)
     {
         (string from, List<(string Name, object? Value)> parameters) = Filtered(source, schema, filter);
         string count = source.Kind == DatabaseKind.SqlServer ? "COUNT_BIG(*)" : "COUNT(*)";
         await using DbConnection connection = await OpenAsync(source, cancel);
-        DatabaseRows result = await ReadAsync(connection, $"SELECT {count} {from}", parameters, cancel, limit: 1);
+        DatabaseRows result = await ReadAsync(connection, $"SELECT {count} {from}", parameters, cancel, limit: 1, seconds: 0);
         return Convert.ToInt64(result.Rows[0][0], CultureInfo.InvariantCulture);
     }
 
@@ -1076,11 +1077,14 @@ internal static partial class DatabaseClient
         };
     }
 
-    internal static async Task<DatabaseRows> ReadAsync(DbConnection connection, string sql, IReadOnlyList<(string Name, object? Value)> parameters, CancellationToken cancel, int limit = 10000)
+    /// <summary>A statement's rows, at most <paramref name="limit"/>, its server given <paramref name="seconds"/> to answer
+    /// (0 for as long as it takes, until <paramref name="cancel"/>).</summary>
+    internal static async Task<DatabaseRows> ReadAsync(DbConnection connection, string sql, IReadOnlyList<(string Name, object? Value)> parameters, CancellationToken cancel, int limit = 10000,
+        int seconds = 30)
     {
         await using DbCommand command = connection.CreateCommand();
         command.CommandText = sql;
-        command.CommandTimeout = 30;
+        command.CommandTimeout = seconds;
         foreach ((string name, object? value) in parameters)
         {
             Add(command, name, value);

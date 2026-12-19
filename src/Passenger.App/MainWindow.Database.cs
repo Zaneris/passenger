@@ -196,8 +196,7 @@ public partial class MainWindow
         Reading(AppActions.DatabaseTablePreviousPage, ActionTitles.DatabaseTablePreviousPage, table => table.PreviousPage(), table => table.WhyNotPrevious, 2);
         Reading(AppActions.DatabaseTableNextPage, ActionTitles.DatabaseTableNextPage, table => table.NextPage(), table => table.WhyNotNext, 3);
         Reading(AppActions.DatabaseTableLastPage, ActionTitles.DatabaseTableLastPage, table => table.LastPage(), table => table.WhyNotLast, 4);
-        Reading(AppActions.DatabaseTableCount, ActionTitles.DatabaseTableCount, table => table.CountRows(),
-            table => table.WhyNotCount ?? (AgentActs ? Refusals.AsksThePerson : null), 5);
+        Reading(AppActions.DatabaseTableCount, ActionTitles.DatabaseTableCount, table => table.CountRows(), table => table.WhyNotCount, 5);
         Reading(AppActions.DatabaseTableStop, ActionTitles.DatabaseTableStop, table => table.Stop(), table => table.WhyNotStop, 6);
         Reading(AppActions.DatabaseTableFilter, ActionTitles.DatabaseTableFilter, table => table.ApplyFilter(), table => table.WhyNotFilter, 7);
         Reading(AppActions.DatabaseTableClearFilter, ActionTitles.DatabaseTableClearFilter, table => table.ClearFilter(), table => table.WhyNotFilter, 8);
