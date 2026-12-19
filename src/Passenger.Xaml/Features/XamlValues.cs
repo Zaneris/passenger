@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Numerics;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Metadata;
+using Passenger.Xaml.Syntax;
 
 namespace Passenger.Xaml.Features;
 
@@ -10,16 +12,22 @@ public enum XamlTextKind
     Number,
     WholeNumber,
     Thickness,
+
+    /// <summary>A corner radius of one, two or four numbers, as Avalonia reads one.</summary>
     CornerRadius,
+
+    /// <summary>A corner radius of one or four numbers, as WPF reads one.</summary>
+    CornerRadiusOneOrFour,
     GridLength,
     Point,
     RelativePoint,
     Vector,
 }
 
-/// <summary>A value its framework can't read: the kind it fails to be read as, and the text that fails, the whole value
-/// or, in a list of grid lengths, the first entry that does.</summary>
-public sealed record XamlRefusal(XamlTextKind Kind, string Text);
+/// <summary>A value its framework can't read: the kind it fails to be read as, the text that fails (the whole value or, in a
+/// list of grid lengths, the first entry that does), and, for a whole number past what its type holds, the least and most
+/// it holds.</summary>
+public sealed record XamlRefusal(XamlTextKind Kind, string Text, (Int128 Least, Int128 Most)? Range = null);
 
 /// <summary>A number, thickness, corner radius, grid length (and Avalonia's lists of them), point or vector written as
 /// text, read as the project's own framework reads it: Avalonia's as its compiler parses it (AVLN1000, AVLN2005),
@@ -31,10 +39,33 @@ public static class XamlValues
 
     private static readonly string[] WpfUnits = ["px", "in", "cm", "pt"];
 
-    /// <summary>What of <paramref name="value"/> fails to be read, and as what, for a property of <paramref name="type"/>
-    /// (its full name) in the dialect, read by <paramref name="converter"/> where its property names one; null where it is
-    /// read, or where the type, the converter or the dialect is not one read here.</summary>
-    public static XamlRefusal? Refused(XamlDialect dialect, string type, string value, string? converter = null) => dialect switch
+    /// <summary>The least and most each whole-number type holds.</summary>
+    private static readonly Dictionary<string, (Int128 Least, Int128 Most)> Wholes = new(StringComparer.Ordinal)
+    {
+        ["System.Byte"] = (byte.MinValue, byte.MaxValue),
+        ["System.SByte"] = (sbyte.MinValue, sbyte.MaxValue),
+        ["System.Int16"] = (short.MinValue, short.MaxValue),
+        ["System.UInt16"] = (ushort.MinValue, ushort.MaxValue),
+        ["System.Int32"] = (int.MinValue, int.MaxValue),
+        ["System.UInt32"] = (uint.MinValue, uint.MaxValue),
+        ["System.Int64"] = (long.MinValue, long.MaxValue),
+        ["System.UInt64"] = (ulong.MinValue, ulong.MaxValue),
+    };
+
+    /// <summary>What of <paramref name="value"/>, read after a <c>{}</c> escape, fails to be read, and as what, for a property
+    /// of <paramref name="type"/> (its full name) in the dialect, read by <paramref name="converter"/> where its property
+    /// names one; null where it is read, or where the type, the converter or the dialect is not one read here. Its text is
+    /// trimmed, but where the value is read once its outer space is gone (<c>" {}12"</c>), the space being what fails.</summary>
+    public static XamlRefusal? Refused(XamlDialect dialect, string type, string value, string? converter = null)
+    {
+        if (RefusalOf(dialect, type, MarkupExtension.Unescaped(value), converter) is not { } refused)
+        {
+            return null;
+        }
+        return RefusalOf(dialect, type, MarkupExtension.Unescaped(value.Trim()), converter) is null ? refused : refused with { Text = refused.Text.Trim() };
+    }
+
+    private static XamlRefusal? RefusalOf(XamlDialect dialect, string type, string value, string? converter) => dialect switch
     {
         AvaloniaDialect when converter is null => Avalonia(type, value),
         WpfDialect when converter is null or "System.Windows.LengthConverter" or "System.Windows.FontSizeConverter" => Wpf(type, value),
@@ -63,7 +94,7 @@ public static class XamlValues
     {
         "System.Double" or "System.Single" => Unless(Number(value), XamlTextKind.Number, value),
         "System.Byte" or "System.SByte" or "System.Int16" or "System.UInt16" or "System.Int32" or "System.UInt32" or "System.Int64" or "System.UInt64"
-            => Unless(WholeNumber(type, value, hex: false), XamlTextKind.WholeNumber, value),
+            => WholeNumber(type, value, hex: false),
         "Avalonia.Thickness" => Unless(Tokens(value) is { Count: 1 or 2 or 4 } numbers && numbers.All(Number), XamlTextKind.Thickness, value),
         "Avalonia.CornerRadius" => Unless(Tokens(value) is { Count: 1 or 2 or 4 } numbers && numbers.All(Number), XamlTextKind.CornerRadius, value),
         "Avalonia.Point" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Point, value),
@@ -81,9 +112,9 @@ public static class XamlValues
     {
         "System.Double" or "System.Single" => Unless(WpfLength(value), XamlTextKind.Number, value),
         "System.Byte" or "System.SByte" or "System.Int16" or "System.UInt16" or "System.Int32" or "System.UInt32" or "System.Int64" or "System.UInt64"
-            => Unless(WholeNumber(type, value.Trim(), hex: true), XamlTextKind.WholeNumber, value),
+            => WholeNumber(type, value, hex: true),
         "System.Windows.Thickness" => Unless(Tokens(value) is { Count: 1 or 2 or 4 } lengths && lengths.All(WpfLength), XamlTextKind.Thickness, value),
-        "System.Windows.CornerRadius" => Unless(Tokens(value) is { Count: 1 or 4 } numbers && numbers.All(Number), XamlTextKind.CornerRadius, value),
+        "System.Windows.CornerRadius" => Unless(Tokens(value) is { Count: 1 or 4 } numbers && numbers.All(Number), XamlTextKind.CornerRadiusOneOrFour, value),
         "System.Windows.Point" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Point, value),
         "System.Windows.Vector" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Vector, value),
         "System.Windows.GridLength" => Unless(WpfGridLength(value.Trim()), XamlTextKind.GridLength, value),
@@ -94,19 +125,39 @@ public static class XamlValues
 
     private static bool Number(string text) => double.TryParse(text, Decimal, CultureInfo.InvariantCulture, out _);
 
-    private static bool WholeNumber(string type, string text, bool hex)
+    /// <summary>Why a whole number is refused, a number past what its type holds naming the least and most it holds; null
+    /// where it is read, around any space, in .NET's invariant digits.</summary>
+    private static XamlRefusal? WholeNumber(string type, string value, bool hex)
     {
+        (Int128 Least, Int128 Most) range = Wholes[type];
+        string text = value.Trim();
         // WPF's integer converters read 0x, &h and # as hexadecimal, as TypeConverter does; Avalonia's compiler does not.
         if (hex && (text.StartsWith("0x", StringComparison.OrdinalIgnoreCase) || text.StartsWith("&h", StringComparison.OrdinalIgnoreCase) || text.StartsWith('#')))
         {
-            return Hexadecimal(type, text[(text[0] == '#' ? 1 : 2)..]);
+            return Hexadecimal(type, text[(text[0] == '#' ? 1 : 2)..]) switch
+            {
+                HexRead.Read => null,
+                HexRead.Past => new XamlRefusal(XamlTextKind.WholeNumber, value, range),
+                _ => new XamlRefusal(XamlTextKind.WholeNumber, value),
+            };
         }
-        return Whole(type, text, NumberStyles.Integer);
+        if (!BigInteger.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out BigInteger number))
+        {
+            return new XamlRefusal(XamlTextKind.WholeNumber, value);
+        }
+        return number < range.Least || number > range.Most ? new XamlRefusal(XamlTextKind.WholeNumber, value, range) : null;
     }
 
-    /// <summary>Whether a whole number's digits after its hexadecimal mark read as WPF's converters read them: by .NET's own
+    private enum HexRead
+    {
+        Read,
+        Past,
+        Unread,
+    }
+
+    /// <summary>How a whole number's digits after its hexadecimal mark read as WPF's converters read them: by .NET's own
     /// reading of base 16, which takes a second 0x and a sign of its own that no number style does.</summary>
-    private static bool Hexadecimal(string type, string digits)
+    private static HexRead Hexadecimal(string type, string digits)
     {
         try
         {
@@ -121,36 +172,20 @@ public static class XamlValues
                 "System.UInt64" => Convert.ToUInt64(digits, 16),
                 _ => Convert.ToInt32(digits, 16),
             };
-            return read is not null;
+            return read is null ? HexRead.Unread : HexRead.Read;
         }
         catch (FormatException)
         {
-            return false;
+            return HexRead.Unread;
         }
         catch (OverflowException)
         {
-            return false;
+            return HexRead.Past;
         }
         catch (ArgumentException)
         {
-            return false;
+            return HexRead.Unread;
         }
-    }
-
-    private static bool Whole(string type, string text, NumberStyles styles)
-    {
-        CultureInfo invariant = CultureInfo.InvariantCulture;
-        return type switch
-        {
-            "System.Byte" => byte.TryParse(text, styles, invariant, out _),
-            "System.SByte" => sbyte.TryParse(text, styles, invariant, out _),
-            "System.Int16" => short.TryParse(text, styles, invariant, out _),
-            "System.UInt16" => ushort.TryParse(text, styles, invariant, out _),
-            "System.UInt32" => uint.TryParse(text, styles, invariant, out _),
-            "System.Int64" => long.TryParse(text, styles, invariant, out _),
-            "System.UInt64" => ulong.TryParse(text, styles, invariant, out _),
-            _ => int.TryParse(text, styles, invariant, out _),
-        };
     }
 
     /// <summary>The parts of a value as both frameworks' tokenizers read a struct's: apart by one comma or by spaces, a part

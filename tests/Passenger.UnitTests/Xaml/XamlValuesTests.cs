@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Features;
@@ -7,7 +8,7 @@ namespace Passenger.UnitTests.Xaml;
 
 /// <summary>A value written as text for a number, thickness, corner radius, grid length, point or vector, read as each
 /// framework reads it: Avalonia's rows as its 12.2.2 compiler took or refused each (AVLN1000, AVLN2005), WPF's as its
-/// type converters read them, a length's units and Auto included.</summary>
+/// type converters read them, a length's units and Auto included; a refusal's text and form as its card quotes them.</summary>
 public sealed class XamlValuesTests
 {
     [Fact]
@@ -16,7 +17,7 @@ public sealed class XamlValuesTests
         [
             ("System.Double", "12"), ("System.Double", "NaN"), ("System.Double", "nan"), ("System.Double", "Infinity"), ("System.Double", "-Infinity"),
             ("System.Double", "1e3"), ("System.Double", "1e400"), ("System.Double", "1,000"), ("System.Double", "1,5"), ("System.Double", " 12 "),
-            ("System.Double", ".5"), ("System.Double", "+5"), ("System.Double", "12."), ("System.Double", "-5"),
+            ("System.Double", ".5"), ("System.Double", "+5"), ("System.Double", "12."), ("System.Double", "-5"), ("System.Double", "{}12"),
             ("System.Int32", "1"), ("System.Int32", "-1"), ("System.Int32", " 1 "), ("System.Int32", "+1"),
             ("Avalonia.Thickness", "1"), ("Avalonia.Thickness", "1,2,3,4"), ("Avalonia.Thickness", "1 2"), ("Avalonia.Thickness", "1, 2"),
             ("Avalonia.Thickness", "1 ,2"), ("Avalonia.Thickness", " 1,2 "), ("Avalonia.Thickness", "1  2"), ("Avalonia.Thickness", "1,2 3,4"),
@@ -73,6 +74,40 @@ public sealed class XamlValuesTests
             ("System.Windows.CornerRadius", "1,2"), ("System.Windows.CornerRadius", "1,2,3"), ("System.Windows.Point", "1"), ("System.Windows.Vector", "x,y"),
             ("System.Windows.GridLength", "x"), ("System.Windows.GridLength", "*2"),
         ], row => Assert.NotNull(XamlValues.Refused(WpfDialect.Instance, row.Type, row.Value)), row => $"{row.Type} '{row.Value}'")),
+        ("a whole number past what its type holds is refused naming the least and most it holds, one no number names none", () => Cases.Each<(XamlDialect Dialect, string Type, string Value, string? Least, string? Most)>(
+        [
+            (AvaloniaDialect.Instance, "System.Int32", "99999999999", "-2147483648", "2147483647"),
+            (AvaloniaDialect.Instance, "System.Byte", "256", "0", "255"),
+            (AvaloniaDialect.Instance, "System.UInt32", "-1", "0", "4294967295"),
+            (AvaloniaDialect.Instance, "System.UInt64", "18446744073709551616", "0", "18446744073709551615"),
+            (AvaloniaDialect.Instance, "System.Int64", "-9223372036854775809", "-9223372036854775808", "9223372036854775807"),
+            (WpfDialect.Instance, "System.Int16", " 40000 ", "-32768", "32767"),
+            (WpfDialect.Instance, "System.Int32", "0x100000000", "-2147483648", "2147483647"),
+            (AvaloniaDialect.Instance, "System.Int32", "1.0", null, null),
+            (AvaloniaDialect.Instance, "System.Byte", "x", null, null),
+            (WpfDialect.Instance, "System.Int32", "0xZZ", null, null),
+        ], row =>
+        {
+            XamlRefusal refused = Assert.IsType<XamlRefusal>(XamlValues.Refused(row.Dialect, row.Type, row.Value));
+            Assert.Equal(XamlTextKind.WholeNumber, refused.Kind);
+            Assert.Equal(row.Least, refused.Range?.Least.ToString(CultureInfo.InvariantCulture));
+            Assert.Equal(row.Most, refused.Range?.Most.ToString(CultureInfo.InvariantCulture));
+        }, row => $"{row.Type} '{row.Value}'")),
+        ("a corner radius is refused as its framework's form, Avalonia's of one, two or four numbers and WPF's of one or four", () => Cases.Each<(XamlDialect Dialect, string Type, string Value, XamlTextKind Kind)>(
+        [
+            (AvaloniaDialect.Instance, "Avalonia.CornerRadius", "1,2,3", XamlTextKind.CornerRadius),
+            (WpfDialect.Instance, "System.Windows.CornerRadius", "1,2", XamlTextKind.CornerRadiusOneOrFour),
+        ], row => Assert.Equal(row.Kind, XamlValues.Refused(row.Dialect, row.Type, row.Value)?.Kind), row => $"{row.Type} '{row.Value}'")),
+        ("a refused value is given back trimmed, but where its outer space is what is refused", () => Cases.Each<(XamlDialect Dialect, string Type, string Value, string Refused)>(
+        [
+            (AvaloniaDialect.Instance, "Avalonia.Thickness", " 12,8,12 ", "12,8,12"),
+            (AvaloniaDialect.Instance, "Avalonia.Thickness", "{} 1,2,3 ", "1,2,3"),
+            (AvaloniaDialect.Instance, "System.Int32", " 99999999999 ", "99999999999"),
+            (AvaloniaDialect.Instance, "Avalonia.Controls.RowDefinitions", " Auto , x ", "x"),
+            (WpfDialect.Instance, "System.Windows.Point", " 1 ", "1"),
+            (AvaloniaDialect.Instance, "System.Double", " {}12", " {}12"),
+            (AvaloniaDialect.Instance, "Avalonia.Controls.GridLength", " Auto", " Auto"),
+        ], row => Assert.Equal(row.Refused, XamlValues.Refused(row.Dialect, row.Type, row.Value)?.Text), row => $"{row.Type} '{row.Value}'")),
         ("a list of grid lengths gives back the entry refused, any other value the whole of it", () => Cases.Each<(string Type, string Value, string Refused)>(
         [
             ("Avalonia.Controls.RowDefinitions", "Auto,Auto,*,Atuo,Auto", "Atuo"), ("Avalonia.Controls.ColumnDefinitions", "* Autox 2*", "Autox"),

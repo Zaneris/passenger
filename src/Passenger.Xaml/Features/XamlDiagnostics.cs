@@ -365,8 +365,7 @@ public static class XamlDiagnostics
     private static void Value(XamlFile file, XmlAttribute attribute, XamlProperty property, List<XamlDiagnostic> found)
     {
         TypeRef type = file.Dialect.ValueTypeOf(property.ValueType);
-        string written = MarkupExtension.Unescaped(attribute.Value);
-        string value = written.Trim();
+        string value = MarkupExtension.Unescaped(attribute.Value).Trim();
         if (value.Length == 0)
         {
             return;
@@ -384,9 +383,9 @@ public static class XamlDiagnostics
             }
             return;
         }
-        if (XamlValues.Refused(file.Dialect, type.Name, written, XamlValues.ConverterOf(property)) is { } refused)
+        if (XamlValues.Refused(file.Dialect, type.Name, attribute.Value, XamlValues.ConverterOf(property)) is { } refused)
         {
-            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, NotRead(refused.Kind, refused.Text)));
+            found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, NotRead(refused)));
             return;
         }
         if (type.Name is "Avalonia.Media.IBrush" or "Avalonia.Media.Brush" or "Avalonia.Media.ISolidColorBrush" or "Avalonia.Media.SolidColorBrush" or "Avalonia.Media.Color"
@@ -414,16 +413,20 @@ public static class XamlDiagnostics
         }
     }
 
-    private static Words NotRead(XamlTextKind kind, string value) => kind switch
+    private static Words NotRead(XamlRefusal refused) => refused.Kind switch
     {
-        XamlTextKind.Number => XamlDiagnosticWords.NotNumber(value),
-        XamlTextKind.WholeNumber => XamlDiagnosticWords.NotWholeNumber(value),
-        XamlTextKind.Thickness => XamlDiagnosticWords.NotThickness(value),
-        XamlTextKind.CornerRadius => XamlDiagnosticWords.NotCornerRadius(value),
-        XamlTextKind.GridLength => XamlDiagnosticWords.NotGridLength(value),
-        XamlTextKind.Point => XamlDiagnosticWords.NotPoint(value),
-        XamlTextKind.RelativePoint => XamlDiagnosticWords.NotRelativePoint(value),
-        _ => XamlDiagnosticWords.NotVector(value),
+        XamlTextKind.Number => XamlDiagnosticWords.NotNumber(refused.Text),
+        XamlTextKind.WholeNumber when refused.Range is { } range => XamlDiagnosticWords.WholeNumberOutOfRange(value: refused.Text,
+            least: Words.Code(range.Least.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            most: Words.Code(range.Most.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+        XamlTextKind.WholeNumber => XamlDiagnosticWords.NotWholeNumber(refused.Text),
+        XamlTextKind.Thickness => XamlDiagnosticWords.NotThickness(refused.Text),
+        XamlTextKind.CornerRadius => XamlDiagnosticWords.NotCornerRadius(refused.Text),
+        XamlTextKind.CornerRadiusOneOrFour => XamlDiagnosticWords.NotCornerRadiusOneOrFour(refused.Text),
+        XamlTextKind.GridLength => XamlDiagnosticWords.NotGridLength(refused.Text),
+        XamlTextKind.Point => XamlDiagnosticWords.NotPoint(refused.Text),
+        XamlTextKind.RelativePoint => XamlDiagnosticWords.NotRelativePoint(refused.Text),
+        _ => XamlDiagnosticWords.NotVector(refused.Text),
     };
 
     private static void Extension(XamlFile file, XmlAttribute attribute, MarkupExtension extension, List<XamlDiagnostic> found, string? within = null)

@@ -811,8 +811,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
     }
 
     /// <summary>A number, whole number, thickness, corner radius, grid length or relative point Avalonia's compiler can't
-    /// parse (AVLN1000, AVLN2005) is marked as it is typed, a list of grid lengths naming the entry it can't, each value it
-    /// parses as written beside them is not (one after a {} escape too), and one put right is no longer marked (#3169).</summary>
+    /// parse (AVLN1000, AVLN2005) is marked as it is typed, a list of grid lengths naming the entry it can't, a whole number
+    /// past what its type holds naming its range and a value quoted without its outer space, each value it parses as written
+    /// beside them is not (one after a {} escape too), and one put right is no longer marked (#3169, #3314).</summary>
     private void A_number_thickness_or_grid_length_avalonias_compiler_cant_parse_is_marked_and_what_it_parses_is_not()
     {
         string sizes = app.Write("Sizes.axaml", """
@@ -833,24 +834,28 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(document.Markers.Count == 0, $"A value Avalonia's compiler parses is marked: {string.Join("; ", document.Markers.Select(m => m.Message))}");
 
         Replace(editor, "Width=\"12\"", "Width=\"abc\"");
-        Replace(editor, "Padding=\"1,2,3,4\"", "Padding=\"1,2,3\"");
+        Replace(editor, "Padding=\"1,2,3,4\"", "Padding=\" 1,2,3 \"");
         Replace(editor, "CornerRadius=\"4\"", "CornerRadius=\"1,,2\"");
         Replace(editor, "Grid.Row=\"1\"", "Grid.Row=\"x\"");
         Replace(editor, "FontSize=\"NaN\"", "FontSize=\"big\"");
         Replace(editor, "\"Auto,*,2*,100\"", "\"Auto,Auto,*,Atuo,Auto\"");
         Replace(editor, "RenderTransformOrigin=\"50%,50%\"", "RenderTransformOrigin=\"50%,0.5\"");
-        Ui.WaitFor(() => document.Markers.Count(m => m.Kind == MarkerKind.Error) == 7,
-            () => $"the seven values Avalonia's compiler can't parse marked as errors: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+        Replace(editor, "MaxLines=\"2\"", "MaxLines=\"99999999999\"");
+        Ui.WaitFor(() => document.Markers.Count(m => m.Kind == MarkerKind.Error) == 8,
+            () => $"the eight values Avalonia's compiler can't parse marked as errors: {string.Join("; ", document.Markers.Select(m => m.Message))}");
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("abc").English, MarkerOn(editor, document, "abc").Message);
-        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotThickness("1,2,3").English, MarkerOn(editor, document, "1,2,3").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotThickness("1,2,3").English, MarkerOn(editor, document, " 1,2,3 ").Message);
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotCornerRadius("1,,2").English, MarkerOn(editor, document, "1,,2").Message);
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotWholeNumber("x").English, MarkerOn(editor, document, "x").Message);
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("big").English, MarkerOn(editor, document, "big").Message);
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotGridLength("Atuo").English, MarkerOn(editor, document, "Auto,Auto,*,Atuo,Auto").Message);
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotRelativePoint("50%,0.5").English, MarkerOn(editor, document, "50%,0.5").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.WholeNumberOutOfRange(value: "99999999999",
+            least: int.MinValue.ToString(System.Globalization.CultureInfo.InvariantCulture), most: int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture)).English,
+            MarkerOn(editor, document, "99999999999").Message);
 
         Replace(editor, "Width=\"abc\"", "Width=\"12\"");
-        Ui.WaitFor(() => document.Markers.Count == 6, "the width put right no longer marked");
+        Ui.WaitFor(() => document.Markers.Count == 7, "the width put right no longer marked");
         Assert.DoesNotContain(document.Markers, m => m.Message.Contains("abc", StringComparison.Ordinal));
         window.Close();
         // The values left wrong would fail the project's build, which a later step makes.
