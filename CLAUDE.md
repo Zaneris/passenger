@@ -465,7 +465,9 @@ pointer's "never" is a rule.
   as `ASPIRE_DASHBOARD_FRONTEND_BROWSERTOKEN`, never `AppHost__BrowserToken`; a Functions app runs through `func start`
   (`FunctionsHost`); deploy logins are read from each tool's files, never by running a cloud CLI; metrics only while
   shown.
-- **DB Deck.** `DatabaseController` reads one thing at a time (`Refusals.DatabaseBusy`); a cell's value
+- **DB Deck.** `DatabaseController` reads one thing at a time (`Refusals.DatabaseBusy`); a table's partitions are
+  known only through `DatabasePartitions` (the tree, completion's catalog, an agent's `database`, `SchemaReads`), a
+  partition standing under its table, never among the tables, and a key one row naming its columns; a cell's value
   `DatabaseClient.Cell`; a SQL name `SqlNames`; a found connection string's secrets `DatabaseKinds.MarkFound` (XPO's
   `DatabaseKinds.Xpo`); an in-process database is held to `DatabaseReach`; a DuckDB path made the folder's by
   `SqlText.Rooted`, a read-only connection through `DatabaseClient.BeginReadOnlyAsync`, never ACCESS_MODE; an agent
