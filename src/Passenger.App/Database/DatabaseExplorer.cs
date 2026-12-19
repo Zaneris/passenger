@@ -500,6 +500,7 @@ public sealed class DatabaseExplorer : DockPanel
         items.Add(item(AppActions.DatabaseConsole));
         if (node.Kind == DatabaseNodeKind.Connection)
         {
+            items.Add(item(AppActions.DatabaseNewConsole));
             items.Add(new Separator());
             items.Add(item(AppActions.DatabaseReadOnly));
             items.Add(item(AppActions.DatabaseProduction));

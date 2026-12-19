@@ -428,6 +428,10 @@
     <value>Open Query Console</value>
     <comment>The title of the action app.database.console, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="DatabaseNewConsole" xml:space="preserve">
+    <value>New Query Console</value>
+    <comment>The title of the action app.database.newConsole, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="DatabaseRun" xml:space="preserve">
     <value>Run Statement</value>
     <comment>The title of the action app.database.run, as the menus, Find Action and its tips show it.</comment>

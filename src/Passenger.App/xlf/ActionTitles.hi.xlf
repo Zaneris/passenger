@@ -522,6 +522,11 @@
         <target state="translated" state-qualifier="leveraged-mt">क्वेरी कंसोल खोलें</target>
         <note>The title of the action app.database.console, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DatabaseNewConsole">
+        <source>New Query Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">नया क्वेरी कंसोल</target>
+        <note>The title of the action app.database.newConsole, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="DatabaseRun">
         <source>Run Statement</source>
         <target state="translated" state-qualifier="leveraged-mt">स्टेटमेंट चलाएँ</target>

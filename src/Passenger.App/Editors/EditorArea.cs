@@ -65,6 +65,10 @@ public sealed partial class EditorArea : UserControl
 
     public event EventHandler? ActiveChanged;
 
+    /// <summary>Whether every tab is closing (<see cref="CloseAll"/>), so a tab coming to the front meanwhile is no choice
+    /// of the person's.</summary>
+    public bool ClosingAll { get; private set; }
+
     /// <summary>A tab's menu opening, for the window to fill with its tab actions, run on that tab.</summary>
     public event EventHandler<TabMenu>? TabMenuOpening;
 
@@ -1415,23 +1419,31 @@ public sealed partial class EditorArea : UserControl
     /// the folder's.</summary>
     public bool CloseAll()
     {
-        foreach (OpenDocument table in AllGroups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.DatabaseTab is not null).Distinct().ToList())
+        ClosingAll = true;
+        try
         {
-            Close(table, forGood: true);
-        }
-        foreach (OpenDocument diff in Diffs)
-        {
-            Close(diff, forGood: true);
-        }
-        foreach (OpenDocument document in documents.ToList())
-        {
-            if (!Close(document, forGood: true))
+            foreach (OpenDocument table in AllGroups.SelectMany(g => g.Tabs).Select(t => t.Document).Where(d => d.DatabaseTab is not null).Distinct().ToList())
             {
-                return false;
+                Close(table, forGood: true);
             }
+            foreach (OpenDocument diff in Diffs)
+            {
+                Close(diff, forGood: true);
+            }
+            foreach (OpenDocument document in documents.ToList())
+            {
+                if (!Close(document, forGood: true))
+                {
+                    return false;
+                }
+            }
+            closedTabs.Clear();
+            return true;
         }
-        closedTabs.Clear();
-        return true;
+        finally
+        {
+            ClosingAll = false;
+        }
     }
 
     /// <summary>Its window has closed: each open file, held ones too, lets go of its colours and folds as a closed file does
