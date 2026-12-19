@@ -499,7 +499,9 @@ pointer's "never" is a rule.
   `FeedClient.SignInAsync`, sign-ins and refusals through `FeedSignIns`; a nuget.config read only past
   `NuGetSettings.RefuseTooDeep`; what a package brings in vulnerable `BroughtVulnerabilities` (`TransitiveFix.Of`,
   `NuGetView.WithBrought`). `SolutionEdits`/`ProjectEdits` change files as text, never `dotnet sln`/`add reference`;
-  templates drive what is offered (`ProjectTemplates`). Updates are checked once, by `MainWindow.UpdatesOwner`, and
+  templates drive what is offered (`ProjectTemplates`). Updates are checked once, by `MainWindow.UpdatesOwner`, the latest
+  release read from its own `Passenger-release.json` (`tools/release-file.py`), GitHub's API only where that can't be
+  read, with its ETag and never before GitHub's word (`GitHubListing`), and
   installed through `InPlaceUpdater.Install` or `VelopackUpdater`, only an installed copy updating itself
   (`Updater.OfThisCopy`), as root only as `RootInstalls` decides; What's New from `docs/release-notes/X.Y.Z.md` and its
   languages (`ReleaseNotes`), a machine's translation marked by its first line `<!-- leveraged-mt: … -->`, taken out
