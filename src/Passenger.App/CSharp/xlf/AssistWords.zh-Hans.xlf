@@ -712,10 +712,20 @@
         <target state="translated" state-qualifier="leveraged-mt">修复和重构</target>
         <note>The title of the list of fixes and refactorings at the caret, where an action names none of its own.</note>
       </trans-unit>
+      <trans-unit id="ComingOnceCompiled">
+        <source>More join once the project compiles</source>
+        <target state="translated" state-qualifier="leveraged-mt">项目编译后会加入更多</target>
+        <note>Said under the list of fixes and refactorings opened as a project loads, before the C# language server has compiled the file's project: what the list shows needs no compilation, and the fixes and refactorings that need it are added below as they come. Not an error: a note of what is still coming.</note>
+      </trans-unit>
       <trans-unit id="NoLongerFits">
         <source>{what} was not applied: the file changed, so it no longer fits</source>
         <target state="translated" state-qualifier="leveraged-mt">未应用“{what}”：文件已更改，它已不再适用</target>
         <note>Why a fix was not made: {what} is its title; the file changed since it was offered.</note>
+      </trans-unit>
+      <trans-unit id="NotOfferedOnceCompiled">
+        <source>{what} was not made: the language server offered no such fix once it had compiled the project</source>
+        <target state="translated" state-qualifier="leveraged-mt">未应用“{what}”：语言服务器编译项目后未提供此类修复</target>
+        <note>Why a using chosen from the list opened before the C# language server had compiled the file's project was not added: {what} is the using (using System.Text;); the server's own fixes, once they came, did not include it.</note>
       </trans-unit>
       <trans-unit id="NoFixesHere">
         <source>No fixes or refactorings here</source>

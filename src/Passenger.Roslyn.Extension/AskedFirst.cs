@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using Microsoft.CodeAnalysis;
 
 namespace Passenger.Roslyn.Extension;
 
@@ -15,6 +17,22 @@ internal static class AskedFirst
 
     private static readonly Lock Gate = new();
     private static readonly HashSet<Question> UnderWay = [];
+
+    /// <summary>The projects whose compilation has stood in this server.</summary>
+    private static readonly ConcurrentDictionary<ProjectId, bool> Compiled = new();
+
+    /// <summary>Whether the project's compilation stands, or has stood in this server.</summary>
+    public static bool Stands(Project project)
+    {
+        if (project.TryGetCompilation(out _))
+        {
+            Answered(project);
+        }
+        return Compiled.ContainsKey(project.Id);
+    }
+
+    /// <summary>Notes that the project's compilation has stood, as a question answered from it shows.</summary>
+    public static void Answered(Project project) => Compiled[project.Id] = true;
 
     /// <summary>A question being answered, until disposed.</summary>
     public static IDisposable Asking()

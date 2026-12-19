@@ -103,6 +103,7 @@ public static class Handlers
     public const string ValueFlow = "Passenger.Roslyn.Extension.ValueFlow";
     public const string Inspections = "Passenger.Roslyn.Extension.Inspections";
     public const string RunInspection = "Passenger.Roslyn.Extension.RunInspection";
+    public const string ImportableTypes = "Passenger.Roslyn.Extension.ImportableTypes";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -114,6 +115,7 @@ public static class Handlers
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
         TestDoublesOffered, CreateFake, FillArguments, ExpressionType, SymbolReference, TypeFits, InspectAt, ValueFlow, Inspections, RunInspection,
+        ImportableTypes,
     ];
 }
 
@@ -142,6 +144,11 @@ public static class ExtensionMethods
     /// <summary>textDocument/codeAction for one part of a list asked in parts (<see cref="CodeActionParts"/>), each action
     /// answered as the server's own handler answers it.</summary>
     public const string CodeAction = "passenger/codeAction";
+
+    /// <summary>textDocument/codeAction for the part of a list that binds nothing (<see cref="CodeActionParts.Unbound"/>),
+    /// answered with whether the project's compilation stands (<see cref="CodeActionParts.Compiled"/>), and the part's
+    /// actions only where it does not (<see cref="CodeActionParts.Actions"/>).</summary>
+    public const string UnboundCodeAction = "passenger/unboundCodeAction";
 
     /// <summary>codeAction/resolve for an action <see cref="CodeAction"/> listed, found again in the part it names.</summary>
     public const string CodeActionResolve = "passenger/codeActionResolve";
@@ -297,6 +304,28 @@ public static class CodeActionParts
     /// server lists a nested action's choices in place of it while the list holds three actions or fewer, so a part does
     /// as the list would have, so far as it has come.</summary>
     public const string Before = "passengerBefore";
+
+    /// <summary>The member of <see cref="ExtensionMethods.UnboundCodeAction"/>'s answer saying whether the project's
+    /// compilation stands, or has stood in the server, so the parts that need it answer soon.</summary>
+    public const string Compiled = "compiled";
+
+    /// <summary>The member of <see cref="ExtensionMethods.UnboundCodeAction"/>'s answer holding its actions.</summary>
+    public const string Actions = "actions";
+
+    /// <summary>The member of <see cref="ExtensionMethods.UnboundCodeAction"/>'s answer naming the document's project file.</summary>
+    public const string Project = "project";
+
+    /// <summary>The member of an <see cref="ExtensionMethods.UnboundCodeAction"/> request asking it as though the project
+    /// had yet to compile: a test's way to the list a load's end opens.</summary>
+    public const string Uncompiled = "passengerUncompiled";
+
+    /// <summary>The member of an <see cref="ExtensionMethods.UnboundCodeAction"/> request, and of its answer, naming the
+    /// refactoring providers found binding at some place, by their types' full names, which that part runs no more.</summary>
+    public const string Binding = "passengerBinding";
+
+    /// <summary>The refactorings that read the code as written and bind none of it, answered before the project has
+    /// compiled; each is listed again by a later part, which the list leaves out.</summary>
+    public const int Unbound = 0;
 
     public const int First = 1;
 
@@ -784,6 +813,26 @@ public sealed record ClonesExtraction(
 
 /// <summary>Where the caret is: what a describing message asks about.</summary>
 public sealed record Caret([property: JsonPropertyName("at")] Place At);
+
+/// <summary>The types a document's project can name asked for (<see cref="Handlers.ImportableTypes"/>).</summary>
+public sealed record ImportablesAsked;
+
+/// <summary>The types a document's project can name, by namespace, each by its metadata name (<c>List`1</c>): the
+/// namespaces every file of it imports, the names its global usings alias, whether any of them imports a type's members,
+/// and every name a type nested in another bears; and the project's file. Where the server gave them already this
+/// session as the project's declarations stand, the project's file alone comes.</summary>
+public sealed record Importables(
+    [property: JsonPropertyName("project")] string? Project,
+    [property: JsonPropertyName("imported")] IReadOnlyList<string>? Imported,
+    [property: JsonPropertyName("aliased")] IReadOnlyList<string>? Aliased,
+    [property: JsonPropertyName("statics")] bool Statics,
+    [property: JsonPropertyName("nested")] IReadOnlyList<string>? Nested,
+    [property: JsonPropertyName("namespaces")] IReadOnlyList<ImportableNamespace>? Namespaces);
+
+/// <summary>A namespace's types a project can name, by their metadata names; the global namespace's under the empty name.</summary>
+public sealed record ImportableNamespace(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("types")] IReadOnlyList<string> Types);
 
 /// <summary>A document's usings asked to be tidied (<see cref="Handlers.TidyUsings"/>).</summary>
 public sealed record UsingsAsked;

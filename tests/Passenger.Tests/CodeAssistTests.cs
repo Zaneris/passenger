@@ -221,6 +221,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             t => t.Show_fixes_lists_what_the_server_finds_first_and_the_rest_joins_without_the_chosen_row_moving());
         Flow.StepApart("Show Fixes and Refactorings takes over the question the light bulb has in flight", () => new CodeAssistTests(project),
             t => t.Show_fixes_takes_over_the_question_the_light_bulb_has_in_flight());
+        Flow.StepApart("Show Fixes and Refactorings before the project has compiled opens at once on the kept using and what binds nothing, and the server's own answer replaces it", () => new CodeAssistTests(project),
+            t => t.Show_fixes_before_the_project_has_compiled_opens_at_once_on_the_kept_using_and_what_binds_nothing_and_the_servers_own_answer_replaces_it());
         Flow.StepApart("a problem's hover card offers its first fix by name and the whole list, and one with no fix its message alone", () => new CodeAssistTests(project),
             t => t.A_problems_hover_card_offers_its_first_fix_by_name_and_the_whole_list_and_one_with_no_fix_its_message_alone());
         Flow.StepApart("a problem's card holds still as its fixes come, under its line, over it and at the editor's foot", () => new CodeAssistTests(project),
@@ -4166,6 +4168,76 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(window.Assist.Offered[0] == "using System.Text;", $"The list begins with {window.Assist.Offered[0]}, not the using the line lacks");
         Assert.Single(window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>());
         Ui.Press(window, "ESCAPE");
+        window.Close();
+    }
+
+    /// <summary>Show Fixes and Refactorings asked as though the file's project had yet to compile, as a load ends (#3307), the
+    /// server's first part held each time: the list opens at once, before any of the server's answer, on the using the
+    /// project's kept types offer for the name at the caret, saying what is coming; as the server answers, a kept using it
+    /// does not offer goes, its own rows join, none of them twice, and the types are kept again from the server; and a kept
+    /// using chosen is made by the server's own fix. Asked at a call, the list opens on the refactorings that bind nothing.</summary>
+    private void Show_fixes_before_the_project_has_compiled_opens_at_once_on_the_kept_using_and_what_binds_nothing_and_the_servers_own_answer_replaces_it()
+    {
+        CodeEditor editor = OpenUnfixed(out MainWindow window);
+        OpenDocument file = window.EditorArea.Active!;
+        string project = window.ProjectOf(file.Path)!.Path;
+        string kept = Passenger.App.CSharp.ImportIndex.PathOf(project);
+        Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
+        // As a last session kept them: Unknown is a namespace's the project has not.
+        File.WriteAllText(kept, System.Text.Json.JsonSerializer.Serialize(new Importables(project, [], [], false, [], [new ImportableNamespace("Kept.Elsewhere", ["Unknown"])])));
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        Passenger.App.CSharp.ChoicePopup? popup = null;
+        Passenger.Lsp.LspDocument.AsIfUncompiled = true;
+        try
+        {
+            void HeldAt(string after, Action whileHeld, Action answered)
+            {
+                Ui.PlaceAfter(editor, after);
+                Ui.Settle();
+                (int line, int column) = (editor.CaretPosition.Line, editor.CaretPosition.Column);
+                TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                Task held = server.HoldNextAnswer(ExtensionMethods.CodeAction, asked => FirstPartAt(asked, line, column), released.Task);
+                try
+                {
+                    Ui.Run(window, AppActions.QuickFix, settle: false);
+                    Ui.PumpUntil(() => window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().SingleOrDefault() is { } open && (popup = open) is not null,
+                        $"the list after {after} opened before the server's first part came");
+                    Assert.True(popup!.Coming?.English == App.CSharp.AssistWords.ComingOnceCompiled.English, $"The list opened before the project compiled says '{popup.Coming?.English}' of what is coming");
+                    whileHeld();
+                }
+                finally
+                {
+                    released.TrySetResult();
+                }
+                Ui.WaitFor(() => popup!.Coming is null, $"the server's parts after {after} all come");
+                Assert.True(window.Assist.Offered.Distinct().Count() == window.Assist.Offered.Count, $"The list after {after} lists a row twice: {string.Join("; ", window.Assist.Offered)}");
+                answered();
+            }
+
+            HeldAt("new Unkn", () => Assert.True(window.Assist.Offered.FirstOrDefault() == "using Kept.Elsewhere;", $"Before the server answered, the list at Unknown offers [{string.Join("; ", window.Assist.Offered)}]"),
+                () => Assert.True(!window.Assist.Offered.Contains("using Kept.Elsewhere;") && window.Assist.Offered.Count > 0,
+                    $"Once the server answered at Unknown, the list offers [{string.Join("; ", window.Assist.Offered)}], the kept using no fix of its own"));
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => File.ReadAllText(kept).Contains("\"System.Text\"", StringComparison.Ordinal) && !File.ReadAllText(kept).Contains("Kept.Elsewhere", StringComparison.Ordinal),
+                "the project's types kept again from the server once its first part came");
+
+            HeldAt("StringBui", () => Assert.True(window.Assist.Offered.FirstOrDefault() == "using System.Text;", $"Before the server answered, the list at StringBuilder offers [{string.Join("; ", window.Assist.Offered)}]"),
+                () => Assert.True(window.Assist.Offered.FirstOrDefault() == "using System.Text;" && window.Assist.Offered.Count > 1,
+                    $"Once the server answered at StringBuilder, the list offers [{string.Join("; ", window.Assist.Offered)}]"));
+            Choose(window, "using System.Text;");
+            Ui.WaitFor(() => editor.Document.Snapshot.ToString().StartsWith("using System.Text;", StringComparison.Ordinal), () => $"the kept using made by the server's fix ({window.Status})");
+
+            editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, "static class Calls\n{\n    static int Larger() => System.Math.Max(1, 2);\n}\n".ReplaceLineEndings(editor.Document.LineEnding))],
+                SelectionSet.Single(0));
+            HeldAt("Max(1", () => Assert.True(window.Assist.Offered.Count > 0,
+                "Before the server answered, the list at a call's arguments offers nothing where the refactorings that bind nothing were due"), () => { });
+            Ui.Press(window, "ESCAPE");
+        }
+        finally
+        {
+            Passenger.Lsp.LspDocument.AsIfUncompiled = false;
+            File.Delete(kept);
+        }
         window.Close();
     }
 

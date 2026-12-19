@@ -380,6 +380,14 @@ public sealed record CodeActionParams(TextDocumentIdentifier TextDocument, LspRa
     /// <summary>How many actions the parts before listed (<see cref="Roslyn.Extension.CodeActionParts.Before"/>).</summary>
     [JsonPropertyName(Roslyn.Extension.CodeActionParts.Before)]
     public int? Before { get; init; }
+
+    /// <summary>Asked as though the project had yet to compile (<see cref="Roslyn.Extension.CodeActionParts.Uncompiled"/>).</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeActionParts.Uncompiled)]
+    public bool? Uncompiled { get; init; }
+
+    /// <summary>The refactoring providers found binding before (<see cref="Roslyn.Extension.CodeActionParts.Binding"/>).</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeActionParts.Binding)]
+    public IReadOnlyList<string>? Binding { get; init; }
 }
 
 public sealed class CodeAction
@@ -402,6 +410,10 @@ public sealed class CodeAction
     public JsonElement? Data { get; init; }
     public List<Diagnostic>? Diagnostics { get; init; }
 }
+
+/// <summary>The refactorings that bind nothing at a place, before its project has compiled, the project's file, and the
+/// refactoring providers found binding (<see cref="Roslyn.Extension.CodeActionParts.Binding"/>).</summary>
+public sealed record UnboundActions(IReadOnlyList<CodeAction> Actions, string? Project, IReadOnlyList<string> Binding);
 
 /// <summary>A command a completion item or a code action carries, run once it is chosen, after its edit. Roslyn's are
 /// the client's own to run (<see cref="ClientCommands"/>).</summary>

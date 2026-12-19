@@ -1187,6 +1187,38 @@ public sealed class LspDocument : IDisposable
         return actions;
     }
 
+    /// <summary>Every <see cref="UnboundCodeActionsAsync"/> asks as though its project had yet to compile, until set again: a
+    /// test's way to the list a load's end opens, as a test's project has compiled by the time it asks.</summary>
+    public static bool AsIfUncompiled { get; set; }
+
+    /// <summary>The refactorings for a range that bind nothing (<see cref="CodeActionParts.Unbound"/>), each naming that part,
+    /// with the document's project file, where the project's compilation has yet to stand; null where it stands, or has, so
+    /// the parts that need it answer soon.</summary>
+    public async Task<UnboundActions?> UnboundCodeActionsAsync(TextRange range, IReadOnlyList<string> binding, CancellationToken cancel = default)
+    {
+        await LaidOutAsync(cancel);
+        JsonElement result = await Read(Server.RequestAsync<JsonElement>(ExtensionMethods.UnboundCodeAction,
+            new CodeActionParams(Identifier, RangeOf(Trimmed(Text.Snapshot, range)), new CodeActionContext([], TriggerKind: CodeActionTriggerKind.Invoked))
+            {
+                Part = CodeActionParts.Unbound,
+                Before = 0,
+                Uncompiled = AsIfUncompiled ? true : null,
+                Binding = binding,
+            }, cancel));
+        if (JsonMembers.Bool(result, CodeActionParts.Compiled) == true)
+        {
+            return null;
+        }
+        IReadOnlyList<CodeAction> actions = JsonMembers.Value(result, CodeActionParts.Actions) is { } listed ? Shapes.CodeActions(listed) : [];
+        foreach (CodeAction action in actions)
+        {
+            (action.Part, action.Before) = (CodeActionParts.Unbound, 0);
+        }
+        IReadOnlyList<string> bound = JsonMembers.Value(result, CodeActionParts.Binding) is { ValueKind: JsonValueKind.Array } names
+            ? [.. names.EnumerateArray().Select(n => n.GetString()).OfType<string>()] : [];
+        return new UnboundActions(actions, JsonMembers.Text(result, CodeActionParts.Project), bound);
+    }
+
     /// <summary>A range without the white space at its ends; one of nothing else is left as it is.</summary>
     private static TextRange Trimmed(TextSnapshot text, TextRange range) => TextRange.Trimmed(text, range) is { Length: > 0 } trimmed ? trimmed : range;
 

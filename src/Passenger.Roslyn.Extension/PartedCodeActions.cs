@@ -38,14 +38,24 @@ internal static class PartedCodeActions
     };
 
     /// <summary>The sets of actions of one part over a selection of a document, ordered as the server orders its list, a
-    /// nested action's choices listed in place of it as in a list that already holds <paramref name="before"/> actions.</summary>
+    /// nested action's choices listed in place of it as in a list that already holds <paramref name="before"/> actions;
+    /// those of the part that binds nothing found again over the document itself where they are <paramref name="resolved"/>.</summary>
     public static async Task<ImmutableArray<SuggestedActionSet>> SetsAsync(TextDocument document, ICodeFixService fixes, ICodeRefactoringService refactorings,
-        LspRange selection, int part, int before, CancellationToken cancel)
+        LspRange selection, int part, int before, CancellationToken cancel, bool resolved = false)
     {
         SourceText text = await document.GetValueTextAsync(cancel).ConfigureAwait(false);
         TextSpan span = ProtocolConversions.RangeToTextSpan(selection, text);
         ImmutableArray<SuggestedActionSet>.Builder fixing = ImmutableArray.CreateBuilder<SuggestedActionSet>();
         ImmutableArray<SuggestedActionSet>.Builder refactoring = ImmutableArray.CreateBuilder<SuggestedActionSet>();
+        if (part == CodeActionParts.Unbound)
+        {
+            ImmutableArray<CodeRefactoring> found = await UnboundRefactorings.OfAsync(document, refactorings, span, resolved, cancel).ConfigureAwait(false);
+            foreach (CodeRefactoring each in UnifiedSuggestedActionsSource.FilterOnAnyThread(found, span, filterOutsideSelection: false))
+            {
+                refactoring.Add(await UnifiedSuggestedActionsSource.OrganizeRefactoringsAsync(document, span, each, cancel).ConfigureAwait(false));
+            }
+            return UnifiedSuggestedActionsSource.FilterAndOrderActionSets([], refactoring.ToImmutable(), span, before);
+        }
         foreach (CodeActionRequestPriority priority in PrioritiesOf(part))
         {
             fixing.AddRange(await UnifiedSuggestedActionsSource.GetFilterAndOrderCodeFixesAsync(fixes, document, span, priority, cancel).ConfigureAwait(false));
@@ -79,7 +89,7 @@ internal static class PartedCodeActions
     {
         CodeActionResolveData data = Data(resolving.Data);
         ImmutableArray<RoslynCodeAction>.Builder actions = ImmutableArray.CreateBuilder<RoslynCodeAction>();
-        foreach (SuggestedActionSet set in await SetsAsync(document, fixes, refactorings, data.Range, resolving.Part, resolving.Before, cancel).ConfigureAwait(false))
+        foreach (SuggestedActionSet set in await SetsAsync(document, fixes, refactorings, data.Range, resolving.Part, resolving.Before, cancel, resolved: true).ConfigureAwait(false))
         {
             foreach (SuggestedAction action in set.Actions.Where(a => !CodeActionHelpers.IsCodeActionNotSupportedByLSP(a)))
             {
@@ -120,9 +130,57 @@ internal sealed class PartedCodeActionsHandler(ICodeFixService fixes, ICodeRefac
     {
         // The parts a list opens on are a person's to wait for: what reads whole projects gives way to them.
         using IDisposable? asked = request.Part == CodeActionParts.Last ? null : AskedFirst.Asking();
-        return await PartedCodeActions.ListedAsync(request, await context.GetRequiredTextDocumentAsync(cancellationToken).ConfigureAwait(false), fixes, refactorings,
-            cancellationToken).ConfigureAwait(false);
+        TextDocument document = await context.GetRequiredTextDocumentAsync(cancellationToken).ConfigureAwait(false);
+        LspCodeAction[] listed = await PartedCodeActions.ListedAsync(request, document, fixes, refactorings, cancellationToken).ConfigureAwait(false);
+        AskedFirst.Answered(document.Project);
+        return listed;
     }
+}
+
+/// <summary><see cref="ExtensionMethods.UnboundCodeAction"/>: the part of a list that binds nothing
+/// (<see cref="UnboundRefactorings"/>), found only where the project's compilation has yet to stand, so a list asked for as
+/// a load ends opens on it while the parts that need the compilation are worked out.</summary>
+[ExportCSharpVisualBasicStatelessLspService(typeof(UnboundCodeActionsHandler)), Shared]
+[Method(ExtensionMethods.UnboundCodeAction)]
+[method: ImportingConstructor]
+internal sealed class UnboundCodeActionsHandler(ICodeFixService fixes, ICodeRefactoringService refactorings)
+    : ILspServiceDocumentRequestHandler<PartedCodeActionParams, UnboundCodeActions>
+{
+    public bool MutatesSolutionState => false;
+
+    public bool RequiresLSPSolution => true;
+
+    public TextDocumentIdentifier GetTextDocumentIdentifier(PartedCodeActionParams request) => request.TextDocument;
+
+    public async Task<UnboundCodeActions> HandleRequestAsync(PartedCodeActionParams request, RequestContext context, CancellationToken cancellationToken)
+    {
+        TextDocument document = await context.GetRequiredTextDocumentAsync(cancellationToken).ConfigureAwait(false);
+        // Once a project has compiled, a later compilation is the earlier carried through an edit: its list waits for it.
+        if (!request.Uncompiled && AskedFirst.Stands(document.Project))
+        {
+            return new UnboundCodeActions { Compiled = true };
+        }
+        request.Part = CodeActionParts.Unbound;
+        UnboundRefactorings.Know(request.Binding);
+        LspCodeAction[] listed = await PartedCodeActions.ListedAsync(request, document, fixes, refactorings, cancellationToken).ConfigureAwait(false);
+        return new UnboundCodeActions { Actions = listed, Project = document.Project.FilePath, Binding = UnboundRefactorings.Bound };
+    }
+}
+
+/// <summary><see cref="ExtensionMethods.UnboundCodeAction"/>'s answer.</summary>
+internal sealed class UnboundCodeActions
+{
+    [JsonPropertyName(CodeActionParts.Compiled)]
+    public bool Compiled { get; set; }
+
+    [JsonPropertyName(CodeActionParts.Actions)]
+    public LspCodeAction[] Actions { get; set; } = [];
+
+    [JsonPropertyName(CodeActionParts.Project)]
+    public string? Project { get; set; }
+
+    [JsonPropertyName(CodeActionParts.Binding)]
+    public string[] Binding { get; set; } = [];
 }
 
 /// <summary><see cref="ExtensionMethods.CodeActionResolve"/>: codeAction/resolve, the action found again in its part alone,
@@ -194,6 +252,12 @@ internal sealed class PartedCodeActionParams
 
     [JsonPropertyName(CodeActionParts.Before)]
     public int Before { get; set; }
+
+    [JsonPropertyName(CodeActionParts.Uncompiled)]
+    public bool Uncompiled { get; set; }
+
+    [JsonPropertyName(CodeActionParts.Binding)]
+    public string[] Binding { get; set; } = [];
 }
 
 /// <summary>A code action to resolve, the part of the list it came in and how many actions the parts before it listed

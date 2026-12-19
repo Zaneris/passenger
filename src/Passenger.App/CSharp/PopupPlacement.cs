@@ -817,6 +817,17 @@ internal sealed class PopupPlacement
         TellTitled(popup);
     }
 
+    /// <summary>Choices taken out of a list while it is the modal open, the choice selected said again where any is.</summary>
+    public void TakeOut(ChoicePopup popup, IReadOnlyCollection<object> gone)
+    {
+        if (modal != popup)
+        {
+            return;
+        }
+        popup.Remove(gone);
+        TellTitled(popup);
+    }
+
     /// <summary>A list's title and the choice it has selected, said when the reader is free.</summary>
     private void TellTitled(ChoicePopup popup)
     {

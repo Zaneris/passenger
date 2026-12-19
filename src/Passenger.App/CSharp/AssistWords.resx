@@ -580,9 +580,17 @@
     <value>Fixes and refactorings</value>
     <comment>The title of the list of fixes and refactorings at the caret, where an action names none of its own.</comment>
   </data>
+  <data name="ComingOnceCompiled" xml:space="preserve">
+    <value>More join once the project compiles</value>
+    <comment>Said under the list of fixes and refactorings opened as a project loads, before the C# language server has compiled the file's project: what the list shows needs no compilation, and the fixes and refactorings that need it are added below as they come. Not an error: a note of what is still coming.</comment>
+  </data>
   <data name="NoLongerFits" xml:space="preserve">
     <value>{what} was not applied: the file changed, so it no longer fits</value>
     <comment>Why a fix was not made: {what} is its title; the file changed since it was offered.</comment>
+  </data>
+  <data name="NotOfferedOnceCompiled" xml:space="preserve">
+    <value>{what} was not made: the language server offered no such fix once it had compiled the project</value>
+    <comment>Why a using chosen from the list opened before the C# language server had compiled the file's project was not added: {what} is the using (using System.Text;); the server's own fixes, once they came, did not include it.</comment>
   </data>
   <data name="NoFixesHere" xml:space="preserve">
     <value>No fixes or refactorings here</value>

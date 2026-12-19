@@ -1189,6 +1189,11 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
 
     private readonly Avalonia.Collections.AvaloniaList<Choice> choices;
 
+    /// <summary>What the list says under its rows is still to come (<see cref="Coming"/>).</summary>
+    private readonly TextBlock comes = MutedText.CaptionWrapped(Words.Verbatim(string.Empty));
+
+    private Words? coming;
+
     /// <summary>What is offered, by its words in the language in force.</summary>
     public IReadOnlyList<string> Titles => [.. choices.Select(c => c.Text.Shown)];
 
@@ -1221,8 +1226,11 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
             {
                 new TextBlock { [ShownWords.TextProperty] = title, Classes = { StyleClasses.PaneTitle }, Margin = new Thickness(Gaps.Wide, Gaps.Hair) },
                 list,
+                comes,
             },
         };
+        comes.Margin = new Thickness(Gaps.Wide, Gaps.Hair);
+        comes.IsVisible = false;
         ListKeys.Act(list, new ListActs { Open = Choose, Keys = TakeDigit });
         list.SelectionChanged += (_, _) => Moved?.Invoke(this, list.SelectedItem as Choice);
         Dispatcher.UIThread.Post(() => ListKeys.Hold(list, chooseFirst: true), DispatcherPriority.Loaded);
@@ -1231,6 +1239,17 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     public AutomationControlType Role => AutomationControlType.List;
 
     public Words Called => Title;
+
+    /// <summary>What the list says under its rows is still to come while it is worked out; null once all has come.</summary>
+    public Words? Coming
+    {
+        get => coming;
+        set
+        {
+            coming = value;
+            MutedText.Say(comes, value);
+        }
+    }
 
     /// <summary>Held to a room narrower than the width it takes, its words then ending in an ellipsis.</summary>
     public void Within(double room) => MaxWidth = Math.Max(0, room);
@@ -1246,6 +1265,14 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
             list.MaxHeight = Math.Min(list.MaxHeight, Math.Max(list.Bounds.Height, high - (Bounds.Height - list.Bounds.Height)));
         }
         choices.AddRange(more);
+    }
+
+    /// <summary>Takes out the choices that stand for what is <paramref name="gone"/>, the choice selected kept where it stays.</summary>
+    public void Remove(IReadOnlyCollection<object> gone)
+    {
+        Choice? chosen = list.SelectedItem as Choice;
+        choices.RemoveAll([.. choices.Where(c => gone.Contains(c.Value))]);
+        list.SelectedIndex = chosen is not null && choices.IndexOf(chosen) is >= 0 and int at ? at : choices.Count > 0 ? 0 : -1;
     }
 
     /// <summary>Where the choice selected stands among <see cref="Titles"/>; -1 with none.</summary>
