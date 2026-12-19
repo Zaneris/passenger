@@ -131,7 +131,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         TextBlock words => words.Text,
         ColouredCode code => code.Code,
         ScrollViewer { Content: Panel scrolled } => Said(scrolled.Children),
-        Border { Child: Panel { Children: [ColouredCode overload, ..] } } => overload.Code,
+        Border { Child: Panel { Children: [Border { Child: ColouredCode overload }, ..] } } => overload.Code,
         Panel panel when ReferenceEquals(panel, hoverContent) => Said(panel.Children),
         Panel panel when ReferenceEquals(panel, fixes) => string.Join(' ', panel.GetLogicalDescendants().OfType<Button>().Select(link => link.Content)),
         Panel row => string.Join(' ', row.Children.OfType<TextBlock>().Select(t => t.Text)),
@@ -389,7 +389,8 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
             // A list stepped through: each a row, the one chosen marked as a chosen row is.
             Into.Children.RemoveAt(Into.Children.Count - 1);
             Border row = new();
-            ChosenMark.Hold(row, shown);
+            row.Classes.Add(StyleClasses.Overload);
+            ChosenMark.Hold(row, new Border { Classes = { StyleClasses.CodeGround }, Child = shown });
             row.Classes.Set(StyleClasses.Chosen, isChosen);
             Into.Children.Add(row);
         }
@@ -698,6 +699,10 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
     /// <summary>Whether the overload chosen is to be brought into sight as the card is next laid out.</summary>
     private bool sighting;
 
+    /// <summary>Where the overload chosen stood among the rows, and how tall it was, as it was last brought into sight; null
+    /// while the overloads are not held to a height.</summary>
+    private (double Top, double Height)? sighted;
+
     /// <summary>The parts added from here on are a call's overloads, a row each, until <see cref="AfterOverloads"/>.</summary>
     public void Overloads()
     {
@@ -705,10 +710,14 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
         {
             return;
         }
-        rows.Content = new StackPanel { Spacing = Gaps.Small };
+        // The rows abut, as a list's do: each one's inset is the room between their code.
+        StackPanel listed = new();
+        listed.SizeChanged += (_, _) => SightAgain();
+        rows.Content = listed;
         rows.Offset = default;
+        sighted = null;
         Parts.Children.Add(rows);
-        Into = (StackPanel)rows.Content;
+        Into = listed;
     }
 
     /// <summary>The parts added from here on follow the overloads, never scrolled with them (how many there are).</summary>
@@ -738,6 +747,7 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
         scroller.MaxHeight = double.PositiveInfinity;
         rows.MaxHeight = double.PositiveInfinity;
         sighting = false;
+        sighted = null;
         if (!double.IsFinite(room))
         {
             return;
@@ -768,8 +778,22 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
             sighting = false;
             double most = Math.Max(0, rows.Extent.Height - rows.Viewport.Height);
             rows.Offset = new Vector(0, Math.Clamp(at.Y - ((rows.Viewport.Height - chosen.Bounds.Height) / 2), 0, most));
+            sighted = (at.Y, chosen.Bounds.Height);
         }
         return arranged;
+    }
+
+    /// <summary>The overload chosen brought into sight again as the card is next laid out, where the rows moved it or changed
+    /// its height since it was: held, they wrap again once their scroll bar shows and takes its width. The person's own
+    /// scroll moves neither, so it stands.</summary>
+    private void SightAgain()
+    {
+        if (sighted is { } was && Chosen is { } chosen && chosen.TranslatePoint(default, (Visual)rows.Content!) is { } at
+            && (Math.Abs(at.Y - was.Top) > 0.5 || Math.Abs(chosen.Bounds.Height - was.Height) > 0.5))
+        {
+            sighting = true;
+            InvalidateArrange();
+        }
     }
 }
 

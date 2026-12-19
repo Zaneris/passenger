@@ -1127,11 +1127,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.Close();
     }
 
-    /// <summary>Parameter Info at a call of several overloads shows each, those the arguments no longer fit set back, the
-    /// caret's parameter strong in each that fits: an argument only one takes sets the other back until it is gone, one not
-    /// typed yet, or empty brackets, is no evidence against any. Arguments fit as C# converts them: a constant a smaller number,
-    /// strings a params span of strings, an interpolated string its handler. A call closed inside another hands the card back
-    /// to the outer call, whose own close ends it.</summary>
+    /// <summary>Parameter Info at a call of several overloads shows each, those the arguments no longer fit set back (their
+    /// words, never their ground: one stepped to is drawn chosen, #3310), the caret's parameter strong in each that fits: an
+    /// argument only one takes sets the other back until it is gone, one not typed yet, or empty brackets, is no evidence
+    /// against any. Arguments fit as C# converts them: a constant a smaller number, strings a params span, an interpolated
+    /// string its handler. A call closed inside another hands the card back to the outer, whose close ends it.</summary>
     private void Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit()
     {
         MainWindow window = project.Open("Kinds.cs");
@@ -1222,6 +1222,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(Overloads().Any(o => !o.Fits) && Overloads().Where(o => o.Code.EndsWith("()", StringComparison.Ordinal) || o.Code.EndsWith("(bool value)", StringComparison.Ordinal)).All(o => !o.Fits)
             && Overloads().Where(o => o.Code.EndsWith("(long value)", StringComparison.Ordinal) || o.Code.EndsWith("(double value)", StringComparison.Ordinal)).All(o => o.Fits),
             $"The first argument typed, 1, set back none or the wrong ones: {string.Join(" | ", Overloads())}");
+        for (int i = 0; i < 30 && !Chosen().EndsWith("WriteLine()", StringComparison.Ordinal); i++)
+        {
+            Ui.Press(window, Keys(AppActions.PreviousOverload));
+        }
+        Assert.True(Chosen().EndsWith("WriteLine()", StringComparison.Ordinal) && Overloads().Any(o => o.Code == Chosen() && !o.Fits),
+            $"WriteLine() stepped to and set back once 1 is typed, not {Chosen()}: {string.Join(" | ", Overloads())}");
+        Border setBack = window.Assist.SignatureCard!.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.Chosen));
+        Assert.True(setBack.GetVisualDescendants().OfType<ColouredCode>().Single().Child is { Opacity: < 1 },
+            "WriteLine() stepped to shows its words whole though 1 no longer fits it, set back no more than an overload that fits");
+        AssertDrawnChosen(window, setBack, "WriteLine() stepped to though 1 no longer fits it,");
         window.Close();
 
         // The overload the card marks chosen.
@@ -1423,7 +1433,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Parameter Info of a call of forty overloads, taller than the room over or under its line, gives way: its
     /// overloads scroll with the one chosen in sight, the first and one stepped to, the card clear of the line typed and the
-    /// caret and inside the window, at 960x700 with and without the Run window open and at 960x500 (#3092).</summary>
+    /// caret and inside the window, at 960x700 with and without the Run window open and at 960x500 (#3092); the one chosen
+    /// drawn as a chosen row is, its mark beside its ground, round its code on the editor's ground, in Passenger's look and
+    /// Cubicle's, dark and light (#3310).</summary>
     private void Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight()
     {
         foreach ((double height, bool run) in new[] { (700.0, false), (700.0, true), (MainWindow.SmallestHeight, true) })
@@ -1450,6 +1462,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.WaitFor(() => window.Assist.SignatureText?.Contains(Passenger.App.CSharp.AssistWords.OverloadOf(at: 4, count: 40).Shown, StringComparison.Ordinal) == true,
                 () => $"the fourth overload chosen at {at} after Next Overload's keys three times: {window.Assist.SignatureText}");
             AssertPlaced("its fourth overload, stepped to");
+            if (!run)
+            {
+                AssertChosenAsARow();
+            }
             window.Close();
 
             Border? Chosen() => window.Assist.SignatureCard?.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains(StyleClasses.Chosen));
@@ -1470,6 +1486,29 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 Rect row = new(chosen.TranslatePoint(default, window)!.Value, chosen.Bounds.Size);
                 Assert.True(rows.Extent.Height > rows.Viewport.Height + 1 && view.Inflate(0.5).Contains(row),
                     $"At {at} the overloads at {chosenOne} show whole ({rows.Extent.Height:0.#} in {rows.Viewport.Height:0.#}) or the one chosen at {row} lies out of their sight at {view}");
+            }
+
+            // The overload chosen drawn as a chosen row is in each look, dark and light (#3310).
+            void AssertChosenAsARow()
+            {
+                try
+                {
+                    foreach (SourcedTheme? look in new[] { null, SourcedTheme.BuiltIn("Cubicle") })
+                    {
+                        window.ApplySettings(window.Settings with { Look = look });
+                        foreach (ThemeVariant variant in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+                        {
+                            window.RequestedThemeVariant = variant;
+                            Ui.Settle();
+                            AssertDrawnChosen(window, Chosen()!, $"At {at} in {look?.Name ?? "Passenger"}'s {variant} look");
+                        }
+                    }
+                }
+                finally
+                {
+                    window.RequestedThemeVariant = null;
+                    window.ApplySettings(window.Settings with { Look = null });
+                }
             }
         }
     }
@@ -1549,6 +1588,28 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                     $"The ring round {ringed.TextOf(ringed.Stepped.Value)}'s link, at {run} of words {ringed.Bounds.Width:0.#} wide, is drawn {string.Join(", ", drawn)} at its top, foot, start and end, not {focus} all round");
             }
         }
+    }
+
+    /// <summary>Fails unless Parameter Info's overload chosen is drawn as a chosen row is (#3310): the chosen mark at its start
+    /// beside the chosen row's ground round its code, the code on the editor's current line laid over the editor's ground,
+    /// which every colour of the code is read on.</summary>
+    private static void AssertDrawnChosen(MainWindow window, Border chosen, string where)
+    {
+        Thickness inset = chosen.Padding;
+        Color[] drawn = Ui.Pixels(window, [.. new[] { new Point(1, chosen.Bounds.Height / 2), new Point(chosen.Bounds.Width / 2, inset.Top / 2),
+            new Point(inset.Left + ChosenMark.Breadth, chosen.Bounds.Height / 2) }.Select(p => chosen.TranslatePoint(p, window)!.Value)]);
+        Color line = Token(TokenKeys.Editor_CurrentLine);
+        Color editor = Token(TokenKeys.Editor_Background);
+        Color[] wanted = [Token(TokenKeys.ChosenMark), Token(TokenKeys.RowSelected),
+            Color.FromRgb(Over(line.R, editor.R), Over(line.G, editor.G), Over(line.B, editor.B))];
+        Assert.True(inset.Top >= 2 && drawn.Zip(wanted).All(pair => Math.Abs(pair.First.R - pair.Second.R) <= 3 && Math.Abs(pair.First.G - pair.Second.G) <= 3
+            && Math.Abs(pair.First.B - pair.Second.B) <= 3),
+            $"{where} the overload chosen, inset {inset}, draws {drawn[0]} at its start, {drawn[1]} round its code and {drawn[2]} under it, where a chosen row draws "
+            + $"the chosen mark's {wanted[0]} beside its ground's {wanted[1]}, its code on the editor's current line, {wanted[2]}");
+
+        Color Token(string key) => window.TryFindResource(key, window.ActualThemeVariant, out object? found) && found is ISolidColorBrush brush ? brush.Color : default;
+
+        byte Over(byte top, byte under) => (byte)Math.Round(((top * line.A) + (under * (255 - line.A))) / 255.0);
     }
 
     /// <summary>The keys an action runs from where it is pressed, as the keymap in force has them.</summary>

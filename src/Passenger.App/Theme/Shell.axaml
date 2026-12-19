@@ -429,6 +429,20 @@
     <Style Selector=":is(Border).popup Border.code">
         <Setter Property="BorderThickness" Value="0" />
     </Style>
+    <!-- A call's overloads stepped through (Parameter Info), a row each: the code inset in its row on the editor's ground, so
+         the one chosen shows a chosen row's ground round it beside the chosen mark, its code on the editor's current line
+         laid over that ground, which every colour of the code is read on. -->
+    <Style Selector="Border.overload">
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ControlRadius}" />
+    </Style>
+    <Style Selector="Border.codeGround">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Editor.Background}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ControlRadius}" />
+    </Style>
+    <Style Selector="Border.overload.chosen Border.code">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Editor.CurrentLine}" />
+    </Style>
     <!-- Selected text readable in both themes: Fluent's is the system's saturated blue, under black text in light. -->
     <!-- A field's caret blinks as every caret does (Carets), never where the system keeps carets shown. -->
     <!-- Every field one look, a form's, a search's and a tool window's alike: as tall as the buttons and drop-downs beside it
@@ -624,8 +638,9 @@
     <Style Selector="MenuItem:selected > app|ShrinkingRow > TextBlock.muted, MenuItem:pointerover > app|ShrinkingRow > TextBlock.muted">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Menu.SelectedKeys}" />
     </Style>
-    <!-- A call's signature its arguments no longer fit, among those that do (Parameter Info): there to read, set back. -->
-    <Style Selector="Border.unfit">
+    <!-- A call's signature its arguments no longer fit, among those that do (Parameter Info): there to read, its words set
+         back, never its ground, so the one chosen keeps a chosen row's look. -->
+    <Style Selector="Border.unfit > SelectableTextBlock">
         <Setter Property="Opacity" Value="0.5" />
     </Style>
     <!-- What a file in the open folder sets over a setting, under its row in Settings: the setting is not what applies there. -->
