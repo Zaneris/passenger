@@ -524,7 +524,9 @@ pointer's "never" is a rule.
 - **MCP.** `PassengerTools` (every tool on the UI thread), `McpHost`, `McpProxy` (`--mcp-attach`'s relay keeps the
   folder the agent works in, `McpProxy.working`, moved only by its own open, joins a window holding it, else the nearest
   inside it, and sends an open of what another window is on to that window, `McpProxy.Taking`, never a folder open
-  twice), `AgentConnection`; a tool that changes
+  twice; a window counted only within the agent's own Git work tree, `WorkspaceTrust.WorkTreeOf`, as `MainWindow.IsOn`;
+  its open through `AppSocket` bringing nothing forward, `OpenProject`'s `forward`, a window letting no agent in answering
+  `held`; the connection judged ended only through `McpProxy.GoneAsync`), `AgentConnection`; a tool that changes
   files answers once its saves landed (`SaveLandedAsync`). An agent's setup is an `AgentSetup` member and a `Setup(…)`
   line in Settings › Agents, written from the agent's own documentation, its name in UiRulesTests' `ShownAsWritten` and
   the site's `reading.json`; where each agent keeps its servers is `AgentSurface.All` alone, read through `AgentStates`,
