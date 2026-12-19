@@ -103,9 +103,11 @@ public static partial class McpHost
 
     private static readonly string Attached =
         "Attached to a person's Passenger (--mcp-attach), the first call joins the Passenger window open on the agent's folder (the folder " +
-        "after --mcp-attach, else the agent's working folder). With none open, it has the running Passenger open that folder, or starts " +
-        "Passenger on it, in a window the person sees, and waits for it. Unless the person has turned on Enable MCP server, or let agents " +
-        "into that folder always, the window asks them to let the agent in. The person is also asked before a call of a tool that " +
+        "after --mcp-attach, else the agent's working folder), else one open on a folder inside it. With none open, it has the running " +
+        "Passenger open that folder, or starts Passenger on it, in a window the person sees, and waits for it. An open of a folder another " +
+        "window is on, or of a file only another's folder holds, goes to that window, where the agent works from then. Unless the person " +
+        "has turned on Enable MCP server, or let agents into that folder always, the window asks them to let the agent in. The person " +
+        "is also asked before a call of a tool that " +
         "changes something (edit, rename, build, run, debug_start, breakpoint_set, debug_evaluate, vcs_commit, the app_ tools' input and the " +
         "like; reading, save_all, stop and stepping never ask), allowing that call alone or the tool until the agent disconnects, an app_ " +
         "tool's input to app ide apart from an app's; and before it opens another folder in their window. An agent about to change " +

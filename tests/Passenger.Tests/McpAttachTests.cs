@@ -188,7 +188,8 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>An attached agent's actions as one flow, each step one test's check in an instance of its own: the
     /// files it read staying open without a tab until it goes, a tool window shown without the person's keys or a
     /// window brought forward, a popup or dialog action refused with its build behind, no list, menu, box or dialog
-    /// opened over the person's code, and a closed file it opens or edits given a tab behind the person's.</summary>
+    /// opened over the person's code, a closed file it opens or edits given a tab behind the person's, and its open of
+    /// what a window is on already going to that window, never opening another or the same folder twice.</summary>
     [AvaloniaFact]
     public void An_attached_agents_actions_and_files_stay_behind_the_persons_keys_and_windows()
     {
@@ -197,6 +198,7 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
         Flow.StepApart("an agents ide action of a popup or dialog is refused and its build shows the Build window behind", () => new McpAttachTests(restored), t => t.An_agents_ide_action_of_a_popup_or_dialog_is_refused_and_its_build_shows_the_Build_window_behind());
         Flow.StepApart("an agents ide action opens no list menu box or dialog over the persons code and leaves their keys", () => new McpAttachTests(restored), t => t.An_agents_ide_action_opens_no_list_menu_box_or_dialog_over_the_persons_code_and_leaves_their_keys());
         Flow.StepApart("an agents open or edit of a closed file gives it a tab behind the persons which keeps the keys", () => new McpAttachTests(restored), t => t.An_agents_open_or_edit_of_a_closed_file_gives_it_a_tab_behind_the_persons_which_keeps_the_keys());
+        Flow.StepApart("an agents open of what a window is on goes to that window and opens no other", () => new McpAttachTests(restored), t => t.An_agents_open_of_what_a_window_is_on_goes_to_that_window_and_opens_no_other());
     }
 
     private void An_agents_first_call_has_the_running_Passenger_open_its_folder_in_a_window_of_its_own_which_asks_first()
@@ -1083,6 +1085,75 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
                 open.Close();
             }
         }
+    }
+
+    /// <summary>An agent works in the window already on what it asks for and opens no other: its open of its window's folder
+    /// and of a file there stays in that window, its open of a folder another window is on goes to that window, which a
+    /// call after its connection ended finds again, a folder a window that lets no agent in is on is refused rather than
+    /// opened twice, and an agent whose folder holds a window's (a solution opened below its repository) joins that window.</summary>
+    private void An_agents_open_of_what_a_window_is_on_goes_to_that_window_and_opens_no_other()
+    {
+        string own = Plain("mcp-held-");
+        string other = Plain("mcp-beside-");
+        string unreachable = Plain("mcp-unreached-");
+        string repository = Plain("mcp-repository-");
+        string solution = Path.Combine(repository, "src");
+        Directory.CreateDirectory(solution);
+        MainWindow first = Ui.OpenFolder(own, languageServer: false);
+        MainWindow second = Ui.OpenFolder(other, languageServer: false);
+        MainWindow below = Ui.OpenFolder(solution, languageServer: false);
+        MainWindow unreached = new() { Width = 1200, Height = 800, StartsLanguageServer = false, AgentsAllowed = false };
+        unreached.Show();
+        unreached.OpenFolder(unreachable);
+        Ui.Settle();
+        MainWindow[] windows = [first, second, below, unreached];
+        foreach (MainWindow window in windows)
+        {
+            window.ApplySettings(window.Settings with { McpServer = true });
+        }
+        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", own])), "the agent attaching");
+        McpClient? beneath = null;
+        try
+        {
+            Assert.Equal(PathNames.Canonical(own), Unasked(first, client, McpTools.Open, new() { ["path"] = own }).GetProperty("folder").GetString());
+            Unasked(first, client, McpTools.Open, new() { ["path"] = "Notes.txt" });
+            Assert.Contains(first.EditorArea.Documents, d => d.Path == PathNames.Canonical(Path.Combine(own, "Notes.txt")));
+            Assert.True(PassengerApp.Windows.Count == windows.Length, $"The agent's open of its window's folder and a file there opened another window: {Folders()}");
+
+            Assert.Equal(PathNames.Canonical(other), Unasked(first, client, McpTools.Open, new() { ["path"] = other }).GetProperty("folder").GetString());
+            Assert.True((first.Folder, second.Folder, PassengerApp.Windows.Count) == (PathNames.Canonical(own), PathNames.Canonical(other), windows.Length),
+                $"The agent's open of the folder another window is on opened it a second time: {Folders()}");
+            WaitFor(() => second.Agents == 1 && first.Agents == 0, "the agent to work in the window on the folder it opened");
+
+            // Its connection there ended, its next call finds that window again, never one on the folder it was set up in.
+            second.ApplySettings(second.Settings with { McpServer = false });
+            Ui.Settle();
+            second.ApplySettings(second.Settings with { McpServer = true });
+            Assert.Equal(PathNames.Canonical(other), Await(Waiting.Apart(() => Call(client, McpTools.Workspace)), "the call after its connection ended").GetProperty("folder").GetString());
+
+            CallToolResult refused = UnaskedResult(second, client, McpTools.Open, new() { ["path"] = unreachable });
+            Assert.True(refused.IsError == true && (second.Folder, unreached.Folder) == (PathNames.Canonical(other), PathNames.Canonical(unreachable)),
+                $"The agent's open of a folder a window that lets no agent in is on was answered {Text(refused)}: {Folders()}");
+
+            beneath = Await(Waiting.Apart(() => Start(["--mcp-attach", repository])), "an agent in the repository attaching");
+            Assert.Equal(PathNames.Canonical(solution), Await(Waiting.Apart(() => Call(beneath, McpTools.Workspace)), "the call of the agent in the repository").GetProperty("folder").GetString());
+            Assert.True(PassengerApp.Windows.Count == windows.Length, $"The agent in the repository opened another window: {Folders()}");
+        }
+        finally
+        {
+            Gone(client);
+            if (beneath is not null)
+            {
+                Gone(beneath);
+            }
+            foreach (MainWindow window in PassengerApp.Windows.Reverse().ToList())
+            {
+                window.ApplySettings(window.Settings with { McpServer = false });
+                window.Close();
+            }
+        }
+
+        static string Folders() => string.Join(", ", PassengerApp.Windows.Select(w => w.Folder ?? "none"));
     }
 
     /// <summary>A folder let in always from one window stays let in when another window's Settings, open since before, take

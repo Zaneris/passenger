@@ -65,6 +65,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (Directory.Exists(full) || (File.Exists(full) && WorkspaceModel.Opens(full) && line is null))
         {
             string opening = Directory.Exists(full) ? PathNames.Canonical(full) : Path.GetDirectoryName(PathNames.Canonical(full))!;
+            // A folder is open in one window at a time: another already on it is the one an attached agent's open goes to.
+            if (!(Session.Folder is { } shown && PathNames.Same(shown, opening))
+                && PassengerApp.Windows.Any(w => w != window && w.FolderHeld is { } other && PathNames.Same(other, opening)))
+            {
+                throw new InvalidOperationException($"{opening} is open in another Passenger window already, and a folder is open in one window at a time: "
+                    + $"once that window lets agents in, an open of it goes there; else go on in {Session.Folder ?? "this window"}.");
+            }
             if (Session.Folder is { } left && !PathNames.Same(left, opening) && window.WhyNotLeave(full) is { } held)
             {
                 throw new InvalidOperationException(held);
