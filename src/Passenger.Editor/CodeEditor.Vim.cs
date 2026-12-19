@@ -494,6 +494,14 @@ public sealed partial class CodeEditor
         }
     }
 
+    /// <summary>Whether a press is Escape to Vim mode, which takes Ctrl+[ as Escape, as Vim and a terminal do; false with
+    /// Vim mode off.</summary>
+    public bool IsVimEscape(KeyEventArgs e) => vim is not null && (IsEscape(e) || IsCtrlBracket(e));
+
+    private static bool IsEscape(KeyEventArgs e) => e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None;
+
+    private static bool IsCtrlBracket(KeyEventArgs e) => e.Key == Key.OemOpenBrackets && e.KeyModifiers == KeyModifiers.Control;
+
     /// <summary>Whether a press types a character: one of its own with no modifier but Shift, AltGr's on Windows, Option's
     /// on macOS.</summary>
     private static bool Types(KeyEventArgs e) =>
@@ -515,8 +523,8 @@ public sealed partial class CodeEditor
     ];
 
     /// <summary>A key press in Vim's notation: a character typed with no modifier but Shift (or the AltGr a layout types
-    /// it with), Escape, Backspace, Enter, Tab, Ctrl and a letter, one of <see cref="NamedKeys"/>; anything else a name Vim
-    /// mode leaves to the keymap.</summary>
+    /// it with), Escape (Ctrl+[ too), Backspace, Enter, Tab, Ctrl and a letter, one of <see cref="NamedKeys"/>; anything
+    /// else a name Vim mode leaves to the keymap.</summary>
     private static string VimKey(KeyEventArgs e)
     {
         KeyModifiers held = e.KeyModifiers & ~KeyModifiers.Shift;
@@ -526,7 +534,7 @@ public sealed partial class CodeEditor
         }
         return held switch
         {
-            KeyModifiers.None when e.Key == Key.Escape => VimKeys.Escape,
+            _ when IsEscape(e) || IsCtrlBracket(e) => VimKeys.Escape,
             // Named so normal mode takes them: on to the keymap they would type a line break or a tab.
             KeyModifiers.None when e.Key == Key.Back => VimKeys.Backspace,
             KeyModifiers.None when e.Key == Key.Enter => VimKeys.Enter,

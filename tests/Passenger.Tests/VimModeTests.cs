@@ -271,6 +271,16 @@ public sealed class VimModeTests : IDisposable
             Ui.Press(window, "ESCAPE");
             Assert.Equal("one wo\nZzthree\nfour\n", Text(editor));
             Assert.Equal(("NORMAL", "2:2"), Status(window));
+            // Ctrl+[ is Escape to Vim mode, as to Vim: it leaves insert mode, drops a count and closes the command line.
+            Key(window, "A", "a");
+            Ui.Press(window, "control OPEN_BRACKET");
+            Key(window, "3", "3");
+            Ui.Press(window, "control OPEN_BRACKET");
+            Assert.Equal((WindowWords.VimNormal.Shown, "2:2"), Status(window));
+            Keys(window, ":");
+            Ui.Press(window, "control OPEN_BRACKET");
+            Assert.True(editor.VimCommandLine is null && Text(editor) == "one wo\nZzthree\nfour\n",
+                $"Ctrl+[ left the command line {editor.VimCommandLine} open and the text \"{Text(editor)}\", where Vim takes it as Escape");
 
             window.ApplySettings(window.Settings with { VimMode = false });
             Ui.Settle();
