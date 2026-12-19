@@ -407,7 +407,9 @@ pointer's "never" is a rule.
   `CSharpService.LibraryDeclaredAsync`, else `LibrarySources.Decompile`, a framework's from `RuntimeAssemblies`, never
   the reference pack, and asked no diagnostics (`LspDocument.IsLibraryCode`); a reported file and line opens through
   `MainWindow.GoToReportedAsync`. Usages are counted as `Usage.Uses`; signposts count a file written on disk again only
-  once the server took it in (`Signposts.Written`, `CSharpService.TakeInWrittenAsync`). A multi-targeted project's
+  once the server took it in (`Signposts.Written`), following it through `CSharpService.FollowWrittenAsync` (asking again
+  at the server's word, never polling, never settling `WatchedFiles.Changing`, which only commands' `TakeInWrittenAsync`
+  settles). A multi-targeted project's
   framework is one choice (`TargetFrameworkChoices`); solution-wide analysis pulls through the extension
   (`ChosenFrameworksHandler`, `AsBuilt`), never Roslyn's FullSolutionAnalysis or `workspace/diagnostic`, at once only
   for files on screen (`EditorArea.OnScreen`), a later round said through `CSharpService.IsChecking` (Refresh
