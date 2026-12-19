@@ -1416,6 +1416,17 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     private static void ItemAdded(MainWindow window, FormDesignPane pane, string component, string collection, string type) =>
         Inspected(window, pane, component, collection, _ => Pick(window.FormProperties!, collection, type + ","));
 
+    /// <summary>The column kinds the Properties window offers for a grid's Columns, each its type's full name, in the list's order.</summary>
+    private static string[] ColumnsOffered(MainWindow window, FormDesignPane pane)
+    {
+        string[]? offered = null;
+        Inspected(window, pane, "dataGridView1", "Columns", editor =>
+        {
+            offered = [.. ((ComboBox)editor).Items.Cast<string>().Select(t => t.Split(',')[0])];
+        });
+        return offered ?? [];
+    }
+
     /// <summary>A component chosen in the outline and one of its properties' editors used, once the Properties window shows it.</summary>
     private static void Inspected(MainWindow window, FormDesignPane pane, string component, string property, Action<Control> use)
     {
@@ -1490,6 +1501,14 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         void Made(string what, Action edit) => Judged(window, pane, file, "FormsTreeApp.Columns", what, edit, unlike);
         pane.Choose(string.Empty);
         Made("DataGridView on the form", () => AddFromToolbox(window, "DataGridView"));
+        string[] offered = ColumnsOffered(window, pane);
+        string[] judged =
+        [
+            "System.Windows.Forms.DataGridViewButtonColumn", "System.Windows.Forms.DataGridViewCheckBoxColumn",
+            "System.Windows.Forms.DataGridViewComboBoxColumn", "System.Windows.Forms.DataGridViewImageColumn",
+            "System.Windows.Forms.DataGridViewLinkColumn", "System.Windows.Forms.DataGridViewTextBoxColumn",
+        ];
+        Assert.Equal(judged, offered);
         Made("a TextBox column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewTextBoxColumn"));
         Made("an Image column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewImageColumn"));
         Made("a CheckBox column", () => ItemAdded(window, pane, "dataGridView1", "Columns", "System.Windows.Forms.DataGridViewCheckBoxColumn"));

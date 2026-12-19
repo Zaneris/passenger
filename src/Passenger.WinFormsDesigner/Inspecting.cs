@@ -113,7 +113,8 @@ internal static class Inspecting
         }
         if (items is System.Windows.Forms.DataGridViewColumnCollection)
         {
-            return (null, Kinds(typeof(System.Windows.Forms.DataGridViewColumn), _ => true));
+            // Windows Forms' add-column dialog skips the base DataGridViewColumn and any kind marked not design-time visible.
+            return (null, Kinds(typeof(System.Windows.Forms.DataGridViewColumn), OfferedColumn));
         }
         if (property.GetEditor(typeof(System.Drawing.Design.UITypeEditor)) is not CollectionEditor editor
             || typeof(CollectionEditor).GetMethod("CreateNewItemTypes", BindingFlags.NonPublic | BindingFlags.Instance)?.Invoke(editor, null) is not Type[] made)
@@ -127,6 +128,12 @@ internal static class Inspecting
         IReadOnlyList<string> adds = [.. made.Where(t => typeof(IComponent).IsAssignableFrom(t) && !t.IsAbstract).Select(t => t.AssemblyQualifiedName ?? t.FullName!)];
         return (null, adds.Count > 0 ? adds : null);
     }
+
+    /// <summary>A grid column kind Windows Forms' add-column dialog offers: a concrete public kind other than the base, shown
+    /// at design time.</summary>
+    private static bool OfferedColumn(Type type) => type != typeof(System.Windows.Forms.DataGridViewColumn)
+        && TypeDescriptor.GetAttributes(type)[typeof(System.Windows.Forms.DataGridViewColumnDesignTimeVisibleAttribute)]
+            is not System.Windows.Forms.DataGridViewColumnDesignTimeVisibleAttribute { Visible: false };
 
     /// <summary>Windows Forms' own types of a kind made by a constructor of no arguments that a test lets through, by their
     /// full names with their assembly's, in their names' order.</summary>

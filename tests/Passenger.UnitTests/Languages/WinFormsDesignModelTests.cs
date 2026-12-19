@@ -555,7 +555,9 @@ public sealed class WinFormsDesignModelTests
         Assert.False(FormEdits.MakesItem("System.Windows.Forms.DataGridViewButtonColumn"));
         Assert.False(FormEdits.MakesItem("System.Windows.Forms.DataGridViewComboBoxColumn"));
         Assert.False(FormEdits.MakesItem("System.Windows.Forms.DataGridViewLinkColumn"));
+        Assert.False(FormEdits.MakesItem("System.Windows.Forms.DataGridViewColumn"));
         Assert.Null(FormEdits.AddItem(Model(DesignedForms.Every, "Shop.EveryControl"), "grid", "Columns", "System.Windows.Forms.DataGridViewCheckBoxColumn", FormKinds.Spelling(true, [])));
+        Assert.Null(FormEdits.AddItem(Model(DesignedForms.Every, "Shop.EveryControl"), "grid", "Columns", "System.Windows.Forms.DataGridViewColumn", FormKinds.Spelling(true, [])));
         Assert.Null(FormEdits.AddItem(Model(DesignedForms.Every, "Shop.EveryControl"), "grid", "Columns", "System.Windows.Forms.ColumnHeader", FormKinds.Spelling(true, [])));
         string labelled = Edited(DesignedForms.Every, model => FormEdits.AddItem(model, "status", "Items", "System.Windows.Forms.ToolStripStatusLabel", FormKinds.Spelling(true, []),
             Laid("toolStripStatusLabel1", 0, 0, 118, 17))?.Changes, "Shop.EveryControl");
