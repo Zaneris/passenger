@@ -199,9 +199,9 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>An agent's commits as one flow, each step one test's check in an instance of its own: a resolved rebase
     /// still said, an amend at an interactive rebase's edit stop, an amend with no paths rewording alone, one of a
-    /// file's two changes committed, lines and files staged and committed alone, a change only staged kept staged, a
-    /// moved and rewritten file's move first, an edit whose save was refused refusing the commit, a stash dropped by
-    /// its commit, and a login profile's job holding up no git.</summary>
+    /// file's two changes committed, what the person holds back shown and left out, lines and files staged and committed
+    /// alone, a change only staged kept staged, a moved and rewritten file's move first, an edit whose save was refused
+    /// refusing the commit, a stash dropped by its commit, and a login profile's job holding up no git.</summary>
     [Fact]
     public async Task An_agents_commits_take_the_paths_and_lines_it_names_keeping_what_the_index_holds_besides()
     {
@@ -209,6 +209,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("at an interactive rebases edit stop an agent amends the commit and the rebase goes on with it", () => new McpTests(restored), t => t.At_an_interactive_rebases_edit_stop_an_agent_amends_the_commit_and_the_rebase_goes_on_with_it());
         await Flow.StepApartAsync("an agents amend with no paths rewords the last commit and leaves what the index holds out of it", () => new McpTests(restored), t => t.An_agents_amend_with_no_paths_rewords_the_last_commit_and_leaves_what_the_index_holds_out_of_it());
         await Flow.StepApartAsync("an agents commit of one of a files two changes leaves the other and refuses lines that name none", () => new McpTests(restored), t => t.An_agents_commit_of_one_of_a_files_two_changes_leaves_the_other_and_refuses_lines_that_name_none());
+        await Flow.StepApartAsync("an agents own passenger shows what the person holds back in the commit window and its commit leaves it out", () => new McpTests(restored), t => t.An_agents_own_Passenger_shows_what_the_person_holds_back_in_the_Commit_window_and_its_commit_leaves_it_out());
         await Flow.StepApartAsync("an agent stages lines and files sees what is staged and commits it alone", () => new McpTests(restored), t => t.An_agent_stages_lines_and_files_sees_what_is_staged_and_commits_it_alone());
         await Flow.StepApartAsync("an agents commit of some lines keeps a change only staged staged", () => new McpTests(restored), t => t.An_agents_commit_of_some_lines_keeps_a_change_only_staged_staged());
         await Flow.StepApartAsync("an agents commit of a moved and rewritten file with moves first commits the move as a rename first", () => new McpTests(restored), t => t.An_agents_commit_of_a_moved_and_rewritten_file_with_moves_first_commits_the_move_as_a_rename_first());
@@ -2675,6 +2676,39 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         JsonElement tracked = await Call(client, McpTools.VcsStatus);
         Assert.True(tracked.TryGetProperty("upstream", out JsonElement upstream) && upstream.GetString() == "origin/main"
             && tracked.GetProperty("ahead").GetInt32() == 1 && tracked.GetProperty("behind").GetInt32() == 0, $"vcs_status of a branch one commit ahead of its upstream answered: {tracked}");
+    }
+
+    /// <summary>What the person holds back in the Commit window, as their state keeps it, an agent's own Passenger shows in
+    /// vcs_status, Other.txt whole and Notes.txt in part, and its commit naming no file leaves out: Other.txt as the last commit
+    /// has it, and of Notes.txt the first change alone.</summary>
+    private async Task An_agents_own_Passenger_shows_what_the_person_holds_back_in_the_Commit_window_and_its_commit_leaves_it_out()
+    {
+        const string Before = "one\ntwo\nthree\nfour\nfive\n";
+        const string After = "ONE\ntwo\nthree\nfour\nFIVE\n";
+        string repository = PathNames.Canonical(TestFolders.Create("mcp-held-"));
+        DeleteAtEnd(repository);
+        File.WriteAllText(Path.Combine(repository, "Notes.txt"), Before);
+        File.WriteAllText(Path.Combine(repository, "Other.txt"), "old\n");
+        await TestGit.InitAsync(repository);
+        File.WriteAllText(Path.Combine(repository, "Notes.txt"), After);
+        File.WriteAllText(Path.Combine(repository, "Other.txt"), "new\n");
+        global::Passenger.Vcs.FileDiff notes = global::Passenger.Vcs.FileDiff.Compare(Before, global::Passenger.Text.TextSnapshot.From(After));
+        string second = Assert.Single(global::Passenger.App.Vcs.HeldBack.ChangesOf(notes, [notes.Hunks[1]]));
+        TestFolders.Write(global::Passenger.App.State.ProjectState.FolderOf(OwnState, repository), "commit.json", JsonSerializer.Serialize(new
+        {
+            version = global::Passenger.App.Vcs.CommitState.Upgrades.Count,
+            held = new Dictionary<string, object[]> { [repository] = [new { path = "Notes.txt", changes = new[] { second } }, new { path = "Other.txt" }] },
+        }));
+
+        await using McpClient client = await Start(["--mcp", repository], languageServer: false);
+        JsonElement status = await Call(client, McpTools.VcsStatus);
+        (string? Path, string? Held)[] held = [.. status.GetProperty("changes").EnumerateArray()
+            .Select(c => (c.GetProperty("path").GetString(), c.TryGetProperty("held", out JsonElement h) ? h.GetString() : null)).OrderBy(c => c.Item1, StringComparer.Ordinal)];
+        Assert.True(held.SequenceEqual([("Notes.txt", "part"), ("Other.txt", "whole")]),
+            $"vcs_status left an agent unable to tell what the Commit window holds back, which its commit leaves out: {status}");
+        await Call(client, McpTools.VcsCommit, new() { ["message"] = "The first change of Notes.txt" });
+        Assert.Equal("ONE\ntwo\nthree\nfour\nfive\n", await TestGit.RunAsync(repository, "show", "HEAD:Notes.txt"));
+        Assert.Equal("old\n", await TestGit.RunAsync(repository, "show", "HEAD:Other.txt"));
     }
 
     /// <summary>An agent stages into git's index as the person does: vcs_commit's stage stages a line of a change of several,

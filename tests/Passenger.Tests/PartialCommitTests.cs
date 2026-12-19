@@ -33,7 +33,7 @@ public sealed class PartialCommitTests : IDisposable
     /// chosen committed, a change only staged kept staged, edits keeping the choice, a deleted file or an edit after
     /// the choice refused, a hook's rejection keeping the index and file, CRLF and encodings kept, Rollback and a merge
     /// offering no part, an unchanged file never read, and what is unticked held back through a restart, a put back, a
-    /// move, an agent's commit and a merge's.</summary>
+    /// stash and its pop, a move, an agent's commit and a merge's.</summary>
     [AvaloniaFact]
     public void A_partial_commit_takes_only_the_changes_chosen_keeping_what_the_index_and_the_file_hold_besides()
     {
@@ -51,6 +51,7 @@ public sealed class PartialCommitTests : IDisposable
         Flow.StepApart<PartialCommitTests>("a partial commit reads no file unchanged since the last commit", t => t.A_partial_commit_reads_no_file_unchanged_since_the_last_commit());
         Flow.StepApart<PartialCommitTests>("a file and a change unticked stay held back once the folder opens again and its commits leave them out", t => t.A_file_and_a_change_unticked_stay_held_back_once_the_folder_opens_again_and_its_commits_leave_them_out());
         Flow.StepApart<PartialCommitTests>("a file held back whose changes are put back is held back no more", t => t.A_file_held_back_whose_changes_are_put_back_is_held_back_no_more());
+        Flow.StepApart<PartialCommitTests>("a file and a change held back stay held back through a stash and its pop", t => t.A_file_and_a_change_held_back_stay_held_back_through_a_stash_and_its_pop());
         Flow.StepApart<PartialCommitTests>("an agents commit that names no file leaves out a file held back and says so", t => t.An_agents_commit_that_names_no_file_leaves_out_a_file_held_back_and_says_so());
         Flow.StepApart<PartialCommitTests>("a file held back keeps its hold as it is moved", t => t.A_file_held_back_keeps_its_hold_as_it_is_moved());
         Flow.StepApart<PartialCommitTests>("a box set moves its file between changes and held back and a box showing part ticks whole", t => t.A_box_set_moves_its_file_between_Changes_and_Held_Back_and_a_box_showing_part_ticks_whole());
@@ -101,7 +102,7 @@ public sealed class PartialCommitTests : IDisposable
     }
 
     /// <summary>Other.txt held back and put back as the last commit has it by another program is held back no more: changed
-    /// again, it is listed under Changes, ticked, as any change is.</summary>
+    /// again otherwise, it is listed under Changes, ticked, as any change is.</summary>
     private void A_file_held_back_whose_changes_are_put_back_is_held_back_no_more()
     {
         string state = TestFolders.Create("held-back-state-");
@@ -112,6 +113,8 @@ public sealed class PartialCommitTests : IDisposable
             Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "the changed files");
             commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Other.txt").IsChosen = false;
             Assert.NotNull(window.Session.HeldBack.Of(window.Vcs.Repository!.Root, "Other.txt"));
+            // The change held is read before another program puts it back, as a person's next act comes once the window settled.
+            Ui.Settle();
             TestGit.Run(folder, "checkout", "--", "Other.txt");
             Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
             Ui.Landed(() => commit.Rows.OfType<CommitRow>().All(r => r.Change.Name != "Other.txt"), "Other.txt put back");
@@ -126,6 +129,59 @@ public sealed class PartialCommitTests : IDisposable
         finally
         {
             TestFolders.Delete(state);
+        }
+    }
+
+    /// <summary>Other.txt held back whole and Notes.txt's second change held back stay so as git stashes both and pops them,
+    /// the files leaving the list and coming back, and again through the window's own stash and its pop with Other.txt
+    /// written just before: Other.txt under Held Back unticked, Notes.txt in part.</summary>
+    private void A_file_and_a_change_held_back_stay_held_back_through_a_stash_and_its_pop()
+    {
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.Perform(AppActions.ShowCommit);
+            CommitView commit = window.CommitView;
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 2, "the changed files");
+            commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Other.txt").IsChosen = false;
+            IDiffHost host = Ui.Landed(window.ShowDiffAsync(PathOf("Notes.txt")), "the diff")!;
+            Ui.Click(Boxes(OpenDiffs.ViewOf(host))[1]);
+            host.Close();
+            Ui.Landed(() => HeldNames(commit) == "Notes.txt Other.txt", "Notes.txt in part and Other.txt under Held Back");
+            string root = window.Vcs.Repository!.Root;
+
+            TestGit.Run(folder, "stash");
+            Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
+            Ui.Landed(() => !commit.Rows.OfType<CommitRow>().Any(), "both files stashed");
+            Assert.True(window.Session.HeldBack.Of(root, "Other.txt") is null && window.Session.HeldBack.Of(root, "Notes.txt") is null,
+                "A hold of a file no longer changed is said to hold a change");
+            TestGit.Run(folder, "stash", "pop");
+            Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
+            StillHeld("after git's stash and its pop");
+
+            File.WriteAllText(PathOf("Other.txt"), "newest\n");
+            VcsOutcome stashed = Ui.Landed(window.Vcs.StashAsync("Held"), "the window's stash");
+            Assert.True(stashed.Succeeded, stashed.Message);
+            Ui.Landed(() => !commit.Rows.OfType<CommitRow>().Any(), "both files stashed by the window");
+            StashInfo stash = Ui.Landed(window.Vcs.StashesAsync(), "the stashes")[0];
+            VcsOutcome popped = Ui.Landed(window.Vcs.UnstashAsync(stash, pop: true), "the window's pop");
+            Assert.True(popped.Succeeded, popped.Message);
+            StillHeld("after the window's stash and its pop, Other.txt written just before");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void StillHeld(string when)
+        {
+            Ui.Landed(() => HeldNames(window.CommitView) == "Notes.txt Other.txt", $"Notes.txt and Other.txt back under Held Back {when}");
+            Ui.Settle();
+            CommitRow[] rows = [.. window.CommitView.Rows.OfType<CommitRow>()];
+            string root = window.Vcs.Repository!.Root;
+            Assert.True(HeldNames(window.CommitView) == "Notes.txt Other.txt" && rows.Single(r => r.Change.Name == "Other.txt").CheckState == false
+                && rows.Single(r => r.Change.Name == "Notes.txt").CheckState is null && window.Session.HeldBack.Of(root, "Other.txt") is { Changes: null }
+                && window.Session.HeldBack.Of(root, "Notes.txt") is { Changes.Count: 1 }, $"A hold was lost {when}");
         }
     }
 

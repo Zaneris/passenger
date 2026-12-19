@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Passenger.App.State;
+using Passenger.Core;
 
 namespace Passenger.App.Vcs;
 
@@ -28,7 +30,7 @@ public sealed record CommitState : IStateDocument<CommitState>
     public Dictionary<string, List<string>> Messages { get; init; } = [];
 
     /// <summary>The files unticked in the Commit window, each whole or some of its changes, by the repository's top folder:
-    /// left out of its commits until ticked again, or until their changes are gone (<see cref="HeldBack"/>).</summary>
+    /// left out of its commits until ticked again, or until their changes are gone for good (<see cref="HeldBack"/>).</summary>
     public Dictionary<string, List<HeldFile>> Held { get; init; } = [];
 
     /// <summary>The stashes a checkout made that are unstashed as the branch they were made on is checked out again.</summary>
@@ -42,9 +44,12 @@ public sealed record CommitState : IStateDocument<CommitState>
         Messages = (Messages ?? []).Where(m => m.Key.Length > 0 && m.Value is not null).Take(MostRepositories)
             .ToDictionary(m => m.Key, m => m.Value.Where(t => t is { Length: > 0 and <= LongestMessage }).Distinct(StringComparer.Ordinal).Take(MostMessages).ToList()),
         Held = (Held ?? []).Where(h => h.Key.Length > 0 && h.Value is not null).Take(MostRepositories)
-            .ToDictionary(h => h.Key, h => h.Value.Where(f => f is { Path.Length: > 0 } && (f.Changes is null || f.Changes.Count > 0 && f.Changes.All(c => c is { Length: HeldBack.ChangeLength })))
+            .ToDictionary(h => h.Key, h => h.Value.Where(f => f is { Path.Length: > 0 } && (f.Changes is null || f.Changes.Count > 0 && f.Changes.All(Hashed)))
+                .Select(f => f.Made is { } made && (made.Count is 0 or > HeldBack.MostMade || !made.All(Hashed)) ? f with { Made = null } : f)
                 .DistinctBy(f => f.Path, StringComparer.Ordinal).Take(MostHeld).ToList()),
     };
+
+    private static bool Hashed(string change) => change is { Length: HeldBack.ChangeLength };
 }
 
 /// <summary>A stash a checkout made of the changes on <paramref name="Branch"/> in the repository whose top is
@@ -54,4 +59,17 @@ public sealed record ReturningStash(string Repository, string Branch, string Sta
 /// <summary>A file held back from the Commit window's commits, by its path from the repository's top as git names it: whole,
 /// or only the changes of it whose hashes are <paramref name="Changes"/> (<see cref="HeldBack.ChangesOf"/>), each held while
 /// the file makes it.</summary>
-public sealed record HeldFile(string Path, List<string>? Changes = null);
+public sealed record HeldFile(string Path, List<string>? Changes = null)
+{
+    /// <summary>When the file was first seen no longer changed (stashed, checked out over, committed or put back), its hold
+    /// kept for its change to come back; null while the file holds a change seen to be the one held.</summary>
+    public DateTimeOffset? Gone { get; init; }
+
+    /// <summary>Held whole, the hashes of the changes the file made as last read, which its change is known by once gone;
+    /// null where none were read.</summary>
+    public List<string>? Made { get; init; }
+
+    /// <summary>The file's stamp as <see cref="Made"/> was read, for the window's life.</summary>
+    [JsonIgnore]
+    public FileStamp? MadeFrom { get; init; }
+}

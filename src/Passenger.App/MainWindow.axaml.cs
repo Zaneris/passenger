@@ -1175,11 +1175,16 @@ public partial class MainWindow : IdeWindow
     /// <summary>The open folder's state as the store kept it, once the window keeps state, on the person's one layout as
     /// changed last in any window: its breakpoints, bookmarks, the Unit Tests window's view and its tests' last results, the
     /// log's favourite branches, the session's own (<see cref="ProjectSession.Keep"/>), the Explorer's view, and its editors,
-    /// the one shown the latest recent file.</summary>
+    /// the one shown the latest recent file; a window keeping none takes only what the Commit window holds back there.</summary>
     private void RestoreWorkspace()
     {
         if (!keepsWorkspace || session.Folder is not { } folder)
         {
+            // Keeping none of it (an agent's own Passenger), the window leaves out of commits what the person holds back.
+            if (session.Folder is { } unkept)
+            {
+                session.HeldBack.ReadFrom(State.ProjectState.CommitOf(StateFolder, unkept));
+            }
             return;
         }
         State.ProjectState opening = Hold(folder);

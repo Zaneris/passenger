@@ -294,7 +294,7 @@ public sealed class StateStore
 public sealed class ProjectState
 {
     /// <summary>The files of <see cref="ProjectModels"/>, <see cref="ProjectBuilds"/> and <see cref="Workspace"/>.</summary>
-    private const string ModelsFile = "projectModels.json", BuildsFile = "projectBuilds.json", WorkspaceFile = "workspace.json";
+    private const string ModelsFile = "projectModels.json", BuildsFile = "projectBuilds.json", WorkspaceFile = "workspace.json", CommitFile = "commit.json";
 
     private readonly KeptDocuments documents;
 
@@ -314,7 +314,7 @@ public sealed class ProjectState
         TestReach = documents.Of<Testing.TestReachState>("testReach.json");
         FirstTimeAnswers = documents.Of<Settings.FirstTimeAnswersState>("firstTimeAnswers.json");
         GitBranches = documents.Of<ToolWindows.GitBranchesState>("gitBranches.json");
-        Commit = documents.Of<Vcs.CommitState>("commit.json");
+        Commit = documents.Of<Vcs.CommitState>(CommitFile);
         Godot = documents.Of<Passenger.App.Godot.GodotState>("godot.json");
         Endpoints = documents.Of<Passenger.App.Endpoints.EndpointsState>("endpoints.json");
         Database = documents.Of<Passenger.App.Database.DatabaseState>("database.json");
@@ -351,6 +351,10 @@ public sealed class ProjectState
     /// opening begun ahead of a window, which the window's own document holds once it opens the folder.</summary>
     public static KeptBuildChoice? ChoiceOf(string root, string folder) =>
         StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(FolderOf(root, folder), WorkspaceFile))?.Build;
+
+    /// <summary>The file the store at <paramref name="root"/> keeps the folder's commits' state in (<see cref="Commit"/>), which
+    /// a window keeping none of the folder's state reads the person's holds from.</summary>
+    public static string CommitOf(string root, string folder) => Path.Combine(FolderOf(root, folder), CommitFile);
 
     /// <summary>The editors' splits, tabs and carets, the recent files and the projects unloaded.</summary>
     public StateDocument<WorkspaceState> Workspace { get; }

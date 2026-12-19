@@ -30,8 +30,8 @@ public sealed partial class PassengerTools
         "branches yours and theirs are (in a rebase yours is the branch being rebased) and whether each side modified or " +
         "deleted each file in conflict; vcs_resolve resolves them. underWay names a merge, rebase, cherry-pick or revert still " +
         "in progress, its conflicts resolved or not, or a rebase stopped at an edit, break or exec, where vcs_commit commits " +
-        "and amends. staged says how much of a change git's index holds: part or whole. With path, a folder's changes alone, or a file's since the last commit as a unified diff: the editor's " +
-        "text when it is open (unsaved changes included), else the file on disk, then what the index holds of it apart.")]
+        "and amends. staged and held say how much of a change git's index holds and the Commit window holds back (left out by vcs_commit): part or whole. With path, a folder's changes alone, or a file's since the last commit as a unified diff: the editor's " +
+        "text when it is open (unsaved changes included), else the file on disk, then what the index holds apart.")]
     public Task<object> VcsStatus(string? path = null, CancellationToken cancel = default) => OnUi<object>(cancel, async () =>
     {
         VcsController vcs = Session.Vcs;
@@ -69,6 +69,15 @@ public sealed partial class PassengerTools
             [.. vcs.Conflicts.Select(c => new VcsConflict(Relative(c.Path), sides.YoursHas(c) ? "modified" : "deleted", sides.TheirsHas(c) ? "modified" : "deleted"))]);
         (IReadOnlyList<ListedChange> listed, string? more) = AgentAnswers.Listed(AgentAnswers.Gathered(changes, untracked, scope), AgentAnswers.MostFiles,
             "change", "vcs_status with a folder's path lists its own");
+        await Session.HeldBack.ReadAgainAsync();
+        Dictionary<FileChange, string> held = [];
+        foreach (ListedChange c in listed.Where(c => c.Files is null))
+        {
+            if (await HeldNowAsync(vcs, c.Change) is { } now)
+            {
+                held[c.Change] = now is { Diff: { } diff, Hunks: { } part } && part.Count < diff.Hunks.Count ? "part" : "whole";
+            }
+        }
         return new VcsStatus(vcs.Branch, [.. listed.Select(Listed)], conflicts, vcs.Merge.UnderWay?.English)
         {
             More = more,
@@ -82,8 +91,15 @@ public sealed partial class PassengerTools
             : new VcsChange(Relative(c.Change.Path), c.Change.Kind.ToString().ToLowerInvariant(), c.Change.From is { } from ? Relative(from) : null, c.Change.Uncommittable?.English)
             {
                 Staged = c.Change.HoldsStaged ? c.Change.Staged.ToString().ToLowerInvariant() : null,
+                Held = held.GetValueOrDefault(c.Change),
             };
     }
+
+    /// <summary>What the Commit window holds back of a change, which a commit naming no file leaves out: none while git's
+    /// index holds staged changes, which such a commit takes instead.</summary>
+    private Task<HeldNow?> HeldNowAsync(VcsController vcs, FileChange change) =>
+        vcs.HoldsStaged || vcs.Repository is not { } repository || Session.HeldBack.Of(repository, change) is null
+            ? Task.FromResult<HeldNow?>(null) : Session.HeldBack.NowAsync(vcs, change, vcs.Merge.CommitsWhole);
 
     [McpServerTool(Name = McpTools.VcsResolve, Title = "Resolve a conflict", Destructive = true), Description(
         "Resolves a file in conflict (vcs_status lists them) as the Conflicts dialog does: take yours or theirs, that side's " +
@@ -139,7 +155,15 @@ public sealed partial class PassengerTools
         // What git's index holds of it, where it holds a change the person or a tool staged.
         string? staged = change is { HoldsStaged: true } && await Session.Vcs.IndexTextAsync(full) is { } index
             ? await BackgroundWork.Run(() => LineDiff.Unified(head, index, name, from, carriageReturns: !breaksAlike), cancel) : null;
-        return Joined(mode, encoding, separators, diff.Length == 0 ? null : diff, staged is { Length: > 0 } ? $"Staged, git's index against the last commit:\n{staged}" : null);
+        await Session.HeldBack.ReadAgainAsync();
+        string? held = (change is null ? null : await HeldNowAsync(Session.Vcs, change)) switch
+        {
+            null => null,
+            { Diff: { } whole, Hunks: { } part } when part.Count < whole.Hunks.Count =>
+                $"Held back in the Commit window, left out of a commit naming no file: {Plural.Listed([.. part.Select(PartialCommit.Placed)])}",
+            _ => "Held back whole in the Commit window, left out of a commit naming no file",
+        };
+        return Joined(held, mode, encoding, separators, diff.Length == 0 ? null : diff, staged is { Length: > 0 } ? $"Staged, git's index against the last commit:\n{staged}" : null);
 
         string Named(string path) => Session.Folder is { } folder && PathNames.Relative(path, folder) is { } below ? below : path;
 
@@ -147,7 +171,7 @@ public sealed partial class PassengerTools
     }
 
     [McpServerTool(Name = McpTools.VcsCommit, Title = "Commit", Destructive = true), Description(
-        "Commits the paths given (a folder's, every change under it, new files too), else what git's index holds where it holds staged changes, else all changes but the unversioned and those unticked in the Commit window (saved first), with message; amend changes the " +
+        "Commits the paths given (a folder's, every change under it, new files too), else what git's index holds where it holds staged changes, else all changes but the unversioned and those held back (saved first), with message; amend changes the " +
         "last commit (with paths [], its message alone), push pushes after; signed and signed off as the Commit window does. lines maps a modified file to its lines to commit (\"3,12-14\", as vcs_status given " +
         "its path numbers its diff now), each changed line they name (a deletion beside one whole), the rest left uncommitted; with lines and no paths, only its files. " +
         "stage true stages the paths and lines given instead (false unstages them), each one Undo in the window. With movesFirst, where git would no " +
@@ -221,25 +245,23 @@ public sealed partial class PassengerTools
             passed = [];
         }
         // With nothing named, what the Commit window holds back stays out as its commit leaves it out, whole in a merge's commit.
-        if (paths is null && lines is not { Count: > 0 } && !vcs.HoldsStaged && vcs.Repository is { } repository)
+        if (paths is null && lines is not { Count: > 0 } && !vcs.HoldsStaged)
         {
+            await Session.HeldBack.ReadAgainAsync();
             foreach (FileChange change in chosen.ToArray())
             {
-                if (Session.HeldBack.Of(repository, change) is not { } held)
+                if (await HeldNowAsync(vcs, change) is not { } held)
                 {
                     continue;
                 }
-                bool whole = held.Changes is null || vcs.Merge.CommitsWhole;
-                FileDiff? diff = whole ? null : await vcs.WorkingDiffAsync(change.Path);
-                IReadOnlyList<DiffHunk> kept = diff is not null && held.Changes is { } changes ? (await BackgroundWork.Run(() => HeldBack.Matching(diff, changes), cancel)).Hunks : [];
-                if (whole || kept.Count > 0 && kept.Count == diff!.Hunks.Count)
+                if (held is not { Diff: { } diff, Hunks: { } kept } || kept.Count == diff.Hunks.Count)
                 {
                     chosen.Remove(change);
                     left.Add($"{Relative(change.Path)} (held back in the Commit window)");
                 }
-                else if (kept.Count > 0)
+                else
                 {
-                    partial[change.Path] = new PartialCommit(diff!, [.. diff!.Hunks.Where(h => !kept.Contains(h))], change.From);
+                    partial[change.Path] = new PartialCommit(diff, [.. diff.Hunks.Where(h => !kept.Contains(h))], change.From);
                     left.Add($"{Plural.Of(kept.Count, "change")} of {Relative(change.Path)} (held back in the Commit window)");
                 }
             }
@@ -1253,6 +1275,10 @@ public sealed record VcsChange(string Path, string Kind, string? From, string? U
 
     /// <summary>How much of the change git's index holds, part or whole; null for none (or its move alone).</summary>
     public string? Staged { get; init; }
+
+    /// <summary>How much of the change the Commit window holds back, part or whole, which a commit naming no file leaves
+    /// out; null for none.</summary>
+    public string? Held { get; init; }
 }
 
 /// <summary>A commit as vcs_log lists it; with a path, what it did there.</summary>

@@ -1238,9 +1238,10 @@ public sealed class CommitView : DockPanel, IOwnKeys
                     Hold(row);
                 }
             };
-            if (held?.Changes is { } some && !whole)
+            // Its changes held found in it, or a hold whose change went and came back seen to be that change.
+            if (held is not null && (held.Gone is not null || held.Changes is not null && !whole))
             {
-                Resolve(row, some);
+                Resolve(row);
             }
             return row;
         }
@@ -1313,6 +1314,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         else if (row.CheckState is false)
         {
             holding.Kept.Hold(root, path);
+            holding.Kept.ReadChanges(vcs, [row.Change.Path]);
         }
         else if (row.Partial is { } part)
         {
@@ -1341,9 +1343,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
         });
     }
 
-    /// <summary>The changes held back of a file found in it as it is now, and its box set to leave them out: those it no
-    /// longer makes are held back no more, and with none left the file goes in whole and leaves Held Back.</summary>
-    private void Resolve(CommitRow row, IReadOnlyList<string> changes)
+    /// <summary>What is held back of a file found in it as it is now (<see cref="HeldBack.NowAsync"/>), and its box set to
+    /// leave it out: with nothing held any more, the file goes in whole and leaves Held Back.</summary>
+    private void Resolve(CommitRow row)
     {
         Task found = Found();
         if (!found.IsCompleted)
@@ -1356,27 +1358,27 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             try
             {
-                FileDiff diff = await vcs.WorkingDiffAsync(row.Change.Path);
-                (IReadOnlyList<DiffHunk> held, IReadOnlyList<string> still) = await BackgroundWork.Run(() => HeldBack.Matching(diff, changes));
-                if (HoldingBack is not { } holding || !Files.Contains(row))
+                if (HoldingBack is not { } holding)
                 {
                     return;
                 }
-                string root = holding.Repository.Root;
-                string path = holding.Repository.Relative(row.Change.Path);
+                HeldNow? now = await holding.Kept.NowAsync(vcs, row.Change, vcs.Merge.CommitsWhole);
+                if (HoldingBack is null || !Files.Contains(row))
+                {
+                    return;
+                }
                 restoring = true;
                 try
                 {
-                    if (held.Count == 0)
+                    if (now is null)
                     {
-                        holding.Kept.Release(root, path);
+                        row.IsChosen = true;
                         row.ListedHeld = false;
                         Regroup();
                     }
-                    else
+                    else if (now is { Diff: { } diff, Hunks: { } held })
                     {
                         row.HoldOut(diff, held);
-                        holding.Kept.Hold(root, path, still);
                     }
                 }
                 finally

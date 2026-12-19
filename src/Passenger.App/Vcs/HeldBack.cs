@@ -8,14 +8,22 @@ namespace Passenger.App.Vcs;
 
 /// <summary>The files and changes unticked in the Commit window, kept for each repository the folder holds by its top
 /// folder, each file by its path from there as git names it: left out of the Commit window's commits and of an agent's
-/// that names no file, until ticked again or until the file no longer makes them. Each read of a repository's status
-/// follows them: a file it no longer lists as changed is held back no more, and a file it lists as moved keeps the hold
-/// of where it came from. Kept in the folder's state while the window keeps it, else for the window's life, a change by
-/// its hash alone, so the state keeps none of the file's text; never in the repository. A UI-thread object.</summary>
+/// that names no file, until ticked again. Each status read follows them: a file listed as moved keeps the hold of where it
+/// came from, and one no longer listed as changed (stashed, checked out over, committed or put back) keeps its hold for
+/// <see cref="KeptUnchanged"/>, holding again only where its change comes back (<see cref="NowAsync"/>). Kept in the folder's
+/// state while the window keeps it, else read from there (an agent's own Passenger), a change by its hash alone, so the
+/// state keeps none of the file's text; never in the repository. A UI-thread object.</summary>
 public sealed class HeldBack
 {
     /// <summary>How many hex digits of a change's hash are kept.</summary>
     public const int ChangeLength = 32;
+
+    /// <summary>The most changes a file held whole is known by.</summary>
+    public const int MostMade = 100;
+
+    /// <summary>How long a hold lasts once its file is no longer changed, for its change to come back (a stash popped, a
+    /// branch checked out again): past it, its change is taken as gone for good.</summary>
+    public static readonly TimeSpan KeptUnchanged = TimeSpan.FromDays(30);
 
     private readonly Dictionary<string, Dictionary<string, HeldFile>> held = new(PathNames.Comparer);
     private StateDocument<CommitState>? kept;
@@ -23,25 +31,71 @@ public sealed class HeldBack
     /// <summary>The repositories whose holds changed while holds are made together, each written once they are.</summary>
     private HashSet<string>? unwritten;
 
+    /// <summary>For a window keeping none of the folder's state, the file its state keeps the holds in, and that file's stamp
+    /// as last taken (<see cref="ReadAgainAsync"/>).</summary>
+    private string? keptElsewhere;
+    private (FileStamp? Stamp, bool Taken) takenElsewhere;
+
     /// <summary>The folder's documents from now on: what they kept taken first.</summary>
     public void Keep(StateDocument<CommitState> state)
     {
         UiThread.Check();
         kept = state;
-        foreach ((string repository, List<HeldFile> files) in state.Value.Held)
+        Take(state.Value);
+    }
+
+    /// <summary>For a window keeping none of the folder's state (an agent's own Passenger): the holds its state keeps in
+    /// <paramref name="file"/>, read now and again by <see cref="ReadAgainAsync"/>, nothing written there.</summary>
+    public void ReadFrom(string file)
+    {
+        UiThread.Check();
+        keptElsewhere = file;
+        takenElsewhere = default;
+        IdeErrors.Observe(ReadAgainAsync());
+    }
+
+    /// <summary>The holds kept where <see cref="ReadFrom"/> named, taken again where the file changed since it was last
+    /// taken, as the window keeping them changed them; nothing where this window keeps the folder's state itself.</summary>
+    public async Task ReadAgainAsync()
+    {
+        UiThread.Check();
+        if (kept is not null || keptElsewhere is not { } file)
         {
-            held[repository] = files.ToDictionary(f => f.Path, StringComparer.Ordinal);
+            return;
+        }
+        (FileStamp? stamp, CommitState? state) = await BackgroundWork.Run(() => (FileStamp.Of(file), StateDocument<CommitState>.KeptUnwritten(file)));
+        if (kept is not null || !ReferenceEquals(keptElsewhere, file) || takenElsewhere.Taken && takenElsewhere.Stamp == stamp)
+        {
+            return;
+        }
+        takenElsewhere = (stamp, true);
+        held.Clear();
+        Take(state ?? new CommitState());
+    }
+
+    private void Take(CommitState state)
+    {
+        foreach ((string repository, List<HeldFile> files) in state.Held)
+        {
+            held[repository] = files.Where(Lasts).ToDictionary(f => f.Path, StringComparer.Ordinal);
         }
     }
 
-    /// <summary>What is held back of a file, by its path from the repository's top: null where nothing is.</summary>
-    public HeldFile? Of(string repository, string path) => held.GetValueOrDefault(repository)?.GetValueOrDefault(path);
+    /// <summary>Whether a hold lasts: its file changed, or unchanged for less than <see cref="KeptUnchanged"/>.</summary>
+    private static bool Lasts(HeldFile file) => file.Gone is not { } gone || DateTimeOffset.UtcNow - gone < KeptUnchanged;
+
+    /// <summary>What is held back of a file, by its path from the repository's top: null where nothing is, or where the file
+    /// is no longer changed, or changed again but not yet seen to make the change held.</summary>
+    public HeldFile? Of(string repository, string path) => Kept(repository, path) is { Gone: null } file ? file : null;
+
+    private HeldFile? Kept(string repository, string path) => held.GetValueOrDefault(repository)?.GetValueOrDefault(path);
 
     /// <summary>What is held back of a changed file a commit can take: its changes only while it is a text modified or
-    /// moved, as they were held; null where nothing is.</summary>
+    /// moved, as they were held; null where nothing is. A file changed again after its change went is held as it was until
+    /// <see cref="NowAsync"/> finds whether that change came back.</summary>
     public HeldFile? Of(Git repository, FileChange change) =>
         change.Uncommittable is null && change.Kind is not (ChangeKind.Unversioned or ChangeKind.Conflicted)
-        && Of(repository.Root, repository.Relative(change.Path)) is { } file
+        && Kept(repository.Root, repository.Relative(change.Path)) is { } file
         && (file.Changes is null || change.ChangesApart) ? file : null;
 
     /// <summary>The file held back whole, or the changes of it given by their hashes (none: the file goes in whole again).</summary>
@@ -53,15 +107,14 @@ public sealed class HeldBack
             Release(repository, path);
             return;
         }
-        HeldFile file = new(path, changes is null ? null : [.. changes]);
         Dictionary<string, HeldFile> files = held.GetValueOrDefault(repository) ?? [];
-        if (files.GetValueOrDefault(path) is { } was && Alike(was, file) || files.Count >= CommitState.MostHeld && !files.ContainsKey(path))
+        HeldFile? was = files.GetValueOrDefault(path);
+        if (was is { Gone: null } && Alike(was.Changes, changes) || files.Count >= CommitState.MostHeld && was is null)
         {
             return;
         }
-        files[path] = file;
-        held[repository] = files;
-        Write(repository);
+        // Held whole again, the file is still known by the changes it made.
+        Set(repository, changes is not null ? new HeldFile(path, [.. changes]) : was is { Changes: null } ? was with { Gone = null } : new HeldFile(path));
     }
 
     /// <summary>The file goes in whole again.</summary>
@@ -99,8 +152,9 @@ public sealed class HeldBack
         }
     }
 
-    /// <summary>A repository's status read whole: a file it no longer lists as changed, committed elsewhere or put back, is
-    /// held back no more, and one it lists as moved from a file held back is held as that file was.</summary>
+    /// <summary>A repository's status read whole: a file it lists as moved from a file held back is held as that file was; one
+    /// it no longer lists as changed keeps its hold, marked gone from then, while it lasts; and the changes each file held
+    /// whole that it lists makes are read again where it was written since (<see cref="ReadChanges"/>).</summary>
     public void Follow(VcsController vcs)
     {
         UiThread.Check();
@@ -110,20 +164,129 @@ public sealed class HeldBack
             return;
         }
         Dictionary<string, HeldFile> now = new(StringComparer.Ordinal);
+        HashSet<string> taken = new(StringComparer.Ordinal);
+        List<string> written = [];
         foreach (FileChange change in vcs.Changes.Where(c => c.Kind is not ChangeKind.Unversioned))
         {
             string path = repository.Relative(change.Path);
-            if ((files.GetValueOrDefault(path) ?? (change.From is { } from ? files.GetValueOrDefault(repository.Relative(from)) : null)) is { } file)
+            string? from = change.From is { } origin ? repository.Relative(origin) : null;
+            string? by = files.ContainsKey(path) ? path : from is not null && files.ContainsKey(from) ? from : null;
+            if (by is null)
             {
-                now[path] = file with { Path = path };
+                continue;
+            }
+            HeldFile file = files[by];
+            now[path] = file.Path == path ? file : file with { Path = path };
+            taken.Add(by);
+            if (file is { Changes: null, Gone: null })
+            {
+                written.Add(change.Path);
             }
         }
-        if (now.Count == files.Count && now.Keys.All(files.ContainsKey))
+        // A file no longer changed keeps its hold a while, for its change to come back: a stash popped, a branch checked out again.
+        foreach (HeldFile file in files.Values.Where(f => !taken.Contains(f.Path) && !now.ContainsKey(f.Path)))
+        {
+            HeldFile gone = file.Gone is null ? file with { Gone = DateTimeOffset.UtcNow } : file;
+            if (Lasts(gone))
+            {
+                now[file.Path] = gone;
+            }
+        }
+        if (written.Count > 0)
+        {
+            ReadChanges(vcs, written);
+        }
+        if (now.Count == files.Count && now.All(p => files.TryGetValue(p.Key, out HeldFile? was) && ReferenceEquals(was, p.Value)))
         {
             return;
         }
         held[repository.Root] = now;
         Write(repository.Root);
+    }
+
+    /// <summary>The changes of the files of <paramref name="paths"/> held back whole read again (<see cref="ReadChangesAsync"/>),
+    /// as background work a test waits for.</summary>
+    public void ReadChanges(VcsController vcs, IReadOnlyList<string> paths)
+    {
+        Task reading = ReadChangesAsync(vcs, paths);
+        IdeErrors.Observe(reading);
+        BackgroundWork.Track(reading);
+    }
+
+    /// <summary>The changes each file of <paramref name="paths"/> held back whole makes, read again where it was written
+    /// since they were last read and kept by their hashes, which its hold knows its change by once it is gone: read before
+    /// a stash takes them away. A file that makes none, put back meanwhile, keeps those it made before.</summary>
+    public async Task ReadChangesAsync(VcsController vcs, IReadOnlyList<string> paths)
+    {
+        UiThread.Check();
+        if (vcs.Repository is not { } repository)
+        {
+            return;
+        }
+        foreach (string path in paths)
+        {
+            string relative = repository.Relative(path);
+            if (Of(repository.Root, relative) is not { Changes: null } file)
+            {
+                continue;
+            }
+            FileStamp? stamp = await BackgroundWork.Run(() => FileStamp.Of(path));
+            if (file.Made is not null && file.MadeFrom == stamp)
+            {
+                continue;
+            }
+            FileDiff diff = await vcs.WorkingDiffAsync(path);
+            IReadOnlyList<string> made = await BackgroundWork.Run(() => ChangesOf(diff, diff.Hunks));
+            if (made.Count > 0 && Of(repository.Root, relative) is { Changes: null } still)
+            {
+                Set(repository.Root, still with { Made = Known(made), MadeFrom = stamp });
+            }
+        }
+    }
+
+    /// <summary>What is held back of a changed file as it stands, null where nothing is: the file whole (in a merge's commit,
+    /// which takes or leaves files whole, one held in part too), or the changes of it still held. A hold whose file changed
+    /// again after its change went holds only where that change came back, some of it, or for a file held whole one of the
+    /// changes it made (none read: by its path alone), else it ends; and changes held that the file no longer makes, the
+    /// same lines replaced by the same lines, are held no more.</summary>
+    public async Task<HeldNow?> NowAsync(VcsController vcs, FileChange change, bool whole)
+    {
+        UiThread.Check();
+        if (vcs.Repository is not { } repository || Of(repository, change) is not { } file)
+        {
+            return null;
+        }
+        string root = repository.Root;
+        string path = repository.Relative(change.Path);
+        if (file.Gone is null && (file.Changes is null || whole))
+        {
+            return HeldNow.Whole;
+        }
+        if ((file.Changes ?? file.Made) is not { } sought)
+        {
+            Set(root, file with { Gone = null });
+            return HeldNow.Whole;
+        }
+        FileDiff diff = await vcs.WorkingDiffAsync(change.Path);
+        IReadOnlyList<string> made = await BackgroundWork.Run(() => ChangesOf(diff, diff.Hunks));
+        // A box set meanwhile decides it.
+        if (!ReferenceEquals(Kept(root, path), file))
+        {
+            return await NowAsync(vcs, change, whole);
+        }
+        int[] still = [.. Enumerable.Range(0, made.Count).Where(i => sought.Contains(made[i]))];
+        if (still.Length == 0)
+        {
+            Release(root, path);
+            return null;
+        }
+        if (file.Changes is null)
+        {
+            Set(root, file with { Gone = null, Made = Known(made), MadeFrom = null });
+            return HeldNow.Whole;
+        }
+        Hold(root, path, [.. still.Select(i => made[i]).Distinct(StringComparer.Ordinal)]);
+        return whole ? HeldNow.Whole : new HeldNow(diff, [.. still.Select(i => diff.Hunks[i])]);
     }
 
     /// <summary>The hashes of the changes <paramref name="hunks"/> of <paramref name="diff"/> make, as they are held: each of
@@ -135,15 +298,6 @@ public sealed class HeldBack
         return [.. hunks.Select(h => ChangeOf(was, now, h))];
     }
 
-    /// <summary>The changes of <paramref name="diff"/> that some of <paramref name="changes"/> still are, each the same lines
-    /// replaced by the same lines, and the hashes of those it still makes.</summary>
-    public static (IReadOnlyList<DiffHunk> Hunks, IReadOnlyList<string> Changes) Matching(FileDiff diff, IReadOnlyCollection<string> changes)
-    {
-        IReadOnlyList<string> made = ChangesOf(diff, diff.Hunks);
-        int[] still = [.. Enumerable.Range(0, made.Count).Where(i => changes.Contains(made[i]))];
-        return ([.. still.Select(i => diff.Hunks[i])], [.. still.Select(i => made[i]).Distinct(StringComparer.Ordinal)]);
-    }
-
     /// <summary>A change's hash: its sides' line counts, then its lines, which hold no line feed, each after one.</summary>
     private static string ChangeOf(string[] was, string[] now, DiffHunk hunk)
     {
@@ -151,8 +305,19 @@ public sealed class HeldBack
         return FileNames.Hash(string.Join('\n', parts), ChangeLength);
     }
 
-    private static bool Alike(HeldFile one, HeldFile other) =>
-        one.Changes is null ? other.Changes is null : other.Changes is not null && one.Changes.SequenceEqual(other.Changes);
+    private static bool Alike(IReadOnlyList<string>? one, IReadOnlyList<string>? other) =>
+        one is null ? other is null : other is not null && one.SequenceEqual(other);
+
+    /// <summary>The changes a file held whole is known by: each once, at most <see cref="MostMade"/>.</summary>
+    private static List<string> Known(IEnumerable<string> made) => [.. made.Distinct(StringComparer.Ordinal).Take(MostMade)];
+
+    private void Set(string repository, HeldFile file)
+    {
+        Dictionary<string, HeldFile> files = held.GetValueOrDefault(repository) ?? [];
+        files[file.Path] = file;
+        held[repository] = files;
+        Write(repository);
+    }
 
     private void Write(string repository)
     {
@@ -177,4 +342,12 @@ public sealed class HeldBack
         }
         kept.Set(now with { Held = all });
     }
+}
+
+/// <summary>What is held back of a changed file as it stands: the file whole (<see cref="Hunks"/> null), or the changes
+/// <see cref="Hunks"/> of <see cref="Diff"/>, its comparison with the last commit.</summary>
+public sealed record HeldNow(FileDiff? Diff = null, IReadOnlyList<DiffHunk>? Hunks = null)
+{
+    /// <summary>The file held back whole.</summary>
+    public static HeldNow Whole { get; } = new();
 }

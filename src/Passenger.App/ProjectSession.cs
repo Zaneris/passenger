@@ -277,7 +277,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Bookmarks.Changed += (_, _) => State?.Bookmarks.Set(Bookmarks.Capture());
         // What a Git operation changes in the files is one change set of the folder's Local History, under its name.
         Vcs.Activity = name => LocalHistory?.During(name.Shown);
-        Vcs.LookFirst = paths => LocalHistory?.LookBeforeAsync(paths) ?? Task.CompletedTask;
+        Vcs.LookFirst = paths => LookFirstAsync(Vcs, paths);
         Vcs.Changed += (_, _) => HeldBack.Follow(Vcs);
         Models.Changed += (_, changed) => OnEvaluated(changed);
         Packages = new FolderPackages(() => Projects, () => Solution?.Path is { } solution ? Path.GetDirectoryName(solution) : Folder)
@@ -1729,7 +1729,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             VcsController other = new() { Work = setup.Work, Watching = setup.Watching };
             other.Activity = name => LocalHistory?.During(name.Shown);
-            other.LookFirst = paths => LocalHistory?.LookBeforeAsync(paths) ?? Task.CompletedTask;
+            other.LookFirst = paths => LookFirstAsync(other, paths);
             other.Changed += (_, _) => HeldBack.Follow(other);
             others.Add(other);
             await other.OpenAsync(tree.Root);
@@ -1781,6 +1781,15 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The files and changes unticked in the Commit window in each of the folder's repositories, left out of its
     /// commits and of an agent's that names no file, followed through each status read of them.</summary>
     public Passenger.App.Vcs.HeldBack HeldBack { get; } = new();
+
+    /// <summary>What is read of the files a Git operation of <paramref name="vcs"/> is about to write: Local History their
+    /// bytes, and the holds of those held back whole the changes they make, which a stash takes away; neither stops it.</summary>
+    private Task LookFirstAsync(VcsController vcs, IReadOnlyList<string> paths)
+    {
+        Task changes = HeldBack.ReadChangesAsync(vcs, paths);
+        IdeErrors.Observe(changes);
+        return Task.WhenAll(LocalHistory?.LookBeforeAsync(paths) ?? Task.CompletedTask, changes.Ended());
+    }
 
     /// <summary>The language server on the folder's projects, or null for a folder with none (or no folder).</summary>
     public CSharpService? CSharp { get; private set; }
