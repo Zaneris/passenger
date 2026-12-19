@@ -196,6 +196,12 @@ public sealed class MemorySnapshotsTests : IDisposable
         Control survivedTitle = across.GetVisualDescendants().OfType<ColumnTitles>().Single().Titles[7];
         Focus(memory.DeltaList, leaks);
         Point over = Ui.Centre(memory.DeltaList, window);
+        // A hair's scroll keeps every column: the names' edge reaches no column's words yet.
+        across.Offset = new Vector(3, 0);
+        Ui.Settle();
+        ColumnTitles deltaTitles = across.GetVisualDescendants().OfType<ColumnTitles>().Single();
+        Assert.All(row.Children.Concat(deltaTitles.Titles.Select(t => (Control?)(t.Parent as Button) ?? t)).Where(c => Grid.GetColumn(c) > 0),
+            cell => Assert.True(cell.Clip is null, $"Scrolled sideways 3 pixels, the comparison's column {Grid.GetColumn(cell)} went whole, its words still clear of the names"));
         for (int turn = 0; turn < 40 && across.Offset.X < across.Extent.Width - across.Viewport.Width - 0.5; turn++)
         {
             window.MouseWheel(over, new Vector(-1, 0));
@@ -221,8 +227,9 @@ public sealed class MemorySnapshotsTests : IDisposable
             foreach (Control cell in ((Grid)frozen.Parent!).Children.Where(c => Grid.GetColumn(c) > 0))
             {
                 Rect number = Shown(cell, across);
-                Assert.True(number.Width <= 0 || (number.Width >= cell.Bounds.Width - 0.5 && number.Left >= name.Right - 1),
-                    $"Scrolled sideways, column {Grid.GetColumn(cell)} draws {number.Width:0.#} of its {cell.Bounds.Width:0.#} at {number.Left:0.#}, beside the type's name that ends at {name.Right:0.#}: a number shown in part reads as another, and one over the name hides it");
+                double words = WordsFrom(cell, across);
+                Assert.True(number.Width <= 0 || (number.Width >= cell.Bounds.Width - 0.5 && words >= name.Right - 1),
+                    $"Scrolled sideways, column {Grid.GetColumn(cell)} draws {number.Width:0.#} of its {cell.Bounds.Width:0.#}, its words from {words:0.#}, beside the type's name that ends at {name.Right:0.#}: a number shown in part reads as another, and one over the name hides it");
             }
         }
         ListBoxItem chosen = Assert.IsType<ListBoxItem>(memory.DeltaList.ContainerFromIndex(memory.DeltaList.SelectedIndex));
@@ -839,6 +846,13 @@ public sealed class MemorySnapshotsTests : IDisposable
     /// <summary>Whether a cell ends left of the rows' upright scroll bar, which lies over what reaches it.</summary>
     private static bool ClearOf(Control cell, ScrollBar upright, ScrollViewer across) =>
         upright.TranslatePoint(default, across) is { } bar && EndOf(cell, across) <= bar.X + 0.5;
+
+    /// <summary>Where a cell's words begin in the table's view, as its text is laid.</summary>
+    private static double WordsFrom(Control cell, Visual view)
+    {
+        TextBlock words = cell as TextBlock ?? cell.GetVisualDescendants().OfType<TextBlock>().First();
+        return words.TranslatePoint(new Point(words.TextLayout.HitTestTextPosition(0).X, 0), view)?.X ?? throw new InvalidOperationException("The cell is off the table");
+    }
 
     /// <summary>Where a cell ends in the table's view.</summary>
     private static double EndOf(Control cell, Visual view) =>
