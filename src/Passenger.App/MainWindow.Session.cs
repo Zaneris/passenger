@@ -253,25 +253,14 @@ public partial class MainWindow
         RunWaitingToOpen(folder);
     }
 
-    /// <summary>While all the folder's tabs close, a tab coming to the front must not count as the person choosing it.</summary>
-    private bool leavingFolder;
-
     /// <summary>What the open folder had in the window goes, kept with it in the store first: its editors close, each saved
     /// (false, the rest left open, when one cannot be), and the editors' undo across files with them.</summary>
     private bool LeaveFolder()
     {
         KeepWorkspace();
-        leavingFolder = true;
-        try
+        if (!Editors.CloseAll())
         {
-            if (!Editors.CloseAll())
-            {
-                return false;
-            }
-        }
-        finally
-        {
-            leavingFolder = false;
+            return false;
         }
         Editors.Commands.Clear();
         return true;

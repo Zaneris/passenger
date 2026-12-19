@@ -47,7 +47,7 @@ public partial class MainWindow
         Editors.ConsoleOf = document => controller.ConsoleOf(document.Path);
         Editors.ActiveChanged += (_, _) =>
         {
-            if (!leavingFolder && Editors.ActiveFile is { } file && SqlConsole.Speaks(file.Language))
+            if (!Editors.ClosingAll && Editors.ActiveFile is { } file && SqlConsole.Speaks(file.Language))
             {
                 controller.UsedConsole(file.Path);
             }

@@ -310,7 +310,7 @@ public sealed partial class DatabaseTests
                 string text = first.Text.Snapshot.ToString();
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Shop"));
                 ListBox tree = Explorer(window).GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
-                Ui.ChooseFromMenu(tree, "New Query Console");
+                Ui.ChooseFromMenu(tree, ActionTitles.DatabaseNewConsole.English);
                 Ui.WaitFor(() => window.EditorArea.Active != first && window.EditorArea.ActiveGroup.Console?.Console is not null, "a second console for Shop");
                 Passenger.App.Workspace.OpenDocument second = window.EditorArea.Active!;
                 SqlConsole other = window.EditorArea.ActiveGroup.Console!.Console!;
