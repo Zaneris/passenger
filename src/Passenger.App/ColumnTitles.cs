@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
@@ -15,15 +16,15 @@ namespace Passenger.App;
 /// column's words start, a number's at its column's right, what a column holds in its title's tip (<see cref="Tips"/>).
 /// Its rows take the same columns through <see cref="Row"/>, a number in a <see cref="Number"/> cell, or
 /// <see cref="Ruled"/> where they are edited in place; a table whose rows take the widths it lays has each column of a
-/// fixed width at least as wide as its title in every language (<see cref="Fitting"/>). UiRulesTests fails titles and
-/// ruled rows built by hand.</summary>
+/// fixed width at least as wide as its title in every language (<see cref="Fitting"/>); a table wider than its place
+/// scrolls sideways past its first column (<see cref="Across"/>). UiRulesTests fails titles and ruled rows built by hand.</summary>
 public sealed class ColumnTitles : Border
 {
     /// <summary>Where a tree list's rows start inside it, so titles over a list stand over its columns.</summary>
     public const double OverList = ListRow.TextStart;
 
     private string columns;
-    private readonly Grid grid;
+    private readonly FrozenCells grid;
     private readonly TextBlock[] titles;
 
     /// <summary>Each column's width as given, the least a column of a fixed width fits its title from; null while the
@@ -33,10 +34,26 @@ public sealed class ColumnTitles : Border
     /// <summary>Told the widths the titles laid as they change, while they fit their titles (<see cref="Fitting"/>).</summary>
     private Action<string>? laid;
 
+    /// <summary>What scrolls the table sideways, while it does (<see cref="Across"/>).</summary>
+    private Sideways? across;
+
+    /// <summary>The room kept clear at the table's right edge for its rows' upright bar while it shows, past what their own
+    /// inset leaves it.</summary>
+    private double barRoom;
+
+    /// <summary>The rows on the table's screen, laid again each time it scrolls sideways or the bar's room changes.</summary>
+    private readonly List<FrozenCells> laidRows = [];
+
+    /// <summary>How far past the first column's end each column's words begin, the least of the titles' and the rows' on
+    /// screen; stale once any of theirs moves.</summary>
+    private double[] reach = [];
+
+    private bool reachStale = true;
+
     private ColumnTitles(string columns, IReadOnlyList<Words> named, double inset, double cell, Func<int, bool> numbers)
     {
         this.columns = columns;
-        grid = new Grid { ColumnDefinitions = new ColumnDefinitions(columns), Height = ListRow.Height, Margin = new Thickness(inset, 0) };
+        grid = new FrozenCells(this) { ColumnDefinitions = new ColumnDefinitions(columns), Height = ListRow.Height, Margin = new Thickness(inset, 0) };
         titles = new TextBlock[named.Count];
         for (int i = 0; i < named.Count; i++)
         {
@@ -94,17 +111,78 @@ public sealed class ColumnTitles : Border
     }
 
     /// <summary>The table, these titles over its <paramref name="rows"/>, scrolled sideways as one where its place is
-    /// narrower than its columns, the first keeping at least <paramref name="firstLeast"/>: a row's name stays the first
-    /// thing it shows, and every column stays in reach. For a table whose columns after the first are of the widths given.</summary>
-    public ScrollViewer Across(ListBox rows, double firstLeast) => new Sideways(this, rows, firstLeast);
+    /// narrower than its columns, the first keeping at least <paramref name="firstLeast"/> and, where it takes at most half
+    /// the place, in place as the others scroll past it: a row's name stays beside its numbers however far the table is
+    /// scrolled, and every column stays in reach.
+    /// For a table whose columns after the first are of the widths given.</summary>
+    public ScrollViewer Across(ListBox rows, double firstLeast) => across = new Sideways(this, rows, firstLeast);
 
-    /// <summary>The least the table's columns take, the first at <paramref name="firstLeast"/>, the rest as laid.</summary>
+    /// <summary>How far the first column stands from the table's start (<see cref="Sideways.Held"/>), 0 where it is not scrolled.</summary>
+    private double Held => across?.Held ?? 0;
+
+    /// <summary>The titles and every row on screen laid again, <paramref name="measured"/> again too.</summary>
+    private void LayAgain(bool measured)
+    {
+        grid.Freeze(measured);
+        foreach (FrozenCells row in laidRows)
+        {
+            row.Freeze(measured);
+        }
+    }
+
+    /// <summary>Where the words of <paramref name="column"/> begin past the first column's end, nearest of any the titles or
+    /// the rows on screen hold.</summary>
+    private double ReachOf(int column)
+    {
+        if (reachStale)
+        {
+            reachStale = false;
+            if (reach.Length != grid.ColumnDefinitions.Count)
+            {
+                reach = new double[grid.ColumnDefinitions.Count];
+            }
+            Array.Fill(reach, double.PositiveInfinity);
+            grid.Reaching(reach);
+            foreach (FrozenCells row in laidRows)
+            {
+                if (row.IsEffectivelyVisible)
+                {
+                    row.Reaching(reach);
+                }
+            }
+        }
+        return column < reach.Length ? reach[column] : double.PositiveInfinity;
+    }
+
+    /// <summary>Some words moved: whether each column shows is decided again, in the titles and every row at once.</summary>
+    private void ReachMoved()
+    {
+        reachStale = true;
+        LayAgain(false);
+    }
+
+    /// <summary>The least the table's columns take, the first at <paramref name="firstLeast"/>, the rest as laid, beside the
+    /// bar's room.</summary>
     private double LeastWidth(double firstLeast) =>
-        firstLeast + grid.Margin.Left + grid.Margin.Right + grid.ColumnDefinitions.Skip(1).Sum(c => c.Width.IsAbsolute ? c.Width.Value : 0);
+        firstLeast + grid.Margin.Left + grid.Margin.Right + barRoom + grid.ColumnDefinitions.Skip(1).Sum(c => c.Width.IsAbsolute ? c.Width.Value : 0);
+
+    /// <summary>Keeps <paramref name="room"/> clear at the table's right edge, the titles and every row laid again within the rest.</summary>
+    private void KeepRoom(double room)
+    {
+        if (Math.Abs(room - barRoom) < 0.5)
+        {
+            return;
+        }
+        barRoom = room;
+        grid.InvalidateMeasure();
+        across?.InvalidateMeasure();
+        LayAgain(true);
+    }
 
     /// <summary>A table scrolled sideways as one (<see cref="Across"/>): as wide as its place, or as its columns' least where
-    /// that is more, whatever names its rows in view hold, so its columns stand still as the rows scroll; its rows' upright
-    /// bar kept at the place's right edge however far the table is scrolled sideways.</summary>
+    /// that is more, whatever names its rows in view hold, so its columns stand still as the rows scroll; its first column and
+    /// a chosen row's mark kept at its left edge where the first column takes at most half the place (<see cref="Held"/>), and
+    /// its rows' upright bar at the place's right edge, however far it is scrolled, its last column ending clear of the bar.</summary>
     private sealed class Sideways : ScrollViewer
     {
         private readonly ColumnTitles titles;
@@ -114,6 +192,9 @@ public sealed class ColumnTitles : Border
 
         /// <summary>Where the rows' upright bar stands from their right edge: at the place's.</summary>
         private readonly TranslateTransform kept = new();
+
+        /// <summary>Where a chosen row's mark stands from its start: at the table's left edge, beside the first column.</summary>
+        private readonly TranslateTransform marks = new();
 
         /// <summary>The rows' upright bar, as their scroller's template made it.</summary>
         private ScrollBar? bar;
@@ -129,9 +210,20 @@ public sealed class ColumnTitles : Border
             HorizontalContentAlignment = HorizontalAlignment.Stretch;
             VerticalContentAlignment = VerticalAlignment.Stretch;
             Content = table;
+            rows.Styles.Add(new Style(x => x.Is<ListBoxItem>().Template().OfType<ChosenMark>())
+            {
+                Setters = { new Setter(RenderTransformProperty, marks) },
+            });
+            // A row is brought into view upright by its own scroller; sideways the table stays where the person scrolled it.
+            table.AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled |= e.TargetObject is ListBoxItem);
         }
 
         protected override Type StyleKeyOverride => typeof(ScrollViewer);
+
+        /// <summary>How far the first column stands from the table's start: as far as it is scrolled, where the first column
+        /// takes at most half the place; else nothing, so in a narrow place the table scrolls as one and every column comes
+        /// whole into view.</summary>
+        public double Held => firstLeast <= Viewport.Width / 2 ? Offset.X : 0;
 
         protected override Size MeasureOverride(Size availableSize)
         {
@@ -151,6 +243,8 @@ public sealed class ColumnTitles : Border
         {
             base.OnScrollChanged(e);
             KeepBar();
+            marks.X = Held;
+            titles.LayAgain(false);
         }
 
         private void KeepBar()
@@ -161,7 +255,15 @@ public sealed class ColumnTitles : Border
             }
             if (bar?.FindAncestorOfType<ScrollViewer>() != scroller)
             {
+                if (bar is not null)
+                {
+                    bar.PropertyChanged -= BarChanged;
+                }
                 bar = scroller.GetTemplateDescendants().OfType<ScrollBar>().FirstOrDefault(b => b.Orientation == Orientation.Vertical);
+                if (bar is not null)
+                {
+                    bar.PropertyChanged += BarChanged;
+                }
             }
             if (bar is null)
             {
@@ -170,6 +272,17 @@ public sealed class ColumnTitles : Border
             double rowsRight = scroller.TranslatePoint(new Point(scroller.Bounds.Width, 0), table)?.X ?? table.Bounds.Width;
             kept.X = Math.Min(0, Offset.X + Viewport.Width - rowsRight);
             bar.RenderTransform = kept;
+            // The rows end as far inside the table as the titles do, so the bar takes only what it needs past that.
+            titles.KeepRoom(bar.IsVisible ? Math.Max(0, bar.Bounds.Width - titles.grid.Margin.Right) : 0);
+        }
+
+        /// <summary>The bar shown, hidden or resized as the rows change, which no layout of the table follows.</summary>
+        private void BarChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == IsVisibleProperty || e.Property == BoundsProperty)
+            {
+                KeepBar();
+            }
         }
     }
 
@@ -299,12 +412,153 @@ public sealed class ColumnTitles : Border
 
     private Grid Cells(Control[] cells)
     {
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions(columns) };
+        FrozenCells row = new(this) { ColumnDefinitions = new ColumnDefinitions(columns) };
         for (int i = 0; i < cells.Length; i++)
         {
             Grid.SetColumn(cells[i], i);
             row.Children.Add(cells[i]);
         }
+        row.AttachedToVisualTree += (_, _) =>
+        {
+            // Only a table that scrolls sideways has a first column to keep in place.
+            if (across is not null)
+            {
+                laidRows.Add(row);
+                ReachMoved();
+            }
+        };
+        row.DetachedFromVisualTree += (_, _) =>
+        {
+            if (laidRows.Remove(row))
+            {
+                ReachMoved();
+            }
+        };
         return row;
+    }
+
+    /// <summary>The titles' or a row's cells, clear of the bar's room at the table's right edge: while the table holds its
+    /// first column (<see cref="Held"/>), the first column's laid where the table's left edge is, and each other column gone
+    /// whole once the first column's end reaches the words it draws, its title's or the widest number on screen
+    /// (<see cref="ReachOf"/>), in the titles and every row at once, so no number stands in part beside a name; as the grid
+    /// lays them otherwise.</summary>
+    private sealed class FrozenCells(ColumnTitles table) : Grid
+    {
+        /// <summary>Whether the cells were laid for the table scrolled sideways, to be laid as the grid lays them once it is not.</summary>
+        private bool shifted;
+
+        /// <summary>The clip of every cell of a column gone.</summary>
+        private RectangleGeometry? gone;
+
+        /// <summary>How far past the first column's end each column's words begin here, as last measured.</summary>
+        private double[] reaches = [];
+
+        /// <summary>The next measure's <see cref="reaches"/>, kept to be compared with them.</summary>
+        private double[] measuring = [];
+
+        /// <summary>Lays the cells again where the table now stands, <paramref name="measured"/> again too where the bar's room changed.</summary>
+        public void Freeze(bool measured)
+        {
+            if (measured)
+            {
+                InvalidateMeasure();
+            }
+            else
+            {
+                InvalidateArrange();
+            }
+        }
+
+        /// <summary>Takes this row's words into <paramref name="reach"/>, each column's the nearer.</summary>
+        public void Reaching(double[] reach)
+        {
+            for (int i = 0; i < reaches.Length && i < reach.Length; i++)
+            {
+                reach[i] = Math.Min(reach[i], reaches[i]);
+            }
+        }
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            Size desired = base.MeasureOverride(availableSize.WithWidth(Math.Max(0, availableSize.Width - table.barRoom)));
+            if (table.across is not null && Measured())
+            {
+                table.ReachMoved();
+            }
+            return desired.WithWidth(desired.Width + table.barRoom);
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            Size arranged = base.ArrangeOverride(finalSize.WithWidth(Math.Max(0, finalSize.Width - table.barRoom)));
+            double held = table.Held;
+            if (held < 0.5 && !shifted)
+            {
+                return finalSize;
+            }
+            shifted = held >= 0.5;
+            double first = ColumnDefinitions.Count > 0 ? ColumnDefinitions[0].ActualWidth : 0;
+            foreach (Control cell in Children)
+            {
+                int column = Grid.GetColumn(cell);
+                if (column == 0)
+                {
+                    if (shifted)
+                    {
+                        cell.Arrange(new Rect(held, 0, first, arranged.Height));
+                    }
+                }
+                else
+                {
+                    cell.Clip = shifted && table.ReachOf(column) < held - 0.5 ? gone ??= new RectangleGeometry() : null;
+                }
+            }
+            return finalSize;
+        }
+
+        /// <summary>Where each column's words begin past the first column's end, from what its cells asked; whether any moved.</summary>
+        private bool Measured()
+        {
+            if (measuring.Length != ColumnDefinitions.Count)
+            {
+                measuring = new double[ColumnDefinitions.Count];
+            }
+            Array.Fill(measuring, double.PositiveInfinity);
+            foreach (Control cell in Children)
+            {
+                int column = Grid.GetColumn(cell);
+                if (column > 0 && column < measuring.Length && cell.IsVisible)
+                {
+                    measuring[column] = Math.Min(measuring[column], WordsFrom(cell, column));
+                }
+            }
+            if (measuring.AsSpan().SequenceEqual(reaches))
+            {
+                return false;
+            }
+            (reaches, measuring) = (measuring, reaches);
+            return true;
+        }
+
+        /// <summary>How far past the first column's end a cell's words begin: at its column's right, as wide as it asks, where
+        /// it stands there (a number, a number's title); else at its column's start.</summary>
+        private double WordsFrom(Control cell, int column)
+        {
+            double start = Before(column);
+            bool atRight = cell.HorizontalAlignment == HorizontalAlignment.Right || cell is TextBlock { TextAlignment: TextAlignment.Right };
+            return atRight ? Math.Max(start, Before(column + 1) - (cell.DesiredSize.Width - cell.Margin.Left)) : start + cell.Margin.Left;
+        }
+
+        /// <summary>How far a column starts past the first column's end, the same in the titles and every row.</summary>
+        private double Before(int column)
+        {
+            double before = 0;
+            for (int i = 1; i < column && i < ColumnDefinitions.Count; i++)
+            {
+                GridLength width = ColumnDefinitions[i].Width;
+                before += width.IsAbsolute ? width.Value : ColumnDefinitions[i].ActualWidth;
+            }
+            return before;
+        }
     }
 }

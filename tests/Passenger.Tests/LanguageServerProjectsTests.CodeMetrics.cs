@@ -97,6 +97,30 @@ public sealed partial class LanguageServerProjectsTests
         Assert.Equal(["Solution summary", "App"], MetricRows(view).Select(RowName).Take(2));
         Assert.True(MetricRow(view, "App", 0).DataContext is ITreeRow { IsExpanded: true }, "The solution's lone project measured is listed closed, where Coverage lists one open");
         Assert.Equal(app[6..], MetricValues(view, "Solution summary", 0)[6..]);
+
+        // At a side, where the names take more than half the place, the table scrolls as one and every column comes whole into view.
+        ToolAnchor home = metrics.Anchor;
+        dock.Move(metrics, ToolAnchor.RightTop);
+        Ui.Settle();
+        ScrollViewer across = titles.FindAncestorOfType<ScrollViewer>()!;
+        Grid summed = MetricRow(view, "Solution summary", 0);
+        HashSet<int> whole = [];
+        Point over = Ui.Centre(across, window);
+        for (int turn = 0; turn < 120; turn++)
+        {
+            whole.UnionWith(summed.Children.Where(cell => Grid.GetColumn(cell) > 0 && cell.Clip is null && cell.TranslatePoint(default, across) is { } at
+                && at.X >= -0.5 && at.X + cell.Bounds.Width <= across.Viewport.Width + 0.5).Select(Grid.GetColumn));
+            if (across.Offset.X >= across.Extent.Width - across.Viewport.Width - 0.5)
+            {
+                break;
+            }
+            window.MouseWheel(over, new Vector(-1, 0));
+            Ui.Settle();
+        }
+        Assert.True(whole.Count == titles.Titles.Count - 1,
+            $"Code Metrics at a side {across.Viewport.Width:0.#} wide, scrolled from its start to its end, showed only columns {string.Join(", ", whole.Order())} whole of the {titles.Titles.Count - 1} after its names");
+        dock.Move(metrics, home);
+        Ui.Settle();
     }
 
     /// <summary>Calculate Code Metrics, begun by the empty window's link, stopped by the toolbar's Stop as it waits on the server.</summary>

@@ -196,7 +196,13 @@ public sealed class MemorySnapshotsTests : IDisposable
         Control survivedTitle = across.GetVisualDescendants().OfType<ColumnTitles>().Single().Titles[7];
         Focus(memory.DeltaList, leaks);
         Point over = Ui.Centre(memory.DeltaList, window);
-        for (int turn = 0; turn < 40 && !InSight(survived, across); turn++)
+        // A hair's scroll keeps every column: the names' edge reaches no column's words yet.
+        across.Offset = new Vector(3, 0);
+        Ui.Settle();
+        ColumnTitles deltaTitles = across.GetVisualDescendants().OfType<ColumnTitles>().Single();
+        Assert.All(row.Children.Concat(deltaTitles.Titles.Select(t => (Control?)(t.Parent as Button) ?? t)).Where(c => Grid.GetColumn(c) > 0),
+            cell => Assert.True(cell.Clip is null, $"Scrolled sideways 3 pixels, the comparison's column {Grid.GetColumn(cell)} went whole, its words still clear of the names"));
+        for (int turn = 0; turn < 40 && across.Offset.X < across.Extent.Width - across.Viewport.Width - 0.5; turn++)
         {
             window.MouseWheel(over, new Vector(-1, 0));
             Ui.Settle();
@@ -204,14 +210,41 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.True(InSight(survived, across) && InSight(survivedTitle, across),
             $"Scrolled sideways to {across.Offset.X:0.#} of {across.Extent.Width:0.#} in {across.Viewport.Width:0.#} at {MainWindow.SmallestWidth} wide, the comparison's Survived objects column is not in sight, so no way reaches it");
         Assert.True(AtRightEdge(upright, across), $"Scrolled sideways to {across.Offset.X:0.#}, the comparison's upright scroll bar left the place's right edge");
+        Assert.True(ClearOf(survived, upright, across) && ClearOf(survivedTitle, upright, across),
+            $"Scrolled to its end at {MainWindow.SmallestWidth} wide, the comparison's Survived objects column ends at {EndOf(survived, across):0.#} and its title at {EndOf(survivedTitle, across):0.#}, under its upright scroll bar at {upright.TranslatePoint(default, across)?.X:0.#}, which hides their last digits");
         double scrolled = across.Offset.X;
         Ui.Press(window, "down");
         Assert.True(Math.Abs(across.Offset.X - scrolled) < 0.5, $"A key down the comparison's rows took it back from {scrolled:0.#} to {across.Offset.X:0.#} sideways");
+
+        // Scrolled sideways, the Type column and the chosen mark stay at the left edge, beside whole numbers, none drawn over them.
+        Grid named = DeltaRow(memory, leaks);
+        ColumnTitles titles = across.GetVisualDescendants().OfType<ColumnTitles>().Single();
+        foreach (Control frozen in new[] { named.Children.Single(c => Grid.GetColumn(c) == 0), (Control?)(titles.Titles[0].Parent as Button) ?? titles.Titles[0] })
+        {
+            Rect name = Shown(frozen, across);
+            Assert.True(name.Left >= 0 && name.Left <= ListRow.TextStart + Gaps.Wide && name.Width > 0,
+                $"Scrolled sideways to {across.Offset.X:0.#}, the comparison's Type column stands at {name.Left:0.#}, off the table's left edge, where it stays put");
+            foreach (Control cell in ((Grid)frozen.Parent!).Children.Where(c => Grid.GetColumn(c) > 0))
+            {
+                Rect number = Shown(cell, across);
+                double words = WordsFrom(cell, across);
+                Assert.True(number.Width <= 0 || (number.Width >= cell.Bounds.Width - 0.5 && words >= name.Right - 1),
+                    $"Scrolled sideways, column {Grid.GetColumn(cell)} draws {number.Width:0.#} of its {cell.Bounds.Width:0.#}, its words from {words:0.#}, beside the type's name that ends at {name.Right:0.#}: a number shown in part reads as another, and one over the name hides it");
+            }
+        }
+        ListBoxItem chosen = Assert.IsType<ListBoxItem>(memory.DeltaList.ContainerFromIndex(memory.DeltaList.SelectedIndex));
+        ChosenMark mark = chosen.GetTemplateDescendants().OfType<ChosenMark>().Single();
+        Rect chosenName = Shown(chosen.GetVisualDescendants().OfType<Grid>().First(g => g.ColumnDefinitions.Count == 8).Children.Single(c => Grid.GetColumn(c) == 0), across);
+        Assert.True(mark.Bar.Width > 0 && mark.TranslatePoint(mark.Bar.TopLeft, across) is { } marked && marked.X >= -0.5 && marked.X + mark.Bar.Width <= chosenName.Left + 0.5,
+            $"Scrolled sideways to {across.Offset.X:0.#}, the chosen row's mark stands at {mark.TranslatePoint(mark.Bar.TopLeft, across)?.X:0.#}, not beside its name at {chosenName.Left:0.#}: the row shows its ground alone");
         window.Width = 1400;
         Ui.Settle();
         Grid wide = DeltaRow(memory, leaks);
         Assert.All(wide.Children, c => Assert.True(InSight(c, across), $"At 1400 wide the comparison's cell in column {Grid.GetColumn(c)} is out of sight"));
         Assert.True(AtRightEdge(upright, across), "At 1400 wide the comparison's upright scroll bar is out of sight");
+        Control widest = wide.Children.Single(c => Grid.GetColumn(c) == 7);
+        Assert.True(ClearOf(widest, upright, across) && ClearOf(survivedTitle, upright, across),
+            $"At 1400 wide the comparison's Survived objects column ends at {EndOf(widest, across):0.#} and its title at {EndOf(survivedTitle, across):0.#}, under its upright scroll bar at {upright.TranslatePoint(default, across)?.X:0.#}, which hides their last digits");
 
         // Words typed on the types go to the filter, which narrows them; none left is said, and Escape gives them back.
         Focus(memory.DeltaList, leaks);
@@ -809,6 +842,29 @@ public sealed class MemorySnapshotsTests : IDisposable
     /// <summary>Whether a table's part lies whole within what its sideways scroller shows.</summary>
     private static bool InSight(Control part, ScrollViewer across) =>
         part.TranslatePoint(default, across) is { } at && at.X >= -0.5 && at.X + part.Bounds.Width <= across.Viewport.Width + 0.5;
+
+    /// <summary>Whether a cell ends left of the rows' upright scroll bar, which lies over what reaches it.</summary>
+    private static bool ClearOf(Control cell, ScrollBar upright, ScrollViewer across) =>
+        upright.TranslatePoint(default, across) is { } bar && EndOf(cell, across) <= bar.X + 0.5;
+
+    /// <summary>Where a cell's words begin in the table's view, as its text is laid.</summary>
+    private static double WordsFrom(Control cell, Visual view)
+    {
+        TextBlock words = cell as TextBlock ?? cell.GetVisualDescendants().OfType<TextBlock>().First();
+        return words.TranslatePoint(new Point(words.TextLayout.HitTestTextPosition(0).X, 0), view)?.X ?? throw new InvalidOperationException("The cell is off the table");
+    }
+
+    /// <summary>Where a cell ends in the table's view.</summary>
+    private static double EndOf(Control cell, Visual view) =>
+        cell.TranslatePoint(new Point(cell.Bounds.Width, 0), view)?.X ?? throw new InvalidOperationException("The cell is off the table");
+
+    /// <summary>Where a cell draws in the table's view, past any part of it cut away.</summary>
+    private static Rect Shown(Control cell, Visual view)
+    {
+        Rect drawn = cell.Clip is { } clip ? clip.Bounds : new Rect(cell.Bounds.Size);
+        Point from = cell.TranslatePoint(drawn.TopLeft, view) ?? throw new InvalidOperationException("The cell is off the table");
+        return new Rect(from, drawn.Size);
+    }
 
     /// <summary>Whether a table is as wide as its place, or wider only by its first column's least, whatever the names in view.</summary>
     private static bool AsWideAsItsPlace(Grid row, ScrollViewer across) =>
