@@ -175,7 +175,7 @@
     <PackageVersion Include="StreamJsonRpc" Version="2.26.154" />
     <!-- The app's JoinableTaskFactory (Synchronously.cs), which StreamJsonRpc takes too. -->
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Only" Version="18.13.4" />
-    <PackageVersion Include="Porta.Pty" Version="2.2.5" />
+    <PackageVersion Include="Porta.Pty" Version="2.2.6" />
     <!-- A Godot game's Ogg Vorbis and MP3 sounds decoded to WAV for the system's player; NVorbis's 0.10 line, as 1.0 is
          still a pre-release. -->
     <PackageVersion Include="NVorbis" Version="0.10.5" />
