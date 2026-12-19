@@ -409,7 +409,10 @@ pointer's "never" is a rule.
   framework is one choice (`TargetFrameworkChoices`); solution-wide analysis pulls through the extension
   (`ChosenFrameworksHandler`, `AsBuilt`), never Roslyn's FullSolutionAnalysis or `workspace/diagnostic`, at once only
   for files on screen (`EditorArea.OnScreen`), a later round said through `CSharpService.IsChecking` (Refresh
-  `AnalyseAnew`).
+  `AnalyseAnew`). A list asked before its project has compiled opens on the extension's `UnboundRefactorings` and the
+  kept type index's usings (`ImportIndex`, `ImportableNames`; cache/importables), the providers found binding kept in
+  `BindingRefactorings` (cache/binding-refactorings.txt); the projects of files on screen compile first
+  (`AskedFirst.Shown`).
 - **Godot code.** `GodotScenes`, `GodotSceneIndex` (never a walk of every file on the window's thread), the extension's
   `GodotChecks` and `GodotKinds`. GDScript is Godot's parser and analyzer, ported (`GDScriptTree`, `GDScriptAnalyzer`; a
   name `GDScriptTokenizer.IsIdentifier`, a light read `GDScriptScan`): a newer Godot's warning is gated on
