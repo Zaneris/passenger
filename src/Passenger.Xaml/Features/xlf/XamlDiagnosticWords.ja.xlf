@@ -147,6 +147,56 @@
         <target state="translated" state-qualifier="leveraged-mt">「{value}」はベクトル (2 つの数値) ではありません</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a vector property (an offset) given other than two numbers; {value} the value.</note>
       </trans-unit>
+      <trans-unit id="NotSize">
+        <source>''{value}'' is not a size (two numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{value}」はサイズ (2 つの数値) ではありません</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia size property given other than two numbers; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotSizeOrEmpty">
+        <source>''{value}'' is not a size (Empty or two numbers from 0)</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{value}」はサイズ (Empty、または 0 以上の 2 つの数値) ではありません</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a WPF size property given other than Empty or two numbers, neither below 0; {value} the value; Empty as XAML writes it.</note>
+      </trans-unit>
+      <trans-unit id="NotRect">
+        <source>''{value}'' is not a rectangle (four numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{value}」は四角形 (4 つの数値) ではありません</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia rectangle property given other than four numbers; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotRectOrEmpty">
+        <source>''{value}'' is not a rectangle (Empty or four numbers, its width and height from 0)</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{value}」は四角形 (Empty、または幅と高さが 0 以上の 4 つの数値) ではありません</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a WPF rectangle property given other than Empty or four numbers (a left, a top, a width and a height), the width and height not below 0; {value} the value; Empty as XAML writes it.</note>
+      </trans-unit>
+      <trans-unit id="NotMatrix">
+        <source>''{value}'' is not a matrix (six or nine numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{value}」は行列 (6 つまたは 9 つの数値) ではありません</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia matrix property (a transform's) given other than six numbers, or nine with its perspective; {value} the value.</note>
+      </trans-unit>
+      <trans-unit id="NotMatrixOrIdentity">
+        <source>''{value}'' is not a matrix (Identity or six numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{value}」は行列 (Identity または 6 つの数値) ではありません</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a WPF matrix property (a transform's) given other than Identity or six numbers; {value} the value; Identity as XAML writes it.</note>
+      </trans-unit>
+      <trans-unit id="NotTimeSpan">
+        <source>''{value}'' is not a time span (hours:minutes:seconds, such as 0:0:1.5)</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{value}」は時間間隔 (0:0:1.5 のような 時:分:秒) ではありません</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a time span property (an animation's or a transition's duration) given other than a time; {value} the value; 0:0:1.5 as XAML writes it, one and a half seconds.</note>
+      </trans-unit>
+      <trans-unit id="NotDuration">
+        <source>''{value}'' is not a duration (Automatic, Forever or hours:minutes:seconds from 0, such as 0:0:1.5)</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{value}」は期間 (Automatic、Forever、または 0:0:1.5 のような 0 以上の 時:分:秒) ではありません</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a WPF duration property (an animation's) given other than Automatic, Forever or a time not below 0; {value} the value; Automatic, Forever and 0:0:1.5 as XAML writes them, 0:0:1.5 one and a half seconds.</note>
+      </trans-unit>
+      <trans-unit id="NestingWithoutParent">
+        <source>The ^ of a nested selector needs a style or control theme above it</source>
+        <target state="translated" state-qualifier="leveraged-mt">入れ子のセレクターの ^ には、その上にスタイルまたはコントロール テーマが必要です</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia style's selector starting from ^ (the style it is nested in) where no style, control theme or template holds the style; ^ as written.</note>
+      </trans-unit>
+      <trans-unit id="NotConverter">
+        <source>''{member}'' is not an {converter}: its type is {type}</source>
+        <target state="translated" state-qualifier="leveraged-mt">「{member}」は {converter} ではありません。型は {type} です</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a static member given as a binding's converter whose type is no converter; {member} the member as written (Things.Name), {converter} the converter's interface as written (IValueConverter), {type} the member's type as written.</note>
+      </trans-unit>
       <trans-unit id="CannotResolveExtension">
         <source>Cannot resolve markup extension ''{name}''</source>
         <target state="translated" state-qualifier="leveraged-mt">マークアップ拡張「{name}」を解決できません</target>

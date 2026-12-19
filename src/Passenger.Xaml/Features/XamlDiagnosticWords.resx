@@ -128,6 +128,46 @@
     <value>''{value}'' is not a vector (two numbers)</value>
     <comment>A XAML file's problem, marked in the editor and listed in Problems; a vector property (an offset) given other than two numbers; {value} the value.</comment>
   </data>
+  <data name="NotSize" xml:space="preserve">
+    <value>''{value}'' is not a size (two numbers)</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia size property given other than two numbers; {value} the value.</comment>
+  </data>
+  <data name="NotSizeOrEmpty" xml:space="preserve">
+    <value>''{value}'' is not a size (Empty or two numbers from 0)</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a WPF size property given other than Empty or two numbers, neither below 0; {value} the value; Empty as XAML writes it.</comment>
+  </data>
+  <data name="NotRect" xml:space="preserve">
+    <value>''{value}'' is not a rectangle (four numbers)</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia rectangle property given other than four numbers; {value} the value.</comment>
+  </data>
+  <data name="NotRectOrEmpty" xml:space="preserve">
+    <value>''{value}'' is not a rectangle (Empty or four numbers, its width and height from 0)</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a WPF rectangle property given other than Empty or four numbers (a left, a top, a width and a height), the width and height not below 0; {value} the value; Empty as XAML writes it.</comment>
+  </data>
+  <data name="NotMatrix" xml:space="preserve">
+    <value>''{value}'' is not a matrix (six or nine numbers)</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia matrix property (a transform's) given other than six numbers, or nine with its perspective; {value} the value.</comment>
+  </data>
+  <data name="NotMatrixOrIdentity" xml:space="preserve">
+    <value>''{value}'' is not a matrix (Identity or six numbers)</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a WPF matrix property (a transform's) given other than Identity or six numbers; {value} the value; Identity as XAML writes it.</comment>
+  </data>
+  <data name="NotTimeSpan" xml:space="preserve">
+    <value>''{value}'' is not a time span (hours:minutes:seconds, such as 0:0:1.5)</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a time span property (an animation's or a transition's duration) given other than a time; {value} the value; 0:0:1.5 as XAML writes it, one and a half seconds.</comment>
+  </data>
+  <data name="NotDuration" xml:space="preserve">
+    <value>''{value}'' is not a duration (Automatic, Forever or hours:minutes:seconds from 0, such as 0:0:1.5)</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a WPF duration property (an animation's) given other than Automatic, Forever or a time not below 0; {value} the value; Automatic, Forever and 0:0:1.5 as XAML writes them, 0:0:1.5 one and a half seconds.</comment>
+  </data>
+  <data name="NestingWithoutParent" xml:space="preserve">
+    <value>The ^ of a nested selector needs a style or control theme above it</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia style's selector starting from ^ (the style it is nested in) where no style, control theme or template holds the style; ^ as written.</comment>
+  </data>
+  <data name="NotConverter" xml:space="preserve">
+    <value>''{member}'' is not an {converter}: its type is {type}</value>
+    <comment>A XAML file's problem, marked in the editor and listed in Problems; a static member given as a binding's converter whose type is no converter; {member} the member as written (Things.Name), {converter} the converter's interface as written (IValueConverter), {type} the member's type as written.</comment>
+  </data>
   <data name="CannotResolveExtension" xml:space="preserve">
     <value>Cannot resolve markup extension ''{name}''</value>
     <comment>A XAML file's problem, marked in the editor and listed in Problems; a {…} markup extension nothing resolves; {name} its name.</comment>

@@ -810,18 +810,42 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.Close();
     }
 
-    /// <summary>A number, whole number, thickness, corner radius, grid length or relative point Avalonia's compiler can't
-    /// parse (AVLN1000, AVLN2005) is marked as it is typed, a list of grid lengths naming the entry it can't, a whole number
-    /// past what its type holds naming its range and a value quoted without its outer space, each value it parses as written
-    /// beside them is not (one after a {} escape too), and one put right is no longer marked (#3169, #3314).</summary>
+    /// <summary>A number, thickness, corner radius, grid length, relative point, size or time span Avalonia's compiler can't
+    /// parse (AVLN1000, AVLN2005) is marked as typed, a grid list naming its entry, a whole number past its type its range, a
+    /// value quoted without its outer space, as are a ^ with no style above it, an attached property a compiled binding's
+    /// owner lacks and an x:Static converter that is none (AVLN2000, AVLN3000); what it parses beside them (after a {} escape
+    /// too) is not, and one put right is no longer marked (#3169, #3314).</summary>
     private void A_number_thickness_or_grid_length_avalonias_compiler_cant_parse_is_marked_and_what_it_parses_is_not()
     {
         string sizes = app.Write("Sizes.axaml", """
             <UserControl xmlns="https://github.com/avaloniaui"
                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                <UserControl.Styles>
+                    <Style Selector="Border:pointerover">
+                        <Setter Property="Opacity" Value="0.5" />
+                    </Style>
+                </UserControl.Styles>
                 <Grid RowDefinitions="Auto,*,2*,100" ColumnDefinitions="Auto * 1.5*">
                     <Border Width="12" Height="1e3" MinWidth="{}4" Margin="1 2" Padding="1,2,3,4" CornerRadius="4" Grid.Row="1" RenderTransformOrigin="50%,50%" />
                     <TextBlock FontSize="NaN" Opacity="0.5" Grid.Column="-1" MaxLines="2" />
+                    <TextBlock Text="{Binding (Grid.Row), RelativeSource={RelativeSource Self}}"
+                               IsVisible="{Binding Name, RelativeSource={RelativeSource Self}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Rectangle>
+                        <Rectangle.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+                            </Transitions>
+                        </Rectangle.Transitions>
+                    </Rectangle>
+                    <Path>
+                        <Path.Data>
+                            <PathGeometry>
+                                <PathFigure StartPoint="0,0">
+                                    <ArcSegment Point="10,10" Size="5,5" />
+                                </PathFigure>
+                            </PathGeometry>
+                        </Path.Data>
+                    </Path>
                 </Grid>
             </UserControl>
 
@@ -841,8 +865,13 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Replace(editor, "\"Auto,*,2*,100\"", "\"Auto,Auto,*,Atuo,Auto\"");
         Replace(editor, "RenderTransformOrigin=\"50%,50%\"", "RenderTransformOrigin=\"50%,0.5\"");
         Replace(editor, "MaxLines=\"2\"", "MaxLines=\"99999999999\"");
-        Ui.WaitFor(() => document.Markers.Count(m => m.Kind == MarkerKind.Error) == 8,
-            () => $"the eight values Avalonia's compiler can't parse marked as errors: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+        Replace(editor, "Duration=\"0:0:0.2\"", "Duration=\"0:0:60\"");
+        Replace(editor, "Size=\"5,5\"", "Size=\"5\"");
+        Replace(editor, "Selector=\"Border:pointerover\"", "Selector=\"^:pointerover\"");
+        Replace(editor, "(Grid.Row)", "(Grid.Rowz)");
+        Replace(editor, "StringConverters.IsNotNullOrEmpty", "Colors.Red");
+        Ui.WaitFor(() => document.Markers.Count(m => m.Kind == MarkerKind.Error) == 13,
+            () => $"the thirteen values Avalonia's compiler can't parse marked as errors: {string.Join("; ", document.Markers.Select(m => m.Message))}");
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotNumber("abc").English, MarkerOn(editor, document, "abc").Message);
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotThickness("1,2,3").English, MarkerOn(editor, document, " 1,2,3 ").Message);
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotCornerRadius("1,,2").English, MarkerOn(editor, document, "1,,2").Message);
@@ -853,9 +882,15 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.WholeNumberOutOfRange(value: "99999999999",
             least: int.MinValue.ToString(System.Globalization.CultureInfo.InvariantCulture), most: int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture)).English,
             MarkerOn(editor, document, "99999999999").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotTimeSpan("0:0:60").English, MarkerOn(editor, document, "0:0:60").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotSize("5").English, MarkerOn(editor, document, "5").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NestingWithoutParent.English, MarkerOn(editor, document, "^").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.CannotResolveProperty("Rowz", "Grid").English, MarkerOn(editor, document, "Rowz").Message);
+        Assert.Equal(Passenger.Xaml.Features.XamlDiagnosticWords.NotConverter(member: "Colors.Red", converter: "IValueConverter", type: "Color").English,
+            MarkerOn(editor, document, "Colors.Red").Message);
 
         Replace(editor, "Width=\"abc\"", "Width=\"12\"");
-        Ui.WaitFor(() => document.Markers.Count == 7, "the width put right no longer marked");
+        Ui.WaitFor(() => document.Markers.Count == 12, "the width put right no longer marked");
         Assert.DoesNotContain(document.Markers, m => m.Message.Contains("abc", StringComparison.Ordinal));
         window.Close();
         // The values left wrong would fail the project's build, which a later step makes.

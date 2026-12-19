@@ -25,6 +25,28 @@ public enum XamlTextKind
     Point,
     RelativePoint,
     Vector,
+
+    /// <summary>A size of two numbers, as Avalonia reads one.</summary>
+    Size,
+
+    /// <summary>A size of Empty or two numbers from 0, as WPF reads one.</summary>
+    SizeOrEmpty,
+
+    /// <summary>A rectangle of four numbers, as Avalonia reads one.</summary>
+    Rect,
+
+    /// <summary>A rectangle of Empty or four numbers whose width and height are from 0, as WPF reads one.</summary>
+    RectOrEmpty,
+
+    /// <summary>A matrix of six numbers, or nine with its perspective, as Avalonia reads one.</summary>
+    Matrix,
+
+    /// <summary>A matrix of Identity or six numbers, as WPF reads one.</summary>
+    MatrixOrIdentity,
+    TimeSpan,
+
+    /// <summary>WPF's duration: Automatic, Forever or a time span from 0.</summary>
+    Duration,
 }
 
 /// <summary>A value its framework can't read: the kind it fails to be read as, the text that fails (the whole value or, in a
@@ -32,10 +54,11 @@ public enum XamlTextKind
 /// it holds.</summary>
 public sealed record XamlRefusal(XamlTextKind Kind, string Text, (Int128 Least, Int128 Most)? Range = null);
 
-/// <summary>A number, thickness, corner radius, grid length (and Avalonia's lists of them), point or vector written as
-/// text, read as the project's own framework reads it: Avalonia's as its compiler parses it (AVLN1000, AVLN2005),
-/// WPF's as its type converters do, a length's units and Auto included; and WinUI's x:Phase. Another dialect's, or
-/// another type's, is not read here.</summary>
+/// <summary>A number, thickness, corner radius, grid length (and Avalonia's lists of them), point, vector, size, rectangle,
+/// matrix, time span or WPF's duration written as text, read as the project's own framework reads it: Avalonia's as its
+/// compiler parses it (AVLN1000, AVLN2005) or, for a rectangle, as its Parse does as the view loads, WPF's as its type
+/// converters do, a length's units and Auto included; and WinUI's x:Phase. Another dialect's, or another type's, is not
+/// read here; a nullable one is read as the type it holds.</summary>
 public static class XamlValues
 {
     private const NumberStyles Decimal = NumberStyles.Float | NumberStyles.AllowThousands;
@@ -61,6 +84,14 @@ public static class XamlValues
     /// trimmed, but where the value is read once its outer space is gone (<c>" {}12"</c>), the space being what fails.</summary>
     public static XamlRefusal? Refused(XamlDialect dialect, string type, string value, string? converter = null) =>
         QuotedTrimmed(value, written => RefusalOf(dialect, type, MarkupExtension.Unescaped(written), converter));
+
+    /// <summary>The full name of the type a property's value is read as: a <c>Nullable&lt;T&gt;</c>'s <c>T</c>, as both
+    /// frameworks read one, else the type itself, a name source writes (<c>Size</c>) resolved where the project's types do.</summary>
+    public static string ReadAs(TypeSystem types, TypeRef type)
+    {
+        TypeRef held = type is { IsArray: false, Name: "System.Nullable`1", Arguments: [{ } of] } ? of : type;
+        return types.Resolve(held)?.FullName ?? held.Name;
+    }
 
     /// <summary>Why WinUI's x:Phase refuses <paramref name="value"/>, its text trimmed as <see cref="Refused"/> trims it;
     /// null where it is a whole number from 0.</summary>
@@ -120,6 +151,10 @@ public static class XamlValues
             => value.Split([',', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault(entry => !AvaloniaGridLength(entry)) is { } entry
                 ? new XamlRefusal(XamlTextKind.GridLength, entry)
                 : null,
+        "Avalonia.Size" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Size, value),
+        "Avalonia.Rect" => Unless(Tokens(value) is { Count: 4 } numbers && numbers.All(Number), XamlTextKind.Rect, value),
+        "Avalonia.Matrix" => Unless(AvaloniaMatrix(value), XamlTextKind.Matrix, value),
+        "System.TimeSpan" => Unless(AvaloniaTimeSpan(value.Trim()), XamlTextKind.TimeSpan, value),
         _ => null,
     };
 
@@ -133,6 +168,12 @@ public static class XamlValues
         "System.Windows.Point" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Point, value),
         "System.Windows.Vector" => Unless(Tokens(value) is { Count: 2 } numbers && numbers.All(Number), XamlTextKind.Vector, value),
         "System.Windows.GridLength" => Unless(WpfGridLength(value.Trim()), XamlTextKind.GridLength, value),
+        "System.Windows.Size" => Unless(WpfSized(value, 2), XamlTextKind.SizeOrEmpty, value),
+        "System.Windows.Rect" => Unless(WpfSized(value, 4), XamlTextKind.RectOrEmpty, value),
+        "System.Windows.Media.Matrix" => Unless(Tokens(value) is ["Identity"] || (Tokens(value) is { Count: 6 } numbers && numbers.All(Number)), XamlTextKind.MatrixOrIdentity, value),
+        "System.TimeSpan" => Unless(TimeSpan.TryParse(value.Trim(), CultureInfo.InvariantCulture, out _), XamlTextKind.TimeSpan, value),
+        "System.Windows.Duration" => Unless(value.Trim() is "Automatic" or "Forever"
+            || (TimeSpan.TryParse(value.Trim(), CultureInfo.InvariantCulture, out TimeSpan span) && span >= TimeSpan.Zero), XamlTextKind.Duration, value),
         _ => null,
     };
 
@@ -240,6 +281,60 @@ public static class XamlValues
                 at++;
             }
         }
+    }
+
+    /// <summary>A size's or rectangle's parts as WPF's Parse reads them: Empty alone, or as many numbers as it takes, its
+    /// last two (a width and height) never below 0.</summary>
+    private static bool WpfSized(string value, int count) =>
+        Tokens(value) is ["Empty"] || (Tokens(value) is { } numbers && numbers.Count == count && numbers.All(Number) && numbers.TakeLast(2).All(n => !(Read(n) < 0)));
+
+    private static double Read(string number) => double.Parse(number, Decimal, CultureInfo.InvariantCulture);
+
+    /// <summary>A matrix as Avalonia's Parse reads one: six numbers, then up to three more read in turn while each is one,
+    /// the first that isn't ending the reading, and nothing after the last read.</summary>
+    private static bool AvaloniaMatrix(string value)
+    {
+        if (Tokens(value) is not { Count: >= 6 and <= 9 } parts || !parts.Take(6).All(Number))
+        {
+            return false;
+        }
+        int read = 6;
+        while (read < parts.Count && read < 9)
+        {
+            read++;
+            if (!Number(parts[read - 1]))
+            {
+                break;
+            }
+        }
+        return read == parts.Count;
+    }
+
+    /// <summary>A time span as Avalonia's compiler reads one: .NET's invariant reading of one, else, with no colon, a number
+    /// of seconds a time span holds.</summary>
+    private static bool AvaloniaTimeSpan(string text)
+    {
+        if (TimeSpan.TryParse(text, CultureInfo.InvariantCulture, out _))
+        {
+            return true;
+        }
+        if (text.Contains(':', StringComparison.Ordinal) || !double.TryParse(text, Decimal, CultureInfo.InvariantCulture, out double seconds))
+        {
+            return false;
+        }
+        try
+        {
+            TimeSpan.FromSeconds(seconds);
+        }
+        catch (OverflowException)
+        {
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        return true;
     }
 
     private static bool RelativePoint(string value)

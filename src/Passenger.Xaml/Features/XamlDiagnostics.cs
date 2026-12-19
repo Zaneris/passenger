@@ -231,6 +231,10 @@ public static class XamlDiagnostics
         if (MarkupExtension.Parse(file.Text, attribute.ValueStart, attribute.ValueEnd) is { } extension)
         {
             Extension(file, attribute, extension, found);
+            if (meaning.Property is { } set)
+            {
+                StaticConverter(file, element, extension, XamlValues.ReadAs(file.Types, file.Dialect.ValueTypeOf(set.ValueType)), found);
+            }
             return;
         }
         if (meaning.Property is { } property)
@@ -383,7 +387,7 @@ public static class XamlDiagnostics
             }
             return;
         }
-        if (XamlValues.Refused(file.Dialect, type.Name, attribute.Value, XamlValues.ConverterOf(property)) is { } refused)
+        if (XamlValues.Refused(file.Dialect, XamlValues.ReadAs(file.Types, type), attribute.Value, XamlValues.ConverterOf(property)) is { } refused)
         {
             found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, NotRead(refused)));
             return;
@@ -427,8 +431,41 @@ public static class XamlDiagnostics
         XamlTextKind.GridLength => XamlDiagnosticWords.NotGridLength(refused.Text),
         XamlTextKind.Point => XamlDiagnosticWords.NotPoint(refused.Text),
         XamlTextKind.RelativePoint => XamlDiagnosticWords.NotRelativePoint(refused.Text),
+        XamlTextKind.Size => XamlDiagnosticWords.NotSize(refused.Text),
+        XamlTextKind.SizeOrEmpty => XamlDiagnosticWords.NotSizeOrEmpty(refused.Text),
+        XamlTextKind.Rect => XamlDiagnosticWords.NotRect(refused.Text),
+        XamlTextKind.RectOrEmpty => XamlDiagnosticWords.NotRectOrEmpty(refused.Text),
+        XamlTextKind.Matrix => XamlDiagnosticWords.NotMatrix(refused.Text),
+        XamlTextKind.MatrixOrIdentity => XamlDiagnosticWords.NotMatrixOrIdentity(refused.Text),
+        XamlTextKind.TimeSpan => XamlDiagnosticWords.NotTimeSpan(refused.Text),
+        XamlTextKind.Duration => XamlDiagnosticWords.NotDuration(refused.Text),
         _ => XamlDiagnosticWords.NotVector(refused.Text),
     };
+
+    private const string ValueConverter = "Avalonia.Data.Converters.IValueConverter";
+
+    /// <summary>An <c>{x:Static}</c> given where Avalonia takes a converter (a binding's <c>Converter</c>, a multi-binding's)
+    /// whose member's type is no such converter, which its compiler can't assign (AVLN3000); a member of type object is
+    /// cast as the app runs, so it is left alone.</summary>
+    private static void StaticConverter(XamlFile file, XmlElement element, MarkupExtension given, string converter, List<XamlDiagnostic> found)
+    {
+        if (file.Dialect is not AvaloniaDialect || converter is not (ValueConverter or "Avalonia.Data.Converters.IMultiValueConverter") || given.LocalName != "Static"
+            || !IsLanguagePrefix(file, element, given.Prefix) || given.Argument(null) is not { Nested: null, Value.Length: > 0 } member
+            || member.Value.LastIndexOf('.') is not (> 0 and var dot) || file.ResolveType(element, member.Value[..dot]) is not { } owner)
+        {
+            return;
+        }
+        string name = member.Value[(dot + 1)..];
+        if (file.Types.SelfAndBases(owner).SelectMany(t => t.Members).FirstOrDefault(m => m.IsStatic && m.Kind is MemberKind.Field or MemberKind.Property && m.Name == name) is { } held
+            && file.Types.Resolve(held.Type) is { } type && type.FullName != "System.Object" && !file.Types.IsA(type, converter))
+        {
+            found.Add(new XamlDiagnostic(member.ValueRange, XamlSeverity.Error,
+                XamlDiagnosticWords.NotConverter(member: member.Value, converter: converter[(converter.LastIndexOf('.') + 1)..], type: type.Name)));
+        }
+    }
+
+    private static bool IsLanguagePrefix(XamlFile file, XmlElement element, string prefix) =>
+        prefix.Length > 0 && file.KindOf(file.UriOf(element, prefix)) == XamlNamespaceKind.Language;
 
     private static void Extension(XamlFile file, XmlAttribute attribute, MarkupExtension extension, List<XamlDiagnostic> found, string? within = null)
     {
@@ -456,6 +493,10 @@ public static class XamlDiagnostics
             if (argument.Nested is { } nested)
             {
                 Extension(file, attribute, nested, found, argument.Key);
+                if (argument.Key == "Converter" && !language && extension.LocalName is "Binding" or "CompiledBinding" or "ReflectionBinding")
+                {
+                    StaticConverter(file, element, nested, ValueConverter, found);
+                }
             }
         }
         switch (extension.LocalName)
@@ -537,6 +578,10 @@ public static class XamlDiagnostics
         }
         bool dataContext = compiled && attribute.Name == "DataContext";
         MarkupArgument? path = binding.Argument(null) ?? binding.Argument("Path");
+        if (compiled && path is { Nested: null, Value.Length: > 0 })
+        {
+            AttachedSteps(file, element, path.Value, path.ValueStart, found);
+        }
         if (file.DataTypeNamedBy(element, binding, dataContext) is { } named)
         {
             if (path is { Nested: null, Value.Length: > 0 })
@@ -605,6 +650,11 @@ public static class XamlDiagnostics
         bool dataContext = binding.Parent is { } holder && CompiledBindings.IsDataContextOf(holder);
         XmlAttribute? path = binding.Attribute("Path");
         (string Text, int Start)? written = file.PathOf(binding);
+        bool compiles = file.CompilesBindingsAt(binding);
+        if (compiles && written is { } attached)
+        {
+            AttachedSteps(file, binding, attached.Text, attached.Start, found);
+        }
         if (file.DataTypeNamedBy(binding, dataContext) is { } named)
         {
             if (written is { } typed)
@@ -613,7 +663,7 @@ public static class XamlDiagnostics
             }
             return;
         }
-        if (!file.CompilesBindingsAt(binding) || file.NamesSource(binding, dataContext))
+        if (!compiles || file.NamesSource(binding, dataContext))
         {
             return;
         }
@@ -634,6 +684,46 @@ public static class XamlDiagnostics
         if (written is { } read && file.DataTypeOf(binding, stopAtTemplates: true) is { } type)
         {
             Steps(file, binding, type, read.Text, read.Start, compiled: true, attribute: null, converted: false, found);
+        }
+    }
+
+    /// <summary>Each attached property a compiled binding's path names (<c>(Grid.Row)</c>, after a source too) whose owner
+    /// Avalonia's compiler resolves to no type, or to one where neither it nor a base has the public static field that
+    /// registers it (<c>RowProperty</c>), as the compiler looks it up as it reads the path.</summary>
+    private static void AttachedSteps(XamlFile file, XmlElement scope, string path, int start, List<XamlDiagnostic> found)
+    {
+        if (file.Dialect is not AvaloniaDialect)
+        {
+            return;
+        }
+        for (int i = 0; i < path.Length; i++)
+        {
+            int end = path[i] switch
+            {
+                '[' => path.IndexOf(']', i),
+                '(' => path.IndexOf(')', i),
+                _ => i,
+            };
+            if (end < 0)
+            {
+                return;
+            }
+            string named = path[i] == '(' ? path[(i + 1)..end] : string.Empty;
+            int dot = named.IndexOf('.');
+            if (dot > 0 && dot == named.LastIndexOf('.') && dot < named.Length - 1 && !named.Any(c => c == '(' || char.IsWhiteSpace(c)))
+            {
+                string owner = named[..dot];
+                string property = named[(dot + 1)..];
+                if (file.ResolveType(scope, owner) is not { } type)
+                {
+                    found.Add(new XamlDiagnostic(new TextRange(start + i + 1, owner.Length), XamlSeverity.Error, XamlDiagnosticWords.CannotResolveSymbol(owner)));
+                }
+                else if (!file.Types.SelfAndBases(type).Any(t => t.Members.Any(m => m.Kind == MemberKind.Field && m.IsStatic && m.IsPublic && m.Name == property + "Property")))
+                {
+                    found.Add(new XamlDiagnostic(new TextRange(start + i + 2 + dot, property.Length), XamlSeverity.Error, XamlDiagnosticWords.CannotResolveProperty(property, type.Name)));
+                }
+            }
+            i = end;
         }
     }
 
@@ -675,7 +765,13 @@ public static class XamlDiagnostics
     {
         // A selector written with character references (&gt;) is placed as a whole, its pieces' places being the read text's.
         bool exact = attribute.Value == attribute.RawValue;
-        foreach (SelectorToken token in Selectors.Tokenize(attribute.Value))
+        IReadOnlyList<SelectorToken> tokens = Selectors.Tokenize(attribute.Value);
+        if (tokens.FirstOrDefault(t => t.Kind == SelectorPart.Nesting) is { } nesting && !Nests(attribute.Owner))
+        {
+            found.Add(new XamlDiagnostic(exact ? new TextRange(attribute.ValueStart + nesting.Start, nesting.End - nesting.Start) : attribute.ValueRange, XamlSeverity.Error,
+                XamlDiagnosticWords.NestingWithoutParent));
+        }
+        foreach (SelectorToken token in tokens)
         {
             if (token.Kind == SelectorPart.Type && token.Text.Length > 0 && file.ResolveType(attribute.Owner, token.Text.Replace('|', ':')) is null)
             {
@@ -684,4 +780,9 @@ public static class XamlDiagnostics
             }
         }
     }
+
+    /// <summary>Whether a style's <c>^</c> has a type to nest in, as Avalonia's compiler finds one above it: a style, a control
+    /// theme, a template or an element setting <c>x:SetterTargetType</c>.</summary>
+    private static bool Nests(XmlElement style) => style.Ancestors().Any(a => !a.IsPropertyElement
+        && (a.LocalName is "Style" or "ControlTheme" || a.LocalName.EndsWith("Template", StringComparison.Ordinal) || a.Attributes.Any(x => x.LocalName == "SetterTargetType")));
 }
