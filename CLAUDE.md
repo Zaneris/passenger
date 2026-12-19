@@ -383,7 +383,9 @@ pointer's "never" is a rule.
   read a `ColouredCode`; a file's own pane by `EditorArea.LayoutOf`/`SetLayout` over `PaneKind`, resting through
   `RestingViews`. An SVG preview is a `ZoomedPicture`, never a bitmap; an HTML preview is never made in a window nobody
   sees, its page never leaves itself (`HtmlPreview.Leaving`), its white the web view's own (`DrawGround`), never CSS; a
-  Markdown preview leads the editor only after the person's own input in it.
+  Markdown preview leads the editor only after the person's own input in it, a block's words past
+  `LongMarkdownText.Longest` drawn as `MarkdownLines` parts from `MarkdownWords`, its selection and accessible text whole
+  across them, and a changed block's control takes its new version through `Markdown.Retake`.
 - **Docking.** The tool-window layout is the person's one (`StateStore.Layout`, `MainWindow.KeepDock`), a folder keeping
   none (#2894); a theme's default (`DockHost.UseDefault`) is never laid over a kept layout or what the person placed. A
   kept layout records windows by `ToolWindowIds`, so a value never changes; one `Dock.Add` per window; a window leaves
@@ -712,7 +714,9 @@ Each names the class that handles it, whose own comments say more.
   control's last size while its measure is valid (`PopupPlacement.Measured`, #3042); a visual renders again when its
   Bounds, ZIndex or RenderTransform change, and two invalidated in one frame draw all between them (`FrameApart`); a
   Skia context of a bitmap above 96 DPI scales a later transform twice (`Pictures.Take`); `FormattedText` lays out again
-  at every draw (keep a `TextLayout`); SelectableTextBlock reads its whole text at each inline (`MarkdownText`);
+  at every draw (keep a `TextLayout`); SelectableTextBlock reads its whole text at each inline (`MarkdownText`) and
+  shapes it again at every arrange and selection change, as it passes no `TextRunCache` (`MarkdownLines` keeps one); a
+  `TextLayout` paragraph's last line counts the end-of-paragraph marker in its length;
   TextBlock breaks a word wider than its line (`WrappingWords`); `BidiReorderer` gives a drawable run the level before
   it (a level-0 `ShapedTextRun`); `SKSvg` disposes its picture.
 - **Fonts and accessibility.** Avalonia's font fallback sweeps every loaded font before asking the platform
