@@ -158,8 +158,7 @@ public sealed class WinFormsTextTests
         };
 
     /// <summary>The facts carried of Windows Forms are its own, not the machine's or the day's they were captured on: no date but
-    /// those Windows Forms names, each marked for the day it is read, no path, no list of that machine's cultures, and a font
-    /// Name's faces those Windows 11 itself has.</summary>
+    /// those Windows Forms names, each marked for the day it is read, no path, and no list of that machine's cultures.</summary>
     [Fact]
     public void The_carried_facts_hold_nothing_of_the_day_or_the_machine_they_were_captured_on()
     {
@@ -171,12 +170,9 @@ public sealed class WinFormsTextTests
             using StreamReader text = new(new GZipStream(packed, CompressionMode.Decompress));
             string facts = text.ReadToEnd();
             Assert.DoesNotMatch(@"\b20\d\d-\d\d-\d\d\b|\b\d{1,2}/\d{1,2}/20\d\d\b|""[A-Za-z]:\\\\|\\\\Users\\\\|""aa-DJ""|""Afar""", facts);
-            Assert.DoesNotContain("CaskaydiaCove", facts, StringComparison.Ordinal);
-            Assert.DoesNotContain("Nerd Font", facts, StringComparison.Ordinal);
             Assert.Contains("\"(today), (today)\"", facts);
             Assert.Contains("\"(now)\"", facts);
             FormFacts held = JsonSerializer.Deserialize(facts, FormFactsWire.Facts)!;
-            Assert.All(FontNames(held), choices => Assert.Equal(Windows11Faces, choices));
             KindFacts grid = held.Kinds.First(k => FullName(k.Type) == "System.Windows.Forms.DataGridView");
             DesignProperty columns = grid.Properties.First(p => p.Name == "Columns");
             Assert.Equal(GridColumns, columns.Adds!.Select(FullName).ToArray());
@@ -192,64 +188,6 @@ public sealed class WinFormsTextTests
         "System.Windows.Forms.DataGridViewComboBoxColumn", "System.Windows.Forms.DataGridViewImageColumn",
         "System.Windows.Forms.DataGridViewLinkColumn", "System.Windows.Forms.DataGridViewTextBoxColumn",
     ];
-
-    /// <summary>Windows 11's own faces a carried font Name offers, as 0.6.0 captured them.</summary>
-    private static readonly string[] Windows11Faces =
-    [
-        "Arial", "Arial Black", "Bahnschrift", "Bahnschrift Condensed", "Bahnschrift Light", "Bahnschrift Light Condensed",
-        "Bahnschrift Light SemiCondensed", "Bahnschrift SemiBold", "Bahnschrift SemiBold Condensed", "Bahnschrift SemiBold SemiConden",
-        "Bahnschrift SemiCondensed", "Bahnschrift SemiLight", "Bahnschrift SemiLight Condensed", "Bahnschrift SemiLight SemiConde",
-        "Calibri", "Calibri Light", "Cambria", "Cambria Math", "Candara", "Candara Light", "Cascadia Code", "Cascadia Code ExtraLight",
-        "Cascadia Code Light", "Cascadia Code SemiBold", "Cascadia Code SemiLight", "Cascadia Mono", "Cascadia Mono ExtraLight",
-        "Cascadia Mono Light", "Cascadia Mono SemiBold", "Cascadia Mono SemiLight", "Comic Sans MS", "Consolas", "Constantia", "Corbel",
-        "Corbel Light", "Courier New", "Ebrima", "Franklin Gothic Medium", "Gabriola", "Gadugi", "Georgia", "Impact", "Ink Free",
-        "Javanese Text", "Leelawadee UI", "Leelawadee UI Semilight", "Lucida Console", "Lucida Sans Unicode", "Malgun Gothic",
-        "Malgun Gothic Semilight", "Marlett", "Microsoft Himalaya", "Microsoft JhengHei", "Microsoft JhengHei Light",
-        "Microsoft JhengHei UI", "Microsoft JhengHei UI Light", "Microsoft New Tai Lue", "Microsoft PhagsPa", "Microsoft Sans Serif",
-        "Microsoft Tai Le", "Microsoft YaHei", "Microsoft YaHei Light", "Microsoft YaHei UI", "Microsoft YaHei UI Light",
-        "Microsoft Yi Baiti", "MingLiU_HKSCS-ExtB", "MingLiU_MSCS-ExtB", "MingLiU-ExtB", "Mongolian Baiti", "MS Gothic", "MS PGothic",
-        "MS UI Gothic", "MV Boli", "Myanmar Text", "Nirmala Text", "Nirmala Text Semilight", "Nirmala UI", "Nirmala UI Semilight",
-        "NSimSun", "Palatino Linotype", "PMingLiU-ExtB", "Sans Serif Collection", "Segoe Fluent Icons", "Segoe MDL2 Assets", "Segoe Print",
-        "Segoe Script", "Segoe UI", "Segoe UI Black", "Segoe UI Emoji", "Segoe UI Historic", "Segoe UI Light", "Segoe UI Semibold",
-        "Segoe UI Semilight", "Segoe UI Symbol", "Segoe UI Variable Display", "Segoe UI Variable Display Light",
-        "Segoe UI Variable Display Semib", "Segoe UI Variable Display Semil", "Segoe UI Variable Small", "Segoe UI Variable Small Light",
-        "Segoe UI Variable Small Semibol", "Segoe UI Variable Small Semilig", "Segoe UI Variable Text", "Segoe UI Variable Text Light",
-        "Segoe UI Variable Text Semibold", "Segoe UI Variable Text Semiligh", "SimSun", "SimSun-ExtB", "SimSun-ExtG", "Sitka Banner",
-        "Sitka Banner Semibold", "Sitka Display", "Sitka Display Semibold", "Sitka Heading", "Sitka Heading Semibold", "Sitka Small",
-        "Sitka Small Semibold", "Sitka Subheading", "Sitka Subheading Semibold", "Sitka Text", "Sitka Text Semibold", "Sylfaen", "Symbol",
-        "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana", "Webdings", "Wingdings", "Yu Gothic", "Yu Gothic Light",
-        "Yu Gothic Medium", "Yu Gothic UI", "Yu Gothic UI Light", "Yu Gothic UI Semibold", "Yu Gothic UI Semilight",
-    ];
-
-    /// <summary>Each Font.Name and CalendarFont.Name choice list the facts carry.</summary>
-    private static IEnumerable<string[]> FontNames(FormFacts facts)
-    {
-        foreach (KindFacts kind in facts.Kinds.Concat(facts.Roots))
-        {
-            foreach (DesignProperty property in kind.Properties.Concat(kind.Gives))
-            {
-                foreach (string[] choices in FontNames(property))
-                {
-                    yield return choices;
-                }
-            }
-        }
-    }
-
-    private static IEnumerable<string[]> FontNames(DesignProperty property)
-    {
-        if (property.Choices is { } choices && (property.Name.EndsWith("Font.Name", StringComparison.Ordinal) || property.Name == "CalendarFont.Name"))
-        {
-            yield return [.. choices];
-        }
-        foreach (DesignProperty part in property.Parts ?? [])
-        {
-            foreach (string[] nested in FontNames(part))
-            {
-                yield return nested;
-            }
-        }
-    }
 
     private static string FullName(string qualified) => qualified.Split(',')[0].Trim();
 

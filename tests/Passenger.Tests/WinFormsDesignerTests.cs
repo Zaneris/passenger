@@ -1567,8 +1567,9 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.Equal(status, window.Status);
         window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([missing]);
         ChoosePicture();
-        Ui.WaitFor(() => window.Status is { } said && said.Contains("Gone.png", StringComparison.Ordinal) && said != Refusals.DesignChangeUnwritten.Shown,
-            () => $"a missing picture to be refused naming Gone.png, where the status bar says {window.Status}");
+        string refused = Refusals.PictureFileUnread(Words.Verbatim("Gone.png"), SystemFailures.Of(new FileNotFoundException(null, missing))).Shown;
+        Ui.WaitFor(() => window.Status == refused,
+            () => $"a missing picture to be refused as {refused}, where the status bar says {window.Status}");
         Assert.Equal(code, File.ReadAllText(file));
         Assert.Equal(kept, File.ReadAllText(resx));
         window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([bad]);

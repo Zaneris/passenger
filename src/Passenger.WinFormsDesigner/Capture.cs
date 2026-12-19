@@ -36,34 +36,6 @@ internal static partial class Capture
         "MMMMMMMM", "iiiiiiii", "AV Wa To ff fi", "Ünïcödé Ωμέγα Привет", "&File", "1234567890",
     ];
 
-    /// <summary>Windows 11's own faces a font's Name offers, as carried; a capture host's extra faces stay out.</summary>
-    private static readonly string[] FontNames =
-    [
-        "Arial", "Arial Black", "Bahnschrift", "Bahnschrift Condensed", "Bahnschrift Light", "Bahnschrift Light Condensed",
-        "Bahnschrift Light SemiCondensed", "Bahnschrift SemiBold", "Bahnschrift SemiBold Condensed", "Bahnschrift SemiBold SemiConden",
-        "Bahnschrift SemiCondensed", "Bahnschrift SemiLight", "Bahnschrift SemiLight Condensed", "Bahnschrift SemiLight SemiConde",
-        "Calibri", "Calibri Light", "Cambria", "Cambria Math", "Candara", "Candara Light", "Cascadia Code", "Cascadia Code ExtraLight",
-        "Cascadia Code Light", "Cascadia Code SemiBold", "Cascadia Code SemiLight", "Cascadia Mono", "Cascadia Mono ExtraLight",
-        "Cascadia Mono Light", "Cascadia Mono SemiBold", "Cascadia Mono SemiLight", "Comic Sans MS", "Consolas", "Constantia", "Corbel",
-        "Corbel Light", "Courier New", "Ebrima", "Franklin Gothic Medium", "Gabriola", "Gadugi", "Georgia", "Impact", "Ink Free",
-        "Javanese Text", "Leelawadee UI", "Leelawadee UI Semilight", "Lucida Console", "Lucida Sans Unicode", "Malgun Gothic",
-        "Malgun Gothic Semilight", "Marlett", "Microsoft Himalaya", "Microsoft JhengHei", "Microsoft JhengHei Light",
-        "Microsoft JhengHei UI", "Microsoft JhengHei UI Light", "Microsoft New Tai Lue", "Microsoft PhagsPa", "Microsoft Sans Serif",
-        "Microsoft Tai Le", "Microsoft YaHei", "Microsoft YaHei Light", "Microsoft YaHei UI", "Microsoft YaHei UI Light",
-        "Microsoft Yi Baiti", "MingLiU_HKSCS-ExtB", "MingLiU_MSCS-ExtB", "MingLiU-ExtB", "Mongolian Baiti", "MS Gothic", "MS PGothic",
-        "MS UI Gothic", "MV Boli", "Myanmar Text", "Nirmala Text", "Nirmala Text Semilight", "Nirmala UI", "Nirmala UI Semilight",
-        "NSimSun", "Palatino Linotype", "PMingLiU-ExtB", "Sans Serif Collection", "Segoe Fluent Icons", "Segoe MDL2 Assets", "Segoe Print",
-        "Segoe Script", "Segoe UI", "Segoe UI Black", "Segoe UI Emoji", "Segoe UI Historic", "Segoe UI Light", "Segoe UI Semibold",
-        "Segoe UI Semilight", "Segoe UI Symbol", "Segoe UI Variable Display", "Segoe UI Variable Display Light",
-        "Segoe UI Variable Display Semib", "Segoe UI Variable Display Semil", "Segoe UI Variable Small", "Segoe UI Variable Small Light",
-        "Segoe UI Variable Small Semibol", "Segoe UI Variable Small Semilig", "Segoe UI Variable Text", "Segoe UI Variable Text Light",
-        "Segoe UI Variable Text Semibold", "Segoe UI Variable Text Semiligh", "SimSun", "SimSun-ExtB", "SimSun-ExtG", "Sitka Banner",
-        "Sitka Banner Semibold", "Sitka Display", "Sitka Display Semibold", "Sitka Heading", "Sitka Heading Semibold", "Sitka Small",
-        "Sitka Small Semibold", "Sitka Subheading", "Sitka Subheading Semibold", "Sitka Text", "Sitka Text Semibold", "Sylfaen", "Symbol",
-        "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana", "Webdings", "Wingdings", "Yu Gothic", "Yu Gothic Light",
-        "Yu Gothic Medium", "Yu Gothic UI", "Yu Gothic UI Light", "Yu Gothic UI Semibold", "Yu Gothic UI Semilight",
-    ];
-
     private const string UserControl = "System.Windows.Forms.UserControl";
 
     public static FormFacts Kinds()
@@ -313,19 +285,13 @@ internal static partial class Capture
     private static readonly DateTime Began = DateTime.Now;
 
     /// <summary>A property without what belongs to the machine and the day it was captured on: the capture's dates marked as
-    /// such, of the machine's cultures only the default, and of a font's Name the faces Windows 11 itself has.</summary>
+    /// such, and of the machine's cultures only the default.</summary>
     private static DesignProperty Anywhere(DesignProperty property) => property with
     {
         Text = CapturedTimes.Kept(property.Type, property.Text, Began, DateTime.Now),
-        Choices = ChoicesAnywhere(property),
+        Choices = property is { Type: "CultureInfo", Choices: [var none, ..] } ? [none] : property.Choices,
         Parts = property.Parts is { } parts ? [.. parts.Select(Anywhere)] : null,
     };
-
-    /// <summary>The choices a property carries: a culture's default alone, a font Name's Windows 11 faces, else as listed.</summary>
-    private static IReadOnlyList<string>? ChoicesAnywhere(DesignProperty property) =>
-        property is { Type: "CultureInfo", Choices: [var none, ..] } ? [none]
-        : property is { Choices: not null } && property.Name.EndsWith("Font.Name", StringComparison.Ordinal) ? FontNames
-        : property.Choices;
 
     private static EventFacts Event(EventDescriptor raised)
     {
