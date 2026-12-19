@@ -95,19 +95,31 @@ internal sealed class ChosenFrameworksHandler(LspWorkspaceManager workspaces, Ls
             : await base.GetOrderedDiagnosticSourcesAsync(diagnosticsParams, requestDiagnosticCategory, context, cancellationToken).ConfigureAwait(false);
 
     /// <summary>The sources of Roslyn's own provider of solution-wide analysis (WorkspaceDocumentsAndProjectDiagnosticSourceProvider),
-    /// in its order, over every project but the frameworks not chosen, each analysed as a build analyses it (<see cref="AsBuilt"/>).</summary>
+    /// over every project but the frameworks not chosen, each analysed as a build analyses it (<see cref="AsBuilt"/>): the
+    /// projects of the files the client has open first, and the generators of any other run only once those projects'
+    /// compilations stand and the person's questions under way are answered (<see cref="AskedFirst"/>), so a load's first
+    /// compilation is the open files' own.</summary>
     private async Task<ImmutableArray<IDiagnosticSource>> AnalysedAsync(RequestContext context, Dictionary<string, string> frameworks, CancellationToken cancel)
     {
         Solution solution = await context.GetRequiredSolutionAsync(cancel).ConfigureAwait(false);
         ICodeAnalysisDiagnosticAnalyzerService codeAnalysis = solution.Services.GetRequiredService<ICodeAnalysisDiagnosticAnalyzerService>();
         HashSet<ProjectId> unchosen = Unchosen(solution, frameworks);
+        HashSet<ProjectId> open = [.. context.GetRequiredLspService<LspWorkspaceManager>().GetTrackedLspText().Keys
+            .SelectMany(uri => solution.GetDocumentIds(uri)).Select(d => d.ProjectId)];
+        Task<Compilation?[]>? openCompiled = null;
         ImmutableArray<IDiagnosticSource>.Builder found = ImmutableArray.CreateBuilder<IDiagnosticSource>();
-        foreach (Project project in WorkspaceDiagnosticSourceHelpers.GetProjectsInPriorityOrder(solution, context.SupportedLanguages))
+        foreach (Project project in WorkspaceDiagnosticSourceHelpers.GetProjectsInPriorityOrder(solution, context.SupportedLanguages).OrderBy(p => !open.Contains(p.Id)))
         {
             bool full = GlobalOptions.IsFullSolutionAnalysisEnabled(project.Language, out bool compiler, out bool analyzers);
             if (unchosen.Contains(project.Id) || (!full && !codeAnalysis.HasProjectBeenAnalyzed(project.Id)))
             {
                 continue;
+            }
+            if (!open.Contains(project.Id))
+            {
+                await (openCompiled ??= Task.WhenAll(open.Select(id => solution.GetProject(id)?.GetCompilationAsync(cancel) ?? Task.FromResult<Compilation?>(null))))
+                    .ConfigureAwait(false);
+                await AskedFirst.AnsweredAsync(cancel).ConfigureAwait(false);
             }
             AnalyzerFilter filter = (compiler ? AnalyzerFilter.CompilerAnalyzer : 0) | (analyzers ? AnalyzerFilter.NonCompilerAnalyzer : 0);
             IEnumerable<TextDocument> documents = project.Documents.Concat<TextDocument>(project.AdditionalDocuments)

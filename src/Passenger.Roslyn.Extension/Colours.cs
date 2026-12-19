@@ -38,6 +38,10 @@ internal static class Colours
         {
             return new ColoursResult([], null);
         }
+        if (!loose)
+        {
+            AskedFirst.Shown(document.Project);
+        }
         SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
         LinePositionSpan span = range is { } asked
             ? ProtocolConversions.RangeToLinePositionSpan(asked) : text.Lines.GetLinePositionSpan(new TextSpan(0, text.Length));
