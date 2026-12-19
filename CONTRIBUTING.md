@@ -149,6 +149,9 @@ language shares, and `just xlf`, which lists, exports, imports and checks a lang
 
 - **A bug fix is welcome any time,** with a test that fails without it. **A feature or a larger change is considered
   only for an `accepted` issue;** a pull request without one is closed with thanks and a pointer to propose it.
+- **Small issues stay with us.** A fix that takes us less time to make than to review isn't assigned to anyone outside
+  the project, so an offer to take one is answered with thanks and a pointer elsewhere. Issues open to you are labeled
+  `help wanted`; larger accepted work is open to whoever says first that they're taking it.
 - **One change a pull request,** with no unrelated edits or reformatting.
 - **Fill in the template's checklist.** Each box is something a maintainer would otherwise check by hand; a pull
   request with boxes left empty waits until they're done.
