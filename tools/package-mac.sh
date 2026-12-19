@@ -301,11 +301,60 @@ developer() {
         "$@"
     fi
 }
+# A Developer ID's or the notary's command that Apple's services answer (a signature's timestamp, the notary, a ticket),
+# which now and then fail a while: apple_service FAILED COMMAND... runs it as developer does, and while it fails and the
+# function FAILED finds in its answer ($apple_answer) or words ($apple_said) that the service failed it, tries it again,
+# five tries at most, a growing pause apart. Any other failure is never tried again, so a real one is said at once; it
+# returns the last try's status, each try's answer and words passed on as they came.
+apple_service() {
+    apple_failed=$1
+    shift
+    if [ -n "$dry_run" ]; then
+        developer "$@"
+        return
+    fi
+    apple_answer="$work/apple-answer.txt"
+    apple_said="$work/apple-said.txt"
+    apple_tool=$1
+    [ "$1" != xcrun ] || apple_tool=$2
+    apple_try=1
+    until "$@" > "$apple_answer" 2> "$apple_said"; do
+        apple_status=$?
+        cat "$apple_answer"
+        cat "$apple_said" >&2
+        if ! "$apple_failed"; then
+            return "$apple_status"
+        fi
+        if [ "$apple_try" -ge 5 ]; then
+            echo "package-mac: Apple's service still failed $apple_tool after $apple_try tries" >&2
+            return "$apple_status"
+        fi
+        echo "package-mac: Apple's service failed $apple_tool (try $apple_try), so it is tried again in $((apple_try * 30)) s" >&2
+        sleep $((apple_try * 30))
+        apple_try=$((apple_try + 1))
+    done
+    cat "$apple_answer"
+    cat "$apple_said" >&2
+}
+# Whether codesign says Apple's timestamp service failed it (Security's errSecTimestampServiceNotAvailable,
+# TimeNotAvailable, SystemFailure and Waiting, as codesign words them in English).
+timestamp_failed() {
+    grep -Eq 'The timestamp service is not available|The time source for the Timestamp Authority is not available|The timestamp request cannot be handled due to system failure|A timestamp transaction is waiting' "$apple_said"
+}
+# Whether notarytool says the notary failed it: no answer, the service's own failure (5xx) or its limit (429), or
+# notarytool's own tries of a request or an upload run out. A verdict on what was sent is the answer's status instead.
+notary_failed() {
+    grep -Eq 'HTTP status code: (5[0-9][0-9]|429)([^0-9]|$)|Failed to receive a response from the server|retry attempts|resume attempts' "$apple_said"
+}
+# Whether stapler says Apple's ticketing service failed it, or has no ticket yet, as for a while after the notary accepts.
+ticket_failed() {
+    grep -Eq 'CloudKit query for .* (failed due to|did not return expected JSON data)|Could not establish secure connection to' "$apple_answer" "$apple_said"
+}
 # Under the hardened runtime: with the Developer ID, timestamped, else ad hoc the same way, so a package made here runs
 # as the shipped one does. A dry run also signs ad hoc, so its package runs too.
 sign() {
     if [ -n "$identity" ]; then
-        developer codesign --force --options runtime --timestamp --sign "$identity" "$@"
+        apple_service timestamp_failed codesign --force --options runtime --timestamp --sign "$identity" "$@"
     fi
     if [ -z "$identity" ] || [ -n "$dry_run" ]; then
         codesign --force --options runtime --sign - "$@"
@@ -314,15 +363,14 @@ sign() {
 # Sends the app (zipped) or the image to Apple's notary and waits. The submission's status, not notarytool's exit, says
 # whether the notary accepted it; its log says why not.
 notarize() {
-    if [ -n "$dry_run" ]; then
-        developer xcrun notarytool submit "$1" --keychain-profile "$profile" --wait --output-format json
-        return
-    fi
-    result=$(xcrun notarytool submit "$1" --keychain-profile "$profile" --wait --output-format json)
-    status=$(echo "$result" | plutil -extract status raw -o - -)
+    apple_service notary_failed xcrun notarytool submit "$1" --keychain-profile "$profile" --wait --output-format json || true
+    [ -z "$dry_run" ] || return 0
+    status=$(plutil -extract status raw -o - "$apple_answer" 2>/dev/null || true)
     if [ "$status" != Accepted ]; then
-        echo "package-mac: notarizing $(basename "$1") came back $status" >&2
-        xcrun notarytool log "$(echo "$result" | plutil -extract id raw -o - -)" --keychain-profile "$profile" >&2
+        echo "package-mac: notarizing $(basename "$1") came back ${status:-with no verdict}" >&2
+        if [ -n "$status" ]; then
+            xcrun notarytool log "$(plutil -extract id raw -o - "$apple_answer")" --keychain-profile "$profile" >&2
+        fi
         exit 1
     fi
 }
@@ -358,7 +406,7 @@ COPYFILE_DISABLE=1 tar -C "$work/duckdb" --no-xattrs --no-mac-metadata -czf "$du
 if [ -n "$profile" ]; then
     ditto -c -k --keepParent "$app" "$work/Passenger.zip"
     notarize "$work/Passenger.zip"
-    developer xcrun stapler staple "$app"
+    apple_service ticket_failed xcrun stapler staple "$app"
 fi
 # The portable build: the app as the image carries it in a Passenger folder, where a portable copy's data folder goes.
 mkdir -p "$work/zip/Passenger"
@@ -397,11 +445,11 @@ detach
 retry_hdiutil "$image" convert "$work/image.dmg" -format ULMO -o "$image"
 rm -f "$work/image.dmg"
 if [ -n "$identity" ]; then
-    developer codesign --force --timestamp --sign "$identity" "$image"
+    apple_service timestamp_failed codesign --force --timestamp --sign "$identity" "$image"
 fi
 if [ -n "$profile" ]; then
     notarize "$image"
-    developer xcrun stapler staple "$image"
+    apple_service ticket_failed xcrun stapler staple "$image"
 fi
 
 # Checked as a person gets it; every Mach-O file for its processor, or macOS runs it through Rosetta or not at all.
@@ -471,8 +519,8 @@ while IFS= read -r file; do
 done < "$work/mach-o"
 # Notarized, Gatekeeper takes both as a download: the image to open, the app to run.
 if [ -n "$profile" ]; then
-    developer xcrun stapler validate "$image"
-    developer xcrun stapler validate "$shipped"
+    apple_service ticket_failed xcrun stapler validate "$image"
+    apple_service ticket_failed xcrun stapler validate "$shipped"
     developer spctl --assess --type open --context context:primary-signature --verbose "$image"
     developer spctl --assess --type execute --verbose "$shipped"
 fi
@@ -534,7 +582,7 @@ unpacked="$work/portable/Passenger"
     || fail "the portable build holds $(cd "$work/portable" && find . -maxdepth 2 | tr '\n' ' ')rather than Passenger/Passenger.app alone"
 codesign --verify --deep --strict "$unpacked/Passenger.app" || fail "the portable build's app does not verify"
 if [ -n "$profile" ]; then
-    developer xcrun stapler validate "$unpacked/Passenger.app"
+    apple_service ticket_failed xcrun stapler validate "$unpacked/Passenger.app"
     developer spctl --assess --type execute --verbose "$unpacked/Passenger.app"
 fi
 check_portable "$unpacked/Passenger.app/Contents/MacOS/Passenger" "$unpacked"

@@ -7,7 +7,8 @@ namespace Passenger.Tests;
 
 /// <summary>What the tools' recipes share is written once: a fetch of another project's file, and the Godot commit the
 /// GDScript port's tables are read at, in tools/fetched.py; a failure said, the checkout's root and a Release publish in
-/// tools/release-common.sh; the .NET every workflow installs in .github/actions/dotnet; each Python script writes its
+/// tools/release-common.sh; a command Apple's services answer, tried again while they fail it, in tools/package-mac.sh's
+/// apple_service; the .NET every workflow installs in .github/actions/dotnet; each Python script writes its
 /// standard output and error as UTF-8 by the same two lines, and puts a module it loads from its file in sys.modules
 /// first, read from the scripts as written, comments passed over. The tools follow no symbolic link: the repository holds
 /// none, as git's index says, and a tool given a folder stops at one in it (tools/unlinked.py), each run as a recipe runs
@@ -48,6 +49,54 @@ public sealed partial class ToolsRulesTests
         }
         Assert.True(found.Count == 0, "A release script says a failure, finds the checkout or publishes by its own words, so it fails unlike the rest, "
             + $"or its publish restores unlocked and leaves MSBuild's nodes running: take fail, checkout_root and publish_project from release-common.sh:\n{string.Join('\n', found)}");
+    }
+
+    /// <summary>Every command Apple's services answer in the tools and workflows, codesign with --timestamp, stapler and
+    /// notarytool's submit, runs through tools/package-mac.sh's apple_service with its tool's judge, which tries it again
+    /// only while the tool's own words say the service failed it: one run bare failed 0.5.8's Release on "The timestamp
+    /// service is not available." partway through signing the app. A command's continued lines are read as one.</summary>
+    [Fact]
+    public void Every_command_Apples_services_answer_runs_through_apple_service()
+    {
+        string root = Debuggees.Root;
+        string github = Path.Combine(root, ".github");
+        string[] files =
+        [
+            .. Directory.EnumerateFiles(Path.Combine(root, "tools"), "*.sh", SearchOption.AllDirectories),
+            .. Directory.EnumerateFiles(Path.Combine(root, "tools"), "*.py", SearchOption.AllDirectories),
+            .. Directory.EnumerateFiles(github, "*.yml", SearchOption.AllDirectories),
+            Path.Combine(root, "justfile"),
+        ];
+        int through = 0;
+        List<string> found = [];
+        foreach (string file in files.Order(StringComparer.Ordinal))
+        {
+            string[] lines = File.ReadAllLines(file);
+            for (int at = 0; at < lines.Length; at++)
+            {
+                int first = at;
+                string command = lines[at];
+                while (command.EndsWith('\\') && at + 1 < lines.Length)
+                {
+                    command = command[..^1] + " " + lines[++at].Trim();
+                }
+                if (command.TrimStart().StartsWith('#') || AppleServiceCommands.FirstOrDefault(each => each.Command.IsMatch(command)) is not { Judge: { } judge })
+                {
+                    continue;
+                }
+                if (command.Contains($"apple_service {judge} ", StringComparison.Ordinal))
+                {
+                    through++;
+                }
+                else
+                {
+                    found.Add($"{PathNames.Relative(file, root)}:{first + 1}: {command.Trim()}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0, "A command Apple's services answer runs bare, or judged by another tool's words, so a moment's failure of the timestamp service, "
+            + $"the notary or the ticketing service fails the release: run it as apple_service with its tool's judge (tools/package-mac.sh):\n{string.Join('\n', found)}");
+        Assert.True(through >= 6, $"Only {through} commands Apple's services answer run through apple_service: the rule no longer reads tools/package-mac.sh");
     }
 
     /// <summary>Every workflow sets .NET up through .github/actions/dotnet, never setup-dotnet itself, and that action
@@ -428,6 +477,15 @@ public sealed partial class ToolsRulesTests
         ("tests/Passenger.UnitTests/Containers/ImageReferenceTests.cs", null, "an image's reference read apart, whose text is its subject"),
         ("tests/Passenger.UnitTests/Workspace/BackingImageTests.cs", null, "the service an image is known as, whose text is its subject"),
         ("tests/Passenger.Tests/DockerFilesTests.cs", "mcr.microsoft.com/mssql/server:", "SQL Server's images Passenger writes for a service (BackingServices) and a compose file's own, none a test runs"),
+    ];
+
+    /// <summary>Each command Apple's services answer, and the function of tools/package-mac.sh that judges by its words
+    /// whether the service failed it.</summary>
+    private static readonly (Regex Command, string Judge)[] AppleServiceCommands =
+    [
+        (new Regex(@"\bcodesign\b.*(?<![\w-])--timestamp\b(?!=none)"), "timestamp_failed"),
+        (new Regex(@"\bnotarytool\b\W+submit\b"), "notary_failed"),
+        (new Regex(@"\bstapler\b\W+(?:staple|validate)\b"), "ticket_failed"),
     ];
 
     /// <summary>Each line of the tools' own folder's files of a pattern but one, outside comments, that matches.</summary>
