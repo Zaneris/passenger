@@ -419,6 +419,13 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     private static ColouredCode Signed(ColouredCode code)
     {
         code.Signature = true;
+        return AtCodeSize(code);
+    }
+
+    /// <summary>A card's code at the code's size in force, as the editor shows it (Shell.axaml's <c>atCodeSize</c>).</summary>
+    private static ColouredCode AtCodeSize(ColouredCode code)
+    {
+        code.Classes.Add(StyleClasses.AtCodeSize);
         return code;
     }
 
@@ -646,7 +653,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
                 int at = unused.FindIndex(p => Languages.CSharp.ServerCode.SameCode(Languages.CSharp.ServerCode.Of(p).Text, text));
                 if (at < 0 && rich && info == "text")
                 {
-                    Into.Children.Add(ColouredCode.Of(text, IsCSharpExample(text) ? Languages.Language.CSharp : null));
+                    Into.Children.Add(AtCodeSize(ColouredCode.Of(text, IsCSharpExample(text) ? Languages.Language.CSharp : null)));
                     continue;
                 }
                 AddServed(text, at < 0 ? null : unused[at], ColouredCode.LanguageOf(info));
@@ -955,6 +962,9 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
     /// <summary>How many rows the list shows at once, as it is held.</summary>
     public int RowsShown => shown;
 
+    /// <summary>How tall a row is as laid out, its name at the code's size in force; a list's row's least before any is.</summary>
+    private double RowHeight => List.ContainerFromIndex(0) is { Bounds.Height: > 0 } row ? row.Bounds.Height : ListRow.Height;
+
     /// <summary>Held to a room lower than its rows and what lies round them, it shows the rows that room has, down to
     /// <see cref="Least"/>, the one chosen among them; every place in a taller one.</summary>
     public void WithinHeight(double room)
@@ -1132,7 +1142,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
         {
             return;
         }
-        turned -= e.Delta.Y * WheelStep / ListRow.Height;
+        turned -= e.Delta.Y * WheelStep / RowHeight;
         int step = (int)turned;
         turned -= step;
         if (step != 0)
@@ -1169,13 +1179,15 @@ internal sealed class CompletionRowView : Decorator
     public CompletionRowView(CompletionPopup popup)
     {
         this.popup = popup;
-        Height = ListRow.Height;
+        MinHeight = ListRow.Height;
+        // Its name at the code's size in force, the row as tall as that takes with a hair above and below.
         label = new TextBlock
         {
             FontFeatures = Fonts.NoLigatures,
-            Classes = { StyleClasses.Code },
+            Classes = { StyleClasses.Code, StyleClasses.AtCodeSize },
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, Gaps.Hair),
         };
         detail = ListRow.DetailText();
         detail.MaxWidth = 200;

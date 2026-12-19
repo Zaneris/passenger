@@ -127,6 +127,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("parameter info of many overloads gives way clear of its line inside the window, its chosen overload in sight", () => new CodeAssistTests(project), t => t.Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight());
         Flow.StepApart("parameter info and the completion list at one line never cover each other, a card at the editor's foot keeps the window's gap, and stepped overloads keep the card's left edge", () => new CodeAssistTests(project),
             t => t.Parameter_info_and_the_completion_list_at_one_line_never_cover_each_other_a_card_at_the_editors_foot_keeps_the_windows_gap_and_stepped_overloads_keep_the_cards_left_edge());
+        Flow.StepApart("the completion list and its cards show code at the code's size, their rows following, and take the display scale", () => new CodeAssistTests(project),
+            t => t.The_completion_list_and_its_cards_show_code_at_the_codes_size_their_rows_following_and_take_the_display_scale());
         Flow.StepApart("Quick Documentation of a long description stands inside the editor, and pressed again gives its card the keys to read it and follow a link", () => new CodeAssistTests(project),
             t => t.Quick_documentation_of_a_long_description_stands_inside_the_editor_and_pressed_again_gives_its_card_the_keys_to_read_it_and_follow_a_link());
         Flow.StepApart("the peeks show an interface member's implementation, the caret line's problem, an expression's type and the file's folders", () => new CodeAssistTests(project), t => t.The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders());
@@ -1429,6 +1431,78 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             widest = Math.Max(widest, stepped.Bounds.Width);
         }
         wide.Close();
+    }
+
+    /// <summary>The code the completion list and its cards show takes the code's size in force as the editor's does, and the
+    /// display scale as the window does (#3317): at 18 and 125%, each row's name stands at the editor's size, whole, its row
+    /// as tall as it takes and taller than a list's least, its detail at the caption's step; the item's card and Parameter
+    /// Info draw their code at it, their words at the caption's step; and the list and both cards are scaled as the editor
+    /// is.</summary>
+    private void The_completion_list_and_its_cards_show_code_at_the_codes_size_their_rows_following_and_take_the_display_scale()
+    {
+        MainWindow window = project.Open("Scenes.cs", width: 1400, height: 880);
+        try
+        {
+            window.ApplySettings(window.Settings with { EditorFontSize = 18, DisplayScale = 1.25 });
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Assert.Equal(18, editor.FontSize);
+            Ui.PlaceAfter(editor, "// Typed here.");
+            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 3)));
+            editor.Focus();
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("child.");
+            Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("AddChild") && window.Assist.ItemCard is not null,
+                () => $"Node's members listed with the chosen one's card: [{string.Join(", ", window.Assist.CompletionLabels.Take(10))}]");
+            Ui.Settle();
+            IReadOnlyList<Control> rows = window.Assist.CompletionRowControls;
+            Assert.NotEmpty(rows);
+            foreach (Control row in rows)
+            {
+                TextBlock name = row.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains(StyleClasses.Code));
+                ListBoxItem band = row.FindAncestorOfType<ListBoxItem>()!;
+                Assert.True(name.FontSize == editor.FontSize, $"The completion row '{name.Text}' is at {name.FontSize}, where the editor's code is at {editor.FontSize}");
+                Assert.True(!name.TextLayout.TextLines.Any(l => l.HasCollapsed) && name.Bounds.Height >= name.TextLayout.Height - 0.5,
+                    $"The completion row '{name.Text}' is cut short at {editor.FontSize}");
+                Assert.True(band.Bounds.Height > ListRow.Height && band.Bounds.Height >= name.Bounds.Height + name.Margin.Top + name.Margin.Bottom - 0.5,
+                    $"The completion row '{name.Text}' is {band.Bounds.Height:0.#} tall, short of its name {name.Bounds.Height:0.#} tall at {editor.FontSize}");
+                foreach (TextBlock detail in row.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains(StyleClasses.Caption)))
+                {
+                    Assert.True(detail.FontSize == TypeRamp.Caption, $"The completion row '{name.Text}' has its detail at {detail.FontSize}, not the caption's {TypeRamp.Caption}");
+                }
+            }
+            AssertCodeAtSize(window.Assist.ItemCard!, "The list's card");
+            Assert.True(Scale(rows[0]) == 1.25 && Scale(window.Assist.ItemCard!) == 1.25 && Scale(editor) == 1.25,
+                $"At 125% the completion list is drawn at {Scale(rows[0])}, its card at {Scale(window.Assist.ItemCard!)} and the editor at {Scale(editor)}");
+
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => !window.Assist.IsCompletionOpen, () => "the completion list closed by Escape");
+            window.KeyTextInput("AddChild(");
+            Ui.WaitFor(() => window.Assist.SignatureText?.Contains("Node node", StringComparison.Ordinal) == true, () => $"AddChild's card: {window.Assist.SignatureText}");
+            Ui.Settle();
+            AssertCodeAtSize(window.Assist.SignatureCard!, "Parameter Info");
+            Assert.True(Scale(window.Assist.SignatureCard!) == 1.25, $"At 125% Parameter Info is drawn at {Scale(window.Assist.SignatureCard!)}");
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { EditorFontSize = null, DisplayScale = 1 });
+            window.Close();
+        }
+
+        void AssertCodeAtSize(Border card, string what)
+        {
+            ColouredCode[] code = [.. card.GetVisualDescendants().OfType<ColouredCode>().Where(c => c.IsEffectivelyVisible)];
+            Assert.NotEmpty(code);
+            foreach (ColouredCode shown in code)
+            {
+                TextBlock words = shown.GetVisualDescendants().OfType<TextBlock>().First();
+                Assert.True(words.FontSize == window.EditorArea.CodeEditor.FontSize, $"{what} draws its code at {words.FontSize}, where the editor's is at {window.EditorArea.CodeEditor.FontSize}");
+            }
+            TextBlock[] prose = [.. card.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Classes.Contains(StyleClasses.Caption))];
+            Assert.True(prose.All(t => t.FontSize == TypeRamp.Caption), $"{what} has words at [{string.Join(", ", prose.Select(t => t.FontSize))}], not the caption's {TypeRamp.Caption}");
+        }
+
+        static double Scale(Visual shown) => shown.TransformToVisual(TopLevel.GetTopLevel(shown)!)!.Value.M11;
     }
 
     /// <summary>Parameter Info of a call of forty overloads, taller than the room over or under its line, gives way: its
