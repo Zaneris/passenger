@@ -22,8 +22,7 @@ public sealed class CommitRow(FileChange change, bool chosen, bool? staged = nul
 
     public FileChange Change { get; } = change;
 
-    /// <summary>Whether it is listed under Held Back: it was held back as it was first listed, so a box the person sets
-    /// moves no row.</summary>
+    /// <summary>Whether it is listed under Held Back: held back whole or in part as it was listed, or since by its box.</summary>
     public bool ListedHeld { get; internal set; }
 
     /// <summary>Whether it is listed under Staged (true) or Unstaged (false), while git's index holds staged changes; null
@@ -170,10 +169,9 @@ public sealed class CommitFolder(string key, string name, int depth, IReadOnlyLi
     : CommitBranch(key, name, depth, rows, children);
 
 /// <summary>The Commit window: the changed files under Changes and the new ones under Unversioned Files, each with a box
-/// for whether it goes in (changes are in and new files out until chosen), a changed file unticked whole or in part
-/// before (kept so for the repository until ticked again or its changes are gone, <see cref="HeldBack"/>) under Held Back
-/// at the foot, and files in conflict above them under Merge
-/// Conflicts, with its Resolve link and no box; Amend, Sign-off (kept for the folder) and whether this commit is signed
+/// for whether it goes in (changes are in and new files out until chosen), a changed file unticked whole or in part under
+/// Held Back at the foot, moved there and back as its box is set (kept for the repository, <see cref="HeldBack"/>), and
+/// files in conflict above them under Merge Conflicts, with its Resolve link and no box; Amend, Sign-off (kept for the folder) and whether this commit is signed
 /// and with which key (git's config, turned on or off for one commit; Commit Signing… sets it up) and the message history,
 /// then the message (a merge's own message while one is under way); Commit and Commit and Push. Group By | Directory lists each group's files
 /// under their folders, each folder with a box for every file under it. Double-click opens a file's diff, or a
@@ -331,7 +329,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                     }
                     else
                     {
-                        Choose(selected, !selected.All(r => r.IsChosen));
+                        Choose(selected, !selected.All(r => r.CheckState == true));
                     }
                     return true;
                 }
@@ -1119,8 +1117,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
         Dictionary<string, CommitBranch> was = branches.ToDictionary(b => b.Key);
         foreach (CommitRow row in Files)
         {
-            // A row with no box (a conflicted file): once it has one, it is chosen as any change is.
-            if (row.CanChoose)
+            // A box is a choice but a conflicted file's, which has none yet, and a staging row's, which is the index's.
+            if (row.CanChoose && row.Staged is null)
             {
                 chosen[row.Change.Path] = row.Partial is null && row.IsChosen;
             }
@@ -1298,8 +1296,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 ? same : made;
     }
 
-    /// <summary>A file's box set by the person: unticked whole or in part, the file is held back for its repository, listed
-    /// under Held Back from the next time the folder's changes are first listed; ticked whole, it goes in again.</summary>
+    /// <summary>A file's box set by the person: unticked whole or in part, the file is held back for its repository and moves
+    /// under Held Back; ticked whole, it goes in again and moves back, as the list is filled again once the boxes are set.</summary>
     private void Hold(CommitRow row)
     {
         if (restoring || row.Staged is not null || !row.CanChoose || row.Change.Kind is ChangeKind.Unversioned || HoldingBack is not { } holding)
@@ -1319,6 +1317,12 @@ public sealed class CommitView : DockPanel, IOwnKeys
         else if (row.Partial is { } part)
         {
             holding.Kept.Hold(root, path, HeldBack.ChangesOf(part.Diff, part.Diff.Hunks.Where(h => !part.Hunks.Contains(h))));
+        }
+        bool held = holding.Kept.Of(root, path) is not null;
+        if (held != row.ListedHeld)
+        {
+            row.ListedHeld = held;
+            Regroup();
         }
     }
 
@@ -1555,13 +1559,14 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 setting = false;
                 Restage(shownRow is CommitBranch rows ? [.. rows.Rows.Where(r => r.CanChoose)] : [(CommitRow)shownRow], stage);
             }
+            // A box showing part ticks whole, its group's, folder's or file's every change going in.
             else if (row.DataContext is CommitBranch branch)
             {
-                Choose(branch.Rows.Where(r => r.CanChoose), box.IsChecked != false);
+                Choose(branch.Rows.Where(r => r.CanChoose), branch.IsChosen is null || box.IsChecked != false);
             }
             else if (row.DataContext is CommitRow file)
             {
-                file.IsChosen = box.IsChecked == true;
+                file.IsChosen = file.CheckState is null || box.IsChecked == true;
             }
         };
         return row.Showing<ITreeRow>(item =>
@@ -1571,6 +1576,10 @@ public sealed class CommitView : DockPanel, IOwnKeys
             toggle.Expands = item.Expands;
             toggle.IsOpen = item.IsExpanded;
             branchLine.ShowIn(shown, item is CommitBranch);
+            // Held Back says its hold lasts, and a box showing part how many of the file's changes it holds back.
+            ShownWords.Set(branchLine.Line, ToolTip.TipProperty, item is CommitGroup { Name: HeldBackGroup } ? ToolWindowWords.HeldBackTip : null);
+            ShownWords.Set(box, ToolTip.TipProperty, item is CommitRow { Partial: { } part }
+                ? ToolWindowWords.ChangesHeldBack(held: part.Diff.Hunks.Count - part.Hunks.Count, all: part.Diff.Hunks.Count) : null);
             bool boxed = false;
             if (item is CommitBranch branch)
             {
