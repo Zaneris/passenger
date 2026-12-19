@@ -117,6 +117,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Sayfaya git</target>
         <note>The table tab's page number field. Enter goes to the requested page.</note>
       </trans-unit>
+      <trans-unit id="ClearFilter">
+        <source>Clear</source>
+        <target state="translated" state-qualifier="leveraged-mt">Temizle</target>
+        <note>The filter popup's link that clears the table tab's filter, as Clear Table Data Filter does: the popup that More opens where the bar has let the filter's fields go.</note>
+      </trans-unit>
+      <trans-unit id="ApplyFilterAsked">
+        <source>Apply Table Data Filter…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tablo Verisi Filtresini Uygula…</target>
+        <note>More's item for Apply Table Data Filter where the table tab's bar has let the filter's fields go: it opens them in a popup to fill in first.</note>
+      </trans-unit>
+      <trans-unit id="RowsPerPage">
+        <source>Rows per Page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sayfa Başına Satır Sayısı</target>
+        <note>More's submenu of the page sizes a table tab reads, in Title Case as a menu's items are.</note>
+      </trans-unit>
       <trans-unit id="TablePage">
         <source>{table} · rows {first, number, integer}–{last, number, integer}</source>
         <target state="translated" state-qualifier="leveraged-mt">{table} · satırlar {first, number, integer}–{last, number, integer}</target>

@@ -19,6 +19,9 @@ public sealed class DatabaseTableTab : IDatabaseTab
 {
     private static readonly int[] PageSizes = [50, DatabaseClient.PageSize, 250, 500, 1000];
 
+    /// <summary>The page box's least width, the room of a page of three digits.</summary>
+    private const double LeastPageBox = 50;
+
     private readonly DatabaseController owner;
     private readonly ActionWork work;
     private readonly DatabaseSource connection;
@@ -248,12 +251,12 @@ public sealed class DatabaseTableTab : IDatabaseTab
     /// <summary>Stops the read or write under way.</summary>
     public void Stop() => operation?.Cancel();
 
-    /// <summary>The first page read again through the bar's filter.</summary>
+    /// <summary>The first page read again through the bar's filter, none where it asks for rows holding nothing.</summary>
     public void ApplyFilter()
     {
         if (filterSet?.Invoke() is { } set)
         {
-            IdeErrors.Observe(LoadAsync(0, set));
+            IdeErrors.Observe(LoadAsync(0, set is { Operator: DatabaseFilters.Contains, Value.Length: 0 } ? null : set));
         }
     }
 
@@ -313,6 +316,16 @@ public sealed class DatabaseTableTab : IDatabaseTab
     /// <summary>Reads the page shown again, as its filter and sort read it.</summary>
     public Task ReadAgainAsync() => LoadAsync(rows?.Offset ?? 0, filter, pageSize, refresh: true);
 
+    /// <summary>The filter its rows are read through, in words, its value's secrets masked; null for none.</summary>
+    private Words? FilterSaid => filter switch
+    {
+        null => null,
+        { Operator: DatabaseFilters.IsNull } => DatabaseWords.FilterIsNull(filter.Column),
+        { Operator: DatabaseFilters.IsNotNull } => DatabaseWords.FilterIsNotNull(filter.Column),
+        { Operator: DatabaseFilters.EqualTo } => DatabaseWords.FilterEquals(filter.Column, ContainerSecrets.InSaid(filter.Value)),
+        _ => DatabaseWords.FilterHolds(filter.Column, ContainerSecrets.InSaid(filter.Value)),
+    };
+
     /// <summary>The rows an export of the tab writes, every one of its table's as its filter and sort read them; null until
     /// its columns are read.</summary>
     public ExportSource? Exported()
@@ -323,15 +336,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         }
         DatabaseSource source = Now;
         (string sql, List<(string Name, object? Value)> parameters) = DatabaseClient.Selecting(source, read, filter, sort);
-        Words? which = filter switch
-        {
-            null => null,
-            { Operator: DatabaseFilters.IsNull } => DatabaseWords.FilterIsNull(filter.Column),
-            { Operator: DatabaseFilters.IsNotNull } => DatabaseWords.FilterIsNotNull(filter.Column),
-            { Operator: DatabaseFilters.EqualTo } => DatabaseWords.FilterEquals(filter.Column, ContainerSecrets.InSaid(filter.Value)),
-            _ => DatabaseWords.FilterHolds(filter.Column, ContainerSecrets.InSaid(filter.Value)),
-        };
-        Words said = (which, sort) switch
+        Words said = (FilterSaid, sort) switch
         {
             (null, null) => DatabaseWords.ExportsTable(Table.ToString(), source.Named),
             (null, { Descending: false } by) => DatabaseWords.ExportsTableSorted(Table.ToString(), by.Column, source.Named),
@@ -646,6 +651,11 @@ public sealed class DatabaseTableTab : IDatabaseTab
         Button submit = ToolButtons.Of(AppActions.DatabaseSubmit, IconKeys.Commit, ActionTitles.DatabaseSubmit, request);
         Button revert = ToolButtons.Of(AppActions.DatabaseRevert, IconKeys.Rollback, ActionTitles.DatabaseRevert, request);
         Button export = ToolButtons.Of(AppActions.DatabaseExport, IconKeys.Export, ActionTitles.DatabaseExport, request);
+        add.Name = "DatabaseAddRow";
+        delete.Name = "DatabaseDeleteRows";
+        submit.Name = "DatabaseSubmit";
+        revert.Name = "DatabaseRevert";
+        export.Name = "DatabaseExport";
         filterSet = () => columns.SelectedItem is string column && comparison.SelectedItem is ComboBoxItem { Tag: string op }
             ? new DatabaseFilter(column, value.Text ?? string.Empty, op) : null;
         filterCleared = () => value.Text = string.Empty;
@@ -672,65 +682,78 @@ public sealed class DatabaseTableTab : IDatabaseTab
         };
         Button more = ToolButtons.Of(IconKeys.More, DatabaseWords.MoreTableActions);
         more.Name = "DatabaseTableMore";
-        // The filter's fields move together so a column selector never stands alone.
-        columns[ShrinkingRow.LeastProperty] = 64;
-        value[ShrinkingRow.LeastProperty] = 80;
-        ShrinkingRow.SetKeepsWidth(comparison, true);
-        ShrinkingRow bar = new() { Name = "DatabaseTableBar", Margin = new Thickness(Gaps.Normal, Gaps.Hair), Spacing = Gaps.Small, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
         Action? paintPages = null;
-        Control toolbar = bar;
-        Popup? filterPopup = null;
-        Action filterFromMenu = () => request(AppActions.DatabaseTableFilter);
-        if (SqlPages)
+        Action filterFromMenu;
+        // The filter's fields move together, so a column chooser never stands alone, into More's popup once the bar lets them go.
+        columns[ShrinkingRow.LeastProperty] = 64;
+        value[ShrinkingRow.LeastProperty] = SearchBox.InBar.Least;
+        ShrinkingRow.SetKeepsWidth(comparison, true);
+        ShrinkingRow chosen = new() { Spacing = Gaps.Tight, Children = { columns, comparison, value } };
+        ShrinkingRow fields = new() { Spacing = Gaps.Tight, Children = { chosen } };
+        AddTools(fields, apply, clear);
+        Panel slot = new() { Name = "DatabaseFilterPlace", Children = { fields } };
+        ShrinkingRow.SetHandsBack(slot, true);
+        Control rowsRule = ToolBars.Rule();
+        Control filterRule = ToolBars.Rule();
+        ShrinkingRow.SetGoesWith(rowsRule, add);
+        ShrinkingRow.SetGoesWith(filterRule, slot);
+        ShrinkingRow.SetKeepsWidth(cancel, true);
+        // The bar gives way from its end back: pager's ends, page size, count, filter, rows' tools, Submit and Revert, Read Again.
+        ShrinkingRow bar = new() { Name = "DatabaseTableBar", Margin = new Thickness(Gaps.Normal, Gaps.Hair), Spacing = Gaps.Small, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+        Control[] steps = SqlPages ? Array.Empty<Control>() : new Control[] { previous, next };
+        Control[] pager = SqlPages ? Paging(previous, next, out paintPages) : Array.Empty<Control>();
+        foreach (Control part in (Control[])[refresh, .. steps, submit, revert, add, delete, export, slot])
         {
-            ShrinkingRow tools = new() { Spacing = Gaps.Hair };
-            AddTools(tools, export, ToolBars.Rule(), add, delete, submit, revert);
-            ShrinkingRow fields = new() { Spacing = Gaps.Tight, Children = { columns, comparison, value } };
-            AddTools(fields, apply, clear);
-            Panel slot = new() { Children = { fields } };
-            ShrinkingRow.SetKeepsWidth(cancel, true);
-            ShrinkingRow.SetHandsBack(tools, true);
-            ShrinkingRow.SetHandsBack(slot, true);
-            AddTools(bar, refresh);
-            bar.Children.Add(cancel);
-            bar.Children.Add(tools);
-            AddTools(bar, slot);
-            Border frame = new() { Classes = { StyleClasses.Popup }, Padding = PopupFrame.Inset, MaxWidth = PopupFrame.Medium };
-            PopupFrame.HoldKeys(frame);
-            filterPopup = new Popup { Child = frame, PlacementTarget = more, Placement = PlacementMode.BottomEdgeAlignedLeft, IsLightDismissEnabled = true };
-            frame.KeyDown += (_, e) =>
-            {
-                if (e.Key == Key.Escape)
-                {
-                    filterPopup.IsOpen = false;
-                    e.Handled = true;
-                }
-            };
-            filterPopup.Closed += (_, _) =>
-            {
-                frame.Child = null;
-                slot.Children.Add(fields);
-            };
-            filterFromMenu = () =>
-            {
-                if (!ShrinkingRow.HasGone(slot))
-                {
-                    request(AppActions.DatabaseTableFilter);
-                    return;
-                }
-                // Reuse the same fields in More so the filter survives opening the menu and resizing the window.
-                slot.Children.Remove(fields);
-                frame.Child = fields;
-                filterPopup.IsOpen = true;
-                value.Focus();
-            };
-            toolbar = new ToolbarRow { Children = { bar, Paging(previous, next, out paintPages) } };
+            ShrinkingRow.SetGoesWhole(part, true);
         }
-        else
+        foreach (Control part in (Control[])[refresh, .. steps, cancel, submit, revert, rowsRule, add, delete, export, filterRule, slot, more, .. pager])
         {
-            AddTools(bar, refresh, previous, next, cancel, export, ToolBars.Rule(), add, delete, submit, revert, ToolBars.Rule(), columns, comparison, value, apply, clear);
+            bar.Children.Add(part);
         }
-        bar.Children.Add(more);
+        Border frame = new() { Classes = { StyleClasses.Popup }, Padding = PopupFrame.Inset, Width = PopupFrame.Medium };
+        PopupFrame.HoldKeys(frame);
+        Popup filterPopup = new() { Child = frame, PlacementTarget = more, Placement = PlacementMode.BottomEdgeAlignedLeft, IsLightDismissEnabled = true };
+        Button applyAsked = PopupFrame.Action(SharedWords.Apply, () => request(AppActions.DatabaseTableFilter));
+        Button clearAsked = PopupFrame.Action(DatabaseWords.ClearFilter, () => request(AppActions.DatabaseTableClearFilter));
+        ShrinkingRow asked = new() { Spacing = Gaps.Tight, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center, Children = { applyAsked, clearAsked } };
+        ShrinkingRow inPopup = new() { Spacing = Gaps.Tight, Children = { asked } };
+        frame.Child = inPopup;
+        frame.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                filterPopup.IsOpen = false;
+                e.Handled = true;
+            }
+        };
+        filterPopup.Opened += (_, _) =>
+        {
+            // The value takes what the popup's width leaves beside the rest, each measured whole as the popup styles it.
+            inPopup.Measure(Size.Infinity);
+            double room = frame.Width - frame.Padding.Left - frame.Padding.Right - frame.BorderThickness.Left - frame.BorderThickness.Right;
+            value.Width = Math.Max(ShrinkingRow.GetLeast(value), value.DesiredSize.Width + room - inPopup.DesiredSize.Width);
+        };
+        filterPopup.Closed += (_, _) =>
+        {
+            inPopup.Children.Remove(chosen);
+            fields.Children.Insert(0, chosen);
+            value.Width = double.NaN;
+            slot.Width = double.NaN;
+        };
+        filterFromMenu = () =>
+        {
+            if (!ShrinkingRow.HasGone(slot))
+            {
+                request(AppActions.DatabaseTableFilter);
+                return;
+            }
+            // The same fields, so what was chosen stays; the slot keeps its room meanwhile, so the bar stands as it was.
+            slot.Width = slot.DesiredSize.Width;
+            fields.Children.Remove(chosen);
+            inPopup.Children.Insert(0, chosen);
+            filterPopup.IsOpen = true;
+            value.Focus();
+        };
         more.Click += (_, _) => MoreMenu().ShowAt(more);
         // Before its first page, what the tab's work came to in the grid's place: that it reads, or why it could not.
         GridPlace place = new(cells) { Name = "DatabaseTabPlace" };
@@ -745,11 +768,13 @@ public sealed class DatabaseTableTab : IDatabaseTab
             cells.TableChanged += (_, _) => FollowChoice();
             body = new PaneSplit(place, tree, "3*,1,2*");
         }
-        DockPanel page = TablePage.Of(body, TablePage.Bar(toolbar), header, marked, summary);
-        if (filterPopup is not null)
-        {
-            page.Children.Insert(0, filterPopup);
-        }
+        // A filter in force said where the changes waiting are, its × clearing it.
+        FilterChip chip = new(ActionTitles.DatabaseTableClearFilter) { Name = "DatabaseTabFilter", Margin = new Thickness(0, 0, Gaps.Small, 0), [DockPanel.DockProperty] = Dock.Left };
+        chip.Cleared += (_, _) => request(AppActions.DatabaseTableClearFilter);
+        DockPanel said = new() { Margin = summary.Margin, Children = { chip, summary } };
+        summary.Margin = default;
+        DockPanel page = TablePage.Of(body, TablePage.Bar(bar), header, marked, said);
+        page.Children.Insert(0, filterPopup);
         EventHandler following = (_, _) => Paint();
         page.AttachedToVisualTree += (_, _) =>
         {
@@ -782,7 +807,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 {
                     ListMenus.Keyed(ActionTitles.DatabaseTableLastPage, AppActions.DatabaseTableLastPage, () => request(AppActions.DatabaseTableLastPage), WhyNotLast),
                     ListMenus.Keyed(ActionTitles.DatabaseTableCount, AppActions.DatabaseTableCount, () => request(AppActions.DatabaseTableCount), WhyNotCount),
-                    ListMenus.Sub(DatabaseWords.PageSize, PageSizes.Select(size => ListMenus.Toggle(DatabaseWords.PerPage(size), size == pageSize, _ => ResizePage(size), WhyNotRead))),
+                    ListMenus.Sub(DatabaseWords.RowsPerPage, PageSizes.Select(size => ListMenus.Toggle(DatabaseWords.PerPage(size), size == pageSize, _ => ResizePage(size), WhyNotRead))),
                 }
                 : [];
             foreach (Control item in (Control[])
@@ -801,7 +826,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 ListMenus.Keyed(ActionTitles.DatabaseSubmit, AppActions.DatabaseSubmit, () => request(AppActions.DatabaseSubmit), WhyNotSubmit),
                 ListMenus.Keyed(ActionTitles.DatabaseRevert, AppActions.DatabaseRevert, () => request(AppActions.DatabaseRevert), WhyNotRevert),
                 new Separator(),
-                ListMenus.Keyed(ActionTitles.DatabaseTableFilter, AppActions.DatabaseTableFilter, filterFromMenu, WhyNotFilter),
+                ListMenus.Keyed(ShrinkingRow.HasGone(slot) ? DatabaseWords.ApplyFilterAsked : ActionTitles.DatabaseTableFilter, AppActions.DatabaseTableFilter, filterFromMenu, WhyNotFilter),
                 ListMenus.Keyed(ActionTitles.DatabaseTableClearFilter, AppActions.DatabaseTableClearFilter, () => request(AppActions.DatabaseTableClearFilter), WhyNotFilter),
             ])
             {
@@ -813,7 +838,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         void Paint()
         {
             bool idle = operation is null && Valid;
-            if (!idle && filterPopup is not null)
+            if (!idle)
             {
                 filterPopup.IsOpen = false;
             }
@@ -844,6 +869,15 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 _ => null,
             });
             MutedText.Say(summary, Summary);
+            chip.Words = FilterSaid;
+            said.IsVisible = chip.IsVisible || summary.IsVisible;
+            // Submit and Revert stay on the bar while changes wait, going last of all while none does.
+            if (ShrinkingRow.GetGoesWhole(submit) != edits.IsEmpty)
+            {
+                ShrinkingRow.SetGoesWhole(submit, edits.IsEmpty);
+                ShrinkingRow.SetGoesWhole(revert, edits.IsEmpty);
+                bar.InvalidateMeasure();
+            }
             paintPages?.Invoke();
             ShownWords.Set(header, TextBlock.TextProperty, Header is { } read ? Containers.ContainerSecrets.InSaid(read) : Words.Verbatim(string.Empty));
             header.IsVisible = Header is not null;
@@ -859,7 +893,9 @@ public sealed class DatabaseTableTab : IDatabaseTab
         }
     }
 
-    private Control Paging(Button previous, Button next, out Action paint)
+    /// <summary>The pager's parts, which stand at the bar's end: Count rows, the page size, and the pages, the first and the
+    /// last going first, then the page size and Count rows, each still in More.</summary>
+    private Control[] Paging(Button previous, Button next, out Action paint)
     {
         Button first = ToolButtons.Of(AppActions.DatabaseTableFirstPage, IconKeys.FirstPage, ActionTitles.DatabaseTableFirstPage, request);
         first.Name = "DatabaseFirstPage";
@@ -883,7 +919,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         };
         NumericUpDown number = NumberBoxes.Counting(new NumericUpDown
         {
-            Name = "DatabasePageNumber", Minimum = 1, ClipValueToMinMax = true, ShowButtonSpinner = false, AllowSpin = false, Width = 50, MinWidth = 0,
+            Name = "DatabasePageNumber", Minimum = 1, ClipValueToMinMax = true, ShowButtonSpinner = false, AllowSpin = false, Width = LeastPageBox, MinWidth = 0,
             TextAlignment = Avalonia.Media.TextAlignment.Center,
             [ShownWords.NameProperty] = DatabaseWords.GoToPage, [ShownWords.TipProperty] = DatabaseWords.GoToPage,
         });
@@ -932,25 +968,34 @@ public sealed class DatabaseTableTab : IDatabaseTab
         TextBlock pages = MutedText.Of(Words.Verbatim(string.Empty));
         pages.Name = "DatabasePageCount";
         pages.Margin = new Thickness(Gaps.Hair, 0);
-        ShrinkingRow controls = new()
-        {
-            Name = "DatabasePaging", [DockPanel.DockProperty] = Dock.Right, Margin = ToolBars.Inset, Spacing = Gaps.Hair,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-            Children = { count, sizes, first, previous, number, pages, next, last },
-        };
-        foreach (Control part in (Control[])[count, sizes, first, last])
-        {
-            ShrinkingRow.SetGoesWhole(part, true);
-        }
+        Control[] parts = [count, sizes, first, previous, number, pages, next, last];
+        ShrinkingRow.SetAtEnd(count, true);
+        ShrinkingRow.SetGoesWhole(count, true);
+        ShrinkingRow.SetGoesWhole(sizes, true);
+        ShrinkingRow.SetGoesWhole(last, true);
+        ShrinkingRow.SetGoesWith(first, last);
         ShrinkingRow.SetKeepsWidth(previous, true);
         ShrinkingRow.SetKeepsWidth(next, true);
         ShrinkingRow.SetKeepsWidth(pages, true);
+        string? fitted = null;
         paint = () =>
         {
-            controls.IsVisible = rows is not null;
+            foreach (Control part in parts)
+            {
+                part.IsVisible = rows is not null && (part != pages || PageCount > 0);
+            }
             ShownWords.Set(count, ContentControl.ContentProperty, total is { } matched ? DatabaseWords.RowsCount(matched) : DatabaseWords.CountRows);
             ShownWords.Set(pages, TextBlock.TextProperty, PageCount > 0 ? DatabaseWords.PageTotal(PageCount) : null);
-            pages.IsVisible = PageCount > 0;
+            // As wide as the most pages there are, or the page shown while they are uncounted, written in its own font.
+            string widest = Math.Max(PageNumber, PageCount).ToString(number.FormatString, number.NumberFormat);
+            if (widest != fitted)
+            {
+                fitted = widest;
+                using Avalonia.Media.TextFormatting.TextLayout laid = new(widest, new Avalonia.Media.Typeface(Avalonia.Controls.Documents.TextElement.GetFontFamily(number),
+                    Avalonia.Controls.Documents.TextElement.GetFontStyle(number), Avalonia.Controls.Documents.TextElement.GetFontWeight(number)),
+                    Avalonia.Controls.Documents.TextElement.GetFontSize(number), null);
+                number.Width = Math.Max(LeastPageBox, Math.Ceiling(laid.Width) + number.Padding.Left + number.Padding.Right + number.BorderThickness.Left + number.BorderThickness.Right);
+            }
             if (!Reading)
             {
                 sizes.SelectedIndex = Array.IndexOf(PageSizes, pageSize);
@@ -962,7 +1007,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
             ToolButtons.Grey(last, WhyNotLast, ActionTips.Of(last));
             ToolButtons.Grey(count, WhyNotCount, ActionTips.Of(count));
         };
-        return controls;
+        return parts;
     }
 
     public void Dispose()

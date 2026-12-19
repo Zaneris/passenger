@@ -104,6 +104,18 @@
     <value>Go to page</value>
     <comment>The table tab's page number field. Enter goes to the requested page.</comment>
   </data>
+  <data name="ClearFilter" xml:space="preserve">
+    <value>Clear</value>
+    <comment>The filter popup's link that clears the table tab's filter, as Clear Table Data Filter does: the popup that More opens where the bar has let the filter's fields go.</comment>
+  </data>
+  <data name="ApplyFilterAsked" xml:space="preserve">
+    <value>Apply Table Data Filter…</value>
+    <comment>More's item for Apply Table Data Filter where the table tab's bar has let the filter's fields go: it opens them in a popup to fill in first.</comment>
+  </data>
+  <data name="RowsPerPage" xml:space="preserve">
+    <value>Rows per Page</value>
+    <comment>More's submenu of the page sizes a table tab reads, in Title Case as a menu's items are.</comment>
+  </data>
   <data name="TablePage" xml:space="preserve">
     <value>{table} · rows {first, number, integer}–{last, number, integer}</value>
     <comment>The status bar as a table tab's page is read: the page read, {first} and {last} its first and last rows' numbers.</comment>

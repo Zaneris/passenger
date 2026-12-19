@@ -147,6 +147,9 @@ public sealed partial class DatabaseTests
             });
             Flow.Step("a table's data opens among the editors, paged, sorted by its header and filtered", () =>
             {
+                // Wide enough for the whole bar, the pager's buttons each shown to click.
+                window.Width = 2400;
+                Ui.Settle();
                 // A first page that cannot be read says why in the grid's place, as a table file's does, until read again whole.
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "Orders"));
                 Sql(folder, "ALTER TABLE Orders RENAME TO OrdersMoved");
@@ -261,6 +264,9 @@ public sealed partial class DatabaseTests
                 Tab<ComboBox>(window, "DatabaseFilterColumn").SelectedItem = "Name";
                 Filter(window, "product 10");
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 7, "Products whose names hold product 10");
+                FilterChip inForce = Tab<FilterChip>(window, "DatabaseTabFilter");
+                Assert.True(inForce.IsEffectivelyVisible && inForce.Words?.English == DatabaseWords.FilterHolds("Name", "product 10").English,
+                    $"The filter in force reads {inForce.Words?.English ?? "nothing"} over the rows");
                 Assert.False(pages.IsVisible);
                 Assert.Equal(DatabaseWords.CountRows.English, Ui.WordsOf(count));
                 Ui.Click(count);
@@ -275,6 +281,9 @@ public sealed partial class DatabaseTests
                 Ui.Settle();
                 Filter(window, string.Empty);
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 100, "Products unfiltered");
+                Assert.False(inForce.IsEffectivelyVisible, "A filter holding nothing still shows as in force");
+                window.Width = 1200;
+                Ui.Settle();
             });
             Flow.Step("cells written, rows added and deleted wait as changes, Undo and Redo stepping through them, until Submit writes them as one", () =>
             {
@@ -301,14 +310,22 @@ public sealed partial class DatabaseTests
                 ShrinkingRow bar = Tab<ShrinkingRow>(window, "DatabaseTableBar");
                 TextBlock changes = Tab<TextBlock>(window, "DatabaseTabSummary");
                 Assert.True(changes.IsEffectivelyVisible && changes.Text == data.EditsSaid.Shown, $"The pending edits read '{changes.Text}'");
+                // What the bar lets go of goes in this order, Submit and Revert kept while changes wait.
+                string[] givesWay = ["DatabaseLastPage", "DatabaseFirstPage", "DatabasePageSize", "DatabaseCountRows", "DatabaseFilterPlace", "DatabaseExport",
+                    "DatabaseDeleteRows", "DatabaseAddRow", "DatabaseReadAgain"];
                 void CheckToolbar()
                 {
                     NumericUpDown number = Tab<NumericUpDown>(window, "DatabasePageNumber");
                     Avalonia.Point at = Avalonia.VisualExtensions.TranslatePoint(number, default, bar)!.Value;
-                    Assert.True(number.IsEffectivelyVisible && number.Bounds.Width > 0 && at.X >= bar.Bounds.Width && at.Y >= 0 && at.Y + number.Bounds.Height <= bar.Bounds.Height,
-                        $"The page field at {at} should be level with and to the right of the table tools {bar.Bounds}");
+                    double tools = Avalonia.VisualExtensions.TranslatePoint(Tab<Button>(window, "DatabaseTableMore"), default, bar)!.Value.X;
+                    Assert.True(number.IsEffectivelyVisible && number.Bounds.Width > 0 && at.X > tools && at.Y >= 0 && at.Y + number.Bounds.Height <= bar.Bounds.Height,
+                        $"The page field at {at} should be level with and to the right of the table tools, More at {tools}, in {bar.Bounds}");
+                    string[] gone = [.. givesWay.Where(name => ShrinkingRow.HasGone(Tab<Control>(window, name)))];
+                    Assert.True(gone.SequenceEqual(givesWay.Take(gone.Length)) && gone.Contains("DatabaseLastPage") == gone.Contains("DatabaseFirstPage")
+                        && !ShrinkingRow.HasGone(Tab<Control>(window, "DatabaseSubmit")) && !ShrinkingRow.HasGone(Tab<Control>(window, "DatabaseRevert")),
+                        $"The bar let go of [{string.Join(", ", gone)}] with changes waiting, where it gives way as [{string.Join(", ", givesWay)}] and keeps Submit and Revert");
                 }
-                window.Width = 1800;
+                window.Width = 2400;
                 Ui.Settle();
                 CheckToolbar();
                 Assert.DoesNotContain(bar.Children, ShrinkingRow.HasGone);
