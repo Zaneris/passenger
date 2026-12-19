@@ -1170,6 +1170,15 @@ internal sealed partial class CodeCompletion
 
     public void Close() => Close(committed: false);
 
+    /// <summary>Vim mode left insert mode: a list shown or still asked for is let go, as nothing more is typed into it.</summary>
+    public void TypingLeft()
+    {
+        if (open is not null || asking is not null || completion.IsVisible)
+        {
+            Close();
+        }
+    }
+
     /// <summary>The list closed, said to a screen reader where it showed unless an item chosen from it closed it.</summary>
     private void Close(bool committed)
     {

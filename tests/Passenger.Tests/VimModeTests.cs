@@ -35,7 +35,8 @@ public sealed class VimModeTests : IDisposable
         ("a read-only file refuses Vim's every change, saying why", A_read_only_file_refuses_vims_every_change_saying_why),
         ("a closed fold is one line to Vim's keys and insert mode opens it", A_closed_fold_is_one_line_to_vims_keys_and_insert_mode_opens_it),
         ("Ctrl+D and Ctrl+U scroll half the view under every keymap, and Settings gives them back to the keymap", Ctrl_D_and_Ctrl_U_scroll_half_the_view_under_every_keymap),
-        (":set relativenumber and number read and change Settings' line numbers, which the gutter shows", Set_relativenumber_and_number_read_and_change_settings_line_numbers));
+        (":set relativenumber and number read and change Settings' line numbers, which the gutter shows", Set_relativenumber_and_number_read_and_change_settings_line_numbers),
+        ("leaving insert mode lets go of the code's list, by a mapping and by Ctrl+[", Leaving_insert_mode_lets_go_of_the_codes_list));
 
     [AvaloniaFact]
     public void Ex_commands_save_and_change_every_file_as_one_command_of_undo() => Cases.All(
@@ -713,6 +714,43 @@ public sealed class VimModeTests : IDisposable
             Ui.Settle();
             Keys(window, ":set rnu? nu?<CR>");
             Assert.True(StatusWords(window) == "relativenumber  number", $"With Settings' line numbers Relative, :set rnu? nu? said \"{StatusWords(window)}\"");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The code's list is insert mode's: leaving it by a mapping, which no Escape closes the list for, lets go of
+    /// the list as Escape does, and Ctrl+[ closes it as Escape does (#3327).</summary>
+    private void Leaving_insert_mode_lets_go_of_the_codes_list()
+    {
+        string state = Path.Combine(folder, "state-list");
+        Directory.CreateDirectory(state);
+        File.WriteAllText(Path.Combine(state, "vimrc"), "inoremap jk <Esc>\n");
+        string into = Path.Combine(folder, "config");
+        Directory.CreateDirectory(into);
+        (MainWindow window, CodeEditor editor) = Open("[*]\n", into: into, name: ".editorconfig", state: state);
+        try
+        {
+            window.ApplySettings(window.Settings with { VimMode = true });
+            Ui.WaitFor(() => window.VimMappings.All.Count == 1, "the mappings file read as Vim mode came on");
+            foreach ((string keys, string leaving) in new[] { ("oindent_s", "jk"), ("A", "control OPEN_BRACKET") })
+            {
+                Keys(window, keys);
+                Ui.Run(window, AppActions.Complete);
+                Ui.WaitFor(() => window.Assist.IsCompletionOpen, "the .editorconfig's keys listed");
+                if (leaving == "jk")
+                {
+                    Keys(window, leaving, together: true);
+                }
+                else
+                {
+                    Ui.Press(window, leaving);
+                }
+                Assert.True(!window.Assist.IsCompletionOpen && Status(window).Mode == WindowWords.VimNormal.Shown && Text(editor) == "[*]\nindent_s\n",
+                    $"After {leaving} the list is {(window.Assist.IsCompletionOpen ? "open" : "closed")} in {Status(window).Mode} over \"{Text(editor)}\", where leaving insert mode lets it go");
+            }
         }
         finally
         {

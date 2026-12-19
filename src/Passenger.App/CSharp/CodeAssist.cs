@@ -186,6 +186,18 @@ public sealed class CodeAssist
                     quickInfo.CaretMoved();
                 }
             };
+            VimMode? vimMode = editor.VimModeShown;
+            editor.VimModeChanged += (_, _) =>
+            {
+                bool typed = vimMode is VimMode.Insert or VimMode.Replace;
+                vimMode = editor.VimModeShown;
+                // The list and the card are insert mode's: however Vim mode left it, a late answer opens neither.
+                if (editor == Editor && typed && vimMode is not (null or VimMode.Insert or VimMode.Replace))
+                {
+                    completion.TypingLeft();
+                    parameterInfo.Hide();
+                }
+            };
         });
         fixMarks = new FixMarks(context, actions);
         completion.Opened += (_, _) => fixMarks.Completing(open: true);
