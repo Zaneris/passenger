@@ -111,10 +111,11 @@ public static class PassengerApp
 
     /// <summary>Opens a folder, solution (.sln, .slnx), solution filter (.slnf) or C# project (.csproj), a path checked
     /// already (<see cref="MainWindow.Open"/> says why one cannot be), in the window it is opened from or one of its own; a
-    /// window with nothing open takes it either way. One another window has open (its folder) is brought forward there
-    /// instead, taking the solution named. The window it opened in; <paramref name="then"/> is told that window once the
-    /// session has begun there, never when not opened; a launch's worktree (<paramref name="worktreeOf"/>) begins trusted as its repository is.</summary>
-    public static MainWindow OpenProject(string path, OpenTarget target, MainWindow from, Action<MainWindow>? then = null, (string Worktree, string Repository)? worktreeOf = null)
+    /// window with nothing open takes it either way. One another window has open goes there instead, taking the solution
+    /// named, brought forward but for an agent's open (<paramref name="forward"/> false), whose own window comes without
+    /// the keys. <paramref name="then"/> is told the window once the session has begun there; a launch's worktree (<paramref name="worktreeOf"/>) begins trusted as its repository is.</summary>
+    public static MainWindow OpenProject(string path, OpenTarget target, MainWindow from, Action<MainWindow>? then = null, (string Worktree, string Repository)? worktreeOf = null,
+        bool forward = true)
     {
         UiThread.Check();
         string full = PathNames.Canonical(path);
@@ -130,16 +131,19 @@ public static class PassengerApp
             {
                 then?.Invoke(already);
             }
-            BringForward(already);
+            if (forward)
+            {
+                BringForward(already);
+            }
             return already;
         }
-        MainWindow into = target == OpenTarget.NewWindow && from.FolderHeld is { } open && !PathNames.Same(open, folder) ? NewWindow(from) : from;
+        MainWindow into = target == OpenTarget.NewWindow && from.FolderHeld is { } open && !PathNames.Same(open, folder) ? NewWindow(from, forward) : from;
         if (worktreeOf is { } launched)
         {
             into.OpensWorktree(launched.Worktree, launched.Repository);
         }
         IdeErrors.Observe(into.OpenFolder(full, opened: then is null ? null : () => then(into)));
-        if (into != from)
+        if (into != from && forward)
         {
             BringForward(into);
         }
@@ -148,8 +152,8 @@ public static class PassengerApp
 
     /// <summary>A window made as another is: its state folder, its layout and settings kept or not, its agents, its
     /// Discord, its updates' feed, clock and release notes, whether it starts the language server and whether anyone
-    /// sees it, beside it at its size; shown with nothing open.</summary>
-    public static MainWindow NewWindow(MainWindow like)
+    /// sees it, beside it at its size; shown with nothing open, taking the keys unless <paramref name="activated"/> is false.</summary>
+    public static MainWindow NewWindow(MainWindow like, bool activated = true)
     {
         UiThread.Check();
         MainWindow window = new()
@@ -171,6 +175,7 @@ public static class PassengerApp
             Height = like.ClientSize.Height > 0 ? like.ClientSize.Height : like.Height,
             WindowStartupLocation = WindowStartupLocation.Manual,
             Position = like.Position + new PixelPoint(Cascade, Cascade),
+            ShowActivated = activated,
         };
         window.StartBeside();
         // Cascaded from the one it is opened from, yet never past the edge of that one's screen.

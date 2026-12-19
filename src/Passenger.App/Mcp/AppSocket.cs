@@ -10,10 +10,11 @@ namespace Passenger.App.Mcp;
 /// <summary>The process's socket, beside its windows' in <see cref="McpHost.SocketFolder"/> (<c>PID.open</c>), which takes
 /// one line and answers one. An agent's <c>--mcp-attach</c> whose call finds no window over its folder asks through it,
 /// <c>{"open": PATH}</c>, to open that folder (<see cref="PassengerApp.OpenProject"/>, a window of its own unless the one in
-/// front has nothing open), answered <c>{"opened": FOLDER}</c>, then joins that window's own socket, which asks the person
-/// first. A person's launch hands itself over, <c>{"launch": ...}</c> (<see cref="LaunchHandOff"/>), answered <c>{"taken":
-/// FOLDER}</c>. Either may be answered <c>{"refused": WHY}</c>. Open while a window of the process listens for agents or
-/// takes launches. UI thread only, but for its listening.</summary>
+/// front has nothing open, brought forward for no agent), answered <c>{"opened": FOLDER}</c>, then joins that window's own
+/// socket, which asks the person first; a window on it already that lets no agent in answers <c>{"held": WHY}</c>. A
+/// person's launch hands itself over, <c>{"launch": ...}</c> (<see cref="LaunchHandOff"/>), answered <c>{"taken": FOLDER}</c>.
+/// Either may be answered <c>{"refused": WHY}</c>. Open while a window of the process listens for agents or takes
+/// launches. UI thread only, but for its listening.</summary>
 internal sealed class AppSocket : IDisposable
 {
     /// <summary>The process's one, while a window listens for agents.</summary>
@@ -91,9 +92,14 @@ internal sealed class AppSocket : IDisposable
         }
     }
 
-    /// <summary>Asks the running Passengers, through their sockets, to open a folder, the newest first: the folder it
-    /// opened in one, or null when none is running or none would. Each request has 30 seconds, including connection.</summary>
-    internal static async Task<string?> AskAsync(string folder, CancellationToken cancel)
+    /// <summary>What a running Passenger answered an agent's open: the folder it opened, or why a window on it already lets
+    /// no agent in, which no other Passenger opens again.</summary>
+    internal sealed record Answer(string? Opened, string? Held);
+
+    /// <summary>Asks the running Passengers, through their sockets, to open a folder, the newest first: the first answer
+    /// that opened it or holds it, or null when none is running or none would. Each request has 30 seconds, including
+    /// connection.</summary>
+    internal static async Task<Answer?> AskAsync(string folder, CancellationToken cancel)
     {
         if (McpHost.FoundSocketFolder() is not { } sockets)
         {
@@ -112,9 +118,10 @@ internal sealed class AppSocket : IDisposable
                 await stream.WriteAsync(asked, limit.Token);
                 using StreamReader reader = new(stream, Encoding.UTF8);
                 if (await reader.ReadLineAsync(limit.Token) is { } line && JsonNode.Parse(line) is JsonObject answer
-                    && answer["opened"]?.GetValue<string>() is { } opened)
+                    && (answer["opened"]?.GetValue<string>() is { } opened ? new Answer(opened, null)
+                        : answer["held"]?.GetValue<string>() is { } held ? new Answer(null, held) : null) is { } said)
                 {
-                    return opened;
+                    return said;
                 }
             }
             catch (Exception error) when (error is SocketException or IOException or JsonException or InvalidOperationException
@@ -161,7 +168,8 @@ internal sealed class AppSocket : IDisposable
     }
 
     /// <summary>Opens a folder as the system's Open does, but where it is asked: in the window in front when that has
-    /// nothing open, else in a window of its own, or where it is open already.</summary>
+    /// nothing open, else in a window of its own, never brought forward; a window on it already is the agent's to join, or,
+    /// letting no agent in, held, and nothing comes forward.</summary>
     private static JsonObject Open(string path)
     {
         UiThread.Check();
@@ -169,13 +177,19 @@ internal sealed class AppSocket : IDisposable
         {
             return new JsonObject { ["refused"] = $"No folder at {path}" };
         }
+        string folder = Core.PathNames.Canonical(path);
+        if (PassengerApp.Windows.FirstOrDefault(w => w.FolderHeld is { } held && Core.PathNames.Same(held, folder)) is { } on)
+        {
+            return on.AgentSocket is null
+                ? new JsonObject { ["held"] = $"The Passenger window on {folder} lets no agent in: it was started with --no-mcp, or cannot listen for agents, as its log says." }
+                : new JsonObject { ["opened"] = folder };
+        }
         if (PassengerApp.Front is not { IsStarted: true, AgentsAllowed: true } from)
         {
             return new JsonObject { ["refused"] = "Passenger has no window ready to open it from" };
         }
-        string folder = Core.PathNames.Canonical(path);
         IdeErrors.Write($"Agents: an agent asked Passenger to open {folder}");
-        MainWindow into = PassengerApp.OpenProject(folder, OpenTarget.NewWindow, from);
+        MainWindow into = PassengerApp.OpenProject(folder, OpenTarget.NewWindow, from, forward: false);
         return new JsonObject { ["opened"] = into.Folder ?? folder };
     }
 }

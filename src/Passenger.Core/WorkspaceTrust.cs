@@ -58,30 +58,36 @@ public static partial class WorkspaceTrust
     public static bool TrustsAlone(string folder) => PathNames.Same(FolderToTrust(folder), folder);
 
     /// <summary>The top of the Git work tree holding a folder, the outermost where one holds another (a submodule in its
-    /// superproject, a clone in another's folder): the highest folder of the walk up (<see cref="FoldersUp"/>) with a
-    /// <c>.git</c> folder or a <c>.git</c> file naming one (a worktree's, a submodule's), read by Passenger, never asked of
-    /// git. Never the home folder, a folder holding it or a disk's root; null where none holds it. A canonical path.</summary>
-    public static string? RepositoryOf(string folder)
+    /// superproject, a clone in another's folder): the highest of <see cref="WorkTreeTops"/>. A canonical path, or null.</summary>
+    public static string? RepositoryOf(string folder) => WorkTreeTops(folder).LastOrDefault();
+
+    /// <summary>The top of the Git work tree holding a folder, the innermost where one holds another (a worktree or a
+    /// submodule inside its repository's folder, a clone in another's): its own checkout's, as git names its top, the
+    /// nearest of <see cref="WorkTreeTops"/>. A canonical path, or null.</summary>
+    public static string? WorkTreeOf(string folder) => WorkTreeTops(folder).FirstOrDefault();
+
+    /// <summary>The tops of the Git work trees holding a folder, the nearest first: each folder of the walk up
+    /// (<see cref="FoldersUp"/>) with a <c>.git</c> folder or a <c>.git</c> file naming one (a worktree's, a submodule's),
+    /// read by Passenger, never asked of git. Never the home folder, a folder holding it or a disk's root.</summary>
+    private static IEnumerable<string> WorkTreeTops(string folder)
     {
         if (!Path.IsPathFullyQualified(folder))
         {
-            return null;
+            yield break;
         }
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         string? canonicalHome = home.Length > 0 ? PathNames.Canonical(home) : null;
-        string? top = null;
         foreach (string at in FoldersUp.From(Path.TrimEndingDirectorySeparator(folder)))
         {
             if (Path.GetDirectoryName(at) is null || canonicalHome is not null && PathNames.Within(canonicalHome, at))
             {
-                break;
+                yield break;
             }
             if (FoldersUp.Found(at, ".git") is { } git && (Directory.Exists(git) || NamesGitFolder(git)))
             {
-                top = at;
+                yield return at;
             }
         }
-        return top;
     }
 
     /// <summary>A folder the person trusted, and every folder trusted under it, no longer trusted from now on: what runs of

@@ -185,11 +185,11 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
         Flow.StepApart("an agents request for every tool lets each go on unasked once allowed and denied holds for the session", () => new McpAttachTests(restored), t => t.An_agents_request_for_every_tool_lets_each_go_on_unasked_once_allowed_and_denied_holds_for_the_session());
     }
 
-    /// <summary>An attached agent's actions as one flow, each step one test's check in an instance of its own: the
-    /// files it read staying open without a tab until it goes, a tool window shown without the person's keys or a
-    /// window brought forward, a popup or dialog action refused with its build behind, no list, menu, box or dialog
-    /// opened over the person's code, a closed file it opens or edits given a tab behind the person's, and its open of
-    /// what a window is on already going to that window, never opening another or the same folder twice.</summary>
+    /// <summary>An attached agent's actions as one flow, each step one test's check in an instance of its own: what it read
+    /// open without a tab until it goes, nothing shown taking the person's keys or bringing a window forward, a popup or
+    /// dialog action refused, nothing opened over the person's code, a file it opens given a tab behind the person's, its
+    /// open of what a window is on going to that window, never opening the same folder twice, a read under way never
+    /// taken for the window's end, and a worktree inside its repository's folder a checkout of its own.</summary>
     [AvaloniaFact]
     public void An_attached_agents_actions_and_files_stay_behind_the_persons_keys_and_windows()
     {
@@ -199,6 +199,9 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
         Flow.StepApart("an agents ide action opens no list menu box or dialog over the persons code and leaves their keys", () => new McpAttachTests(restored), t => t.An_agents_ide_action_opens_no_list_menu_box_or_dialog_over_the_persons_code_and_leaves_their_keys());
         Flow.StepApart("an agents open or edit of a closed file gives it a tab behind the persons which keeps the keys", () => new McpAttachTests(restored), t => t.An_agents_open_or_edit_of_a_closed_file_gives_it_a_tab_behind_the_persons_which_keeps_the_keys());
         Flow.StepApart("an agents open of what a window is on goes to that window and opens no other", () => new McpAttachTests(restored), t => t.An_agents_open_of_what_a_window_is_on_goes_to_that_window_and_opens_no_other());
+        Flow.StepApart("an agents open brings no window forward and one letting no agent in says so", () => new McpAttachTests(restored), t => t.An_agents_open_brings_no_window_forward_and_one_letting_no_agent_in_says_so());
+        Flow.StepApart("a read under way never looks like the windows end", () => new McpAttachTests(restored), t => t.A_read_under_way_never_looks_like_the_windows_end());
+        Flow.StepApart("an agent in a worktree inside its repository works in a window on the worktree never the repositorys", () => new McpAttachTests(restored), t => t.An_agent_in_a_worktree_inside_its_repository_works_in_a_window_on_the_worktree_never_the_repositorys());
     }
 
     private void An_agents_first_call_has_the_running_Passenger_open_its_folder_in_a_window_of_its_own_which_asks_first()
@@ -1152,8 +1155,131 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
                 window.Close();
             }
         }
+    }
 
-        static string Folders() => string.Join(", ", PassengerApp.Windows.Select(w => w.Folder ?? "none"));
+    /// <summary>An agent's call that has the running Passenger open its folder brings no window forward, none coming in front
+    /// meanwhile: a window on the folder that lets no agent in is told the agent at once, and a folder none is on opens in a
+    /// window of its own that comes without the keys.</summary>
+    private void An_agents_open_brings_no_window_forward_and_one_letting_no_agent_in_says_so()
+    {
+        string front = Plain("mcp-front-");
+        string closedTo = Plain("mcp-no-agents-");
+        string fresh = Plain("mcp-fresh-");
+        MainWindow person = Ui.OpenFolder(front, languageServer: false);
+        MainWindow closed = new() { Width = 1200, Height = 800, StartsLanguageServer = false, AgentsAllowed = false };
+        closed.Show();
+        closed.OpenFolder(closedTo);
+        Ui.Settle();
+        PassengerApp.BringForward(person);
+        Ui.Settle();
+        List<string?> fronted = [];
+        void Fronted(object? sender, EventArgs e) => fronted.Add(PassengerApp.Front?.Folder);
+        PassengerApp.FrontChanged += Fronted;
+        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", closedTo])), "the agent attaching on the folder of the window letting no agent in");
+        McpClient? other = null;
+        try
+        {
+            CallToolResult refused = Await(Waiting.Apart(() => Result(client, McpTools.Workspace)), "the call on the folder of the window letting no agent in");
+            Ui.Settle();
+            Assert.True(refused.IsError == true && fronted.Count == 0 && PassengerApp.Windows.Count == 2,
+                $"The agent's call on a folder a window letting no agent in is on was answered {Text(refused)}, bringing forward the windows on {string.Join(", ", fronted)}: {Folders()}");
+
+            other = Await(Waiting.Apart(() => Start(["--mcp-attach", fresh])), "the agent attaching on a folder no window is on");
+            Task<CallToolResult> opening = Waiting.Apart(() => Result(other, McpTools.Workspace));
+            WaitFor(() => PassengerApp.Windows.Count == 3, "the running Passenger to open the agent's folder in a window of its own");
+            MainWindow opened = PassengerApp.Windows.Single(w => w != person && w != closed);
+            AgentAdmissionDialog asked = Admission(opened, "the window opened for the agent to ask to let it in");
+            Assert.True(!opened.ShowActivated && fronted.Count == 0,
+                $"The window opened for the agent came {(opened.ShowActivated ? "with the keys" : "without the keys")}, bringing forward the windows on {string.Join(", ", fronted)}");
+            Press(asked, McpWords.DontAllow.English);
+            Assert.True(Await(opening, "the call the person did not let in").IsError, "The call the person did not let in went on");
+        }
+        finally
+        {
+            PassengerApp.FrontChanged -= Fronted;
+            Gone(client);
+            if (other is not null)
+            {
+                Gone(other);
+            }
+            foreach (MainWindow window in PassengerApp.Windows.Reverse().ToList())
+            {
+                window.Close();
+            }
+        }
+    }
+
+    /// <summary>A read under way never looks like the window's end: with the relay's look at its connection meeting a read
+    /// (<see cref="McpProxy.MeetReadVariable"/>), an agent's call beside one waiting on the person goes on over the same
+    /// connection, the waiting edit's question still shown and its call made once allowed, never cut short as ended.</summary>
+    private void A_read_under_way_never_looks_like_the_windows_end()
+    {
+        string folder = Plain("mcp-read-");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        window.ApplySettings(window.Settings with { McpServer = true });
+        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", folder], environment: new() { [McpProxy.MeetReadVariable] = "on" })), "the agent attaching");
+        try
+        {
+            Await(Waiting.Apart(() => Call(client, McpTools.Workspace)), "the agent's first call");
+            Task<CallToolResult> editing = Waiting.Apart(() => Result(client, McpTools.Edit, Note("met"), heard: new Heard()));
+            Window asked = Question(window, "the question for the agent's edit");
+            Assert.Equal(PathNames.Canonical(folder), Await(Waiting.Apart(() => Call(client, McpTools.Workspace)), "the call beside the waiting edit").GetProperty("folder").GetString());
+            Assert.True(asked.IsVisible && !editing.IsCompleted,
+                $"The relay took its connection for ended as its reader took the window's line: the edit's question {(asked.IsVisible ? "shows" : "went")}, the edit {(editing.IsCompleted ? Text(editing.Result) : "waits")}");
+            Press(asked, McpWords.AllowForSession.English);
+            Assert.True(Await(editing, "the edit allowed").IsError != true && File.ReadAllText(Path.Combine(folder, "Notes.txt")) == "notes met\n",
+                $"The edit allowed after the call beside it was not made: {File.ReadAllText(Path.Combine(folder, "Notes.txt"))}");
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { McpServer = false });
+            Gone(client);
+            window.Close();
+        }
+    }
+
+    /// <summary>An agent in a worktree inside its repository's folder (as agents make them, under a dot folder) works in a
+    /// window on that worktree, a checkout of its own as Passenger's launches take it: never the repository's window, though
+    /// its folder holds the worktree's; with none on the worktree the running Passenger opens one, which a second session
+    /// there joins.</summary>
+    private void An_agent_in_a_worktree_inside_its_repository_works_in_a_window_on_the_worktree_never_the_repositorys()
+    {
+        string main = PathNames.Canonical(Plain("mcp-repo-"));
+        TestGit.Init(main);
+        string inside = PathNames.Canonical(Path.Combine(main, ".wt", "x"));
+        TestGit.Run(main, "worktree", "add", "-q", "-b", "x", inside);
+        MainWindow repository = Ui.OpenFolder(main, languageServer: false);
+        repository.ApplySettings(repository.Settings with { McpServer = true });
+        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", inside])), "the agent in the worktree attaching");
+        McpClient? second = null;
+        try
+        {
+            Task<JsonElement> calling = Waiting.Apart(() => Call(client, McpTools.Workspace));
+            WaitFor(() => calling.IsCompleted || PassengerApp.Windows.Count == 2, "the agent in the worktree to join a window");
+            Assert.True(PassengerApp.Windows.Count == 2,
+                $"The agent in the worktree joined the window on {(calling.IsCompleted ? calling.Result.GetProperty("folder").GetString() : "nothing yet")}, its repository's");
+            MainWindow onWorktree = PassengerApp.Windows.Single(w => w != repository);
+            Press(Admission(onWorktree, "the window on the worktree to ask to let the agent in"), McpWords.Allow.English);
+            Assert.Equal(inside, Await(calling, "the call in the worktree").GetProperty("folder").GetString());
+            onWorktree.ApplySettings(onWorktree.Settings with { McpServer = true });
+
+            second = Await(Waiting.Apart(() => Start(["--mcp-attach", inside])), "a second agent in the worktree attaching");
+            Assert.Equal(inside, Await(Waiting.Apart(() => Call(second, McpTools.Workspace)), "the second agent's call").GetProperty("folder").GetString());
+            Assert.True(PassengerApp.Windows.Count == 2 && repository.Agents == 0, $"The second agent in the worktree opened another window or joined the repository's: {Folders()}");
+        }
+        finally
+        {
+            Gone(client);
+            if (second is not null)
+            {
+                Gone(second);
+            }
+            foreach (MainWindow window in PassengerApp.Windows.Reverse().ToList())
+            {
+                window.ApplySettings(window.Settings with { McpServer = false });
+                window.Close();
+            }
+        }
     }
 
     /// <summary>A folder let in always from one window stays let in when another window's Settings, open since before, take
@@ -1205,6 +1331,9 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             settingsWindow.Close();
         }
     }
+
+    /// <summary>The folders the windows are on, as a failure names them.</summary>
+    private static string Folders() => string.Join(", ", PassengerApp.Windows.Select(w => w.Folder ?? "none"));
 
     /// <summary>An edit of Notes.txt, as <see cref="McpRig.Plain"/> writes it, that adds a word.</summary>
     private static Dictionary<string, object?> Note(string word) => new() { ["path"] = "Notes.txt", ["oldText"] = "notes", ["newText"] = $"notes {word}" };
