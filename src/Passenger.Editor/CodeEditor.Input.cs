@@ -109,6 +109,16 @@ public sealed partial class CodeEditor
             }
             return;
         }
+        if (vim is { Mode: Editor.VimMode.Replace })
+        {
+            // Replace mode types over with what is typed, as the command line takes it.
+            e.Handled = true;
+            if (Printable(e.Text) is { Length: > 0 } over)
+            {
+                TypeOverInReplaceMode(over);
+            }
+            return;
+        }
         if (vim is { Mode: not Editor.VimMode.Insert })
         {
             // Keys outside insert mode are commands, taken at the key press; their text must not type.

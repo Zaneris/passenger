@@ -162,6 +162,15 @@ public sealed class VimModeTests : IDisposable
             Assert.Equal("alpha 日本 cafè\nsecond line\n", Text(editor));
             Keys(window, "x");
             Assert.Equal("lpha 日本 cafè\nsecond line\n", Text(editor));
+            // Replace mode types over with what comes as text alone, a dead key's character and an input method's commit.
+            Keys(window, "R");
+            Assert.True(InputMethod.GetIsInputMethodEnabled(editor), "No input method composes in replace mode");
+            window.KeyTextInput("é");
+            window.KeyTextInput("日本");
+            Keys(window, "x<Esc>");
+            Assert.Equal("é日本x 日本 cafè\nsecond line\n", Text(editor));
+            Keys(window, "u");
+            Ui.WaitFor(() => Text(editor) == "lpha 日本 cafè\nsecond line\n", () => $"u after replace mode left \"{Text(editor)}\"");
 
             // Vim's errors read in the person's language, their numbers kept for a search of Vim's help.
             UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);

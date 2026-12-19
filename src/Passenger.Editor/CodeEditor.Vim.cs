@@ -94,14 +94,15 @@ public sealed partial class CodeEditor
 
     /// <summary>A key through Vim mode before any keymap: true when Vim took it, with <paramref name="action"/> (one of
     /// <see cref="EditorActions"/>) for the host to run <paramref name="repeat"/> times as its keymap would, so undo stays
-    /// the window's. A modifier pressed alone, every key while an input method composes, and on the command line a key the
-    /// input method took or one that types (its text, a dead key's composed with the next, comes as text input) are left
-    /// to the keymap.</summary>
+    /// the window's. A modifier pressed alone, every key while an input method composes, and on the command line and in
+    /// replace mode a key the input method took or one that types (its text, a dead key's composed with the next, comes as
+    /// text input) are left to the keymap.</summary>
     public bool PressVim(KeyEventArgs e, out string? action, out int repeat)
     {
         action = null;
         repeat = 0;
-        if (vim is null || KeymapDispatcher.IsModifierOnly(e.Key) || Composition.Length > 0 || (vim.CommandLine is not null && (e.Key == Key.ImeProcessed || Types(e))))
+        if (vim is null || KeymapDispatcher.IsModifierOnly(e.Key) || Composition.Length > 0
+            || (vim is { CommandLine: not null } or { Mode: VimMode.Replace } && (e.Key == Key.ImeProcessed || Types(e))))
         {
             // A modifier pressed on its own comes before the key it changes, so it must not end a count or operator.
             return false;
@@ -199,6 +200,22 @@ public sealed partial class CodeEditor
         }
         VimModeChanged?.Invoke(this, EventArgs.Empty);
         FollowInputMethod();
+    }
+
+    /// <summary>Text replace mode types over: a key's, an input method's committed text, a dead key's character.</summary>
+    private void TypeOverInReplaceMode(string typed)
+    {
+        inputMethod?.Committed();
+        foreach (System.Text.Rune rune in typed.EnumerateRunes())
+        {
+            if (vim is not { Mode: VimMode.Replace } replacing)
+            {
+                break;
+            }
+            FollowVim(replacing.Press(rune.ToString(), document.Snapshot, selections, VimView), VimMode.Replace);
+        }
+        VimModeChanged?.Invoke(this, EventArgs.Empty);
+        FollowVimTimeout();
     }
 
     /// <summary>The host laid out the lines Vim's = asked for (<paramref name="request"/>) as the step of undo
@@ -342,11 +359,11 @@ public sealed partial class CodeEditor
         VimSaid?.Invoke(this, new VimMessage(said, Error: false));
     }
 
-    /// <summary>An input method composes in insert mode and on the command line alone, never at normal mode's commands; a
-    /// composition the command line closed under is dropped.</summary>
+    /// <summary>An input method composes in insert and replace mode and on the command line alone, never at normal mode's
+    /// commands; a composition the command line closed under is dropped.</summary>
     private void FollowVimComposing()
     {
-        bool composes = vim is null or { Mode: VimMode.Insert } or { CommandLine: not null };
+        bool composes = vim is null or { Mode: VimMode.Insert or VimMode.Replace } or { CommandLine: not null };
         if (Avalonia.Input.InputMethod.GetIsInputMethodEnabled(this) != composes)
         {
             if (!composes)
