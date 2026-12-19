@@ -489,7 +489,8 @@ pointer's "never" is a rule.
   `DisplayFormat` (DebuggerRulesTests); own code is `ModuleInfo.IsOwn`; an exception is read from what it stores, a
   getter or `ToString` only where that can't be; a step through a recording goes by `MomentSteps`, its time by
   `RecorderClock` and `ProgramHolds`; a library's types are shown as `DapTypePresentation` says, never by engine code
-  naming a library; a program's Debug and Trace lines reach its Debug tab only as `DapOutputCategories.ProgramLog`
+  naming a library, a debugger view made through the constructor taking the value (`ManagedDebugger.ConstructorTaking`),
+  never the first `.ctor` by name, as the runtime runs a constructor on any object given it; a program's Debug and Trace lines reach its Debug tab only as `DapOutputCategories.ProgramLog`
   (`ConsoleSink.ProgramLogged`); a decompiled document `DecompiledDocuments`; a symbol server only through `SymbolKey`;
   an HTTPS dev certificate is only read; what launch and attach share `SessionArguments`.
 - **BDD (Reqnroll, SpecFlow).** A .feature file is read only through `FeatureReading`, its steps matched only through
