@@ -1288,6 +1288,18 @@
     <value>Unversioned Files</value>
     <comment>The Commit window's group of the files Git does not track yet.</comment>
   </data>
+  <data name="HeldBackGroup" xml:space="preserve">
+    <value>Held Back</value>
+    <comment>The Commit window's group, at the foot of its list, of the changed files the person unticked, whole or some of their changes: kept out of commits until ticked again.</comment>
+  </data>
+  <data name="HeldBackTip" xml:space="preserve">
+    <value>Left out of every commit until ticked again</value>
+    <comment>The tip of the Commit window's Held Back group: the files under it stay out of every commit, the person's and an agent's, until their boxes are ticked again.</comment>
+  </data>
+  <data name="ChangesHeldBack" xml:space="preserve">
+    <value>{held, number} of {all, plural, one {# change} other {# changes}} held back</value>
+    <comment>The tip of a box in the Commit window's Held Back group showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</comment>
+  </data>
   <data name="ConflictsGroup" xml:space="preserve">
     <value>Merge Conflicts</value>
     <comment>The Commit window's group of the files in conflict.</comment>

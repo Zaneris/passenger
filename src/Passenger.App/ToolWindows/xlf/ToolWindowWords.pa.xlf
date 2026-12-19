@@ -1600,6 +1600,21 @@
         <target state="translated" state-qualifier="leveraged-mt">ਅਨਵਰਜ਼ਨਡ ਫ਼ਾਈਲਾਂ</target>
         <note>The Commit window's group of the files Git does not track yet.</note>
       </trans-unit>
+      <trans-unit id="HeldBackGroup">
+        <source>Held Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੋਕੇ ਗਏ</target>
+        <note>The Commit window's group, at the foot of its list, of the changed files the person unticked, whole or some of their changes: kept out of commits until ticked again.</note>
+      </trans-unit>
+      <trans-unit id="HeldBackTip">
+        <source>Left out of every commit until ticked again</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੁੜ ਟਿੱਕ ਕਰਨ ਤੱਕ ਹਰ ਕਮਿਟ ਤੋਂ ਬਾਹਰ ਰੱਖਿਆ ਜਾਂਦਾ ਹੈ</target>
+        <note>The tip of the Commit window's Held Back group: the files under it stay out of every commit, the person's and an agent's, until their boxes are ticked again.</note>
+      </trans-unit>
+      <trans-unit id="ChangesHeldBack">
+        <source>{held, number} of {all, plural, one {# change} other {# changes}} held back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰੋਕੀਆਂ ਗਈਆਂ ਤਬਦੀਲੀਆਂ: {all, number} ਵਿੱਚੋਂ {held, number}</target>
+        <note>The tip of a box in the Commit window's Held Back group showing part ticked: how many of the file's changes are held back out of commits, of how many it has. {held} is at least 1 and fewer than {all}, which is at least 2.</note>
+      </trans-unit>
       <trans-unit id="ConflictsGroup">
         <source>Merge Conflicts</source>
         <target state="translated" state-qualifier="leveraged-mt">ਮਰਜ ਕੌਨਫ਼ਲਿਕਟ</target>

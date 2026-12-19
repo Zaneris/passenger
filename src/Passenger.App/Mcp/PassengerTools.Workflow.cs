@@ -147,12 +147,12 @@ public sealed partial class PassengerTools
     }
 
     [McpServerTool(Name = McpTools.VcsCommit, Title = "Commit", Destructive = true), Description(
-        "Commits the paths given (a folder's, every change under it, new files too), else what git's index holds where it holds staged changes, else every changed file but the unversioned (saved first), with message; amend changes the " +
+        "Commits the paths given (a folder's, every change under it, new files too), else what git's index holds where it holds staged changes, else all changes but the unversioned and those unticked in the Commit window (saved first), with message; amend changes the " +
         "last commit (with paths [], its message alone), push pushes after; signed and signed off as the Commit window does. lines maps a modified file to its lines to commit (\"3,12-14\", as vcs_status given " +
         "its path numbers its diff now), each changed line they name (a deletion beside one whole), the rest left uncommitted; with lines and no paths, only its files. " +
-        "stage true stages the paths and lines given into git's index instead (false unstages them), each one Undo in the window. With movesFirst, where git would no " +
-        "longer see a moved file as moved once committed with its edits, the moves go first in a commit of their own with that message. " +
-        "Returns the commit (the moves' before it, where made) and how the push went; a push the remote refuses is an error with git's reason, the commit made all the same.")]
+        "stage true stages the paths and lines given instead (false unstages them), each one Undo in the window. With movesFirst, where git would no " +
+        "longer see a moved file as moved once committed with its edits, the moves go first in their own commit with that message. " +
+        "Returns the commit (the moves' before it, where made) and how the push went; a refused push is an error with git's reason, the commit made all the same.")]
     public Task<string> VcsCommit(string? message = null, IReadOnlyList<string>? paths = null, Dictionary<string, string>? lines = null, bool amend = false, bool push = false,
         string? movesFirst = null, bool? stage = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -220,6 +220,30 @@ public sealed partial class PassengerTools
             chosen = [.. vcs.Changes.Where(c => c.Staged != StagedState.None && c.Kind is not (ChangeKind.Unversioned or ChangeKind.Conflicted))];
             passed = [];
         }
+        // With nothing named, what the Commit window holds back stays out as its commit leaves it out, whole in a merge's commit.
+        if (paths is null && lines is not { Count: > 0 } && !vcs.HoldsStaged && vcs.Repository is { } repository)
+        {
+            foreach (FileChange change in chosen.ToArray())
+            {
+                if (Session.HeldBack.Of(repository, change) is not { } held)
+                {
+                    continue;
+                }
+                bool whole = held.Changes is null || vcs.Merge.CommitsWhole;
+                FileDiff? diff = whole ? null : await vcs.WorkingDiffAsync(change.Path);
+                IReadOnlyList<DiffHunk> kept = diff is not null && held.Changes is { } changes ? (await BackgroundWork.Run(() => HeldBack.Matching(diff, changes), cancel)).Hunks : [];
+                if (whole || kept.Count > 0 && kept.Count == diff!.Hunks.Count)
+                {
+                    chosen.Remove(change);
+                    left.Add($"{Relative(change.Path)} (held back in the Commit window)");
+                }
+                else if (kept.Count > 0)
+                {
+                    partial[change.Path] = new PartialCommit(diff!, [.. diff!.Hunks.Where(h => !kept.Contains(h))], change.From);
+                    left.Add($"{Plural.Of(kept.Count, "change")} of {Relative(change.Path)} (held back in the Commit window)");
+                }
+            }
+        }
         // The moves go first only where git would lose one, as the Commit window offers it.
         string? first = movesFirst is not null && !amend && (await vcs.LostMovesAsync(chosen, partial)).Count > 0 ? movesFirst : null;
         AgentCall.Say($"Committing {Plural.Of(chosen.Count, "file")}{(first is null ? string.Empty : ", their moves first")}{(push ? " and pushing" : string.Empty)}");
@@ -231,7 +255,7 @@ public sealed partial class PassengerTools
             // A rebase stopped for conflicts goes on by its own action, which an agent runs by its id.
             throw new InvalidOperationException(vcs.Merge is { Operation: MergeOperation.Rebase, Stop: null }
                 ? $"{result.Commit.Message} (ide_action {AppActions.ContinueRebase} and {AppActions.AbortRebase})"
-                : chosen.Count == 0 && passed.Count > 0 && result.Commit.Message == Refusals.NoFilesChosenToCommit.English ? $"{result.Commit.Message}: {Plural.Listed(left)}"
+                : chosen.Count == 0 && left.Count > 0 && result.Commit.Message == Refusals.NoFilesChosenToCommit.English ? $"{result.Commit.Message}: {Plural.Listed(left)}"
                 : result.Commit.Message);
         }
         string made = result.Made is { } head ? $"{head.Short} {head.Subject}" : result.Commit.Message;
@@ -284,20 +308,12 @@ public sealed partial class PassengerTools
     private async Task<PartialCommit?> ChosenChangesAsync(VcsController vcs, FileChange change, string ranges)
     {
         string name = Relative(change.Path);
-        if (change.Kind is not (ChangeKind.Modified or ChangeKind.Renamed) || change.Mode is not null || change.Submodule != SubmoduleChange.None
-            || await vcs.BinaryChangeAsync(change.Path) is not null)
+        if (!change.ChangesApart || await vcs.BinaryChangeAsync(change.Path) is not null)
         {
             throw new ArgumentException($"{name} is {change.Kind.ToString().ToLowerInvariant()}{(change.Mode is null ? string.Empty : ", its mode changed")}: "
                 + "only a modified text file's changes go in apart; commit it whole with paths");
         }
-        OpenDocument? open = Editors.Find(change.Path) is { HoldsText: true } held ? held : null;
-        FileDiff? diff = open is null ? null : await vcs.DiffAsync(open);
-        if (diff is null)
-        {
-            string head = await vcs.HeadTextAsync(change.Path) ?? string.Empty;
-            TextSnapshot text = open?.Text.Snapshot ?? new TextDocument(Passenger.App.Editors.EditorArea.ReadText(change.Path) ?? string.Empty).Snapshot;
-            diff = await BackgroundWork.Run(() => FileDiff.Compare(head, text));
-        }
+        FileDiff diff = await vcs.WorkingDiffAsync(change.Path);
         (IReadOnlyList<DiffHunk> hunks, string? why) = PartialCommit.Touched(diff, ranges);
         return why is not null ? throw new ArgumentException($"{name}: {why} (vcs_status {name} shows them)")
             : hunks.SequenceEqual(diff.Hunks) ? null : new PartialCommit(diff, hunks, change.From);

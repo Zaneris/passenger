@@ -214,6 +214,9 @@ public sealed class VcsController : IDisposable
     /// as its own output (<see cref="IgnoredFolders.InToolOutput"/>).</summary>
     public IReadOnlyList<FileChange> Changes { get; private set; } = [];
 
+    /// <summary>The top of the working tree whose status <see cref="Changes"/> are, read whole; null before one is read.</summary>
+    public string? ChangesOf { get; private set; }
+
     /// <summary>The submodules the repository declares, by their full paths, as the last status read them.</summary>
     public IReadOnlyList<string> Submodules { get; private set; } = [];
 
@@ -660,6 +663,7 @@ public sealed class VcsController : IDisposable
             Upstream = null;
             Divergence = null;
             Changes = [];
+            ChangesOf = null;
             Submodules = [];
             Conflicts = [];
             Merge = MergeState.Idle;
@@ -737,6 +741,7 @@ public sealed class VcsController : IDisposable
             Changes = status.Changes.Any(c => c.Kind is ChangeKind.Unversioned && IgnoredFolders.InToolOutput(c.Path) || Others(c))
                 ? [.. status.Changes.Where(c => (c.Kind is not ChangeKind.Unversioned || !IgnoredFolders.InToolOutput(c.Path)) && !Others(c))]
                 : status.Changes;
+            ChangesOf = repository.Root;
             Conflicts = status.Conflicts;
             ignored = new HashSet<string>(status.Ignored.Select(path => PathNames.Relative(path, repository.Root)).OfType<string>(), PathNames.Comparer);
             Submodules = submodules ?? [];
@@ -3146,6 +3151,20 @@ public sealed class VcsController : IDisposable
             tracked.Last = new Compared(head, text, diff);
         }
         return await diff;
+    }
+
+    /// <summary>A changed file's text compared with the last commit's: its open text where it is open, else what the disk
+    /// holds, a side with no text (new, gone, binary, unreadable) empty.</summary>
+    public async Task<FileDiff> WorkingDiffAsync(string path)
+    {
+        UiThread.Check();
+        if (Holding(path) is { } open && await DiffAsync(open) is { } diff)
+        {
+            return diff;
+        }
+        string head = await HeadTextAsync(path) ?? string.Empty;
+        TextSnapshot text = Holding(path)?.Text.Snapshot ?? await BackgroundWork.Run(() => Passenger.App.Editors.EditorArea.Read(path)) ?? TextSnapshot.From(string.Empty);
+        return await BackgroundWork.Run(() => FileDiff.Compare(head, text));
     }
 
     private async Task<FileDiff> CompareAsync(string head, FileDiff? earlier, TextSnapshot text)

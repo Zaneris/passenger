@@ -12,8 +12,8 @@ namespace Passenger.Tests;
 public sealed partial class VcsTests
 {
     /// <summary>Group By | Directory lists the Commit window's changes under their folders, a folder holding one folder alone
-    /// as one row with it; a folder's box, at any depth, takes every file under it out of the commit or puts it in, a
-    /// folder holding some chosen files partly ticked; a folder closed hides its files and keeps them chosen; Group By
+    /// as one row with it; a folder's box, at any depth, takes every file under it out of the commit, under its folders in
+    /// Held Back, or puts it back under Changes; a folder closed hides its files and keeps them chosen; Group By
     /// again lists them flat, and the folder keeps it once opened again; a folder of new files left holding a folder alone
     /// is one row with it; the Git window's files are grouped alike, a closed folder kept, each Group By turning all.</summary>
     private void Group_by_directory_lists_changes_under_their_folders_and_a_folders_box_chooses_every_file_under_it()
@@ -51,20 +51,22 @@ public sealed partial class VcsTests
             Assert.True(named.StartsWith("Util.cs, level 4", StringComparison.Ordinal), $"A screen reader hears the Commit window's row of Util.cs as \"{named}\", not by its name at level 4");
             Ui.Click(Box(list, Folder(commit, "src")));
             Assert.Equal(["intro.md", "tools.cs"], ChosenNames(commit));
+            string[] held = ["Changes", "  docs/guide", "    intro.md", "  tools.cs", CommitView.HeldBackGroup, "  src", "    App", "      Main.cs", "      View.cs", "    Lib/Deep", "      Util.cs"];
+            Ui.Landed(() => commit.Rows.Select(Shown).SequenceEqual(held), $"src's files under their folders in Held Back, where it lists [{string.Join(", ", commit.Rows.Select(Shown))}]");
             Assert.True(Folder(commit, "src").IsChosen == false && Folder(commit, "App").IsChosen == false, "Unticking src left a folder under it ticked");
-            Assert.Null(commit.Rows.OfType<CommitGroup>().Single().IsChosen);
 
             Ui.Click(Box(list, Folder(commit, "App")));
             Assert.Equal(["Main.cs", "View.cs", "intro.md", "tools.cs"], ChosenNames(commit));
-            Assert.True(Folder(commit, "src").IsChosen is null, "src, holding App's chosen files and Util.cs left out, is not partly ticked");
+            string[] back = ["Changes", "  docs/guide", "    intro.md", "  src/App", "    Main.cs", "    View.cs", "  tools.cs", CommitView.HeldBackGroup, "  src/Lib/Deep", "    Util.cs"];
+            Ui.Landed(() => commit.Rows.Select(Shown).SequenceEqual(back), $"App's files back under Changes, where it lists [{string.Join(", ", commit.Rows.Select(Shown))}]");
 
-            Ui.Click(Ui.Row(list, Folder(commit, "src")).GetVisualDescendants().OfType<RowExpander>().Single());
+            Ui.Click(Ui.Row(list, Folder(commit, "src/App")).GetVisualDescendants().OfType<RowExpander>().Single());
             Assert.DoesNotContain(commit.Rows, r => r is CommitRow { Change.Name: "Main.cs" });
             Assert.Equal(["Main.cs", "View.cs", "intro.md", "tools.cs"], ChosenNames(commit));
 
             GroupBy(commit);
             Ui.Landed(() => !commit.Rows.OfType<CommitFolder>().Any(), "the changes listed flat again");
-            Assert.Equal(["Changes", "  intro.md", "  Main.cs", "  View.cs", "  Util.cs", "  tools.cs"], commit.Rows.Select(Shown));
+            Assert.Equal(["Changes", "  intro.md", "  Main.cs", "  View.cs", "  tools.cs", CommitView.HeldBackGroup, "  Util.cs"], commit.Rows.Select(Shown));
             Assert.True(Words(list, commit, "intro.md").Contains("docs/guide"), $"intro.md listed flat again does not say its folder beside its name: {Words(list, commit, "intro.md")}");
             Assert.Equal(["Main.cs", "View.cs", "intro.md", "tools.cs"], ChosenNames(commit));
 
@@ -79,7 +81,7 @@ public sealed partial class VcsTests
             CommitView view = again.CommitView;
             TestFolders.Write(folder, "new/Deep/Fresh.cs", "class Fresh { }\n");
             TestFolders.Write(folder, "new/Other.cs", "class Other { }\n");
-            string[] Unversioned() => [.. view.Rows.SkipWhile(r => r is not CommitGroup { Name: "Unversioned Files" }).Select(Shown)];
+            string[] Unversioned() => [.. view.Rows.SkipWhile(r => r is not CommitGroup { Name: "Unversioned Files" }).TakeWhile(r => r is not CommitGroup { Name: CommitView.HeldBackGroup }).Select(Shown)];
             Ui.WaitFor(() => Unversioned().SequenceEqual(["Unversioned Files", "  new", "    Deep", "      Fresh.cs", "    Other.cs"]), () => $"the new files under their folders, where it lists [{string.Join(", ", Unversioned())}]");
             File.Delete(Path.Combine(folder, "new", "Other.cs"));
             Ui.WaitFor(() => !Unversioned().Any(r => r.EndsWith("Other.cs", StringComparison.Ordinal)), () => $"the deleted file gone, where it lists [{string.Join(", ", Unversioned())}]");

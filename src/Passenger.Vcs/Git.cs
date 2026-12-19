@@ -56,6 +56,9 @@ public sealed record FileChange(string Path, ChangeKind Kind, string? From = nul
     /// <summary>Where a submodule's commit moved, for one whose commit did; null for any other change.</summary>
     public SubmoduleMove? Moved { get; init; }
 
+    /// <summary>Whether its changes can go into a commit one by one: a file modified or moved, its mode as it was, no submodule.</summary>
+    public bool ChangesApart => Kind is ChangeKind.Modified or ChangeKind.Renamed && Mode is null && Submodule == SubmoduleChange.None;
+
     /// <summary>Why the change cannot be committed here, or null when it can: a submodule whose own files changed while its
     /// commit did not, which only a commit in the submodule takes; or a file stored through a filter, in a folder not
     /// trusted, where it would go in as the disk has it (its deletion stores nothing).</summary>
