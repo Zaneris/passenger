@@ -25,8 +25,7 @@ public sealed class EditingSessionTests
     private const double WrappedWidth = 380;
 
     /// <summary>The long sessions' window height, about fifteen lines, which Up and Down scroll all the more. Each key draws
-    /// a frame into a new bitmap that the runtime counts as memory pressure, inducing a full collection every few frames:
-    /// at the rig's 700 a session took more than twice as long, drawing and collecting.</summary>
+    /// a frame, whose time grows with the lines it draws: at the rig's 700 the sessions took half as long again.</summary>
     private const double SessionHeight = 300;
 
     /// <summary>The keys of Rider's macOS keymap <see cref="AnyKey"/> presses, Undo and Redo among them twice as often.</summary>
