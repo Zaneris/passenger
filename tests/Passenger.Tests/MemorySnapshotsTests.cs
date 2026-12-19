@@ -207,6 +207,21 @@ public sealed class MemorySnapshotsTests : IDisposable
         double scrolled = across.Offset.X;
         Ui.Press(window, "down");
         Assert.True(Math.Abs(across.Offset.X - scrolled) < 0.5, $"A key down the comparison's rows took it back from {scrolled:0.#} to {across.Offset.X:0.#} sideways");
+
+        // Scrolled sideways, the Type column stays at the table's left edge, its name beside its numbers, none drawn over it.
+        Grid named = DeltaRow(memory, leaks);
+        ColumnTitles titles = across.GetVisualDescendants().OfType<ColumnTitles>().Single();
+        foreach (Control frozen in new[] { named.Children.Single(c => Grid.GetColumn(c) == 0), (Control?)(titles.Titles[0].Parent as Button) ?? titles.Titles[0] })
+        {
+            Rect name = Shown(frozen, across);
+            Assert.True(name.Left >= 0 && name.Left <= ListRow.TextStart + Gaps.Wide && name.Width > 0,
+                $"Scrolled sideways to {across.Offset.X:0.#}, the comparison's Type column stands at {name.Left:0.#}, off the table's left edge, where it stays put");
+            foreach (Control cell in ((Grid)frozen.Parent!).Children.Where(c => Grid.GetColumn(c) > 0))
+            {
+                Rect number = Shown(cell, across);
+                Assert.True(number.Width <= 0 || number.Left >= name.Right - 1, $"Scrolled sideways, column {Grid.GetColumn(cell)} draws at {number.Left:0.#}, over the type's name that ends at {name.Right:0.#}");
+            }
+        }
         window.Width = 1400;
         Ui.Settle();
         Grid wide = DeltaRow(memory, leaks);
@@ -809,6 +824,14 @@ public sealed class MemorySnapshotsTests : IDisposable
     /// <summary>Whether a table's part lies whole within what its sideways scroller shows.</summary>
     private static bool InSight(Control part, ScrollViewer across) =>
         part.TranslatePoint(default, across) is { } at && at.X >= -0.5 && at.X + part.Bounds.Width <= across.Viewport.Width + 0.5;
+
+    /// <summary>Where a cell draws in the table's view, past any part of it cut away.</summary>
+    private static Rect Shown(Control cell, Visual view)
+    {
+        Rect drawn = cell.Clip is { } clip ? clip.Bounds : new Rect(cell.Bounds.Size);
+        Point from = cell.TranslatePoint(drawn.TopLeft, view) ?? throw new InvalidOperationException("The cell is off the table");
+        return new Rect(from, drawn.Size);
+    }
 
     /// <summary>Whether a table is as wide as its place, or wider only by its first column's least, whatever the names in view.</summary>
     private static bool AsWideAsItsPlace(Grid row, ScrollViewer across) =>
