@@ -131,7 +131,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         TextBlock words => words.Text,
         ColouredCode code => code.Code,
         ScrollViewer { Content: Panel scrolled } => Said(scrolled.Children),
-        Border { Child: Panel { Children: [ColouredCode overload, ..] } } => overload.Code,
+        Border { Child: Panel { Children: [Border { Child: ColouredCode overload }, ..] } } => overload.Code,
         Panel panel when ReferenceEquals(panel, hoverContent) => Said(panel.Children),
         Panel panel when ReferenceEquals(panel, fixes) => string.Join(' ', panel.GetLogicalDescendants().OfType<Button>().Select(link => link.Content)),
         Panel row => string.Join(' ', row.Children.OfType<TextBlock>().Select(t => t.Text)),
@@ -390,7 +390,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
             Into.Children.RemoveAt(Into.Children.Count - 1);
             Border row = new();
             row.Classes.Add(StyleClasses.Overload);
-            ChosenMark.Hold(row, shown);
+            ChosenMark.Hold(row, new Border { Classes = { StyleClasses.CodeGround }, Child = shown });
             row.Classes.Set(StyleClasses.Chosen, isChosen);
             Into.Children.Add(row);
         }
