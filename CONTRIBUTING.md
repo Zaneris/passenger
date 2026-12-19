@@ -4,6 +4,16 @@ Thanks for helping. This page says how to report a problem, how to propose a cha
 to take. [`CLAUDE.md`](CLAUDE.md) is the repository's full guide (architecture, rules and how the tests work), written
 for coding agents and people alike; read the parts your change touches.
 
+## Where help counts most
+
+- **Reporting a problem** helps most: an issue with steps that show it. We usually fix a well-described problem faster
+  than we could review a pull request of it.
+- **Trying Passenger where we can't:** confirming a fix on your system, network or language setup, or a small project
+  that shows a bug.
+- **Reading it in your language.** Passenger's translations began as machine translations, marked so until someone who
+  speaks the language reviews them ([`docs/translating`](docs/translating/README.md)).
+- **Pull requests** are for issues labeled `help wanted`, and for translation reviews.
+
 ## Reporting a bug
 
 Search the [issues](https://github.com/Zaneris/passenger/issues) first: it may be known, or fixed on `main`. If it's new, open an issue with:
@@ -32,7 +42,8 @@ issue says what Passenger does now, what it should do and when it is done:
 
 For a feature, say also where it shows (which window, menu or setting) and which of Passenger's existing pieces it
 builds on. A maintainer agrees the change by labeling the issue `accepted`, sometimes after reshaping it; wait for
-that before starting. We may offer to build an accepted idea ourselves, crediting you as its co-author.
+that. We usually build an accepted idea ourselves, crediting you as its co-author; one we would welcome help
+with is labeled `help wanted`.
 
 A new feature is the best Passenger can make it from what it already has, not a copy of another IDE's. Only its
 keyboard shortcuts follow Rider's keymaps.
@@ -147,11 +158,9 @@ language shares, and `just xlf`, which lists, exports, imports and checks a lang
 
 ## Pull requests
 
-- **A bug fix is welcome any time,** with a test that fails without it. **A feature or a larger change is considered
-  only for an `accepted` issue;** a pull request without one is closed with thanks and a pointer to propose it.
-- **Small issues stay with us.** A fix that takes us less time to make than to review isn't assigned to anyone outside
-  the project, so an offer to take one is answered with thanks and a pointer elsewhere. Issues open to you are labeled
-  `help wanted`; larger accepted work is open to whoever says first that they're taking it.
+- **A pull request is for an issue labeled `help wanted`,** or a translation review. For anything else, open an issue
+  instead: a fix takes us less time to make than to review, so a pull request on another issue is closed with thanks,
+  and we fix the issue.
 - **One change a pull request,** with no unrelated edits or reformatting.
 - **Fill in the template's checklist.** Each box is something a maintainer would otherwise check by hand; a pull
   request with boxes left empty waits until they're done.

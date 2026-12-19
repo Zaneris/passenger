@@ -478,8 +478,8 @@ written once as Svelte components, each language's words from `tools/site-words`
 
 ## Contributing
 
-[`CONTRIBUTING.md`](CONTRIBUTING.md) says how to report a bug, propose a change and open a pull request, and what
-working on Passenger needs.
+Reporting a problem helps most. [`CONTRIBUTING.md`](CONTRIBUTING.md) says how, which issues welcome a pull request
+(`help wanted`), and what working on Passenger needs.
 
 ## License
 
