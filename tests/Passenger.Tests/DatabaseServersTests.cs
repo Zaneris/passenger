@@ -1104,9 +1104,9 @@ public sealed class DatabaseServersTests
     }
 
     /// <summary>PostgreSQL's partitioned table stands among its schema's tables alone, its partitions under it in a group of
-    /// their own after its others, one in another schema and one partitioned in turn, its key among its keys; completion,
-    /// an agent and the schema's diagram list it so too, a statement naming a partition still reading its columns; and its
-    /// data is every partition's rows.</summary>
+    /// their own after its others, one in another schema and one partitioned in turn, its partition key and its primary key
+    /// of three columns each one row among its keys; completion, an agent and the schema's diagram list it so too, a
+    /// statement naming a partition still reading its columns; and its data is every partition's rows.</summary>
     private static void Partitioned(MainWindow window, Passenger.App.Workspace.OpenDocument sql)
     {
         DatabaseExplorer explorer = window.DatabaseExplorer;
@@ -1129,7 +1129,10 @@ public sealed class DatabaseServersTests
         DatabaseNode sales = Row(DatabaseNodeKind.Table, "ledger", "sales");
         Open(sales);
         Assert.Equal(DatabaseWords.PartitionsGroup, sales.Children!.Last().Said);
-        Assert.Contains(Group(sales, DatabaseWords.KeysGroup).Children!, r => r.Kind == DatabaseNodeKind.Key && r.Title.EndsWith("RANGE (sold)", StringComparison.Ordinal));
+        // Each key once, a key of several columns naming them in its order, the partitions' own keys none of the table's.
+        string[] keys = [.. Group(sales, DatabaseWords.KeysGroup).Children!.Where(r => r.Kind == DatabaseNodeKind.Key).Select(r => r.Title)];
+        Assert.True(keys.Length == 2 && keys.Count(k => k.StartsWith("sales_pkey ·", StringComparison.Ordinal) && k.EndsWith("id, sold, region", StringComparison.Ordinal)) == 1
+            && keys.Count(k => k.EndsWith("RANGE (sold)", StringComparison.Ordinal)) == 1, $"sales' keys are {string.Join("; ", keys)}");
         DatabaseNode partitions = Group(sales, DatabaseWords.PartitionsGroup);
         Open(partitions);
         Assert.Equal([("archive", "sales_2024"), ("ledger", "sales_2025"), ("ledger", "sales_2026")],

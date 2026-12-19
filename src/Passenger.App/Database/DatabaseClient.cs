@@ -353,9 +353,16 @@ internal static partial class DatabaseClient
                 columns.Add(new DatabaseColumn((string)row[0]!, (string)row[1]!, Convert.ToInt32(row[2], CultureInfo.InvariantCulture) == 0 && !primary,
                     primary, Convert.ToInt32(row[4], CultureInfo.InvariantCulture) > 0));
             }
-            keys.AddRange(columns.Where(c => c.Primary).Select(c => $"PRIMARY KEY · {c.Name}"));
-            DatabaseRows foreign = await ReadAsync(connection, "SELECT \"from\", \"table\", \"to\" FROM pragma_foreign_key_list(@table)", [("@table", table.Name)], cancel);
-            keys.AddRange(foreign.Rows.Select(r => $"FOREIGN KEY · {r[0]} → {r[1]}.{r[2]}"));
+            // A key of several columns is one key, its columns in the key's order.
+            string[] primaryKey = [.. info.Rows.Where(r => Convert.ToInt32(r[3], CultureInfo.InvariantCulture) > 0).OrderBy(r => Convert.ToInt32(r[3], CultureInfo.InvariantCulture))
+                .Select(r => (string)r[0]!)];
+            if (primaryKey.Length > 0)
+            {
+                keys.Add($"PRIMARY KEY · {string.Join(", ", primaryKey)}");
+            }
+            DatabaseRows foreign = await ReadAsync(connection, "SELECT id, \"from\", \"table\", \"to\" FROM pragma_foreign_key_list(@table) ORDER BY id, seq", [("@table", table.Name)], cancel);
+            keys.AddRange(foreign.Rows.GroupBy(r => Convert.ToInt64(r[0], CultureInfo.InvariantCulture))
+                .Select(g => $"FOREIGN KEY · {string.Join(", ", g.Select(r => $"{r[1]} → {r[2]}.{r[3]}"))}"));
             DatabaseRows indexed = await ReadAsync(connection, "SELECT name, \"unique\" FROM pragma_index_list(@table)", [("@table", table.Name)], cancel);
             foreach (object?[] index in indexed.Rows)
             {
@@ -410,7 +417,9 @@ internal static partial class DatabaseClient
                 "SELECT tc.CONSTRAINT_TYPE, kcu.COLUMN_NAME, tc.CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc "
                 + "JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE kcu ON tc.CONSTRAINT_NAME=kcu.CONSTRAINT_NAME AND tc.TABLE_SCHEMA=kcu.TABLE_SCHEMA AND tc.TABLE_NAME=kcu.TABLE_NAME "
                 + "WHERE tc.TABLE_SCHEMA=@schema AND tc.TABLE_NAME=@table ORDER BY tc.CONSTRAINT_NAME,kcu.ORDINAL_POSITION", parameters, cancel);
-            keys.AddRange(constraints.Rows.Select(r => $"{r[2]} · {r[0]} · {r[1]}"));
+            // A key of several columns is one key, its columns in the key's order.
+            keys.AddRange(constraints.Rows.GroupBy(r => (Name: Convert.ToString(r[2], CultureInfo.InvariantCulture), Type: Convert.ToString(r[0], CultureInfo.InvariantCulture)))
+                .Select(g => $"{g.Key.Name} · {g.Key.Type} · {string.Join(", ", g.Select(r => Convert.ToString(r[1], CultureInfo.InvariantCulture)))}"));
             if (DatabasePartitions.Kept(connection, source.Kind))
             {
                 // A partitioned table's rows stand in its partitions by this key.
