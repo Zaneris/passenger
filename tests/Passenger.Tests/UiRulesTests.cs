@@ -640,12 +640,14 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             placed.Add((where, tabs));
             return place(tabs);
         }
+        Button after = ToolButtons.Of(IconKeys.Run, Passenger.Core.Words.Verbatim("Run"), () => { });
         StackPanel shown = new()
         {
             HorizontalAlignment = HorizontalAlignment.Left,
             Spacing = Gaps.Wide,
             Children =
             {
+                new Border { Width = 260, Child = Placed("a header's tabs with a button after them", tabs => new ShrinkingRow { Spacing = Gaps.Tight, Children = { tabs, after } }) },
                 new Border { Width = 220, Child = Placed("a tool window's bar beside a tool", tabs => Passenger.App.ToolWindows.ToolBars.Top(Passenger.App.ToolWindows.ToolBars.Flow(tabs,
                     ToolButtons.Of(IconKeys.Filter, Passenger.Core.Words.Verbatim("Filter"), () => { })))) },
                 new Border { Width = 220, Child = Placed("a dialog's grid", tabs => new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { tabs } }) },
@@ -676,6 +678,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 Assert.True(cut.Length == 0, $"In {where}, {cut.Length} tab of words alone is drawn cut at the row's end, its words stopping mid-letter with no "
                     + "ellipsis: a tab with no icon to show stands whole or goes behind Hidden Tabs");
             }
+            Control lister = ((ShrinkingRow)placed[0].Tabs.Toggles[0].GetVisualParent()!).Lister!;
+            double listed = lister.TranslatePoint(new Point(lister.Bounds.Width, 0), window)?.X ?? double.NaN;
+            double button = after.TranslatePoint(default, window)?.X ?? double.NaN;
+            Assert.True(Math.Abs(button - listed - Gaps.Tight) < 1, $"The button after a header's tabs stands at {button:0.#}, where their Hidden Tabs ends at {listed:0.#}: "
+                + "a row of tabs gone short hands back the room it leaves, so what follows it stands right after it");
         }
         finally
         {

@@ -268,7 +268,7 @@ public sealed class ShrinkingRow : Panel
         }
         for (int i = 0; i < Children.Count; i++)
         {
-            if (Children[i].IsVisible && GetHandsBack(Children[i]))
+            if (Children[i].IsVisible && HandsBack(Children[i]))
             {
                 RoomGiven.Measure(Children[i], widths[i], availableSize.Height);
                 HandBack(i, whole);
@@ -277,7 +277,7 @@ public sealed class ShrinkingRow : Panel
         double height = 0;
         for (int i = 0; i < Children.Count; i++)
         {
-            if (Children[i].IsVisible && GetHandsBack(Children[i]))
+            if (Children[i].IsVisible && HandsBack(Children[i]))
             {
                 height = Math.Max(height, Children[i].DesiredSize.Height);
                 continue;
@@ -428,6 +428,10 @@ public sealed class ShrinkingRow : Panel
     public static bool GetHandsBack(Control child) => child.GetValue(HandsBackProperty);
 
     public static void SetHandsBack(Control child, bool value) => child.SetValue(HandsBackProperty, value);
+
+    /// <summary>Whether a child hands back the room it leaves: one marked so, or a row of tabs, which gives way by whole
+    /// tabs, so what follows it (a tool window header's button after its tabs) stands right after its last.</summary>
+    private static bool HandsBack(Control child) => GetHandsBack(child) || RowIn(child) is { HoldsTabs: true };
 
     /// <summary>A child that stands at the row's end, it and those after it, the room the row has beyond its children's
     /// between them and those before: a row's detail (<see cref="ListRow.DetailText"/>), which, after its name, still gives
