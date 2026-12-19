@@ -103,17 +103,26 @@ public sealed partial class Vim
         };
     }
 
-    /// <summary>A mappings file's set lines done in turn as :set does them, over the options of <paramref name="registers"/>;
-    /// what each one refused, said as :set says it.</summary>
+    /// <summary>A mappings file's set lines done in turn as :set does them, over the options of <paramref name="registers"/>,
+    /// each option apart, so one Vim mode lacks leaves the rest of its line set, as Vim sets every one it knows; the first
+    /// refusal of each line that refused any, said as :set says it.</summary>
     public static IReadOnlyList<Words> SetAll(VimRegisters registers, IEnumerable<string> lines)
     {
         Vim vim = new(registers);
         List<Words> refused = [];
         foreach (string line in lines)
         {
-            if (vim.Set(line.Trim()) is { MessageIsError: true, Message: { } why })
+            Words? first = null;
+            foreach (string option in line.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
-                refused.Add(why);
+                if (vim.Set(option) is { MessageIsError: true, Message: { } why })
+                {
+                    first ??= why;
+                }
+            }
+            if (first is not null)
+            {
+                refused.Add(first);
             }
         }
         return refused;

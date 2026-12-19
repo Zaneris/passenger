@@ -986,6 +986,15 @@ public sealed partial class Vim
             {
                 name = name[..name.IndexOfAny(['=', ':'])];
             }
+            if (word is "nocompatible" or "nocp" || (ask && word is "compatible" or "cp"))
+            {
+                // Vim mode is never Vi's compatible one, which a vimrc's set nocompatible asks for.
+                if (ask)
+                {
+                    answers.Add("nocompatible");
+                }
+                continue;
+            }
             if (Array.Find(NumberTable, o => o.Name == name || o.Short == name) is { Name: not null } number)
             {
                 int equals = item.IndexOfAny(['=', ':']);

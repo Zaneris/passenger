@@ -51,7 +51,8 @@ public sealed class VimModeTests : IDisposable
         string state = Path.Combine(folder, "state");
         Directory.CreateDirectory(state);
         string vimrc = Path.Combine(state, "vimrc");
-        File.WriteAllText(vimrc, "let mapleader = \",\"\nnnoremap <leader>d dd\ninoremap jk <Esc>\nset relativenumber\ninoremap <C-l> <Right>\nnnoremap <S-Tab> xx\n");
+        File.WriteAllText(vimrc, "set nocompatible\nsyntax on\nfiletype plugin indent on\nlet mapleader = \",\"\nnnoremap <leader>d dd\ninoremap jk <Esc>\n"
+            + "set incsearch relativenumber ignorecase\ninoremap <C-l> <Right>\nnnoremap <S-Tab> xx\n");
         (MainWindow window, CodeEditor editor) = Open("one\ntwo\nthree\n", state: state);
         try
         {
@@ -60,6 +61,10 @@ public sealed class VimModeTests : IDisposable
             Ui.WaitFor(() => window.VimMappings.All.Count == 4, "the mappings file read as Vim mode came on");
             Assert.True(window.Settings.LineNumbers == LineNumbering.Relative && editor.LineNumbers == LineNumbering.Relative,
                 $"The mappings file's set relativenumber left Settings' line numbers {window.Settings.LineNumbers}, the gutter's {editor.LineNumbers}");
+            // What Vim mode always does passes without a word, and an option it lacks leaves the rest of its line set, as Vim sets them all.
+            Assert.Equal(WindowWords.VimMappingsPassedOver(1, Path.GetFileName(window.VimMappingsPath), VimWords.UnknownOption("incsearch")).Shown, StatusWords(window));
+            Keys(window, ":set ic? nocp?<CR>");
+            Assert.Equal("ignorecase  nocompatible", StatusWords(window));
             Keys(window, ",d", together: true);
             Assert.Equal("two\nthree\n", Text(editor));
             Keys(window, "ix");

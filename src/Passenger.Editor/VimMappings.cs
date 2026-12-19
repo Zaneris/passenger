@@ -19,7 +19,8 @@ public sealed record VimMapping(VimMapModes Modes, IReadOnlyList<string> Keys, I
 
 /// <summary>Vim mode's mappings file read: its map, noremap and unmap lines by mode (n, v, x, o, i, and map and map! for
 /// several), the leader let mapleader sets for &lt;leader&gt;, and its set lines for the options; each line it cannot
-/// read passed over and kept with why, comments (") and blank lines passed over too. Keys are written in Vim's notation:
+/// read passed over and kept with why, comments (") and blank lines passed over too, as are syntax on and filetype on,
+/// which Passenger always does. Keys are written in Vim's notation:
 /// &lt;CR&gt;, &lt;Esc&gt;, &lt;Space&gt;, &lt;C-x&gt;, &lt;lt&gt;, &lt;Bar&gt;, &lt;Nop&gt; and the rest.</summary>
 public sealed class VimMappings
 {
@@ -110,6 +111,7 @@ public sealed class VimMappings
             Words? why = name switch
             {
                 "set" or "se" => Setting(rest, settings),
+                "syntax" or "sy" or "filetype" or "filet" when AlwaysDone(rest) => null,
                 "let" => Leader(rest, ref leader),
                 _ when MapCommand(name) is { } map => Map(map.Modes, map.Remaps, map.Removes, rest, leader, mappings),
                 _ => VimWords.MappingCommandUnread(name.Length > 0 ? name : line),
@@ -121,6 +123,11 @@ public sealed class VimMappings
         }
         return new VimMappings(mappings, settings, problems);
     }
+
+    /// <summary>Whether a syntax or filetype line asks only for what Passenger always does: a file's colours, its language,
+    /// and that language's plugins and indent.</summary>
+    private static bool AlwaysDone(string rest) =>
+        rest.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [.. string[] words, "on" or "enable"] && words.All(w => w is "plugin" or "indent");
 
     private static Words? Setting(string rest, List<string> settings)
     {
