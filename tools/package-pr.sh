@@ -3,10 +3,10 @@
 # and WinGet: `tools/package-pr.sh UPSTREAM PACKAGE BRANCH TITLE FIRST FOLDER FILE...` puts each FILE into FOLDER on
 # BRANCH of the fork of UPSTREAM (Homebrew/homebrew-cask) that GH_TOKEN's account has, made if it has none, and opens
 # the request from it, titled FIRST while UPSTREAM has no PACKAGE yet (the cask, or the package's folder), else TITLE.
-# The branch is one commit on UPSTREAM's newest, made through Git's data API and the branch moved to it at once, so a
-# request already open from it (the script run again) takes the files and stays open. With REPLACES set, the account's
-# open requests from a branch REPLACES and an earlier version name (BRANCH being REPLACES and this version) are closed,
-# each saying which request replaces it. All through GitHub's API by gh, cloning neither repository.
+# The branch is one commit on the newest of UPSTREAM's the fork holds, made through Git's data API and the branch moved
+# to it at once, so a request already open from it (the script run again) takes the files and stays open. With REPLACES
+# set, the account's open requests from a branch REPLACES and an earlier version name (BRANCH being REPLACES and this
+# version) are closed, each saying which request replaces it. All through GitHub's API by gh, cloning no repository.
 set -eu
 . "$(dirname "$0")/release-common.sh"
 [ $# -ge 7 ] || fail "usage: [REPLACES=PREFIX] package-pr.sh UPSTREAM PACKAGE BRANCH TITLE FIRST FOLDER FILE..."
@@ -34,11 +34,21 @@ until gh api "repos/$fork" --silent 2> /dev/null; do
     sleep 3
 done
 
-# The fork brought up to date first, as the branch's commit is made there on the upstream's newest commit it then holds.
+# Synced first where GitHub lets a token that may not write workflows (not once the upstream changed one), then built on.
 base=$(gh api "repos/$upstream" --jq .default_branch)
-gh api -X POST "repos/$fork/merge-upstream" -f "branch=$base" --silent
-commit=$(gh api "repos/$fork/git/ref/heads/$base" --jq .object.sha)
-gh api "repos/$upstream/contents/$package?ref=$commit" --silent 2> /dev/null || title=$first
+if synced=$(gh api -X POST "repos/$fork/merge-upstream" -f "branch=$base" --silent 2>&1); then
+    refused=
+else
+    refused=$(printf '%s\n' "$synced" | sed -n 's/^gh: //p' | tail -n 1)
+    [ -n "$refused" ] || refused=$(printf '%s\n' "$synced" | tail -n 1)
+    [ -n "$refused" ] || refused="gh said nothing"
+fi
+[ -z "$synced" ] || printf '%s\n' "$synced" >&2
+commit=$(gh api "repos/$upstream/compare/$base...$user:$base?per_page=1" --jq .merge_base_commit.sha)
+if [ -n "$refused" ]; then
+    note "$fork was not brought up to date with $upstream, as GitHub said: $refused. So $branch is made on $commit, the newest commit of $upstream the fork holds, and the request shows its files alone all the same."
+fi
+gh api "repos/$upstream/contents/$package?ref=$base" --silent 2> /dev/null || title=$first
 
 entries='[]'
 for file in "$@"; do

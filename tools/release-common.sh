@@ -1,13 +1,22 @@
 # What the release scripts and the recipes beside them share, sourced by each (package-mac.sh, package-win.sh,
-# package-linux.sh, container-tools.sh, debug-relay.sh, recorder-rust.sh, release-notes.sh, app-icon.sh) and by
-# `just publish` after their `set -eu`: a failure said under the script's name, the checkout's root, the version a release
-# is, a project's Release publish, and the checks of what it carries and of a portable copy. A function given the
-# checkout's root takes it first.
+# package-linux.sh, package-pr.sh, container-tools.sh, debug-relay.sh, recorder-rust.sh, release-notes.sh, app-icon.sh)
+# and by `just publish` after their `set -eu`: a failure or a note said under the script's name, the checkout's root, the
+# version a release is, a project's Release publish, and the checks of what it carries and of a portable copy. A function
+# given the checkout's root takes it first.
 
 # Says why on stderr, under the name of the script that sourced this ($0 without .sh), and ends it.
 fail() {
     echo "$(basename "$0" .sh): $*" >&2
     exit 1
+}
+
+# Says what a script did otherwise than asked, under its name, under GitHub Actions as a notice in the run's summary.
+note() {
+    if [ "${GITHUB_ACTIONS:-}" = true ]; then
+        echo "::notice title=$(basename "$0" .sh)::$(printf '%s' "$*" | sed 's/%/%25/g')"
+    else
+        echo "$(basename "$0" .sh): $*"
+    fi
 }
 
 # Prints the checkout's root, the folder above the sourcing script's own, taken as root=$(checkout_root).
