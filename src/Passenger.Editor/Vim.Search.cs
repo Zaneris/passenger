@@ -142,16 +142,7 @@ public sealed partial class Vim
                 typed.Clear();
                 return VimResult.Held;
             case VimKeys.CtrlW:
-                int end = typed.Length;
-                while (end > 0 && typed[end - 1] == ' ')
-                {
-                    end--;
-                }
-                while (end > 0 && typed[end - 1] != ' ')
-                {
-                    end--;
-                }
-                typed.Length = end;
+                typed.Length = WordStartBefore(typed);
                 return VimResult.Held;
             case VimKeys.Up or VimKeys.Down:
                 int at = Math.Clamp(back + (key == VimKeys.Up ? 1 : -1), 0, history.Count);
@@ -172,6 +163,23 @@ public sealed partial class Vim
             typed.Append(character);
         }
         return VimResult.Held;
+    }
+
+    /// <summary>Where the word before the command line's end begins, which Ctrl-W takes back: the blanks before the end,
+    /// then a run of one kind, a word's characters or punctuation, as Vim's word motions part them.</summary>
+    private static int WordStartBefore(StringBuilder typed)
+    {
+        int end = typed.Length;
+        while (end > 0 && VimMotions.IsBlank(typed[end - 1]))
+        {
+            end--;
+        }
+        bool word = end > 0 && WordCharacters.IsWord(typed[end - 1]);
+        while (end > 0 && !VimMotions.IsBlank(typed[end - 1]) && (WordCharacters.Extends(typed[end - 1]) || WordCharacters.IsWord(typed[end - 1]) == word))
+        {
+            end--;
+        }
+        return end;
     }
 
     /// <summary>/ or ? ended with Enter: the pattern (the last one where none is typed) and its offset kept as the last

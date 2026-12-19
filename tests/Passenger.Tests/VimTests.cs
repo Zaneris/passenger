@@ -458,6 +458,8 @@ public sealed partial class VimTests
         Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":2,3y 2<CR>"),
         Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d# 2 p<CR>"),
         Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d 0<CR>"),
+        // The command line's Ctrl-W takes back the word before it by its kind, a word's characters or punctuation, not all back to a blank.
+        Pressing(["a/b c", "b c"], 1, 1, ":s/b c/b.c<C-w>d/<CR>"),
         // Forced motions: an inclusive end toggled at a line's end and on an empty line, an inner block over lines, a block to the lines' ends after $, and . moving again from its caret.
         Pressing(["one two six", "seven"], 1, 9, "dvw"),
         Pressing(["one two six", "seven"], 1, 1, "$dvl"),
