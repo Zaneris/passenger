@@ -391,7 +391,7 @@ pointer's "never" is a rule.
   kept layout records windows by `ToolWindowIds`, so a value never changes; one `Dock.Add` per window; a window leaves
   its stripe only through `DockHost.SetOnStripe`, comes by itself only through `DockHost.Offer`, asks its split through
   `ToolWindow.Half` and its least width through `IWantsWidth`, never `MinWidth`; every row of tabs short of room is laid
-  out by `TabsInSight`; every property list a `PropertyList<T>`. A view is built when first shown: what the IDE writes
+  out by `TabsInSight`, a tab cut at its end only where its icon shows (`ShrinkingRow.LeadOf`); every property list a `PropertyList<T>`. A view is built when first shown: what the IDE writes
   while it's hidden lives in a model; a view letting go on `DetachedFromVisualTree` shows itself again on attach.
 - **C#.** `CSharpService`, `CodeAssist`, each language's answers a `LanguageAssist` in `LanguageAssists`' one order. A
   check of Passenger's own on an open file derives from `OpenFileChecks`; a reformat ends through
@@ -836,7 +836,7 @@ stop's evaluations, so stop once it has run a round (#599); `SelfDebuggingTests`
   Passenger's own consistency settles a design question. The shared pieces, by name (UiRulesTests holds them): dialogs
   `DialogFooter`, `DialogWidths.Fix`, `DialogSide.Of`, `ConfirmDialog` (`Lasting`), `FormRows` (`Read`, `Asked`),
   `CheckRows`; menus `MenuChoice`, `ListMenus`, `RowMenuItem`, `FilterMenu`, `MenuTrimming`, `ChoicePopup`; tabs
-  `ToolTabs` (a window's page tabs in its header, `ToolWindow.Tools`, never a bar of their own), `Segments`, `TabStrips`; popups `PopupFrame` (`HoldKeys`; a key it takes is the keymap's,
+  `ToolTabs` (a Strip lays its tabs in `ToolTabs.Row` wherever it stands, a window's pages in its header through `ToolWindow.Tools`, never a bar of their own), `Segments`, `TabStrips` (an editor group's file tabs alone); popups `PopupFrame` (`HoldKeys`; a key it takes is the keymap's,
   `AppActions.Presses`), `PopupHost`, `PopupPlacement.Place` (`SpotOn`, `HideBeside`, `OverWindow`; a card beside the list
   never narrower than its code reads, `InfoCard.CodeLinesBroken`), `InfoCard` (its code `CodeLines`, at the code size in
   force through `.code.atCodeSize`, `CodeFonts.SizeKey`; Parameter Info giving way to its signature, `IGivesWayToItsHead`); rows `ListRow` (`Height` 24, cut only as `ListRow.CutOf` says), `ShrinkingRow` (a row's parts side
