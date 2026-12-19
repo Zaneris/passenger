@@ -426,6 +426,7 @@ public sealed partial class CodeEditor
         {
             return;
         }
+        OverlaysDrawn++;
         double gutter = frameGutter;
         Size size = frameSize;
         double left = TextLeft - scroll.X;

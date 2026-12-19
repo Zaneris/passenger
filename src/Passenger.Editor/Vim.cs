@@ -221,6 +221,32 @@ public sealed partial class Vim(VimRegisters registers)
     /// which a dead key or an input method may give as text alone.</summary>
     public bool AwaitsCharacter => Mode is not (VimMode.Insert or VimMode.Replace) && commandLine is null && typedAhead.Count == 0 && WaitsForCharacter;
 
+    /// <summary>Whether normal mode's keys typed so far hold an operator waiting for its motion or object (d, c, y, &lt;,
+    /// &gt;, =, g~, gu, gU, gq, gw), a register's name passed over.</summary>
+    public bool AwaitsMotion
+    {
+        get
+        {
+            if (Mode != VimMode.Normal || commandLine is not null)
+            {
+                return false;
+            }
+            for (int i = 0; i < pending.Count; i++)
+            {
+                if (pending[i] == "\"")
+                {
+                    i++;
+                    continue;
+                }
+                if (pending[i] is "d" or "c" or "y" or ">" or "<" or "=" || (pending[i] == "g" && i + 1 < pending.Count && pending[i + 1] is "~" or "u" or "U" or "q" or "w"))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
     /// <summary>Whether the keys typed so far end with a command waiting for a character of its own (f, t, r, m, a mark, q,
     /// @, the register " names), not with a register's name.</summary>
     private bool WaitsForCharacter => pending.Count > 0 && !(pending.Count >= 2 && pending[^2] == "\"")

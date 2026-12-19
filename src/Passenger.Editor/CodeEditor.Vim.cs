@@ -280,7 +280,17 @@ public sealed partial class CodeEditor
         {
             followingVim = false;
         }
+        if (vim?.AwaitsMotion == true != caretAwaitsMotion)
+        {
+            // An operator begun or ended changes the caret's shape alone, which the overlay draws, shown at once.
+            caretAwaitsMotion = !caretAwaitsMotion;
+            RestartBlink();
+            RedrawOverlay();
+        }
     }
+
+    /// <summary>Whether the caret was last asked drawn as an operator waiting for its motion.</summary>
+    private bool caretAwaitsMotion;
 
     private void FollowVimResult(VimResult result, VimMode was)
     {
@@ -614,6 +624,7 @@ public sealed partial class CodeEditor
         document.BreakUndoGroup();
         FollowVimComposing();
         VimModeChanged?.Invoke(this, EventArgs.Empty);
+        RestartBlink();
         RedrawOverlay();
     }
 
@@ -640,9 +651,9 @@ public sealed partial class CodeEditor
     /// <summary>Where visual mode's block carets stand: its cursors, while the selections shown are its own.</summary>
     private IReadOnlyList<int> VisualCursors => vim is { } v && Vim.IsVisual(v.Mode) ? v.VisualCursors(selections) : [];
 
-    /// <summary>Normal mode's block over the character at the caret, as wide as it is drawn (a tab's stretch, a wide
-    /// character's two cells), one cell at a line's end.</summary>
-    private void DrawBlockCaret(DrawingContext context, TextSnapshot text, int caret, int row, double x, double y, double left)
+    /// <summary>A caret over the character at it, as wide as the character is drawn (a tab's stretch, a wide character's two
+    /// cells), one cell at a line's end: normal mode's block, or a line under it as broad as the bar caret.</summary>
+    private void DrawCellCaret(DrawingContext context, TextSnapshot text, int caret, int row, double x, double y, double left, CaretShape shape)
     {
         double width = metrics.CharWidth;
         int next = TextNavigation.NextGrapheme(text, caret);
@@ -663,6 +674,12 @@ public sealed partial class CodeEditor
             }
         }
         Rect block = new(Math.Round(left + x), y, Math.Max(1, Math.Round(left + x + width) - Math.Round(left + x)), metrics.LineHeight);
+        if (shape == CaretShape.Underline)
+        {
+            double thickness = Math.Min(CaretWidth, block.Height);
+            context.FillRectangle(palette.Caret, new Rect(block.X, block.Bottom - thickness, block.Width, thickness));
+            return;
+        }
         context.FillRectangle(palette.BlockCaret, block);
         context.DrawRectangle(null, palette.PenOf(palette.Caret, 1), block.Deflate(0.5));
     }

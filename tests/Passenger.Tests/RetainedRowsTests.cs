@@ -24,7 +24,7 @@ public sealed class RetainedRowsTests
     /// deleted, put back, pasted and worked on, and typed into after scrolling away, and with the guides of blocks a key
     /// opened and closed; and a key draws again only the rows it changed and those the caret left or entered, never a row
     /// above a line it did not change, the caret leaving a block for another none for the guides, under relative line
-    /// numbers only the numbers a move changed.</summary>
+    /// numbers only the numbers a move changed, and Vim mode's change of the caret's shape only the carets' layer.</summary>
     [AvaloniaFact]
     public void Retained_rows_show_what_rows_drawn_afresh_show_and_a_key_draws_again_only_what_it_changed()
     {
@@ -38,6 +38,31 @@ public sealed class RetainedRowsTests
         Flow.StepApart<RetainedRowsTests>("the guides of blocks keys opened and closed show what guides drawn afresh show, the caret crossing blocks drawing no row for them", t => t.The_guides_of_blocks_keys_opened_and_closed_show_what_guides_drawn_afresh_show_the_caret_crossing_blocks_drawing_no_row_for_them());
         Flow.StepApart<RetainedRowsTests>("deep in a long C# file each block's guide stands at its closing line's indent in its opening bracket's colour", t => t.Deep_in_a_long_file_each_blocks_guide_stands_at_its_closing_lines_indent_in_its_opening_brackets_colour());
         Flow.StepApart<RetainedRowsTests>("below a Python docstring longer than a reading looks back over the blocks keep their guides", t => t.Below_a_docstring_longer_than_a_reading_looks_back_over_the_blocks_keep_their_guides());
+        Flow.StepApart<RetainedRowsTests>("Vim mode's caret takes Neovim's shape for each mode, a change of shape drawing the carets' layer alone", t => t.Vim_modes_caret_takes_neovims_shape_for_each_mode_drawing_the_carets_layer_alone());
+    }
+
+    /// <summary>Vim mode's caret takes the shape Neovim's default 'guicursor' gives each mode: a block in normal mode, a
+    /// line under its character while an operator waits for its motion and in replace mode, a bar in insert mode; each
+    /// change of shape draws the carets' layer again and no row (#3350).</summary>
+    private void Vim_modes_caret_takes_neovims_shape_for_each_mode_drawing_the_carets_layer_alone()
+    {
+        EditorRig rig = Steady("one two\nthree\n");
+        CodeEditor editor = rig.Editor;
+        editor.UsesVim = true;
+        Ui.Settle();
+        Assert.Equal(CodeEditor.CaretShape.Block, editor.CaretDrawn);
+        foreach ((string key, CodeEditor.CaretShape shape) in new[]
+        {
+            ("D", CodeEditor.CaretShape.Underline), ("ESCAPE", CodeEditor.CaretShape.Block), ("I", CodeEditor.CaretShape.Bar),
+            ("ESCAPE", CodeEditor.CaretShape.Block), ("shift R", CodeEditor.CaretShape.Underline), ("ESCAPE", CodeEditor.CaretShape.Block),
+        })
+        {
+            (long rows, long overlays) = (editor.RowsDrawn, editor.OverlaysDrawn);
+            rig.Press(key);
+            Ui.Settle();
+            Assert.True(editor.CaretDrawn == shape && editor.RowsDrawn == rows && editor.OverlaysDrawn > overlays,
+                $"{key} left the caret drawn as {editor.CaretDrawn}, where Neovim's default draws {shape}, drawing {editor.RowsDrawn - rows} rows and the carets' layer {editor.OverlaysDrawn - overlays} times, where a shape alone draws the layer and no row");
+        }
     }
 
     /// <summary>In a Python file, below a docstring of two hundred lines whose words end in colons, the code's blocks keep
