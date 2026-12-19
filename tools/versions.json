@@ -448,48 +448,6 @@
       "line": "1"
     },
     {
-      "pin": "nuget:AWSSDK.SSOOIDC",
-      "why": "4.1.100.1, published on 2026-12-18 as 0.5.8 was being prepared, asks for AWSSDK.Core 4.1.100.2, which nuget.org did not serve an hour later (NU1102), so it does not restore; AWS publishes daily and the app carries its packages, so the eight move together right after 0.5.8, whichever 4.1 is newest then (#3095)",
-      "reasoned": "2026-12-18",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.DynamoDBv2",
-      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
-      "reasoned": "2026-12-18",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.RDS",
-      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
-      "reasoned": "2026-12-18",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.Redshift",
-      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
-      "reasoned": "2026-12-18",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.RedshiftServerless",
-      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
-      "reasoned": "2026-12-18",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.SecretsManager",
-      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
-      "reasoned": "2026-12-18",
-      "below": "4.2.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.SecurityToken",
-      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
-      "reasoned": "2026-12-18",
-      "below": "4.2.0"
-    },
-    {
       "pin": "nuget:Porta.Pty",
       "why": "2.2.6, published on 2026-12-18 after 0.5.8's release commits were tested, waits for the move right after 0.5.8, so the release's terminal runs on the 2.2.5 its tests ran on; held below 2.3.0, so a later 2.2 patch waits with it",
       "reasoned": "2026-12-18",
@@ -500,12 +458,6 @@
       "why": "3.37.1, published on 2026-12-18 after 0.5.8's release commits were tested, waits for the move right after 0.5.8, so the release carries the 3.37.0 its tests ran on; held below 3.38.0, so a later 3.37 patch waits with it",
       "reasoned": "2026-12-18",
       "below": "3.38.0"
-    },
-    {
-      "pin": "nuget:AWSSDK.SSO",
-      "why": "goes with AWSSDK.SSOOIDC, in one move right after 0.5.8 (#3095)",
-      "reasoned": "2026-12-18",
-      "below": "4.2.0"
     },
     {
       "pin": "nuget:Microsoft.CodeAnalysis.CSharp",

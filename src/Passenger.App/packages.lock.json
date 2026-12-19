@@ -91,74 +91,74 @@
       },
       "AWSSDK.DynamoDBv2": {
         "type": "Direct",
-        "requested": "[4.1.100, )",
-        "resolved": "4.1.100",
-        "contentHash": "lWVO5GbZ48tR3FZ4bZV83PXqhYFAjpNodMWSuIgx4M/GWl1BBQeTgBBkk3CllXP73kmV5sHYDA6q8PaAP4XMwQ==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "XH2CZKTYWoFl1eVP1AHQ2fnd11oF5G9mWhgzpWzfqNMnhVIQMc13GjjEVEpxNWRF/M7MMz5VdPw67/IIW9HKHw==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.100, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.RDS": {
         "type": "Direct",
-        "requested": "[4.1.100, )",
-        "resolved": "4.1.100",
-        "contentHash": "GO1rL+gVW5pnKlfjHNDEkDVBpi3BSXTbE7IShSP+LgTsyeHYHZugAf2QonqUD10fnvmeUEklHKxUghb9KpTIGg==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "Fadu6DJxDoqle7BGp9qTCip8jkwanK+3PiL/YmFJz0+LK7s5nRN+njxkPdxLlG92X3EcXV24WdDdvz4VJwgmag==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.100, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.Redshift": {
         "type": "Direct",
-        "requested": "[4.1.100, )",
-        "resolved": "4.1.100",
-        "contentHash": "L1sQ1KrRQzer+Bgj1lRG54kZF72PYAyb4q99mzNpnFLeHNBiAVgFvQfDEjn3Ge+CCTUxXePcXUZfXr8tQErWWw==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "kKseoenNsUfpfB6dRR3OyCvmuerRynS6st7d7paLJrq/Zd3RfHYPWLl0JqwieLtviQZ8q96VabZ2eBB/vU6/uQ==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.100, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.RedshiftServerless": {
         "type": "Direct",
-        "requested": "[4.1.100, )",
-        "resolved": "4.1.100",
-        "contentHash": "Z0UJXcY0sltRVNvpOL7JoCyg8ULLJaTL0p1jFP/Gb/q4ZFvF4ihB48ItwLzfWK8HIivrQ63FBkVheYxCkyTjgw==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "ftC+iNOE1/osQoWO1iVXD+egr0lVtlnfZuh17z3NLtUof45C9VMiPF+qPWsqgMh26CQVjZcK+qWEime6ZjX04g==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.100, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.SecretsManager": {
         "type": "Direct",
-        "requested": "[4.1.100, )",
-        "resolved": "4.1.100",
-        "contentHash": "kfuHq0ahyhKdJ47x2nH+9Y7+YUdtrPYj1IggOR2MskAa2KdH0svTb2J45ghR+5Qr4+9XHhu16PeZHMkUex/f5A==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "sTHzYwwGuqdzHXwqt3RxLjN3sZPSV4DoOXCJYs8O+06ApRaKvaomoaQ4KWLQcP5BWnC4z8IjG6QiW3AvqpJ0JA==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.100, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.SecurityToken": {
         "type": "Direct",
-        "requested": "[4.1.100, )",
-        "resolved": "4.1.100",
-        "contentHash": "UCf29neymVnq/P/yEZ4XmWHBE+l3xPMwIRlgeIr7VS1qbdSasQLLwUfOBL+UX7TRNlDWjYNh25W+/uiHhKRJGQ==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "Nz542xDz/agWNVPdjfDzcE1DlqHYmvM4GvLbKKWC8NOmHNumWvRzYU/XrhvLR136S6BoTbtN70R4zkE1aYwxUQ==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.100, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.SSO": {
         "type": "Direct",
-        "requested": "[4.1.100, )",
-        "resolved": "4.1.100",
-        "contentHash": "RakUiAZids01s7C44pORcmkXzHjfXqonYOX75uBcM8TnDBEllIiAvo6br9WmQVaCvnf9BVSnJodyrjj8BagZDA==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "fEcv7nCHyD8i6N4/vlwCaN+7uIpVWNH3fiuo63vguuczh5dp6+iKohkyo3Vmtm/Ga6PWl8g/mFwChIGRYNwV2w==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.100, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "AWSSDK.SSOOIDC": {
         "type": "Direct",
-        "requested": "[4.1.100, )",
-        "resolved": "4.1.100",
-        "contentHash": "2ykTxqYaRjdepvsgr5S0qlyHsPCKplRXTPOxTy8F1go2povjP+Q4pE6KEV6ffXBS9DvkEBM4U8t52ktfh5+kEg==",
+        "requested": "[4.1.100.1, )",
+        "resolved": "4.1.100.1",
+        "contentHash": "1ac7vUs9NjGSfSyF9vmFzJSsrF/2q5+NSrMHMcgUJ4fAM3ivU2vvT5Zjbl/5pvxH6GlxreN4qzJ3tn1aALCG6A==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.100, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "CassandraCSharpDriver": {
@@ -531,8 +531,8 @@
       },
       "AWSSDK.Core": {
         "type": "Transitive",
-        "resolved": "4.1.100",
-        "contentHash": "wxD2Nvym47/wPcUzMRljyO/N27sJmNU7zJnxRMdFbNLboP8yxbFscFS2J97gabsQNSSHT1Hp8TAT1dCZfF1Syw==",
+        "resolved": "4.1.100.2",
+        "contentHash": "RFr59X/zFZuhAVDdUOY3O/WKTobh0DYDGwm4XTQojYEMbXKkkdAfIWBXYC60TIRsFJp7GS1cLKErPpRwB/86SQ==",
         "dependencies": {
           "AWSSDK.Extensions.Numerics": "[4.1.100, 5.0.0)",
           "System.IO.Hashing": "11.0.0"
