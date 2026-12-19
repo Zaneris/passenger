@@ -217,6 +217,15 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>The count and keys typed toward a command not yet complete ("2d"), and toward a mapping, for the status bar.</summary>
     public string Pending => string.Concat(pending) + string.Concat(typedAhead);
 
+    /// <summary>Whether the keys typed so far in normal or visual mode wait for a character (<see cref="WaitsForCharacter"/>),
+    /// which a dead key or an input method may give as text alone.</summary>
+    public bool AwaitsCharacter => Mode is not (VimMode.Insert or VimMode.Replace) && commandLine is null && typedAhead.Count == 0 && WaitsForCharacter;
+
+    /// <summary>Whether the keys typed so far end with a command waiting for a character of its own (f, t, r, m, a mark, q,
+    /// @, the register " names), not with a register's name.</summary>
+    private bool WaitsForCharacter => pending.Count > 0 && !(pending.Count >= 2 && pending[^2] == "\"")
+        && pending[^1] is "f" or "F" or "t" or "T" or "r" or "m" or "'" or "`" or "q" or "@" or "\"";
+
     /// <summary>The registers yanks, deletes and puts use: the set the editor's host gives, shared by the editors it
     /// holds, and a set of the Vim's own where none is given.</summary>
     public VimRegisters Registers { get; set; } = registers;

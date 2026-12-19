@@ -90,7 +90,7 @@ public sealed partial class Vim
     private VimMapModes MapMode()
     {
         bool named = pending.Count >= 2 && pending[^2] == "\"";
-        if (commandLine is not null || !named && pending.Count > 0 && pending[^1] is "f" or "F" or "t" or "T" or "r" or "m" or "'" or "`" or "q" or "@" or "\"" or "g" or "z" or "i" or "a")
+        if (commandLine is not null || WaitsForCharacter || !named && pending.Count > 0 && pending[^1] is "g" or "z" or "i" or "a")
         {
             return VimMapModes.None;
         }

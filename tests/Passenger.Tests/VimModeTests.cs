@@ -109,11 +109,11 @@ public sealed class VimModeTests : IDisposable
         }
     }
 
-    /// <summary>While the command line is open an input method composes on it: what it composes shows at the line's end
-    /// in the status bar, its window opening there, never in the text, and a key it takes runs nothing; what it commits,
-    /// a dead key's character that comes with no key of its own, and press and hold's accent over the letter held are
-    /// typed on the line, the text left as it was until the command runs; closed, the line leaves the keys to Vim's
-    /// commands again, a search's error said in the person's language.</summary>
+    /// <summary>An input method composes on the command line, its composition at the line's end in the status bar, a key it
+    /// takes running nothing; what it commits, a dead key's character with no key of its own and press and hold's accent
+    /// over the letter held are typed on the line, in replace mode and for a command waiting for its character (r, f, t)
+    /// alike, the text left alone until a command runs; closed, the line leaves the keys to Vim's commands again, a
+    /// search's error said in the person's language.</summary>
     [AvaloniaFact]
     public void The_command_line_takes_what_an_input_method_composes_and_commits_and_leaves_the_text_alone()
     {
@@ -177,6 +177,30 @@ public sealed class VimModeTests : IDisposable
             Assert.Equal("é日本x 日本 cafè\nsecond line\n", Text(editor));
             Keys(window, "u");
             Ui.WaitFor(() => Text(editor) == "lpha 日本 cafè\nsecond line\n", () => $"u after replace mode left \"{Text(editor)}\"");
+            // Press and hold's accent in replace mode types over the letter its key just typed, not the one after it.
+            Keys(window, "0Re");
+            Avalonia.Input.TextInput.TextSelection typedOver = client.Selection;
+            client.Selection = new Avalonia.Input.TextInput.TextSelection(typedOver.End - 1, typedOver.End);
+            window.KeyTextInput("é");
+            Keys(window, "<Esc>");
+            Assert.Equal("épha 日本 cafè\nsecond line\n", Text(editor));
+            // A command waiting for its character takes one that comes as text alone, r, f and t alike, and Escape still cancels it (#3346).
+            Keys(window, "0r");
+            Assert.True(InputMethod.GetIsInputMethodEnabled(editor), "No input method composes for r's character");
+            window.KeyTextInput("ê");
+            Ui.Settle();
+            Assert.Equal("êpha 日本 cafè\nsecond line\n", Text(editor));
+            Keys(window, "f");
+            window.KeyTextInput("è");
+            Ui.Settle();
+            Assert.Equal(11, editor.Selections.Primary.Caret);
+            Keys(window, "0t");
+            window.KeyTextInput("日");
+            Ui.Settle();
+            Assert.Equal(4, editor.Selections.Primary.Caret);
+            Keys(window, "r<Esc>x");
+            Assert.True(Text(editor) == "êpha日本 cafè\nsecond line\n" && !InputMethod.GetIsInputMethodEnabled(editor),
+                $"r, Escape and x left \"{Text(editor)}\", where Escape cancels r and x deletes the blank, normal mode's keys commands again");
 
             // Vim's errors read in the person's language, their numbers kept for a search of Vim's help.
             UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);

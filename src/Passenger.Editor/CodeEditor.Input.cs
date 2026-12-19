@@ -99,6 +99,16 @@ public sealed partial class CodeEditor
             }
             return;
         }
+        if (vim is { AwaitsCharacter: true })
+        {
+            // A command waiting for its character takes it as the command line takes what is typed.
+            e.Handled = true;
+            if (Printable(e.Text) is { Length: > 0 } given)
+            {
+                TypeToVimCommand(given);
+            }
+            return;
+        }
         if (IsReadOnly)
         {
             // Outside Vim's insert mode the text is a command's, taken at the key press.
