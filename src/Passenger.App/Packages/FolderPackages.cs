@@ -126,6 +126,7 @@ public sealed partial class FolderPackages
         feeds = made;
         audit = null;
         deprecations = new(StringComparer.OrdinalIgnoreCase);
+        details = new(StringComparer.OrdinalIgnoreCase);
         SourcesChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }

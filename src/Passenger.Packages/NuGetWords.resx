@@ -32,6 +32,10 @@
     <value>{version} or later</value>
     <comment>A package's versions, as a version range says them; {version} the least ("2.0.0 or later").</comment>
   </data>
+  <data name="AnyVersion" xml:space="preserve">
+    <value>any version</value>
+    <comment>A package's versions, as a version range says them where it names none, as a package's dependency may.</comment>
+  </data>
   <data name="VersionExactly" xml:space="preserve">
     <value>exactly {version}</value>
     <comment>A package's versions, as a version range says them; {version} the only one ("exactly 1.0.0").</comment>

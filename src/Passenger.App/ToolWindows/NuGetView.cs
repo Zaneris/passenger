@@ -945,6 +945,8 @@ public sealed partial class NuGetView : DockPanel
         picker[ShownWords.NameProperty] = ToolWindowWords.VersionOf(Words.Verbatim(row.Id));
         StackPanel vulnerabilities = new() { Spacing = Gaps.Normal };
         StackPanel deprecated = new() { Spacing = Gaps.Normal };
+        StackPanel about = new() { Name = "About", Spacing = Gaps.Tight, IsVisible = false };
+        StackPanel requires = new() { Name = "Dependencies", Spacing = Gaps.Normal, Margin = new Thickness(0, Gaps.Normal, 0, 0), IsVisible = false };
         picker.SelectionChanged += (_, _) =>
         {
             ChosenVersion = picker.SelectedItem as string;
@@ -954,6 +956,7 @@ public sealed partial class NuGetView : DockPanel
             ShowProjects(row);
             IdeErrors.Observe(ChosenVulnerabilityAsync(row, vulnerabilities, cancel));
             IdeErrors.Observe(ChosenDeprecationAsync(row, deprecated, cancel));
+            IdeErrors.Observe(ChosenDetailsAsync(row, about, requires, cancel));
         };
         // The versions go under the id where the pane is too narrow for both, and the one move of every project after them.
         WrapPanel title = new()
@@ -989,6 +992,7 @@ public sealed partial class NuGetView : DockPanel
             from.Classes.Add(StyleClasses.Muted);
             details.Children.Add(from);
         }
+        details.Children.Add(about);
         details.Children.Add(vulnerabilities);
         if (row.Brings.Count > 0)
         {
@@ -999,8 +1003,10 @@ public sealed partial class NuGetView : DockPanel
         // Its lines' buttons share their columns' widths (Slot).
         Grid.SetIsSharedSizeScope(projects, true);
         details.Children.Add(projects);
+        details.Children.Add(requires);
         // Asked first, so the word on vulnerabilities and the projects' actions say the audit is still being read.
-        Task chosen = Task.WhenAll(ChosenVulnerabilityAsync(row, vulnerabilities, cancel), ChosenDeprecationAsync(row, deprecated, cancel));
+        Task chosen = Task.WhenAll(ChosenVulnerabilityAsync(row, vulnerabilities, cancel), ChosenDeprecationAsync(row, deprecated, cancel),
+            ChosenDetailsAsync(row, about, requires, cancel));
         ShowVulnerable(row, vulnerabilities);
         ShowDeprecated(row, deprecated);
         ShowProjects(row);
