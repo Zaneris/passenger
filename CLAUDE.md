@@ -601,7 +601,8 @@ Each names the class that handles it, whose own comments say more.
   task the window's thread completes continues on the thread pool (an awaited `ContinueWith(…, ExecuteSynchronously)`
   where the answer must land there), and one of work that may have ended continues inline
   (`ConfigureAwaitOptions.ForceYielding`); a closing session's end must not await there (`MainWindow.Ended`); work every
-  window shares runs on the thread pool, never the asking thread.
+  window shares runs on the thread pool, never the asking thread. A test runner calls the log it is handed on threads of
+  its own (VSTest's handlers, a test host's notifications), so it is given `UiThread.Marshal(log)`, never a console's own.
 - **.NET.** A lambda shares its method's closure, so a handler outliving a session is a method; a record whose list
   member is new each read is never equal; `HashCode` is seeded anew per process; `ArrayPool.Shared` loses a thread's
   arrays at a Gen 2; `GC.GetAllocatedBytesForCurrentThread` counts an allocation context's unused rest at a background
