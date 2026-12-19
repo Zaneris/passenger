@@ -1866,6 +1866,8 @@ public sealed partial class CSharpService : IAsyncDisposable
         Generated.Stop();
         analysing?.Cancel();
         starting?.Cancel();
+        following?.Cancel();
+        following = null;
         HoldBack(null);
         foreach (CSharpDocument features in documents.Values)
         {
@@ -2016,10 +2018,15 @@ public sealed partial class CSharpService : IAsyncDisposable
                 }
                 Generated.Changed();
             });
-            EventHandler onDiagnostics = (_, _) => UiThread.Post(() => Refreshed(started));
+            EventHandler onDiagnostics = (_, _) => UiThread.Post(() =>
+            {
+                Moved(started);
+                Refreshed(started);
+            });
             // Projects loaded: the file shown's first, then the rest, or one loaded again.
             EventHandler onProjects = (_, _) => UiThread.Post(() =>
             {
+                Moved(started);
                 ProjectsChanged();
                 LetGoOfUnloaded();
             });

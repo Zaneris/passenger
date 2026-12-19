@@ -227,34 +227,25 @@ internal sealed class Signposts
     }
 
     /// <summary>C# files no editor holds were written on disk (a pull, a branch switch, another program's edit), which the
-    /// server holds as they were until it takes them in: once the writes rest and it has, every count is asked again, those
-    /// on screen at once, so a burst of writes costs one recount.</summary>
+    /// server holds as they were until it takes them in: once the writes rest, every count is asked again each time the
+    /// server is found to have taken more in, those on screen at once, so a burst it takes in at once costs one recount.</summary>
     public void Written()
     {
         if (IsOn && (settings.SignpostUsages || settings.SignpostInheriting) && kept.Count > 0)
         {
-            takenAgain = 0;
             writes.Restart();
         }
     }
 
-    /// <summary>How many times in a row the server was waited for again to take in what was written.</summary>
-    private int takenAgain;
-
-    /// <summary>Has the server take in what was written on disk, up to <see cref="Patience.Limit"/>, then counts again; what
-    /// it has yet to take in by then is waited for again at the next rest, up to <see cref="AskedAgain"/> times.</summary>
+    /// <summary>Follows what was written on disk until the server has taken it in, counting again as it does
+    /// (<see cref="CSharpService.FollowWrittenAsync"/>): the rest's work holds the window's quiet for its first look alone.</summary>
     private async Task TakeInWrittenAsync()
     {
         if (!IsOn || csharp() is not { IsReady: true } service)
         {
             return;
         }
-        string? unread = await service.TakeInWrittenAsync(Patience.Limit, null, CancellationToken.None);
-        Recount();
-        if (unread is not null && takenAgain++ < AskedAgain)
-        {
-            writes.Restart();
-        }
+        await service.FollowWrittenAsync(Recount);
     }
 
     /// <summary>The counts asked again soon: the text, the scroll or what is shown changed, or the server came to answer for a

@@ -51,7 +51,7 @@ public sealed class ServerWatchTests : IClassFixture<ServerWatchTests.Project>
         Flow.StepApart("while an outside folder's watcher makes its first walk, sources written in the project and in obj reach the server and the window goes quiet", () => new ServerWatchTests(project), t => t.While_an_outside_folders_watcher_makes_its_first_walk_sources_written_in_the_project_and_in_obj_reach_the_server_and_the_window_goes_quiet());
         Flow.StepApart("a server started ahead is told by the first walks only what was written after it was given its builds", () => new ServerWatchTests(project), t => t.A_server_started_ahead_is_told_by_the_first_walks_only_what_was_written_after_it_was_given_its_builds(false));
         Flow.StepApart("a server started ahead with a file written meanwhile is told it by the first walks", () => new ServerWatchTests(project), t => t.A_server_started_ahead_is_told_by_the_first_walks_only_what_was_written_after_it_was_given_its_builds(true));
-        Flow.StepApart("a file written before the server's watches are registered is told it as they come, and a rename reaches it as written", () => new ServerWatchTests(project), t => t.A_file_written_before_the_servers_watches_are_registered_is_told_it_as_they_come_and_a_rename_reaches_it_as_written());
+        Flow.StepApart("files written together before the server's watches are registered cost it a handful of asks, are told it as they come, and a rename reaches them as written", () => new ServerWatchTests(project), t => t.Files_written_together_before_the_servers_watches_are_registered_cost_it_a_handful_of_asks_are_told_it_as_they_come_and_a_rename_reaches_them_as_written());
     }
 
     /// <summary>A build that writes a thousand sources into obj side by side, as a generator emitting its files does, and
@@ -335,17 +335,19 @@ public sealed class ServerWatchTests : IClassFixture<ServerWatchTests.Project>
         }
     }
 
-    /// <summary>A closed file the server has read, written again before the server's watches of the folder are registered
-    /// (held back here until it is written, as a registration may come after its load has ended): the server is told of it
-    /// as they come, so a rename that reaches it, asked at once, renames it as written, never refused after a wait for a
-    /// file the server was never told of.</summary>
-    private void A_file_written_before_the_servers_watches_are_registered_is_told_it_as_they_come_and_a_rename_reaches_it_as_written()
+    /// <summary>Closed files the server has read, written again together as a checkout does, before its watches of the folder
+    /// are registered (held back here, as a registration may come after its load has ended): while it can't take them in,
+    /// the window goes quiet, commands still wait for every one, and the usage counts' look costs the server a handful of
+    /// asks however many files; told it as the watches come, a rename asked at once renames them as written, never refused
+    /// after a wait for files the server was never told of.</summary>
+    private void Files_written_together_before_the_servers_watches_are_registered_cost_it_a_handful_of_asks_are_told_it_as_they_come_and_a_rename_reaches_them_as_written()
     {
         string folder = PathNames.Canonical(TestFolders.Create("registered-late-"));
         string shop = TestFolders.Write(folder, "Shop.csproj", TestProjects.Library());
         string order = TestFolders.Write(folder, "Order.cs", "namespace Shop;\n\npublic class Order\n{\n    public int Total;\n}\n");
         const string Till = "namespace Shop;\n\npublic static class Till\n{\n    public static int Sum(Order order) => order.Total;\n}\n";
         string till = TestFolders.Write(folder, "Till.cs", Till);
+        string[] ledgers = [.. Enumerable.Range(0, Ledgers).Select(i => TestFolders.Write(folder, $"Ledger{i}.cs", Ledger(i)))];
         Restore.Run(shop);
         TaskCompletionSource written = new(TaskCreationOptions.RunContinuationsAsynchronously);
         WatchedFiles.HoldRegistrations(folder, written.Task);
@@ -358,10 +360,49 @@ public sealed class ServerWatchTests : IClassFixture<ServerWatchTests.Project>
             RoslynSession session = window.CSharpService!.Session!;
             // Read by the server as first written, which it holds until told otherwise.
             Assert.NotNull(Assert.Single(Ui.Await(session.HeldTextsAsync([till]), "the server's text of Till.cs")).Hash);
+            int server = session.Server.ProcessId;
+            // Each look at what was written asks what that is once, then the texts of the files it found once.
+            int looks = 0;
+            int asked = 0;
+            LanguageServer.Trace = (from, message) =>
+            {
+                if (from != server || !message.StartsWith("-->", StringComparison.Ordinal))
+                {
+                    return;
+                }
+                if (message.Contains(Passenger.Roslyn.Extension.Handlers.DocumentsWritten, StringComparison.Ordinal))
+                {
+                    Interlocked.Increment(ref looks);
+                }
+                else if (message.Contains(Passenger.Roslyn.Extension.Handlers.DocumentTexts, StringComparison.Ordinal)
+                    && (message.Contains("Till.cs", StringComparison.Ordinal) || message.Contains("Ledger", StringComparison.Ordinal)))
+                {
+                    Interlocked.Increment(ref asked);
+                }
+            };
             string now = "// Summed at the till.\n" + Till;
-            File.WriteAllText(till, now);
-            // Pumped, never settled: the window is busy taking the written file in until the server reads it, which it can't yet.
-            Ui.PumpUntil(() => session.Server.WatchedFiles.Changing().Paths.Contains(till), "the folder's watcher to hear Till.cs written");
+            try
+            {
+                File.WriteAllText(till, now);
+                for (int i = 0; i < Ledgers; i++)
+                {
+                    File.WriteAllText(ledgers[i], "// Kept in the ledger.\n" + Ledger(i));
+                }
+                Ui.PumpUntil(() => ledgers.Append(till).All(new HashSet<string>(session.Server.WatchedFiles.Changing().Paths, PathNames.Comparer).Contains),
+                    "the folder's watcher to hear Till.cs and the ledgers written");
+                // Nothing the server can't take in yet holds the window's quiet, nor lets go of what commands wait for.
+                Ui.Settle();
+                HashSet<string> changing = new(session.Server.WatchedFiles.Changing().Paths, PathNames.Comparer);
+                Assert.True(ledgers.Append(till).All(changing.Contains),
+                    $"Once the window went quiet, commands no longer wait for the server to read {ledgers.Append(till).Count(p => !changing.Contains(p))} of the files written, which it can't yet: {WatchLog(window)}");
+                Assert.True(Volatile.Read(ref asked) <= Volatile.Read(ref looks) + CSharpService.AskedUntold,
+                    $"While the server couldn't take in Till.cs and {Ledgers} ledgers written together, it was asked their texts {asked} times in {looks} looks at what was written, "
+                    + $"where each look asks once and no more than {CSharpService.AskedUntold} asks follow them with no word from the server, however long it takes");
+            }
+            finally
+            {
+                LanguageServer.Trace = null;
+            }
             Assert.DoesNotContain(session.Server.WatchedFiles.Watches, w => w.Folder is { } at && PathNames.Within(at, folder));
             written.SetResult();
 
@@ -375,6 +416,8 @@ public sealed class ServerWatchTests : IClassFixture<ServerWatchTests.Project>
             Ui.Settle();
             Assert.True(File.ReadAllText(till) == now.Replace("order.Total", "order.Amount", StringComparison.Ordinal),
                 $"Renaming Total to Amount left Till.cs, written before the server's watches were registered, otherwise: {File.ReadAllText(till)}; it said {window.Status}: {WatchLog(window)}");
+            string[] missed = [.. ledgers.Where(l => !File.ReadAllText(l).Contains("order.Amount", StringComparison.Ordinal) || !File.ReadAllText(l).StartsWith("// Kept in the ledger.", StringComparison.Ordinal))];
+            Assert.True(missed.Length == 0, $"Renaming Total to Amount left {missed.Length} of the {Ledgers} ledgers written with Till.cs otherwise, {Path.GetFileName(missed.FirstOrDefault())} first; it said {window.Status}");
         }
         finally
         {
@@ -382,7 +425,12 @@ public sealed class ServerWatchTests : IClassFixture<ServerWatchTests.Project>
             window.Close();
             TestFolders.Delete(folder);
         }
+
+        static string Ledger(int i) => $"namespace Shop;\n\npublic static class Ledger{i}\n{{\n    public static int Of(Order order) => order.Total;\n}}\n";
     }
+
+    /// <summary>How many closed sources a checkout writes beside Till.cs in the step of files written before the server's watches.</summary>
+    private const int Ledgers = 200;
 
     /// <summary>The server's watched files, once obj is watched for it by a watcher of Passenger's own whose first walk is done.</summary>
     private WatchedFiles Watched(MainWindow window)

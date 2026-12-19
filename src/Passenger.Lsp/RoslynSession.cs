@@ -396,7 +396,13 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
 
     /// <summary>The solution's documents written on disk at or after a time (UTC), or gone from it since, and those heard
     /// changed that no command has seen the server read since, which it may hold as they were.</summary>
-    public Task<WrittenLately> WrittenSinceAsync(DateTime since, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, cancel);
+    public Task<WrittenLately> WrittenSinceAsync(DateTime since, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, null, cancel);
+
+    /// <summary>The solution's documents written on disk at or after a time (UTC), or gone from it since, and of those heard
+    /// changed that no command has seen the server read since, those heard after the change numbered
+    /// <paramref name="heardAfter"/> (<see cref="WrittenLately.AsOf"/>): for a look that follows the files written, settling
+    /// none, which has seen the rest.</summary>
+    public Task<WrittenLately> WrittenSinceAsync(DateTime since, long heardAfter, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, heardAfter, cancel);
 
     /// <summary>Has the server read now the assemblies its projects reference that a build wrote; done once it holds them,
     /// nothing pulled before then standing (<see cref="LanguageServer.Changes"/>), however few it read now: hearing of a file
@@ -1286,7 +1292,7 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>The documents of the solution written on disk at or after a time (UTC), or gone from it since, and those
     /// heard changed that no command has seen the document's server read since, which it may hold as they were.</summary>
-    public Task<WrittenLately> WrittenSinceAsync(DateTime since, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, cancel);
+    public Task<WrittenLately> WrittenSinceAsync(DateTime since, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, null, cancel);
 
     /// <summary>The symbol at an offset, the one a name there refers to or a declaration there declares, with its
     /// documentation id; in a library's code the server wrote, the symbol as the project it was written for knows it
