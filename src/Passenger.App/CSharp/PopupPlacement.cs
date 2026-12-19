@@ -638,15 +638,17 @@ internal sealed class PopupPlacement
     }
 
     /// <summary>Where a card would stand beside a popup on <paramref name="onto"/>, held to <paramref name="held"/>: to the
-    /// popup's right where it fits whole, else to the side with more room, narrowed to it so its words wrap rather than run
-    /// past the edge; above or below the popup and its line, as wide as the room allows, where neither side has room for
-    /// words to read or that shows more of it; lowered where taller than its room, its words scrolling. Tried by measure
-    /// alone, so the card is laid out only where it is put; null where it has no room.</summary>
+    /// popup's right where it fits whole, else to the side with more room, narrowed so its words wrap but never its code
+    /// (<see cref="InfoCard.CodeLinesBroken"/>); else over or under the popup and its line, as wide as the room allows, where
+    /// that shows more of it; lowered where taller than its room, its words scrolling. Tried by measure alone, so the card
+    /// is laid out only where it is put; null where it has no room.</summary>
     private Spot? SpotOn(InfoCard card, Control beside, Canvas onto, Rect held)
     {
         card.Within(double.PositiveInfinity);
         card.WithinHeight(double.PositiveInfinity);
         double width = Remeasured(card).Width;
+        // What its code breaks into at its own width; beside the popup it is never narrowed to break it more.
+        int broken = card.CodeLinesBroken;
         Rect room = held;
         (Rect popup, double lineTop, double lineBottom) = StandsAt(beside, onto);
         (double left, double top) = (popup.X, popup.Y);
@@ -669,7 +671,8 @@ internal sealed class PopupPlacement
         under = Open(room.X, room.Bottom - under, room.Width, under) ? under : 0;
         over = Open(room.X, room.Y, room.Width, over) ? over : 0;
         bool besideOpen = Open(right ? left + popup.Width + Gap : room.X, fromTop, side, toBottom - fromTop);
-        double? besideShown = besideOpen && (width <= side || side >= LeastBeside) ? Tried(card, side, toBottom - fromTop) : null;
+        double? besideShown = besideOpen && (width <= side || side >= LeastBeside) && Tried(card, side, toBottom - fromTop) is { } tried
+            && card.CodeLinesBroken <= broken ? tried : null;
         double? bandShown = besideShown is not >= 1 && Math.Max(under, over) > 0 ? Tried(card, room.Width, Math.Max(under, over)) : null;
         if (besideShown is { } shown && !(bandShown > shown))
         {

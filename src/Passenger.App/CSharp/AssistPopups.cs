@@ -78,6 +78,9 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 
     public bool IsEmpty => parts.Children.Count == 0;
 
+    /// <summary>How many more lines its code shows, as last laid out, than it lays out (<see cref="ColouredCode.LinesBroken"/>).</summary>
+    public int CodeLinesBroken => parts.GetVisualDescendants().OfType<ColouredCode>().Where(code => code.IsEffectivelyVisible).Sum(code => code.LinesBroken);
+
     /// <summary>Plays a sound a preview offers; nothing without it.</summary>
     public Action<string>? Play { get; set; }
 

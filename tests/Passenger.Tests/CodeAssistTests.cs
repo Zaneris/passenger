@@ -1511,8 +1511,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>The code the completion list and its cards show takes the code's size in force as the editor's does, and the
     /// display scale as the window does (#3317): at 18 and 125%, each row's name stands at the editor's size, whole, its row
     /// as tall as it takes and taller than a list's least, its detail at the caption's step; the item's card and Parameter
-    /// Info draw their code at it, their words at the caption's step; and the list and both cards are scaled as the editor
-    /// is.</summary>
+    /// Info draw their code at it, their words at the caption's step; the list and both cards are scaled as the editor is;
+    /// and at 960 the list's card is never narrowed past where its code reads.</summary>
     private void The_completion_list_and_its_cards_show_code_at_the_codes_size_their_rows_following_and_take_the_display_scale()
     {
         MainWindow window = project.Open("Scenes.cs", width: 1400, height: 880);
@@ -1562,6 +1562,34 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         {
             window.ApplySettings(window.Settings with { EditorFontSize = null, DisplayScale = 1 });
             window.Close();
+        }
+
+        // At 960 the room beside the list is narrower than its card of a short signature: the card stands where it reads whole.
+        MainWindow narrow = project.Open("Scenes.cs", width: MainWindow.SmallestWidth, height: 700);
+        try
+        {
+            narrow.ApplySettings(narrow.Settings with { EditorFontSize = 18, DisplayScale = 1.25 });
+            Ui.Settle();
+            CodeEditor editor = narrow.EditorArea.CodeEditor;
+            Ui.PlaceAfter(editor, "// Typed here.");
+            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
+            editor.Focus();
+            Ui.Press(narrow, "ENTER");
+            narrow.KeyTextInput("child.AddChild(o");
+            Ui.WaitFor(() => narrow.Assist.CompletionChosen == "other" && narrow.Assist.ItemCard is not null,
+                () => $"other chosen at 960 with its card, where the list holds [{string.Join(", ", narrow.Assist.CompletionLabels.Take(10))}]");
+            Ui.Settle();
+            Border card = narrow.Assist.ItemCard!;
+            ColouredCode[] code = [.. card.GetVisualDescendants().OfType<ColouredCode>().Where(c => c.IsEffectivelyVisible)];
+            Assert.NotEmpty(code);
+            Assert.True(code.All(c => c.LinesBroken == 0),
+                $"other's card at {narrow.Assist.ItemCardPlace?.Card} beside the list at {narrow.Assist.ItemCardPlace?.List} breaks its short code into "
+                + $"{string.Join(", ", code.Select(c => c.LinesBroken))} lines more than it lays out, narrowed past where it reads");
+        }
+        finally
+        {
+            narrow.ApplySettings(narrow.Settings with { EditorFontSize = null, DisplayScale = 1 });
+            narrow.Close();
         }
 
         void AssertCodeAtSize(Border card, string what)
