@@ -45,8 +45,8 @@ public partial class MainWindow
         };
         Dock.Add(shown);
         Editors.ConsoleOf = document => controller.ConsoleOf(document.Path);
-        SqlConsoleChecks checks = sqlChecks = new SqlConsoleChecks(document => controller.ConsoleOf(document.Path) is { Connection: { } id } && controller.Find(id) is { } source
-            ? (source.Kind, controller.CatalogOf(source)) : null);
+        SqlConsoleChecks checks = sqlChecks = new SqlConsoleChecks(document => controller.ConsoleOf(document.Path) is { Connection: { } id } console && controller.Find(id) is { } source
+            ? (source.Kind, controller.CatalogOf(console, source)) : null);
         Editors.Opened += (_, document) => checks.Attach(document);
         Editors.Closed += (_, document) => checks.Detach(document);
         controller.Changed += (_, _) => checks.SchemaChanged();
@@ -57,7 +57,25 @@ public partial class MainWindow
         Editors.MakeConsoleView = () =>
         {
             SqlConsoleView view = new(() => controller.Sources, console => console.Connection is { } id && controller.Find(id) is { } source ? controller.HistoryOf(source) : [],
-                action => Request(action));
+                action => Request(action))
+            {
+                DatabasesOf = controller.DatabasesOf,
+            };
+            view.DatabasesWanted += (_, source) =>
+            {
+                if (WhyNotOpened(source) is null)
+                {
+                    IdeErrors.Observe(controller.LoadDatabasesAsync(source));
+                }
+            };
+            view.DatabaseChosen += (_, chosen) =>
+            {
+                if (controller.SetDatabase(chosen.Console, chosen.Database) is { } why)
+                {
+                    Refuse(why);
+                    view.Refresh();
+                }
+            };
             view.HistoryChosen += (_, chosen) => WriteIntoConsole(chosen.Console, SqlConsole.Ended(chosen.Ran.Statement));
             view.ConnectionChosen += (_, chosen) =>
             {
@@ -372,8 +390,8 @@ public partial class MainWindow
             .FirstOrDefault(own => AppActions.KeysIn(own) == action);
 
     /// <summary>A SQL file's completion asks its console's connection, once the assists are made.</summary>
-    private void FollowSqlConsoles() => assist.SqlLive = document => database?.ConsoleOf(document.Path) is { Connection: { } id } && database.Find(id) is { } source
-        ? (source.Kind, database.CatalogOf(source)) : null;
+    private void FollowSqlConsoles() => assist.SqlLive = document => database?.ConsoleOf(document.Path) is { Connection: { } id } console && database.Find(id) is { } source
+        ? (source.Kind, database.CatalogOf(console, source)) : null;
 
     /// <summary>Why a connection may not be opened: one the folder's own files name waits for the folder to be trusted
     /// (<see cref="WhyNotTrusted"/>), and an agent connects one only where <see cref="WhyNotAgentsConnection"/> lets it.</summary>
