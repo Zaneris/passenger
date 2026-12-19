@@ -72,11 +72,13 @@ public sealed record VimResult(bool Taken, SelectionSet? Selections = null, IRea
 /// the keymap, so the IDE's own keys keep working.</summary>
 public sealed partial class Vim(VimRegisters registers)
 {
-    /// <summary>The keys with Ctrl normal and visual mode take, and what each does there, which Settings may give to the
-    /// keymap instead.</summary>
+    /// <summary>The keys with Ctrl Vim mode takes, in normal, visual or insert mode, and what each does there, which
+    /// Settings may give to the keymap instead.</summary>
     public static readonly IReadOnlyList<(string Key, Words Does)> CtrlKeys =
         [(VimKeys.CtrlR, VimWords.CtrlRDoes), (VimKeys.CtrlV, VimWords.CtrlVDoes), (VimKeys.CtrlO, VimWords.CtrlODoes), (VimKeys.CtrlI, VimWords.CtrlIDoes),
-            (VimKeys.CtrlD, VimWords.CtrlDDoes), (VimKeys.CtrlU, VimWords.CtrlUDoes)];
+            (VimKeys.CtrlD, VimWords.CtrlDDoes), (VimKeys.CtrlU, VimWords.CtrlUDoes), (VimKeys.CtrlE, VimWords.CtrlEDoes), (VimKeys.CtrlY, VimWords.CtrlYDoes),
+            (VimKeys.CtrlF, VimWords.CtrlFDoes), (VimKeys.CtrlB, VimWords.CtrlBDoes), (VimKeys.CtrlA, VimWords.CtrlADoes), (VimKeys.CtrlX, VimWords.CtrlXDoes),
+            (VimKeys.CtrlL, VimWords.CtrlLDoes), (VimKeys.CtrlW, VimWords.CtrlWDoes), (VimKeys.CtrlC, VimWords.CtrlCDoes), (VimKeys.CtrlT, VimWords.CtrlTDoes)];
 
     /// <summary>The most undos or redos a count asks for at once: the window queues each apart.</summary>
     private const int MostRepeated = 1000;
@@ -492,7 +494,7 @@ public sealed partial class Vim(VimRegisters registers)
 
     private static bool IsVimKey(string key) =>
         VimKeys.IsTyped(key) || key is VimKeys.Backspace or VimKeys.Enter or VimKeys.Delete or VimKeys.Tab or VimKeys.CtrlV or VimKeys.CtrlO or VimKeys.CtrlI
-        or VimKeys.CtrlD or VimKeys.CtrlU;
+        or VimKeys.CtrlD or VimKeys.CtrlU or VimKeys.CtrlA or VimKeys.CtrlX or VimKeys.CtrlE or VimKeys.CtrlY or VimKeys.CtrlF or VimKeys.CtrlB or VimKeys.CtrlL;
 
     /// <summary>The count typed so far where nothing else is, 0 with none.</summary>
     private int CountOnly()
@@ -617,20 +619,146 @@ public sealed partial class Vim(VimRegisters registers)
     /// the text is what an edit of Vim mode's own made of the host's (<see cref="MovedFrom.Made"/>).</summary>
     private VimResult Typing([IdentifierOf(typeof(VimKeys))] string key, TextSnapshot text, SelectionSet selections, IVimView view, bool made)
     {
+        if (puttingRegister)
+        {
+            return PutRegisterTyped(key, text, selections);
+        }
         if (key is VimKeys.Left or VimKeys.Right or VimKeys.Up or VimKeys.Down or VimKeys.Home or VimKeys.End or VimKeys.PageUp or VimKeys.PageDown)
         {
             movedFrom = new MovedFrom(text, selections, key is VimKeys.Home or VimKeys.End) { Made = made };
             return VimResult.Left;
         }
+        // CTRL-C quits insert and replace mode as Escape does.
+        key = key == VimKeys.CtrlC ? VimKeys.Escape : key;
         if (Mode == VimMode.Replace)
         {
             return PressReplace(key, text, selections, view);
         }
-        if (key == VimKeys.Enter)
+        switch (key)
         {
-            FollowLineBreak(text, selections, view);
+            case VimKeys.Enter:
+                FollowLineBreak(text, selections, view);
+                break;
+            case VimKeys.CtrlW or VimKeys.CtrlU:
+                return DeletedBefore(key == VimKeys.CtrlW, text, selections);
+            case VimKeys.CtrlT or VimKeys.CtrlD:
+                return Reindented(key == VimKeys.CtrlT, text, selections, view);
+            case VimKeys.CtrlR:
+                puttingRegister = true;
+                return VimResult.Held;
         }
         return key == VimKeys.Escape ? LeaveInsert(text, selections, view) : VimResult.Left;
+    }
+
+    /// <summary>Set after CTRL-R in insert mode, while the register to put is still to be named.</summary>
+    private bool puttingRegister;
+
+    /// <summary>CTRL-R's register named: its text put before each caret as typed text (CTRL-R CTRL-R, CTRL-O and CTRL-P
+    /// still waiting for the name), the session's own; nothing for Escape or a register that holds none.</summary>
+    private VimResult PutRegisterTyped([IdentifierOf(typeof(VimKeys))] string key, TextSnapshot text, SelectionSet selections)
+    {
+        if (key is VimKeys.CtrlR or VimKeys.CtrlO or "<C-p>")
+        {
+            return VimResult.Held;
+        }
+        puttingRegister = false;
+        if (key.Length != 1 || Registers.Get(key[0]) is not { Text.Length: > 0 } held)
+        {
+            return VimResult.Held;
+        }
+        string put = held.Text.Replace("\r\n", "\n", StringComparison.Ordinal);
+        List<TextEdit> edits = [.. selections.Items.Select(c => new TextEdit(c.Caret, 0, put))];
+        lineBreaks = null;
+        SelectionSet after = SelectionSet.Create([.. selections.Items.Select((c, i) => Selection.At(c.Caret + ((i + 1) * put.Length)))], selections.PrimaryIndex);
+        return new VimResult(true, Edits: [new EditPlan(edits, after, EditKind.Joined)]);
+    }
+
+    /// <summary>Insert mode's CTRL-W (<paramref name="word"/>) and CTRL-U: at each caret the word before it, the white
+    /// before that word too, or all typed before it on its line, else all but the line's indent, stopping once where the
+    /// insert began; at a line's start the line break before it, joining the lines. The insert begins again where a
+    /// deletion went past its start.</summary>
+    private VimResult DeletedBefore(bool word, TextSnapshot text, SelectionSet selections)
+    {
+        int start = inserting is { Carets: 1 } session ? session.First : -1;
+        List<TextEdit> edits = [];
+        foreach (Selection s in selections.Items)
+        {
+            int caret = s.Caret;
+            int number = text.GetLineFromOffset(caret);
+            LineSpan line = text.GetLine(number);
+            int from;
+            if (caret == line.Start)
+            {
+                if (number == 0)
+                {
+                    continue;
+                }
+                from = text.GetLine(number - 1).End;
+            }
+            else if (word)
+            {
+                from = caret;
+                while (from > line.Start && text[from - 1] is ' ' or '\t')
+                {
+                    from--;
+                }
+                int kind = from > line.Start ? VimMotions.KindAt(text, from - 1, bigWord: false) : 0;
+                while (kind != 0 && from > line.Start && VimMotions.KindAt(text, from - 1, bigWord: false) == kind)
+                {
+                    from--;
+                }
+                from = start >= 0 && start < caret && from < start ? start : from;
+            }
+            else
+            {
+                int indent = TextNavigation.IndentEnd(text, line);
+                from = start > line.Start && start < caret ? start : caret > indent ? indent : line.Start;
+            }
+            if (edits.Count > 0 && edits[^1].End > from)
+            {
+                continue;
+            }
+            edits.Add(new TextEdit(from, caret - from, string.Empty));
+        }
+        if (edits.Count == 0)
+        {
+            return VimResult.Held;
+        }
+        if (inserting is { Carets: 1 } one && edits[0].Start < one.First)
+        {
+            // Gone past where the insert began, it begins again where the deletion stopped.
+            int shorter = one.First - edits[0].Start;
+            inserting = one with { First = edits[0].Start, Top = edits[0].Start, Length = one.Length - shorter };
+        }
+        lineBreaks = null;
+        return new VimResult(true, Edits: [new EditPlan(edits, TextEditing.MapThrough(selections, edits), EditKind.Joined)]);
+    }
+
+    /// <summary>Insert mode's CTRL-T and CTRL-D (<paramref name="right"/> false): the indent of each caret's line moved a
+    /// shiftwidth on or back, rounded to a shiftwidth, the carets kept on their text.</summary>
+    private VimResult Reindented(bool right, TextSnapshot text, SelectionSet selections, IVimView view)
+    {
+        IndentOptions indent = view.Indent;
+        int size = Math.Max(1, indent.Size);
+        List<TextEdit> edits = [];
+        foreach (int number in selections.Items.Select(s => text.GetLineFromOffset(s.Caret)).Distinct())
+        {
+            LineSpan line = text.GetLine(number);
+            int end = TextNavigation.IndentEnd(text, line);
+            int width = TextNavigation.VisualColumn(text, end, indent.TabWidth);
+            int wanted = right ? (width / size + 1) * size : Math.Max(0, (width - 1) / size * size);
+            string made = IndentOf(wanted, indent);
+            if (made != text.GetText(line.Start, end - line.Start))
+            {
+                edits.Add(new TextEdit(line.Start, end - line.Start, made));
+            }
+        }
+        if (edits.Count == 0)
+        {
+            return VimResult.Held;
+        }
+        FollowEdits(edits, selections.Primary.Caret);
+        return new VimResult(true, Edits: [new EditPlan(edits, TextEditing.MapThrough(selections, edits), EditKind.Joined)]);
     }
 
     /// <summary>A click about to place the carets, which stand at <paramref name="carets"/> in <paramref name="text"/>: in

@@ -9,10 +9,10 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>Vim mode against Vim itself: seeded random texts and keys, each run through the Vim tools/vim.sh builds (its
-/// settings shiftwidth=4 tabstop=4 expandtab autoindent nojoinspaces) and through Passenger's Vim mode as an editor
-/// drives it, their texts, cursors, registers and visual stretches compared. A difference is shrunk to the smallest case
-/// that still differs and named with its seed, so it replays; the differences Passenger keeps are listed (<see
-/// cref="Kept"/>), each with why. Where that Vim is missing, the test skips saying how to build it.</summary>
+/// settings shiftwidth=4 tabstop=4 expandtab autoindent nojoinspaces nrformats=bin,hex) and through Passenger's Vim
+/// mode as an editor drives it, their texts, cursors, registers and visual stretches compared. A difference is shrunk
+/// to the smallest case that still differs and named with its seed, so it replays; the differences Passenger keeps are
+/// listed (<see cref="Kept"/>), each with why. Where that Vim is missing, the test skips saying how to build it.</summary>
 [Collection(Beside.Name)]
 public sealed partial class VimTests
 {
@@ -458,6 +458,22 @@ public sealed partial class VimTests
         Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":2,3y 2<CR>"),
         Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d# 2 p<CR>"),
         Pressing(["one", "two", "three", "  four", "five"], 2, 1, ":d 0<CR>"),
+        // CTRL-A and CTRL-X: a number after the cursor, its sign, leading zeros kept, hexadecimal and binary kept wide and their case, a count, and . again.
+        Pressing(["x 41 y", "a-1 b"], 1, 1, "<C-a>j0<C-a>"),
+        Pressing(["x -5 y", "007 0"], 1, 3, "10<C-a>j08<C-x>w<C-x>"),
+        Pressing(["0x1F 0xff", "0x0ff 0b10"], 1, 1, "<C-a>w<C-a>j0<C-x>w3<C-x>"),
+        Pressing(["5-3 1.5", "x y"], 1, 3, "<C-a>w2<C-x>.j<C-a>"),
+        // Visual CTRL-A over lines, g CTRL-A counting up on each line it changes, and a minus sign left out where the stretch leaves it out.
+        Pressing(["1.", "1.", "b", "1."], 1, 1, "Vjjjg<C-a>"),
+        Pressing(["1.", "1.", "1."], 1, 1, "Vj3<C-a>jjv<C-x>"),
+        Pressing(["x -5 y"], 1, 4, "v<C-a>"),
+        // Insert mode's CTRL-W and CTRL-U, stopping once where the insert began, joining lines at a line's start, and CTRL-R putting a register.
+        Pressing(["one two", "three"], 1, 7, "A th<C-w><C-w>X<Esc>"),
+        Pressing(["one two", "three"], 1, 7, "A<C-w><C-w>X<Esc>jI<C-w>Y<Esc>"),
+        Pressing(["one.two  ", "    four five"], 1, 9, "A<C-w>Z<Esc>j$a x<C-u>Y<C-u>W<Esc>"),
+        Pressing(["one two", "three"], 1, 1, "yiwjA <C-r>\"!<C-c>"),
+        // Insert mode's CTRL-T and CTRL-D, the indent rounded to a shiftwidth and the caret kept on its text.
+        Pressing(["  one", "      two", "    three"], 1, 3, "i<C-t>x<Esc>jA<C-d>y<Esc>jA<C-d><C-d>z<Esc>"),
         // The command line's Ctrl-W takes back the word before it by its kind, a word's characters or punctuation, not all back to a blank.
         Pressing(["a/b c", "b c"], 1, 1, ":s/b c/b.c<C-w>d/<CR>"),
         // Forced motions: an inclusive end toggled at a line's end and on an empty line, an inner block over lines, a block to the lines' ends after $, and . moving again from its caret.
@@ -778,7 +794,7 @@ public sealed partial class VimTests
     /// <summary>A command that leaves visual mode on.</summary>
     private const string LeftVisual = "visual left on";
 
-    private static readonly string[] Words = ["one", "two", "foo", "bar", "x", "a1", "if", "end", "the", "b_c", "Zed"];
+    private static readonly string[] Words = ["one", "two", "foo", "bar", "x", "a1", "if", "end", "the", "b_c", "Zed", "-5", "007", "0x1f", "0b10", "42"];
 
     private static readonly string[] Marks = [".", ",", ";", "(", ")", "\"", "'", "{", "}", "[", "]", "-", "!", "=", "+"];
 
@@ -876,7 +892,7 @@ public sealed partial class VimTests
         HashSet<string> uses = [];
         string count = Counted(random);
         string register = random.Next(8) == 0 ? "\"" + Pick(random, ["a", "b", "A"]) : string.Empty;
-        switch (random.Next(15))
+        switch (random.Next(16))
         {
             case 0:
             case 1:
@@ -937,8 +953,10 @@ public sealed partial class VimTests
                 }
                 if (random.Next(4) > 0)
                 {
-                    string does = Pick(random, ["d", "y", "c", ">", "<", "~", "u", "U", "J", "x", "p", "r", "I", "A", "C", "S"]);
-                    keys.AddRange(Each(register + does));
+                    string does = Pick(random, ["d", "y", "c", ">", "<", "~", "u", "U", "J", "x", "p", "r", "I", "A", "C", "S", "^A", "^X", "g^A", "g^X"]);
+                    keys.AddRange(does.Contains('^', StringComparison.Ordinal)
+                        ? [.. Each(Counted(random) + does[..does.IndexOf('^', StringComparison.Ordinal)]), does.EndsWith('A') ? VimKeys.CtrlA : VimKeys.CtrlX]
+                        : Each(register + does));
                     if (does is "r")
                     {
                         keys.Add("-");
@@ -978,6 +996,12 @@ public sealed partial class VimTests
                     keys.AddRange(Typing(random));
                 }
                 break;
+            case 13:
+                // CTRL-A and CTRL-X on the number at or after the cursor, now and then made again by .
+                keys.AddRange(Each(count));
+                keys.Add(Pick(random, [VimKeys.CtrlA, VimKeys.CtrlX]));
+                keys.AddRange(random.Next(3) == 0 ? Each(Pick(random, [".", "w.", "j."])) : []);
+                break;
             case 12:
                 string command = Pick(random, ["s/o/0/", "s/o/0/g", "%s/a/-/g", "d", ".,+1d", "m0", "t.", "j", ">", "2,3d", "1,$y", "$m-2", "g/o/d", "d 2", "y 3"]);
                 keys.AddRange(Each(":" + command));
@@ -1005,7 +1029,7 @@ public sealed partial class VimTests
         string script = Path.ChangeExtension(named, ".vim");
         await File.WriteAllTextAsync(named, JsonSerializer.Serialize(cases.Select(c => new { lines = c.Lines, line = c.Line, col = c.Column, keys = c.Typed, maps = c.Maps })));
         await File.WriteAllTextAsync(script, $$"""
-            set nocp sw=4 ts=4 et ai nojoinspaces nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
+            set nocp sw=4 ts=4 et ai nojoinspaces nrformats=bin,hex nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
             let s:registers = split('{{Registers.Replace("'", "''", StringComparison.Ordinal)}}', '\zs')
             let s:results = []
             " The keys no register holds a character for, an arrow, Home, End and the Page keys, come in Vim's notation: pressed as those keys.
@@ -1075,7 +1099,7 @@ public sealed partial class VimTests
             keys = c.Typed,
         })));
         await File.WriteAllTextAsync(script, $$"""
-            set nocp sw=4 ts=4 et ai nojoinspaces nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
+            set nocp sw=4 ts=4 et ai nojoinspaces nrformats=bin,hex nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
             set foldmethod=manual
             let s:registers = split('{{Registers.Replace("'", "''", StringComparison.Ordinal)}}', '\zs')
             let s:results = []

@@ -34,7 +34,7 @@ public sealed class VimModeTests : IDisposable
         ("registers keep what was yanked, and + is the system clipboard", Registers_keep_what_was_yanked_and_plus_is_the_system_clipboard),
         ("a read-only file refuses Vim's every change, saying why", A_read_only_file_refuses_vims_every_change_saying_why),
         ("a closed fold is one line to Vim's keys and insert mode opens it", A_closed_fold_is_one_line_to_vims_keys_and_insert_mode_opens_it),
-        ("Ctrl+D and Ctrl+U scroll half the view under every keymap, and Settings gives them back to the keymap", Ctrl_D_and_Ctrl_U_scroll_half_the_view_under_every_keymap),
+        ("Vim mode's Ctrl keys scroll and count under every keymap, and Settings gives them back to the keymap", Ctrl_D_and_Ctrl_U_scroll_half_the_view_under_every_keymap),
         (":set relativenumber and number read and change Settings' line numbers, which the gutter shows", Set_relativenumber_and_number_read_and_change_settings_line_numbers),
         ("leaving insert mode lets go of the code's list, by a mapping and by Ctrl+[", Leaving_insert_mode_lets_go_of_the_codes_list));
 
@@ -637,18 +637,23 @@ public sealed class VimModeTests : IDisposable
         static string Shown(MainWindow window, string path) => window.EditorArea.Find(PathNames.Canonical(path))!.Text.Snapshot.ToString();
     }
 
-    /// <summary>Ctrl+D and Ctrl+U are Vim mode's under every keymap preset, whatever the keymap binds to them: each scrolls the
-    /// view by half the rows it shows and takes the caret as many lines on, to the line's first character not blank; given
-    /// back to the keymap in Settings, Ctrl+D no longer scrolls (#3248).</summary>
+    /// <summary>Vim mode's Ctrl keys are its own under every keymap preset, whatever the keymap binds to them: Ctrl+D and
+    /// Ctrl+U scroll the view by half the rows it shows and take the caret as many lines on, to the line's first character
+    /// not blank; Ctrl+E and Ctrl+Y scroll a line, the caret kept on screen; Ctrl+F and Ctrl+B a page, two lines kept in
+    /// sight, the caret on the top or bottom line; Ctrl+L, Ctrl+A and Ctrl+X do Vim's and nothing of the keymap's (Delete
+    /// Line, Select All, Cut). Given back to the keymap in Settings, Ctrl+D no longer scrolls (#3248, #3345).</summary>
     private void Ctrl_D_and_Ctrl_U_scroll_half_the_view_under_every_keymap()
     {
-        (MainWindow window, CodeEditor editor) = Open(string.Concat(Enumerable.Range(1, 300).Select(i => $"    line {i}\n")));
+        string lines = string.Concat(Enumerable.Range(1, 300).Select(i => $"    line {i}\n"));
+        (MainWindow window, CodeEditor editor) = Open(lines);
         try
         {
             window.ApplySettings(window.Settings with { VimMode = true });
             Ui.Settle();
             double row = editor.ScrollOffset.Y;
-            int half = Math.Max(1, (int)Math.Floor(editor.Bounds.Height / editor.LineHeight) / 2);
+            int rows = (int)Math.Floor(editor.Bounds.Height / editor.LineHeight);
+            int half = Math.Max(1, rows / 2);
+            int page = Math.Max(1, rows - 2);
             foreach (KeymapPreset preset in SettingsDialog.KeymapChoices)
             {
                 window.ApplySettings(window.Settings with { Keymap = preset });
@@ -659,6 +664,33 @@ public sealed class VimModeTests : IDisposable
                 Ui.Press(window, "control U");
                 Assert.True(Status(window) == ("NORMAL", "1:5") && editor.ScrollOffset.Y == row,
                     $"Under the {preset} keymap Ctrl+U left the caret at {Status(window).Caret} and the view at {editor.ScrollOffset.Y}, where Vim mode scrolls back to 1:5 and the top");
+                Scrolls("control E", "2:5", row + editor.LineHeight);
+                Scrolls("control Y", "2:5", row);
+                Scrolls("control F", $"{page + 1}:5", row + (page * editor.LineHeight));
+                Scrolls("control B", $"{rows}:5", row);
+                Keys(window, "gg");
+                Ui.Press(window, "control L");
+                Ui.Press(window, "control A");
+                Assert.True(Text(editor).StartsWith("    line 2\n", StringComparison.Ordinal) && Status(window).Caret == "1:10",
+                    $"Under the {preset} keymap Ctrl+A left the first line \"{Text(editor).Split('\n')[0]}\" and the caret at {Status(window).Caret}, where Vim adds one to its number");
+                Ui.Press(window, "control X");
+                Assert.True(Text(editor) == lines && Status(window).Caret == "1:10",
+                    $"Under the {preset} keymap Ctrl+X after Ctrl+A left the caret at {Status(window).Caret} and the text changed, where Vim takes the one back");
+                Keys(window, "u");
+                Ui.WaitFor(() => Text(editor).StartsWith("    line 2\n", StringComparison.Ordinal), () => $"u after Ctrl+X left \"{Text(editor).Split('\n')[0]}\"");
+                // Ctrl+Y scrolls (here nowhere), never making again what u took back.
+                Ui.Press(window, "control Y");
+                Assert.True(Text(editor).StartsWith("    line 2\n", StringComparison.Ordinal),
+                    $"Under the {preset} keymap Ctrl+Y after u left the first line \"{Text(editor).Split('\n')[0]}\", where Vim scrolls and changes nothing");
+                Keys(window, "u");
+                Ui.WaitFor(() => Text(editor) == lines, () => $"u after Ctrl+A left \"{Text(editor).Split('\n')[0]}\"");
+
+                void Scrolls(string key, string caret, double at)
+                {
+                    Ui.Press(window, key);
+                    Assert.True(Status(window).Caret == caret && Math.Abs(editor.ScrollOffset.Y - at) < 0.5,
+                        $"Under the {preset} keymap {key} left the caret at {Status(window).Caret} and the view at {editor.ScrollOffset.Y}, where Vim mode puts them at {caret} and {at}");
+                }
             }
             window.ApplySettings(window.Settings with { VimKeysToKeymap = VimKeys.CtrlD });
             Ui.Settle();

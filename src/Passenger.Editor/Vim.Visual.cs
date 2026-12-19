@@ -503,8 +503,13 @@ public sealed partial class Vim
                 return VisualChange(command with { Argument = with }, "r", text, view);
             case "g" when second == "v":
                 return SwapLastVisual(text, view);
-            case "g" when second is "J" or "~" or "u" or "U" or "q" or "w":
+            case "g" when second is "J" or "~" or "u" or "U" or "q" or "w" or VimKeys.CtrlA or VimKeys.CtrlX:
                 return VisualChange(command with { Name = "g" + second }, "g" + second, text, view);
+            case VimKeys.CtrlA or VimKeys.CtrlX:
+                return VisualChange(command, first, text, view);
+            case VimKeys.CtrlE or VimKeys.CtrlY or VimKeys.CtrlF or VimKeys.CtrlB or VimKeys.CtrlL:
+                // Taken so the keymap's actions for them never act on the stretch.
+                return VimResult.Held;
             case var op when VisualOperators.Contains(op):
                 return VisualChange(command, op, text, view);
         }

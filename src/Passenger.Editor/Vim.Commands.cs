@@ -34,11 +34,12 @@ public sealed partial class Vim
     /// <summary>The motions [ and ] begin: by sections ([[ ]] [] ][) and to an unmatched brace or parenthesis ([{ ]} [( ]).</summary>
     private static readonly HashSet<string> BracketMotions = ["[[", "]]", "[]", "][", "[{", "]}", "[(", "])", "[z", "]z"];
 
-    private static readonly HashSet<string> Simple = ["x", "X", "s", "S", "C", "D", "Y", "J", "~", "i", "a", "I", "A", "o", "O", "u", "p", "P", ".", "v", "V", VimKeys.CtrlV, "R", VimKeys.CtrlO, VimKeys.CtrlI, VimKeys.Tab, VimKeys.CtrlD, VimKeys.CtrlU];
+    private static readonly HashSet<string> Simple = ["x", "X", "s", "S", "C", "D", "Y", "J", "~", "i", "a", "I", "A", "o", "O", "u", "p", "P", ".", "v", "V", VimKeys.CtrlV, "R", VimKeys.CtrlO, VimKeys.CtrlI, VimKeys.Tab, VimKeys.CtrlD, VimKeys.CtrlU,
+        VimKeys.CtrlA, VimKeys.CtrlX, VimKeys.CtrlE, VimKeys.CtrlY, VimKeys.CtrlF, VimKeys.CtrlB, VimKeys.CtrlL];
 
     /// <summary>The commands that change the text, or begin insert or replace mode, without an operator: refused alone where the
     /// text refuses changes (x and its kind are operators' and refused by the operator).</summary>
-    private static readonly HashSet<string> Changing = ["i", "a", "I", "gI", "gi", "A", "o", "O", "R", "u", "p", "P", "gp", "gP", "r", "J", "gJ", "~"];
+    private static readonly HashSet<string> Changing = ["i", "a", "I", "gI", "gi", "A", "o", "O", "R", "u", "p", "P", "gp", "gP", "r", "J", "gJ", "~", VimKeys.CtrlA, VimKeys.CtrlX];
 
     /// <summary>The commands g begins that are neither motions nor operators.</summary>
     private static readonly HashSet<string> GCommands = ["v", "J", "p", "P", "I", "i"];
@@ -307,6 +308,21 @@ public sealed partial class Vim
                 return Asked(VimRequestKind.Newer) with { Request = new VimRequest(VimRequestKind.Newer, Count: n) };
             case VimKeys.CtrlD or VimKeys.CtrlU:
                 return Scrolled(text, selections, command.Count, command.Name == VimKeys.CtrlD, view);
+            case VimKeys.CtrlE or VimKeys.CtrlY:
+                return ScrolledLines(text, selections, n, command.Name == VimKeys.CtrlE, view);
+            case VimKeys.CtrlF or VimKeys.CtrlB:
+                return Paged(text, selections, n, command.Name == VimKeys.CtrlF, view);
+            case VimKeys.CtrlL:
+                // Nothing to redraw: the editor draws what changes.
+                return VimResult.Held;
+            case VimKeys.CtrlA or VimKeys.CtrlX:
+                if (AddedTo(text, selections, command.Name == VimKeys.CtrlA ? n : -n) is not { } added)
+                {
+                    // One that finds no number is the change . makes again all the same, as Vim's.
+                    Remember(command);
+                    return VimResult.Held;
+                }
+                return Changed(command, added);
             case "j" or "k" or "gj" or "gk" when command.Operator is null:
                 return Vertically(text, selections, command.Name is "j" or "gj" ? n : -n, command.Name.StartsWith('g'), view);
             case "x":
@@ -699,6 +715,85 @@ public sealed partial class Vim
         view.Scroll(down ? lines : -lines);
         return new VimResult(true, moved);
     }
+
+    /// <summary>CTRL-E and CTRL-Y: the view scrolled <paramref name="lines"/> rows down or up, the carets left where they
+    /// are while their line stays shown, else taken to the top (the bottom for CTRL-Y) line shown at the column j and k
+    /// aim for.</summary>
+    private VimResult ScrolledLines(TextSnapshot text, SelectionSet selections, int lines, bool down, IVimView view)
+    {
+        view.Scroll(down ? lines : -lines);
+        int edge = view.LineShown(text, down ? VimScreenLine.Top : VimScreenLine.Bottom, 1);
+        int line = text.GetLineFromOffset(selections.Primary.Caret);
+        int away = ShownLinesBetween(line, edge);
+        return down ? (line >= edge ? VimResult.Held : Vertically(text, selections, away, rows: false, view))
+            : (line <= edge ? VimResult.Held : Vertically(text, selections, -away, rows: false, view));
+    }
+
+    /// <summary>CTRL-F and CTRL-B: the view scrolled a page down or up for each of <paramref name="pages"/>, two lines
+    /// kept in sight of the page left (to the text's last line alone at the top where its end is shown), and the caret on
+    /// the top (the bottom for CTRL-B) line shown, at its first character not blank; held where the view cannot go.</summary>
+    private VimResult Paged(TextSnapshot text, SelectionSet selections, int pages, bool down, IVimView view)
+    {
+        int last = VimMotions.LastLine(text, breakEnds);
+        int top = view.LineShown(text, VimScreenLine.Top, 1);
+        if (down ? top >= last : top == 0)
+        {
+            return VimResult.Held;
+        }
+        int page = Math.Max(1, view.RowsShown(text) - 2);
+        long rows = view.LineShown(text, VimScreenLine.Bottom, 1) >= last && down ? text.LineCount : (long)page * pages;
+        view.Scroll((int)Math.Min(rows, text.LineCount) * (down ? 1 : -1));
+        int edge = view.LineShown(text, down ? VimScreenLine.Top : VimScreenLine.Bottom, 1);
+        wantedFor = null;
+        return new VimResult(true, SelectionSet.Single(VimMotions.FirstNonBlank(text, Math.Min(edge, last), breakEnds)));
+    }
+
+    /// <summary>How many lines Vim mode counts from one line to another, a closed fold's lines one.</summary>
+    private int ShownLinesBetween(int from, int to)
+    {
+        (int low, int high) = from <= to ? (from, to) : (to, from);
+        int hidden = folded.Sum(f => Math.Max(0, Math.Min(f.Last, high) - Math.Max(f.First, low + 1) + 1));
+        return high - low - hidden;
+    }
+
+    /// <summary>CTRL-A and CTRL-X: the number at or after each caret on its line (<see cref="VimNumbers"/>) with
+    /// <paramref name="amount"/> added, the caret on its last character, [ where the first began, ] on the last one's
+    /// last character and . at its line's start; null where no caret has a number to its right.</summary>
+    private EditPlan? AddedTo(TextSnapshot text, SelectionSet selections, long amount)
+    {
+        List<TextEdit> edits = [];
+        foreach (Selection s in selections.Items)
+        {
+            LineSpan line = VimMotions.LineOf(text, s.Caret);
+            string written = text.GetText(line.Start, line.Length);
+            if (VimNumbers.AtCursor(written, s.Caret - line.Start) is not { } number
+                || (edits.Count > 0 && edits[^1].End > line.Start + number.Start))
+            {
+                continue;
+            }
+            edits.Add(new TextEdit(line.Start + number.Start, number.End - number.Start, VimNumbers.Added(written, number, amount, ref hexUpper)));
+        }
+        if (edits.Count == 0)
+        {
+            return null;
+        }
+        TextSnapshot after = text.Apply(edits);
+        List<Selection> carets = [];
+        int moved = 0;
+        foreach (TextEdit edit in edits)
+        {
+            carets.Add(Selection.At(edit.Start + moved + edit.Text.Length - 1));
+            moved += edit.Text.Length - edit.Length;
+        }
+        LandAt('[', after, edits[0].Start);
+        LandAt(']', after, carets[^1].Caret);
+        LandAt('.', after, after.GetLineStart(after.GetLineFromOffset(edits[0].Start)));
+        return new EditPlan(edits, SelectionSet.Create(carets, Math.Min(selections.PrimaryIndex, carets.Count - 1)), EditKind.Other);
+    }
+
+    /// <summary>Whether the last hexadecimal number CTRL-A or CTRL-X changed had an upper-case letter last, which one with no
+    /// letter is written in.</summary>
+    private bool hexUpper;
 
     /// <summary>The lines CTRL-D and CTRL-U go: Vim's 'scroll', which a count given either sets, else half the rows shown.</summary>
     private int ScrollLines(TextSnapshot text, int count, IVimView view)

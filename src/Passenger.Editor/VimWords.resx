@@ -137,8 +137,8 @@
     <comment>Settings' Editor page's name, word for word, as :set of a Vim option names the page Passenger has its row on (Settings | Editor).</comment>
   </data>
   <data name="CtrlRDoes" xml:space="preserve">
-    <value>Redo</value>
-    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+R does in Vim mode.</comment>
+    <value>Redo, or put a register</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+R does in Vim mode (normal mode: redo; insert mode: puts the text of the register named next).</comment>
   </data>
   <data name="CtrlVDoes" xml:space="preserve">
     <value>Visual block mode</value>
@@ -153,12 +153,52 @@
     <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</comment>
   </data>
   <data name="CtrlDDoes" xml:space="preserve">
-    <value>Scroll half a page down</value>
-    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+D does in Vim mode (scrolls the view and the caret down by half the rows shown).</comment>
+    <value>Half page down, or outdent</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+D does in Vim mode (normal mode: scrolls the view and the caret down by half the rows shown; insert mode: takes one indent step off the caret's line).</comment>
   </data>
   <data name="CtrlUDoes" xml:space="preserve">
-    <value>Scroll half a page up</value>
-    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+U does in Vim mode (scrolls the view and the caret up by half the rows shown).</comment>
+    <value>Half page up, or clear line</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+U does in Vim mode (normal mode: scrolls the view and the caret up by half the rows shown; insert mode: deletes what was typed before the caret on its line, else all of the line before it but its indent).</comment>
+  </data>
+  <data name="CtrlEDoes" xml:space="preserve">
+    <value>Scroll a line down</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+E does in Vim mode (scrolls the view one line down, the caret staying on its line while it is shown).</comment>
+  </data>
+  <data name="CtrlYDoes" xml:space="preserve">
+    <value>Scroll a line up</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+Y does in Vim mode (scrolls the view one line up, the caret staying on its line while it is shown).</comment>
+  </data>
+  <data name="CtrlFDoes" xml:space="preserve">
+    <value>Scroll a page down</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+F does in Vim mode (scrolls the view and the caret a page down).</comment>
+  </data>
+  <data name="CtrlBDoes" xml:space="preserve">
+    <value>Scroll a page up</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+B does in Vim mode (scrolls the view and the caret a page up).</comment>
+  </data>
+  <data name="CtrlADoes" xml:space="preserve">
+    <value>Add to a number</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+A does in Vim mode (adds one, or the count typed, to the number at or after the caret).</comment>
+  </data>
+  <data name="CtrlXDoes" xml:space="preserve">
+    <value>Subtract from a number</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+X does in Vim mode (subtracts one, or the count typed, from the number at or after the caret).</comment>
+  </data>
+  <data name="CtrlLDoes" xml:space="preserve">
+    <value>Nothing (Vim redraws)</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+L does in Vim mode: nothing, as Vim's own Ctrl+L redraws its screen, which the editor never needs.</comment>
+  </data>
+  <data name="CtrlWDoes" xml:space="preserve">
+    <value>Delete word before (insert)</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+W does in Vim mode (only in insert mode).</comment>
+  </data>
+  <data name="CtrlCDoes" xml:space="preserve">
+    <value>Leave insert mode</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+C does in Vim mode (only in insert and replace mode: back to normal mode).</comment>
+  </data>
+  <data name="CtrlTDoes" xml:space="preserve">
+    <value>Indent the line (insert)</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+T does in Vim mode (only in insert mode: adds one indent step to the caret's line).</comment>
   </data>
   <data name="NoPreviousCommandLine" xml:space="preserve">
     <value>E30: No previous command line</value>

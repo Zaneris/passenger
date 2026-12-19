@@ -158,9 +158,9 @@
         <note>Settings' Editor page's name, word for word, as :set of a Vim option names the page Passenger has its row on (Settings | Editor).</note>
       </trans-unit>
       <trans-unit id="CtrlRDoes">
-        <source>Redo</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wiederholen</target>
-        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+R does in Vim mode.</note>
+        <source>Redo, or put a register</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wiederholen oder Register einfügen</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+R does in Vim mode (normal mode: redo; insert mode: puts the text of the register named next).</note>
       </trans-unit>
       <trans-unit id="CtrlVDoes">
         <source>Visual block mode</source>
@@ -178,14 +178,64 @@
         <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</note>
       </trans-unit>
       <trans-unit id="CtrlDDoes">
-        <source>Scroll half a page down</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine halbe Seite nach unten blättern</target>
-        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+D does in Vim mode (scrolls the view and the caret down by half the rows shown).</note>
+        <source>Half page down, or outdent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Halbe Seite runter oder ausrücken</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+D does in Vim mode (normal mode: scrolls the view and the caret down by half the rows shown; insert mode: takes one indent step off the caret's line).</note>
       </trans-unit>
       <trans-unit id="CtrlUDoes">
-        <source>Scroll half a page up</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine halbe Seite nach oben blättern</target>
-        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+U does in Vim mode (scrolls the view and the caret up by half the rows shown).</note>
+        <source>Half page up, or clear line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Halbe Seite hoch oder Zeile leeren</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+U does in Vim mode (normal mode: scrolls the view and the caret up by half the rows shown; insert mode: deletes what was typed before the caret on its line, else all of the line before it but its indent).</note>
+      </trans-unit>
+      <trans-unit id="CtrlEDoes">
+        <source>Scroll a line down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eine Zeile nach unten blättern</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+E does in Vim mode (scrolls the view one line down, the caret staying on its line while it is shown).</note>
+      </trans-unit>
+      <trans-unit id="CtrlYDoes">
+        <source>Scroll a line up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eine Zeile nach oben blättern</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+Y does in Vim mode (scrolls the view one line up, the caret staying on its line while it is shown).</note>
+      </trans-unit>
+      <trans-unit id="CtrlFDoes">
+        <source>Scroll a page down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eine Seite nach unten blättern</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+F does in Vim mode (scrolls the view and the caret a page down).</note>
+      </trans-unit>
+      <trans-unit id="CtrlBDoes">
+        <source>Scroll a page up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eine Seite nach oben blättern</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+B does in Vim mode (scrolls the view and the caret a page up).</note>
+      </trans-unit>
+      <trans-unit id="CtrlADoes">
+        <source>Add to a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zu einer Zahl addieren</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+A does in Vim mode (adds one, or the count typed, to the number at or after the caret).</note>
+      </trans-unit>
+      <trans-unit id="CtrlXDoes">
+        <source>Subtract from a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">Von einer Zahl abziehen</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+X does in Vim mode (subtracts one, or the count typed, from the number at or after the caret).</note>
+      </trans-unit>
+      <trans-unit id="CtrlLDoes">
+        <source>Nothing (Vim redraws)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nichts (Vim zeichnet neu)</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+L does in Vim mode: nothing, as Vim's own Ctrl+L redraws its screen, which the editor never needs.</note>
+      </trans-unit>
+      <trans-unit id="CtrlWDoes">
+        <source>Delete word before (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wort davor löschen (Einfügen)</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+W does in Vim mode (only in insert mode).</note>
+      </trans-unit>
+      <trans-unit id="CtrlCDoes">
+        <source>Leave insert mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">Einfügemodus verlassen</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+C does in Vim mode (only in insert and replace mode: back to normal mode).</note>
+      </trans-unit>
+      <trans-unit id="CtrlTDoes">
+        <source>Indent the line (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zeile einrücken (Einfügen)</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+T does in Vim mode (only in insert mode: adds one indent step to the caret's line).</note>
       </trans-unit>
       <trans-unit id="NoPreviousCommandLine">
         <source>E30: No previous command line</source>
