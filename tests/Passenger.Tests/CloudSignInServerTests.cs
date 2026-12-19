@@ -162,18 +162,18 @@ public sealed class CloudSignInServerTests
                 ], row =>
                 {
                     Names("127.0.0.1", second.Port, row.Server);
-                    Ui.WaitFor(() => Row(window, "Sql").Detail.English.StartsWith($"{row.Now} ·", StringComparison.Ordinal), () => $"the folder's connections followed to {row.Now}: {Row(window, "Sql").Detail.English}");
+                    Ui.WaitFor(() => SignsInAt(window, "Sql", row.Now), () => $"the folder's connections followed to {row.Now}: {Row(window, "Sql").Detail.English}");
                     Assert.Equal(Refusals.SignInForAnotherServer(Words.Verbatim("Sql"), Words.Verbatim(row.Now), was).English, Agents(window, "Sql"));
                 });
                 Assert.Equal(secrets, aws.Read.Count);
                 Names("127.0.0.1", second.Port, $"tcp:LOCALHOST,{port}");
-                Ui.WaitFor(() => Row(window, "Sql").Detail.English.StartsWith($"localhost:{port} ·", StringComparison.Ordinal), "the folder's connections followed to the server chosen");
+                Ui.WaitFor(() => SignsInAt(window, "Sql", $"localhost:{port}"), () => $"the folder's connections followed to the server chosen: {Row(window, "Sql").Detail.English}");
                 Assert.DoesNotContain("sign-in", Agents(window, "Sql"), StringComparison.Ordinal);
                 Assert.True(aws.Read.Count > secrets, "The server the sign-in was chosen for, written in other letters, was taken for another");
                 // PostgreSQL's driver tries each host of a list, so a list is another server than the one among them.
                 Names("127.0.0.1,other.example", second.Port);
                 string each = $"{At("127.0.0.1", second.Port)}, {At("other.example", second.Port)}";
-                Ui.WaitFor(() => Row(window, "Shop").Detail.English.StartsWith($"{each} ·", StringComparison.Ordinal), () => $"the folder's connections followed to a list: {Row(window, "Shop").Detail.English}");
+                Ui.WaitFor(() => SignsInAt(window, "Shop", each), () => $"the folder's connections followed to a list: {Row(window, "Shop").Detail.English}");
                 Assert.Equal(Refusals.SignInForAnotherServer(Words.Verbatim("Shop"), Words.Verbatim(each), Words.Verbatim(At("127.0.0.1", second.Port))).English, Agents(window, "Shop"));
             });
 
@@ -256,6 +256,10 @@ public sealed class CloudSignInServerTests
     }
 
     private static DatabaseNode Row(MainWindow window, string name) => window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == name);
+
+    /// <summary>Whether a connection's row says its sign-in goes to <paramref name="server"/>, as the row words it.</summary>
+    private static bool SignsInAt(MainWindow window, string name, string server) =>
+        Row(window, name) is { Source.FoundWhere: { } where } row && row.Detail.English == DatabaseWords.SignsInTo(where: where, server: Words.Verbatim(server)).English;
 
     private static DatabaseConnectionDialog Settings(MainWindow window, string name)
     {
