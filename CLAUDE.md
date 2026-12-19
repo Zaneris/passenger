@@ -108,7 +108,8 @@ holds a rule, its failure names the way through, so the line here says the rule 
   end command `ChildProcesses.AtIdeEnd`). A .cmd or .bat runs through `WindowsCommandLine.ThroughCmd`, never a cmd.exe
   line of a caller's own; a child is given its folder as the disk names it, PWD too, an SDK command for an untrusted
   folder working outside it (`DotnetFolder`); a child is read through `Output`/`Errors`/`Hear`, never `Begin*ReadLine`
-  (banned). Started elsewhere: the terminal's shell (Porta.Pty), vstest.console, Velopack's Update.exe, an agent's
+  (banned), its text decoded by `ChildEncoding` (UTF-8, a line that isn't in the system's ANSI code page; the debugged
+  program too). Started elsewhere: the terminal's shell (Porta.Pty), vstest.console, Velopack's Update.exe, an agent's
   `--mcp-attach` Passenger (`StartApart`), the web view's helpers.
 - **A folder's code runs only once it is trusted** (`WorkspaceTrust.Trusts`; in a Git repository its top,
   `WorkspaceTrust.FolderToTrust`): until then the project host refuses it, git runs without the repository's programs,
