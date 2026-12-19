@@ -264,16 +264,18 @@ public partial class ManagedDebugger
     private static string? AssemblyNameOf(ModuleMetadataReader metadata) =>
         metadata.PeMetadataReader is { IsAssembly: true } reader ? reader.GetString(reader.GetAssemblyDefinition().Name) : null;
 
-    /// <summary>The [DebuggerTypeProxy] made for a value, or null when its constructor throws, so the value opens into
-    /// its own members rather than the exception's.</summary>
+    /// <summary>The [DebuggerTypeProxy] made for a value, or null when no constructor of it takes the value or the one that
+    /// does throws, so the value opens into its own members rather than the exception's.</summary>
     private async Task<ICorDebugValue?> CreateDebuggerProxyInstance(ICorDebugValue value, ThreadId threadId, ICorDebugModule module, string proxyTypeName, ICorDebugType[] typeArguments)
     {
         IMetaDataImport metadataImport = module.GetMetaDataInterface<IMetaDataImport>();
         mdTypeDef? proxyTypeDef = metadataImport.FindMaybeNestedTypeDefByNameOrNull(proxyTypeName);
         ArgumentNullException.ThrowIfNull(proxyTypeDef);
-        ICorDebugClass proxyClass = module.GetClassFromToken(proxyTypeDef.Value);
-
-        mdMethodDef constructor = metadataImport.FindMethod(proxyClass.Token, ".ctor", 0, 0);
+        if (ConstructorTaking(module, proxyTypeDef.Value, value.ExactType, typeArguments) is not { } constructor)
+        {
+            _logger?.Invoke($"The proxy {proxyTypeName} has no constructor taking a {GetCorDebugTypeFriendlyName(value.ExactType)}");
+            return null;
+        }
         ICorDebugEval eval = _process!.GetThread(threadId.Value).CreateEval();
         try
         {
@@ -285,6 +287,60 @@ public partial class ManagedDebugger
             return null;
         }
     }
+
+    /// <summary>The proxy's constructor of one parameter typed as the value's type, a type it derives from or an interface it
+    /// implements (by their definitions), or as a type argument the proxy is made with that is one of those: a constructor
+    /// given a value of another type reads it at that type's fields' places, which may end the program (PriorityQueue's
+    /// view has one for the queue and one for its UnorderedItems).</summary>
+    private mdMethodDef? ConstructorTaking(ICorDebugModule module, mdTypeDef proxy, ICorDebugType valueType, ICorDebugType[] typeArguments)
+    {
+        MetadataReader reader = GetModuleInfoForModule(module).MetadataReader.PeMetadataReader;
+        foreach (MethodDefinitionHandle handle in reader.GetTypeDefinition(MetadataTokens.TypeDefinitionHandle(proxy.Rid)).GetMethods())
+        {
+            MethodDefinition method = reader.GetMethodDefinition(handle);
+            if ((method.Attributes & System.Reflection.MethodAttributes.Static) == 0 && reader.GetString(method.Name) == ".ctor"
+                && method.DecodeSignature(SignatureKeyProvider.Dotted, genericContext: null).ParameterTypes is [string parameter]
+                && ParameterDefinition(parameter, typeArguments) is { } taken && IsOrInherits(valueType, taken))
+            {
+                return new mdMethodDef((uint)MetadataTokens.GetToken(handle));
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The definition a parameter's type is, without its type arguments ("System.Collections.Generic.ICollection`1"),
+    /// a type parameter's as the proxy is made; null for one no value is (an array, a pointer, a reference).</summary>
+    private static string? ParameterDefinition(string parameter, ICorDebugType[] typeArguments)
+    {
+        if (parameter.StartsWith('!') && !parameter.StartsWith("!!", StringComparison.Ordinal))
+        {
+            return int.TryParse(parameter.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out int index) && index < typeArguments.Length
+                && HasDefinition(typeArguments[index])
+                ? DefinitionOf(typeArguments[index])
+                : null;
+        }
+        return parameter.EndsWith(']') || parameter.EndsWith('*') || parameter.EndsWith('&') ? null : CSharpTypeNames.WithoutTypeArguments(parameter);
+    }
+
+    /// <summary>Whether a type is the definition named, derives from it, or implements it.</summary>
+    private bool IsOrInherits(ICorDebugType type, string definition)
+    {
+        for (ICorDebugType? current = type; current is not null && HasDefinition(current); current = current.Base)
+        {
+            if (DefinitionOf(current) == definition)
+            {
+                return true;
+            }
+        }
+        return Implements(type, name => CSharpTypeNames.WithoutTypeArguments(name) == definition);
+    }
+
+    private static bool HasDefinition(ICorDebugType type) =>
+        type.Type is CorElementType.CLASS or CorElementType.VALUETYPE or CorElementType.OBJECT or CorElementType.STRING;
+
+    /// <summary>A class's or struct's definition by name, its nested types joined by '.' as <see cref="SignatureKeyProvider.Dotted"/> writes them.</summary>
+    private static string DefinitionOf(ICorDebugType type) =>
+        MetadataTypeNames.Of(type.Class.Module.GetMetaDataInterface<IMetaDataImport>(), type.Class.Token, '.');
 
     private CorDebugValueValueResult GetValueForCorDebugValue(ICorDebugValue corDebugValue, bool escapeStringValue)
     {
