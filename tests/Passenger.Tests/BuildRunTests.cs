@@ -1520,20 +1520,29 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     }
 
     /// <summary>A program run writes characters outside an English Windows' code page (an é, the narrow no-break space
-    /// French groups digits with, a CJK letter) and reads a line typed with them: the Run window shows each as the program
+    /// French groups digits with, a CJK letter), then a line in the system's own code page, as a program that writes its
+    /// own way does there (Python, a C program), and reads a line typed with them: the Run window shows each as the program
     /// wrote it, and the program reads each as it was typed, on every system.</summary>
     private void A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed()
     {
         Write("src/Hello/Program.cs",
-            "Console.WriteLine(\"caf\\u00e9 1\\u202f234,5 \\u6f22\");\nstring typed = Console.ReadLine() ?? string.Empty;\n"
+            "Console.WriteLine(\"caf\\u00e9 1\\u202f234,5 \\u6f22\");\n"
+            + "System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);\n"
+            + "Console.OpenStandardOutput().Write(System.Text.Encoding.GetEncoding(0).GetBytes(\"code page caf\\u00e9 \\u4e2d\\u6587\\n\"));\n"
+            + "string typed = Console.ReadLine() ?? string.Empty;\n"
             + "Console.WriteLine($\"read {typed} as {string.Join(' ', typed.Select(c => ((int)c).ToString(\"x4\")))}\");\n");
+        // What the system's code page holds of the line, as the program writes it: elsewhere than Windows, all of it in UTF-8.
+        System.Text.Encoding system = System.Text.CodePagesEncodingProvider.Instance.GetEncoding(0) ?? System.Text.Encoding.UTF8;
+        string inCodePage = system.GetString(system.GetBytes("code page caf\u00e9 \u4e2d\u6587\n"));
         MainWindow window = Open();
         try
         {
             window.Perform(AppActions.RunProgram);
-            Ui.WaitFor(() => Output(window).Contains("234,5", StringComparison.Ordinal), "the program to write its line", TimeSpan.FromMinutes(2));
+            Ui.WaitFor(() => Output(window).Contains("code page", StringComparison.Ordinal), "the program to write its lines", TimeSpan.FromMinutes(2));
             Assert.True(Output(window).Contains("caf\u00e9 1\u202f234,5 \u6f22\n", StringComparison.Ordinal),
                 $"The program wrote caf\u00e9 1\u202f234,5 \u6f22 but the Run window shows something else:\n{Output(window)}");
+            Assert.True(Output(window).Contains(inCodePage, StringComparison.Ordinal),
+                $"The program wrote {inCodePage.TrimEnd()} in the system's code page ({system.WebName}) but the Run window shows something else:\n{Output(window)}");
             Ui.Click(window.BottomPanel.Run.Editor, settle: false);
             window.KeyTextInput("na\u00efve \u6f22");
             Ui.Press(window, "ENTER");

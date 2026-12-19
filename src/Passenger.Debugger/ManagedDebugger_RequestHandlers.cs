@@ -198,7 +198,7 @@ public partial class ManagedDebugger
         {
             try
             {
-                using StreamReader reader = new(stream, Encoding.UTF8);
+                using StreamReader reader = new(stream, Core.ChildEncoding.OfSystem);
                 char[] buffer = new char[4096];
                 int read;
                 while ((read = await reader.ReadAsync(buffer)) > 0)

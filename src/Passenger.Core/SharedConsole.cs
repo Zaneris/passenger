@@ -7,11 +7,11 @@ using System.Runtime.Versioning;
 namespace Passenger.Core;
 
 /// <summary>On Windows, the console every child shares, its code pages UTF-8 for output and input alike, the encoding
-/// Passenger reads a child's output and writes its input in: a .NET program writes its redirected output and reads its
-/// input in its console's code page, which a console made for one child alone takes from the system (437 on an English
-/// Windows). It is the process's own console where it has one, else one made for it with no window, whose Ctrl+C or
-/// Ctrl+Break sent to all it holds the process passes over; its code pages are set again before each start, so a code
-/// page one child set is never the next one's.</summary>
+/// Passenger writes a child's input in and reads its output in first (<see cref="ChildEncoding"/>): a .NET program writes
+/// its redirected output and reads its input in its console's code page, which a console made for one child alone takes
+/// from the system (437 on an English Windows). It is the process's own console where it has one, else one made for it
+/// with no window, whose Ctrl+C or Ctrl+Break sent to all it holds the process passes over; its code pages are set again
+/// before each start, so a code page one child set is never the next one's.</summary>
 [SupportedOSPlatform("windows")]
 public static unsafe partial class SharedConsole
 {

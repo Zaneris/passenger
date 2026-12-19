@@ -149,8 +149,8 @@ public static partial class OwnDesktop
         }
         Encoding encoding = new UTF8Encoding(false);
         StreamWriter writer = new(new FileStream(new SafeFileHandle(input, ownsHandle: true), FileAccess.Write, 1), start.StandardInputEncoding ?? encoding) { AutoFlush = true };
-        StreamReader? read = Reader(output, start.RedirectStandardOutput, start.StandardOutputEncoding ?? encoding);
-        StreamReader? errors = Reader(error, start.RedirectStandardError, start.StandardErrorEncoding ?? encoding);
+        StreamReader? read = Reader(output, start.RedirectStandardOutput, start.StandardOutputEncoding ?? ChildEncoding.OfSystem);
+        StreamReader? errors = Reader(error, start.RedirectStandardError, start.StandardErrorEncoding ?? ChildEncoding.OfSystem);
         return new OwnDesktopStart(process, writer, read, errors, resume);
     }
 
