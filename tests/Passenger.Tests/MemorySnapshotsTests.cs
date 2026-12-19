@@ -208,7 +208,7 @@ public sealed class MemorySnapshotsTests : IDisposable
         Ui.Press(window, "down");
         Assert.True(Math.Abs(across.Offset.X - scrolled) < 0.5, $"A key down the comparison's rows took it back from {scrolled:0.#} to {across.Offset.X:0.#} sideways");
 
-        // Scrolled sideways, the Type column stays at the table's left edge, its name beside its numbers, none drawn over it.
+        // Scrolled sideways, the Type column and the chosen mark stay at the left edge, beside whole numbers, none drawn over them.
         Grid named = DeltaRow(memory, leaks);
         ColumnTitles titles = across.GetVisualDescendants().OfType<ColumnTitles>().Single();
         foreach (Control frozen in new[] { named.Children.Single(c => Grid.GetColumn(c) == 0), (Control?)(titles.Titles[0].Parent as Button) ?? titles.Titles[0] })
@@ -219,9 +219,15 @@ public sealed class MemorySnapshotsTests : IDisposable
             foreach (Control cell in ((Grid)frozen.Parent!).Children.Where(c => Grid.GetColumn(c) > 0))
             {
                 Rect number = Shown(cell, across);
-                Assert.True(number.Width <= 0 || number.Left >= name.Right - 1, $"Scrolled sideways, column {Grid.GetColumn(cell)} draws at {number.Left:0.#}, over the type's name that ends at {name.Right:0.#}");
+                Assert.True(number.Width <= 0 || (number.Width >= cell.Bounds.Width - 0.5 && number.Left >= name.Right - 1),
+                    $"Scrolled sideways, column {Grid.GetColumn(cell)} draws {number.Width:0.#} of its {cell.Bounds.Width:0.#} at {number.Left:0.#}, beside the type's name that ends at {name.Right:0.#}: a number shown in part reads as another, and one over the name hides it");
             }
         }
+        ListBoxItem chosen = Assert.IsType<ListBoxItem>(memory.DeltaList.ContainerFromIndex(memory.DeltaList.SelectedIndex));
+        ChosenMark mark = chosen.GetTemplateDescendants().OfType<ChosenMark>().Single();
+        Rect chosenName = Shown(chosen.GetVisualDescendants().OfType<Grid>().First(g => g.ColumnDefinitions.Count == 8).Children.Single(c => Grid.GetColumn(c) == 0), across);
+        Assert.True(mark.Bar.Width > 0 && mark.TranslatePoint(mark.Bar.TopLeft, across) is { } marked && marked.X >= -0.5 && marked.X + mark.Bar.Width <= chosenName.Left + 0.5,
+            $"Scrolled sideways to {across.Offset.X:0.#}, the chosen row's mark stands at {mark.TranslatePoint(mark.Bar.TopLeft, across)?.X:0.#}, not beside its name at {chosenName.Left:0.#}: the row shows its ground alone");
         window.Width = 1400;
         Ui.Settle();
         Grid wide = DeltaRow(memory, leaks);
