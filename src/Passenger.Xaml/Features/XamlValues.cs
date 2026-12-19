@@ -11,6 +11,9 @@ public enum XamlTextKind
 {
     Number,
     WholeNumber,
+
+    /// <summary>WinUI's x:Phase: a whole number from 0, in digits alone.</summary>
+    Phase,
     Thickness,
 
     /// <summary>A corner radius of one, two or four numbers, as Avalonia reads one.</summary>
@@ -31,8 +34,8 @@ public sealed record XamlRefusal(XamlTextKind Kind, string Text, (Int128 Least, 
 
 /// <summary>A number, thickness, corner radius, grid length (and Avalonia's lists of them), point or vector written as
 /// text, read as the project's own framework reads it: Avalonia's as its compiler parses it (AVLN1000, AVLN2005),
-/// WPF's as its type converters do, a length's units and Auto included. Another dialect's, or another type's, is not
-/// read here.</summary>
+/// WPF's as its type converters do, a length's units and Auto included; and WinUI's x:Phase. Another dialect's, or
+/// another type's, is not read here.</summary>
 public static class XamlValues
 {
     private const NumberStyles Decimal = NumberStyles.Float | NumberStyles.AllowThousands;
@@ -56,13 +59,25 @@ public static class XamlValues
     /// of <paramref name="type"/> (its full name) in the dialect, read by <paramref name="converter"/> where its property
     /// names one; null where it is read, or where the type, the converter or the dialect is not one read here. Its text is
     /// trimmed, but where the value is read once its outer space is gone (<c>" {}12"</c>), the space being what fails.</summary>
-    public static XamlRefusal? Refused(XamlDialect dialect, string type, string value, string? converter = null)
+    public static XamlRefusal? Refused(XamlDialect dialect, string type, string value, string? converter = null) =>
+        QuotedTrimmed(value, written => RefusalOf(dialect, type, MarkupExtension.Unescaped(written), converter));
+
+    /// <summary>Why WinUI's x:Phase refuses <paramref name="value"/>, its text trimmed as <see cref="Refused"/> trims it;
+    /// null where it is a whole number from 0.</summary>
+    public static XamlRefusal? PhaseRefused(string value) => QuotedTrimmed(value, written =>
+        !BigInteger.TryParse(written, NumberStyles.None, CultureInfo.InvariantCulture, out BigInteger phase) ? new XamlRefusal(XamlTextKind.Phase, written)
+        : phase > int.MaxValue ? new XamlRefusal(XamlTextKind.Phase, written, (0, int.MaxValue))
+        : null);
+
+    /// <summary>A refusal's text trimmed, but where the value is read once its outer space is gone, the space being what
+    /// fails.</summary>
+    private static XamlRefusal? QuotedTrimmed(string value, Func<string, XamlRefusal?> refusalOf)
     {
-        if (RefusalOf(dialect, type, MarkupExtension.Unescaped(value), converter) is not { } refused)
+        if (refusalOf(value) is not { } refused)
         {
             return null;
         }
-        return RefusalOf(dialect, type, MarkupExtension.Unescaped(value.Trim()), converter) is null ? refused : refused with { Text = refused.Text.Trim() };
+        return refusalOf(value.Trim()) is null ? refused : refused with { Text = refused.Text.Trim() };
     }
 
     private static XamlRefusal? RefusalOf(XamlDialect dialect, string type, string value, string? converter) => dialect switch

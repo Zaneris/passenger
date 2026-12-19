@@ -328,8 +328,8 @@ public static class XamlDiagnostics
             case "Load" when XamlFile.NameAttribute(element) is not { Value.Length: > 0 }:
                 found.Add(new XamlDiagnostic(attribute.NameRange, XamlSeverity.Error, XamlDiagnosticWords.LoadNeedsName));
                 break;
-            case "Phase" when !int.TryParse(attribute.Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _):
-                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, XamlDiagnosticWords.NotPhase(attribute.Value)));
+            case "Phase" when XamlValues.PhaseRefused(attribute.Value) is { } refused:
+                found.Add(new XamlDiagnostic(attribute.ValueRange, XamlSeverity.Error, NotRead(refused)));
                 break;
             case "Phase" when !InDataTemplate(element):
                 found.Add(new XamlDiagnostic(attribute.NameRange, XamlSeverity.Warning, XamlDiagnosticWords.PhaseInTemplate));
@@ -415,11 +415,12 @@ public static class XamlDiagnostics
 
     private static Words NotRead(XamlRefusal refused) => refused.Kind switch
     {
-        XamlTextKind.Number => XamlDiagnosticWords.NotNumber(refused.Text),
-        XamlTextKind.WholeNumber when refused.Range is { } range => XamlDiagnosticWords.WholeNumberOutOfRange(value: refused.Text,
+        _ when refused.Range is { } range => XamlDiagnosticWords.WholeNumberOutOfRange(value: refused.Text,
             least: Words.Code(range.Least.ToString(System.Globalization.CultureInfo.InvariantCulture)),
             most: Words.Code(range.Most.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+        XamlTextKind.Number => XamlDiagnosticWords.NotNumber(refused.Text),
         XamlTextKind.WholeNumber => XamlDiagnosticWords.NotWholeNumber(refused.Text),
+        XamlTextKind.Phase => XamlDiagnosticWords.NotPhase(refused.Text),
         XamlTextKind.Thickness => XamlDiagnosticWords.NotThickness(refused.Text),
         XamlTextKind.CornerRadius => XamlDiagnosticWords.NotCornerRadius(refused.Text),
         XamlTextKind.CornerRadiusOneOrFour => XamlDiagnosticWords.NotCornerRadiusOneOrFour(refused.Text),

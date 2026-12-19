@@ -93,6 +93,18 @@ public sealed class XamlValuesTests
             Assert.Equal(row.Least, refused.Range?.Least.ToString(CultureInfo.InvariantCulture));
             Assert.Equal(row.Most, refused.Range?.Most.ToString(CultureInfo.InvariantCulture));
         }, row => $"{row.Type} '{row.Value}'")),
+        ("x:Phase takes a whole number from 0 in digits alone, one past an Int32 refused naming its range, quoted trimmed but where its space is what is refused", () => Cases.Each<(string Value, string? Refused, string? Most)>(
+        [
+            ("0", null, null), ("12", null, null), ("one", "one", null), ("-1", "-1", null), ("1.0", "1.0", null), (" x ", "x", null), (" 1", " 1", null),
+            ("99999999999", "99999999999", "2147483647"),
+        ], row =>
+        {
+            XamlRefusal? refused = XamlValues.PhaseRefused(row.Value);
+            Assert.Equal(row.Refused, refused?.Text);
+            Assert.Equal(row.Most is null ? null : "0", refused?.Range?.Least.ToString(CultureInfo.InvariantCulture));
+            Assert.Equal(row.Most, refused?.Range?.Most.ToString(CultureInfo.InvariantCulture));
+            Assert.True(refused is null or { Kind: XamlTextKind.Phase }, $"x:Phase's '{row.Value}' is refused as {refused?.Kind}, not as a phase");
+        }, row => $"'{row.Value}'")),
         ("a corner radius is refused as its framework's form, Avalonia's of one, two or four numbers and WPF's of one or four", () => Cases.Each<(XamlDialect Dialect, string Type, string Value, XamlTextKind Kind)>(
         [
             (AvaloniaDialect.Instance, "Avalonia.CornerRadius", "1,2,3", XamlTextKind.CornerRadius),

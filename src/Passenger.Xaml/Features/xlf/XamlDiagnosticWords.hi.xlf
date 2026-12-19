@@ -63,8 +63,8 @@
         <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Load on an element with no x:Name; x:Load and x:Name are names.</note>
       </trans-unit>
       <trans-unit id="NotPhase">
-        <source>''{value}'' is not a phase, a whole number from 0</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{value}” फ़ेज़ नहीं है, जो 0 से शुरू होने वाली पूर्ण संख्या होती है</target>
+        <source>''{value}'' is not a phase (a whole number from 0)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” फ़ेज़ नहीं है (0 से शुरू होने वाली पूर्ण संख्या)</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; WinUI's x:Phase given another value; {value} the value.</note>
       </trans-unit>
       <trans-unit id="PhaseInTemplate">
@@ -108,43 +108,43 @@
         <note>A XAML file's problem, marked in the editor and listed in Problems; a whole-number property (a grid row, a count) given another value; {value} the value.</note>
       </trans-unit>
       <trans-unit id="WholeNumberOutOfRange">
-        <source>''{value}'' is out of range, a whole number from {least} to {most}</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{value}” सीमा से बाहर है, जो {least} से {most} तक की पूर्ण संख्या होनी चाहिए</target>
-        <note>A XAML file's problem, marked in the editor and listed in Problems; a whole-number property given a whole number past the least or most its type holds (a byte given 256); {value} the value, {least} and {most} the least and most it holds, written as XAML writes them.</note>
+        <source>''{value}'' is out of range (a whole number from {least} to {most})</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” सीमा से बाहर है ({least} से {most} तक की पूर्ण संख्या)</target>
+        <note>A XAML file's problem, marked in the editor and listed in Problems; a whole-number property, or WinUI's x:Phase, given a whole number past the least or most it holds (a byte given 256); {value} the value, {least} and {most} the least and most it holds, written as XAML writes them.</note>
       </trans-unit>
       <trans-unit id="NotThickness">
-        <source>''{value}'' is not a thickness, one, two or four numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{value}” मोटाई नहीं है, जो एक, दो या चार संख्याओं की होती है</target>
+        <source>''{value}'' is not a thickness (one, two or four numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” मोटाई नहीं है (एक, दो या चार संख्याएँ)</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a thickness property (a margin, a padding) given other than one, two or four numbers; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotCornerRadius">
-        <source>''{value}'' is not a corner radius, one, two or four numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{value}” कोने की त्रिज्या नहीं है, जो एक, दो या चार संख्याओं की होती है</target>
+        <source>''{value}'' is not a corner radius (one, two or four numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” कोने की त्रिज्या नहीं है (एक, दो या चार संख्याएँ)</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; an Avalonia corner radius property given other than one, two or four numbers; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotCornerRadiusOneOrFour">
-        <source>''{value}'' is not a corner radius, one or four numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{value}” कोने की त्रिज्या नहीं है, जो एक या चार संख्याओं की होती है</target>
+        <source>''{value}'' is not a corner radius (one or four numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” कोने की त्रिज्या नहीं है (एक या चार संख्याएँ)</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a WPF corner radius property given other than one or four numbers; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotGridLength">
-        <source>''{value}'' is not a grid length, Auto, a number or a share such as 2*</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{value}” ग्रिड की लंबाई नहीं है, जो Auto, कोई संख्या या 2* जैसा हिस्सा होती है</target>
+        <source>''{value}'' is not a grid length (Auto, a number or a share such as 2*)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” ग्रिड की लंबाई नहीं है (Auto, कोई संख्या या 2* जैसा हिस्सा)</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a grid length (a row's height, a column's width, or one of a grid's list of them) given other than Auto, a number or a share such as 2*; {value} the value; Auto and 2* as XAML writes them.</note>
       </trans-unit>
       <trans-unit id="NotPoint">
-        <source>''{value}'' is not a point, two numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{value}” बिंदु नहीं है, जो दो संख्याओं का होता है</target>
+        <source>''{value}'' is not a point (two numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” बिंदु नहीं है (दो संख्याएँ)</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a point property given other than two numbers; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotRelativePoint">
-        <source>''{value}'' is not a relative point, two numbers, both or neither a percentage</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{value}” सापेक्ष बिंदु नहीं है, जो दो संख्याओं का होता है, दोनों प्रतिशत में या कोई भी नहीं</target>
+        <source>''{value}'' is not a relative point (two numbers, both or neither a percentage)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” सापेक्ष बिंदु नहीं है (दो संख्याएँ, दोनों प्रतिशत में या कोई भी नहीं)</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a relative point property (a transform's origin) given other than two numbers, both or neither a percentage; {value} the value.</note>
       </trans-unit>
       <trans-unit id="NotVector">
-        <source>''{value}'' is not a vector, two numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{value}” वेक्टर नहीं है, जो दो संख्याओं का होता है</target>
+        <source>''{value}'' is not a vector (two numbers)</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{value}” वेक्टर नहीं है (दो संख्याएँ)</target>
         <note>A XAML file's problem, marked in the editor and listed in Problems; a vector property (an offset) given other than two numbers; {value} the value.</note>
       </trans-unit>
       <trans-unit id="CannotResolveExtension">
