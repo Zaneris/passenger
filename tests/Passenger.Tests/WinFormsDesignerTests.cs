@@ -1526,34 +1526,43 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.WaitFor(() => File.ReadAllText(file).Contains("pictureBox1 = new PictureBox();", StringComparison.Ordinal), () => $"the PictureBox to be written, where the status bar says {window.Status}");
         window.ShowToolWindow(ToolWindowIds.Properties);
         Ui.WaitFor(() => window.FormProperties?.EditorOf("Image") is Button, () => $"the PictureBox's Image to offer a picture to choose, not \"{window.FormProperties?.Said}\"");
+        // The Image button's tip stays open under the rig's pointer, which jumps without moving, and covers the next click.
+        void ChoosePicture()
+        {
+            window.MouseMove(new Point(1, 1));
+            Ui.Settle();
+            Ui.Click(window.FormProperties!.EditorOf("Image")!);
+        }
         window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([good]);
-        Ui.Click(window.FormProperties!.EditorOf("Image")!);
+        ChoosePicture();
         Ui.WaitFor(() => File.Exists(resx) && File.ReadAllText(file).Contains("pictureBox1.Image = (Image)resources.GetObject(\"pictureBox1.Image\");", StringComparison.Ordinal),
             () => $"the first picture to be kept, where the status bar says {window.Status}");
         string code = File.ReadAllText(file);
         string kept = File.ReadAllText(resx);
         string? status = window.Status;
         window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([]);
-        Ui.Click(window.FormProperties!.EditorOf("Image")!);
+        ChoosePicture();
         Ui.Settle();
         Assert.Equal(code, File.ReadAllText(file));
         Assert.Equal(kept, File.ReadAllText(resx));
         Assert.Equal(status, window.Status);
         window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([missing]);
-        Ui.Click(window.FormProperties!.EditorOf("Image")!);
+        ChoosePicture();
         Ui.WaitFor(() => window.Status is { } said && said.Contains("Gone.png", StringComparison.Ordinal) && said != Refusals.DesignChangeUnwritten.Shown,
             () => $"a missing picture to be refused naming Gone.png, where the status bar says {window.Status}");
         Assert.Equal(code, File.ReadAllText(file));
         Assert.Equal(kept, File.ReadAllText(resx));
         window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([bad]);
-        Ui.Click(window.FormProperties!.EditorOf("Image")!);
+        ChoosePicture();
         Ui.WaitFor(() => window.Status == Refusals.NoPictureRead(Words.Verbatim("NotAPicture.png"), Refusals.NotABitmapOrIcon).Shown,
             () => $"a file of no picture to be refused naming NotAPicture.png, where the status bar says {window.Status}");
         Assert.Equal(code, File.ReadAllText(file));
         Assert.Equal(kept, File.ReadAllText(resx));
+        pane.Focus();
         Ui.Run(window, EditorActions.Undo);
         Ui.WaitFor(() => !File.Exists(resx) || !File.ReadAllText(file).Contains("pictureBox1.Image", StringComparison.Ordinal),
             () => $"Undo of the first picture to take it back, where the status bar says {window.Status}");
+        pane.Focus();
         Ui.Run(window, EditorActions.Redo);
         Ui.WaitFor(() => File.Exists(resx) && File.ReadAllText(file).Contains("pictureBox1.Image = (Image)resources.GetObject(\"pictureBox1.Image\");", StringComparison.Ordinal),
             () => $"Redo to put the first picture back, where the status bar says {window.Status}");
@@ -1562,7 +1571,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         File.WriteAllBytes(other, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="));
         string afterRedo = File.ReadAllText(resx);
         window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([other]);
-        Ui.Click(window.FormProperties!.EditorOf("Image")!);
+        ChoosePicture();
         Ui.WaitFor(() => File.Exists(resx) && File.ReadAllText(resx) != afterRedo,
             () => $"a later valid picture to replace the first, where the status bar says {window.Status}");
         Assert.Contains("pictureBox1.Image = (Image)resources.GetObject(\"pictureBox1.Image\");", File.ReadAllText(file), StringComparison.Ordinal);
@@ -1593,8 +1602,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.WaitFor(() => pane.Design.Components.FirstOrDefault(c => c.Field.Length == 0) is { ClientWidth: 640, ClientHeight: 360 },
             () => $"the design's client area to be 640×360, not {pane.Design.Components.FirstOrDefault(c => c.Field.Length == 0)}");
         Assert.Equal("640, 360", window.FormProperties!.Rows.First(r => r.Name == "ClientSize").Property!.Text.Replace("; ", ", ", StringComparison.Ordinal));
+        pane.Focus();
         Ui.Run(window, EditorActions.Undo);
         Ui.WaitFor(() => File.ReadAllText(file) == before, () => $"Undo to put ClientSize back, where the status bar says {window.Status}");
+        pane.Focus();
         Ui.Run(window, EditorActions.Redo);
         Ui.WaitFor(() => File.ReadAllText(file).Contains("ClientSize = new Size(640, 360);", StringComparison.Ordinal),
             () => $"Redo to write ClientSize again, where the status bar says {window.Status}");
