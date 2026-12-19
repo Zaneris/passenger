@@ -195,15 +195,18 @@ public sealed partial class DatabaseTests
                 ComboBox size = Tab<ComboBox>(window, "DatabasePageSize");
                 Button last = Tab<Button>(window, "DatabaseLastPage");
                 Button count = Tab<Button>(window, "DatabaseCountRows");
-                TextBox page = Tab<TextBox>(window, "DatabasePageNumber");
+                NumericUpDown page = Tab<NumericUpDown>(window, "DatabasePageNumber");
                 TextBlock pages = Tab<TextBlock>(window, "DatabasePageCount");
-                string Showing() => $"{page.Text} {pages.Text} · {Ui.WordsOf(count)}";
+                string Showing() => $"{page.Value} {(pages.IsVisible ? Ui.WordsOf(pages) : string.Empty)} · {Ui.WordsOf(count)}";
+                // The pager as it reads: the page shown, of how many once counted, and the rows counted or Count's own words.
+                string Shows(long at, long? of, long? rows) => $"{at} {(of is { } all ? DatabaseWords.PageTotal(all).English : string.Empty)} · "
+                    + (rows is { } counted ? DatabaseWords.RowsCount(counted) : DatabaseWords.CountRows).English;
                 Assert.False(Tab<TextBlock>(window, "DatabaseTabSummary").IsVisible, "The page was repeated below the toolbar");
-                Assert.Equal("2", page.Text);
+                Assert.Equal(2, page.Value);
                 Assert.False(pages.IsVisible);
                 Assert.False(last.IsEnabled, "Last Page was available before a count was requested");
                 size.SelectedIndex = 0;
-                Ui.WaitFor(() => page.Text == "3" && Data(window)?.Rows is { RowCount: 5, Offset: 100 }, Showing);
+                Ui.WaitFor(() => page.Value == 3 && Data(window)?.Rows is { RowCount: 5, Offset: 100 }, Showing);
                 Ui.Click(Tab<Button>(window, "DatabaseFirstPage"));
                 Ui.WaitFor(() => Data(window)?.Rows is { RowCount: 50, Offset: 0, More: true }, Showing);
                 CellGrid products = Tab<CellGrid>(window, "DatabaseTabResults");
@@ -213,8 +216,9 @@ public sealed partial class DatabaseTests
                 Write(window, products, (0, 1), "Pending on page one");
                 void Jump(string number)
                 {
-                    page.Focus();
-                    page.SelectAll();
+                    TextBox typed = page.GetVisualDescendants().OfType<TextBox>().Single();
+                    typed.Focus();
+                    typed.SelectAll();
                     window.KeyTextInput(number);
                     Ui.Press(window, "ENTER");
                 }
@@ -229,22 +233,26 @@ public sealed partial class DatabaseTests
                 Ui.Click(count);
                 Ui.WaitFor(() => last.IsEnabled, Showing);
                 Ui.Click(last);
-                Ui.WaitFor(() => Showing() == "3 of 3 · 105 rows" && Data(window)?.Rows is { RowCount: 5, Offset: 100 }, Showing);
+                Ui.WaitFor(() => Showing() == Shows(3, 3, 105) && Data(window)?.Rows is { RowCount: 5, Offset: 100 }, Showing);
                 Assert.False(Tab<Button>(window, "DatabaseNextPage").IsEnabled);
-                foreach (string invalid in (string[])["0", "4", "9999999999999999999"])
+                // A page past the last is the last, one before the first the first, as a number box keeps to its bounds.
+                foreach (string past in (string[])["4", "9999999999999999999"])
                 {
-                    Jump(invalid);
-                    Assert.Equal("3 of 3 · 105 rows", Showing());
+                    Jump(past);
+                    Ui.Settle();
+                    Assert.Equal(Shows(3, 3, 105), Showing());
                 }
-                Ui.Click(previous);
-                Ui.WaitFor(() => Showing() == "2 of 3 · 105 rows", Showing);
+                Jump("0");
+                Ui.WaitFor(() => Showing() == Shows(1, 3, 105) && Data(window)?.Rows is { Offset: 0 }, Showing);
+                Ui.Click(Tab<Button>(window, "DatabaseNextPage"));
+                Ui.WaitFor(() => Showing() == Shows(2, 3, 105), Showing);
                 // Another writer removes the last page, leaving exactly two pages.
                 Ui.Click(last);
                 Sql(folder, "CREATE TABLE Tail AS SELECT * FROM Products WHERE Id > 100; DELETE FROM Products WHERE Id > 100");
                 Ui.Click(count);
-                Ui.WaitFor(() => Showing() == "1 of 2 · 100 rows", Showing);
+                Ui.WaitFor(() => Showing() == Shows(1, 2, 100), Showing);
                 Ui.Click(last);
-                Assert.Equal("2 of 2 · 100 rows", Showing());
+                Assert.Equal(Shows(2, 2, 100), Showing());
                 Assert.False(Tab<Button>(window, "DatabaseNextPage").IsEnabled);
                 Sql(folder, "INSERT INTO Products SELECT * FROM Tail; DROP TABLE Tail");
                 Ui.Click(Tab<Button>(window, "DatabaseReadAgain"));
@@ -254,13 +262,13 @@ public sealed partial class DatabaseTests
                 Filter(window, "product 10");
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 7, "Products whose names hold product 10");
                 Assert.False(pages.IsVisible);
-                Assert.Equal("Count rows", Ui.WordsOf(count));
+                Assert.Equal(DatabaseWords.CountRows.English, Ui.WordsOf(count));
                 Ui.Click(count);
-                Ui.WaitFor(() => Showing() == "1 of 1 · 7 rows", Showing);
+                Ui.WaitFor(() => Showing() == Shows(1, 1, 7), Showing);
                 Filter(window, "%");
                 Ui.WaitFor(() => Data(window)?.Rows?.RowCount == 0, "a filter's % taken as itself");
                 Ui.Click(count);
-                Assert.Equal("0 rows", Ui.WordsOf(count));
+                Assert.Equal(DatabaseWords.RowsCount(0).English, Ui.WordsOf(count));
                 Assert.False(pages.IsVisible);
                 Assert.False(last.IsEnabled);
                 size.SelectedIndex = 1;
@@ -295,7 +303,7 @@ public sealed partial class DatabaseTests
                 Assert.True(changes.IsEffectivelyVisible && changes.Text == data.EditsSaid.Shown, $"The pending edits read '{changes.Text}'");
                 void CheckToolbar()
                 {
-                    TextBox number = Tab<TextBox>(window, "DatabasePageNumber");
+                    NumericUpDown number = Tab<NumericUpDown>(window, "DatabasePageNumber");
                     Avalonia.Point at = Avalonia.VisualExtensions.TranslatePoint(number, default, bar)!.Value;
                     Assert.True(number.IsEffectivelyVisible && number.Bounds.Width > 0 && at.X >= bar.Bounds.Width && at.Y >= 0 && at.Y + number.Bounds.Height <= bar.Bounds.Height,
                         $"The page field at {at} should be level with and to the right of the table tools {bar.Bounds}");

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -208,10 +207,10 @@ public sealed class DatabaseTableTab : IDatabaseTab
         }
     }
 
-    private void GoToPage(string? text)
+    /// <summary>Reads the page of that number, one past the last refused and the page shown kept.</summary>
+    private void GoToPage(long number)
     {
-        if (!long.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out long number) || number < 1
-            || number > long.MaxValue / pageSize || total is not null && number > PageCount)
+        if (number < 1 || number > long.MaxValue / pageSize || total is not null && number > PageCount)
         {
             Say(Refusals.InvalidTablePage);
             return;
@@ -636,9 +635,9 @@ public sealed class DatabaseTableTab : IDatabaseTab
         clear.Name = "DatabaseClearFilter";
         Button refresh = ToolButtons.Of(AppActions.DatabaseTableReadAgain, IconKeys.Rerun, ActionTitles.DatabaseTableReadAgain, request);
         refresh.Name = "DatabaseReadAgain";
-        Button previous = ToolButtons.Of(AppActions.DatabaseTablePreviousPage, SqlPages ? IconKeys.Back : IconKeys.ArrowUp, ActionTitles.DatabaseTablePreviousPage, request);
+        Button previous = ToolButtons.Of(AppActions.DatabaseTablePreviousPage, IconKeys.PreviousPage, ActionTitles.DatabaseTablePreviousPage, request);
         previous.Name = "DatabasePreviousPage";
-        Button next = ToolButtons.Of(AppActions.DatabaseTableNextPage, SqlPages ? IconKeys.Forward : IconKeys.ArrowDown, ActionTitles.DatabaseTableNextPage, request);
+        Button next = ToolButtons.Of(AppActions.DatabaseTableNextPage, IconKeys.NextPage, ActionTitles.DatabaseTableNextPage, request);
         next.Name = "DatabaseNextPage";
         Button cancel = ToolButtons.Of(AppActions.DatabaseTableStop, IconKeys.Stop, ActionTitles.DatabaseTableStop, request);
         cancel.Name = "DatabaseTableCancel";
@@ -696,7 +695,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
             bar.Children.Add(cancel);
             bar.Children.Add(tools);
             AddTools(bar, slot);
-            Border frame = new() { Classes = { StyleClasses.Popup }, Padding = PopupFrame.CardInset, MaxWidth = PopupFrame.Narrow };
+            Border frame = new() { Classes = { StyleClasses.Popup }, Padding = PopupFrame.Inset, MaxWidth = PopupFrame.Medium };
             PopupFrame.HoldKeys(frame);
             filterPopup = new Popup { Child = frame, PlacementTarget = more, Placement = PlacementMode.BottomEdgeAlignedLeft, IsLightDismissEnabled = true };
             frame.KeyDown += (_, e) =>
@@ -774,20 +773,25 @@ public sealed class DatabaseTableTab : IDatabaseTab
         MenuFlyout MoreMenu()
         {
             MenuFlyout menu = new() { Placement = Avalonia.Controls.PlacementMode.BottomEdgeAlignedRight };
-            if (SqlPages)
-            {
-                menu.Items.Add(ListMenus.Keyed(ActionTitles.DatabaseTableFirstPage, AppActions.DatabaseTableFirstPage, () => request(AppActions.DatabaseTableFirstPage), WhyNotFirst));
-                menu.Items.Add(ListMenus.Keyed(ActionTitles.DatabaseTableLastPage, AppActions.DatabaseTableLastPage, () => request(AppActions.DatabaseTableLastPage), WhyNotLast));
-                menu.Items.Add(ListMenus.Keyed(ActionTitles.DatabaseTableCount, AppActions.DatabaseTableCount, () => request(AppActions.DatabaseTableCount), WhyNotCount));
-                menu.Items.Add(ListMenus.Sub(DatabaseWords.PageSize, PageSizes.Select(size =>
-                    ListMenus.Toggle(DatabaseWords.PerPage(size), size == pageSize, _ => ResizePage(size), WhyNotRead))));
-                menu.Items.Add(new Separator());
-            }
-            foreach (Control item in new Control[]
-            {
+            // Where its rows read in SQL, its first and last pages, its count and its page size, in the pager's order.
+            Control[] before = SqlPages
+                ? new Control[] { ListMenus.Keyed(ActionTitles.DatabaseTableFirstPage, AppActions.DatabaseTableFirstPage, () => request(AppActions.DatabaseTableFirstPage), WhyNotFirst) }
+                : [];
+            Control[] after = SqlPages
+                ? new Control[]
+                {
+                    ListMenus.Keyed(ActionTitles.DatabaseTableLastPage, AppActions.DatabaseTableLastPage, () => request(AppActions.DatabaseTableLastPage), WhyNotLast),
+                    ListMenus.Keyed(ActionTitles.DatabaseTableCount, AppActions.DatabaseTableCount, () => request(AppActions.DatabaseTableCount), WhyNotCount),
+                    ListMenus.Sub(DatabaseWords.PageSize, PageSizes.Select(size => ListMenus.Toggle(DatabaseWords.PerPage(size), size == pageSize, _ => ResizePage(size), WhyNotRead))),
+                }
+                : [];
+            foreach (Control item in (Control[])
+            [
                 ListMenus.Keyed(ActionTitles.DatabaseTableReadAgain, AppActions.DatabaseTableReadAgain, () => request(AppActions.DatabaseTableReadAgain), WhyNotRead),
+                .. before,
                 ListMenus.Keyed(ActionTitles.DatabaseTablePreviousPage, AppActions.DatabaseTablePreviousPage, () => request(AppActions.DatabaseTablePreviousPage), WhyNotPrevious),
                 ListMenus.Keyed(ActionTitles.DatabaseTableNextPage, AppActions.DatabaseTableNextPage, () => request(AppActions.DatabaseTableNextPage), WhyNotNext),
+                .. after,
                 ListMenus.Keyed(ActionTitles.DatabaseTableStop, AppActions.DatabaseTableStop, () => request(AppActions.DatabaseTableStop), WhyNotStop),
                 ListMenus.Keyed(ActionTitles.DatabaseExport, AppActions.DatabaseExport, () => request(AppActions.DatabaseExport), schema is null ? Refusals.DatabaseBusy : null),
                 ListMenus.Keyed(ActionTitles.DatabaseImport, AppActions.DatabaseImport, () => request(AppActions.DatabaseImport), WhyNotImport),
@@ -799,7 +803,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 new Separator(),
                 ListMenus.Keyed(ActionTitles.DatabaseTableFilter, AppActions.DatabaseTableFilter, filterFromMenu, WhyNotFilter),
                 ListMenus.Keyed(ActionTitles.DatabaseTableClearFilter, AppActions.DatabaseTableClearFilter, () => request(AppActions.DatabaseTableClearFilter), WhyNotFilter),
-            })
+            ])
             {
                 menu.Items.Add(item);
             }
@@ -857,10 +861,9 @@ public sealed class DatabaseTableTab : IDatabaseTab
 
     private Control Paging(Button previous, Button next, out Action paint)
     {
-        Button first = ToolButtons.Of(AppActions.DatabaseTableFirstPage, IconKeys.NextFrame, ActionTitles.DatabaseTableFirstPage, request);
+        Button first = ToolButtons.Of(AppActions.DatabaseTableFirstPage, IconKeys.FirstPage, ActionTitles.DatabaseTableFirstPage, request);
         first.Name = "DatabaseFirstPage";
-        ((Control)first.Content!).RenderTransform = new Avalonia.Media.ScaleTransform(-1, 1);
-        Button last = ToolButtons.Of(AppActions.DatabaseTableLastPage, IconKeys.NextFrame, ActionTitles.DatabaseTableLastPage, request);
+        Button last = ToolButtons.Of(AppActions.DatabaseTableLastPage, IconKeys.LastPage, ActionTitles.DatabaseTableLastPage, request);
         last.Name = "DatabaseLastPage";
         Button count = new() { Name = "DatabaseCountRows", Classes = { StyleClasses.Link, StyleClasses.Caption }, Margin = new Thickness(0, 0, Gaps.Tight, 0) };
         ActionTips.Set(count, AppActions.DatabaseTableCount, ActionTitles.DatabaseTableCount);
@@ -878,24 +881,50 @@ public sealed class DatabaseTableTab : IDatabaseTab
                 ResizePage(PageSizes[sizes.SelectedIndex]);
             }
         };
-        TextBox number = new()
+        NumericUpDown number = NumberBoxes.Counting(new NumericUpDown
         {
-            Name = "DatabasePageNumber", Width = 50, MinWidth = 0, TextAlignment = Avalonia.Media.TextAlignment.Center,
+            Name = "DatabasePageNumber", Minimum = 1, ClipValueToMinMax = true, ShowButtonSpinner = false, AllowSpin = false, Width = 50, MinWidth = 0,
+            TextAlignment = Avalonia.Media.TextAlignment.Center,
             [ShownWords.NameProperty] = DatabaseWords.GoToPage, [ShownWords.TipProperty] = DatabaseWords.GoToPage,
+        });
+        // The page shown and the most there are, set here alone, so a value the person gave is told from them.
+        bool showing = false;
+        void ShowPage(bool anew = false)
+        {
+            showing = true;
+            number.Maximum = total is null ? long.MaxValue / pageSize : Math.Max(1, PageCount);
+            if (anew)
+            {
+                number.Value = null;
+            }
+            if (number.Value != PageNumber)
+            {
+                number.Value = PageNumber;
+            }
+            showing = false;
+        }
+        number.ValueChanged += (_, e) =>
+        {
+            if (!showing && e.NewValue is { } asked && asked != PageNumber)
+            {
+                GoToPage(decimal.ToInt64(decimal.Truncate(asked)));
+            }
         };
-        void ResetNumber() => number.Text = PageNumber.ToString(CultureInfo.InvariantCulture);
-        number.GotFocus += (_, _) => number.SelectAll();
-        number.LostFocus += (_, _) => ResetNumber();
+        number.GotFocus += (_, e) => (e.Source as TextBox)?.SelectAll();
         number.KeyDown += (_, e) =>
         {
             if (e.Key == Key.Enter)
             {
-                GoToPage(number.Text);
+                // Nothing, or the page shown once kept to the bounds, reads as the page shown again.
+                if (number.Value is not { } asked || asked == PageNumber)
+                {
+                    ShowPage(anew: true);
+                }
                 e.Handled = true;
             }
             else if (e.Key == Key.Escape)
             {
-                ResetNumber();
+                ShowPage(anew: true);
                 grid?.Focus();
                 e.Handled = true;
             }
@@ -926,7 +955,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
             {
                 sizes.SelectedIndex = Array.IndexOf(PageSizes, pageSize);
             }
-            ResetNumber();
+            ShowPage();
             ToolButtons.Grey(number, WhyNotRead);
             ToolButtons.Grey(sizes, WhyNotRead);
             ToolButtons.Grey(first, WhyNotFirst, ActionTips.Of(first));
