@@ -717,6 +717,46 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} के एनवायरनमेंट द्वारा सेट किया गया वेरिएबल</target>
         <note>Completion's card in an .http file beside a variable of its environments; {file} is http-client.env.json.</note>
       </trans-unit>
+      <trans-unit id="SaveBody">
+        <source>Save Body…</source>
+        <target state="translated" state-qualifier="leveraged-mt">बॉडी सहेजें…</target>
+        <note>The response pane's button that saves the answer's body to a file the person names; without its ellipsis, its save panel's title and its step of Undo.</note>
+      </trans-unit>
+      <trans-unit id="NoAnswerYet">
+        <source>no answer yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">अभी कोई प्रतिसाद नहीं</target>
+        <note>Why Save Body is greyed while the request is under way; follows "Save Body…: ".</note>
+      </trans-unit>
+      <trans-unit id="NoBodyToSave">
+        <source>the answer has no body</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रतिसाद में कोई बॉडी नहीं है</target>
+        <note>Why Save Body is greyed when the answer came with no body or failed; follows "Save Body…: ".</note>
+      </trans-unit>
+      <trans-unit id="BodyReadInPart">
+        <source>only its first {size} were read</source>
+        <target state="translated" state-qualifier="leveraged-mt">केवल इसके पहले {size} पढ़े गए</target>
+        <note>Why Save Body is greyed for an answer read in part; follows "Save Body…: ". {size} is a size, as "16 MB".</note>
+      </trans-unit>
+      <trans-unit id="BinaryBody">
+        <source>A binary body ({type}, {size}). Save Body writes it to a file as it came.</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक बाइनरी बॉडी ({type}, {size})। बॉडी सहेजें इसे जैसी आई वैसी ही फ़ाइल में लिखता है।</target>
+        <note>The response pane's text in place of a body of bytes, not text (a PDF, a picture). {type} is its media type, as "application/pdf"; {size} a size.</note>
+      </trans-unit>
+      <trans-unit id="BodyFileType">
+        <source>{extension} files</source>
+        <target state="translated" state-qualifier="leveraged-mt">{extension} फ़ाइलें</target>
+        <note>The kind of file Save Body's panel offers. {extension} is an extension with its dot, as ".pdf".</note>
+      </trans-unit>
+      <trans-unit id="BodySaved">
+        <source>Body saved to {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">बॉडी {path} में सहेजी गई</target>
+        <note>Save Body done.</note>
+      </trans-unit>
+      <trans-unit id="BodyNotSaved">
+        <source>The body could not be saved: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">बॉडी सहेजी नहीं जा सकी: {why}</target>
+        <note>Save Body failed, and why.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

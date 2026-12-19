@@ -717,6 +717,46 @@
         <target state="translated" state-qualifier="leveraged-mt">Una variabile impostata dagli ambienti di {file}</target>
         <note>Completion's card in an .http file beside a variable of its environments; {file} is http-client.env.json.</note>
       </trans-unit>
+      <trans-unit id="SaveBody">
+        <source>Save Body…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Salva corpo…</target>
+        <note>The response pane's button that saves the answer's body to a file the person names; without its ellipsis, its save panel's title and its step of Undo.</note>
+      </trans-unit>
+      <trans-unit id="NoAnswerYet">
+        <source>no answer yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">ancora nessuna risposta</target>
+        <note>Why Save Body is greyed while the request is under way; follows "Save Body…: ".</note>
+      </trans-unit>
+      <trans-unit id="NoBodyToSave">
+        <source>the answer has no body</source>
+        <target state="translated" state-qualifier="leveraged-mt">la risposta non ha corpo</target>
+        <note>Why Save Body is greyed when the answer came with no body or failed; follows "Save Body…: ".</note>
+      </trans-unit>
+      <trans-unit id="BodyReadInPart">
+        <source>only its first {size} were read</source>
+        <target state="translated" state-qualifier="leveraged-mt">sono stati letti solo i primi {size}</target>
+        <note>Why Save Body is greyed for an answer read in part; follows "Save Body…: ". {size} is a size, as "16 MB".</note>
+      </trans-unit>
+      <trans-unit id="BinaryBody">
+        <source>A binary body ({type}, {size}). Save Body writes it to a file as it came.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un corpo binario ({type}, {size}). Salva corpo lo scrive in un file così come è arrivato.</target>
+        <note>The response pane's text in place of a body of bytes, not text (a PDF, a picture). {type} is its media type, as "application/pdf"; {size} a size.</note>
+      </trans-unit>
+      <trans-unit id="BodyFileType">
+        <source>{extension} files</source>
+        <target state="translated" state-qualifier="leveraged-mt">File {extension}</target>
+        <note>The kind of file Save Body's panel offers. {extension} is an extension with its dot, as ".pdf".</note>
+      </trans-unit>
+      <trans-unit id="BodySaved">
+        <source>Body saved to {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Corpo salvato in {path}</target>
+        <note>Save Body done.</note>
+      </trans-unit>
+      <trans-unit id="BodyNotSaved">
+        <source>The body could not be saved: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile salvare il corpo: {why}</target>
+        <note>Save Body failed, and why.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

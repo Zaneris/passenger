@@ -1,12 +1,15 @@
+using Avalonia;
 using Passenger.App.Endpoints;
 using Passenger.App.Workspace;
+using Passenger.Core;
 using Passenger.Text;
 
 namespace Passenger.App;
 
 /// <summary>The window's Endpoints: its tool window over the open folder's .http and .rest files, read again as one of
 /// them or an environment file changes on disk, the Interactive Test dialog its rows open, and the requests a web
-/// project's OpenAPI document makes (<see cref="GenerateFromOpenApiAsync"/>).</summary>
+/// project's OpenAPI document makes (<see cref="GenerateFromOpenApiAsync"/>), and an answer's body saved where the person
+/// names (<see cref="SaveResponseBodyAsync"/>).</summary>
 public partial class MainWindow
 {
     private EndpointsView? endpoints;
@@ -16,6 +19,16 @@ public partial class MainWindow
 
     /// <summary>The Interactive Test dialog open last.</summary>
     public InteractiveTestDialog? InteractiveTest { get; private set; }
+
+    /// <summary>Asks the person where to save an answer's body, in the system's own panel over the window or dialog
+    /// showing it, its name offered; null where they chose nowhere.</summary>
+    public Func<EndpointResponse, Visual, Task<string?>> PickResponseBodySave
+    {
+        get => pickResponseBodySave ?? PickResponseBodySaveAsync;
+        set => pickResponseBodySave = value;
+    }
+
+    private Func<EndpointResponse, Visual, Task<string?>>? pickResponseBodySave;
 
     private void AddEndpoints()
     {
@@ -27,6 +40,7 @@ public partial class MainWindow
             view.GoToRequested += (_, request) => NavigateTo(request.File, new TextPosition(request.Line, 0));
             view.InteractiveRequested += (_, request) => OpenInteractiveTest(request);
             view.ActionRequested += (_, action) => Request(action);
+            view.Response.SaveRequested += (_, _) => IdeErrors.Observe(SaveResponseBodyAsync(view.Response));
             FollowRoutes(view);
             view.Reload(session.Folder);
             view.ShowRoutes(session.Routes.All);
@@ -97,8 +111,38 @@ public partial class MainWindow
     public InteractiveTestDialog OpenInteractiveTest(EndpointRequest request)
     {
         InteractiveTestDialog dialog = new(request, endpoints!);
+        dialog.Response.SaveRequested += (_, _) => IdeErrors.Observe(SaveResponseBodyAsync(dialog.Response));
         InteractiveTest = dialog;
         IdeErrors.Observe(dialog.ShowDialog(this));
         return dialog;
+    }
+
+    /// <summary>Save Body: the answer's body written whole where the person names, its bytes as they came, as one step of
+    /// Undo where that is the folder's, saying where it went or why not.</summary>
+    private async Task SaveResponseBodyAsync(ResponseView shown)
+    {
+        if (shown.WhyNotSaved is not null || shown.Response is not { } response || await PickResponseBodySave(response, shown) is not { } path)
+        {
+            return;
+        }
+        byte[] bytes = response.Bytes;
+        Words? refused;
+        try
+        {
+            refused = await ExportAsync(EndpointWords.SaveBody.TrimmedEnd('…'), path, null, stream => stream.WriteAsync(bytes).AsTask());
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            refused = RefusedException.Of(error);
+        }
+        Say(refused is null ? EndpointWords.BodySaved(PathNames.Shown(path, Folder)) : EndpointWords.BodyNotSaved(refused));
+    }
+
+    private Task<string?> PickResponseBodySaveAsync(EndpointResponse response, Visual over)
+    {
+        string name = response.FileName;
+        string extension = Path.GetExtension(name);
+        return Pickers.SaveAsync(over, EndpointWords.SaveBody.TrimmedEnd('…'), name, extension.TrimStart('.'),
+            Pickers.Type(EndpointWords.BodyFileType(extension), ["*" + extension]), Folder);
     }
 }
