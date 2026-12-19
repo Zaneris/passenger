@@ -909,7 +909,7 @@
     <comment>Settings row label: McpServer.</comment>
   </data>
   <data name="McpServerNote" xml:space="preserve">
-    <value>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for the agent's session.</value>
+    <value>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for longer than one call.</value>
     <comment>Settings row note: McpServer.</comment>
   </data>
   <data name="TraceProtocolsLabel" xml:space="preserve">
@@ -2711,6 +2711,30 @@
   <data name="AgentFoldersNote" xml:space="preserve">
     <value>Always for this folder, in the question a window asks an agent, puts its folder here: agents then join that folder's window without the question. Remove takes it back once you choose OK or Apply, and an agent on its window is asked again at its next call.</value>
     <comment>Settings row note: Folders agents join unasked.</comment>
+  </data>
+  <data name="AllowedToolsLabel" xml:space="preserve">
+    <value>Tools allowed always in this folder</value>
+    <comment>Settings row label: Tools allowed always in this folder (Agents): the agents' tools whose question the person answered Allow Always.</comment>
+  </data>
+  <data name="AllowedToolsWords" xml:space="preserve">
+    <value>{pageWords} allow always tool allowed every tool unasked take back</value>
+    <comment>Settings' search: the words that find the row “Tools allowed always in this folder”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="AllowedToolsNote" xml:space="preserve">
+    <value>Allow Always, in the question an agent's tool asks, puts the tool here: any agent then uses it in this folder without asking. Remove takes it back once you choose OK or Apply, and the tool asks again at its next call.</value>
+    <comment>Settings row note: Tools allowed always in this folder.</comment>
+  </data>
+  <data name="NoAllowedTools" xml:space="preserve">
+    <value>None: each tool asks before it changes something</value>
+    <comment>Settings | Agents | Tools allowed always in this folder: what the empty list says.</comment>
+  </data>
+  <data name="EveryTool" xml:space="preserve">
+    <value>Every tool</value>
+    <comment>Settings | Agents | Tools allowed always in this folder: the row of every tool at once, which an agent asks for in one request.</comment>
+  </data>
+  <data name="ToolColumn" xml:space="preserve">
+    <value>Tool</value>
+    <comment>Settings | Agents | Tools allowed always in this folder: the title of the table's column of agents' tools, by their names (edit, build).</comment>
   </data>
   <data name="SetUpAnAgent" xml:space="preserve">
     <value>Set up an agent</value>

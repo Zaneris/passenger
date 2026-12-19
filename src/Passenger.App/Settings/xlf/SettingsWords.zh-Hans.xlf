@@ -1123,8 +1123,8 @@
         <note>Settings row label: McpServer.</note>
       </trans-unit>
       <trans-unit id="McpServerNote">
-        <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for the agent's session.</source>
-        <target state="translated" state-qualifier="leveraged-mt">使用 passenger --mcp-attach 启动的 AI 智能体无需请求即可使用此窗口：读取和更改文件，生成、运行和调试，使用 Git、NuGet 和终端。关闭后，窗口会在允许每个智能体接入之前询问。无论哪种情况，在调用会更改保存、停止和单步执行之外任何内容的工具之前，窗口都会询问，除非你已在该智能体的会话中允许该工具，或应智能体的请求允许了所有工具。</target>
+        <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for longer than one call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">使用 passenger --mcp-attach 启动的 AI 智能体无需请求即可使用此窗口：读取和更改文件，生成、运行和调试，使用 Git、NuGet 和终端。关闭后，窗口会在允许每个智能体接入之前询问。无论哪种情况，在调用会更改保存、停止和单步执行之外任何内容的工具之前，窗口都会询问，除非你已允许该工具，或应智能体的请求允许了所有工具，且允许不限于一次调用。</target>
         <note>Settings row note: McpServer.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsLabel">
@@ -3376,6 +3376,36 @@
         <source>Always for this folder, in the question a window asks an agent, puts its folder here: agents then join that folder's window without the question. Remove takes it back once you choose OK or Apply, and an agent on its window is asked again at its next call.</source>
         <target state="translated" state-qualifier="leveraged-mt">在窗口向智能体提出的问题中勾选“始终针对此文件夹”，会把其文件夹放到这里：此后智能体无需询问即可接入该文件夹的窗口。“移除”会在你选择“确定”或“应用”后撤回，该窗口中的智能体会在其下次调用时再次被询问。</target>
         <note>Settings row note: Folders agents join unasked.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsLabel">
+        <source>Tools allowed always in this folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件夹中始终允许的工具</target>
+        <note>Settings row label: Tools allowed always in this folder (Agents): the agents' tools whose question the person answered Allow Always.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsWords">
+        <source>{pageWords} allow always tool allowed every tool unasked take back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{pageWords} 始终允许 工具 已允许 所有工具 无需询问 撤回</target>
+        <note>Settings' search: the words that find the row “Tools allowed always in this folder”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsNote">
+        <source>Allow Always, in the question an agent's tool asks, puts the tool here: any agent then uses it in this folder without asking. Remove takes it back once you choose OK or Apply, and the tool asks again at its next call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在智能体工具的提问中选择“始终允许”，会把该工具放到这里：此后任何智能体都可在此文件夹中无需询问即可使用它。“移除”会在你选择“确定”或“应用”后撤回，该工具会在其下次调用时再次询问。</target>
+        <note>Settings row note: Tools allowed always in this folder.</note>
+      </trans-unit>
+      <trans-unit id="NoAllowedTools">
+        <source>None: each tool asks before it changes something</source>
+        <target state="translated" state-qualifier="leveraged-mt">无：每个工具在更改内容前都会询问</target>
+        <note>Settings | Agents | Tools allowed always in this folder: what the empty list says.</note>
+      </trans-unit>
+      <trans-unit id="EveryTool">
+        <source>Every tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">所有工具</target>
+        <note>Settings | Agents | Tools allowed always in this folder: the row of every tool at once, which an agent asks for in one request.</note>
+      </trans-unit>
+      <trans-unit id="ToolColumn">
+        <source>Tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">工具</target>
+        <note>Settings | Agents | Tools allowed always in this folder: the title of the table's column of agents' tools, by their names (edit, build).</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgent">
         <source>Set up an agent</source>

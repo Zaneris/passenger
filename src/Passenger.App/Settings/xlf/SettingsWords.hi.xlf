@@ -1123,8 +1123,8 @@
         <note>Settings row label: McpServer.</note>
       </trans-unit>
       <trans-unit id="McpServerNote">
-        <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for the agent's session.</source>
-        <target state="translated" state-qualifier="leveraged-mt">passenger --mcp-attach से शुरू किए गए एजेंट बिना पूछे इस विंडो का उपयोग कर सकते हैं: फ़ाइलें पढ़ना और बदलना, बिल्ड, रन और डीबग करना, Git, NuGet और टर्मिनल का उपयोग। बंद होने पर, विंडो हर एजेंट को अंदर आने देने से पहले पूछती है। दोनों ही स्थितियों में, विंडो सहेजने, रोकने और स्टेप के अलावा कुछ भी बदलने वाले टूल की हर कॉल से पहले पूछती है, जब तक आपने एजेंट के सेशन के लिए उस टूल, या एजेंट के अनुरोध पर हर टूल, की अनुमति न दी हो।</target>
+        <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for longer than one call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">passenger --mcp-attach से शुरू किए गए एजेंट बिना पूछे इस विंडो का उपयोग कर सकते हैं: फ़ाइलें पढ़ना और बदलना, बिल्ड, रन और डीबग करना, Git, NuGet और टर्मिनल का उपयोग। बंद होने पर, विंडो हर एजेंट को अंदर आने देने से पहले पूछती है। दोनों ही स्थितियों में, विंडो सहेजने, रोकने और स्टेप के अलावा कुछ भी बदलने वाले टूल की हर कॉल से पहले पूछती है, जब तक आपने उस टूल, या एजेंट के अनुरोध पर हर टूल, की एक कॉल से अधिक के लिए अनुमति न दी हो।</target>
         <note>Settings row note: McpServer.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsLabel">
@@ -3376,6 +3376,36 @@
         <source>Always for this folder, in the question a window asks an agent, puts its folder here: agents then join that folder's window without the question. Remove takes it back once you choose OK or Apply, and an agent on its window is asked again at its next call.</source>
         <target state="translated" state-qualifier="leveraged-mt">विंडो के एजेंट से पूछे गए प्रश्न में “इस फ़ोल्डर के लिए हमेशा” उसका फ़ोल्डर यहाँ रखता है: फिर एजेंट बिना प्रश्न के उस फ़ोल्डर की विंडो में जुड़ते हैं। निकालें इसे ठीक है या लागू करें चुनने पर वापस लेता है, और उसकी विंडो पर एजेंट से उसकी अगली कॉल पर फिर से पूछा जाता है।</target>
         <note>Settings row note: Folders agents join unasked.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsLabel">
+        <source>Tools allowed always in this folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस फ़ोल्डर में हमेशा अनुमति वाले टूल</target>
+        <note>Settings row label: Tools allowed always in this folder (Agents): the agents' tools whose question the person answered Allow Always.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsWords">
+        <source>{pageWords} allow always tool allowed every tool unasked take back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{pageWords} हमेशा अनुमति टूल अनुमति सभी टूल बिना पूछे वापस</target>
+        <note>Settings' search: the words that find the row “Tools allowed always in this folder”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsNote">
+        <source>Allow Always, in the question an agent's tool asks, puts the tool here: any agent then uses it in this folder without asking. Remove takes it back once you choose OK or Apply, and the tool asks again at its next call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">एजेंट के टूल के प्रश्न में “हमेशा अनुमति दें” टूल को यहाँ रखता है: फिर कोई भी एजेंट इस फ़ोल्डर में बिना पूछे उसका उपयोग करता है। निकालें इसे ठीक है या लागू करें चुनने पर वापस लेता है, और टूल अपनी अगली कॉल पर फिर से पूछता है।</target>
+        <note>Settings row note: Tools allowed always in this folder.</note>
+      </trans-unit>
+      <trans-unit id="NoAllowedTools">
+        <source>None: each tool asks before it changes something</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई नहीं: हर टूल कुछ बदलने से पहले पूछता है</target>
+        <note>Settings | Agents | Tools allowed always in this folder: what the empty list says.</note>
+      </trans-unit>
+      <trans-unit id="EveryTool">
+        <source>Every tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">सभी टूल</target>
+        <note>Settings | Agents | Tools allowed always in this folder: the row of every tool at once, which an agent asks for in one request.</note>
+      </trans-unit>
+      <trans-unit id="ToolColumn">
+        <source>Tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">टूल</target>
+        <note>Settings | Agents | Tools allowed always in this folder: the title of the table's column of agents' tools, by their names (edit, build).</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgent">
         <source>Set up an agent</source>

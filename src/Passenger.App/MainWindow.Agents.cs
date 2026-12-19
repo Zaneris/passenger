@@ -164,6 +164,8 @@ public partial class MainWindow
     /// (<paramref name="opener"/>) stays. Those that stay are asked again for each tool there.</summary>
     private void AgentsGoTo(string? folder, Mcp.AgentConnection? opener)
     {
+        // Allowed until the window closes, as long as it shows the folder they were allowed in.
+        allowedUntilClose.Clear();
         foreach (Window asking in agentDialogs.Where(d => d.IsVisible).ToList())
         {
             leftBehind.Add(asking);
@@ -213,42 +215,107 @@ public partial class MainWindow
     }
 
     /// <summary>Asks the person whether an agent's call of a tool that changes something may go on, showing what it asked
-    /// with (<see cref="AgentToolDialog"/>): Allow Once, Allow for This Session, or Deny; no answer within
+    /// with (<see cref="AgentToolDialog"/>): Allow Once, Allow until Close, Allow Always (never for input to Passenger's own
+    /// windows) or Deny, the window keeping an allowance beyond the call under <paramref name="key"/>; no answer within
     /// <see cref="AgentAnswerLimit"/>, or <paramref name="cancel"/>, takes the question away.</summary>
-    internal Task<Admission> AllowAgentAsync(Words agent, string tool, string title, bool ownWindows, IReadOnlyList<(string Name, string Value)> arguments, CancellationToken cancel)
+    internal Task<Admission> AllowAgentAsync(Words agent, string key, string tool, string title, bool ownWindows, IReadOnlyList<(string Name, string Value)> arguments,
+        CancellationToken cancel)
     {
         UiThread.Check();
         string what = char.ToLowerInvariant(title[0]) + title[1..];
-        return AllowAgentAsync(agent, ownWindows ? $"{tool} in Passenger's windows" : tool,
+        return AllowAgentAsync(agent, key, ownWindows ? $"{tool} in Passenger's windows" : tool,
             ownWindows ? McpWords.WaitsToAllowInOwnWindows(agent, Words.Verbatim(tool)) : McpWords.WaitsToAllow(agent, Words.Verbatim(tool)),
-            new AgentToolDialog(agent, tool, what, ownWindows, arguments.Count == 0 ? null : AgentBlock(Mcp.AskedArguments.Of(arguments))), cancel);
+            new AgentToolDialog(agent, tool, what, ownWindows, arguments.Count == 0 ? null : AgentBlock(Mcp.AskedArguments.Of(arguments)), !ownWindows && KeepsAllowedTools), cancel);
     }
 
     /// <summary>Asks the person whether an agent may use every tool that changes something, <paramref name="tools"/>, without
-    /// a question at each call for its session (<see cref="AgentToolDialog"/>): Allow for This Session or Deny; no answer
-    /// within <see cref="AgentAnswerLimit"/>, or <paramref name="cancel"/>, takes the question away.</summary>
-    internal Task<Admission> AllowAgentEveryToolAsync(Words agent, IEnumerable<string> tools, CancellationToken cancel)
+    /// a question at each call (<see cref="AgentToolDialog"/>): Allow Once for the agent's connection, Allow until Close,
+    /// Allow Always or Deny, kept as a tool's are under <paramref name="key"/>; no answer within
+    /// <see cref="AgentAnswerLimit"/>, or <paramref name="cancel"/>, takes the question away.</summary>
+    internal Task<Admission> AllowAgentEveryToolAsync(Words agent, string key, IEnumerable<string> tools, CancellationToken cancel)
     {
         UiThread.Check();
-        return AllowAgentAsync(agent, "every tool", McpWords.WaitsToAllowEveryTool(agent), new AgentToolDialog(agent, AgentBlock(string.Join(", ", tools))), cancel);
+        return AllowAgentAsync(agent, key, "every tool", McpWords.WaitsToAllowEveryTool(agent), new AgentToolDialog(agent, AgentBlock(string.Join(", ", tools)), KeepsAllowedTools), cancel);
     }
 
     /// <summary>Asks the person a question of an agent's use of tools, <paramref name="named"/> as the log names them in
-    /// English, <paramref name="waiting"/> as the status bar says the agent waits.</summary>
-    private async Task<Admission> AllowAgentAsync(Words agent, string named, Words waiting, AgentToolDialog dialog, CancellationToken cancel)
+    /// English, <paramref name="waiting"/> as the status bar says the agent waits; an Allow until Close or Allow Always kept
+    /// under <paramref name="key"/> by the window or its folder, the person's alone, else answered as a Deny.</summary>
+    private async Task<Admission> AllowAgentAsync(Words agent, string key, string named, Words waiting, AgentToolDialog dialog, CancellationToken cancel)
     {
         IdeErrors.Write($"Agents: {agent.English} asks to use {named} in the window on {Folder ?? "no folder"}");
         string? folder = Folder;
         Admission said = await AskForAgentAsync(dialog, () => dialog.Answered, waiting, cancel);
+        if ((said is Admission.AllowedUntilClose or Admission.AllowedAlways) && !AllowBeyondCall(folder, key, said == Admission.AllowedAlways))
+        {
+            said = Admission.NotAllowed;
+        }
         IdeErrors.Write($"Agents: {agent.English} {(said switch
         {
-            Admission.Allowed => $"allowed {named} for the session",
+            Admission.AllowedAlways => $"allowed {named} in this folder for good",
+            Admission.AllowedUntilClose => $"allowed {named} until the window closes",
             Admission.AllowedOnce => $"allowed {named} once",
             Admission.NotAllowed => $"not allowed {named}",
             Admission.FolderChanged => $"not answered before the window left whether it may use {named}",
             _ => $"not answered within {AgentConnection.Limit(this)} whether it may use {named}",
         })} on {folder ?? "no folder"}");
         return said;
+    }
+
+    /// <summary>The tools any agent uses unasked in the window until it closes or leaves its folder (Allow until Close), by
+    /// the keys their questions were asked under.</summary>
+    private readonly HashSet<string> allowedUntilClose = new(StringComparer.Ordinal);
+
+    /// <summary>Whether the window keeps its folder's allowances (Allow Always): a person's window on a folder.</summary>
+    private bool KeepsAllowedTools => session.State is not null && session.Folder is not null;
+
+    /// <summary>Whether any agent uses the tool keyed so unasked here: allowed until the window closes, or for good in its folder.</summary>
+    internal bool AllowsToolHere(string key) => allowedUntilClose.Contains(key) || KeepsAllowedTools && session.State!.AgentTools.Value.Allows(key);
+
+    /// <summary>Keeps an allowance given in <paramref name="folder"/> while the window is still on it: until the window closes,
+    /// or for good in the folder's state (<paramref name="always"/>); never one an agent's input gave
+    /// (<see cref="AgentAsks.PersonsAlone"/>). Whether it was kept.</summary>
+    private bool AllowBeyondCall(string? folder, string key, bool always)
+    {
+        if (folder is null || session.Folder is not { } open || !PathNames.Same(folder, open) || AgentAsks.PersonsAlone(Refusals.AllowingToolsIsThePersons))
+        {
+            return false;
+        }
+        if (!always)
+        {
+            allowedUntilClose.Add(key);
+            return true;
+        }
+        if (!KeepsAllowedTools)
+        {
+            return false;
+        }
+        State.StateDocument<Mcp.AgentToolsAllowedState> allowed = session.State!.AgentTools;
+        allowed.Set(allowed.Value.With(key));
+        return true;
+    }
+
+    /// <summary>The tools allowed always in the open folder, as Settings' Agents page lists them, and what takes back those
+    /// it no longer lists; null where the window keeps none.</summary>
+    internal Settings.AllowedAgentTools? AllowedToolsForSettings() => KeepsAllowedTools
+        ? new Settings.AllowedAgentTools(session.State!.AgentTools.Value, TakeBackTools)
+        : null;
+
+    /// <summary>The tools Settings no longer lists taken back, those allowed since it opened staying: what the folder keeps then.</summary>
+    private Mcp.AgentToolsAllowedState TakeBackTools(Mcp.AgentToolsAllowedState from, Mcp.AgentToolsAllowedState to)
+    {
+        if (!KeepsAllowedTools)
+        {
+            return to;
+        }
+        State.StateDocument<Mcp.AgentToolsAllowedState> allowed = session.State!.AgentTools;
+        Mcp.AgentToolsAllowedState now = allowed.Value;
+        foreach (string gone in from.Allowed.Where(key => !to.Allows(key)))
+        {
+            now = now.Without(gone);
+        }
+        allowed.Set(now);
+        return now;
     }
 
     private static Admission? Answered(bool? said) => said switch

@@ -2432,6 +2432,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Ajanların sormadan katıldığı klasörleri yalnızca kişi değiştirir; pencerenin sorusuyla ve Ayarlar’da; asla bir ajan değil</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="AllowingToolsIsThePersons">
+        <source>Only the person allows an agent's tool beyond one call, in its question, or takes that back in Settings, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir ajanın aracına bir çağrının ötesinde yalnızca kişi izin verir, aracın sorusunda; ya da bunu Ayarlar’da geri alır; asla bir ajan değil</target>
+        <note>Why an agent's input into Passenger's windows allows no tool until the window closes or always (Allow until Close, Allow Always).</note>
+      </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">Güncelleştirmeleri denetle ayarını Ayarlar’da yalnızca kişi değiştirir, asla bir ajan değil: kapatılırsa Passenger, bir güvenlik sürümü dâhil hiçbir yeni sürümden haberdar olmaz</target>

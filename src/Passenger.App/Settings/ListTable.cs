@@ -7,10 +7,10 @@ using Passenger.Editor;
 
 namespace Passenger.App.Settings;
 
-/// <summary>A Settings list a person takes names off (the theme sources, the folders agents join unasked), edited in place
-/// as every such table is (<see cref="EditableTable"/>): a row a name, cut in its middle where it is long, and a × that
-/// takes it off; a name the list keeps whatever is done (Passenger's own themes) first, its × greyed saying why; and where
-/// it lists none, a muted line saying so in place of rows.</summary>
+/// <summary>A Settings list a person takes names off (the theme sources, the folders agents join unasked, the tools agents
+/// use unasked), edited in place as every such table is (<see cref="EditableTable"/>): a row a name, cut in its middle where
+/// it is long, or the words that name it, and a × that takes it off; a name the list keeps whatever is done (Passenger's
+/// own themes) first, its × greyed saying why; and where it lists none, a muted line saying so in place of rows.</summary>
 public sealed class ListTable : EditableTable
 {
     /// <summary>One name's row: the name, its ×, whether the list keeps it whatever is done, and the row as shown.</summary>
@@ -39,26 +39,28 @@ public sealed class ListTable : EditableTable
     public Row? Of(string name) => rows.FirstOrDefault(r => r.Name == name);
 
     /// <summary>The rows of the names kept whatever is done, each with why its × is greyed, then of those a person may take
-    /// off, without raising <see cref="EditableTable.Changed"/>.</summary>
-    public void Set(IReadOnlyList<(string Name, Words Why)> kept, IReadOnlyList<string> names) => Setting(() =>
+    /// off, each shown as itself or as the words <paramref name="naming"/> gives it, without raising
+    /// <see cref="EditableTable.Changed"/>.</summary>
+    public void Set(IReadOnlyList<(string Name, Words Why)> kept, IReadOnlyList<string> names, Func<string, Words?>? naming = null) => Setting(() =>
     {
         rows.Clear();
         Table.Children.Clear();
         foreach ((string name, Words why) in kept)
         {
-            Add(name, why);
+            Add(name, why, naming?.Invoke(name));
         }
         foreach (string name in names)
         {
-            Add(name, null);
+            Add(name, null, naming?.Invoke(name));
         }
         SayInstead(rows.Count == 0 ? none : null);
     });
 
-    /// <summary>A name's row, kept with its × greyed where <paramref name="keptWhy"/> says why.</summary>
-    private void Add(string name, Words? keptWhy)
+    /// <summary>A name's row, kept with its × greyed where <paramref name="keptWhy"/> says why, shown as
+    /// <paramref name="named"/> where given.</summary>
+    private void Add(string name, Words? keptWhy, Words? named)
     {
-        TextBlock said = new() { Text = name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = PathTrimming.LastNames };
+        TextBlock said = new() { [ShownWords.TextProperty] = named ?? Words.Verbatim(name), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = PathTrimming.LastNames };
         Button remove = Remover(removeTip);
         Border view = Ruled(said, remove);
         Row row = new(name, remove, keptWhy is not null, view);

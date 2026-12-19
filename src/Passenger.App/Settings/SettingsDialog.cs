@@ -224,9 +224,10 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <param name="questions">The window's first-time questions, whose answers their rows show and change.</param>
     public SettingsDialog(AppSettings current, ActionRegistry actions, Action<AppSettings, AppSettings> apply, Mcp.AgentSetup? agents = null, SettingsPreview? preview = null,
         FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Agents.AgentConnector? connector = null,
-        (string Path, Action Open)? vimrc = null)
+        (string Path, Action Open)? vimrc = null, AllowedAgentTools? allowedTools = null)
     {
         this.apply = apply;
+        this.allowedTools = allowedTools;
         this.vimrc = vimrc;
         this.connector = connector;
         this.trust = trust;
@@ -394,6 +395,7 @@ public sealed partial class SettingsDialog : IdeWindow
             preview?.Update(applied, Working);
             ApplyTrust();
             ApplyQuestions();
+            ApplyAllowedTools();
         }
     }
 

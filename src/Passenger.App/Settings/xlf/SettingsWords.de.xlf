@@ -1123,8 +1123,8 @@
         <note>Settings row label: McpServer.</note>
       </trans-unit>
       <trans-unit id="McpServerNote">
-        <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for the agent's session.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Agenten, die mit passenger --mcp-attach gestartet wurden, können dieses Fenster ohne Nachfrage verwenden: Dateien lesen und ändern, erstellen, ausführen und debuggen, Git, NuGet und das Terminal verwenden. Ausgeschaltet fragt das Fenster, bevor es einen Agenten hereinlässt. In beiden Fällen fragt das Fenster vor jedem Aufruf eines Tools, das mehr als Speichern, Beenden und Schrittausführung ändert, es sei denn, du hast dieses Tool oder auf Wunsch des Agenten jedes Tool für die Sitzung des Agenten zugelassen.</target>
+        <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for longer than one call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Agenten, die mit passenger --mcp-attach gestartet wurden, können dieses Fenster ohne Nachfrage verwenden: Dateien lesen und ändern, erstellen, ausführen und debuggen, Git, NuGet und das Terminal verwenden. Ausgeschaltet fragt das Fenster, bevor es einen Agenten hereinlässt. In beiden Fällen fragt das Fenster vor jedem Aufruf eines Tools, das mehr als Speichern, Beenden und Schrittausführung ändert, es sei denn, du hast dieses Tool oder auf Wunsch des Agenten jedes Tool länger als für einen Aufruf zugelassen.</target>
         <note>Settings row note: McpServer.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsLabel">
@@ -3376,6 +3376,36 @@
         <source>Always for this folder, in the question a window asks an agent, puts its folder here: agents then join that folder's window without the question. Remove takes it back once you choose OK or Apply, and an agent on its window is asked again at its next call.</source>
         <target state="translated" state-qualifier="leveraged-mt">„Immer für diesen Ordner“ in der Frage, die ein Fenster zu einem Agenten stellt, trägt seinen Ordner hier ein: Agenten treten dem Fenster dieses Ordners dann ohne die Frage bei. „Entfernen“ nimmt das zurück, sobald du „OK“ oder „Übernehmen“ wählst, und ein Agent in seinem Fenster wird bei seinem nächsten Aufruf erneut gefragt.</target>
         <note>Settings row note: Folders agents join unasked.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsLabel">
+        <source>Tools allowed always in this folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Immer zugelassene Tools in diesem Ordner</target>
+        <note>Settings row label: Tools allowed always in this folder (Agents): the agents' tools whose question the person answered Allow Always.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsWords">
+        <source>{pageWords} allow always tool allowed every tool unasked take back</source>
+        <target state="translated" state-qualifier="leveraged-mt">{pageWords} immer zulassen tool zugelassen alle tools ohne nachfrage zurücknehmen</target>
+        <note>Settings' search: the words that find the row “Tools allowed always in this folder”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="AllowedToolsNote">
+        <source>Allow Always, in the question an agent's tool asks, puts the tool here: any agent then uses it in this folder without asking. Remove takes it back once you choose OK or Apply, and the tool asks again at its next call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">„Immer zulassen“ in der Frage, die das Tool eines Agenten stellt, trägt das Tool hier ein: Jeder Agent verwendet es dann in diesem Ordner ohne Nachfrage. „Entfernen“ nimmt das zurück, sobald du „OK“ oder „Übernehmen“ wählst, und das Tool fragt bei seinem nächsten Aufruf wieder.</target>
+        <note>Settings row note: Tools allowed always in this folder.</note>
+      </trans-unit>
+      <trans-unit id="NoAllowedTools">
+        <source>None: each tool asks before it changes something</source>
+        <target state="translated" state-qualifier="leveraged-mt">Keine: Jedes Tool fragt, bevor es etwas ändert</target>
+        <note>Settings | Agents | Tools allowed always in this folder: what the empty list says.</note>
+      </trans-unit>
+      <trans-unit id="EveryTool">
+        <source>Every tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">Alle Tools</target>
+        <note>Settings | Agents | Tools allowed always in this folder: the row of every tool at once, which an agent asks for in one request.</note>
+      </trans-unit>
+      <trans-unit id="ToolColumn">
+        <source>Tool</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tool</target>
+        <note>Settings | Agents | Tools allowed always in this folder: the title of the table's column of agents' tools, by their names (edit, build).</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgent">
         <source>Set up an agent</source>

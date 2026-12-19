@@ -206,7 +206,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
                 && d.GetProperty("message").GetString() == "Cannot implicitly convert type 'string' to 'int'");
 
             Task<JsonElement> optimizing = Waiting.Apart(() => Call(client, McpTools.Refactor, new() { ["kind"] = "optimize_imports", ["path"] = "Tidy.cs" }));
-            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowForSession.Shown);
+            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowUntilClose.Shown);
             Assert.Equal(["Tidy.cs changed"], Files(Await(optimizing, "Optimize Imports on a file, the server speaking German")));
             string tidied = File.ReadAllText(PathOf("Tidy.cs"));
             Assert.True(!tidied.Contains("using", StringComparison.Ordinal), $"Optimize Imports, the server speaking German, left Tidy.cs so:\n{tidied}");
@@ -234,7 +234,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<JsonElement> describing = Waiting.Apart(() => Call(client, McpTools.Refactor, Place("change_signature", "Calc.cs", Calc, "int Sca")));
-            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowUntilClose.English);
             JsonElement dialog = Await(describing, "Change Signature described").GetProperty("dialog");
             Assert.Equal("public static int Scale(int value, int factor, int unused)", dialog.GetProperty("preview").GetString());
             Assert.Equal(["value", "factor", "unused"], dialog.GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
@@ -311,7 +311,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<CallToolResult> refusing = Waiting.Apart(() => Result(client, McpTools.Refactor, Place("safe_delete", "Calc.cs", Calc, "int Sca")));
-            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowUntilClose.English);
             CallToolResult refused = Await(refusing, "Safe Delete of a used method");
             // Each use on a line of its own, so a statement's own ';' never runs into what parts two uses.
             Assert.True(refused.IsError == true && Text(refused).Contains("has 3 usages that would no longer compile", StringComparison.Ordinal)
@@ -1226,7 +1226,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         {
             // System is the project's implicit using, so nothing needs it.
             Task<JsonElement> optimizing = Waiting.Apart(() => Call(client, McpTools.Refactor, new() { ["kind"] = "optimize_imports", ["path"] = "Tidy.cs" }));
-            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowUntilClose.English);
             JsonElement optimized = Await(optimizing, "Optimize Imports on a file");
             Assert.Equal(["Tidy.cs changed"], Files(optimized));
             string tidied = File.ReadAllText(PathOf("Tidy.cs"));

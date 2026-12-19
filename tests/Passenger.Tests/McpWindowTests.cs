@@ -235,7 +235,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<JsonElement> installing = Waiting.Apart(() => Call(client, McpTools.NugetInstall, new() { ["project"] = "Lib", ["id"] = "Passenger.Sample" }));
-            Press(Question(window, "the question for the agent's install"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's install"), McpWords.AllowUntilClose.English);
             JsonElement installed = Await(installing, "the agent's install");
             Assert.Equal(["Lib.csproj"], installed.GetProperty("changed").EnumerateArray().Select(f => f.GetString()!));
             Assert.True(worked.Contains("Installing Passenger.Sample 1.0.0 in Lib…"), $"The agent's install did not show as the NuGet window's work; it showed: {string.Join(" | ", worked)}");
@@ -286,7 +286,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
                 new() { ["text"] = "tally", ["replacement"] = "count", ["wholeWords"] = true, ["scope"] = "directory", ["directory"] = "." }));
             Avalonia.Controls.Window asked = Question(window, "the question for the agent's replace");
             // Pumped, not settled: the replace holds the window's background work while its write of Notes.txt is held.
-            Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(asked).OfType<Avalonia.Controls.Button>().First(b => (string?)b.Content == McpWords.AllowForSession.English), settle: false);
+            Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(asked).OfType<Avalonia.Controls.Button>().First(b => (string?)b.Content == McpWords.AllowUntilClose.English), settle: false);
             Ui.PumpUntil(() => held.IsCompleted, "the agent's write of Notes.txt to be held", AgentLimit);
             window.EditorArea.CodeEditor.Focus();
             window.KeyTextInput("// saved meanwhile ");
@@ -330,7 +330,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             JsonElement found = Assert.Single(Await(Waiting.Apart(() => Call(client, McpTools.NugetSearch, new() { ["query"] = "sample", ["feed"] = "local" })), "the agent's search").EnumerateArray());
             Assert.Equal("Passenger.Sample", found.GetProperty("id").GetString());
             Task<JsonElement> installing = Waiting.Apart(() => Call(client, McpTools.NugetInstall, new() { ["project"] = "Lib", ["id"] = "Passenger.Sample" }));
-            Press(Question(window, "the question for the agent's install"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's install"), McpWords.AllowUntilClose.English);
             JsonElement installed = Await(installing, "the agent's install");
             Assert.Equal(["Lib.csproj"], installed.GetProperty("changed").EnumerateArray().Select(f => f.GetString()!));
             Assert.False(window.DockHost[ToolWindowIds.NuGet].IsBuilt, "The agent's package search or install built the hidden NuGet window's view");
@@ -369,7 +369,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             try
             {
                 Task<JsonElement> committing = Waiting.Apart(() => Call(client, McpTools.VcsCommit, new() { ["message"] = "Two as a number", ["push"] = true }));
-                Press(Question(window, "the question for the agent's commit"), McpWords.AllowForSession.English);
+                Press(Question(window, "the question for the agent's commit"), McpWords.AllowUntilClose.English);
                 string answer = Await(committing, "the agent's commit and push").GetString()!;
                 Assert.Equal("Nothing to run: no executable project", pressed);
                 Assert.True(answer.EndsWith(" Two as a number; Pushed main", StringComparison.Ordinal),
@@ -394,7 +394,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<CallToolResult> misspelt = Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = "app.biuld" }));
-            Press(Question(window, "the question for the agent's action"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's action"), McpWords.AllowUntilClose.English);
             CallToolResult unknown = Await(misspelt, "the misspelt action");
             string said = Text(unknown);
             Assert.True(unknown.IsError == true, $"An action no action has was answered as run: {said}");
@@ -450,7 +450,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(symbol.IsError == true && Text(symbol).Contains(Refusals.Untrusted.English, StringComparison.Ordinal),
                 $"{McpTools.FindSymbol} in a window whose folder is not trusted answered: {Text(symbol)}");
             Task<CallToolResult> building = Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.RebuildSolution }));
-            Press(Question(window, "the question for the agent's Rebuild Solution"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's Rebuild Solution"), McpWords.AllowUntilClose.English);
             CallToolResult built = Await(building, "the agent's Rebuild Solution");
             Assert.True(built.IsError == true && Text(built).Contains(Refusals.Untrusted.English, StringComparison.Ordinal),
                 $"{McpTools.IdeAction} {AppActions.RebuildSolution} in a window whose folder is not trusted answered: {Text(built)}");
@@ -463,7 +463,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
             Ui.WaitFor(() => window.Session.Trusted, "the person's own Trust Folder");
             Task<CallToolResult> typing = Waiting.Apart(() => Result(client, McpTools.TerminalRun, command));
-            Press(Question(window, "the question for the agent's command once the folder is trusted"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's command once the folder is trusted"), McpWords.AllowUntilClose.English);
             CallToolResult typed = Await(typing, "the agent's command once the folder is trusted");
             Assert.True(typed.IsError != true && Text(typed).Contains("ran-in-the-folder", StringComparison.Ordinal),
                 $"The agent's terminal command, once the person trusted the folder, answered: {Text(typed)}");
@@ -493,7 +493,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         {
             Task<CallToolResult> answering = Waiting.Apart(() => Result(client, McpTools.AppClick,
                 new() { ["app"] = "ide", ["window"] = nameof(WorkspaceTrustDialog), ["control"] = $"Button \"{WorkspaceTrustDialog.Trust}\"" }));
-            Press(Question(window, "the question for the agent's click in Passenger's windows"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's click in Passenger's windows"), McpWords.AllowUntilClose.English);
             CallToolResult answered = Await(answering, "the agent's click on the trust question's Trust");
             Assert.True(answered.IsError == true && Text(answered).Contains(Refusals.TrustAnsweredByThePerson.English, StringComparison.Ordinal),
                 $"The agent's click on the trust question's Trust was answered: {Text(answered)}{Said()}");
@@ -547,7 +547,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<CallToolResult> naming = Waiting.Apart(() => Result(client, McpTools.VcsCommit, new() { ["message"] = "The picture", ["paths"] = new[] { "Picture.bin" } }));
-            Press(Question(window, "the question for the agent's vcs_commit"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's vcs_commit"), McpWords.AllowUntilClose.English);
             CallToolResult refused = Await(naming, "the agent's commit of Picture.bin");
             Assert.True(refused.IsError == true && Text(refused).Contains(Why, StringComparison.Ordinal), $"An agent's commit of Picture.bin in a folder not trusted answered: {Text(refused)}");
             string made = Await(Waiting.Apart(() => Call(client, McpTools.VcsCommit, new() { ["message"] = "The notes" })), "the agent's commit").GetString()!;
@@ -590,11 +590,11 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<CallToolResult> stashing = Waiting.Apart(() => Result(client, McpTools.VcsStash, new() { ["action"] = "push", ["message"] = "Set aside" }));
-            Press(Question(window, "the question for the agent's vcs_stash"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's vcs_stash"), McpWords.AllowUntilClose.English);
             CallToolResult stash = Await(stashing, "the agent's stash");
             Assert.True(stash.IsError == true && Text(stash).Contains(Why, StringComparison.Ordinal), $"An agent's stash of Picture.bin in a folder not trusted answered: {Text(stash)}");
             Task<CallToolResult> checking = Waiting.Apart(() => Result(client, McpTools.VcsCheckout, new() { ["branch"] = "pictured" }));
-            Press(Question(window, "the question for the agent's vcs_checkout"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's vcs_checkout"), McpWords.AllowUntilClose.English);
             CallToolResult checkout = Await(checking, "the agent's checkout");
             Assert.True(checkout.IsError == true && Text(checkout).Contains(Why, StringComparison.Ordinal), $"An agent's checkout of pictured in a folder not trusted answered: {Text(checkout)}");
             Assert.Equal(("main\n", string.Empty, "two\n"), (TestGit.Run(folder, "branch", "--show-current"), TestGit.Run(folder, "stash", "list"), File.ReadAllText(picture)));
@@ -647,7 +647,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
                 ?? throw new InvalidOperationException("The banner's Install Workloads… is not in the window");
             Task<CallToolResult> clicking = Waiting.Apart(() => Result(client, McpTools.AppClick,
                 new() { ["app"] = "ide", ["window"] = nameof(MainWindow), ["x"] = at.X, ["y"] = at.Y }));
-            Press(Question(window, "the question for the agent's click in Passenger's windows"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's click in Passenger's windows"), McpWords.AllowUntilClose.English);
             CallToolResult clicked = Await(clicking, "the agent's click on the banner's Install Workloads…");
             Assert.True(clicked.IsError == true && Text(clicked).Contains(Refusals.AgentInstallsMobile.English, StringComparison.Ordinal),
                 $"The agent's click on the banner's Install Workloads… was answered: {Text(clicked)}");
@@ -696,7 +696,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             WaitFor(() => calling.IsCompleted || Questions(window).Any(), what);
             if (Questions(window).FirstOrDefault() is { } asked)
             {
-                Press(asked, McpWords.AllowForSession.English);
+                Press(asked, McpWords.AllowUntilClose.English);
             }
             return Await(calling, what);
         }
@@ -748,7 +748,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             WaitFor(() => calling.IsCompleted || Questions(window).Any(), what);
             if (Questions(window).FirstOrDefault() is { } asked)
             {
-                Press(asked, McpWords.AllowForSession.English);
+                Press(asked, McpWords.AllowUntilClose.English);
             }
             return Await(calling, what);
         }
@@ -803,7 +803,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
 
             client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
             Task<CallToolResult> converting = Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.ConvertIndentationToTabs }));
-            Press(Question(window, "the question for the agent's action"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's action"), McpWords.AllowUntilClose.English);
             CallToolResult refused = Await(converting, "Convert Indentation on tool.py");
             string said = Text(refused);
             Assert.True(refused.IsError == true && said.Contains(Refusals.GrammarFailed("tool.py", "Python", grammar.Failure.Message).English, StringComparison.Ordinal),
@@ -835,7 +835,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<JsonElement> saving = Waiting.Apart(() => Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.SaveAsLaunchProfile, ["input"] = "Twice" }));
-            Press(Question(window, "the question for the agent's action"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's action"), McpWords.AllowUntilClose.English);
             Assert.Equal("Saved as the launch profile Twice in Sum's Properties/launchSettings.json, made for it: it is now Sum: Twice, generated from that profile",
                 Await(saving, "the agent's Save as Launch Profile").GetString());
             Assert.True(window.Configurations.SingleOrDefault(c => c.Name == "Sum: Twice") is { Generated: true, Arguments: "--twice" },
@@ -933,7 +933,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             Ui.PumpUntil(() => Questions(window).Any(), "the question for the agent's Optimize Imports", AgentLimit);
             // Pumped, not settled: the server's load held waits on the window.
             Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Questions(window).Single()).OfType<Avalonia.Controls.Button>()
-                .First(b => (string?)b.Content == McpWords.AllowForSession.English), settle: false);
+                .First(b => (string?)b.Content == McpWords.AllowUntilClose.English), settle: false);
             CallToolResult tidied = Ui.AwaitPumped(tidying, "the agent's Optimize Imports of Lib", AgentLimit);
             string[] left = tidied.IsError == true ? [] : [.. JsonDocument.Parse(Text(tidied)).RootElement.GetProperty("notApplied").EnumerateArray().Select(l => l.GetString()!)];
             Assert.True(left.Contains(Refusals.NotTakenIn(late, "Lib").English) && File.ReadAllText(written).StartsWith("using System.Text;", StringComparison.Ordinal),
@@ -1237,7 +1237,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         {
             // The first waits through the server's restore of MAUI and the load after it, so the load held next is the move's.
             Task<JsonElement> yelled = Waiting.Apart(() => Call(client, McpTools.Rename, new() { ["path"] = "Helper.cs", ["line"] = 5, ["column"] = 26, ["newName"] = "Yell" }));
-            Press(Question(window, "the question for the agent's rename"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's rename"), McpWords.AllowUntilClose.English);
             Await(yelled, "the agent's rename of Shout to Yell");
             // Pumped, not settled, from here: the server's load held waits on the window.
             Task loadHeld = window.Session.DesignTimeBuilds.HoldNextAsked(project, loading.Task);
@@ -1565,7 +1565,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<CallToolResult> asking = Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = "tests.fault" }));
-            Press(Question(window, "the question for the agent's action"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's action"), McpWords.AllowUntilClose.English);
             CallToolResult faulted = Await(asking, "the action that fails");
             string said = Text(faulted);
             Assert.True(faulted.IsError == true && said.Contains("NullReferenceException: The fault's own words", StringComparison.Ordinal),
@@ -1594,7 +1594,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<CallToolResult> asking = Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = "tests.held" }));
-            Press(Question(window, "the question for the agent's action"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's action"), McpWords.AllowUntilClose.English);
             CallToolResult failed = Await(asking, "the action that fails");
             Assert.True(failed.IsError == true && Text(failed).Contains("The file is held by another program", StringComparison.Ordinal),
                 $"An agent's call that failed was answered without the failure's words: {Text(failed)}");
@@ -1626,7 +1626,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<JsonElement> removing = Waiting.Apart(() => Call(client, McpTools.BreakpointSet, new() { ["exception"] = ExceptionBreakpoint.AnyException, ["remove"] = true }));
-            Press(Question(window, "the question for the agent's breakpoint"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's breakpoint"), McpWords.AllowUntilClose.English);
             JsonElement answer = Await(removing, "the agent's remove of Any exception");
             JsonElement listed = answer.EnumerateArray().Single(b => b.TryGetProperty("exception", out JsonElement type) && type.GetString() == ExceptionBreakpoint.AnyException);
             Assert.False(listed.GetProperty("enabled").GetBoolean(), $"The agent's remove answered Any exception still on: {listed}");
@@ -1667,7 +1667,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         WaitFor(() => window.Agents == 1 || agent.IsCompleted, "the window to show the agent", AgentLimit);
         int shown = window.Agents;
         // A breakpoint is asked about first: its condition or log message runs in the person's later sessions too.
-        Press(Question(window, "the question for the agent's breakpoint"), McpWords.AllowForSession.English);
+        Press(Question(window, "the question for the agent's breakpoint"), McpWords.AllowUntilClose.English);
         looked.TrySetResult();
         WaitFor(() => agent.IsCompleted, "the agent's calls", AgentLimit);
         Assert.Equal(1, shown);
@@ -1759,7 +1759,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
 
             using CancellationTokenSource giveUp = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
             Task<CallToolResult> allowed = Waiting.Apart(() => CallGivingUp(client, McpTools.Run, run, giveUp.Token));
-            Press(Question(window, "the question asked again"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question asked again"), McpWords.AllowUntilClose.English);
             WaitFor(() => window.Runner.IsRunning && window.AgentStatus == "Agent: Run a configuration", "the agent's run in the status bar");
 
             giveUp.Cancel();
@@ -1882,7 +1882,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<JsonElement> committing = Waiting.Apart(() => Call(client, McpTools.VcsCommit, new() { ["message"] = "Two", ["push"] = true }));
-            Press(Question(window, "the question for the agent's vcs_commit"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's vcs_commit"), McpWords.AllowUntilClose.English);
             WaitFor(() => window.GitQuestion is { IsVisible: true }, "the window to ask the person for the login the push needs");
             Passenger.App.Vcs.GitQuestionDialog asked = window.GitQuestion!;
             Assert.Equal($"Sign in to {remote.Place}", asked.Title);
@@ -1933,7 +1933,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<JsonElement> running = Waiting.Apart(() => Call(client, McpTools.TerminalRun, new() { ["command"] = "echo agent-shell", ["waitSeconds"] = 5 }));
-            Press(Question(window, "the question for the agent's terminal command"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's terminal command"), McpWords.AllowUntilClose.English);
             string answer = Await(running, "the agent's terminal command").GetString()!;
             Assert.Contains("agent-shell", answer, StringComparison.Ordinal);
             Ui.Settle();
@@ -1978,7 +1978,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         try
         {
             Task<JsonElement> first = Waiting.Apart(() => Call(client, McpTools.TerminalRun, new() { ["command"] = "echo agent-one", ["waitSeconds"] = 5 }));
-            Press(Question(window, "the question for the agent's terminal command"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's terminal command"), McpWords.AllowUntilClose.English);
             WaitFor(() => terminal.AgentShell is not null || first.IsCompleted, "the Agent Shell to start for the agent's first command");
             Assert.True(terminal.AgentShell is not null, $"The agent's command ran in no Agent Shell, the person's program's screen:\n{TerminalTests.Screen(persons.Session)}");
             Heard heard = new();

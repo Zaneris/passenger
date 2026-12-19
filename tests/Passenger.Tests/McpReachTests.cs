@@ -204,7 +204,7 @@ public sealed class McpReachTests : McpRig
         {
             // sh's cp and PowerShell's alias of Copy-Item alike.
             Task<CallToolResult> typing = Waiting.Apart(() => Result(client, McpTools.TerminalRun, new() { ["command"] = "cp staged.json appsettings.json", ["waitSeconds"] = 60 }));
-            Press(Question(window, "the question for the agent's command"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's command"), McpWords.AllowUntilClose.English);
             CallToolResult typed = Await(typing, "the agent's command");
             Assert.True(typed.IsError != true, $"The agent's command answered: {Text(typed)}");
             Ui.WaitFor(() => window.Database.Sources.Any(s => s.Name == "Typed"),
@@ -398,7 +398,7 @@ public sealed class McpReachTests : McpRig
             CallToolResult read = Await(Waiting.Apart(() => Result(client, McpTools.EditorText, new() { ["path"] = Path.Combine("..", "Lib", "Greeter.cs") })), "the read beside");
             Assert.True(read.IsError == true && Text(read).Contains(refusal, StringComparison.Ordinal), $"editor_text beside an untrusted folder answered: {Text(read)}");
             Task<CallToolResult> editing = Waiting.Apart(() => Result(client, McpTools.Edit, new() { ["path"] = library, ["oldText"] = "\"Hello\"", ["newText"] = "\"written\"" }));
-            Press(Question(window, "the question for the agent's edit"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's edit"), McpWords.AllowUntilClose.English);
             CallToolResult edited = Await(editing, "the edit beside");
             Assert.True(edited.IsError == true && Text(edited).Contains(Refusals.OutOfReach(library, folder, changes: true).English, StringComparison.Ordinal),
                 $"edit beside an untrusted folder answered: {Text(edited)}");
@@ -436,7 +436,7 @@ public sealed class McpReachTests : McpRig
                 ["oldText"] = "</Solution>",
                 ["newText"] = "  <Project Path=\"/x.csproj\" />\n  <Project Path=\"../../x.csproj\" />\n  <Project Path=\"../Other/Other.csproj\" />\n</Solution>",
             }));
-            Press(Question(window, "the question for the agent's edit"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's edit"), McpWords.AllowUntilClose.English);
             CallToolResult edited = Await(editing, "the agent's edit of the solution");
             Assert.True(edited.IsError != true, $"The agent's edit of the solution answered: {Text(edited)}");
             Ui.WaitFor(() => window.Projects.Any(p => p.Name == "Other"), () => $"the solution read again as the agent wrote it: {string.Join(", ", window.Projects.Select(p => p.Name))}");
@@ -500,7 +500,7 @@ public sealed class McpReachTests : McpRig
                 ["oldText"] = "builder.Build().Run();",
                 ["newText"] = "builder.AddDotnetProject(\"other\", \"../Other/Other.csproj\");\nbuilder.Build().Run();",
             }));
-            Press(Question(window, "the question for the agent's edit"), McpWords.AllowForSession.English);
+            Press(Question(window, "the question for the agent's edit"), McpWords.AllowUntilClose.English);
             CallToolResult edited = Await(editing, "the agent's edit of the AppHost");
             Assert.True(edited.IsError != true, $"The agent's edit of the AppHost answered: {Text(edited)}");
             Ui.WaitFor(() => window.Session.AspireFiles.AppHostsRunning(PathNames.Canonical(other)).Count > 0, "the AppHost read again as the agent wrote it");

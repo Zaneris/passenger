@@ -135,15 +135,15 @@ public static class DialogFooter
     }
 
     /// <summary>A question's whole window, laid out one way: its title in bold over its paragraphs (words from
-    /// <see cref="Paragraph"/>, or what it is about, as a list), each wrapping, at one width and as tall as they are; its
-    /// answers in the footer's bar, and what goes beside them (Don't ask again) at the bar's left. Its words are the
-    /// window's description too, for a screen reader to say with its title.</summary>
-    public static void Question(Window dialog, Words title, IEnumerable<Control> paragraphs, StackPanel answers, Control? left = null)
+    /// <see cref="Paragraph"/>, or what it is about, as a list), each wrapping, at one width (a wider one of
+    /// <see cref="DialogWidths"/> where its answers need it) and as tall as they are; its answers in the footer's bar, and
+    /// what goes beside them (Don't ask again) at the bar's left. Its words are the window's description too.</summary>
+    public static void Question(Window dialog, Words title, IEnumerable<Control> paragraphs, StackPanel answers, Control? left = null, double width = DialogWidths.Question)
     {
         Control[] said = [.. paragraphs];
         AutomationProperties.SetHelpText(dialog, string.Join(" ", said.SelectMany(part => part is TextBlock words ? [words.Text ?? string.Empty] : part is Panel form ? FormRows.Said(form) : [])));
         ShownWords.Set(dialog, Window.TitleProperty, title);
-        DialogWidths.Fix(dialog, DialogWidths.Question);
+        DialogWidths.Fix(dialog, width);
         StackPanel page = new() { [InsetProperty] = true, Spacing = Gaps.Wide };
         page.Children.Add(new WrappingWords { Classes = { StyleClasses.DialogTitle }, [ShownWords.TextProperty] = title });
         page.Children.AddRange(said);

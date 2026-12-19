@@ -288,7 +288,7 @@ public sealed class StateStore
 /// <summary>A folder's documents: what its window had open, its breakpoints, bookmarks, run configurations,
 /// Find in Files' scope, the Unit Tests window's grouping and outcomes and its tests' last results, which tests run which
 /// lines and the first-time questions answered for the repository it is the top of, the Git log's favourite branches, whether its Godot games start muted, what its .http requests may take from the
-/// person's computer, the publish profile each project last published with, and its projects as MSBuild last evaluated and
+/// person's computer, the publish profile each project last published with, the agents' tool answers kept, and its projects as MSBuild last evaluated and
 /// built them at design time. No layout: every folder opens on the person's one (<see cref="StateStore.Layout"/>), and the
 /// layout.json an earlier Passenger kept here is passed over.</summary>
 public sealed class ProjectState
@@ -319,6 +319,7 @@ public sealed class ProjectState
         Endpoints = documents.Of<Passenger.App.Endpoints.EndpointsState>("endpoints.json");
         Database = documents.Of<Passenger.App.Database.DatabaseState>("database.json");
         Publish = documents.Of<Run.PublishState>("publish.json");
+        AgentTools = documents.Of<Mcp.AgentToolsAllowedState>("agentTools.json");
     }
 
     /// <summary>The folder the documents are in.</summary>
@@ -399,6 +400,9 @@ public sealed class ProjectState
     /// <summary>The publish profile each project last published with, which Publish Again publishes it with.</summary>
     public StateDocument<Run.PublishState> Publish { get; }
 
+    /// <summary>The answers to agents' tool questions the person kept for the folder (Always for this folder).</summary>
+    public StateDocument<Mcp.AgentToolsAllowedState> AgentTools { get; }
+
     /// <summary>The folder's projects as MSBuild last evaluated them, which it opens on.</summary>
     public StateDocument<ProjectModelCache> ProjectModels { get; }
 
@@ -409,7 +413,7 @@ public sealed class ProjectState
     /// with no read of its own. Done at once for those read already.</summary>
     public Task ReadAsync() => Task.WhenAll(Workspace.ValueAsync(), Breakpoints.ValueAsync(), Bookmarks.ValueAsync(),
         RunConfigurations.ValueAsync(), Find.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), TestReach.ValueAsync(), GitBranches.ValueAsync(), Commit.ValueAsync(),
-        Godot.ValueAsync(), Endpoints.ValueAsync(), Database.ValueAsync(), Publish.ValueAsync());
+        Godot.ValueAsync(), Endpoints.ValueAsync(), Database.ValueAsync(), Publish.ValueAsync(), AgentTools.ValueAsync());
 
     /// <summary>Writes every change still waiting, now.</summary>
     public void Flush() => documents.Flush();

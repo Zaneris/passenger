@@ -2432,6 +2432,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਜਿਨ੍ਹਾਂ ਫੋਲਡਰਾਂ ਵਿੱਚ ਏਜੰਟ ਬਿਨਾਂ ਪੁੱਛੇ ਜੁੜਦੇ ਹਨ, ਉਨ੍ਹਾਂ ਨੂੰ ਬਦਲਣਾ ਵਿਅਕਤੀ ਦਾ ਕੰਮ ਹੈ, ਵਿੰਡੋ ਦੇ ਸਵਾਲ ਨਾਲ ਅਤੇ ਸੈਟਿੰਗਾਂ ਵਿੱਚ, ਕਿਸੇ ਏਜੰਟ ਦਾ ਕਦੇ ਨਹੀਂ</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="AllowingToolsIsThePersons">
+        <source>Only the person allows an agent's tool beyond one call, in its question, or takes that back in Settings, never an agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਏਜੰਟ ਦੇ ਟੂਲ ਨੂੰ ਇੱਕ ਕਾਲ ਤੋਂ ਅੱਗੇ ਦੀ ਇਜਾਜ਼ਤ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਦਿੰਦਾ ਹੈ, ਉਸ ਦੇ ਸਵਾਲ ਵਿੱਚ, ਜਾਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਵਾਪਸ ਲੈਂਦਾ ਹੈ, ਕੋਈ ਏਜੰਟ ਕਦੇ ਨਹੀਂ</target>
+        <note>Why an agent's input into Passenger's windows allows no tool until the window closes or always (Allow until Close, Allow Always).</note>
+      </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
         <target state="translated" state-qualifier="leveraged-mt">“ਅੱਪਡੇਟਾਂ ਦੀ ਜਾਂਚ ਕਰੋ” ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲਣਾ ਵਿਅਕਤੀ ਦਾ ਕੰਮ ਹੈ, ਕਿਸੇ ਏਜੰਟ ਦਾ ਕਦੇ ਨਹੀਂ: ਬੰਦ ਹੋਣ 'ਤੇ Passenger ਨੂੰ ਕਿਸੇ ਨਵੀਂ ਰਿਲੀਜ਼ ਦਾ ਪਤਾ ਨਹੀਂ ਲੱਗਦਾ, ਸੁਰੱਖਿਆ ਰਿਲੀਜ਼ ਦਾ ਵੀ ਨਹੀਂ</target>

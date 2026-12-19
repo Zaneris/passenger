@@ -7,10 +7,15 @@
         <target state="translated" state-qualifier="leveraged-mt">Consenti una volta</target>
         <note>The answer to an agent's tool question letting this call alone go on.</note>
       </trans-unit>
-      <trans-unit id="AllowForSession">
-        <source>Allow for This Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Consenti per questa sessione</target>
-        <note>The answer to an agent's tool question letting it use the tool, or every tool, without asking until it disconnects.</note>
+      <trans-unit id="AllowUntilClose">
+        <source>Allow until Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">Consenti fino alla chiusura</target>
+        <note>The answer to an agent's tool question letting any agent use the tool, or every tool, in this window without asking until the window closes. Say it by its meaning, the short natural way to allow until this window closes, as a button's words.</note>
+      </trans-unit>
+      <trans-unit id="AllowAlways">
+        <source>Allow Always</source>
+        <target state="translated" state-qualifier="leveraged-mt">Consenti sempre</target>
+        <note>The answer to an agent's tool question letting any agent use the tool, or every tool, in this folder without asking, until Settings' Agents page takes it back; a button's words.</note>
       </trans-unit>
       <trans-unit id="Deny">
         <source>Deny</source>
@@ -38,14 +43,19 @@
         <note>What an agent's call giving input to Passenger's own windows would do; {agent} is the agent's name, {what} what the tool does as its title says it in English, {tool} the tool's name.</note>
       </trans-unit>
       <trans-unit id="AllowOnceSays">
-        <source>Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} without asking in this folder until it disconnects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Consenti una volta lascia proseguire solo questa chiamata e chiede di nuovo alla prossima dell’agente. Consenti per questa sessione gli permette di usare {tool} senza chiedere in questa cartella finché non si disconnette.</target>
+        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use {tool} here unasked until this window closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Consenti una volta lascia proseguire solo questa chiamata. Consenti fino alla chiusura permette a qualsiasi agente di usare {tool} qui senza chiedere finché questa finestra non si chiude.</target>
         <note>What a tool question's answers do; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="AllowOnceSaysInOwnWindows">
-        <source>Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} in Passenger's windows without asking in this folder until it disconnects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Consenti una volta lascia proseguire solo questa chiamata e chiede di nuovo alla prossima dell’agente. Consenti per questa sessione gli permette di usare {tool} nelle finestre di Passenger senza chiedere in questa cartella finché non si disconnette.</target>
+        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use {tool} in Passenger's windows unasked until this window closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Consenti una volta lascia proseguire solo questa chiamata. Consenti fino alla chiusura permette a qualsiasi agente di usare {tool} nelle finestre di Passenger senza chiedere finché questa finestra non si chiude.</target>
         <note>What the answers of a question about input to Passenger's own windows do; {tool} is the tool's name.</note>
+      </trans-unit>
+      <trans-unit id="AllowAlwaysSays">
+        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use {tool} here unasked until this window closes, and Allow Always in this folder for good.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Consenti una volta lascia proseguire solo questa chiamata. Consenti fino alla chiusura permette a qualsiasi agente di usare {tool} qui senza chiedere finché questa finestra non si chiude, e Consenti sempre in questa cartella per sempre.</target>
+        <note>What a tool question's answers do where it offers Allow Always; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="AllowEveryTool">
         <source>Allow every tool?</source>
@@ -58,9 +68,14 @@
         <note>What an agent's request for every tool asks; {agent} is the agent's name. The tools' names follow it.</note>
       </trans-unit>
       <trans-unit id="EveryToolSays">
-        <source>Allow for This Session lets it use them all in this folder until it disconnects. Deny keeps each asking at its call, and refuses the agent's later requests for every tool until then.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Consenti per questa sessione gli permette di usarli tutti in questa cartella finché non si disconnette. Nega fa sì che ciascuno continui a chiedere alla sua chiamata e rifiuta fino ad allora le richieste successive dell’agente di usare tutti gli strumenti.</target>
+        <source>Allow Once lets this agent use them all until it disconnects, and Allow until Close any agent until this window closes. Deny refuses this agent's later requests until it disconnects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Consenti una volta permette a questo agente di usarli tutti finché non si disconnette, e Consenti fino alla chiusura a qualsiasi agente finché questa finestra non si chiude. Nega rifiuta le richieste successive di questo agente finché non si disconnette.</target>
         <note>What the answers to an agent's request for every tool do.</note>
+      </trans-unit>
+      <trans-unit id="EveryToolAlwaysSays">
+        <source>Allow Once lets this agent use them all until it disconnects, Allow until Close any agent until this window closes, and Allow Always any agent in this folder for good. Deny refuses this agent's later requests until it disconnects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Consenti una volta permette a questo agente di usarli tutti finché non si disconnette, Consenti fino alla chiusura a qualsiasi agente finché questa finestra non si chiude, e Consenti sempre a qualsiasi agente in questa cartella per sempre. Nega rifiuta le richieste successive di questo agente finché non si disconnette.</target>
+        <note>What the answers to an agent's request for every tool do where it offers Allow Always.</note>
       </trans-unit>
       <trans-unit id="Allow">
         <source>Allow</source>
@@ -88,8 +103,8 @@
         <note>What an agent may read and search where the window has no folder open, in the admission question.</note>
       </trans-unit>
       <trans-unit id="AdmissionSays">
-        <source>It asked through Passenger's MCP server. Allowed, it can read and search {where}, see the window, save files, stop what runs and step through what is debugged; Passenger asks you before each other kind of change, such as an edit, a build, a run, a breakpoint or code run in the debugged program, which you allow once or for its session, or every tool at once when it asks. Enable MCP Server in Settings lets agents in without asking, and Settings' Agents page lists the folders allowed always, each to take back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’ha chiesto tramite il server MCP di Passenger. Se consentito, può leggere e cercare in {where}, vedere la finestra, salvare file, arrestare ciò che è in esecuzione ed eseguire passo passo ciò che è sottoposto a debug; Passenger ti chiede prima di ogni altro tipo di modifica, come una modifica al testo, una build, un’esecuzione, un punto di interruzione o codice eseguito nel programma sottoposto a debug, che consenti una volta o per la sua sessione, oppure tutti gli strumenti insieme quando lo chiede. Abilita server MCP nelle Impostazioni lascia entrare gli agenti senza chiedere, e la pagina Agenti delle Impostazioni elenca le cartelle sempre consentite, ciascuna revocabile.</target>
+        <source>It asked through Passenger's MCP server. Allowed, it can read and search {where}, see the window, save files, stop what runs and step through what is debugged; Passenger asks you before each other kind of change, such as an edit, a build, a run, a breakpoint or code run in the debugged program, which you allow once, until the window closes or always, or every tool at once when it asks. Enable MCP Server in Settings lets agents in without asking, and Settings' Agents page lists the folders allowed always, each to take back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’ha chiesto tramite il server MCP di Passenger. Se consentito, può leggere e cercare in {where}, vedere la finestra, salvare file, arrestare ciò che è in esecuzione ed eseguire passo passo ciò che è sottoposto a debug; Passenger ti chiede prima di ogni altro tipo di modifica, come una modifica al testo, una build, un’esecuzione, un punto di interruzione o codice eseguito nel programma sottoposto a debug, che consenti una volta, fino alla chiusura della finestra o sempre, oppure tutti gli strumenti insieme quando lo chiede. Abilita server MCP nelle Impostazioni lascia entrare gli agenti senza chiedere, e la pagina Agenti delle Impostazioni elenca le cartelle sempre consentite, ciascuna revocabile.</target>
         <note>What an agent let into the window may do; {where} is the folder's name, or this window.</note>
       </trans-unit>
       <trans-unit id="CannotReachWindow">
