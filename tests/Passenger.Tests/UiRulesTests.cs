@@ -605,7 +605,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// tabs stand on one row however narrow their place, the open one whole and those with no room behind Hidden Tabs,
     /// never wrapped a tab a line nor scrolled out of sight. A ChoiceRow of tabs of its own, whose toggles wrap, or a
     /// ToolTabs.Strip a scroller holds, fails here, naming its line; and a Strip given a few tabs' room in a pane's bar, in
-    /// a tool window's bar beside a tool and in a dialog's grid keeps its tabs on one row.</summary>
+    /// a tool window's bar beside a tool and in a dialog's grid keeps its tabs on one row, none of words alone drawn cut.</summary>
     [AvaloniaFact]
     public void Every_row_of_tabs_gives_way_on_one_row_never_wrapping_a_tab_a_line_or_scrolling()
     {
@@ -633,7 +633,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Passenger.App.ToolWindows.ToolTabs.Strip<int> tabs = new();
             foreach (string name in (string[])["Structured Logs", "Traces", "Paths to Roots", "Key Paths", "Environment", "Ports"])
             {
-                tabs.Add(tabs.Keys.Count, Passenger.Core.Words.Verbatim(name));
+                // Every other one closes, as a search's or a session's tab does, its × a button's icon, not the tab's.
+                tabs.Add(tabs.Keys.Count, Passenger.Core.Words.Verbatim(name), tabs.Keys.Count % 2 == 1 ? () => { } : null);
             }
             tabs.Choice = 3;
             placed.Add((where, tabs));
@@ -641,18 +642,21 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         StackPanel shown = new()
         {
-            Width = 220,
             HorizontalAlignment = HorizontalAlignment.Left,
             Spacing = Gaps.Wide,
             Children =
             {
-                Placed("a pane's bar", Passenger.App.ToolWindows.ToolBars.Top),
-                Placed("a tool window's bar beside a tool", tabs => Passenger.App.ToolWindows.ToolBars.Top(Passenger.App.ToolWindows.ToolBars.Flow(tabs,
-                    ToolButtons.Of(IconKeys.Filter, Passenger.Core.Words.Verbatim("Filter"), () => { })))),
-                Placed("a dialog's grid", tabs => new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { tabs } }),
+                new Border { Width = 220, Child = Placed("a tool window's bar beside a tool", tabs => Passenger.App.ToolWindows.ToolBars.Top(Passenger.App.ToolWindows.ToolBars.Flow(tabs,
+                    ToolButtons.Of(IconKeys.Filter, Passenger.Core.Words.Verbatim("Filter"), () => { })))) },
+                new Border { Width = 220, Child = Placed("a dialog's grid", tabs => new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Children = { tabs } }) },
             },
         };
-        Window window = new() { Width = 400, Height = 400, Content = shown };
+        // Widths a few pixels apart, so some leave the next tab an icon's room and more at the row's end.
+        for (int width = 150; width <= 330; width += 15)
+        {
+            shown.Children.Add(new Border { Width = width, Child = Placed($"a pane's bar {width} wide", Passenger.App.ToolWindows.ToolBars.Top) });
+        }
+        Window window = new() { Width = 400, Height = 900, Content = shown };
         window.Show();
         try
         {
@@ -668,6 +672,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 Assert.True(standing.Contains(tabs[3]) && row.GoneWhole.Count > 0 && row.Lister is { IsEffectivelyVisible: true },
                     $"In {where}, {row.GoneWhole.Count} of six tabs went behind Hidden Tabs ({(row.Lister?.IsEffectivelyVisible == true ? "shown" : "not shown")}) and the open "
                     + $"one {(standing.Contains(tabs[3]) ? "stands" : "went")}: in a few tabs' room the rest go behind a Hidden Tabs that shows, the open one staying");
+                ToggleButton[] cut = [.. tabs.Toggles.Where(tab => tab.Opacity > 0 && (row.GoneWhole.Contains(tab) || tab.Clip is not null))];
+                Assert.True(cut.Length == 0, $"In {where}, {cut.Length} tab of words alone is drawn cut at the row's end, its words stopping mid-letter with no "
+                    + "ellipsis: a tab with no icon to show stands whole or goes behind Hidden Tabs");
             }
         }
         finally

@@ -88,11 +88,17 @@ public sealed class ShrinkingRow : Panel
         }
     }
 
-    /// <summary>The room a tab takes from its start to its icon's end, an icon's room before its words where it has none:
-    /// the least a tab cut at a row's end shows (<see cref="TabsInSight.Fit"/>), so it says there are more rather than
-    /// standing as a sliver.</summary>
+    /// <summary>The room a tab takes from its start to its icon's end: the least a tab cut at a row's end shows
+    /// (<see cref="TabsInSight.Fit"/>), so it says there are more rather than standing as a sliver. A tab showing no icon
+    /// of its own (words alone, a window's page, its × a button's) is never cut, its words stopping mid-letter: whole, or
+    /// gone behind Hidden Tabs.</summary>
     public static double LeadOf(Control tab, bool down = false)
     {
+        if (!tab.GetVisualDescendants().OfType<RowIcon>().Any(icon => icon.IsVisible
+            && icon.GetVisualAncestors().TakeWhile(holder => holder != tab).All(holder => holder is not Button)))
+        {
+            return double.PositiveInfinity;
+        }
         Thickness padding = tab switch
         {
             Border border => border.Padding,
