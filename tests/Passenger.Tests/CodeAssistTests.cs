@@ -1301,7 +1301,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>Parameter Info of a call of forty overloads, taller than the room over or under its line, gives way: its
     /// overloads scroll with the one chosen in sight, the first and one stepped to, the card clear of the line typed and the
     /// caret and inside the window, at 960x700 with and without the Run window open and at 960x500 (#3092); the one chosen
-    /// drawn as a chosen row is, its mark beside its ground, in Passenger's look and Cubicle's, dark and light (#3310).</summary>
+    /// drawn as a chosen row is, its mark beside its ground, round its code on the editor's ground, in Passenger's look and
+    /// Cubicle's, dark and light (#3310).</summary>
     private void Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight()
     {
         foreach ((double height, bool run) in new[] { (700.0, false), (700.0, true), (MainWindow.SmallestHeight, true) })
@@ -1354,7 +1355,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                     $"At {at} the overloads at {chosenOne} show whole ({rows.Extent.Height:0.#} in {rows.Viewport.Height:0.#}) or the one chosen at {row} lies out of their sight at {view}");
             }
 
-            // The overload chosen drawn as a chosen row is, its mark beside its ground, in each look dark and light (#3310).
+            // The overload chosen drawn as a chosen row is, its mark beside its ground round its code, in each look dark and light (#3310).
             void AssertChosenAsARow()
             {
                 try
@@ -1367,13 +1368,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                             window.RequestedThemeVariant = variant;
                             Ui.Settle();
                             Border chosen = Chosen()!;
-                            Point middle = chosen.TranslatePoint(new Point(0, chosen.Bounds.Height / 2), window)!.Value;
-                            Color[] drawn = Ui.Pixels(window, [middle + new Point(1, 0), middle + new Point(ChosenMark.Breadth + 2, 0)]);
-                            Color mark = TokenColour(TokenKeys.ChosenMark);
-                            Color ground = TokenColour(TokenKeys.RowSelected);
-                            Assert.True(Near(drawn[0], mark) && Near(drawn[1], ground),
-                                $"At {at} in {look?.Name ?? "Passenger"}'s {variant} look the overload chosen draws {drawn[0]} at its start and {drawn[1]} beside it, "
-                                + $"where a chosen row draws the chosen mark's {mark} beside its ground's {ground}");
+                            Thickness inset = chosen.Padding;
+                            Color[] drawn = Ui.Pixels(window, [.. new[] { new Point(1, chosen.Bounds.Height / 2), new Point(chosen.Bounds.Width / 2, inset.Top / 2),
+                                new Point(inset.Left + ChosenMark.Breadth, chosen.Bounds.Height / 2) }.Select(p => chosen.TranslatePoint(p, window)!.Value)]);
+                            Color[] wanted = [TokenColour(TokenKeys.ChosenMark), TokenColour(TokenKeys.RowSelected), TokenColour(TokenKeys.Editor_Background)];
+                            Assert.True(inset.Top >= 2 && drawn.Zip(wanted).All(pair => Near(pair.First, pair.Second)),
+                                $"At {at} in {look?.Name ?? "Passenger"}'s {variant} look the overload chosen, inset {inset}, draws {drawn[0]} at its start, {drawn[1]} round its code "
+                                + $"and {drawn[2]} under it, where a chosen row draws the chosen mark's {wanted[0]} beside its ground's {wanted[1]}, its code on the editor's {wanted[2]}");
                         }
                     }
                 }

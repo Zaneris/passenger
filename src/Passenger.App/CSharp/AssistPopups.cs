@@ -389,6 +389,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
             // A list stepped through: each a row, the one chosen marked as a chosen row is.
             Into.Children.RemoveAt(Into.Children.Count - 1);
             Border row = new();
+            row.Classes.Add(StyleClasses.Overload);
             ChosenMark.Hold(row, shown);
             row.Classes.Set(StyleClasses.Chosen, isChosen);
             Into.Children.Add(row);
@@ -709,7 +710,8 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
         {
             return;
         }
-        StackPanel listed = new() { Spacing = Gaps.Small };
+        // The rows abut, as a list's do: each one's inset is the room between their code.
+        StackPanel listed = new();
         listed.SizeChanged += (_, _) => SightAgain();
         rows.Content = listed;
         rows.Offset = default;

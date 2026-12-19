@@ -429,13 +429,11 @@
     <Style Selector=":is(Border).popup Border.code">
         <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <!-- A card's chosen overload (Parameter Info) a chosen row: its code on the row's chosen ground, rounded as the code
-         beside it is, the chosen mark at its start. -->
-    <Style Selector=":is(Border).popup Border.chosen">
+    <!-- A call's overloads stepped through (Parameter Info), a row each: the code inset in its row, so the one chosen shows a
+         chosen row's ground round its code beside the chosen mark, the code keeping the editor's ground. -->
+    <Style Selector="Border.overload">
+        <Setter Property="Padding" Value="4" />
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ControlRadius}" />
-    </Style>
-    <Style Selector=":is(Border).popup Border.chosen > Panel > Border.code">
-        <Setter Property="Background" Value="Transparent" />
     </Style>
     <!-- Selected text readable in both themes: Fluent's is the system's saturated blue, under black text in light. -->
     <!-- A field's caret blinks as every caret does (Carets), never where the system keeps carets shown. -->
