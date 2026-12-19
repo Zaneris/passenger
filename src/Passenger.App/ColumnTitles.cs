@@ -37,8 +37,13 @@ public sealed class ColumnTitles : Border
     /// <summary>What scrolls the table sideways, while it does (<see cref="Across"/>).</summary>
     private Sideways? across;
 
-    /// <summary>Told the rows on screen to keep their first column in place, each time the table scrolls sideways.</summary>
-    private event Action? Scrolled;
+    /// <summary>The room kept clear at the table's right edge for its rows' upright bar while it shows, past what their own
+    /// inset leaves it.</summary>
+    private double barRoom;
+
+    /// <summary>Told the rows on screen to lay their cells again, each time the table scrolls sideways (false) or the bar's
+    /// room changes (true, measured again).</summary>
+    private event Action<bool>? LayAgain;
 
     private ColumnTitles(string columns, IReadOnlyList<Words> named, double inset, double cell, Func<int, bool> numbers)
     {
@@ -109,13 +114,28 @@ public sealed class ColumnTitles : Border
     /// <summary>How far the table is scrolled sideways, 0 where it is not.</summary>
     private double Offset => across?.Offset.X ?? 0;
 
-    /// <summary>The least the table's columns take, the first at <paramref name="firstLeast"/>, the rest as laid.</summary>
+    /// <summary>The least the table's columns take, the first at <paramref name="firstLeast"/>, the rest as laid, beside the
+    /// bar's room.</summary>
     private double LeastWidth(double firstLeast) =>
-        firstLeast + grid.Margin.Left + grid.Margin.Right + grid.ColumnDefinitions.Skip(1).Sum(c => c.Width.IsAbsolute ? c.Width.Value : 0);
+        firstLeast + grid.Margin.Left + grid.Margin.Right + barRoom + grid.ColumnDefinitions.Skip(1).Sum(c => c.Width.IsAbsolute ? c.Width.Value : 0);
+
+    /// <summary>Keeps <paramref name="room"/> clear at the table's right edge, the titles and every row laid again within the rest.</summary>
+    private void KeepRoom(double room)
+    {
+        if (Math.Abs(room - barRoom) < 0.5)
+        {
+            return;
+        }
+        barRoom = room;
+        grid.InvalidateMeasure();
+        across?.InvalidateMeasure();
+        LayAgain?.Invoke(true);
+    }
 
     /// <summary>A table scrolled sideways as one (<see cref="Across"/>): as wide as its place, or as its columns' least where
     /// that is more, whatever names its rows in view hold, so its columns stand still as the rows scroll; its first column and
-    /// a chosen row's mark kept at its left edge, and its rows' upright bar at the place's right edge, however far it is scrolled.</summary>
+    /// a chosen row's mark kept at its left edge, and its rows' upright bar at the place's right edge, however far it is
+    /// scrolled, its last column ending clear of the bar.</summary>
     private sealed class Sideways : ScrollViewer
     {
         private readonly ColumnTitles titles;
@@ -147,6 +167,8 @@ public sealed class ColumnTitles : Border
             {
                 Setters = { new Setter(RenderTransformProperty, marks) },
             });
+            // A row is brought into view upright by its own scroller; sideways the table stays where the person scrolled it.
+            table.AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled |= e.TargetObject is ListBoxItem);
         }
 
         protected override Type StyleKeyOverride => typeof(ScrollViewer);
@@ -170,8 +192,8 @@ public sealed class ColumnTitles : Border
             base.OnScrollChanged(e);
             KeepBar();
             marks.X = Offset.X;
-            titles.grid.Freeze();
-            titles.Scrolled?.Invoke();
+            titles.grid.Freeze(false);
+            titles.LayAgain?.Invoke(false);
         }
 
         private void KeepBar()
@@ -182,7 +204,15 @@ public sealed class ColumnTitles : Border
             }
             if (bar?.FindAncestorOfType<ScrollViewer>() != scroller)
             {
+                if (bar is not null)
+                {
+                    bar.PropertyChanged -= BarChanged;
+                }
                 bar = scroller.GetTemplateDescendants().OfType<ScrollBar>().FirstOrDefault(b => b.Orientation == Orientation.Vertical);
+                if (bar is not null)
+                {
+                    bar.PropertyChanged += BarChanged;
+                }
             }
             if (bar is null)
             {
@@ -191,6 +221,17 @@ public sealed class ColumnTitles : Border
             double rowsRight = scroller.TranslatePoint(new Point(scroller.Bounds.Width, 0), table)?.X ?? table.Bounds.Width;
             kept.X = Math.Min(0, Offset.X + Viewport.Width - rowsRight);
             bar.RenderTransform = kept;
+            // The rows end as far inside the table as the titles do, so the bar takes only what it needs past that.
+            titles.KeepRoom(bar.IsVisible ? Math.Max(0, bar.Bounds.Width - titles.grid.Margin.Right) : 0);
+        }
+
+        /// <summary>The bar shown, hidden or resized as the rows change, which no layout of the table follows.</summary>
+        private void BarChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if (e.Property == IsVisibleProperty || e.Property == BoundsProperty)
+            {
+                KeepBar();
+            }
         }
     }
 
@@ -326,23 +367,23 @@ public sealed class ColumnTitles : Border
             Grid.SetColumn(cells[i], i);
             row.Children.Add(cells[i]);
         }
-        Action freeze = row.Freeze;
+        Action<bool> freeze = row.Freeze;
         row.AttachedToVisualTree += (_, _) =>
         {
             // Only a table that scrolls sideways has a first column to keep in place.
             if (across is not null)
             {
-                Scrolled += freeze;
-                row.Freeze();
+                LayAgain += freeze;
+                row.Freeze(false);
             }
         };
-        row.DetachedFromVisualTree += (_, _) => Scrolled -= freeze;
+        row.DetachedFromVisualTree += (_, _) => LayAgain -= freeze;
         return row;
     }
 
-    /// <summary>The titles' or a row's cells: while the table is scrolled sideways, its first column's laid where the table's
-    /// left edge is, and each other column gone whole once the table is scrolled past its start, so no number stands in part
-    /// beside a name; as the grid lays them otherwise.</summary>
+    /// <summary>The titles' or a row's cells, clear of the bar's room at the table's right edge: while the table is scrolled
+    /// sideways, its first column's laid where the table's left edge is, and each other column gone whole once the table is
+    /// scrolled past its start, so no number stands in part beside a name; as the grid lays them otherwise.</summary>
     private sealed class FrozenCells(ColumnTitles table) : Grid
     {
         /// <summary>Whether the cells were laid for the table scrolled sideways, to be laid as the grid lays them once it is not.</summary>
@@ -351,16 +392,32 @@ public sealed class ColumnTitles : Border
         /// <summary>The clip of every cell of a column gone.</summary>
         private RectangleGeometry? gone;
 
-        /// <summary>Lays the cells again where the table now stands.</summary>
-        public void Freeze() => InvalidateArrange();
+        /// <summary>Lays the cells again where the table now stands, <paramref name="measured"/> again too where the bar's room changed.</summary>
+        public void Freeze(bool measured)
+        {
+            if (measured)
+            {
+                InvalidateMeasure();
+            }
+            else
+            {
+                InvalidateArrange();
+            }
+        }
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            Size desired = base.MeasureOverride(availableSize.WithWidth(Math.Max(0, availableSize.Width - table.barRoom)));
+            return desired.WithWidth(desired.Width + table.barRoom);
+        }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            Size arranged = base.ArrangeOverride(finalSize);
+            Size arranged = base.ArrangeOverride(finalSize.WithWidth(Math.Max(0, finalSize.Width - table.barRoom)));
             double offset = table.Offset;
             if (offset < 0.5 && !shifted)
             {
-                return arranged;
+                return finalSize;
             }
             shifted = offset >= 0.5;
             double first = ColumnDefinitions.Count > 0 ? ColumnDefinitions[0].ActualWidth : 0;
@@ -379,7 +436,7 @@ public sealed class ColumnTitles : Border
                     cell.Clip = shifted && Before(column) < offset - 0.5 ? gone ??= new RectangleGeometry() : null;
                 }
             }
-            return arranged;
+            return finalSize;
         }
 
         /// <summary>How far a column starts past the first column's end, the same in the titles and every row.</summary>
