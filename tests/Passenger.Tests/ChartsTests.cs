@@ -8,6 +8,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Charts;
 using Passenger.App.Profiling;
@@ -32,6 +33,7 @@ public sealed class ChartsTests
     {
         Flow.StepApart<ChartsTests>("every chart names the reading at the pointer and tells a screen reader its latest least and most", t => t.Every_chart_names_the_reading_at_the_pointer_and_tells_a_screen_reader_its_latest_least_and_most());
         Flow.StepApart<ChartsTests>("a chart redrawn each second allocates nothing new per frame", t => t.A_chart_redrawn_each_second_allocates_nothing_new_per_frame());
+        Flow.StepApart<ChartsTests>("a panes lines share one axis column measured again as the language changes", t => t.A_panes_lines_share_one_axis_column_measured_again_as_the_language_changes());
     }
 
     /// <summary>A chart of each kind, shown at the window's smallest width: the pointer over a reading has the tip say that
@@ -97,8 +99,9 @@ public sealed class ChartsTests
     /// hundred and twenty readings as for one of twelve, its words laid out once and its points never held in managed memory.</summary>
     private void A_chart_redrawn_each_second_allocates_nothing_new_per_frame()
     {
-        Sparkline few = Line();
-        Sparkline many = Line();
+        AxisColumn shared = new();
+        Sparkline few = Line(shared);
+        Sparkline many = Line(shared);
         Window window = new() { Width = MainWindow.SmallestWidth, Height = 200, Content = new StackPanel { Children = { Framed(few), Framed(many) } } };
         window.Show();
         try
@@ -128,7 +131,7 @@ public sealed class ChartsTests
             window.Close();
         }
 
-        static Sparkline Line() => new(120, fromZero: true, fromRight: false, TokenKeys.Link) { Least = 0, Height = 44, Unit = value => Sizes.Words((long)value) };
+        static Sparkline Line(AxisColumn shared) => new(120, fromZero: true, fromRight: false, TokenKeys.Link) { Least = 0, Height = 44, Unit = value => Sizes.Words((long)value), Column = shared };
 
         static Border Framed(Sparkline line) => new() { Classes = { StyleClasses.Framed }, Child = line };
 
@@ -150,6 +153,60 @@ public sealed class ChartsTests
                 }
             }
             return least;
+        }
+    }
+
+    /// <summary>A Stats tab's two lines, one in megabytes and one a count, their axis's words of different widths: their
+    /// plots begin at one place across, as their pane's one column holds them; the column widens as the language in force
+    /// writes the words wider (the pseudo-locale's) and narrows back as English comes again, never kept at the widest words
+    /// a language once wrote.</summary>
+    private void A_panes_lines_share_one_axis_column_measured_again_as_the_language_changes()
+    {
+        MetricsPane pane = new();
+        pane.ShowFed("api", Words.Verbatim(string.Empty));
+        Window window = new() { Width = MainWindow.SmallestWidth, Height = 400, Content = pane };
+        window.Show();
+        try
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                pane.Feed(
+                [
+                    new MetricReading("System.Runtime", "dotnet.process.memory.working_set", "By", MetricKind.Gauge, string.Empty, 140_000_000 + (i * 1_000_000), null),
+                    new MetricReading("System.Runtime", "dotnet.timer.count", "{timer}", MetricKind.Gauge, string.Empty, i % 4, null),
+                ]);
+            }
+            Drawn();
+            Sparkline[] lines = [.. pane.GetVisualDescendants().OfType<Sparkline>()];
+            Assert.Equal(2, lines.Length);
+            double[] starts = [.. lines.Select(line => line.TranslatePoint(Reading(line, 1).At, window)!.Value.X)];
+            Assert.True(Math.Abs(starts[0] - starts[1]) <= 2, $"The pane's lines begin at {starts[0]:0.#} and {starts[1]:0.#} across, where its one axis column was to begin both at one place");
+            AxisColumn column = lines[0].Column!;
+            double english = column.Width;
+
+            UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);
+            Drawn();
+            double pseudo = column.Width;
+            UiLanguage.Put(UiLanguage.English);
+            Drawn();
+            Assert.True(pseudo > english, $"The column is {pseudo:0.#} wide in the pseudo-locale and {english:0.#} in English, where the pseudo-locale's words are wider");
+            Assert.True(Math.Abs(column.Width - english) < 0.5, $"The column is {column.Width:0.#} wide in English again, where it was {english:0.#} before the pseudo-locale's {pseudo:0.#}: "
+                + "it kept the widest words a language once wrote");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+            window.Close();
+        }
+
+        // Drawn as the window draws a change, the column's width taken in, the charts drawn again at it.
+        static void Drawn()
+        {
+            for (int round = 0; round < 2; round++)
+            {
+                Ui.Settle();
+                Ui.Draw();
+            }
         }
     }
 

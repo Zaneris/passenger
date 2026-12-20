@@ -13,7 +13,8 @@ namespace Passenger.App.Charts;
 /// <summary>A chart drawn on a <see cref="ValueScale"/>: the reading under the pointer named in its tip, which opens at the
 /// pointer as every such tip does (<see cref="PointerTips"/>), and what the chart says of itself (its latest, least and most
 /// values) read to a screen reader by its <see cref="ChartPeer"/>, told again as it changes; drawn again as the theme or
-/// the language in force changes, its axis's words measured again with them.</summary>
+/// the language in force changes, its axis's words measured again with them. Charts of one pane share one <see
+/// cref="AxisColumn"/>.</summary>
 public abstract class ValueChart : Control
 {
     /// <summary>The reading the tip names, or none (-1); <see cref="int.MinValue"/> once forgotten, so the next move names it.</summary>
@@ -33,6 +34,10 @@ public abstract class ValueChart : Control
 
     /// <summary>The chart's one scale: its range, its values' words and its axis.</summary>
     public ValueScale Scale { get; }
+
+    /// <summary>The column of axis words it shares with the other charts of its pane, so their plots line up; null for a
+    /// column of its own.</summary>
+    public AxisColumn? Column { get; init; }
 
     /// <summary>The control a screen reader meets in the chart's place, which gives its peer (<see cref="ChartPeer"/>); null
     /// for the chart itself.</summary>
@@ -55,6 +60,9 @@ public abstract class ValueChart : Control
 
     /// <summary>A reading's words in its tip.</summary>
     protected abstract Words? TipOf(int reading);
+
+    /// <summary>How wide its axis's words' column is, given its own words' width: its pane's column where it shares one.</summary>
+    protected double AxisWidth(double own) => Column?.Of(this, own) ?? own;
 
     /// <summary>A pen of a colour token, made again only as the theme gives the token another brush, so a frame makes none.</summary>
     protected Pen PenOf(string token, double thickness)
@@ -122,6 +130,7 @@ public abstract class ValueChart : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         UiLanguage.Changed -= LanguageChanged;
+        Column?.Leave(this);
         base.OnDetachedFromVisualTree(e);
     }
 

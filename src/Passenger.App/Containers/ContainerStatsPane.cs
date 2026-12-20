@@ -4,6 +4,7 @@ using System.Text.Json;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Passenger.App.Charts;
 using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -73,8 +74,8 @@ public sealed class ContainerStatsPane : DockPanel
         .Fitting(_ => { });
     private readonly CellGrid table;
     private readonly Panel tablePlace;
-    private readonly Sparkline cpu = new(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Unit = Share };
-    private readonly Sparkline memory = new(Kept, fromZero: true, fromRight: false, TokenKeys.Test_Passed) { Unit = Share };
+    private readonly Sparkline cpu;
+    private readonly Sparkline memory;
     private readonly EmptyState waiting = new(ContainerWords.WaitingForReading);
     private readonly Dictionary<string, ContainerStatsSample> latest = new(StringComparer.Ordinal);
     private Process? streaming;
@@ -93,6 +94,10 @@ public sealed class ContainerStatsPane : DockPanel
     {
         this.engine = engine;
         table = CellGrid.Under(titles);
+        // The two lines side by side share their axis's column, so one moment stands at one place in each frame.
+        AxisColumn axis = new();
+        cpu = new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Unit = Share, Column = axis };
+        memory = new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Test_Passed) { Unit = Share, Column = axis };
         ShownWords.Set(table, AutomationProperties.NameProperty, ContainerWords.StatsTable);
         // The charts' titles a row of their own, so the frames start level, its edges those of the table's words above.
         double side = ColumnTitles.RowWordsInset;

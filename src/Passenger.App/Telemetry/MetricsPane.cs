@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.App.Charts;
 using Passenger.App.Profiling;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -31,6 +32,9 @@ public sealed class MetricsPane : DockPanel
     private readonly EmptyState waiting = new();
     private readonly TextBlock status = new() { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis, [DockProperty] = Dock.Top };
     private readonly Dictionary<(string Meter, string Instrument), Chart> charts = [];
+
+    /// <summary>The instruments' lines' one column of axis words, so each line's moments stand where the others' do.</summary>
+    private readonly AxisColumn axis = new();
     private readonly Dictionary<string, TextBlock> headings = new(StringComparer.Ordinal);
     private readonly HashSet<string> meters = new(StringComparer.Ordinal);
     private readonly Debounce widen;
@@ -399,7 +403,7 @@ public sealed class MetricsPane : DockPanel
             }
             if (!charts.TryGetValue(named, out Chart? chart))
             {
-                charts[named] = chart = new Chart(instrument.Meter, instrument.Instrument, instrument.Unit, instrument.Kind);
+                charts[named] = chart = new Chart(instrument.Meter, instrument.Instrument, instrument.Unit, instrument.Kind, axis);
                 came = true;
             }
             if (instrument.Upper is double high)
@@ -474,14 +478,14 @@ public sealed class MetricsPane : DockPanel
     /// <summary>An instrument's row: its name and latest value, then its line, a histogram's 95th percentile beside its median.</summary>
     private sealed class Chart
     {
-        public Chart(string meter, string instrument, string unit, MetricKind kind)
+        public Chart(string meter, string instrument, string unit, MetricKind kind, AxisColumn axis)
         {
             MetricReading first = new(meter, instrument, unit, kind, string.Empty, 0, null);
             Func<double, Words> amount = first.Kind == MetricKind.Rate ? value => TelemetryWords.PerSecond(Amount(value, unit)) : value => Amount(value, unit);
             Func<double[], Words> reading = values => Shown(kind, unit, values[0], values.Length > 1 ? values[1] : null);
             Line = first.Kind == MetricKind.Histogram
-                ? new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link, TokenKeys.Graph_2) { Least = 0, Unit = amount, ReadingWords = reading }
-                : new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Least = 0, Unit = amount, ReadingWords = reading };
+                ? new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link, TokenKeys.Graph_2) { Least = 0, Unit = amount, ReadingWords = reading, Column = axis }
+                : new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Least = 0, Unit = amount, ReadingWords = reading, Column = axis };
             ShownWords.Set(Line, Avalonia.Automation.AutomationProperties.NameProperty, Words.Verbatim(first.Instrument));
             TextBlock title = new() { Text = first.Instrument, TextTrimming = TextTrimming.CharacterEllipsis };
             ShownWords.Set(title, ToolTip.TipProperty, first.Unit.Length > 0 ? TelemetryWords.MetricInUnitTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument), Words.Verbatim(first.Unit))

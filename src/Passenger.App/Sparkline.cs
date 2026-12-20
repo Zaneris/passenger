@@ -112,7 +112,7 @@ public sealed class Sparkline : ValueChart
         }
         Rect area = new Rect(Bounds.Size).Deflate(4);
         IBrush words = AxisColour;
-        double labels = Scale.LabelsWidth(this, words);
+        double labels = AxisWidth(Scale.LabelsWidth(this, words));
         double before = labels > 0 ? labels + ValueScale.Apart : 0;
         Rect plot = new(area.Left + before, area.Top, Math.Max(1, area.Width - before), area.Height);
         Scale.DrawAxis(context, this, words, plot.Left - ValueScale.Apart, plot.Top, plot.Bottom);

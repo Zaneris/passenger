@@ -5787,11 +5787,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"draw each with GraphEdges.Curve and one of its heads (Open, Filled, Hollow):\n{string.Join("\n", found)}");
     }
 
-    /// <summary>A chart's scale is ValueScale's (its range, where a value stands on it, its axis's words) and every chart is
-    /// a ValueChart (the pointer's reading in its tip, a peer saying its latest, least and most): a drawn control outside
-    /// the charts' own files fitting a value to its room by hand, (value - low) / (high - low), or drawing a value's words
-    /// itself fails here, naming its line, as does a chart of the four kinds that is no ValueChart. A timeline's time axis
-    /// (the Profiler's) is the timelines' own.</summary>
+    /// <summary>A chart's scale is ValueScale's (its range, a value's place, its axis's words), every chart a ValueChart (its
+    /// tip, its peer) and a pane's charts share one AxisColumn: a drawn control fitting a value to its room by hand, (value -
+    /// low) / (high - low), or drawing a value's words outside the charts' files, a chart of the four kinds that is no
+    /// ValueChart, or one of several a source makes sharing no column fails here, naming its line. The Profiler's time axis
+    /// is the timelines' own.</summary>
     [Fact]
     public void Every_charts_scale_is_ValueScales_and_every_chart_a_ValueChart()
     {
@@ -5807,6 +5807,16 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(found.Length == 0, $"{found.Length} drawn controls fit a value to their room or draw a value's words by hand, so one chart's range, axis "
             + $"and words differ from another's: draw each on a ValueScale (At, DrawAxis, DrawMark) as a ValueChart:\n{string.Join("\n", found)}");
         Assert.True(apartFromIt.Length == 0, $"These charts are no ValueChart, so they say nothing at the pointer or to a screen reader: {string.Join(", ", apartFromIt)}");
+        string kinds = string.Join("|", typeof(Passenger.App.Charts.ValueChart).Assembly.GetTypes()
+            .Where(type => type.IsSubclassOf(typeof(Passenger.App.Charts.ValueChart)) && !type.IsNested).Select(type => type.Name));
+        Regex made = new($@"\bnew\s+(?:{kinds})\s*\(|\b(?:{kinds})\s+\w+\s*=\s*new\s*\(");
+        string[] apartInPane = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal))
+            .Select(f => (f.Path, f.Text, Made: made.Matches(f.Text)))
+            .Where(f => f.Made.Count > 1)
+            .SelectMany(f => f.Made.Where(m => !f.Text[m.Index..f.Text.IndexOf(';', m.Index)].Contains("Column =", StringComparison.Ordinal))
+                .Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {m.Value}"))];
+        Assert.True(apartInPane.Length == 0, $"{apartInPane.Length} charts of a pane of several share no axis column, so their plots begin at different places "
+            + $"and one moment stands apart on each: give the pane's charts one AxisColumn (Column):\n{string.Join("\n", apartInPane)}");
     }
 
     /// <summary>A connection string's secrets are marked by DatabaseKinds.MarkSecrets, so every one found, typed or kept is
