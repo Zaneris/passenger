@@ -68,7 +68,8 @@ public sealed record TreeLook<TNode>
     /// <summary>Whether the top rows' names are strong (a thread, a kind of work, an operation).</summary>
     public bool TopStrong { get; init; }
 
-    /// <summary>Muted words after a node's name (where it is), which give way first.</summary>
+    /// <summary>Muted words after a node's name (where it is), at the caption's size as every row's detail beside its name
+    /// (<see cref="ListRow.BesideText"/>), which give way first.</summary>
     public Func<TNode, Words?>? Detail { get; init; }
 
     /// <summary>What a node's name says in its tip, past its name cut short.</summary>
@@ -439,7 +440,7 @@ public sealed class MeasuredTree<TNode>
         TextBlock own = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         Avalonia.Controls.Documents.Run before = new();
         Avalonia.Controls.Documents.Run after = new();
-        TextBlock? detail = look.Detail is null ? null : MutedText.Of(string.Empty);
+        TextBlock? detail = look.Detail is null ? null : ListRow.BesideText();
         ShrinkingRow named = new() { Children = { chevron } };
         if (badge is not null)
         {
@@ -448,8 +449,6 @@ public sealed class MeasuredTree<TNode>
         named.Children.Add(own);
         if (detail is not null)
         {
-            detail.VerticalAlignment = VerticalAlignment.Center;
-            detail.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
             named.Children.Add(detail);
         }
         TextBlock[] numbers = [.. columns.Skip(1).Select(_ => ColumnTitles.Number())];
