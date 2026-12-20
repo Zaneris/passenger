@@ -38,10 +38,11 @@ public sealed class ModulesView : DockPanel
         grid = CellGrid.Under(titles);
         ShownWords.Set(grid, AutomationProperties.NameProperty, ToolWindowTitles.Modules);
         ListFilter.Over(filter, grid);
-        grid.RowMenu = () => Chosen is not { } chosen ? [] :
+        grid.RowMenu = () => Chosen is not [_, ..] chosen ? [] :
         [
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Name))),
-            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path!)), chosen.Path is null ? Refusals.ModuleUnplaced : null),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, Lines(chosen.Select(m => m.Name))))),
+            ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, Lines(chosen.Select(m => m.Path).OfType<string>()))),
+                chosen.All(m => m.Path is null) ? Refusals.ModuleUnplaced : null),
         ];
         placeholder = new EmptyState();
         table = new DockPanel { Children = { titles, grid } };
@@ -55,8 +56,11 @@ public sealed class ModulesView : DockPanel
     /// <summary>The grid the rows are drawn in.</summary>
     public CellGrid Grid => grid;
 
-    /// <summary>The module of the row chosen, null while none is.</summary>
-    private DapModule? Chosen => grid.ChosenRows is [int row, ..] && row < Rows.Count ? Rows[row] : null;
+    /// <summary>The modules of the rows chosen, first to last; none while no row is.</summary>
+    private IReadOnlyList<DapModule> Chosen => [.. grid.ChosenRows.Where(row => row < Rows.Count).Select(row => Rows[row])];
+
+    /// <summary>The chosen modules' names or paths as Copy writes them, a line each.</summary>
+    private static string Lines(IEnumerable<string> each) => string.Join(Environment.NewLine, each);
 
     /// <summary>What the window says in place of rows; null while it lists some.</summary>
     public string? Said => placeholder.IsVisible ? placeholder.Text : null;

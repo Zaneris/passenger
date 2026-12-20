@@ -196,7 +196,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// own with its version, its symbols loaded from its PDB and Just My Code's verdict that it is user code, compiled
     /// unoptimized, CoreLib not user code and compiled optimized; its filter narrows them, its Name title sorts them and its
     /// Version title sorts them by their versions' numbers. Its rows are the table grid's: a click chooses one, Copy writes
-    /// its cells, and it stays chosen as the titles order them anew.</summary>
+    /// its cells, Shift a run whose Copy Name copies each name, and the row the keys stand on stays chosen as the titles
+    /// order them anew.</summary>
     private void The_Modules_window_lists_the_stopped_programs_modules_with_their_symbols_and_Just_My_Codes_verdict()
     {
         MainWindow window = Open();
@@ -227,11 +228,17 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.Equal([.. modules.Rows.Select(m => m.Version ?? string.Empty).Order(VersionOrder.Instance)], modules.Rows.Select(m => m.Version ?? string.Empty));
         CellGrid grid = modules.Grid;
         Ui.Click(grid, new Point(40, ListRow.Height * 0.5));
-        DapModule chosen = modules.Rows[0];
         Assert.Equal([0], grid.ChosenRows);
         Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
         Table table = grid.Table!;
         Assert.Equal(string.Join('\t', Enumerable.Range(0, table.ColumnCount).Select(c => table.Cell(0, c))) + Environment.NewLine, Ui.Clipboard(window));
+        // Shift takes a run of rows, whose menu's Copy Name copies each module's name.
+        Ui.Press(window, "shift DOWN");
+        Assert.Equal([0, 1], grid.ChosenRows);
+        Ui.RightClick(grid, new Point(40, ListRow.Height * 1.5));
+        Ui.Choose(grid.Menu, SharedWords.CopyName.Shown);
+        Assert.Equal(modules.Rows[0].Name + Environment.NewLine + modules.Rows[1].Name, Ui.Clipboard(window));
+        DapModule chosen = modules.Rows[1];
         modules.Sort(1);
         int now = modules.Rows.ToList().FindIndex(m => m.Id == chosen.Id);
         Assert.True(grid.ChosenRows.SequenceEqual([now]), $"Rows {string.Join(", ", grid.ChosenRows)} are chosen once the Version title ordered the modules the other way, not {chosen.Name}'s row {now}");
