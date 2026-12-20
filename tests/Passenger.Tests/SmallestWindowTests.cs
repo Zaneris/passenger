@@ -220,7 +220,10 @@ public sealed class SmallestWindowTests
         Border worded = new() { Child = named };
         Passenger.Editor.ShownWords.Set(worded, ToolTip.TipProperty, Passenger.Core.Words.Verbatim("Runs here"));
         Button elsewhere = new() { Content = "Elsewhere" };
-        Window window = new() { Width = 220, Height = 220, Content = new StackPanel { Children = { note, holder, worded, elsewhere } } };
+        // A label of two runs (a tree's type, then its member) narrower than its words.
+        TextBlock parted = new() { TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis, Inlines = [new Avalonia.Controls.Documents.Run("Workspace.Contoso.Inventory."),
+            new Avalonia.Controls.Documents.Run("Reconcile(Service)")] };
+        Window window = new() { Width = 220, Height = 220, Content = new StackPanel { Children = { note, holder, worded, parted, elsewhere } } };
         try
         {
             window.Show();
@@ -249,6 +252,11 @@ public sealed class SmallestWindowTests
             Assert.True(ToolTip.GetIsOpen(worded) && Ui.TipWords(worded).Text == $"{TrimmedTip.Parted(other)}\n\nRuns there",
                 $"The open tip over a cut path says '{Ui.TipWords(worded).Text}' once its path and its own words changed");
 
+            // Its runs' words, cut short wherever, end in an ellipsis and stand whole in its tip.
+            Ui.Hover(parted);
+            Ui.WaitFor(() => ToolTip.GetIsOpen(parted), "the tip of the label of two runs");
+            Assert.True(TrimmedTip.IsCutShort(parted) && Ui.TipWords(parted).Text == TrimmedTip.Parted("Workspace.Contoso.Inventory.Reconcile(Service)"),
+                $"The cut label of two runs tips '{Ui.TipWords(parted).Text}', not its whole words");
             Ui.Hover(carded);
             Ui.WaitFor(() => ToolTip.GetIsOpen(holder), "the card over the cut path");
             Assert.Same(card, ToolTip.GetTip(holder));

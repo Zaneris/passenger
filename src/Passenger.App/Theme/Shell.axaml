@@ -643,6 +643,10 @@
     <Style Selector=":is(TextBlock).muted">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
     </Style>
+    <!-- A part of a label standing back as muted words do: a tree's type and namespace before a member's own name. -->
+    <Style Selector="Run.muted">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
+    </Style>
     <!-- What a menu item says muted after its words (MenuChoice's detail: a local branch's upstream) in the keys' colour on
          the chosen item's band, as its keys are: after the muted style, which it overrides. -->
     <Style Selector="MenuItem:selected > app|ShrinkingRow > TextBlock.muted, MenuItem:pointerover > app|ShrinkingRow > TextBlock.muted">
@@ -1876,6 +1880,10 @@
     </Style>
     <!-- A name that stands out in its row: a group's, or what the row is about; a card's heading. -->
     <Style Selector=":is(TextBlock).strong">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- A part of a label standing out as a strong name does: a member's own name after its type, a root's kind. -->
+    <Style Selector="Run.strong">
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <!-- A section's heading in a pane, a popup's title. -->

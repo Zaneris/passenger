@@ -71,10 +71,13 @@ public static class TrimmedTip
         return parted.ToString();
     }
 
+    /// <summary>A label's words: its runs' where it holds runs (a name's parts in two looks), else its text.</summary>
+    public static string? WordsOf(TextBlock label) => label.Inlines is { Count: > 0 } runs ? runs.Text : label.Text;
+
     /// <summary>Whether a label shown ends its words in an ellipsis, as it was last laid out.</summary>
     public static bool IsCutShort(TextBlock label)
     {
-        if (label.TextTrimming == TextTrimming.None || label.Text is not { Length: > 0 } || !label.IsEffectivelyVisible)
+        if (label.TextTrimming == TextTrimming.None || WordsOf(label) is not { Length: > 0 } || !label.IsEffectivelyVisible)
         {
             return false;
         }
@@ -92,7 +95,7 @@ public static class TrimmedTip
     {
         if (ToolTip.GetTip(label) is null && Shows(label) && IsCutShort(label) && !UnderTip(label))
         {
-            string whole = Parted(label.Text!);
+            string whole = Parted(WordsOf(label)!);
             Given.AddOrUpdate(label, whole);
             ToolTip.SetTip(label, whole);
         }
@@ -195,8 +198,8 @@ public static class TrimmedTip
 
         void Gather(Visual visual)
         {
-            if (visual is TextBlock label && IsCutShort(label) && !words.Contains(label.Text!, StringComparison.Ordinal)
-                && Parted(label.Text!) is { } parted && !whole.Contains(parted))
+            if (visual is TextBlock label && IsCutShort(label) && WordsOf(label) is { } said && !words.Contains(said, StringComparison.Ordinal)
+                && Parted(said) is { } parted && !whole.Contains(parted))
             {
                 whole.Add(parted);
             }

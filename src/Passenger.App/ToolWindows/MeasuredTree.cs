@@ -435,15 +435,16 @@ public sealed class MeasuredTree<TNode>
         TableColumn<TNode> name = columns[0];
         RowExpander chevron = RowExpander.Of<MeasuredRow<TNode>>(Toggle);
         SymbolBadge? badge = look.Badge is null ? null : SymbolBadge.Of();
-        TextBlock before = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        // One label, its leading part a run of its own: cut anywhere, it ends in an ellipsis and tips its whole words.
         TextBlock own = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        Avalonia.Controls.Documents.Run before = new();
+        Avalonia.Controls.Documents.Run after = new();
         TextBlock? detail = look.Detail is null ? null : MutedText.Of(string.Empty);
         ShrinkingRow named = new() { Children = { chevron } };
         if (badge is not null)
         {
             named.Children.Add(badge.Badge);
         }
-        named.Children.Add(before);
         named.Children.Add(own);
         if (detail is not null)
         {
@@ -464,13 +465,32 @@ public sealed class MeasuredTree<TNode>
             string words = name.Text(node);
             int muted = Math.Clamp(name.MutedBefore?.Invoke(node) ?? 0, 0, words.Length);
             int strong = muted > 0 ? 0 : Math.Clamp(look.StrongBefore?.Invoke(node) ?? 0, 0, words.Length);
-            before.IsVisible = muted + strong > 0;
-            before.Text = words[..(muted + strong)];
-            before.Classes.Set(StyleClasses.Muted, muted > 0);
-            before.Classes.Set(StyleClasses.Strong, strong > 0);
-            own.Text = words[(muted + strong)..];
-            own.Classes.Set(StyleClasses.Strong, name.Strong?.Invoke(node) == true || (look.TopStrong && shown.Depth == 0));
-            own.Classes.Set(StyleClasses.Muted, name.Muted?.Invoke(node) == true);
+            bool ownStrong = name.Strong?.Invoke(node) == true || (look.TopStrong && shown.Depth == 0);
+            bool ownMuted = name.Muted?.Invoke(node) == true;
+            if (muted + strong == 0)
+            {
+                own.Inlines?.Clear();
+                own.Text = words;
+            }
+            else
+            {
+                own.Text = null;
+                before.Text = words[..(muted + strong)];
+                before.Classes.Set(StyleClasses.Muted, muted > 0);
+                before.Classes.Set(StyleClasses.Strong, strong > 0);
+                after.Text = words[(muted + strong)..];
+                after.Classes.Set(StyleClasses.Strong, ownStrong);
+                after.Classes.Set(StyleClasses.Muted, ownMuted);
+                own.Inlines ??= [];
+                if (own.Inlines.Count != 2)
+                {
+                    own.Inlines.Clear();
+                    own.Inlines.Add(before);
+                    own.Inlines.Add(after);
+                }
+            }
+            own.Classes.Set(StyleClasses.Strong, muted + strong == 0 && ownStrong);
+            own.Classes.Set(StyleClasses.Muted, muted + strong == 0 && ownMuted);
             if (detail is not null)
             {
                 ShownWords.Set(detail, TextBlock.TextProperty, look.Detail!(node));
