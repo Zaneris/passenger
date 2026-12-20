@@ -880,7 +880,7 @@ stop's evaluations, so stop once it has run a round (#599); `SelfDebuggingTests`
   `RunRows`, `MarkedCode`, `FilePlace.Of`, `SymbolBadge`, `Tags`, `FilterChip`, `ChosenMark`; lists `ListKeys` (`Move`,
   `Act`, `Removes`), `ListFilter.Over`, `ColumnTitles`, a tool window's table `CellGrid.Under` its titles over a
   `ListedTable` of `TableColumn`s, never a ListBox under titles (`ListsKeptUnderTitles` says why one keeps its own), `EditableTable`, `ListTable`, `DetailsTables`, `MeasuredTree`,
-  `TablePage` in a `GridPlace`, `ToolWindow.ExpandAll`/`CollapseAll`; buttons and bars `ToolButtons` (`Of`, `Toggle`,
+  `TablePage` in a `GridPlace`; a chart a `ValueChart` on a `ValueScale` (Charts/), a pane's charts sharing one `AxisColumn`; `ToolWindow.ExpandAll`/`CollapseAll`; buttons and bars `ToolButtons` (`Of`, `Toggle`,
   `Tip`, `Grey`), `ToolBars`, `ToolFlow`, `ToolColumn`, `CopyButton`, `Banner`, `GroupByButton`; fields `SearchBox`,
   `DropDown` (`FormDropDown`, `ToolDropDown`, `CellDropDown`, `DropDownSearch`), `BrowseRow`; words `TypeRamp` (every
   size), `MutedText`, `EmptyState`, `Plural`, `FewNames.Of`, `WrappingWords`, `SelectableWords` (a name broken only at
