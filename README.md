@@ -69,17 +69,17 @@ them. The pictures here are of sample projects committed to this repository, in 
 
 ### .NET 11 and C# 15
 
-Passenger is built on .NET 11 and runs on its own copy of it, carried inside it; your projects can target .NET 8 or
-later. C# 15 reads as C# 15: a union is colored where you declare it and shows in the debugger as the value it holds,
-a collection expression's `with(…)` arguments build with no preview error, and project files complete `net11.0` and
-`LangVersion` 15. Code compiled with .NET 11's runtime async steps as you wrote it: Step Over an `await` stops on the
-method's next line once it goes on, whichever thread it goes on, and Step Out stops in the caller that awaited it,
-showing the value the method returned. Live metrics, the Requests window and an agent's telemetry read a .NET 11
-program from its start, where an older one is first left a few seconds, and a memory snapshot reads its heap. Under Hot
-Reload a debugged web app's open pages follow your edits through the .NET 11 SDK's browser refresh, the Migrations
-window runs EF Core 11's `dotnet ef` with the defaults `.config/dotnet-ef.json` names, and a project built for .NET 10
-and .NET 11 runs its tests under each. Open a .NET 11 project without its SDK and Passenger names the one it needs, then
-takes it up as soon as you install it.
+Passenger is built on .NET 11 and runs on its own copy of it, carried inside it; your projects can target
+.NET 8 or later. C# 15 reads as C# 15: a union is colored where you declare it and shows in the debugger as the value it
+holds, a collection expression's `with(…)` arguments build with no preview error, and project files complete `net11.0`
+and `LangVersion` 15. Code compiled with .NET 11's runtime async steps as you wrote it: Step Over an `await` stops on
+the method's next line once it goes on, whichever thread it goes on, and Step Out stops in the caller that awaited it,
+showing the value the method returned. Live metrics, the Requests window and an agent's telemetry read a .NET 11 program
+from its start, where an older one is first left a few seconds, and a memory snapshot reads its heap. Under Hot Reload a
+debugged web app's open pages follow your edits through the .NET 11 SDK's browser refresh, the Migrations window runs EF
+Core 11's `dotnet ef` with the defaults `.config/dotnet-ef.json` names, and a project built for .NET 10 and .NET 11 runs
+its tests under each. Open a .NET 11 project without its SDK and Passenger names the one it needs, then takes it up as
+soon as you install it.
 
 ### Debugging
 

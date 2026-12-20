@@ -323,7 +323,7 @@
         <section id="limits">
             <h2>知っておくと便利なこと</h2>
             <ul class="limits">
-                <li><strong>最新の .NET。</strong> Passenger がデバッグするのは、.NET 8 以降の .NET の CoreCLR ランタイム上のプログラムと、Blazor の WebAssembly です。.NET Framework と Mono は Passenger の対象外です。</li>
+                <li><strong>最新の .NET。</strong> Passenger がデバッグするのは、.NET <data value="dotnet.least">8</data> 以降の .NET の CoreCLR ランタイム上のプログラムと、Blazor の WebAssembly です。.NET Framework と Mono は Passenger の対象外です。</li>
                 <li><strong>記録</strong>が保持するのは、Passenger がこのマシンで開始するプログラムの、マイ コードのみが数えるユーザー自身のコードの呼び出しで、フレームワークが内部で行うすべての呼び出しではありません。実行中にアタッチしたもの、ホット リロードありで実行したもの、コンテナー内、デバイス、シミュレーター、Mac Catalyst で実行したもの、Azure Functions のワーカー、独自の .NET プロファイラーを読み込むものは何も記録せず、タイムラインはその理由を示します。レコーダーが読み込まれなかった場合も同様です。</li>
                 <li><strong>この先のコード</strong>は、停止中のメソッドのステートメントの開始から読み取られ、結果を読み取れない最初の呼び出しより先には進みません。</li>
                 <li><strong>32 ビットのデバッガー</strong>は、初めて 32 ビット プログラムをデバッグするときに 1 回 (約 33&nbsp;MB) ダウンロードされ、リリースのチェックサムで検証されます。</li>

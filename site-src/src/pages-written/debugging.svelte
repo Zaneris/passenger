@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: step back debugging for .NET, free";
     export const description = "Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE.";
-    export const modified = "2026-12-11";
+    export const modified = "2026-12-20";
     export const nav = {
         label: "Pages",
         links: [
@@ -17,6 +17,7 @@
 <script>
     import Card from "../components/Card.svelte";
     import Shot from "../components/Shot.svelte";
+    import Version from "../components/Version.svelte";
 </script>
 
 <main id="main">
@@ -205,7 +206,7 @@
         <section id="limits">
             <h2>Good to know</h2>
             <ul class="limits">
-                <li><strong>Modern .NET.</strong> Passenger debugs programs on .NET's CoreCLR runtime, .NET 8 or later, and
+                <li><strong>Modern .NET.</strong> Passenger debugs programs on .NET's CoreCLR runtime, .NET <Version of="dotnet.least" /> or later, and
                     Blazor's WebAssembly. .NET Framework and Mono aren't Passenger's.</li>
                 <li><strong>Recording</strong> keeps the calls of your own code, as Just My Code counts it, not every call
                     the framework makes inside itself, in a program Passenger starts on this machine. One attached to as

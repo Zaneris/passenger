@@ -627,9 +627,9 @@
         <target state="translated" state-qualifier="leveraged-mt">.NET 11 'ਤੇ ਬਣਿਆ, ਤੁਹਾਡੇ .NET 11 ਕੋਡ ਲਈ ਤਿਆਰ</target>
         <note>index: h2 4</note>
       </trans-unit>
-      <trans-unit id="d28c4fd787cc">
-        <source>Passenger runs on its own copy of .NET 11, carried inside it, and reads what .NET 11 and C# 15 bring to your code in the editor, the debugger and the profiler. Your projects can target .NET 8 or later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ਆਪਣੇ ਨਾਲ ਆਉਣ ਵਾਲੀ .NET 11 ਦੀ ਆਪਣੀ ਕਾਪੀ 'ਤੇ ਚੱਲਦਾ ਹੈ, ਅਤੇ ਐਡੀਟਰ, ਡੀਬੱਗਰ ਅਤੇ ਪ੍ਰੋਫਾਈਲਰ ਵਿੱਚ ਸਮਝਦਾ ਹੈ ਕਿ .NET 11 ਅਤੇ C# 15 ਤੁਹਾਡੇ ਕੋਡ ਵਿੱਚ ਕੀ ਲਿਆਉਂਦੇ ਹਨ। ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲੇ ਵਰਜ਼ਨ ਨੂੰ ਟਾਰਗੇਟ ਕਰ ਸਕਦੇ ਹਨ।</target>
+      <trans-unit id="1b3380a590d6">
+        <source>Passenger runs on its own copy of .NET 11, carried inside it, and reads what .NET 11 and C# 15 bring to your code in the editor, the debugger and the profiler. Your projects can target .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਆਪਣੇ ਨਾਲ ਆਉਣ ਵਾਲੀ .NET 11 ਦੀ ਆਪਣੀ ਕਾਪੀ 'ਤੇ ਚੱਲਦਾ ਹੈ, ਅਤੇ ਐਡੀਟਰ, ਡੀਬੱਗਰ ਅਤੇ ਪ੍ਰੋਫਾਈਲਰ ਵਿੱਚ ਸਮਝਦਾ ਹੈ ਕਿ .NET 11 ਅਤੇ C# 15 ਤੁਹਾਡੇ ਕੋਡ ਵਿੱਚ ਕੀ ਲਿਆਉਂਦੇ ਹਨ। ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; ਜਾਂ ਬਾਅਦ ਵਾਲੇ ਵਰਜ਼ਨ ਨੂੰ ਟਾਰਗੇਟ ਕਰ ਸਕਦੇ ਹਨ।</target>
         <note>index: p 27</note>
       </trans-unit>
       <trans-unit id="d0f52fb898c4">
@@ -1742,9 +1742,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਨੂੰ ਚਾਹੀਦਾ ਹੈ:</target>
         <note>index: p 132</note>
       </trans-unit>
-      <trans-unit id="287131e9825c">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਤੁਹਾਡੇ ਖੋਲ੍ਹੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਇੱਕ .NET SDK, .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲਾ।&lt;/strong&gt; ਇਹ ਉਸੇ ਨਾਲ ਉਹਨਾਂ ਨੂੰ ਬਿਲਡ ਅਤੇ ਰਨ ਕਰਦਾ ਹੈ; ਜੇ ਨਹੀਂ ਹੈ, ਤਾਂ ਉਸ SDK ਦਾ ਨਾਮ ਦੱਸਦਾ ਹੈ ਜੋ ਨਹੀਂ ਹੈ। ਇਸਦਾ ਆਪਣਾ ਲੈਂਗੂਏਜ ਸਰਵਰ, ਪ੍ਰੋਜੈਕਟ ਹੋਸਟ ਅਤੇ ਡੀਬੱਗਰ ਇਸਦੇ ਨਾਲ ਆਉਣ ਵਾਲੇ .NET 'ਤੇ ਚੱਲਦੇ ਹਨ, ਮਸ਼ੀਨ 'ਤੇ ਭਾਵੇਂ ਜੋ ਹੋਵੇ।</target>
+      <trans-unit id="d8236c13551d">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਤੁਹਾਡੇ ਖੋਲ੍ਹੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਇੱਕ .NET SDK, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; ਜਾਂ ਬਾਅਦ ਵਾਲਾ।&lt;/strong&gt; ਇਹ ਉਸੇ ਨਾਲ ਉਹਨਾਂ ਨੂੰ ਬਿਲਡ ਅਤੇ ਰਨ ਕਰਦਾ ਹੈ; ਜੇ ਨਹੀਂ ਹੈ, ਤਾਂ ਉਸ SDK ਦਾ ਨਾਮ ਦੱਸਦਾ ਹੈ ਜੋ ਨਹੀਂ ਹੈ। ਇਸਦਾ ਆਪਣਾ ਲੈਂਗੂਏਜ ਸਰਵਰ, ਪ੍ਰੋਜੈਕਟ ਹੋਸਟ ਅਤੇ ਡੀਬੱਗਰ ਇਸਦੇ ਨਾਲ ਆਉਣ ਵਾਲੇ .NET 'ਤੇ ਚੱਲਦੇ ਹਨ, ਮਸ਼ੀਨ 'ਤੇ ਭਾਵੇਂ ਜੋ ਹੋਵੇ।</target>
         <note>index: li 1</note>
       </trans-unit>
       <trans-unit id="ea64683cc393">
@@ -3317,9 +3317,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਏਜੰਟ Passenger ਦੇ &lt;a href="/agents"&gt;MCP ਸਰਵਰ&lt;/a&gt; ਰਾਹੀਂ ਬ੍ਰੇਕਪੁਆਇੰਟ ਲਗਾਉਂਦਾ ਹੈ, ਅੱਗੇ-ਪਿੱਛੇ ਸਟੈੱਪ ਕਰਦਾ ਹੈ, ਉਹ ਕੋਡ ਪੜ੍ਹਦਾ ਹੈ ਜੋ ਸਟਾਪ 'ਤੇ ਨਹੀਂ ਚੱਲੇਗਾ, ਅਤੇ ਲਏ ਗਏ ਸਨੈਪਸ਼ਾਟ ਪੜ੍ਹਦਾ ਹੈ।</target>
         <note>debugging: p 30</note>
       </trans-unit>
-      <trans-unit id="2a88bd2d2bab">
-        <source>&lt;strong&gt;Modern .NET.&lt;/strong&gt; Passenger debugs programs on .NET's CoreCLR runtime, .NET 8 or later, and Blazor's WebAssembly. .NET Framework and Mono aren't Passenger's.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਮਾਡਰਨ .NET।&lt;/strong&gt; Passenger .NET ਦੇ CoreCLR ਰਨਟਾਈਮ, .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲੇ, 'ਤੇ ਚੱਲਣ ਵਾਲੇ ਪ੍ਰੋਗਰਾਮ ਅਤੇ Blazor ਦਾ WebAssembly ਡੀਬੱਗ ਕਰਦਾ ਹੈ। .NET Framework ਅਤੇ Mono, Passenger ਦੇ ਦਾਇਰੇ ਵਿੱਚ ਨਹੀਂ ਹਨ।</target>
+      <trans-unit id="9245b2170e69">
+        <source>&lt;strong&gt;Modern .NET.&lt;/strong&gt; Passenger debugs programs on .NET's CoreCLR runtime, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later, and Blazor's WebAssembly. .NET Framework and Mono aren't Passenger's.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਮਾਡਰਨ .NET।&lt;/strong&gt; Passenger .NET ਦੇ CoreCLR ਰਨਟਾਈਮ, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; ਜਾਂ ਬਾਅਦ ਵਾਲੇ, 'ਤੇ ਚੱਲਣ ਵਾਲੇ ਪ੍ਰੋਗਰਾਮ ਅਤੇ Blazor ਦਾ WebAssembly ਡੀਬੱਗ ਕਰਦਾ ਹੈ। .NET Framework ਅਤੇ Mono, Passenger ਦੇ ਦਾਇਰੇ ਵਿੱਚ ਨਹੀਂ ਹਨ।</target>
         <note>debugging: li 1</note>
       </trans-unit>
       <trans-unit id="9b84da195c69">
@@ -4142,9 +4142,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡੈਸਕਟਾਪ ਵਾਲੀ 64-ਬਿੱਟ Intel ਜਾਂ Arm ਮਸ਼ੀਨ, ਅਤੇ:</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="a6a7cb1ddf69">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from Microsoft's Linux packages or install script, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਤੁਹਾਡੇ ਖੋਲ੍ਹੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਇੱਕ .NET SDK, .NET 8 ਜਾਂ ਬਾਅਦ ਵਾਲਾ&lt;/strong&gt;, Microsoft ਦੇ Linux ਪੈਕੇਜਾਂ ਜਾਂ ਇੰਸਟਾਲ ਸਕ੍ਰਿਪਟ ਤੋਂ, ਤੁਹਾਡੇ PATH 'ਤੇ &lt;code&gt;dotnet&lt;/code&gt; ਨਾਲ (ਜਾਂ ਉਸਦਾ ਫੋਲਡਰ ਦੱਸਣ ਵਾਲੇ &lt;code&gt;DOTNET_ROOT&lt;/code&gt; ਨਾਲ)। Passenger ਉਸੇ ਨਾਲ ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ ਬਿਲਡ ਅਤੇ ਰਨ ਕਰਦਾ ਹੈ; ਜੇ ਨਹੀਂ ਹੈ, ਤਾਂ ਉਸ SDK ਦਾ ਨਾਮ ਦੱਸਦਾ ਹੈ ਜੋ ਨਹੀਂ ਹੈ। ਇਸਦਾ ਆਪਣਾ ਲੈਂਗੂਏਜ ਸਰਵਰ, ਪ੍ਰੋਜੈਕਟ ਹੋਸਟ ਅਤੇ ਡੀਬੱਗਰ ਇਸਦੇ ਨਾਲ ਆਉਣ ਵਾਲੇ .NET 'ਤੇ ਚੱਲਦੇ ਹਨ।</target>
+      <trans-unit id="eb4fdedc8d30">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later&lt;/strong&gt;, from your distribution's packages, Microsoft's or its install script. Passenger finds it where they put it, or where your PATH or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; names it. Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਤੁਹਾਡੇ ਖੋਲ੍ਹੇ ਪ੍ਰੋਜੈਕਟਾਂ ਲਈ ਇੱਕ .NET SDK, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; ਜਾਂ ਬਾਅਦ ਵਾਲਾ&lt;/strong&gt;, ਤੁਹਾਡੀ ਡਿਸਟ੍ਰੀਬਿਊਸ਼ਨ ਦੇ ਪੈਕੇਜਾਂ, Microsoft ਦੇ ਪੈਕੇਜਾਂ ਜਾਂ ਉਸਦੀ ਇੰਸਟਾਲ ਸਕ੍ਰਿਪਟ ਤੋਂ। Passenger ਉਸਨੂੰ ਉੱਥੇ ਲੱਭ ਲੈਂਦਾ ਹੈ ਜਿੱਥੇ ਇਹ ਉਸਨੂੰ ਰੱਖਦੇ ਹਨ, ਜਾਂ ਜਿੱਥੇ ਤੁਹਾਡਾ PATH ਜਾਂ &lt;code&gt;DOTNET_ROOT&lt;/code&gt; ਉਸਨੂੰ ਦੱਸਦਾ ਹੈ। Passenger ਉਸੇ ਨਾਲ ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ ਬਿਲਡ ਅਤੇ ਰਨ ਕਰਦਾ ਹੈ; ਜੇ ਨਹੀਂ ਹੈ, ਤਾਂ ਉਸ SDK ਦਾ ਨਾਮ ਦੱਸਦਾ ਹੈ ਜੋ ਨਹੀਂ ਹੈ। ਇਸਦਾ ਆਪਣਾ ਲੈਂਗੂਏਜ ਸਰਵਰ, ਪ੍ਰੋਜੈਕਟ ਹੋਸਟ ਅਤੇ ਡੀਬੱਗਰ ਇਸਦੇ ਨਾਲ ਆਉਣ ਵਾਲੇ .NET 'ਤੇ ਚੱਲਦੇ ਹਨ।</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">

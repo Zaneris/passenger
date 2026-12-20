@@ -389,7 +389,7 @@
         <div class="wrap">
             <p class="kicker">.NET 11</p>
             <h2>.NET 11 上に構築され、.NET 11 のコードに対応</h2>
-            <p class="intro">Passenger は内部に同梱した独自の .NET 11 で実行され、.NET 11 と C# 15 がコードにもたらすものを、エディター、デバッガー、プロファイラーで読み取ります。プロジェクトは .NET 8 以降をターゲットにできます。</p>
+            <p class="intro">Passenger は内部に同梱した独自の .NET 11 で実行され、.NET 11 と C# 15 がコードにもたらすものを、エディター、デバッガー、プロファイラーで読み取ります。プロジェクトは .NET <data value="dotnet.least">8</data> 以降をターゲットにできます。</p>
             <div class="grid">
                 <div class="card">
     <h3>ランタイム非同期を、書いたとおりにステップ実行</h3>
@@ -1099,7 +1099,7 @@
             <div class="needs">
                 <p>Passenger に必要なもの:</p>
                 <ul>
-                    <li><strong>開くプロジェクト用の .NET SDK (.NET 8 以降)。</strong> プロジェクトのビルドと実行に使います。ない場合は不足している SDK を示します。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは、マシンにあるものにかかわらず、同梱の .NET で実行されます。</li>
+                    <li><strong>開くプロジェクト用の .NET SDK (.NET <data value="dotnet.least">8</data> 以降)。</strong> プロジェクトのビルドと実行に使います。ない場合は不足している SDK を示します。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは、マシンにあるものにかかわらず、同梱の .NET で実行されます。</li>
                     <li><strong>Git</strong> (バージョン管理用)。</li>
                     <li><strong>Node.js</strong>、またはそれを使うフォルダーでは Bun (JavaScript、TypeScript、HTML、CSS、JSON、Dockerfile、YAML 用): TypeScript には Node.js <data value="node.least.typescript">22.22.2</data> 以降、YAML には <data value="node.least.yaml.0">22.15.0</data> 以降が必要です。C#、XAML、GDScript、シェーダーには不要です。</li>
                     <li><strong>Chrome、Edge、その他の Chromium ブラウザー</strong> (Blazor の WebAssembly のデバッグ用)。</li>

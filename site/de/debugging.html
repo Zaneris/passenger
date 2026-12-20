@@ -323,7 +323,7 @@
         <section id="limits">
             <h2>Gut zu wissen</h2>
             <ul class="limits">
-                <li><strong>Modernes .NET.</strong> Passenger debuggt Programme auf der CoreCLR-Runtime von .NET, ab .NET 8, und Blazor WebAssembly. .NET Framework und Mono sind nicht Sache von Passenger.</li>
+                <li><strong>Modernes .NET.</strong> Passenger debuggt Programme auf der CoreCLR-Runtime von .NET, ab .NET <data value="dotnet.least">8</data>, und Blazor WebAssembly. .NET Framework und Mono sind nicht Sache von Passenger.</li>
                 <li><strong>Die Aufzeichnung</strong> bewahrt die Aufrufe deines eigenen Codes auf, wie „Nur eigenen Code“ ihn zählt, nicht jeden Aufruf, den das Framework in seinem Inneren macht, und zwar in einem Programm, das Passenger auf diesem Rechner startet. Ein Programm, an das du dich im laufenden Betrieb angehängt hast, eines, das mit Hot Reload oder in einem Container läuft, eines auf einem Gerät, in einem Simulator oder als Mac Catalyst-App, ein Azure Functions-Worker oder eines, das einen eigenen .NET-Profiler lädt, zeichnet nichts auf, und die Zeitachse sagt, warum, wie auch dort, wo der Recorder nicht geladen wurde.</li>
                 <li><strong>Der kommende Code</strong> wird ab dem Beginn einer Anweisung in der angehaltenen Methode gelesen und geht nicht weiter als bis zum ersten Aufruf, dessen Ergebnis sich nicht lesen lässt.</li>
                 <li><strong>Der 32-Bit-Debugger</strong> wird einmalig heruntergeladen, etwa 33&nbsp;MB, wenn du zum ersten Mal ein 32-Bit-Programm debuggst, und gegen die Prüfsummen des Releases geprüft.</li>

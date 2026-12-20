@@ -441,14 +441,15 @@ public sealed partial class ToolsRulesTests
 
     /// <summary>Each supported program's version is written once, in tools/supported-versions.json (#3003): no test, workflow,
     /// site source or the README names one in its program's notation (<see cref="Notations"/>) but where
-    /// <see cref="WrittenApart"/> says why, each of which still names one; the README says the Godot lines tested as the file
-    /// does, test.yml's runs-on, which reads no file, names the file's Xcode, and the TypeScript server's least Node.js is
-    /// what the carried typescript-language-server's engines ask. So a move is the file's alone.</summary>
+    /// <see cref="WrittenApart"/> says why, each of which still names one; the README says the Godot lines tested and the
+    /// least .NET as the file does, test.yml's runs-on, which reads no file, names the file's Xcode, and the TypeScript
+    /// server's least Node.js is what the carried typescript-language-server's engines ask. So a move is the file's alone.</summary>
     [Fact]
     public async Task Each_supported_programs_version_is_written_in_its_file_alone()
     {
         string root = Debuggees.Root;
         string[] held = [$"Passenger is tested on Godot {string.Join(" and ", SupportedVersions.Godot.Tested)}", $"'xcode-{SupportedVersions.Xcode.Ci}'"];
+        string dotnet = $".NET {SupportedVersions.Dotnet.Least} or later";
         string[] files = (await TestGit.RunAsync(root, "ls-files", "-z", "--", "tests", ".github", "site-src", "tools/site-words", "README.md"))
             .Split('\0', StringSplitOptions.RemoveEmptyEntries);
         (string Program, Regex Written, bool InTests, string? FileNames)[] notations = Notations();
@@ -467,7 +468,8 @@ public sealed partial class ToolsRulesTests
                 && (n.FileNames is null || text.Contains(n.FileNames, StringComparison.Ordinal)))];
             foreach ((int index, string line) in text.Split('\n').Index())
             {
-                if (here.FirstOrDefault(n => n.Written.IsMatch(line)) is not { Program: { } program } || held.Any(h => line.Contains(h, StringComparison.Ordinal)))
+                if (here.FirstOrDefault(n => n.Written.IsMatch(line)) is not { Program: { } program } || held.Any(h => line.Contains(h, StringComparison.Ordinal))
+                    || (file == "README.md" && line.Contains(dotnet, StringComparison.Ordinal)))
                 {
                     continue;
                 }
@@ -484,8 +486,12 @@ public sealed partial class ToolsRulesTests
             + $"read it from SupportedVersions (C#), the Version component (the site) or the step reading the file (a workflow), or list why it stands apart:\n{string.Join('\n', found)}");
         string[] stale = [.. WrittenApart.Where(apart => !used.Contains(apart)).Select(apart => $"{apart.File} ({apart.Line ?? "the whole file"})")];
         Assert.True(stale.Length == 0, $"A place listed as writing a supported version apart names none now: take it out of the list:\n{string.Join('\n', stale)}");
-        Assert.True(File.ReadAllText(Path.Combine(root, "README.md")).Contains(held[0], StringComparison.Ordinal),
+        string readme = File.ReadAllText(Path.Combine(root, "README.md"));
+        Assert.True(readme.Contains(held[0], StringComparison.Ordinal),
             $"The README no longer says \"{held[0]}\", the Godot lines tools/supported-versions.json says Passenger is tested on");
+        int said = Regex.Count(readme, Regex.Escape(dotnet));
+        Assert.True(said > 0 && said == Regex.Count(readme, @"\.NET\s+\d+\s+or\s+later"),
+            $"The README says \"{dotnet}\", the least .NET tools/supported-versions.json says a project may target, {said} times, where each least .NET it names is that, on one line");
         Assert.True(File.ReadAllText(Path.Combine(root, ".github", "workflows", "test.yml")).Contains(held[1], StringComparison.Ordinal),
             $"test.yml's mobile shards no longer run on {held[1]}, the Xcode tools/supported-versions.json names for CI");
         using System.Text.Json.JsonDocument locked = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "src", "Passenger.Lsp", "WebServers", "package-lock.json")));
@@ -514,14 +520,16 @@ public sealed partial class ToolsRulesTests
 
     /// <summary>How each supported program's versions are written, whether in the tests too, and in files naming what: a
     /// Unity version of any kind, which no other number is written as; Godot's CI release, a line tested as prose names it
-    /// (outside the tests, whose prose says which Godot made a fixture) and as a string of a file naming Godot; each least
-    /// version, Vim's tag, the Android platform as sdkmanager names it, Xcode's runner label and each image a test runs.</summary>
+    /// (outside the tests, whose prose says which Godot made a fixture) and as a string of a file naming Godot; the least
+    /// .NET as prose says it (outside the tests, whose programs target the .NET they run on); each least version, Vim's tag,
+    /// the Android platform as sdkmanager names it, Xcode's runner label and each image a test runs.</summary>
     private static (string Program, Regex Written, bool InTests, string? FileNames)[] Notations() =>
     [
         ("Unity", new Regex(@"\b\d{4}\.\d+\.\d+[abfp]\d+\b"), true, null),
         ("Godot", new Regex(Regex.Escape(SupportedVersions.Godot.Ci.Release)), true, null),
         .. SupportedVersions.Godot.Tested.Select(line => ("Godot", new Regex($@"\bGodot[ _-]?v?{Regex.Escape(line)}(?!\.?\d)"), false, (string?)null)),
         .. SupportedVersions.Godot.Tested.Select(line => ("Godot", new Regex($@"""{Regex.Escape(line)}"""), true, (string?)"Godot")),
+        (".NET", new Regex($@"\.NET {Alone(SupportedVersions.Dotnet.Least)}(?:'s)? or later"), false, null),
         ("MAUI", Alone(SupportedVersions.Maui.Least), true, null),
         .. SupportedVersions.Node.Least.Yaml.Append(SupportedVersions.Node.Least.Typescript).Select(least => ("Node.js", Alone(least), true, (string?)null)),
         ("Compose", new Regex($@"[Cc]ompose\b.*{Alone(SupportedVersions.Compose.Least)}"), true, null),

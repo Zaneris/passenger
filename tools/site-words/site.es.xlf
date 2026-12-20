@@ -627,9 +627,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Construido sobre .NET 11, listo para su código de .NET 11</target>
         <note>index: h2 4</note>
       </trans-unit>
-      <trans-unit id="d28c4fd787cc">
-        <source>Passenger runs on its own copy of .NET 11, carried inside it, and reads what .NET 11 and C# 15 bring to your code in the editor, the debugger and the profiler. Your projects can target .NET 8 or later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger se ejecuta sobre su propia copia de .NET 11, incluida en él, y entiende lo que .NET 11 y C# 15 aportan a su código en el editor, el depurador y el generador de perfiles. Sus proyectos pueden tener como destino .NET 8 o posterior.</target>
+      <trans-unit id="1b3380a590d6">
+        <source>Passenger runs on its own copy of .NET 11, carried inside it, and reads what .NET 11 and C# 15 bring to your code in the editor, the debugger and the profiler. Your projects can target .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger se ejecuta sobre su propia copia de .NET 11, incluida en él, y entiende lo que .NET 11 y C# 15 aportan a su código en el editor, el depurador y el generador de perfiles. Sus proyectos pueden tener como destino .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; o posterior.</target>
         <note>index: p 27</note>
       </trans-unit>
       <trans-unit id="d0f52fb898c4">
@@ -1742,9 +1742,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger necesita:</target>
         <note>index: p 132</note>
       </trans-unit>
-      <trans-unit id="287131e9825c">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK de .NET para los proyectos que abra, .NET 8 o posterior.&lt;/strong&gt; Los compila y ejecuta con él; sin uno, le indica cuál falta. Su propio servidor de lenguaje, host de proyectos y depurador se ejecutan sobre el .NET que incluye, tenga lo que tenga el equipo.</target>
+      <trans-unit id="d8236c13551d">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later.&lt;/strong&gt; It builds and runs them with it; without one, it names the one that is missing. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK de .NET para los proyectos que abra, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; o posterior.&lt;/strong&gt; Los compila y ejecuta con él; sin uno, le indica cuál falta. Su propio servidor de lenguaje, host de proyectos y depurador se ejecutan sobre el .NET que incluye, tenga lo que tenga el equipo.</target>
         <note>index: li 1</note>
       </trans-unit>
       <trans-unit id="ea64683cc393">
@@ -3317,9 +3317,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un agente pone puntos de interrupción, avanza y retrocede, lee el código que una detención no ejecutará y las instantáneas tomadas, a través del &lt;a href="/agents"&gt;servidor MCP&lt;/a&gt; de Passenger.</target>
         <note>debugging: p 30</note>
       </trans-unit>
-      <trans-unit id="2a88bd2d2bab">
-        <source>&lt;strong&gt;Modern .NET.&lt;/strong&gt; Passenger debugs programs on .NET's CoreCLR runtime, .NET 8 or later, and Blazor's WebAssembly. .NET Framework and Mono aren't Passenger's.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;.NET moderno.&lt;/strong&gt; Passenger depura programas sobre el runtime CoreCLR de .NET, .NET 8 o posterior, y Blazor WebAssembly. .NET Framework y Mono no son cosa de Passenger.</target>
+      <trans-unit id="9245b2170e69">
+        <source>&lt;strong&gt;Modern .NET.&lt;/strong&gt; Passenger debugs programs on .NET's CoreCLR runtime, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later, and Blazor's WebAssembly. .NET Framework and Mono aren't Passenger's.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;.NET moderno.&lt;/strong&gt; Passenger depura programas sobre el runtime CoreCLR de .NET, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; o posterior, y Blazor WebAssembly. .NET Framework y Mono no son cosa de Passenger.</target>
         <note>debugging: li 1</note>
       </trans-unit>
       <trans-unit id="9b84da195c69">
@@ -4142,9 +4142,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Un equipo de 64 bits Intel o Arm con escritorio, y:</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="a6a7cb1ddf69">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET 8 or later&lt;/strong&gt;, from Microsoft's Linux packages or install script, with &lt;code&gt;dotnet&lt;/code&gt; on your PATH (or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; naming its folder). Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK de .NET para los proyectos que abra, .NET 8 o posterior&lt;/strong&gt;, desde los paquetes para Linux o el script de instalación de Microsoft, con &lt;code&gt;dotnet&lt;/code&gt; en su PATH (o &lt;code&gt;DOTNET_ROOT&lt;/code&gt; indicando su carpeta). Passenger compila y ejecuta sus proyectos con él, y sin uno le indica cuál falta. Su propio servidor de lenguaje, host de proyectos y depurador se ejecutan sobre el .NET que incluye.</target>
+      <trans-unit id="eb4fdedc8d30">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later&lt;/strong&gt;, from your distribution's packages, Microsoft's or its install script. Passenger finds it where they put it, or where your PATH or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; names it. Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un SDK de .NET para los proyectos que abra, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; o posterior&lt;/strong&gt;, de los paquetes de su distribución, los de Microsoft o su script de instalación. Passenger lo encuentra donde estos lo colocan, o donde lo indican su PATH o &lt;code&gt;DOTNET_ROOT&lt;/code&gt;. Passenger compila y ejecuta sus proyectos con él, y sin uno le indica cuál falta. Su propio servidor de lenguaje, host de proyectos y depurador se ejecutan sobre el .NET que incluye.</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">

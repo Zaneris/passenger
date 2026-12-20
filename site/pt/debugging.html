@@ -323,7 +323,7 @@
         <section id="limits">
             <h2>Bom saber</h2>
             <ul class="limits">
-                <li><strong>.NET moderno.</strong> O Passenger depura programas no runtime CoreCLR do .NET, .NET 8 ou posterior, e o Blazor WebAssembly. .NET Framework e Mono não são com o Passenger.</li>
+                <li><strong>.NET moderno.</strong> O Passenger depura programas no runtime CoreCLR do .NET, .NET <data value="dotnet.least">8</data> ou posterior, e o Blazor WebAssembly. .NET Framework e Mono não são com o Passenger.</li>
                 <li><strong>A gravação</strong> guarda as chamadas do seu próprio código, como o Apenas Meu Código o conta, não cada chamada que o framework faz internamente, em um programa que o Passenger inicia nesta máquina. Um programa ao qual você se anexou enquanto rodava, executado com Recarga Dinâmica ou em um contêiner, em um dispositivo, em um simulador ou como app Mac Catalyst, um worker do Azure Functions, ou um que carrega um profiler .NET próprio não grava nada, e a Linha do Tempo diz por quê, como também diz onde o gravador não foi carregado.</li>
                 <li><strong>O código que vem</strong> é lido a partir do início de uma instrução no método parado, e não vai além da primeira chamada cujo resultado ele não consegue ler.</li>
                 <li><strong>O depurador de 32 bits</strong> é baixado uma vez, cerca de 33&nbsp;MB, na primeira vez que você depura um programa de 32 bits, verificado em relação às somas de verificação da versão.</li>

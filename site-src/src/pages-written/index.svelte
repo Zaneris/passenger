@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
     export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.";
-    export const modified = "2026-12-18";
+    export const modified = "2026-12-20";
     export const nav = {
         label: "Sections",
         links: [
@@ -258,7 +258,7 @@
             <p class="kicker">.NET 11</p>
             <h2>Built on .NET 11, ready for your .NET 11 code</h2>
             <p class="intro">Passenger runs on its own copy of .NET 11, carried inside it, and reads what .NET 11 and C# 15
-                bring to your code in the editor, the debugger and the profiler. Your projects can target .NET 8 or later.</p>
+                bring to your code in the editor, the debugger and the profiler. Your projects can target .NET <Version of="dotnet.least" /> or later.</p>
             <div class="grid">
                 <Card title="Runtime async, stepped as written">
                     <p>Code compiled with .NET 11's runtime async debugs as you wrote it: Step Over an <code>await</code>
@@ -932,7 +932,7 @@
                 <p>Passenger needs:</p>
                 <ul>
                     <li><strong>A .NET SDK for the projects you open,
-                        .NET 8 or later.</strong> It builds and runs them with it; without one, it names the one that is
+                        .NET <Version of="dotnet.least" /> or later.</strong> It builds and runs them with it; without one, it names the one that is
                         missing. Its own language server, project host and debugger run on
                         the .NET it carries, whatever the machine has.</li>
                     <li><strong>Git</strong>, for version control.</li>
