@@ -500,26 +500,16 @@ public sealed partial class CodeEditor
     /// <summary>Whether Ctrl+wheel (Cmd+wheel on macOS) asks for a bigger or smaller font rather than scrolling.</summary>
     public bool ZoomsWithWheel { get; set; }
 
-    /// <summary>The wheel turned with Ctrl (Cmd on macOS) while <see cref="ZoomsWithWheel"/>: by how many points the host
-    /// makes the font bigger (or, below zero, smaller).</summary>
+    /// <summary>The wheel turned with Ctrl (Cmd on macOS), or a pinch, while <see cref="ZoomsWithWheel"/>
+    /// (<see cref="WheelZoom"/>): by how many points the host makes the font bigger (or, below zero, smaller).</summary>
     public event EventHandler<int>? ZoomRequested;
-
-    /// <summary>What a trackpad's small turns add up to, until they make a point of zoom.</summary>
-    private double wheelZoom;
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
-        if (ZoomsWithWheel && e.KeyModifiers.HasFlag(Keystroke.Command))
+        // A zooming turn, taken before it came here (WheelZoom.Over).
+        if (e.Handled)
         {
-            wheelZoom += e.Delta.Y;
-            int points = (int)Math.Truncate(wheelZoom);
-            if (points != 0)
-            {
-                wheelZoom -= points;
-                ZoomRequested?.Invoke(this, points);
-            }
-            e.Handled = true;
             return;
         }
         Vector rows = WheelSteps.Rows(e, new Size(metrics.CharWidth, metrics.LineHeight), Viewport.Height / metrics.LineHeight);

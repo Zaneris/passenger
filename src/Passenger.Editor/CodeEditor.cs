@@ -94,6 +94,7 @@ public sealed partial class CodeEditor : Control
         activeGuide = new Painted(DrawActiveGuide);
         rulerBelow = new Painted(DrawRulerBelow);
         prepareFrame = _ => PrepareFrame();
+        WheelZoom.Over(this, () => ZoomsWithWheel, points => ZoomRequested?.Invoke(this, points));
         AddLayers();
         VisualChildren.Add(vertical);
         VisualChildren.Add(horizontal);

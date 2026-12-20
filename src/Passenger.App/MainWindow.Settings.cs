@@ -133,6 +133,7 @@ public partial class MainWindow
     {
         AppSettings next = settingsStore.Effective;
         FollowEditorSettings(next);
+        Editors.ZoomsMarkdown = next.WheelZoom;
         Editors.ShowsNavigationBar = next.ShowNavigationBar;
         FollowViewSettings(visualSettings, next);
         FollowArrangement(next);

@@ -39,11 +39,19 @@ internal static partial class Markdown
         Division division => DivisionOf(division, page, depth),
         Details details => DetailsOf(details, page, depth),
         Listing listing => List(listing, page, depth),
-        Code code => ColouredCode.Of(code.Text, ColouredCode.LanguageOf(code.Info)),
+        Code code => CodeOf(code),
         Quote quote => QuoteOf(quote, page, depth),
         Table table => TableOf(table, page),
         _ => new Border { Classes = { StyleClasses.MdRule } },
     };
+
+    /// <summary>A fenced block of code, coloured by its language, at the page's own step for code.</summary>
+    private static ColouredCode CodeOf(Code code)
+    {
+        ColouredCode drawn = ColouredCode.Of(code.Text, ColouredCode.LanguageOf(code.Info));
+        drawn.Classes.Add(StyleClasses.MdCode);
+        return drawn;
+    }
 
     /// <summary>A paragraph's words; where the page draws an image of it (a file inside the open folder), the image stands in
     /// a row of its own between the words before and after it, no wider than the page.</summary>

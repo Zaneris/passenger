@@ -248,6 +248,14 @@
     <value>The code's size in points. Until you set one, the theme's size, else 13; {place} goes back to it.</value>
     <comment>Settings row note: EditorFontSize; {place} is where Reset Font Size is in the menus (View | Active Editor | Reset Font Size).</comment>
   </data>
+  <data name="MarkdownFontSizeLabel" xml:space="preserve">
+    <value>Markdown font size</value>
+    <comment>Settings row label: MarkdownFontSize.</comment>
+  </data>
+  <data name="MarkdownFontSizeNote" xml:space="preserve">
+    <value>The size in points of the words in a Markdown file's preview and in {notes}, their headings and code keeping their proportions. Where {keys} changes the font size, it changes this over them.</value>
+    <comment>Settings row note: MarkdownFontSize; {notes} is What's New's title (Help | What's New), the release notes Passenger shows; {keys} is the modifier held with the mouse wheel (Ctrl+Mouse Wheel), as in the row above it, “Change font size with {keys}”.</comment>
+  </data>
   <data name="EditorLineSpacingLabel" xml:space="preserve">
     <value>Line spacing</value>
     <comment>Settings row label: EditorLineSpacing.</comment>
@@ -1327,6 +1335,10 @@
   <data name="EditorFontSizeWords" xml:space="preserve">
     <value>font size text</value>
     <comment>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="MarkdownFontSizeWords" xml:space="preserve">
+    <value>markdown preview what's new release notes font size text zoom larger smaller reading</value>
+    <comment>Settings' search: the words that find the row “Markdown font size”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="EditorLineSpacingWords" xml:space="preserve">
     <value>font line height</value>

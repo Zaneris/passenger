@@ -17,6 +17,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>Passenger's own size for the code, where neither the person nor the theme gives one.</summary>
     public const double OwnCodeSize = 13;
 
+    /// <summary>Passenger's own size for rendered Markdown's words, where the person gives none.</summary>
+    public const double OwnMarkdownSize = 14;
+
     /// <summary>The names that soft-wrap at first.</summary>
     public const string DefaultSoftWrapFiles = "*.md; *.txt; *.rst; *.adoc";
 
@@ -95,6 +98,11 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>The code's size in points as the person set it, or null where they set none: the theme's, else
     /// <see cref="OwnCodeSize"/> (<see cref="CodeSize"/>).</summary>
     public double? EditorFontSize { get; init; }
+
+    /// <summary>The size in points of rendered Markdown's words (What's New, a Markdown file's preview) as the person set it,
+    /// by hand or with the wheel's zoom over them, or null where they set none: <see cref="OwnMarkdownSize"/>
+    /// (<see cref="MarkdownSize"/>).</summary>
+    public double? MarkdownFontSize { get; init; }
     public double EditorLineSpacing { get; init; } = 1.2;
 
     /// <summary>How broad the editor's caret is, and the terminal's line and underline cursors, in the window's units.</summary>
@@ -813,6 +821,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>The code's size in force: the person's, else the theme's, else Passenger's own.</summary>
     public double CodeSize() => EditorFontSize ?? Themes.Fonts.CodeSize ?? OwnCodeSize;
+
+    /// <summary>Rendered Markdown's words' size in force: the person's, else Passenger's own.</summary>
+    public double MarkdownSize() => MarkdownFontSize ?? OwnMarkdownSize;
 
     /// <summary>The consoles' text size in force: the person's, else the code's.</summary>
     public double ConsoleSize() => ConsoleFontSize ?? CodeSize();

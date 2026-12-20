@@ -297,6 +297,16 @@
         <target state="translated" state-qualifier="leveraged-mt">O tamanho do código em pontos. Até você definir um, vale o tamanho do tema, senão 13; {place} volta a ele.</target>
         <note>Settings row note: EditorFontSize; {place} is where Reset Font Size is in the menus (View | Active Editor | Reset Font Size).</note>
       </trans-unit>
+      <trans-unit id="MarkdownFontSizeLabel">
+        <source>Markdown font size</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tamanho da fonte do Markdown</target>
+        <note>Settings row label: MarkdownFontSize.</note>
+      </trans-unit>
+      <trans-unit id="MarkdownFontSizeNote">
+        <source>The size in points of the words in a Markdown file's preview and in {notes}, their headings and code keeping their proportions. Where {keys} changes the font size, it changes this over them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O tamanho em pontos do texto da visualização de um arquivo Markdown e de {notes}; títulos e código mantêm suas proporções. Onde {keys} altera o tamanho da fonte, sobre eles altera este.</target>
+        <note>Settings row note: MarkdownFontSize; {notes} is What's New's title (Help | What's New), the release notes Passenger shows; {keys} is the modifier held with the mouse wheel (Ctrl+Mouse Wheel), as in the row above it, “Change font size with {keys}”.</note>
+      </trans-unit>
       <trans-unit id="EditorLineSpacingLabel">
         <source>Line spacing</source>
         <target state="translated" state-qualifier="leveraged-mt">Espaçamento de linha</target>
@@ -1646,6 +1656,11 @@
         <source>font size text</source>
         <target state="translated" state-qualifier="leveraged-mt">tamanho da fonte fonte texto</target>
         <note>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="MarkdownFontSizeWords">
+        <source>markdown preview what's new release notes font size text zoom larger smaller reading</source>
+        <target state="translated" state-qualifier="leveraged-mt">markdown visualização novidades notas de versão tamanho da fonte texto zoom maior menor leitura</target>
+        <note>Settings' search: the words that find the row “Markdown font size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorLineSpacingWords">
         <source>font line height</source>

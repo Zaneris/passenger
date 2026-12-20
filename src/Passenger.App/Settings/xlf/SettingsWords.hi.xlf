@@ -297,6 +297,16 @@
         <target state="translated" state-qualifier="leveraged-mt">कोड का आकार पॉइंट में। जब तक आप सेट न करें, थीम का आकार, नहीं तो 13; {place} उसी पर लौटाता है।</target>
         <note>Settings row note: EditorFontSize; {place} is where Reset Font Size is in the menus (View | Active Editor | Reset Font Size).</note>
       </trans-unit>
+      <trans-unit id="MarkdownFontSizeLabel">
+        <source>Markdown font size</source>
+        <target state="translated" state-qualifier="leveraged-mt">Markdown फ़ॉन्ट आकार</target>
+        <note>Settings row label: MarkdownFontSize.</note>
+      </trans-unit>
+      <trans-unit id="MarkdownFontSizeNote">
+        <source>The size in points of the words in a Markdown file's preview and in {notes}, their headings and code keeping their proportions. Where {keys} changes the font size, it changes this over them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Markdown फ़ाइल के प्रीव्यू और {notes} के टेक्स्ट का आकार पॉइंट में; शीर्षक और कोड अपना अनुपात बनाए रखते हैं। जहाँ {keys} फ़ॉन्ट आकार बदलता है, वहाँ उनके ऊपर यह इसे बदलता है।</target>
+        <note>Settings row note: MarkdownFontSize; {notes} is What's New's title (Help | What's New), the release notes Passenger shows; {keys} is the modifier held with the mouse wheel (Ctrl+Mouse Wheel), as in the row above it, “Change font size with {keys}”.</note>
+      </trans-unit>
       <trans-unit id="EditorLineSpacingLabel">
         <source>Line spacing</source>
         <target state="translated" state-qualifier="leveraged-mt">पंक्ति अंतराल</target>
@@ -1646,6 +1656,11 @@
         <source>font size text</source>
         <target state="translated" state-qualifier="leveraged-mt">फ़ॉन्ट आकार टेक्स्ट</target>
         <note>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="MarkdownFontSizeWords">
+        <source>markdown preview what's new release notes font size text zoom larger smaller reading</source>
+        <target state="translated" state-qualifier="leveraged-mt">markdown प्रीव्यू नया क्या है रिलीज़ नोट्स फ़ॉन्ट आकार टेक्स्ट ज़ूम बड़ा छोटा पढ़ना</target>
+        <note>Settings' search: the words that find the row “Markdown font size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorLineSpacingWords">
         <source>font line height</source>

@@ -352,7 +352,7 @@ public sealed class EditorGroup : DockPanel
         Database.SqlConsole? console = document is not null && Database.SqlConsole.Speaks(document.Language) ? area.ConsoleOf?.Invoke(document) : null;
         Control? pane = kind is null || layout.View == PaneView.Editor ? null : kind switch
         {
-            PaneKind.Markdown => markdown ??= new MarkdownPreview(Editor, area),
+            PaneKind.Markdown => markdown ??= area.Zooming(new MarkdownPreview(Editor, area)),
             PaneKind.Svg => svg ??= new SvgPreview(),
             PaneKind.Html => html ??= new HtmlPreview(area),
             PaneKind.Form => area.DesignOf?.Invoke(document!),
@@ -563,7 +563,7 @@ public sealed class EditorGroup : DockPanel
     /// <summary>What shows in the editor's place for a tab that is no text to edit: a diff, an asset's preview, or release
     /// notes rendered.</summary>
     private Control PreviewOf(OpenDocument document) =>
-        document.DatabaseTab is { } database ? database.Make() : document.Tool is { } tool ? tool.Make() : document.Diff is { } diff ? diff.Make() : document.Asset is { } asset ? new AssetPreviewControl(asset) : new ReleaseNotesView(document, area.Browse);
+        document.DatabaseTab is { } database ? database.Make() : document.Tool is { } tool ? tool.Make() : document.Diff is { } diff ? diff.Make() : document.Asset is { } asset ? new AssetPreviewControl(asset) : area.Zooming(new ReleaseNotesView(document, area.Browse));
 
     /// <summary>The diff this group shows while it shows a diff's tab, else null.</summary>
     public Vcs.DiffView? Diff => preview as Vcs.DiffView;
