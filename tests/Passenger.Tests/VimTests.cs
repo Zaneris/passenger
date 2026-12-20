@@ -548,6 +548,16 @@ public sealed partial class VimTests
         Pressing(["    one", "  two"], 1, 1, "i0<C-d>x<Esc>j0."),
         Pressing([" "], 1, 1, "i0<C-d><Esc>"),
         Pressing(["  a b"], 1, 4, "i^<C-d>x<CR>y<Esc>"),
+        // Backspace past where the insert began, as the editor's takes it, made again by ., the insert's count dropped.
+        Pressing(["ab cd", "ef gh"], 1, 5, "a<BS><BS>X<Esc>j$."),
+        Pressing(["ab cd", "ef gh"], 1, 5, "aY<BS><BS><BS>X<Esc>j$."),
+        Pressing(["one two", "three four"], 1, 5, "3a<BS>X<Esc>"),
+        Pressing(["one two", "three four"], 1, 5, "3aab<BS><BS>X<Esc>"),
+        Pressing(["ab cd", "ef gh"], 1, 5, "a<BS>X<Esc>u"),
+        Pressing(["ab", "cd", "ef"], 2, 1, "i<BS>X<Esc>j0."),
+        Pressing(["ab", "cd", "ef"], 2, 1, "iX<BS><BS>Y<Esc>j0."),
+        Pressing(["ab cd", "ef gh"], 1, 5, "a<BS>X<CR>Y<Esc>j$."),
+        Pressing(["ab cd", "ef gh"], 1, 5, "a<BS>X<Esc>j$3."),
         // CTRL-W and CTRL-U past where the insert began made again by ., and one reaching that start typing the insert once whatever its count.
         Pressing(["one two", "three four"], 1, 7, "A<C-w>X<Esc>j$."),
         Pressing(["    one two", "    three four"], 1, 11, "A<C-u>Y<Esc>j."),
@@ -1497,6 +1507,11 @@ public sealed partial class VimTests
                 };
                 if (typed is not null)
                 {
+                    if (key == VimKeys.Backspace)
+                    {
+                        // The editor tells Vim mode what its Backspace took.
+                        view.Backspaced(typed.Edits);
+                    }
                     SelectionSet typedFrom = carets;
                     (text, carets) = (text.Apply(typed.Edits), typed.Selections);
                     view.Follow(typed.Edits, text, EditKind.Joined, typedFrom, carets);

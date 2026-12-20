@@ -464,6 +464,9 @@ public sealed class VimModeTests : IDisposable
             // An uppercase mark on a line deleted at the text's end stays past it, as Vim's, which a jump says.
             Keys(window, "GmAdd`A");
             Assert.Equal("E19: Mark has invalid line number", StatusWords(window));
+            // The editor's own Backspace past where an insert began is Vim mode's to make again: . takes as much again before it types (#3352).
+            Keys(window, "gg$a<BS><BS>Y<Esc>jj$.");
+            Assert.Equal("alpY\nX\nalpY\n", Text(editor));
             // = over a line its layout leaves as it was is a step all the same, as Vim's: u takes back the =, not the r before it.
             string xml = Path.Combine(folder, "Two.xml");
             File.WriteAllText(xml, "<a>\n    <b>x</b>\n</a>\n");

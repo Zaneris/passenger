@@ -389,6 +389,10 @@ public sealed partial class Vim(VimRegisters registers)
         breakEnds = view.KeepsFinalLineBreak;
         folded = view.Folded(text);
         Land(text, selections, view);
+        if (view.TakeBackspaced() is { Count: > 0 } backspaced && Mode == VimMode.Insert)
+        {
+            FollowBackspace(backspaced);
+        }
         if (!replaying && !Playing && Recorded(key))
         {
             return VimResult.Held;
@@ -781,6 +785,7 @@ public sealed partial class Vim(VimRegisters registers)
         }
         string? typedBefore = lastTyped;
         lastTyped = VimKeys.IsTyped(key) ? key : null;
+        backspacedAt = key == VimKeys.Backspace ? selections.Primary.Caret : backspacedAt;
         if (key is VimKeys.Left or VimKeys.Right or VimKeys.Up or VimKeys.Down or VimKeys.Home or VimKeys.End or VimKeys.PageUp or VimKeys.PageDown)
         {
             movedFrom = new MovedFrom(text, selections, key is VimKeys.Home or VimKeys.End) { Made = made };
@@ -818,6 +823,39 @@ public sealed partial class Vim(VimRegisters registers)
 
     /// <summary>Set after CTRL-R in insert mode, while the register to put is still to be named.</summary>
     private bool puttingRegister;
+
+    /// <summary>Where the caret stood as insert mode last left Backspace to the host, for what it took (<see cref="FollowBackspace"/>).</summary>
+    private int backspacedAt;
+
+    /// <summary>The host's own Backspace in an insert session of one caret took <paramref name="edits"/> (in the text before
+    /// it, from <see cref="backspacedAt"/>): what it took of the text the insert began in moves the session's start and
+    /// length, and one gone past that start is pressed again by . before what was typed, the insert's count dropped, as Vim's.</summary>
+    private void FollowBackspace(IReadOnlyList<TextEdit> edits)
+    {
+        if (inserting is not { Carets: 1 } session)
+        {
+            return;
+        }
+        InsertSession taken = Taken(session, edits, backspacedAt);
+        lineBreaks = taken.First == session.First ? lineBreaks : lineBreaks?.Select(b => (b.At - (session.First - taken.First), b.Indent)).ToList();
+        bool past = edits.Any(e => e.Start < session.First);
+        inserting = taken with
+        {
+            Count = past ? 0 : session.Count,
+            Before = past ? [.. session.Before, VimKeys.Backspace] : session.Before,
+        };
+    }
+
+    /// <summary>An insert session of one caret at <paramref name="caret"/> after <paramref name="edits"/> took text it began
+    /// in: what went before its start moves its start (and its top), and that and what went from the caret on its length,
+    /// as what it typed is what the text grew by at its start.</summary>
+    private static InsertSession Taken(InsertSession session, IReadOnlyList<TextEdit> edits, int caret)
+    {
+        int before = edits.Sum(e => Math.Max(0, Math.Min(e.End, session.First) - e.Start));
+        int after = edits.Sum(e => Math.Max(0, e.End - Math.Max(e.Start, caret)));
+        int above = edits.Sum(e => Math.Max(0, Math.Min(e.End, session.Top) - e.Start));
+        return session with { First = session.First - before, Top = session.Top - above, Length = session.Length - before - after };
+    }
 
     /// <summary>The character insert mode's last key typed, which 0 CTRL-D and ^ CTRL-D read; null after any other key.</summary>
     private string? lastTyped;
@@ -860,13 +898,9 @@ public sealed partial class Vim(VimRegisters registers)
         int caret = selections.Primary.Caret;
         if (inserting is { Carets: 1 } one)
         {
-            // What goes of the text the insert began in, before it and after the caret, leaves it; on its first line . takes the indent away again.
-            int before = edits.Sum(e => Math.Max(0, Math.Min(e.End, one.First) - e.Start));
-            int after = edits.Sum(e => Math.Max(0, e.End - Math.Max(e.Start, caret)));
-            int above = edits.Sum(e => Math.Max(0, Math.Min(e.End, one.Top) - e.Start));
+            // On its first line . takes the indent away again.
             bool firstLine = !text.GetText(one.First, Math.Max(0, caret - one.First)).Contains('\n', StringComparison.Ordinal);
-            inserting = one with { First = one.First - before, Top = one.Top - above, Length = one.Length - before - after,
-                Before = firstLine ? [.. one.Before, typed, VimKeys.CtrlD] : one.Before };
+            inserting = Taken(one, edits, caret) with { Before = firstLine ? [.. one.Before, typed, VimKeys.CtrlD] : one.Before };
         }
         lastTyped = null;
         return new VimResult(true, Edits: [new EditPlan(edits, TextEditing.MapThrough(selections, edits), EditKind.Joined)]);
@@ -2285,6 +2319,17 @@ public sealed partial class Vim(VimRegisters registers)
                     {
                         Type(deleting);
                         lastTyped = deleting;
+                        continue;
+                    }
+                    if (deleting == VimKeys.Backspace)
+                    {
+                        // Backspace as the editor's takes it, the session following it as it followed the editor's.
+                        if (TextEditing.Backspace(text, carets, view.Indent) is { } back)
+                        {
+                            backspacedAt = carets.Primary.Caret;
+                            FollowBackspace(back.Edits);
+                            Follow(new VimResult(true, Edits: [back with { Kind = EditKind.Joined }]));
+                        }
                         continue;
                     }
                     Follow(Press(deleting, text, carets, view));

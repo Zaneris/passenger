@@ -78,6 +78,10 @@ public interface IVimView
     /// the next.</summary>
     IReadOnlyList<VimHostChange> TakeChanges();
 
+    /// <summary>The edits the host's own Backspace made in insert mode since Vim mode last asked, in the text before them (a
+    /// whole indent's blanks, a pair's both ends): given once, then none till the next.</summary>
+    IReadOnlyList<TextEdit> TakeBackspaced();
+
     /// <summary>The lines closed folds hide in <paramref name="text"/>, in order and never touching, each shown on the
     /// line before it: what Vim mode takes as one line with that line (<see cref="TextEditing.ShownLine"/>).</summary>
     IReadOnlyList<(int First, int Last)> Folded(TextSnapshot text);
@@ -187,6 +191,19 @@ public sealed class VimTextView(IndentOptions indent, string lineEnding = "\n", 
     {
         VimHostChange[] taken = [.. hostChanges];
         hostChanges.Clear();
+        return taken;
+    }
+
+    /// <summary>The edits a host's Backspace made in insert mode, for Vim mode to take (<see cref="TakeBackspaced"/>).</summary>
+    private readonly List<TextEdit> backspaced = [];
+
+    /// <summary>The host's own Backspace made <paramref name="edits"/> in insert mode, which Vim mode takes at its next key.</summary>
+    public void Backspaced(IReadOnlyList<TextEdit> edits) => backspaced.AddRange(edits);
+
+    public IReadOnlyList<TextEdit> TakeBackspaced()
+    {
+        TextEdit[] taken = [.. backspaced];
+        backspaced.Clear();
         return taken;
     }
 

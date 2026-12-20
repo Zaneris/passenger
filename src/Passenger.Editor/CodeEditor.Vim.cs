@@ -745,6 +745,19 @@ public sealed partial class CodeEditor
             return taken;
         }
 
+        /// <summary>The edits the editor's Backspace made in insert mode, for Vim mode to take (<see cref="TakeBackspaced"/>).</summary>
+        private readonly List<TextEdit> backspaced = [];
+
+        /// <summary>The editor's own Backspace made <paramref name="edits"/> in insert mode, which Vim mode takes at its next key.</summary>
+        public void Backspaced(IReadOnlyList<TextEdit> edits) => backspaced.AddRange(edits);
+
+        public IReadOnlyList<TextEdit> TakeBackspaced()
+        {
+            TextEdit[] taken = [.. backspaced];
+            backspaced.Clear();
+            return taken;
+        }
+
         /// <summary>The editor's undo or redo begins from <paramref name="caret"/>: the marks noted where they stand, for the
         /// change it makes.</summary>
         public void Undoing(int caret) => undoing = (Marks.All(editor.document.Snapshot), caret);
