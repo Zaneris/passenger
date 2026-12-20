@@ -45,7 +45,7 @@ public sealed partial class FileTests : IDisposable
     public void A_save_keeps_the_files_encoding_line_breaks_and_what_its_system_keeps_of_it()
     {
         Flow.StepApart<FileTests>("an edit saved keeps the files byte order mark and its windows line endings", t => t.An_edit_saved_keeps_the_files_byte_order_mark_and_its_windows_line_endings());
-        Flow.StepApart<FileTests>("a Windows 1252 file shows its quotes dashes and euro and a character it cannot hold is warned of then saved as UTF 8", t => t.A_Windows_1252_file_shows_its_quotes_dashes_and_euro_and_a_character_it_cannot_hold_is_warned_of_then_saved_as_UTF_8());
+        Flow.StepApart<FileTests>("a file in the systems code page shows its letters saves back in it and a character it cannot hold is warned of then saved as UTF 8", t => t.A_file_in_the_systems_code_page_shows_its_letters_saves_back_in_it_and_a_character_it_cannot_hold_is_warned_of_then_saved_as_UTF_8());
         Flow.StepApart<FileTests>("a binary file opens as its bytes text read only and typing never changes it", t => t.A_binary_file_opens_as_its_bytes_text_read_only_and_typing_never_changes_it());
         Flow.StepApart<FileTests>("a file too large to open as text or bytes is refused with why in the status bar", t => t.A_file_too_large_to_open_as_text_or_bytes_is_refused_with_why_in_the_status_bar());
         Flow.StepApart<FileTests>("a binary files bytes are no text for the status bar an agent replace in files or a bookmark", t => t.A_binary_files_bytes_are_no_text_for_the_status_bar_an_agent_replace_in_files_or_a_bookmark());
@@ -124,34 +124,43 @@ public sealed partial class FileTests : IDisposable
         window.Close();
     }
 
-    private void A_Windows_1252_file_shows_its_quotes_dashes_and_euro_and_a_character_it_cannot_hold_is_warned_of_then_saved_as_UTF_8()
+    /// <summary>A file with no BOM that is not UTF-8 is read in the system's code page, as the compiler reads it: Windows-1252
+    /// here, but on a Windows of another, a Chinese one's GBK too. It shows its letters (Windows-1252's quotes, dashes and
+    /// euro are bytes 0x80–0x9F, Latin-1's control characters), the status bar names the code page, an edit saves back in
+    /// it, and a character it cannot hold is warned of, then saved as UTF-8.</summary>
+    private void A_file_in_the_systems_code_page_shows_its_letters_saves_back_in_it_and_a_character_it_cannot_hold_is_warned_of_then_saved_as_UTF_8()
     {
-        // Windows-1252's quotes, dashes and euro are bytes 0x80–0x9F, which Latin-1 reads as control characters.
+        FileEncoding system = FileEncoding.EightBit;
+        // Letters beyond ASCII it holds: Chinese where its characters take two bytes.
+        (string written, string typed) = system.Encoding.IsSingleByte ? ("// “Café” – 5 € — prices\nclass Prices { }\n", " señor") : ("// 中文 5 prices\nclass Prices { }\n", " 測試");
+        string unheld = new[] { "→", "⌘" }.First(c => FileText.Unheld(system.Encoding, c) is not null);
         string path = Path.Combine(folder, "Prices.cs");
-        File.WriteAllBytes(path, [.. "// "u8, 0x93, .. "Caf"u8, 0xE9, 0x94, .. " "u8, 0x96, .. " 5 "u8, 0x80, .. " "u8, 0x97, .. " prices\nclass Prices { }\n"u8]);
+        File.WriteAllBytes(path, system.Encoding.GetBytes(written));
         MainWindow window = Open();
         window.OpenFile("Prices.cs");
         Ui.Settle();
-        Assert.Equal("// “Café” – 5 € — prices\nclass Prices { }\n", window.EditorArea.CodeEditor.Document.Snapshot.ToString());
-        Assert.Equal("windows-1252", EncodingShown(window));
+        Assert.Equal(written, window.EditorArea.CodeEditor.Document.Snapshot.ToString());
+        Assert.Equal(system.Name, EncodingShown(window));
 
-        window.EditorArea.CodeEditor.Selections = Text.SelectionSet.Single("// “Café”".Length);
-        window.KeyTextInput(" señor");
+        int lineEnd = written.IndexOf('\n', StringComparison.Ordinal);
+        window.EditorArea.CodeEditor.Selections = Text.SelectionSet.Single(lineEnd);
+        window.KeyTextInput(typed);
         Ui.Settle();
         Assert.Null(window.EditorArea.ActiveGroup.BannerText);
         Ui.Press(window, Ui.Shortcut(AppActions.Save));
-        Assert.Equal([.. "// "u8, 0x93, .. "Caf"u8, 0xE9, 0x94, .. " se"u8, 0xF1, .. "or "u8, 0x96, .. " 5 "u8, 0x80, .. " "u8, 0x97, .. " prices\nclass Prices { }\n"u8], File.ReadAllBytes(path));
-        Assert.Equal("windows-1252", EncodingShown(window));
+        string edited = written.Insert(lineEnd, typed);
+        Assert.Equal(system.Encoding.GetBytes(edited), File.ReadAllBytes(path));
+        Assert.Equal(system.Name, EncodingShown(window));
 
-        window.KeyTextInput(" → 🚀");
+        window.KeyTextInput($" {unheld} 🚀");
         Ui.Settle();
-        Assert.Equal("windows-1252 cannot hold '→': the next save writes Prices.cs as UTF-8", window.EditorArea.ActiveGroup.BannerText);
+        Assert.Equal(Passenger.App.Workspace.WorkspaceWords.EncodingCannotHold(encoding: system.Name, character: unheld, file: "Prices.cs").Shown, window.EditorArea.ActiveGroup.BannerText);
         Ui.Press(window, Ui.Shortcut(AppActions.Save));
         byte[] saved = File.ReadAllBytes(path);
-        Assert.False(Array.IndexOf(saved, (byte)'?') >= 0, "A character Windows-1252 cannot hold was saved as a question mark");
-        Assert.Equal("// “Café” señor → 🚀 – 5 € — prices\nclass Prices { }\n", new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(saved));
+        Assert.False(Array.IndexOf(saved, (byte)'?') >= 0, $"A character {system.Name} cannot hold was saved as a question mark");
+        Assert.Equal(written.Insert(lineEnd, $"{typed} {unheld} 🚀"), new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(saved));
         Assert.Equal("UTF-8", EncodingShown(window));
-        Assert.Equal("Prices.cs was saved as UTF-8: windows-1252 cannot hold '→'", window.Status);
+        Assert.Equal(TextWords.SavedAsUtf8(file: "Prices.cs", encoding: system.Name, character: unheld).Shown, window.Status);
         Assert.Null(window.EditorArea.ActiveGroup.BannerText);
         Assert.False(window.EditorArea.Active!.IsModified);
         window.Close();
