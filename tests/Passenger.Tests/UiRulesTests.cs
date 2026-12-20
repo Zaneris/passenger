@@ -8274,6 +8274,52 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.DoesNotMatch(colon, "                Row(\"Name\", NameBox),");
     }
 
+    /// <summary>The lists a table's titles stand over that keep a list box of their own, each with why the grid
+    /// (CellGrid.Under) does not take them, by their source and the list's name.</summary>
+    private static readonly Dictionary<(string File, string List), string> ListsKeptUnderTitles = new()
+    {
+        [("/ToolWindows/DebugView.Calls.cs", "calls")] = "its titles plot a column as they are pressed, and its first and last rows stand for the calls read before and after, read as they are chosen",
+        [("/Debugging/AttachToProcessDialog.cs", "rows")] = "its processes stand under headings, those attached to before and each container's",
+        [("/Vcs/ConflictsDialog.cs", "list")] = "its files are chosen apart, any of them, where the grid chooses a run of rows",
+        [("/Profiling/MemoryView.cs", "snapshotList")] = "the kept snapshots stand under no titles",
+        [("/Profiling/MemoryView.cs", "types")] = "moves onto the grid in #3358's next step",
+        [("/Profiling/MemoryView.cs", "deltas")] = "moves onto the grid in #3358's next step",
+        [("/Profiling/MemoryView.cs", "objects")] = "moves onto the grid in #3358's next step",
+        [("/Profiling/MemoryView.cs", "keyPaths")] = "moves onto the grid in #3358's next step",
+    };
+
+    /// <summary>A table of rows and columns is the grid (CellGrid, a tool window's under its titles through CellGrid.Under), so
+    /// every table scrolls, chooses, copies and is read by a screen reader one way: a list box made where column titles
+    /// are made fails here, naming its line, unless ListsKeptUnderTitles says why it keeps its own; a tree stays a TreeList.</summary>
+    [Fact]
+    public void Every_table_of_rows_under_column_titles_is_the_grid()
+    {
+        Regex titled = new(@"\bColumnTitles\.(?:Of|OfNumbers)\(");
+        Regex made = new(@"(\w+)\s*=\s*new\s+ListBox\b|\bListBox\s+(\w+)\s*=\s*new\s*\(|(\w+)\s*=\s*List\(\s*\(\)");
+        List<string> found = [];
+        HashSet<(string File, string List)> met = [];
+        foreach ((string path, string text) in UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && titled.IsMatch(f.Text)))
+        {
+            foreach (Match list in made.Matches(text))
+            {
+                string name = list.Groups.Values.Skip(1).First(g => g.Success).Value;
+                (string File, string List)? kept = ListsKeptUnderTitles.Keys.FirstOrDefault(k => path.EndsWith(k.File, StringComparison.Ordinal) && k.List == name);
+                if (kept is { File: not null } known)
+                {
+                    met.Add(known);
+                }
+                else
+                {
+                    found.Add($"{path}:{LineOf(text, list.Index)}: {name}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} tables lay their rows in a list box of their own under their column titles, so each scrolls, chooses, copies and "
+            + $"is read its own way: show each in CellGrid.Under(titles), or say in ListsKeptUnderTitles why it keeps its own:\n{string.Join("\n", found)}");
+        string[] stale = [.. ListsKeptUnderTitles.Keys.Where(k => !met.Contains(k)).Select(k => $"{k.File}: {k.List}")];
+        Assert.True(stale.Length == 0, $"ListsKeptUnderTitles names lists no source makes under column titles any more: take them out:\n{string.Join("\n", stale)}");
+    }
+
     /// <summary>A table's rows edited in place are ColumnTitles' ruled rows, so every such table's rows are one height over
     /// one rule, in the titles' columns: a rule under a row bound by hand to the separator's colour fails here, naming its line.</summary>
     [Fact]
