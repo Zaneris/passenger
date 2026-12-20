@@ -410,7 +410,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
     /// or a quote in quotes.</summary>
     public string ChosenText()
     {
-        if (table is null || table.RowCount == 0 || table.ColumnCount == 0)
+        if (table is null || table.RowCount == 0 || table.ColumnCount == 0 || (Lists && !rowChosen))
         {
             return string.Empty;
         }

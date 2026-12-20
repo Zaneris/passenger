@@ -77,14 +77,15 @@ public sealed partial class CellGrid
 
         protected override void CopyTo(int start, Span<char> into) => Now.Text.AsSpan(start, into.Length).CopyTo(into);
 
-        public override int Caret => OffsetOf(grid.caret) ?? 0;
+        /// <summary>On the chosen cell; on the titles' line in a tool window's table while it has no row chosen.</summary>
+        public override int Caret => grid.Lists && !grid.rowChosen ? 0 : OffsetOf(grid.caret) ?? 0;
 
         public override IReadOnlyList<TextRange> Selected
         {
             get
             {
                 (int top, int left, int bottom, int right) = grid.Chosen;
-                if (top == bottom && left == right)
+                if ((top == bottom && left == right) || (grid.Lists && !grid.rowChosen))
                 {
                     return [];
                 }
