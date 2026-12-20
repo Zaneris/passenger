@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Passenger.App.State;
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.App.Testing;
 
@@ -65,13 +66,13 @@ public static class TestGroupings
     /// <summary>The levels as a tree nests them, each once, those this build does not have left out.</summary>
     public static IReadOnlyList<TestGroupLevel> Ordered(IEnumerable<TestGroupLevel> levels) => [.. levels.Where(Enum.IsDefined).Distinct().Order()];
 
-    /// <summary>A test's categories: NUnit's Category and MSTest's TestCategory, and an xUnit trait named Category, by each
-    /// of their comma-separated values; any other trait as "Name [Value]".</summary>
+    /// <summary>A test's categories: its traits named as a framework's category attributes are (<see cref="TestFrameworks.Categories"/>),
+    /// by each of their comma-separated values; any other trait as "Name [Value]".</summary>
     public static IEnumerable<string> Categories(IEnumerable<KeyValuePair<string, string>> traits)
     {
         foreach ((string name, string value) in traits)
         {
-            bool category = name.Equals("Category", StringComparison.OrdinalIgnoreCase) || name.Equals("TestCategory", StringComparison.OrdinalIgnoreCase);
+            bool category = TestFrameworks.Categories.Contains(name);
             foreach (string each in value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
             {
                 yield return category ? each : $"{name.Trim()} [{each}]";

@@ -296,15 +296,6 @@ public sealed record ProjectModel(
     bool Exists,
     bool DeclaredTest = false) : SolutionEntry(Name)
 {
-    /// <summary>VSTest's test SDK and adapters, and what makes a Microsoft.Testing.Platform application: xUnit v3's packages,
-    /// TUnit's, and the platform's own build package.</summary>
-    private static readonly HashSet<string> TestPackages = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Microsoft.NET.Test.Sdk", "xunit.runner.visualstudio", "NUnit3TestAdapter", "MSTest.TestAdapter", "MSTest", "gdUnit4.test.adapter",
-        "xunit.v3", "xunit.v3.mtp-v1", "xunit.v3.mtp-v2", "xunit.v3.mtp-off", "xunit.v3.core", "xunit.v3.core.mtp-v1", "xunit.v3.core.mtp-v2",
-        "xunit.v3.core.mtp-off", "TUnit", "TUnit.Engine", "Microsoft.Testing.Platform.MSBuild",
-    };
-
     private readonly string path = Path;
 
     /// <summary>Its project file, by its canonical path.</summary>
@@ -376,7 +367,7 @@ public sealed record ProjectModel(
 
     /// <summary>Whether it holds tests VSTest or Microsoft.Testing.Platform runs: it says so (IsTestProject, MSTest.Sdk), or
     /// references a test SDK, an adapter or a Testing Platform test framework.</summary>
-    public bool IsTestProject => DeclaredTest || Packages.Any(p => TestPackages.Contains(p.Name));
+    public bool IsTestProject => DeclaredTest || Packages.Any(p => TestFrameworks.TestPackages.Contains(p.Name));
 
     /// <summary>Whether it is a project Unity generated for a test assembly, whose tests Unity's editor runs, never VSTest.</summary>
     public bool IsUnityTests => Evaluated?.UnityTests == true;

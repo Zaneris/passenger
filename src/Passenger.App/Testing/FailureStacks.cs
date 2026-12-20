@@ -1,16 +1,17 @@
 using System.Globalization;
+using Passenger.Workspace;
 
 namespace Passenger.App.Testing;
 
-/// <summary>A failure's stack as its runner tells it, each stack in it shown once. NUnit's adapter writes the test's stack,
-/// then each assertion's after its number ("1) ", "2) "): for one failure the same stack again, for several the stacks its
-/// message already gives with each failure. A numbered stack said already, there or in the message, is left out; every
-/// other line stays as the runner wrote it.</summary>
+/// <summary>A failure's stack as its runner tells it, each stack in it shown once. An adapter that numbers stacks
+/// (<see cref="TestFrameworks.NumbersStacks"/>, NUnit's) writes the test's stack, then each assertion's after its number
+/// ("1) ", "2) "): for one failure the same stack again, for several the stacks its message already gives with each failure.
+/// A numbered stack said already, there or in the message, is left out; every other line stays as the runner wrote it.</summary>
 public static class FailureStacks
 {
     public static string? Once(string? stack, string? message)
     {
-        if (string.IsNullOrEmpty(stack))
+        if (string.IsNullOrEmpty(stack) || !TestFrameworks.NumbersStacks)
         {
             return stack;
         }

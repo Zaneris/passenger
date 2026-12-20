@@ -16,12 +16,6 @@ namespace Passenger.App.Testing;
 /// What it finds is told a project at a time, only when it changed. A UI-thread object.</summary>
 public sealed class TestFinder
 {
-    /// <summary>The test frameworks' own packages: a project referencing one holds tests, adapter or not.</summary>
-    private static readonly HashSet<string> FrameworkPackages = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "xunit", "xunit.core", "xunit.v3", "xunit.v3.core", "NUnit", "MSTest", "MSTest.TestFramework", "gdUnit4.api", GoDotTests.Package,
-    };
-
     /// <summary>Closed files' reads by path, with the write time and length they were read at: a file read again only
     /// once it has changed. Filled by the workers that read them.</summary>
     private readonly FileMemo<FileTests> onDisk = new();
@@ -154,18 +148,16 @@ public sealed class TestFinder
         return Owner(path) is { } project ? own.GetValueOrDefault(project.Path) ?? NoAttributes : NoAttributes;
     }
 
-    /// <summary>Whether a project holds tests: it says it is a test project or references a test adapter, or references
-    /// xUnit, NUnit, MSTest, GdUnit4 or GoDotTest itself, or Unity generated it for a test assembly.</summary>
+    /// <summary>Whether a project holds tests: it says it is a test project or references a test adapter, or references a
+    /// framework's own package (<see cref="TestFrameworks.OwnPackages"/>), or Unity generated it for a test assembly.</summary>
     public static bool HoldsTests(ProjectModel project) =>
-        project.Exists && (project.IsTestProject || project.IsUnityTests || project.Packages.Any(p => FrameworkPackages.Contains(p.Name)));
-
-    /// <summary>The first parts of the packages of frameworks whose tests their code names by attributes, read before any run.</summary>
-    private static readonly string[] Attributed = ["xunit", "NUnit", "MSTest", "TUnit", "gdUnit4", GoDotTests.Package];
+        project.Exists && (project.IsTestProject || project.IsUnityTests || project.Packages.Any(p => TestFrameworks.OwnPackages.Contains(p.Name)));
 
     /// <summary>Whether a test project's tests are found by its runner alone: it references no framework whose tests its
-    /// code names by attributes (its framework finds them by convention), so none is listed before it runs.</summary>
+    /// code marks with attributes (<see cref="TestFrameworks.MarksTests"/>), its framework finding them by convention, so none
+    /// is listed before it runs.</summary>
     public static bool FoundByRunnerAlone(ProjectModel project) =>
-        !project.IsScriptGame && !project.IsUnityTests && !project.Packages.Any(p => Attributed.Any(a => p.Name.StartsWith(a, StringComparison.OrdinalIgnoreCase)));
+        !project.IsScriptGame && !project.IsUnityTests && !project.Packages.Any(p => TestFrameworks.MarksTests(p.Name));
 
     /// <summary>Reads the workspace's test projects, and its Godot projects that carry GUT (<paramref name="godot"/> their
     /// folders), those read before again only where their files changed.</summary>

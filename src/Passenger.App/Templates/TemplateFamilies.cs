@@ -1,4 +1,5 @@
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.App.Templates;
 
@@ -62,7 +63,7 @@ public static class TemplateFamilies
     /// plain template first, the test frameworks' order).</summary>
     private static readonly Kind[] Purposes =
     [
-        new("Unit Test", TemplateWords.FamilyUnitTest, c => c.Contains("Test"), [" Test Project"], ["xunit", "nunit", "mstest"]),
+        new("Unit Test", TemplateWords.FamilyUnitTest, c => c.Contains("Test"), [" Test Project"], [.. TestFrameworks.ProjectTemplates]),
         new("Desktop", TemplateWords.FamilyDesktop, c => c.Contains("WPF") || c.Contains("WinForms"), [], []),
         new("Web", TemplateWords.FamilyWeb, c => c.Contains("Web") && !c.Contains("Worker") && !c.Contains("Cloud"), ["ASP.NET Core "], ["webapp", "mvc", "webapi", "web"]),
         new("Class Library", TemplateWords.FamilyClassLibrary, c => c.Contains("Library"), [" Class Library"], ["classlib"]),

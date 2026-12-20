@@ -1,6 +1,7 @@
 using Passenger.App.Testing;
 using Passenger.Core;
 using Passenger.Languages.CSharp;
+using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Testing;
 
@@ -100,7 +101,8 @@ public class RunTalliesTests
             ("<RunSettings><xUnit><explicit>on</explicit></xUnit></RunSettings>", ExplicitTests.Off),
         ], row =>
         {
-            ExplicitTests read = row.Text.StartsWith('<') ? XunitExplicit.FromRunSettings(System.Xml.Linq.XElement.Parse(row.Text)) : XunitExplicit.FromConfiguration(row.Text);
+            ExplicitTests read = row.Text.StartsWith('<') ? ExplicitOptions.FromRunSettings(System.Xml.Linq.XElement.Parse(row.Text), TestFrameworks.XunitV3)
+                : ExplicitOptions.FromConfiguration(row.Text, TestFrameworks.XunitV3);
             Assert.True(read == row.Option, $"{row.Text} was read as explicit {read}, where xUnit reads {row.Option}");
         }, row => row.Text)),
         ("a runner naming its results otherwise than the tests asked leaves that project's tests as told", () =>

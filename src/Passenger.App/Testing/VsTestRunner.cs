@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client.Interfaces;
 using Microsoft.VisualStudio.TestPlatform.ObjectModel.Logging;
 using Passenger.Core;
+using Passenger.Workspace;
 using VsOutcome = Microsoft.VisualStudio.TestPlatform.ObjectModel.TestOutcome;
 using VsResult = Microsoft.VisualStudio.TestPlatform.ObjectModel.TestResult;
 
@@ -403,7 +404,7 @@ public sealed class VsTestRunner : ITestRunner
     }
 
     /// <summary>A run's settings: the project's run settings file's, if it names one, with VSTest's design mode, as an IDE
-    /// runs it, and NUnit's part (<see cref="NUnitSettings"/>), and the environment, each variable an element as VSTest reads
+    /// runs it, and each framework's part (<see cref="TestFrameworks.Give"/>), and the environment, each variable an element as VSTest reads
     /// them, over the file's of the same name; a name XML cannot hold is left out and said, as is a file that cannot be read;
     /// GdUnit4's Godot given <paramref name="godot"/> ahead of the settings' own parameters, and run headless where
     /// <paramref name="headless"/> says; with Coverlet's collector where a run's coverage is measured. A worker's: it reads the file.</summary>
@@ -417,7 +418,7 @@ public sealed class VsTestRunner : ITestRunner
         }
         XElement configuration = Child(root, "RunConfiguration");
         configuration.SetElementValue("DesignMode", "true");
-        NUnitSettings.Given(root);
+        TestFrameworks.Give(root);
         if (environment is { Count: > 0 })
         {
             XElement variables = Child(configuration, "EnvironmentVariables");
@@ -522,7 +523,7 @@ public sealed class VsTestRunner : ITestRunner
     {
         foreach (TestProperty property in test.Properties)
         {
-            if (property.Id == NUnitMethod)
+            if (TestFrameworks.CaseMethodProperties.Contains(property.Id))
             {
                 return test.GetPropertyValue(property) as string;
             }
@@ -560,9 +561,6 @@ public sealed class VsTestRunner : ITestRunner
     private const string ManagedType = "TestCase.ManagedType";
 
     private const string ManagedMethod = "TestCase.ManagedMethod";
-
-    /// <summary>The test case property NUnit's adapter names a case's method by.</summary>
-    private const string NUnitMethod = "NUnit.MethodName";
 
     private static TestOutcome Outcome(TestItem test, VsResult result) => new(test, StateOf(result.Outcome), result.Duration)
     {

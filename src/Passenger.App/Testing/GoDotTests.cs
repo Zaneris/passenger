@@ -16,14 +16,10 @@ namespace Passenger.App.Testing;
 public static partial class GoDotTests
 {
     /// <summary>The test framework a GoDotTest test is told as having been found by, which <see cref="GoDotTestRunner"/> runs.</summary>
-    public const string Framework = "GoDotTest";
+    public static string Framework => TestFrameworks.GoDotTest.Name;
 
-    /// <summary>GoDotTest's package, which a game references to run its tests.</summary>
-    public const string Package = "Chickensoft.GoDotTest";
-
-    /// <summary>Whether a project is a Godot C# game carrying GoDotTest.</summary>
-    public static bool Carried(ProjectModel project) =>
-        project is { IsScriptGame: false, GodotFolder: not null } && project.Packages.Any(p => p.Name.Equals(Package, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Whether a project is a Godot C# game carrying GoDotTest: it references its package.</summary>
+    public static bool Carried(ProjectModel project) => project is { IsScriptGame: false, GodotFolder: not null } && TestFrameworks.GoDotTest.References(project);
 
     /// <summary>A test as GoDotTest names it: its class's own name (its suite) and its method's.</summary>
     public sealed record Named(string Suite, string Method)

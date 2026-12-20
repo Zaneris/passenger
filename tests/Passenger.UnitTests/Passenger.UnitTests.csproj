@@ -572,7 +572,6 @@
     <Compile Include="../../src/Passenger.App/Testing/TestsAtCaret.cs" Link="App/TestsAtCaret.cs" />
     <Compile Include="../../src/Passenger.App/Testing/TestCode.cs" Link="App/TestCode.cs" />
     <Compile Include="../../src/Passenger.App/Testing/PlatformRunSettings.cs" Link="App/PlatformRunSettings.cs" />
-    <Compile Include="../../src/Passenger.App/Testing/NUnitSettings.cs" Link="App/NUnitSettings.cs" />
     <Compile Include="../../src/Passenger.App/Testing/GoDotTests.cs" Link="App/GoDotTests.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Testing/TestingWords.resx" WordsNamespace="Passenger.App.Testing" />
     <EmbeddedResource Include="../../src/Passenger.App/Testing/TestingWords.resx" LogicalName="Passenger.App.Testing.TestingWords.resources" WordsNamespace="Passenger.App.Testing" />
@@ -589,7 +588,7 @@
        compiled in since their project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Testing/TestModel.cs" Link="App/TestModel.cs" />
-    <Compile Include="../../src/Passenger.App/Testing/XunitExplicit.cs" Link="App/XunitExplicit.cs" />
+    <Compile Include="../../src/Passenger.App/Testing/ExplicitOptions.cs" Link="App/ExplicitOptions.cs" />
     <Compile Include="../../src/Passenger.App/Testing/FailureStacks.cs" Link="App/FailureStacks.cs" />
     <Compile Include="../../src/Passenger.App/Testing/BrokenRuns.cs" Link="App/BrokenRuns.cs" />
     <Compile Include="../../src/Passenger.App/Testing/Coverage.cs" Link="App/Coverage.cs" />

@@ -21,7 +21,7 @@ public sealed record UnityTestEnded(string Name, string Status, string Message, 
 public static class UnityTestRuns
 {
     /// <summary>The test framework a Unity test is told as having been found by, which <see cref="UnityTestRunner"/> runs.</summary>
-    public const string Framework = "Unity Test Framework";
+    public static string Framework => TestFrameworks.UnityTestFramework.Name;
 
     /// <summary>The Test Framework's mode of tests the editor runs as it is.</summary>
     public const string EditMode = "EditMode";

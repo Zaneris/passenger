@@ -145,24 +145,24 @@ public static class TestAssemblies
         }
     }
 
-    /// <summary>The explicit option an xUnit v3 project's tests run under, as xUnit reads the person's configuration of it
-    /// (<see cref="XunitExplicit"/>) for the runner that runs the assembly: a Testing Platform application's from its
-    /// testconfig.json beside its program, VSTest's from the project's run settings; off for another framework's project, or
-    /// where nothing says otherwise. A worker's: it reads files.</summary>
+    /// <summary>The explicit option a project's tests run under where its framework has one (<see cref="TestFramework.ExplicitOption"/>),
+    /// as the framework reads the person's configuration of it (<see cref="ExplicitOptions"/>) for the runner that runs the
+    /// assembly: a Testing Platform application's from its testconfig.json beside its program, VSTest's from the project's run
+    /// settings; off for another framework's project, or where nothing says otherwise. A worker's: it reads files.</summary>
     public static ExplicitTests ExplicitOf(TestAssembly assembly)
     {
-        if (!assembly.Project.Packages.Any(p => p.Name.StartsWith("xunit.v3", StringComparison.OrdinalIgnoreCase)))
+        if (TestFrameworks.All.FirstOrDefault(f => f.ExplicitOption is not null && f.IsOf(assembly.Project)) is not { } framework)
         {
             return ExplicitTests.Off;
         }
         if (!TestingPlatformRunner.IsApplication(assembly.Path))
         {
-            return assembly.RunSettings is { } file && ReadRunSettings(file, null) is { } settings ? XunitExplicit.FromRunSettings(settings) : ExplicitTests.Off;
+            return assembly.RunSettings is { } file && ReadRunSettings(file, null) is { } settings ? ExplicitOptions.FromRunSettings(settings, framework) : ExplicitTests.Off;
         }
         string configuration = System.IO.Path.ChangeExtension(assembly.Path, ".testconfig.json");
         try
         {
-            return File.Exists(configuration) ? XunitExplicit.FromConfiguration(File.ReadAllText(configuration)) : ExplicitTests.Off;
+            return File.Exists(configuration) ? ExplicitOptions.FromConfiguration(File.ReadAllText(configuration), framework) : ExplicitTests.Off;
         }
         catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
         {

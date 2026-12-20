@@ -17,7 +17,7 @@ public static partial class ItemKinds
     /// Razor component and page (one whose code runs in the browser, or holding a component), another web project's
     /// controllers, a MAUI project's XAML page and view, an Avalonia project's window and user control, a WPF project's
     /// window, page, user control and resource dictionary, a Windows Forms project's form and user control (both for one of
-    /// both), a test project's MSTest or NUnit test class; none for any other, or outside a project.</summary>
+    /// both), a test project's framework's test class (<see cref="TestFramework.ItemTemplate"/>); none for any other.</summary>
     public static IReadOnlyList<string> FirstOf(ProjectModel? project) => project switch
     {
         null => [],
@@ -29,8 +29,7 @@ public static partial class ItemKinds
         _ when Takes(project, "Avalonia") => ["avalonia.window", "avalonia.usercontrol"],
         _ when Desktop(project) is ({ } wpf, { } forms) && (wpf || forms) =>
             [.. wpf ? OwnTemplates.WpfItems : [], .. forms ? OwnTemplates.WindowsFormsItems : []],
-        _ when project.Packages.Any(p => p.Name.StartsWith("MSTest", StringComparison.OrdinalIgnoreCase)) => ["mstest-class"],
-        _ when Takes(project, "NUnit") => ["nunit-test"],
+        _ when TestFrameworks.All.FirstOrDefault(f => f.ItemTemplate is not null && f.IsOf(project)) is { ItemTemplate: { } test } => [test],
         _ => [],
     };
 

@@ -725,7 +725,7 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
 
     /// <summary>A class's tests debugged with Any exception on, as every folder has it, in whatever order xUnit runs them: the
     /// run stops at one's breakpoint and at the exception another's own code leaves to xUnit, each once, and never at a third's
-    /// Assert.Skip, which xUnit catches to tell the test skipped (TestOutcomeSignals); then the run ends, each test told.</summary>
+    /// Assert.Skip, which xUnit catches to tell the test skipped (TestFrameworks.SkipExceptions); then the run ends, each test told.</summary>
     private void A_debugged_run_stops_at_a_tests_breakpoint_and_its_own_exception_but_never_at_a_skip()
     {
         string tests = Write(folder, "OutcomeTests.cs", "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class OutcomeTests\n{\n" +

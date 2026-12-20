@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Xml.Linq;
 using Passenger.Core;
 using Passenger.TestHits;
+using Passenger.Workspace;
 
 namespace Passenger.App.Testing;
 
@@ -147,7 +148,8 @@ public static class TestHitsRun
     }
 
     /// <summary>VSTest's settings given the hook among the in-process data collectors, with the port it tells Passenger on, and
-    /// asking xUnit, MSTest and NUnit to run their tests one at a time, so what is counted between two ends is one test's.</summary>
+    /// asking each framework to run its tests one at a time (<see cref="TestFrameworks.OneAtATimeIn"/>), so what is counted
+    /// between two ends is one test's.</summary>
     private static void Into(XElement root, int port)
     {
         XElement collectors = Child(Child(root, "InProcDataCollectionRunSettings"), "InProcDataCollectors");
@@ -156,13 +158,7 @@ public static class TestHitsRun
             new XAttribute("assemblyQualifiedName", $"Passenger.TestHits.TestHitsCollector, {AssemblyName.GetAssemblyName(HookPath).FullName}"),
             new XAttribute("codebase", HookPath),
             new XElement("Configuration", new XElement("Port", port.ToString(CultureInfo.InvariantCulture)))));
-        XElement xunit = Child(root, "xUnit");
-        xunit.SetElementValue("ParallelizeTestCollections", "false");
-        xunit.SetElementValue("MaxParallelThreads", "1");
-        XElement mstest = Child(root, "MSTest");
-        mstest.SetElementValue("DisableParallelization", "true");
-        Child(mstest, "Parallelize").SetElementValue("Workers", "1");
-        Child(root, "NUnit").SetElementValue("NumberOfTestWorkers", "0");
+        TestFrameworks.OneAtATimeIn(root);
 
         static XElement Child(XElement parent, string name)
         {
