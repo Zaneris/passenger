@@ -107,14 +107,22 @@ internal static class AsBuilt
         }
         AsyncQueue<CompilationEvent> events = new();
         Compilation driven = compilation.WithSemanticModelProvider(CachingSemanticModelProvider.Instance).WithEventQueue(events);
-        (AnalyzerDriver driver, AnalysisScope scope) = await StartedAsync(project, driven, analyzers, OwnOf, BuildFilter, cancel).ConfigureAwait(false);
-        using (driver)
+        try
         {
-            driver.AttachQueueAndStartProcessingEvents(events, scope, usingPrePopulatedEventQueue: false, cancel);
-            // Asked only to drive the analyzers' events: the compiler analyzer reports what the server's analysis does of them.
-            _ = driven.GetDiagnostics(cancel);
-            ImmutableArray<Diagnostic> analysed = await driver.GetDiagnosticsAsync(driven, cancel).ConfigureAwait(false);
-            return driver.ApplyProgrammaticSuppressionsAndFilterDiagnostics(parsed.AddRange(analysed), driven, cancel);
+            (AnalyzerDriver driver, AnalysisScope scope) = await StartedAsync(project, driven, analyzers, OwnOf, BuildFilter, cancel).ConfigureAwait(false);
+            using (driver)
+            {
+                driver.AttachQueueAndStartProcessingEvents(events, scope, usingPrePopulatedEventQueue: false, cancel);
+                // Asked only to drive the analyzers' events: the compiler analyzer reports what the server's analysis does of them.
+                _ = driven.GetDiagnostics(cancel);
+                ImmutableArray<Diagnostic> analysed = await driver.GetDiagnosticsAsync(driven, cancel).ConfigureAwait(false);
+                return driver.ApplyProgrammaticSuppressionsAndFilterDiagnostics(parsed.AddRange(analysed), driven, cancel);
+            }
+        }
+        finally
+        {
+            // A library's symbols may keep the driven copy alive long after (#3356), but its files' bound models go with its analysis.
+            CachingSemanticModelProvider.Instance.ClearCache(driven);
         }
     }
 

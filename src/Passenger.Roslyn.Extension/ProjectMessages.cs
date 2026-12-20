@@ -36,6 +36,13 @@ public static class ProjectMethods
     public const string AnalyzerCopiesVariable = "PASSENGER_ANALYZER_COPIES";
 }
 
+/// <summary>What Passenger's extension says in the server's log, which a reader of the log finds by these words.</summary>
+public static class ServerNotes
+{
+    /// <summary>The start of the line saying the server's heap was collected and given back once its work stopped.</summary>
+    public const string Collected = "Collected once its work stopped";
+}
+
 /// <summary>The projects to load (or load again), in order, the solution they are of, and the global properties a restore
 /// the server runs from then on is given (the folder's build configuration: none for the one MSBuild takes given none;
 /// null leaving them as they were).</summary>

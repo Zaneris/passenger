@@ -223,6 +223,117 @@ public sealed class ProjectLoadTests : IDisposable
         window.Close();
     }
 
+    /// <summary>#3356: an agent's long session of edits, each analysed again across the solution, its file looked at in a
+    /// tab and its usages asked, leaves the language server near its footprint after the first once its work stops: what
+    /// the analyses bound is let go of and the heap given back as the server falls quiet. Its classes derive from a
+    /// library's class and implement the project's own interface, as a desktop app's controls do, so a library's symbols
+    /// keep each analysis's copy of the compilation.</summary>
+    [AvaloniaFact]
+    public void A_long_session_of_edits_analysed_again_leaves_the_language_server_near_its_first_footprint_once_it_falls_quiet()
+    {
+        using IDisposable hang = Limits.BeginHang();
+        File.Delete(project);
+        for (int file = 0; file < SessionFiles; file++)
+        {
+            TestFolders.Write(folder, $"Shown/Item{file}.cs", ShownItem(file, 0));
+        }
+        TestFolders.Write(folder, "Shown/IShown.cs", "namespace Shown;\n\npublic interface IShown\n{\n    string Shown { get; }\n\n    int Count(int times);\n}\n");
+        TestFolders.Write(folder, "Shown/Shown.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Shown.slnx", "<Solution>\n  <Project Path=\"Shown/Shown.csproj\" />\n</Solution>\n");
+        MainWindow window = Open();
+        int checkedRounds = 0;
+        window.CSharpService!.CheckingChanged += (_, _) => checkedRounds += window.CSharpService.IsChecking ? 0 : 1;
+        window.ApplySettings(window.Settings with { SolutionWideAnalysis = true });
+        window.OpenFile(Path.Combine(folder, "Shown", "Item0.cs"));
+        Passenger.Lsp.LanguageServer server = window.CSharpService.Session!.Server;
+        long most = 0;
+        // What the server holds, looked at as each wait looks again: the most it held while it worked.
+        bool Held(bool done)
+        {
+            most = Math.Max(most, HelperMemory.Of(server.ProcessId) ?? 0);
+            return done;
+        }
+        Ui.WaitFor(() => Held(window.CSharpService.IsAnalysing is false), "the solution's first analysis to end", TimeSpan.FromMinutes(3).Scaled());
+        long first = 0;
+        int collected = 0;
+        for (int round = 1; round <= SessionRounds; round++)
+        {
+            collected = Collections(server);
+            int checkedBefore = checkedRounds;
+            string edited = Path.Combine(folder, "Shown", $"Item{round % SessionFiles}.cs");
+            File.WriteAllText(edited, ShownItem(round % SessionFiles, round));
+            Ui.WaitFor(() => Held(checkedRounds > checkedBefore), () => $"the solution's analysis of round {round}'s edit to end ({window.CSharpService.State})",
+                TimeSpan.FromMinutes(2).Scaled());
+            // The edited file looked at as an agent looks: in a tab of its own, its property's usages asked.
+            window.OpenFile(edited);
+            OpenDocument opened = window.EditorArea.Active!;
+            Passenger.Lsp.LspDocument lsp = window.CSharpService.For(opened)!.Lsp!;
+            int shown = opened.Text.Snapshot.ToString().IndexOf("string Shown", StringComparison.Ordinal) + "string ".Length;
+            Assert.NotEmpty(Ui.Await(lsp.ReferencesAsync(shown), $"the usages of round {round}'s Shown"));
+            Held(true);
+            if (round == 1)
+            {
+                first = CollectedFootprint(window, server, collected, round);
+            }
+        }
+        long last = CollectedFootprint(window, server, collected, SessionRounds);
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"The language server held {Sizes.Said(first)} after round 1, at most {Sizes.Said(most)} while it worked, and {Sizes.Said(last)} after round {SessionRounds}");
+        Assert.Equal(server, window.CSharpService.Session!.Server);
+        Assert.True(first > 0 && last - first < SessionGrown,
+            $"The language server held {Sizes.Said(first)} once its first round of analysis ended and {Sizes.Said(last)} after its {SessionRounds}th: "
+            + "each edit's analysis keeps what it bound");
+        Assert.True(most - last > (most - first) / 2,
+            $"The language server held {Sizes.Said(last)} once quiet after its last round, near the {Sizes.Said(most)} it held while it worked: "
+            + "it keeps what its work committed for as long as it then sits idle");
+        window.Close();
+    }
+
+    /// <summary>The server's footprint once its log says it collected its heap after the work of a round, which the log had
+    /// said <paramref name="collected"/> times before.</summary>
+    private static long CollectedFootprint(MainWindow window, Passenger.Lsp.LanguageServer server, int collected, int round)
+    {
+        Ui.WaitFor(() => Collections(server) > collected, () => $"the language server to collect its heap once it fell quiet after round {round} ({window.CSharpService?.State})",
+            TimeSpan.FromMinutes(2).Scaled());
+        return HelperMemory.Of(server.ProcessId) ?? 0;
+    }
+
+    /// <summary>How many times the server's log says it collected its heap once its work stopped.</summary>
+    private static int Collections(Passenger.Lsp.LanguageServer server) =>
+        Ui.Shared(server.LogPath).Split('\n').Count(line => line.Contains(Passenger.Roslyn.Extension.ServerNotes.Collected, StringComparison.Ordinal));
+
+    /// <summary>A class of the session's project, its members written anew in each round that edits it.</summary>
+    private static string ShownItem(int file, int round) => $$"""
+        namespace Shown;
+
+        public sealed class Item{{file}} : System.EventArgs, IShown
+        {
+            public string Shown => "Item{{file}} of round {{round}}";
+
+            public int Count(int times)
+            {
+                System.Collections.Generic.List<int> made = [];
+                for (int at = 0; at < times; at++)
+                {
+                    made.Add(at * {{file + round}});
+                }
+                return System.Linq.Enumerable.Sum(made);
+            }
+
+            public override string ToString() => string.Join(", ", Shown, Count({{round}}));
+        }
+
+        """;
+
+    /// <summary>The files of the session's project.</summary>
+    private const int SessionFiles = 300;
+
+    /// <summary>How many rounds of an edit and its analysis the session has after its first.</summary>
+    private const int SessionRounds = 12;
+
+    /// <summary>The most the language server may grow from its first round's end to its last.</summary>
+    private const long SessionGrown = 100L * 1024 * 1024;
+
     /// <summary>How often <see cref="A_generator_project_built_again_and_again_reaches_the_code_and_leaves_the_language_servers_memory_where_it_was"/>
     /// builds the generator again.</summary>
     private const int Rebuilds = 15;

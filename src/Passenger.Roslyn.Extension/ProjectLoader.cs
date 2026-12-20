@@ -38,6 +38,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         client = services.GetRequiredService<IClientLanguageServerManager>();
         this.services = services;
         analyzersFollowed = AnalyzersKept.Follow(_workspaceFactory.HostWorkspace);
+        IdleCollection.Begin(_logger);
         AnalyzerCopies.Follow(_workspaceFactory.HostProjectFactory.FileChangeWatcher, projects =>
         {
             foreach (string project in projects)
