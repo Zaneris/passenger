@@ -241,6 +241,21 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
         Assert.InRange(view.Types[0].Bytes, 30_000_000, 120_000_000);
         Assert.Contains(view.BackTraces, r => r.Node.Name.StartsWith("Work.Allocate", StringComparison.Ordinal));
         Assert.Contains("of generation 0", view.CollectionsSummary, StringComparison.Ordinal);
+        // The type Down chooses on the Allocations page lists its own back traces; Copy on the GC page writes a collection's cells.
+        view.ShowPage(Passenger.App.Profiling.ProfilerPage.Allocations);
+        Ui.Settle();
+        Assert.Equal([0], view.TypesGrid.ChosenRows);
+        view.TypesGrid.Focus();
+        Ui.Press(window, "DOWN");
+        Assert.True(view.Types.Count > 1 && ReferenceEquals(view.Types[1].BackTraces, view.BackTraces[0].Node),
+            $"The second of {view.Types.Count} types allocated, chosen, lists {view.BackTraces.FirstOrDefault()?.Node.Name ?? "no back traces"}");
+        view.ShowPage(Passenger.App.Profiling.ProfilerPage.Collections);
+        Ui.Settle();
+        Passenger.App.Tables.Table gcs = view.CollectionsGrid.Table!;
+        view.CollectionsGrid.Focus();
+        Ui.Press(window, "DOWN");
+        Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Copy));
+        Assert.Equal(string.Join('\t', Enumerable.Range(0, gcs.ColumnCount).Select(c => gcs.Cell(0, c))) + Environment.NewLine, Ui.Clipboard(window));
 
         // What the run holds grows with where its threads were caught, not how often: each stack is kept once.
         Assert.True(snapshot.Stacks * 10 < snapshot.Samples, $"{snapshot.Stacks} stacks kept for {snapshot.Samples} samples");
@@ -366,18 +381,32 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
             view.ShowPage(Passenger.App.Profiling.ProfilerPage.HotSpots);
             Ui.Settle();
-            Avalonia.Controls.ListBox spots = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Avalonia.Controls.ListBox>()
-                .Single(l => ReferenceEquals(l.ItemsSource, view.Snapshot!.HotSpots));
+            Passenger.App.Tables.CellGrid spots = view.HotSpotsGrid;
+            bool sourced = false;
             foreach ((string frame, int line) in (ReadOnlySpan<(string, int)>)[("Worker+<CrunchAsync>d__0.MoveNext(", Brace("static async Task CrunchAsync()")),
                 ("Outer+Inner.Spin(", Brace("static void Spin()")), ("Box`1[System.__Canon].Churn(", Brace("static void Churn()")), ("Program+<>c.<Main>b__", lambda)])
             {
-                HotSpot spot = view.Snapshot!.HotSpots.FirstOrDefault(h => h.Name.StartsWith(frame, StringComparison.Ordinal))
-                    ?? throw new Xunit.Sdk.XunitException($"No hot spot is {frame}…: {string.Join(", ", view.Snapshot.HotSpots.Take(12).Select(h => h.Name))}");
+                int row = view.HotSpots.ToList().FindIndex(h => h.Name.StartsWith(frame, StringComparison.Ordinal));
+                HotSpot spot = row >= 0 ? view.HotSpots[row]
+                    : throw new Xunit.Sdk.XunitException($"No hot spot is {frame}…: {string.Join(", ", view.HotSpots.Take(12).Select(h => h.Name))}");
                 window.OpenFile(Path.Combine(project, "Shapes.csproj"));
-                string shown = string.Concat(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Ui.Row(spots, spot)).OfType<Avalonia.Controls.TextBlock>().Select(t => t.Text));
+                string shown = spots.Table!.Cell(row, 0);
                 Assert.True(!frame.EndsWith("b__", StringComparison.Ordinal) || shown.Contains("Program.Main.lambda(", StringComparison.Ordinal),
                     $"The lambda's hot spot, {spot.Name}, reads {shown}, where the Call Stack names it Program.Main.lambda");
-                Ui.DoubleClick(Ui.Row(spots, spot));
+                // A row's source opens by a double click, or by F4 on the row chosen, each in turn.
+                spots.Choose((row, 0), (row, 0));
+                Ui.Settle();
+                Point at = new(40, (row * ListRow.Height) - spots.ScrollOffset.Y + (ListRow.Height / 2));
+                sourced = !sourced;
+                if (sourced)
+                {
+                    Ui.DoubleClick(spots, at);
+                }
+                else
+                {
+                    Ui.Click(spots, at);
+                    Ui.Press(window, "F4");
+                }
                 Ui.WaitFor(() => window.EditorArea.Active?.Path is { } open && PathNames.Same(open, program),
                     () => $"Go to Source on {spot.Name} to open Program.cs, where {window.EditorArea.Active?.Path} is open ({window.Status})");
                 Assert.True(window.EditorArea.CodeEditor.CaretPosition.Line == line,

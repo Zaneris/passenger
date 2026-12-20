@@ -599,31 +599,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{count} de generación {generation}</target>
         <note>How many garbage collections were of one generation, in the GC tab's summary.</note>
       </trans-unit>
-      <trans-unit id="CollectionNumbered">
-        <source>Collection {number}, generation {generation}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Recolección {number}, generación {generation}</target>
-        <note>A garbage collection's row in the GC tab: its number in the run and its generation.</note>
-      </trans-unit>
-      <trans-unit id="CollectionAt">
-        <source>at {ms} ms</source>
-        <target state="translated" state-qualifier="leveraged-mt">a los {ms} ms</target>
-        <note>When a garbage collection ran, in the GC tab's row.</note>
-      </trans-unit>
-      <trans-unit id="CollectionPaused">
-        <source>paused {ms} ms</source>
-        <target state="translated" state-qualifier="leveraged-mt">pausa de {ms} ms</target>
-        <note>How long a garbage collection paused the program, in the GC tab's row.</note>
-      </trans-unit>
-      <trans-unit id="SpotOwn">
-        <source>{share}  {ms} ms</source>
-        <target state="translated" state-qualifier="leveraged-mt">{share}  {ms} ms</target>
-        <note>A hot spot's own time: its share of the run and its milliseconds, padded to line up.</note>
-      </trans-unit>
-      <trans-unit id="SpotTotal">
-        <source>{ms} ms in all</source>
-        <target state="translated" state-qualifier="leveraged-mt">{ms} ms en total</target>
-        <note>A hot spot's time with what it calls, padded to line up.</note>
-      </trans-unit>
       <trans-unit id="EventPipeTraces">
         <source>EventPipe traces</source>
         <target state="translated" state-qualifier="leveraged-mt">Trazas de EventPipe</target>
@@ -784,11 +759,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{share}  {kilobytes} KB</target>
         <note>A back trace's row on the Allocations page, in the code font: its share of the type's allocations (12.5%) and how many kilobytes it allocated, each padded with spaces to line up; keep the two spaces between them.</note>
       </trans-unit>
-      <trans-unit id="AllocatedShare">
-        <source>{share}  {size}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{share}  {size}</target>
-        <note>An allocated type's row on the Allocations page, in the code font: its share of all allocations (12.5%) and its size (1.5 MB), each padded with spaces to line up; keep the two spaces between them.</note>
-      </trans-unit>
       <trans-unit id="CollectionsRow">
         <source>GC</source>
         <target state="translated" state-qualifier="leveraged-mt">GC</target>
@@ -858,6 +828,51 @@
         <source>Awaiting</source>
         <target state="translated" state-qualifier="leveraged-mt">En espera</target>
         <note>The Profiler's Async page: the column of the time an operation's runs spent awaiting rather than running.</note>
+      </trans-unit>
+      <trans-unit id="MethodColumn">
+        <source>Method</source>
+        <target state="translated" state-qualifier="leveraged-mt">Método</target>
+        <note>The Profiler's Hot Spots page: the column naming each method.</note>
+      </trans-unit>
+      <trans-unit id="ShareColumn">
+        <source>Share</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proporción</target>
+        <note>A Profiler table's column of each row's share of the whole, a percentage: of the run's time spent in a method itself on the Hot Spots page, of all the run allocated on the Allocations page.</note>
+      </trans-unit>
+      <trans-unit id="SizeColumn">
+        <source>Size</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tamaño</target>
+        <note>A Profiler table's column of sizes in bytes: what the run allocated of a type, on the Allocations page; a kept snapshot's file, on the Snapshots page.</note>
+      </trans-unit>
+      <trans-unit id="CollectionColumn">
+        <source>Collection</source>
+        <target state="translated" state-qualifier="leveraged-mt">Recolección</target>
+        <note>The Profiler's GC page: the column numbering each garbage collection in the run.</note>
+      </trans-unit>
+      <trans-unit id="GenerationColumn">
+        <source>Generation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Generación</target>
+        <note>The Profiler's GC page: the column of each garbage collection's generation (0, 1 or 2).</note>
+      </trans-unit>
+      <trans-unit id="WhenColumn">
+        <source>When</source>
+        <target state="translated" state-qualifier="leveraged-mt">Momento</target>
+        <note>A Profiler table's column of when each row happened: a garbage collection's time into the run on the GC page, a kept snapshot's date and time on the Snapshots page.</note>
+      </trans-unit>
+      <trans-unit id="PauseColumn">
+        <source>Pause</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pausa</target>
+        <note>The Profiler's GC page: the column of how long each garbage collection paused the program.</note>
+      </trans-unit>
+      <trans-unit id="ReasonColumn">
+        <source>Reason</source>
+        <target state="translated" state-qualifier="leveraged-mt">Motivo</target>
+        <note>The Profiler's GC page: the column of why each garbage collection ran, in the runtime's own words.</note>
+      </trans-unit>
+      <trans-unit id="ProgramColumn">
+        <source>Program</source>
+        <target state="translated" state-qualifier="leveraged-mt">Programa</target>
+        <note>The Profiler's Snapshots page: the column naming the program each kept snapshot is of.</note>
       </trans-unit>
       <trans-unit id="AsyncSummary">
         <source>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</source>

@@ -13,7 +13,7 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>The long lists a running program fills, scrolled with the wheel as <see cref="LongListsTests"/> scrolls the
-/// IDE's own: its values at a stop, its profile's call tree, hot spots and allocated types, and a heap snapshot's objects,
+/// IDE's own: its values at a stop, its profile's call tree, and a heap snapshot's objects,
 /// each of a hundred items against a thousand, from one program built once (<see cref="Lots"/>). Debugged and profiled
 /// through the window, so run alone.</summary>
 [Collection(Alone.Name)]
@@ -34,7 +34,7 @@ public sealed class ProgramListsTests : IClassFixture<ProgramListsTests.Lots>
     public void A_scroll_step_down_a_thousand_rows_hands_the_rows_others_never_making_one_again()
     {
         Flow.StepApart("a scroll step down an objects thousand fields in variables hands the rows other fields never making one again", () => new ProgramListsTests(lots), t => t.A_scroll_step_down_an_objects_thousand_fields_in_variables_hands_the_rows_other_fields_never_making_one_again());
-        Flow.StepApart("a scroll step down a profiles thousand methods and types hands the rows others never making one again", () => new ProgramListsTests(lots), t => t.A_scroll_step_down_a_profiles_thousand_methods_and_types_hands_the_rows_others_never_making_one_again());
+        Flow.StepApart("a scroll step down a profiles thousand methods in its call tree hands the rows others never making one again", () => new ProgramListsTests(lots), t => t.A_scroll_step_down_a_profiles_thousand_methods_in_its_call_tree_hands_the_rows_others_never_making_one_again());
         Flow.StepApart("a scroll step down a heap snapshots thousand objects of a type hands the rows other objects never making one again", () => new ProgramListsTests(lots), t => t.A_scroll_step_down_a_heap_snapshots_thousand_objects_of_a_type_hands_the_rows_other_objects_never_making_one_again());
     }
 
@@ -67,7 +67,7 @@ public sealed class ProgramListsTests : IClassFixture<ProgramListsTests.Lots>
         }
     }
 
-    private void A_scroll_step_down_a_profiles_thousand_methods_and_types_hands_the_rows_others_never_making_one_again()
+    private void A_scroll_step_down_a_profiles_thousand_methods_in_its_call_tree_hands_the_rows_others_never_making_one_again()
     {
         MainWindow window = lots.Open(null, languageServer: false);
         try
@@ -84,10 +84,6 @@ public sealed class ProgramListsTests : IClassFixture<ProgramListsTests.Lots>
             }
             Holds("The profiler's call tree", "methods", ProfilerPage.CallTree, l => ReferenceEquals(l.ItemsSource, view.Rows),
                 () => view.Rows.Count(r => r.Node.Name.StartsWith("Calls.M", StringComparison.Ordinal)));
-            Holds("The profiler's hot spots", "methods", ProfilerPage.HotSpots, l => l.ItemsSource is IReadOnlyList<HotSpot>,
-                () => view.Snapshot!.HotSpots.Count(s => s.Name.StartsWith("Calls.M", StringComparison.Ordinal)));
-            Holds("The profiler's allocated types", "types", ProfilerPage.Allocations, l => l.ItemsSource is IReadOnlyList<AllocatedType>,
-                () => view.Types.Count(t => t.Name.StartsWith("Made", StringComparison.Ordinal)));
 
             // Each snapshot opened on the page, listing most of what the program made: a sampler can miss a method's few milliseconds.
             void Holds(string list, string items, ProfilerPage page, Func<ListBox, bool> which, Func<int> listed) =>

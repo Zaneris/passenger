@@ -489,26 +489,6 @@
     <value>{count} of generation {generation}</value>
     <comment>How many garbage collections were of one generation, in the GC tab's summary.</comment>
   </data>
-  <data name="CollectionNumbered" xml:space="preserve">
-    <value>Collection {number}, generation {generation}</value>
-    <comment>A garbage collection's row in the GC tab: its number in the run and its generation.</comment>
-  </data>
-  <data name="CollectionAt" xml:space="preserve">
-    <value>at {ms} ms</value>
-    <comment>When a garbage collection ran, in the GC tab's row.</comment>
-  </data>
-  <data name="CollectionPaused" xml:space="preserve">
-    <value>paused {ms} ms</value>
-    <comment>How long a garbage collection paused the program, in the GC tab's row.</comment>
-  </data>
-  <data name="SpotOwn" xml:space="preserve">
-    <value>{share}  {ms} ms</value>
-    <comment>A hot spot's own time: its share of the run and its milliseconds, padded to line up.</comment>
-  </data>
-  <data name="SpotTotal" xml:space="preserve">
-    <value>{ms} ms in all</value>
-    <comment>A hot spot's time with what it calls, padded to line up.</comment>
-  </data>
   <data name="EventPipeTraces" xml:space="preserve">
     <value>EventPipe traces</value>
     <comment>The kind of file Open Snapshot's panel offers (.nettrace).</comment>
@@ -637,10 +617,6 @@
     <value>{share}  {kilobytes} KB</value>
     <comment>A back trace's row on the Allocations page, in the code font: its share of the type's allocations (12.5%) and how many kilobytes it allocated, each padded with spaces to line up; keep the two spaces between them.</comment>
   </data>
-  <data name="AllocatedShare" xml:space="preserve">
-    <value>{share}  {size}</value>
-    <comment>An allocated type's row on the Allocations page, in the code font: its share of all allocations (12.5%) and its size (1.5 MB), each padded with spaces to line up; keep the two spaces between them.</comment>
-  </data>
   <data name="CollectionsRow" xml:space="preserve">
     <value>GC</value>
     <comment>The profiler timeline's row of garbage collections, named short beside the threads' rows (GC is short for garbage collection).</comment>
@@ -696,6 +672,42 @@
   <data name="AwaitingColumn" xml:space="preserve">
     <value>Awaiting</value>
     <comment>The Profiler's Async page: the column of the time an operation's runs spent awaiting rather than running.</comment>
+  </data>
+  <data name="MethodColumn" xml:space="preserve">
+    <value>Method</value>
+    <comment>The Profiler's Hot Spots page: the column naming each method.</comment>
+  </data>
+  <data name="ShareColumn" xml:space="preserve">
+    <value>Share</value>
+    <comment>A Profiler table's column of each row's share of the whole, a percentage: of the run's time spent in a method itself on the Hot Spots page, of all the run allocated on the Allocations page.</comment>
+  </data>
+  <data name="SizeColumn" xml:space="preserve">
+    <value>Size</value>
+    <comment>A Profiler table's column of sizes in bytes: what the run allocated of a type, on the Allocations page; a kept snapshot's file, on the Snapshots page.</comment>
+  </data>
+  <data name="CollectionColumn" xml:space="preserve">
+    <value>Collection</value>
+    <comment>The Profiler's GC page: the column numbering each garbage collection in the run.</comment>
+  </data>
+  <data name="GenerationColumn" xml:space="preserve">
+    <value>Generation</value>
+    <comment>The Profiler's GC page: the column of each garbage collection's generation (0, 1 or 2).</comment>
+  </data>
+  <data name="WhenColumn" xml:space="preserve">
+    <value>When</value>
+    <comment>A Profiler table's column of when each row happened: a garbage collection's time into the run on the GC page, a kept snapshot's date and time on the Snapshots page.</comment>
+  </data>
+  <data name="PauseColumn" xml:space="preserve">
+    <value>Pause</value>
+    <comment>The Profiler's GC page: the column of how long each garbage collection paused the program.</comment>
+  </data>
+  <data name="ReasonColumn" xml:space="preserve">
+    <value>Reason</value>
+    <comment>The Profiler's GC page: the column of why each garbage collection ran, in the runtime's own words.</comment>
+  </data>
+  <data name="ProgramColumn" xml:space="preserve">
+    <value>Program</value>
+    <comment>The Profiler's Snapshots page: the column naming the program each kept snapshot is of.</comment>
   </data>
   <data name="AsyncSummary" xml:space="preserve">
     <value>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</value>

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -8,6 +9,7 @@ using Avalonia.Threading;
 using Passenger.Editor;
 using Passenger.Profiler;
 using Passenger.Core;
+using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 
 namespace Passenger.App.Profiling;
@@ -70,15 +72,25 @@ public enum ProfilerPage
 /// (<see cref="MemoryView"/>); the Snapshots page lists the open folder's earlier runs.</summary>
 public sealed class ProfilerView : DockPanel
 {
+    /// <summary>A number's column, as wide as in the profiler's other tables, and as a grid's columns are written.</summary>
+    private const double NumberWidth = 92;
+    private static readonly string NumberColumn = NumberWidth.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     private readonly TreeRows<CallRow> rows = [];
     private readonly TreeList tree;
-    private readonly ListBox spots;
+    private readonly CellGrid spots;
+    private readonly DockPanel spotsTable;
     private readonly TreeRows<CallRow> traces = [];
-    private readonly ListBox types;
+    private readonly CellGrid types;
+    private readonly DockPanel typesTable;
+
+    /// <summary>The allocated type whose back traces are listed, null for none.</summary>
+    private AllocatedType? traced;
     private readonly TreeList backTraces;
     private readonly PaneSplit allocations;
     private readonly TextBlock collectionsSummary;
-    private readonly ListBox collections;
+    private readonly CellGrid collections;
+    private readonly DockPanel collectionsTable;
     private readonly DockPanel garbage;
     private readonly Banner offer = new();
     private readonly Button offerLink;
@@ -93,7 +105,8 @@ public sealed class ProfilerView : DockPanel
     private readonly Button heap;
     private readonly FlameGraph flame;
     private readonly ScrollViewer flameScroll;
-    private readonly ListBox kept;
+    private readonly CellGrid kept;
+    private readonly DockPanel keptTable;
     private readonly TextBlock keptSummary;
     private readonly DockPanel keptPage;
     private string? keptFolder;
@@ -118,18 +131,13 @@ public sealed class ProfilerView : DockPanel
         };
         ReusedRows.Use(tree, Row);
         TreeKeys.Attach<CallRow>(tree, Toggle, OpenRow);
-        spots = new ListBox
-        {
-            Classes = { StyleClasses.Tree },
-        };
-        ReusedRows.Use(spots, Spot);
-        ListKeys.Act(spots, new ListActs { Open = OpenSpot, Source = OpenSpot });
-        types = new ListBox
-        {
-            Classes = { StyleClasses.Tree },
-        };
-        ReusedRows.Use(types, Allocated);
-        types.SelectionChanged += (_, _) => ShowBackTraces();
+        spots = TableOf(ProfilingWords.HotSpotsTab, ColumnTitles.OfNumbers((ProfilingWords.MethodColumn, 0), (ProfilingWords.ShareColumn, NumberWidth),
+            (ProfilingWords.OwnTimeColumn, NumberWidth), (ProfilingWords.TimeInAllColumn, NumberWidth)), out spotsTable);
+        spots.RowActed += (_, row) => OpenSpot(row);
+        spots.RowSourced += (_, row) => OpenSpot(row);
+        types = TableOf(ProfilingWords.AllocationsTab, ColumnTitles.OfNumbers((ProfilingWords.TypeColumn, 0), (ProfilingWords.ShareColumn, NumberWidth),
+            (ProfilingWords.SizeColumn, NumberWidth)), out typesTable);
+        types.CaretMoved += (_, _) => ShowBackTraces();
         backTraces = new TreeList
         {
             Classes = { StyleClasses.Tree },
@@ -137,17 +145,15 @@ public sealed class ProfilerView : DockPanel
         };
         ReusedRows.Use(backTraces, Row);
         TreeKeys.Attach<CallRow>(backTraces, Toggle, row => Open(row.Node.Name, row.Node.Code));
-        allocations = new PaneSplit(types, backTraces, "2*,1,3*");
+        allocations = new PaneSplit(typesTable, backTraces, "2*,1,3*");
         collectionsSummary = new WrappingWords { Margin = new Thickness(Gaps.Wide, Gaps.Normal) };
-        collections = new ListBox
-        {
-            Classes = { StyleClasses.Tree },
-        };
-        ReusedRows.Use(collections, CollectionRow);
+        collections = TableOf(ProfilingWords.GcTab, ColumnTitles.Of($"{NumberColumn},{NumberColumn},{NumberColumn},{NumberColumn},*", [ProfilingWords.CollectionColumn,
+            ProfilingWords.GenerationColumn, ProfilingWords.WhenColumn, ProfilingWords.PauseColumn, ProfilingWords.ReasonColumn], ColumnTitles.OverList, cell: 0,
+            numbersAt: column => column < 4), out collectionsTable);
         garbage = new DockPanel();
         DockPanel.SetDock(collectionsSummary, Dock.Top);
         garbage.Children.Add(collectionsSummary);
-        garbage.Children.Add(collections);
+        garbage.Children.Add(collectionsTable);
         memory = new MemoryView();
         memory.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         frames = new FramesView();
@@ -159,12 +165,9 @@ public sealed class ProfilerView : DockPanel
         tasks.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         flame = new FlameGraph();
         flameScroll = new ScrollViewer { Content = flame, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        kept = new ListBox
-        {
-            Classes = { StyleClasses.Tree },
-        };
-        ReusedRows.Use(kept, KeptRow);
-        ListKeys.Act(kept, new ListActs { Open = OpenKept });
+        kept = TableOf(ProfilingWords.SnapshotsTab, ColumnTitles.Of($"*,0,{NumberColumn}", [ProfilingWords.ProgramColumn, ProfilingWords.WhenColumn,
+            ProfilingWords.SizeColumn], ColumnTitles.OverList, numbersAt: column => column == 2), out keptTable);
+        kept.RowActed += (_, row) => OpenKept(row);
         keptSummary = new WrappingWords { Margin = new Thickness(Gaps.Wide, Gaps.Normal), VerticalAlignment = VerticalAlignment.Center };
         Button reveal = new()
         {
@@ -179,7 +182,7 @@ public sealed class ProfilerView : DockPanel
         keptHead.Children.Add(keptSummary);
         keptPage = new DockPanel();
         keptPage.Children.Add(keptHead);
-        keptPage.Children.Add(kept);
+        keptPage.Children.Add(keptTable);
         placeholder = new EmptyState(ProfilingWords.ProfilePlaceholder);
         placeholder.Offer(AppActions.Profile, ProfilingWords.ProfileOffer);
         placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
@@ -218,7 +221,7 @@ public sealed class ProfilerView : DockPanel
         timelineBand = new Border { [DockProperty] = Dock.Top, BorderThickness = Hairlines.Below, Child = timeline, IsVisible = false, Padding = new Thickness(0, Gaps.Tight) };
         timelineBand.Bind(Border.BorderBrushProperty, timelineBand.GetResourceObservable(TokenKeys.Divider));
         Children.Add(timelineBand);
-        Children.Add(new Panel { Children = { tree, spots, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage, placeholder } });
+        Children.Add(new Panel { Children = { tree, spotsTable, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage, placeholder } });
         ticking = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         ticking.Tick += (_, _) => ShownWords.Set(status, TextBlock.TextProperty, ProfilingWords.ProfilingFor(running, Durations.Words(elapsed?.Invoke() ?? TimeSpan.Zero)));
         ShowPage(ProfilerPage.CallTree);
@@ -281,7 +284,7 @@ public sealed class ProfilerView : DockPanel
     }
 
     /// <summary>The open folder's snapshots, the newest first, as the Snapshots page lists them.</summary>
-    public IReadOnlyList<SnapshotFile> Kept => kept.ItemsSource as IReadOnlyList<SnapshotFile> ?? [];
+    public IReadOnlyList<SnapshotFile> Kept => (kept.Table as ListedTable<SnapshotFile>)?.Items ?? [];
 
     /// <summary>The Snapshots page's line saying where they are kept.</summary>
     public string KeptSummary => keptSummary.Text ?? string.Empty;
@@ -297,43 +300,47 @@ public sealed class ProfilerView : DockPanel
     public void ShowKept(string folder, IReadOnlyList<SnapshotFile> files)
     {
         keptFolder = folder;
-        kept.ItemsSource = files;
+        kept.Table = new ListedTable<SnapshotFile>(KeptColumns, files, key: file => file.Path);
+        keptTable.IsVisible = files.Count > 0;
         ShownWords.Set(keptSummary, TextBlock.TextProperty, files.Count == 0 ? ProfilingWords.NoSnapshotsKept(folder, Snapshots.Kept) : ProfilingWords.SnapshotsKept(files.Count, folder, Snapshots.Kept));
         ToolButtons.Grey(pages[ProfilerPage.Snapshots], null);
         ShowPage(Snapshot is null && Memory is null && !ticking.IsEnabled && files.Count > 0 ? ProfilerPage.Snapshots : pages.Choice);
     }
 
-    private void OpenSpot()
+    /// <summary>A tool window's table of the page's rows (<see cref="CellGrid.Under"/>), named for a screen reader as its tab
+    /// is, its <paramref name="titles"/> over it in <paramref name="table"/>, each number's column as wide as its widest number.</summary>
+    private static CellGrid TableOf(Words named, ColumnTitles titles, out DockPanel table)
     {
-        if (spots.SelectedItem is HotSpot spot)
+        CellGrid grid = CellGrid.Under(titles.Fitting(_ => { }));
+        ShownWords.Set(grid, AutomationProperties.NameProperty, named);
+        table = new DockPanel { Children = { titles, grid } };
+        return grid;
+    }
+
+    private void OpenSpot(int row)
+    {
+        if (row < HotSpots.Count)
         {
-            Open(spot.Name, spot.Code);
+            Open(HotSpots[row].Name, HotSpots[row].Code);
         }
     }
 
-    private void OpenKept()
+    private void OpenKept(int row)
     {
-        if (kept.SelectedItem is SnapshotFile file)
+        if (row < Kept.Count)
         {
-            OpenKeptRequested?.Invoke(this, file.Path);
+            OpenKeptRequested?.Invoke(this, Kept[row].Path);
         }
     }
 
-    /// <summary>A row for whichever kept snapshot the list hands its container: when it ran, its size and its program.</summary>
-    private static Control KeptRow()
-    {
-        TextBlock when = Mono(Muted(string.Empty, 160));
-        TextBlock size = Mono(Muted(string.Empty, 100));
-        TextBlock program = ReusedRows.Names(new TextBlock { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center });
-        ShrinkingRow row = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Small, 0), Children = { when, size, program } };
-        return row.Showing<SnapshotFile>(file =>
-        {
-            ShownWords.Set(when, TextBlock.TextProperty, Moments.Words(new DateTimeOffset(file.Written), MomentParts.DayAndClockSeconds));
-            ShownWords.Set(size, TextBlock.TextProperty, Sizes.Words(file.Bytes).PaddedLeft(10));
-            // Named for its program and when it ran, which the row says already.
-            program.Text = System.Text.RegularExpressions.Regex.Replace(file.Name, @"-\d{8}-\d{6}(-\d+)?$", string.Empty);
-        });
-    }
+    /// <summary>A kept snapshot's cells: its program, strong, when it ran and its size.</summary>
+    private static readonly TableColumn<SnapshotFile>[] KeptColumns =
+    [
+        // Named for its program and when it ran, which its other cells say already.
+        new(ProfilingWords.ProgramColumn, file => System.Text.RegularExpressions.Regex.Replace(file.Name, @"-\d{8}-\d{6}(-\d+)?$", string.Empty), Strong: _ => true),
+        new(ProfilingWords.WhenColumn, file => Moments.Words(new DateTimeOffset(file.Written), MomentParts.DayAndClockSeconds).Shown, Muted: _ => true),
+        new(ProfilingWords.SizeColumn, file => Sizes.Words(file.Bytes).Shown, Number: true),
+    ];
 
     /// <summary>Open Snapshot pressed: a .nettrace file to read.</summary>
     public event EventHandler? OpenSnapshotRequested;
@@ -536,7 +543,8 @@ public sealed class ProfilerView : DockPanel
             }
             tree.SelectedItem = at;
         }
-        spots.ItemsSource = snapshot.HotSpots;
+        spots.Table = new ListedTable<HotSpot>(SpotColumns(snapshot), snapshot.HotSpots, key: spot => (spot.Name, spot.Module, spot.Code));
+        spotsTable.IsVisible = snapshot.HotSpots.Count > 0;
         flame.SampleMs = snapshot.SampleMs;
         flame.Root = snapshot.All;
         frames.Show(snapshot.UiFrames, whole.StartMs, snapshot.Place is { } elsewhere ? FramesView.InContainer(elsewhere.Where) : null);
@@ -550,11 +558,17 @@ public sealed class ProfilerView : DockPanel
         // A run of a game's frames alone has no samples for the pages of calls to show.
         ShowPageLater(snapshot.FramesAlone && current is ProfilerPage.CallTree or ProfilerPage.HotSpots or ProfilerPage.FlameGraph ? ProfilerPage.Frames : current);
         tasks.Show(snapshot);
-        types.ItemsSource = snapshot.Allocations;
-        types.SelectedIndex = snapshot.Allocations.Count > 0 ? 0 : -1;
+        // The type chosen stays chosen in a stretch that allocated it, else the one that allocated the most is.
+        types.Table = new ListedTable<AllocatedType>(TypeColumns(snapshot.Allocations.Sum(a => a.Bytes)), snapshot.Allocations, key: type => type.Name);
+        typesTable.IsVisible = snapshot.Allocations.Count > 0;
+        if (types.ChosenRows.Count == 0 && snapshot.Allocations.Count > 0)
+        {
+            types.Choose((0, 0), (0, 0));
+        }
         ShowBackTraces();
         IReadOnlyList<Collection> gcs = snapshot.Collections;
-        collections.ItemsSource = gcs;
+        collections.Table = new ListedTable<Collection>(CollectionColumns, gcs, key: gc => gc.Number);
+        collectionsTable.IsVisible = gcs.Count > 0;
         ShownWords.Set(collectionsSummary, TextBlock.TextProperty, gcs.Count == 0 ? ProfilingWords.NoCollections
             : ProfilingWords.CollectionsSummary(Numbers.Words(gcs.Count),
                 gcs.GroupBy(c => c.Generation).OrderBy(g => g.Key).Select(g => ProfilingWords.OfGeneration(Numbers.Words(g.Count()), g.Key.ToString(System.Globalization.CultureInfo.InvariantCulture))).Aggregate(Clauses.Beside),
@@ -566,8 +580,19 @@ public sealed class ProfilerView : DockPanel
 
     private void ShowPageLater(ProfilerPage page) => shownPage = page;
 
+    /// <summary>The hot spots, the most own time first.</summary>
+    public IReadOnlyList<HotSpot> HotSpots => (spots.Table as ListedTable<HotSpot>)?.Items ?? [];
+
+    /// <summary>The Hot Spots page's table, the Allocations page's types and the GC page's collections, for a person's keys
+    /// and clicks.</summary>
+    public CellGrid HotSpotsGrid => spots;
+
+    public CellGrid TypesGrid => types;
+
+    public CellGrid CollectionsGrid => collections;
+
     /// <summary>The types allocated, the most first.</summary>
-    public IReadOnlyList<AllocatedType> Types => types.ItemsSource as IReadOnlyList<AllocatedType> ?? [];
+    public IReadOnlyList<AllocatedType> Types => (types.Table as ListedTable<AllocatedType>)?.Items ?? [];
 
     /// <summary>The chosen type's back traces as listed now.</summary>
     public IReadOnlyList<CallRow> BackTraces => traces;
@@ -576,12 +601,26 @@ public sealed class ProfilerView : DockPanel
     public string CollectionsSummary => collectionsSummary.Text ?? string.Empty;
 
     /// <summary>Chooses a type on the Allocations page.</summary>
-    public void SelectType(AllocatedType type) => types.SelectedItem = type;
+    public void SelectType(AllocatedType type)
+    {
+        int row = Types.ToList().IndexOf(type);
+        if (row >= 0)
+        {
+            types.Choose((row, 0), (row, 0));
+        }
+    }
 
+    /// <summary>The back traces of the type the keys stand on among those chosen, listed again only where it changed.</summary>
     private void ShowBackTraces()
     {
+        AllocatedType? type = types.ChosenRows.Count > 0 && types.Caret.Row < Types.Count ? Types[types.Caret.Row] : null;
+        if (ReferenceEquals(type, traced))
+        {
+            return;
+        }
+        traced = type;
         traces.Clear();
-        if (types.SelectedItem is not AllocatedType type)
+        if (type is null)
         {
             return;
         }
@@ -597,37 +636,25 @@ public sealed class ProfilerView : DockPanel
         }
     }
 
-    /// <summary>A row for whichever allocated type the list hands its container: its share and size, and its name.</summary>
-    private Control Allocated()
-    {
-        TextBlock size = Mono(Muted(string.Empty, 170));
-        TextBlock name = ReusedRows.Names(new TextBlock { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center });
-        ShrinkingRow row = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Small, 0), Children = { size, name } };
-        return row.Showing<AllocatedType>(type =>
-        {
-            long whole = Snapshot?.Allocations.Sum(a => a.Bytes) ?? 0;
-            ShownWords.Set(size, TextBlock.TextProperty, ProfilingWords.AllocatedShare(Numbers.Percent(whole > 0 ? 100.0 * type.Bytes / whole : 0, 1).PaddedLeft(6),
-                Sizes.Words(type.Bytes).PaddedLeft(11)));
-            name.Text = type.Name;
-        });
-    }
+    /// <summary>An allocated type's cells: its name, strong, its share of all the run allocated (<paramref name="whole"/>
+    /// bytes) and its size.</summary>
+    private static TableColumn<AllocatedType>[] TypeColumns(long whole) =>
+    [
+        new(ProfilingWords.TypeColumn, type => type.Name, Strong: _ => true),
+        new(ProfilingWords.ShareColumn, type => Numbers.Percent(whole > 0 ? 100.0 * type.Bytes / whole : 0, 1).Shown, Number: true),
+        new(ProfilingWords.SizeColumn, type => Sizes.Words(type.Bytes).Shown, Number: true),
+    ];
 
-    /// <summary>A row for whichever collection the list hands its container: its generation, when, its pause and why.</summary>
-    private static Control CollectionRow()
-    {
-        TextBlock what = new() { Width = 170, VerticalAlignment = VerticalAlignment.Center };
-        TextBlock when = Muted(string.Empty, 110);
-        TextBlock pause = Muted(string.Empty, 140);
-        TextBlock why = Muted(string.Empty, double.NaN);
-        ShrinkingRow row = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Small, 0), Children = { what, when, pause, why } };
-        return row.Showing<Collection>(gc =>
-        {
-            ShownWords.Set(what, TextBlock.TextProperty, ProfilingWords.CollectionNumbered(gc.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), gc.Generation.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-            ShownWords.Set(when, TextBlock.TextProperty, ProfilingWords.CollectionAt(Numbers.Column(gc.AtMs, 0)));
-            ShownWords.Set(pause, TextBlock.TextProperty, ProfilingWords.CollectionPaused(Numbers.Column(gc.PauseMs, 2)));
-            ShownWords.Set(why, TextBlock.TextProperty, Words.Verbatim(gc.Reason));
-        });
-    }
+    /// <summary>A collection's cells: its number in the run, its generation, when it began, how long it paused the program,
+    /// and why, in the runtime's words, muted.</summary>
+    private static readonly TableColumn<Collection>[] CollectionColumns =
+    [
+        new(ProfilingWords.CollectionColumn, gc => Numbers.Words(gc.Number).Shown, Number: true),
+        new(ProfilingWords.GenerationColumn, gc => Numbers.Words(gc.Generation).Shown, Number: true),
+        new(ProfilingWords.WhenColumn, gc => ProfilingWords.Milliseconds(Numbers.Column(gc.AtMs, 0)).Shown, Number: true),
+        new(ProfilingWords.PauseColumn, gc => ProfilingWords.Milliseconds(Numbers.Column(gc.PauseMs, 2)).Shown, Number: true),
+        new(ProfilingWords.ReasonColumn, gc => gc.Reason, Muted: _ => true),
+    ];
 
     public void Toggle(CallRow row)
     {
@@ -748,7 +775,7 @@ public sealed class ProfilerView : DockPanel
     {
         Page = page;
         pages.Choice = page;
-        Control[] views = [tree, spots, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage];
+        Control[] views = [tree, spotsTable, flameScroll, framesPage, tasks, allocations, garbage, memory, keptPage];
         bool shown = false;
         for (int i = 0; i < views.Length; i++)
         {
@@ -768,8 +795,6 @@ public sealed class ProfilerView : DockPanel
         timeline.Marked = page == ProfilerPage.Async ? tasks.Chosen?.Node.Stretches ?? [] : [];
     }
 
-    private Words Share(int samples) => Snapshot is { Samples: > 0 } shot ? Numbers.Percent(100.0 * samples / shot.Samples, 1).PaddedLeft(6) : Words.Verbatim(string.Empty);
-
     /// <summary>A row for whichever call the list hands its container: its chevron, its share and weight, and its method.</summary>
     private Control Row()
     {
@@ -788,21 +813,42 @@ public sealed class ProfilerView : DockPanel
         });
     }
 
-    /// <summary>A row for whichever hot spot the list hands its container: its own time and share, its time in all, and its method.</summary>
-    private Control Spot()
+    /// <summary>A hot spot's cells: its method (its type and namespace muted before its own name, strong), its own time's
+    /// share of the run's samples, its own time and its time with what it calls.</summary>
+    private static TableColumn<HotSpot>[] SpotColumns(Snapshot shot) =>
+    [
+        new(ProfilingWords.MethodColumn, spot => NamedMethod.Of(spot.Name, spot.Written, false).Whole, Strong: spot => NamedMethod.Of(spot.Name, spot.Written, false).Strong,
+            MutedBefore: spot => NamedMethod.Of(spot.Name, spot.Written, false).Owner.Length),
+        new(ProfilingWords.ShareColumn, spot => shot.Samples > 0 ? Numbers.Percent(100.0 * spot.Self / shot.Samples, 1).Shown : string.Empty, Number: true),
+        new(ProfilingWords.OwnTimeColumn, spot => ProfilingWords.Milliseconds(Numbers.Column(spot.Self * shot.SampleMs, 0)).Shown, Number: true),
+        new(ProfilingWords.TimeInAllColumn, spot => ProfilingWords.Milliseconds(Numbers.Column(spot.Total * shot.SampleMs, 0)).Shown, Number: true),
+    ];
+
+    /// <summary>A method's name as a row shows it: its type's and namespace's part, muted before its own (none for a thread,
+    /// a native frame or words of the person's language), its own name, and whether that is strong.</summary>
+    private readonly record struct NamedMethod(string Owner, Words Own, bool Strong)
     {
-        TextBlock own = Mono(Muted(string.Empty, 170));
-        TextBlock total = Muted(string.Empty, 110);
-        total.Classes.Add(StyleClasses.Caption);
-        MethodName method = new();
-        ShrinkingRow row = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Small, 0), Children = { own, total, method.Row } };
-        return row.Showing<HotSpot>(spot =>
+        /// <summary>Its whole name as a table's cell holds it.</summary>
+        public string Whole => Owner + Own.Shown;
+
+        /// <summary>One the compiler made named as its code names it (<paramref name="written"/>); a thread's strong, alone.</summary>
+        public static NamedMethod Of(string traced, Words? written, bool thread)
         {
-            double sampleMs = Snapshot?.SampleMs ?? 1;
-            ShownWords.Set(own, TextBlock.TextProperty, ProfilingWords.SpotOwn(Share(spot.Self), Numbers.Column(spot.Self * sampleMs, 0).PaddedLeft(7)));
-            ShownWords.Set(total, TextBlock.TextProperty, ProfilingWords.SpotTotal(Numbers.Column(spot.Total * sampleMs, 0).PaddedLeft(7)));
-            method.Show(spot.Name, spot.Written, false);
-        });
+            if (written is { IsVerbatim: false })
+            {
+                // Top-level statements, or what is written in them: words of the person's language, whole.
+                return new(string.Empty, written, true);
+            }
+            string name = written?.English ?? traced;
+            if (thread || name.StartsWith('['))
+            {
+                return new(string.Empty, Words.Verbatim(name), thread);
+            }
+            string bare = name.Split('(')[0];
+            int dot = bare.LastIndexOf('.');
+            string owner = dot > 0 ? bare[..(dot + 1)] : string.Empty;
+            return new(owner, Words.Verbatim(name[owner.Length..]), true);
+        }
     }
 
     /// <summary>A method's name: its own strong, its type's and namespace's muted before it, one the compiler made as its code
@@ -832,29 +878,11 @@ public sealed class ProfilerView : DockPanel
 
         public void Show(string traced, Words? written, bool thread)
         {
-            if (written is { IsVerbatim: false })
-            {
-                // Top-level statements, or what is written in them: words of the person's language, whole.
-                before.IsVisible = false;
-                ShownWords.Set(own, TextBlock.TextProperty, written);
-                own.Classes.Set(StyleClasses.Strong, true);
-                return;
-            }
-            string name = written?.English ?? traced;
-            if (thread || name.StartsWith('['))
-            {
-                before.IsVisible = false;
-                ShownWords.Set(own, TextBlock.TextProperty, Words.Verbatim(name));
-                own.Classes.Set(StyleClasses.Strong, thread);
-                return;
-            }
-            string bare = name.Split('(')[0];
-            int dot = bare.LastIndexOf('.');
-            string owner = dot > 0 ? bare[..(dot + 1)] : string.Empty;
-            before.IsVisible = true;
-            ShownWords.Set(before, TextBlock.TextProperty, Words.Verbatim(owner));
-            ShownWords.Set(own, TextBlock.TextProperty, Words.Verbatim(name[owner.Length..]));
-            own.Classes.Set(StyleClasses.Strong, true);
+            NamedMethod named = NamedMethod.Of(traced, written, thread);
+            before.IsVisible = named.Owner.Length > 0;
+            ShownWords.Set(before, TextBlock.TextProperty, Words.Verbatim(named.Owner));
+            ShownWords.Set(own, TextBlock.TextProperty, named.Own);
+            own.Classes.Set(StyleClasses.Strong, named.Strong);
         }
     }
 
