@@ -1,5 +1,9 @@
 {
   "$comment": "The versions of the programs Passenger supports and its tests run, written here alone (#3003): for each program the channel just versions follows it on, the versions tested and the least a feature takes. Passenger reads them as SupportedVersions' constants (Passenger.Analyzers' SupportedVersionsClass makes them in Passenger.Core), the tests through the same class, CI's workflows with python3, and the site's pages as they build (site-src's Version component); the README says them as text, which ToolsRulesTests holds to this file, as it fails on one written anywhere else. Why a version is held below a newer one is tools/versions.json's.",
+  "dotnet": {
+    "$comment": ".NET: the least a project Passenger opens may target, which Linux's install.sh names where it finds no SDK (tools/package-linux.sh writes it in).",
+    "least": "8"
+  },
   "godot": {
     "$comment": "Godot 4's .NET build: the lines Passenger is tested on (GodotDifferentialTests compares its ports with each), and the release CI's report lane runs the Godot tests on, each system's download with the SHA-512 Godot publishes for it.",
     "channel": "stable",

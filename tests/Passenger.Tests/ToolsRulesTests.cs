@@ -494,6 +494,24 @@ public sealed partial class ToolsRulesTests
             $"The carried typescript-language-server asks Node.js {engines ?? "nothing"}, where tools/supported-versions.json says {SupportedVersions.Node.Least.Typescript}, which the site names");
     }
 
+    /// <summary>Linux's install.sh looks for a .NET SDK where Passenger does (Dotnet.LinuxFolders, then the home's
+    /// install script folder), so it never says none is there where Passenger finds one, and names no .NET version of its
+    /// own: tools/package-linux.sh writes tools/supported-versions.json's least in for it.</summary>
+    [Fact]
+    public void Linux_install_sh_looks_for_NET_where_Passenger_does_and_names_the_least_the_versions_file_gives()
+    {
+        string[] script = File.ReadAllLines(Path.Combine(Debuggees.Root, "tools", "linux", "install.sh"));
+        string[] looked = script.FirstOrDefault(line => line.StartsWith("dotnet_folders='", StringComparison.Ordinal)) is { } folders
+            ? folders["dotnet_folders='".Length..].TrimEnd('\'').Split(' ') : [];
+        string[] passengers = [.. Dotnet.LinuxFolders, $"~/{Dotnet.InstallScriptFolder}"];
+        Assert.True(looked.SequenceEqual(passengers), $"Linux's install.sh looks for .NET in {string.Join(", ", looked)}, where Passenger looks in "
+            + $"{string.Join(", ", passengers)}, so it says no SDK is installed where Passenger finds one, or the other way round");
+        Assert.True(script.Contains("dotnet_least=@DOTNET_LEAST@", StringComparer.Ordinal), "Linux's install.sh names a .NET of its own as the least a project may target, "
+            + "which a move of tools/supported-versions.json's leaves behind: keep its dotnet_least=@DOTNET_LEAST@ for tools/package-linux.sh to write in");
+        Assert.True(File.ReadAllText(Path.Combine(Debuggees.Root, "tools", "package-linux.sh")).Contains("s/@DOTNET_LEAST@/$least/g", StringComparison.Ordinal),
+            "tools/package-linux.sh no longer writes tools/supported-versions.json's least .NET into the archive's install.sh");
+    }
+
     /// <summary>How each supported program's versions are written, whether in the tests too, and in files naming what: a
     /// Unity version of any kind, which no other number is written as; Godot's CI release, a line tested as prose names it
     /// (outside the tests, whose prose says which Godot made a fixture) and as a string of a file naming Godot; each least

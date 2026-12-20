@@ -356,6 +356,13 @@ public static partial class Dotnet
         return WorkloadFolders.Of(installation, sdk, CliHome());
     }
 
+    /// <summary>Where Linux's package managers and Microsoft's packages put .NET, in the order Passenger looks there, before
+    /// the install script's <see cref="InstallScriptFolder"/>: Linux's install.sh looks there too.</summary>
+    public static IReadOnlyList<string> LinuxFolders { get; } = ["/usr/share/dotnet", "/usr/lib/dotnet", "/usr/lib64/dotnet"];
+
+    /// <summary>The folder of a home Microsoft's install script puts .NET in.</summary>
+    public const string InstallScriptFolder = ".dotnet";
+
     /// <summary>Where Microsoft's installers, the package managers, then the install script put the .NET command line, the
     /// person's own under <paramref name="home"/>.</summary>
     private static IEnumerable<string> Installed(string name, string home)
@@ -372,11 +379,12 @@ public static partial class Dotnet
         }
         else
         {
-            yield return "/usr/share/dotnet/dotnet";
-            yield return "/usr/lib/dotnet/dotnet";
-            yield return "/usr/lib64/dotnet/dotnet";
+            foreach (string folder in LinuxFolders)
+            {
+                yield return Path.Combine(folder, name);
+            }
         }
-        yield return Path.Combine(home, ".dotnet", name);
+        yield return Path.Combine(home, InstallScriptFolder, name);
     }
 }
 

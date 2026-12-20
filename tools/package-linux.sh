@@ -44,7 +44,10 @@ tar -C "$work/duckdb" -czf "$duckdb" "$duckdb_engine"
 linux="$root/tools/linux"
 mkdir -p "$folder"
 cp -R "$publish" "$folder/app"
-cp "$linux/passenger" "$linux/install.sh" "$linux/libraries" "$linux/$app.desktop" "$linux/$app.xml" "$folder/"
+cp "$linux/passenger" "$linux/libraries" "$linux/$app.desktop" "$linux/$app.xml" "$folder/"
+# install.sh names the least .NET a project may target as tools/supported-versions.json does.
+least=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["dotnet"]["least"])' "$root/tools/supported-versions.json")
+sed "s/@DOTNET_LEAST@/$least/g" "$linux/install.sh" > "$folder/install.sh"
 cp "$root/src/Passenger.App/Assets/passenger.png" "$folder/$app.png"
 cp "$root/src/Passenger.App/Assets/passenger.svg" "$folder/$app.svg"
 chmod 755 "$folder/passenger" "$folder/install.sh"
@@ -77,6 +80,7 @@ done
 # The web servers' packages are one archive, which Passenger unpacks into its cache, never thousands of files in the app.
 [ ! -e "$shipped/app/web/node_modules" ] || fail "the archive carries the web servers' packages file by file, not as their archive"
 grep -q '^StartupWMClass=Passenger$' "$shipped/$app.desktop" || fail "the desktop entry does not match the window's class, Passenger"
+grep -q "^dotnet_least=$least\$" "$shipped/install.sh" || fail "install.sh names no .NET $least, the least tools/supported-versions.json says a project may target"
 find "$shipped" -type f -exec file -F '|' {} + | grep '| *ELF' > "$work/elf" || true
 [ -s "$work/elf" ] || fail "the archive has no ELF file"
 # A debug relay is loaded by an app on an Android device, so it is held to that device's processor, not the archive's.

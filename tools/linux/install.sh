@@ -8,6 +8,10 @@ set -eu
 app=io.github.zaneris.passenger
 # The command on the PATH, named after the site (passenger-ide.net): Phusion Passenger's is passenger.
 command_name=passenger-ide
+# The least .NET a project may target, tools/supported-versions.json's, written in as the archive is made.
+dotnet_least=@DOTNET_LEAST@
+# Where Passenger looks for .NET past DOTNET_ROOT and the PATH, in its order (Dotnet.LinuxFolders, then the home's).
+dotnet_folders='/usr/share/dotnet /usr/lib/dotnet /usr/lib64/dotnet ~/.dotnet'
 
 fail() {
     echo "install.sh: $*" >&2
@@ -146,6 +150,36 @@ font_files() {
         if [ -d "$fonts" ] && [ -n "$(find "$fonts" -type f \( -name '*.ttf' -o -name '*.otf' -o -name '*.ttc' \) 2> /dev/null | head -n 1)" ]; then
             return 0
         fi
+    done
+    return 1
+}
+
+# Whether a .NET installation's folder holds an SDK, which Passenger builds and runs projects with.
+holds_sdk() {
+    for sdk in "$1"/sdk/[0-9]*; do
+        [ -d "$sdk" ] && return 0
+    done
+    return 1
+}
+
+# Whether Passenger finds a .NET SDK: DOTNET_ROOT's, the PATH's dotnet's folder, or one where it looks, ~ the home of
+# the person installing (the one who ran sudo, for everyone).
+finds_sdk() {
+    if [ -n "${DOTNET_ROOT:-}" ] && holds_sdk "$DOTNET_ROOT"; then
+        return 0
+    fi
+    if host=$(command -v dotnet 2> /dev/null) && holds_sdk "$(dirname "$(readlink -f "$host")")"; then
+        return 0
+    fi
+    home=${HOME:-}
+    if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ]; then
+        home=$(getent passwd "$SUDO_USER" 2> /dev/null | cut -d : -f 6)
+    fi
+    for folder in $dotnet_folders; do
+        case $folder in
+            \~/*) [ -n "$home" ] && holds_sdk "$home/${folder#\~/}" && return 0 ;;
+            *) holds_sdk "$folder" && return 0 ;;
+        esac
     done
     return 1
 }
@@ -427,8 +461,8 @@ if ! has_font; then
         fi
     fi
 fi
-if ! command -v dotnet > /dev/null 2>&1 && [ -z "${DOTNET_ROOT:-}" ]; then
-    echo "No .NET SDK on the PATH: Passenger needs version 10 or later to build your projects and run its language server." >&2
+if ! finds_sdk; then
+    echo "No .NET SDK found in DOTNET_ROOT, on the PATH or in $(echo "$dotnet_folders" | sed 's/ /, /g'): Passenger builds and runs your projects with one, .NET $dotnet_least or later. Its own language server runs on the .NET it carries." >&2
 fi
 if ! command -v git > /dev/null 2>&1; then
     echo "Git is not installed: Passenger's version control needs it." >&2
