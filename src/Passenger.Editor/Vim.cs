@@ -755,6 +755,9 @@ public sealed partial class Vim(VimRegisters registers)
 
         /// <summary>The CTRL-W and CTRL-U that deleted past where the insert began, which . presses again before typing.</summary>
         public IReadOnlyList<string> Before { get; init; } = [];
+
+        /// <summary>What it typed before each register's lines it put above its line, its typing since kept from the line's start.</summary>
+        public IReadOnlyList<InsertStep> Steps { get; init; } = [];
     }
 
     /// <summary>What moved the carets in insert or replace mode, till the next key: the text and carets the arrow, Home,
@@ -899,28 +902,49 @@ public sealed partial class Vim(VimRegisters registers)
         return plan with { Edits = edits, Selections = SelectionSet.Create(carets, selections.PrimaryIndex) };
     }
 
-    /// <summary>Set after CTRL-R CTRL-O or CTRL-R CTRL-P, which put any register's text as it is.</summary>
-    private bool puttingLiterally;
+    /// <summary>The key pressed after CTRL-R before the register's name: CTRL-R, CTRL-O or CTRL-P; null for none.</summary>
+    private string? puttingHow;
 
     /// <summary>CTRL-R's register named: a named or clipboard register's text (a-z, A-Z, 0-9, +; any after CTRL-O or
-    /// CTRL-P) put before each caret as it is, as Neovim puts it; another's typed in as the session's own, each line break
-    /// as Enter makes it, its indent the line's. CTRL-R CTRL-R, CTRL-O and CTRL-P wait for the name; nothing for Escape or
-    /// a register that holds none.</summary>
+    /// CTRL-P) put as it is, as Neovim puts it, lines above the caret's line (<see cref="PutLinesAbove"/>; one line alone
+    /// typed in but after CTRL-O or CTRL-P), else before each caret; another's typed in as the session's own, each line
+    /// break as Enter makes it, its indent the line's. CTRL-R CTRL-R, CTRL-O and CTRL-P wait for the name; nothing for
+    /// Escape or a register that holds none.</summary>
     private VimResult PutRegisterTyped([IdentifierOf(typeof(VimKeys))] string key, TextSnapshot text, SelectionSet selections, IVimView view)
     {
         if (key is VimKeys.CtrlR or VimKeys.CtrlO or VimKeys.CtrlP)
         {
-            puttingLiterally |= key is VimKeys.CtrlO or VimKeys.CtrlP;
+            puttingHow = key;
             return VimResult.Held;
         }
         puttingRegister = false;
-        bool literally = puttingLiterally || key is [(>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '+'];
-        puttingLiterally = false;
+        string? how = puttingHow;
+        puttingHow = null;
+        bool literally = how is VimKeys.CtrlO or VimKeys.CtrlP || key is [(>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '+'];
         if (key.Length != 1 || Registers.Get(key[0]) is not { Text.Length: > 0 } held)
         {
             return VimResult.Held;
         }
         string put = held.Text.Replace("\r\n", "\n", StringComparison.Ordinal);
+        // Neovim types a named register's one line in, as Vim types every register in; CTRL-O and CTRL-P put it above.
+        literally &= !held.Linewise || how is VimKeys.CtrlO or VimKeys.CtrlP || put.Count(c => c == '\n') > 1;
+        if (literally && held.Linewise)
+        {
+            if (inserting is { Carets: 1 } session)
+            {
+                // What it typed so far is a step . types again before the lines; its typing goes on from the line's start.
+                string typed = TypedIn(session, text, selections) ?? string.Empty;
+                (string made, int[] breaks) = BreaksIn(text, session.First, typed) is { } found && WithoutIndents(typed, found) is ({ } without, { } at) ? (without, at) : (typed, []);
+                EditPlan lines = PutLinesAbove(put, how == VimKeys.CtrlP, text, selections, view);
+                TextSnapshot after = text.Apply(lines.Edits);
+                int start = lines.Selections.Primary.Caret;
+                inserting = session with { First = start, Top = start, Length = after.Length, Steps = [.. session.Steps, new InsertStep(made, breaks, key[0], how == VimKeys.CtrlP)] };
+                lineBreaks = [];
+                return new VimResult(true, Edits: [lines]);
+            }
+            lineBreaks = null;
+            return new VimResult(true, Edits: [PutLinesAbove(put, how == VimKeys.CtrlP, text, selections, view)]);
+        }
         if (literally)
         {
             List<TextEdit> edits = [.. selections.Items.Select(c => new TextEdit(c.Caret, 0, put))];
@@ -947,6 +971,45 @@ public sealed partial class Vim(VimRegisters registers)
         {
             plans.Add(plan);
             (text, selections) = (text.Apply(plan.Edits), plan.Selections);
+        }
+    }
+
+    /// <summary>A step's register put again as CTRL-R put it: its lines above the caret's line where it holds lines, else its
+    /// text before each caret as it is; null where it holds nothing.</summary>
+    private EditPlan? StepPut(InsertStep step, TextSnapshot text, SelectionSet carets, IVimView view)
+    {
+        if (Registers.Get(step.Register) is not { Text.Length: > 0 } held)
+        {
+            return null;
+        }
+        string put = held.Text.Replace("\r\n", "\n", StringComparison.Ordinal);
+        return held.Linewise ? PutLinesAbove(put, step.Fitted, text, carets, view) : TextEditing.Insert(text, carets, LineEndings.In(put, view.LineEnding), EditKind.Joined);
+    }
+
+    /// <summary>A linewise register's lines put above each caret's line, as Neovim's CTRL-R puts them, each caret at the start
+    /// of its line after them; their indent moved, where <paramref name="fitted"/> (CTRL-R CTRL-P), so the first line not blank
+    /// takes the caret's line's, blank lines left empty.</summary>
+    private static EditPlan PutLinesAbove(string put, bool fitted, TextSnapshot text, SelectionSet selections, IVimView view)
+    {
+        List<TextEdit> edits = [];
+        foreach (int line in selections.Items.Select(c => text.GetLineFromOffset(c.Caret)).Distinct())
+        {
+            LineSpan span = text.GetLine(line);
+            string lines = fitted ? Fitted(put, TextNavigation.VisualColumn(text, TextNavigation.IndentEnd(text, span), view.Indent.TabWidth), view.Indent) : put;
+            edits.Add(new TextEdit(span.Start, 0, LineEndings.In(lines, view.LineEnding)));
+        }
+        TextSnapshot after = text.Apply(edits);
+        SelectionSet carets = selections.With(c => Selection.At(after.GetLineStart(after.GetLineFromOffset(TextEditing.MapOffset(c.Caret, edits, true)))));
+        return new EditPlan(edits, carets, EditKind.Joined);
+
+        // The lines' indent moved by as much as takes their first line not blank to the width given.
+        static string Fitted(string lines, int width, IndentOptions indent)
+        {
+            string[] parts = lines.Split('\n');
+            int Width(string part) => TextNavigation.ColumnAfter(part.AsSpan(0, part.Length - part.TrimStart(' ', '\t').Length), 0, indent.TabWidth);
+            int shift = parts.FirstOrDefault(p => p.Trim(' ', '\t').Length > 0) is { } first ? width - Width(first) : 0;
+            return string.Join('\n', parts.Select(p => p.Trim(' ', '\t').Length == 0 ? p.Length == 0 ? p : string.Empty
+                : IndentOf(Math.Max(0, Width(p) + shift), indent) + p.TrimStart(' ', '\t')));
         }
     }
 
@@ -1127,7 +1190,7 @@ public sealed partial class Vim(VimRegisters registers)
     private void EndTyping(InsertSession session, TextSnapshot text, SelectionSet carets, bool unindented)
     {
         string? typed = TypedIn(session, text, carets);
-        if (session.Moved && typed is "")
+        if (session is { Moved: true, Before.Count: 0, Steps.Count: 0 } && typed is "")
         {
             return;
         }
@@ -1174,8 +1237,8 @@ public sealed partial class Vim(VimRegisters registers)
     /// makes it where <paramref name="breaks"/> reads them.</summary>
     private void KeepTyped(InsertSession begun, string? typed, List<(int At, string Indent)>? breaks) =>
         lastChange = typed is not null && breaks is { Count: > 0 } && WithoutIndents(typed, breaks) is ({ } made, { } at)
-            ? new ChangeMade(begun.Keys, begun.Count, made, changeExtent) { Breaks = at, Before = begun.Before }
-            : new ChangeMade(begun.Keys, begun.Count, typed ?? string.Empty, changeExtent) { Before = begun.Before };
+            ? new ChangeMade(begun.Keys, begun.Count, made, changeExtent) { Breaks = at, Before = begun.Before, Steps = begun.Steps }
+            : new ChangeMade(begun.Keys, begun.Count, typed ?? string.Empty, changeExtent) { Before = begun.Before, Steps = begun.Steps };
 
     /// <summary>Each line break Enter made in the insert session of one caret, where it put it and the indent it wrote after
     /// it; null where the session's text is kept as it stands (several carets, a break that wrote more, the host's edits).</summary>
@@ -1254,7 +1317,7 @@ public sealed partial class Vim(VimRegisters registers)
         }
         string? typed = session is null ? null : TypedIn(session, text, selections);
         // One a move began that typed nothing leaves . and the marks [ ] and . to the insert before it.
-        bool keeps = session is not { Moved: true } || typed is not "" || session.Before.Count > 0;
+        bool keeps = session is not { Moved: true } || typed is not "" || session.Before.Count > 0 || session.Steps.Count > 0;
         List<(int At, string Indent)>? breaks = session is { Carets: 1 } one && typed is not null ? BreaksIn(text, one.First, typed) : null;
         // The lines the block's session began on, past which a line break it typed went.
         int lines = blockStart?.Text.LineCount ?? text.LineCount;
@@ -1317,10 +1380,11 @@ public sealed partial class Vim(VimRegisters registers)
             (text, selections) = (text.Apply(unindent.Edits), unindent.Selections);
             typed = typed is null ? null : TrimLastIndent(typed);
         }
-        if (session is { Count: > 1, How: not ("c" or "cc") } counted && typed is not null && (typed.Length > 0 || counted.How is "o" or "O"))
+        if (session is { Count: > 1, How: not ("c" or "cc") } counted && typed is not null && (typed.Length > 0 || counted.How is "o" or "O" || counted.Steps.Count > 0))
         {
             (string Text, int[] Breaks)? entered = breaks is { Count: > 0 } ? WithoutIndents(typed, breaks) : null;
-            for (int i = 1; i < Math.Min(counted.Count, Math.Max(2, MostRepeatedText / Math.Max(1, typed.Length))); i++)
+            int each = typed.Length + counted.Steps.Sum(step => step.Typed.Length + 1);
+            for (int i = 1; i < Math.Min(counted.Count, Math.Max(2, MostRepeatedText / Math.Max(1, each))); i++)
             {
                 if (counted.How is "o" or "O")
                 {
@@ -1331,26 +1395,20 @@ public sealed partial class Vim(VimRegisters registers)
                     plans.Add(line);
                     (text, selections) = (text.Apply(line.Edits), line.Selections);
                 }
+                foreach (InsertStep step in counted.Steps)
+                {
+                    // What it typed before each register's lines, and the lines put above again.
+                    TypedAgain(step.Typed, step.Breaks);
+                    if (StepPut(step, text, selections, view) is { } putAgain)
+                    {
+                        plans.Add(putAgain);
+                        (text, selections) = (text.Apply(putAgain.Edits), putAgain.Selections);
+                    }
+                }
                 if (typed.Length > 0 && entered is ({ } made, { } at))
                 {
                     // Each line break Enter made is made again as Enter makes it, as . does.
-                    int from = 0;
-                    foreach (int place in at.Append(made.Length))
-                    {
-                        if (place > from)
-                        {
-                            EditPlan part = TextEditing.Insert(text, selections, made[from..place], EditKind.Joined);
-                            plans.Add(part);
-                            (text, selections) = (text.Apply(part.Edits), part.Selections);
-                        }
-                        if (place < made.Length)
-                        {
-                            EditPlan broken = TextEditing.NewLine(text, selections, view.LineEnding, view.Indent, view.Markup) with { Kind = EditKind.Joined };
-                            plans.Add(broken);
-                            (text, selections) = (text.Apply(broken.Edits), broken.Selections);
-                        }
-                        from = place + 1;
-                    }
+                    TypedAgain(made, at);
                 }
                 else if (typed.Length > 0)
                 {
@@ -1364,6 +1422,27 @@ public sealed partial class Vim(VimRegisters registers)
                 // The last line the count's Enter indented and left blank loses its indent too.
                 plans.Add(blankAgain);
                 (text, selections) = (text.Apply(blankAgain.Edits), blankAgain.Selections);
+            }
+        }
+
+        void TypedAgain(string made, IReadOnlyList<int> at)
+        {
+            int from = 0;
+            foreach (int place in at.Append(made.Length))
+            {
+                if (place > from)
+                {
+                    EditPlan part = TextEditing.Insert(text, selections, made[from..place], EditKind.Joined);
+                    plans.Add(part);
+                    (text, selections) = (text.Apply(part.Edits), part.Selections);
+                }
+                if (place < made.Length)
+                {
+                    EditPlan broken = TextEditing.NewLine(text, selections, view.LineEnding, view.Indent, view.Markup) with { Kind = EditKind.Joined };
+                    plans.Add(broken);
+                    (text, selections) = (text.Apply(broken.Edits), broken.Selections);
+                }
+                from = place + 1;
             }
         }
         if (session is { } begun && !replaying && keeps)
@@ -2210,15 +2289,16 @@ public sealed partial class Vim(VimRegisters registers)
                     }
                     Follow(Press(deleting, text, carets, view));
                 }
-                int from = 0;
-                foreach (int at in change.Breaks)
+                foreach (InsertStep step in change.Steps)
                 {
-                    // Each line break Enter made is made again as Enter makes it here, its blanks taken and its indent this line's.
-                    Type(change.Inserted[from..at]);
-                    Follow(new VimResult(true, Edits: [TypedBreak(text, carets, view)]));
-                    from = at + 1;
+                    // What it typed before each register's lines it put above its line, then the lines put again.
+                    TypedWithBreaks(step.Typed, step.Breaks);
+                    if (StepPut(step, text, carets, view) is { } lines)
+                    {
+                        Follow(new VimResult(true, Edits: [lines]));
+                    }
                 }
-                Type(change.Inserted[from..]);
+                TypedWithBreaks(change.Inserted, change.Breaks);
                 Follow(LeaveInsert(text, carets, view));
             }
         }
@@ -2252,6 +2332,19 @@ public sealed partial class Vim(VimRegisters registers)
             {
                 Follow(new VimResult(true, Edits: [TextEditing.Insert(text, carets, LineEndings.In(typed, view.LineEnding), EditKind.Joined)]));
             }
+        }
+
+        // Each line break Enter made is made again as Enter makes it here, its blanks taken and its indent this line's.
+        void TypedWithBreaks(string inserted, IReadOnlyList<int> breaks)
+        {
+            int from = 0;
+            foreach (int at in breaks)
+            {
+                Type(inserted[from..at]);
+                Follow(new VimResult(true, Edits: [TypedBreak(text, carets, view)]));
+                from = at + 1;
+            }
+            Type(inserted[from..]);
         }
 
         void Follow(VimResult result)

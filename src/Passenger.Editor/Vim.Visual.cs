@@ -44,7 +44,16 @@ public sealed partial class Vim
 
         /// <summary>The CTRL-W and CTRL-U an insert pressed past where it began, which . presses again before typing.</summary>
         public IReadOnlyList<string> Before { get; init; } = [];
+
+        /// <summary>What the insert typed before each register's lines it put above its line, which . types and puts again in
+        /// turn before <see cref="Inserted"/>.</summary>
+        public IReadOnlyList<InsertStep> Steps { get; init; } = [];
     }
+
+    /// <summary>What an insert typed (its line breaks as Enter made them, <see cref="Breaks"/>) before the lines of a
+    /// register it put above its line (<see cref="LinesPut"/>), its indent fitted to the line's where <see cref="Fitted"/>
+    /// (CTRL-R CTRL-P).</summary>
+    private sealed record InsertStep(string Typed, IReadOnlyList<int> Breaks, char Register, bool Fitted);
 
     private static readonly HashSet<string> VisualOperators = ["d", "x", VimKeys.Delete, "X", "D", "c", "s", "C", "S", "R", "y", "Y", ">", "<", "=", "~", "u", "U", "J", "p", "P", "I", "A"];
 

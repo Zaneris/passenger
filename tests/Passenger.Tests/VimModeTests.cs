@@ -497,8 +497,8 @@ public sealed class VimModeTests : IDisposable
         }
     }
 
-    /// <summary>A named register yanked into and appended to, then put; the black hole register keeping nothing; and + reaching
-    /// the system clipboard both ways.</summary>
+    /// <summary>A named register yanked into and appended to, then put; the black hole register keeping nothing; + reaching
+    /// the system clipboard both ways; and insert mode's CTRL-R putting a named register's lines above the line, as Neovim's.</summary>
     private void Registers_keep_what_was_yanked_and_plus_is_the_system_clipboard()
     {
         (MainWindow window, CodeEditor editor) = Open("one\ntwo\nthree\n");
@@ -513,6 +513,11 @@ public sealed class VimModeTests : IDisposable
             Ui.Await(window.Clipboard!.SetTextAsync("pasted\n"), "the clipboard written");
             Keys(window, "\"+P");
             Ui.WaitFor(() => Text(editor) == "pasted\none\nthree\none\ntwo\n", () => $"\"+P put \"{Text(editor)}\", not the clipboard's line above");
+            // Neovim's CTRL-R puts a named register's lines above the line, the caret at its start, and . puts them again (#3352).
+            Keys(window, "gg\"byjjjA ");
+            Ui.Press(window, "control R");
+            Keys(window, "bZ<Esc>j.");
+            Assert.Equal("pasted\none\npasted\none\nZthree \npasted\none\nZone \ntwo\n", Text(editor));
         }
         finally
         {
