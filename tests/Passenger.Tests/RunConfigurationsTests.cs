@@ -287,10 +287,19 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
         Ui.Settle();
         Type(dialog.ArgumentsBox, "one \"two three\"");
         Type(dialog.WorkingDirectoryBox, "$(ProjectDir)");
+        // The variables are a table edited in place: its titles over its rows, saying it has none in their place.
+        VariablesEditor variables = dialog.GetVisualDescendants().OfType<VariablesEditor>().First(editor => editor.IsEffectivelyVisible);
+        Assert.Single(variables.GetVisualDescendants().OfType<ColumnTitles>());
+        Assert.Equal(LaunchWords.NoVariables.Shown, variables.Said);
         Ui.Click(dialog.AddVariableButton);
         (TextBox name, TextBox value) = Assert.Single(dialog.Variables);
+        Assert.Empty(variables.Said);
         Type(name, "GREETING");
         Type(value, "Hi");
+        Ui.Click(dialog.AddVariableButton);
+        Assert.Equal(2, dialog.Variables.Count);
+        Ui.Click(variables.GetVisualDescendants().OfType<Button>().Last(remove => Equals(ToolTip.GetTip(remove), LaunchWords.RemoveVariable.Shown)));
+        Assert.Equal("GREETING", Assert.Single(dialog.Variables).Name.Text);
         Assert.Equal(["Hello", "Greeting"], dialog.Rows.Select(r => r.Name));
         Ui.Click(dialog.OkButton);
         Ui.Settle();

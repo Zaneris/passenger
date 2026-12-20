@@ -2214,6 +2214,14 @@ Hold {key} to select multiple filters</value>
     <value>Add Feed</value>
     <comment>The tip of the Sources tab's button adding a feed to the nuget.config chosen.</comment>
   </data>
+  <data name="FeedNameColumn" xml:space="preserve">
+    <value>Name</value>
+    <comment>The title of the column of NuGet feeds' names, in the NuGet window's Sources tab: a nuget.config file's feeds and the summary of those a restore uses.</comment>
+  </data>
+  <data name="FeedSourceColumn" xml:space="preserve">
+    <value>Source</value>
+    <comment>The title of the column of NuGet feeds' sources (a URL or a folder), in the NuGet window's Sources tab: a nuget.config file's feeds and the summary of those a restore uses.</comment>
+  </data>
   <data name="FeedsTitle" xml:space="preserve">
     <value>Feeds</value>
     <comment>The Sources tab's title over the feeds of the nuget.config chosen.</comment>

@@ -1302,6 +1302,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਵੇਰੀਏਬਲ ਹਟਾਓ</target>
         <note>The button that removes an environment variable from a run configuration.</note>
       </trans-unit>
+      <trans-unit id="NoVariables">
+        <source>No variables given here</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੇ ਕੋਈ ਵੇਰੀਏਬਲ ਨਹੀਂ ਦਿੱਤਾ ਗਿਆ</target>
+        <note>What a run configuration's table of environment variables says in place of rows while it gives none; Add variable follows it.</note>
+      </trans-unit>
       <trans-unit id="ServiceColumn">
         <source>Service</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਰਵਿਸ</target>

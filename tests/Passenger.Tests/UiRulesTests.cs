@@ -8145,7 +8145,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>A table's column titles are one piece, ColumnTitles, so every table's are one size and height over one rule:
-    /// a grid of titles or a title docked at a table's top over a rule of its own fails here, naming its line.</summary>
+    /// a grid of titles or a title docked at a table's top over a rule of its own, or a grid of columns given two muted
+    /// words or more as titles over rows, fails here, naming its line.</summary>
     [Gate]
     [Fact]
     public void Every_tables_column_titles_are_ColumnTitles()
@@ -8172,6 +8173,22 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 if (titles && docked)
                 {
                     found.Add($"{path}:{LineOf(text, match.Index)}");
+                }
+            }
+        }
+        // A grid of columns with muted words in them, as titles are, made in a member.
+        Regex columns = new(@"\bGrid\s+(\w+)\s*=\s*new(?:\s+Grid)?\s*(?:\(\))?\s*\{[^;]*?\bColumnDefinitions\b");
+        Regex muted = new(@"\bTextBlock\s+(\w+)\s*=\s*new(?:\s+TextBlock)?\s*(?:\(\))?\s*\{(?=[^;]*ShownWords\.TextProperty)(?=[^;]*StyleClasses\.Muted)[^;]*\};");
+        foreach ((string path, string text) in UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/ColumnTitles.cs", StringComparison.Ordinal)))
+        {
+            foreach (Match grid in columns.Matches(text))
+            {
+                int end = text.IndexOf("\n    }\n", grid.Index, StringComparison.Ordinal);
+                string member = text[grid.Index..(end < 0 ? text.Length : end)];
+                int titled = muted.Matches(member).Count(title => Regex.IsMatch(member, $@"\b{Regex.Escape(grid.Groups[1].Value)}\.Children\.Add\(\s*{Regex.Escape(title.Groups[1].Value)}\s*\)"));
+                if (titled >= 2)
+                {
+                    found.Add($"{path}:{LineOf(text, grid.Index)}: {titled} muted words as its columns' titles");
                 }
             }
         }

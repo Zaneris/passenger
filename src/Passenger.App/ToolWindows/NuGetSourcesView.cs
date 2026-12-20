@@ -95,9 +95,9 @@ public sealed class NuGetSourcesView : Panel
         {
             details.Children.Add(MutedText.Wrapped(ToolWindowWords.NoFeedsAtAll));
         }
-        foreach (FeedSource feed in sources.Feeds)
+        else
         {
-            details.Children.Add(SummaryRow(feed));
+            details.Children.Add(FeedsTable.Summary(sources.Feeds));
         }
         if (sources.Mapped)
         {
@@ -129,14 +129,14 @@ public sealed class NuGetSourcesView : Panel
         {
             details.Children.Add(MutedText.Wrapped(MachineWide));
         }
-        if (file.Feeds.Count == 0)
-        {
-            details.Children.Add(MutedText.Wrapped(ToolWindowWords.NoFeedsInFile));
-        }
-        foreach (ConfigFeed feed in file.Feeds)
-        {
-            details.Children.Add(FeedRow(file, feed));
-        }
+        FeedsTable feeds = new();
+        feeds.Set([.. file.Feeds.Select(feed => sources.Feeds.FirstOrDefault(f => f.Name.Equals(feed.Name, StringComparison.OrdinalIgnoreCase) && f.DefinedIn is { } from && Core.PathNames.Same(from, file.Path)) is { } used
+                ? (feed, true, used.Enabled) : (feed, false, !feed.DisabledHere))],
+            file.ReadOnly ? MachineWide : null,
+            (feed, enabled) => IdeErrors.Observe(SetEnabledAsync(file, feed.Name, enabled)),
+            feed => IdeErrors.Observe(EditAsync(file, feed)),
+            feed => IdeErrors.Observe(DeleteAsync(file, feed)));
+        details.Children.Add(feeds);
         if (file.Clears)
         {
             details.Children.Add(MutedText.Wrapped(ToolWindowWords.ClearsHere));
@@ -144,59 +144,6 @@ public sealed class NuGetSourcesView : Panel
         details.Children.Add(Title(ToolWindowWords.PropertiesTitle, new Thickness(0, Gaps.Wide, 0, Gaps.Hair)));
         details.Children.Add(Property(ToolWindowWords.GlobalPackagesFolder, file.GlobalPackagesFolder));
         details.Children.Add(Property(ToolWindowWords.RepositoryPath, file.RepositoryPath));
-    }
-
-    /// <summary>A feed of the file: whether it is enabled, its name and URL, a lock when the file holds credentials for
-    /// it, and Edit and Delete Feed. One the file names that a restore does not use is greyed.</summary>
-    private Control FeedRow(ConfigFile file, ConfigFeed feed)
-    {
-        FeedSource? effective = sources.Feeds.FirstOrDefault(f => f.Name.Equals(feed.Name, StringComparison.OrdinalIgnoreCase) && f.DefinedIn is { } from && Core.PathNames.Same(from, file.Path));
-        bool enabled = effective?.Enabled ?? !feed.DisabledHere;
-        CheckBox toggle = CheckRows.Box();
-        toggle.IsChecked = enabled;
-        toggle.Margin = new Thickness(0, 0, Gaps.Tight, 0);
-        // A box with no words of its own: named, so its tip says what it is before why it is greyed.
-        ToolButtons.Grey(ToolButtons.Tip(toggle, ToolWindowWords.FeedEnabledBox), file.ReadOnly ? MachineWide : null);
-        toggle.IsCheckedChanged += (_, _) => IdeErrors.Observe(SetEnabledAsync(file, feed.Name, toggle.IsChecked == true));
-        TextBlock name = new() { Classes = { StyleClasses.Strong }, Text = feed.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        TextBlock url = new() { Classes = { StyleClasses.Muted }, Text = feed.Value, VerticalAlignment = VerticalAlignment.Center, TextTrimming = PathTrimming.LastNames, Margin = new Thickness(Gaps.Normal, 0) };
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("Auto,150,*,Auto,Auto,Auto"), Height = ListRow.Height, Tag = feed.Name };
-        Add(row, toggle, 0);
-        Add(row, name, 1);
-        Add(row, url, 2);
-        if (feed.Username is not null || feed.HasPassword)
-        {
-            PathIcon locked = new() { Classes = { StyleClasses.Small }, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
-            locked.Bind(PathIcon.DataProperty, locked.GetResourceObservable(IconKeys.Lock));
-            ShownWords.Set(locked, ToolTip.TipProperty, feed.Username is { } user ? ToolWindowWords.CredentialsFor(Words.Verbatim(user)) : ToolWindowWords.CredentialsHere);
-            Add(row, locked, 3);
-        }
-        Button edit = ToolButtons.Of(IconKeys.Edit, ToolWindowWords.EditFeed, () => IdeErrors.Observe(EditAsync(file, feed)));
-        Button delete = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.DeleteFeed, () => IdeErrors.Observe(DeleteAsync(file, feed)));
-        ToolButtons.Grey(edit, file.ReadOnly ? MachineWide : null);
-        ToolButtons.Grey(delete, file.ReadOnly ? MachineWide : null);
-        Add(row, edit, 4);
-        Add(row, delete, 5);
-        if (effective is null)
-        {
-            ListRow.Dim(row, true);
-            ShownWords.Set(row, ToolTip.TipProperty, ToolWindowWords.FeedNotUsed);
-        }
-        return row;
-    }
-
-    private Control SummaryRow(FeedSource feed)
-    {
-        Words from = feed.DefinedIn is { } file ? Words.Verbatim(RecentRow.Home(file)) : ToolWindowWords.FromEnvironment;
-        Grid line = new() { ColumnDefinitions = new ColumnDefinitions("170,*,Auto") };
-        ListRow.Dim(line, !feed.Enabled);
-        Add(line, new TextBlock { Text = feed.Name, TextTrimming = TextTrimming.CharacterEllipsis }, 0);
-        Add(line, new TextBlock { Classes = { StyleClasses.Muted }, Text = feed.Source, TextTrimming = PathTrimming.LastNames }, 1);
-        Add(line, new TextBlock { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = feed.Enabled ? null : ToolWindowWords.FeedDisabled, Margin = new Thickness(Gaps.Wide, 0, 0, 0) }, 2);
-        string enabled = feed.Enabled ? "true" : "false";
-        Words said = feed.Credentials is { } held ? ToolWindowWords.FeedFromWith(enabled, from, Words.Verbatim(held.Username)) : ToolWindowWords.FeedFrom(enabled, from);
-        ShownWords.Set(line, ToolTip.TipProperty, feed.Withheld is { } withheld ? ToolWindowWords.FeedWithheld(said, withheld) : said);
-        return line;
     }
 
     private async Task SetEnabledAsync(ConfigFile file, string name, bool enabled)

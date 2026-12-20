@@ -1052,6 +1052,10 @@
     <value>Remove Variable</value>
     <comment>The button that removes an environment variable from a run configuration.</comment>
   </data>
+  <data name="NoVariables" xml:space="preserve">
+    <value>No variables given here</value>
+    <comment>What a run configuration's table of environment variables says in place of rows while it gives none; Add variable follows it.</comment>
+  </data>
   <data name="ServiceColumn" xml:space="preserve">
     <value>Service</value>
     <comment>The services table's first column: a Compose service.</comment>

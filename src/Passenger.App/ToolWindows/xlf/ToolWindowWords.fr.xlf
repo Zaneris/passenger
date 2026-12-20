@@ -2759,6 +2759,16 @@ Maintenez {key} pour sélectionner plusieurs filtres</target>
         <target state="translated" state-qualifier="leveraged-mt">Ajouter un flux</target>
         <note>The tip of the Sources tab's button adding a feed to the nuget.config chosen.</note>
       </trans-unit>
+      <trans-unit id="FeedNameColumn">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nom</target>
+        <note>The title of the column of NuGet feeds' names, in the NuGet window's Sources tab: a nuget.config file's feeds and the summary of those a restore uses.</note>
+      </trans-unit>
+      <trans-unit id="FeedSourceColumn">
+        <source>Source</source>
+        <target state="translated" state-qualifier="leveraged-mt">Source</target>
+        <note>The title of the column of NuGet feeds' sources (a URL or a folder), in the NuGet window's Sources tab: a nuget.config file's feeds and the summary of those a restore uses.</note>
+      </trans-unit>
       <trans-unit id="FeedsTitle">
         <source>Feeds</source>
         <target state="translated" state-qualifier="leveraged-mt">Flux</target>
