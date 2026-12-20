@@ -287,7 +287,8 @@ pointer's "never" is a rule.
 - `Passenger.Editor`: `CodeEditor`, `Keymap`, `EditorActions`; a range drawn on a row `CodeEditor.Across`; a tab's width
   `Advances.TabFrom`, never a fixed width; Ctrl+wheel or a pinch over a view that zooms `WheelZoom` (the code's size, or Markdown's through `MarkdownSizes` over
   Shell.axaml's steps); a wheel turn over a view scrolled by rows `WheelSteps.Rows` (its lines read by the
-  App's `SystemWheel`), never a step of the view's own; a chip `CodeEditor.DrawChip`; a shortcut's words `Keystroke.Display`; a font
+  App's `SystemWheel`, Settings' own number put in the system's place by `SystemWheel.Choose`), never a step of the
+  view's own (UiRulesTests); a chip `CodeEditor.DrawChip`; a shortcut's words `Keystroke.Display`; a font
   family named through `FallbackFonts`; the input method `ViewInputMethod`; the editor names no debugger, test or VCS
   concept (`IGutterColumn`, EditorRulesTests); a file's editors draw its one `DocumentDecorations`; a file's blocks only
   through `CodeBlocks` (`Language.Blocks`, `FoldList.Reaching`, `IBraceMatcher.DepthAt`), never counted from lines; a
