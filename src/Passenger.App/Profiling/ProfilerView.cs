@@ -792,7 +792,7 @@ public sealed class ProfilerView : DockPanel
         // The run's timeline goes with its views, not with the list of runs; the Frames page has its frames' own.
         timelineBand.IsVisible = timeline.Snapshot is not null && page is not (ProfilerPage.Snapshots or ProfilerPage.Frames);
         // The chosen operation's runs are marked while its page is shown.
-        timeline.Marked = page == ProfilerPage.Async ? tasks.Chosen?.Node.Stretches ?? [] : [];
+        timeline.Marked = page == ProfilerPage.Async ? tasks.Chosen?.Stretches ?? [] : [];
     }
 
     /// <summary>A row for whichever call the list hands its container: its chevron, its share and weight, and its method.</summary>

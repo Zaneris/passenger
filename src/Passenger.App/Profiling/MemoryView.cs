@@ -16,29 +16,6 @@ using Passenger.Profiler;
 
 namespace Passenger.App.Profiling;
 
-/// <summary>A row of an object set's Shortest Paths to Roots: a step, how deep it sits, and whether the steps after it are
-/// listed under it.</summary>
-public sealed class RetentionRow(RetentionNode node, int depth) : Observable, ITreeRow
-{
-    private bool isExpanded;
-    private List<RetentionRow>? steps;
-
-    public RetentionNode Node { get; } = node;
-
-    public int Depth { get; } = depth;
-
-    public bool Expands => Node.Children.Count > 0;
-
-    /// <summary>The rows of the steps after it, made the first time it opens.</summary>
-    public IReadOnlyList<RetentionRow> Steps => steps ??= [.. Node.Children.Select(c => new RetentionRow(c, Depth + 1))];
-
-    public bool IsExpanded
-    {
-        get => isExpanded;
-        set => Set(ref isExpanded, value);
-    }
-}
-
 /// <summary>A memory snapshot as the Memory page lists it, with whether it still keeps its objects as last read.</summary>
 public sealed class SnapshotRow(MemorySnapshot snapshot) : Observable
 {
@@ -81,8 +58,7 @@ public sealed class MemoryView : DockPanel
     private readonly CellGrid types;
     private readonly CellGrid deltas;
     private readonly CellGrid objects;
-    private readonly TreeRows<RetentionRow> pathRows = [];
-    private readonly TreeList paths;
+    private readonly MeasuredTree<RetentionNode> paths;
     private readonly CellGrid keyPaths;
     private readonly TextBox filter = SearchBox.Finding(ProfilingWords.FilterTypes);
     /// <summary>What the filter holds over a snapshot's or a comparison's types, the same on every such page.</summary>
@@ -179,15 +155,16 @@ public sealed class MemoryView : DockPanel
         objects = Framed(objectTable, ProfilingWords.NoObjectFits, out objectsPage);
         objects.RowActed += (_, _) => OpenObject();
 
-        ColumnTitles pathTable = ColumnTitles.OfNumbers((ProfilingWords.PathColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
-        paths = List<TreeList>(() =>
+        paths = new MeasuredTree<RetentionNode>(PathColumns, node => node.Children, new TreeLook<RetentionNode>
         {
-            TextBlock[] numbers = Numbers(2);
-            return pathTable.Row([PathStep(), .. numbers]).Showing<RetentionRow>(row => Put(numbers, Count(row.Node.Objects), Size(row.Node.RetainedBytes)));
+            TopStrong = true,
+            StrongBefore = node => node.Root is { } root ? root.KindWords.Shown.Length : 0,
+            Tip = node => node.TextWords,
+            NameLeast = NameLeast,
+            Order = TreeLook<RetentionNode>.AsGiven,
+            Named = ProfilingWords.PathsToRootsTab,
         });
-        paths.ItemsSource = pathRows;
-        TreeKeys.Attach<RetentionRow>(paths, Toggle);
-        pathsPage = pathTable.Across(paths, NameLeast);
+        pathsPage = paths.Table;
 
         ColumnTitles keyTable = ColumnTitles.OfNumbers((ProfilingWords.KeyPathColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
         keyPaths = Framed(keyTable, ProfilingWords.NoKeyPathFits, out keyPathsPage);
@@ -248,7 +225,16 @@ public sealed class MemoryView : DockPanel
         return holding.Task;
     }
 
-    public IReadOnlyList<RetentionRow> PathRows => pathRows;
+    public IReadOnlyList<MeasuredRow<RetentionNode>> PathRows => paths.Rows;
+
+    /// <summary>Whether a set's shortest paths to roots show, the page's one tree.</summary>
+    public bool PathsShown => Current is SetPage { Tab: 1 };
+
+    /// <summary>Every step of the paths opened, at every depth.</summary>
+    public void ExpandAll() => paths.ExpandAll();
+
+    /// <summary>Every step of the paths closed.</summary>
+    public void CollapseAll() => paths.CollapseAll();
 
     public IReadOnlyList<RetentionPath> KeyPathRows => RowsOf<RetentionPath>(keyPaths);
 
@@ -807,45 +793,17 @@ public sealed class MemoryView : DockPanel
     /// <summary>The paths' steps, the set's most retaining path open down to its root.</summary>
     private void ShowPaths(RetentionNode top)
     {
-        pathRows.Clear();
-        RetentionRow row = new(top, 0);
-        pathRows.Add(row);
-        while (row.Node.Children.Count > 0)
+        paths.Show([top]);
+        List<RetentionNode> path = [];
+        for (RetentionNode? at = top; at is not null; at = at.Children.Count > 0 ? at.Children[0] : null)
         {
-            Expand(row);
-            row = pathRows[pathRows.IndexOf(row) + 1];
+            path.Add(at);
         }
-        paths.SelectedItem = row;
+        paths.Reveal(path);
     }
 
     /// <summary>Opens or closes a step of the paths.</summary>
-    public void Toggle(RetentionRow row)
-    {
-        if (row.IsExpanded)
-        {
-            Collapse(row);
-        }
-        else
-        {
-            Expand(row);
-        }
-    }
-
-    private void Expand(RetentionRow row)
-    {
-        if (row.IsExpanded || !row.Expands)
-        {
-            return;
-        }
-        row.IsExpanded = true;
-        pathRows.Open(row, TreeRows<RetentionRow>.Shown(row.Steps, r => r.Steps));
-    }
-
-    private void Collapse(RetentionRow row)
-    {
-        row.IsExpanded = false;
-        pathRows.Close(row);
-    }
+    public void Toggle(MeasuredRow<RetentionNode> row) => paths.Toggle(row);
 
     /// <summary>A column's header clicked: the list by that column, the most first (the type's name from A); again, the other way.</summary>
     private void SortTypes(int column)
@@ -896,19 +854,6 @@ public sealed class MemoryView : DockPanel
         return button;
     }
 
-    private static T List<T>(Func<Control> row)
-        where T : ListBox, new()
-    {
-        T list = new() { Classes = { StyleClasses.Tree } };
-        ReusedRows.Use(list, row);
-        // Rows fill the list's width, so their columns line up under the header's.
-        list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
-        {
-            Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) },
-        });
-        return list;
-    }
-
     /// <summary>A table of rows under its column titles (<see cref="CellGrid.Under"/>), each column as wide as its title in
     /// any language, scrolled sideways with them where its place is narrower than its columns, with what it says in their
     /// rows' place where the filter leaves none, in sight however the table is scrolled: <paramref name="page"/>.</summary>
@@ -921,30 +866,16 @@ public sealed class MemoryView : DockPanel
         return grid;
     }
 
-    /// <summary>A step of the paths for whichever row the list hands its container: its chevron, and what it is (a root's
-    /// kind strong before its name).</summary>
-    private Control PathStep()
-    {
-        RowExpander chevron = RowExpander.Of<RetentionRow>(Toggle);
-        TextBlock text = Cell();
-        Avalonia.Controls.Documents.Run kind = new() { FontWeight = FontWeight.SemiBold };
-        Avalonia.Controls.Documents.Run named = new();
-        TextBlock root = Cell();
-        root.Inlines = [kind, named];
-        ShrinkingRow step = new() { Children = { chevron, text, root } };
-        return step.Showing<RetentionRow>(row =>
-        {
-            step.Margin = ListRow.Indent(row.Depth);
-            chevron.Expands = row.Node.Children.Count > 0;
-            chevron.IsOpen = row.IsExpanded;
-            text.IsVisible = row.Node.Root is null;
-            root.IsVisible = row.Node.Root is not null;
-            Named(row.Node.Root is null ? text : root, row.Node.TextWords);
-            text.Classes.Set(StyleClasses.Strong, row.Depth == 0);
-            ShownWords.Set(kind, Avalonia.Controls.Documents.Run.TextProperty, row.Node.Root?.KindWords);
-            ShownWords.Set(named, Avalonia.Controls.Documents.Run.TextProperty, row.Node.Root is { Name.Length: > 0 } rooted ? ProfilerWords.AfterKind(rooted.NameWords) : null);
-        });
-    }
+    /// <summary>A step's cells: what it is (a root's kind, strong, before what it names), its objects and the bytes they keep.</summary>
+    private static readonly TableColumn<RetentionNode>[] PathColumns =
+    [
+        new(ProfilingWords.PathColumn, node => node.Root is { } root
+            ? root.KindWords.Shown + (root.Name.Length > 0 ? ProfilerWords.AfterKind(root.NameWords).Shown : string.Empty)
+            : node.TextWords.Shown),
+        new(ProfilingWords.ObjectsColumn, node => Core.Numbers.Words(node.Objects).Shown, Number: true, Muted: node => node.Objects == 0, Width: NumberWidth, Value: node => node.Objects),
+        new(ProfilingWords.RetainedBytesColumn, node => Sizes.Words(node.RetainedBytes).Shown, Number: true, Muted: node => node.RetainedBytes == 0, Width: NumberWidth + 16,
+            Value: node => node.RetainedBytes),
+    ];
 
     /// <summary>A row for whichever snapshot the list hands its container: its name, whether it let go of its objects, and
     /// when it was taken and what it holds.</summary>
@@ -966,43 +897,6 @@ public sealed class MemoryView : DockPanel
             ShownWords.Set(row, ToolTip.TipProperty, listed.Gone);
         });
     }
-
-    /// <summary>A name's cell, cut short with an ellipsis where its column ends.</summary>
-    private static TextBlock Cell() => new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-
-    /// <summary>A name in its cell, whole in its tooltip.</summary>
-    private static void Named(TextBlock cell, Words text)
-    {
-        if (cell.Inlines is not { Count: > 0 })
-        {
-            ShownWords.Set(cell, TextBlock.TextProperty, text);
-        }
-        ShownWords.Set(cell, ToolTip.TipProperty, text);
-    }
-
-    private static TextBlock[] Numbers(int count)
-    {
-        TextBlock[] cells = new TextBlock[count];
-        for (int i = 0; i < count; i++)
-        {
-            cells[i] = ColumnTitles.Number();
-        }
-        return cells;
-    }
-
-    /// <summary>Numbers in their cells, said in the person's language, each muted where it is nothing.</summary>
-    private static void Put(TextBlock[] cells, params (Words Said, long Value)[] numbers)
-    {
-        for (int i = 0; i < cells.Length; i++)
-        {
-            ShownWords.Set(cells[i], TextBlock.TextProperty, numbers[i].Said);
-            cells[i].Classes.Set(StyleClasses.Muted, numbers[i].Value == 0);
-        }
-    }
-
-    private static (Words, long) Count(long count) => (Core.Numbers.Words(count), count);
-
-    private static (Words, long) Size(long bytes) => (Sizes.Words(bytes), bytes);
 
     private static TextBlock Muted(string text)
     {

@@ -73,13 +73,13 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
         Assert.Contains(frames.Frames, f => f.RecordMs > 0);
         Assert.Contains(frames.Frames, f => f.CompositeMs > 0);
 
-        LayoutRow type = frames.Rows[0];
-        Assert.True(type.Cost.Name == "SlowPanel", $"The heaviest control type was {type.Cost.Name} ({type.Cost.Work.SelfMs:0.0} ms), not SlowPanel: {string.Join(", ", frames.Rows.Take(5).Select(r => $"{r.Cost.Name} {r.Cost.Work.SelfMs:0.0} ms"))}");
+        MeasuredRow<LayoutCost> type = frames.Rows[0];
+        Assert.True(type.Node.Name == "SlowPanel", $"The heaviest control type was {type.Node.Name} ({type.Node.Work.SelfMs:0.0} ms), not SlowPanel: {string.Join(", ", frames.Rows.Take(5).Select(r => $"{r.Node.Name} {r.Node.Work.SelfMs:0.0} ms"))}");
         Assert.True(type.IsExpanded);
-        LayoutRow panel = frames.Rows[1];
-        Assert.Equal("SlowPanel#Slow", panel.Cost.Name);
-        Assert.True(panel.Cost.Work.Measures >= 31, $"The slow panel was measured {panel.Cost.Work.Measures} times");
-        Assert.True(panel.Cost.Work.MeasureSelfMs >= 30 * 29.5, $"The slow panel's own measuring came to {panel.Cost.Work.MeasureSelfMs:0} ms");
+        MeasuredRow<LayoutCost> panel = frames.Rows[1];
+        Assert.Equal("SlowPanel#Slow", panel.Node.Name);
+        Assert.True(panel.Node.Work.Measures >= 31, $"The slow panel was measured {panel.Node.Work.Measures} times");
+        Assert.True(panel.Node.Work.MeasureSelfMs >= 30 * 29.5, $"The slow panel's own measuring came to {panel.Node.Work.MeasureSelfMs:0} ms");
         Assert.Contains("frames:", frames.Summary, StringComparison.Ordinal);
         TreeKeysCheck.Press(window, frames.Rows, frames.Rows[0], "the Frames page's layout");
 
@@ -87,10 +87,10 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
         frames.Chart.Select(chosen);
         Ui.Settle();
         Assert.StartsWith($"Frame {slow[5].Number} at ", frames.Summary, StringComparison.Ordinal);
-        Assert.Equal(["SlowPanel", "SlowPanel#Slow"], frames.Rows.Take(2).Select(r => r.Cost.Name));
-        Assert.Equal(1, frames.Rows[1].Cost.Work.Measures);
+        Assert.Equal(["SlowPanel", "SlowPanel#Slow"], frames.Rows.Take(2).Select(r => r.Node.Name));
+        Assert.Equal(1, frames.Rows[1].Node.Work.Measures);
 
-        Assert.Equal((Xaml, Line("x:Name=\"Slow\"")), (frames.Rows[1].Cost.Control?.File is { } file ? PathNames.Canonical(file) : null, frames.Rows[1].Cost.Control?.Line));
+        Assert.Equal((Xaml, Line("x:Name=\"Slow\"")), (frames.Rows[1].Node.Control?.File is { } file ? PathNames.Canonical(file) : null, frames.Rows[1].Node.Control?.Line));
         Open(window, frames, frames.Rows[1]);
         Assert.True(window.EditorArea.Active?.Path == Xaml, $"The panel's row opened {window.EditorArea.Active?.Path}, not its XAML ({window.Status})");
         Assert.Equal(Line("x:Name=\"Slow\"") - 1, window.EditorArea.CodeEditor.CaretPosition.Line);
@@ -126,7 +126,7 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
         FramesView frames = window.ProfilerView.FramesPage;
         Assert.True(frames.Frames.Count(f => f.Controls.Any(c => c.Control.Label == "SlowPanel#Slow")) >= 5,
             $"{frames.Frames.Count} frames recorded, {frames.Frames.Count(f => f.Controls.Any(c => c.Control.Label == "SlowPanel#Slow"))} of them measuring the slow panel");
-        Assert.Equal(["SlowPanel", "SlowPanel#Slow"], frames.Rows.Take(2).Select(r => r.Cost.Name));
+        Assert.Equal(["SlowPanel", "SlowPanel#Slow"], frames.Rows.Take(2).Select(r => r.Node.Name));
 
         window.ProfilerView.ShowPage(ProfilerPage.Frames);
         Ui.Settle();
@@ -160,7 +160,7 @@ public sealed class AvaloniaFramesTests : IClassFixture<RestoredFolders>, IDispo
     }
 
     /// <summary>A double-click on a row of the Frames page's table, where it is drawn.</summary>
-    private static void Open(MainWindow window, FramesView frames, LayoutRow row)
+    private static void Open(MainWindow window, FramesView frames, MeasuredRow<LayoutCost> row)
     {
         frames.Table.ScrollIntoView(row);
         Ui.Settle();

@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -10,15 +11,12 @@ using Passenger.Profiler;
 
 namespace Passenger.App.Profiling;
 
-/// <summary>A row of a Godot game's frames table: a kind of work (GDScript, the C# the engine called, scripts' calls into
-/// Godot's API, a server, the renderer), or one function or stage of it once opened, with its own time, its time with what it
-/// called, its calls and its time in Godot's API (milliseconds; null where it has none), and the script function or C#
-/// method it opens.</summary>
-public sealed class GameRow(Words name, Words? place, double? own, double? all, int? calls, double? engine, IReadOnlyList<GameRow> children, int depth = 0)
-    : Observable, ITreeRow
+/// <summary>What a row of a Godot game's frames table stands for: a kind of work (GDScript, the C# the engine called,
+/// scripts' calls into Godot's API, a server, the renderer), or one function or stage of it, with its own time, its time
+/// with what it called, its calls and its time in Godot's API (milliseconds; null where it has none), and the script
+/// function or C# method it opens.</summary>
+public sealed class GameWork(Words name, Words? place, double? own, double? all, int? calls, double? engine, IReadOnlyList<GameWork> children)
 {
-    private bool isExpanded;
-
     /// <summary>A kind of work's name, or a function's or stage's own, said as written.</summary>
     public Words Name { get; } = name;
 
@@ -36,21 +34,11 @@ public sealed class GameRow(Words name, Words? place, double? own, double? all, 
 
     public double? Engine { get; } = engine;
 
-    public IReadOnlyList<GameRow> Children { get; } = children;
-
-    public int Depth { get; } = depth;
+    public IReadOnlyList<GameWork> Children { get; } = children;
 
     public ScriptFunction? Function { get; init; }
 
     public HotSpot? Method { get; init; }
-
-    public bool Expands => Children.Count > 0;
-
-    public bool IsExpanded
-    {
-        get => isExpanded;
-        set => Set(ref isExpanded, value);
-    }
 }
 
 /// <summary>The profiler window's Frames page for a Godot game: its frames as Godot's own profiler measured them, as bars
@@ -68,8 +56,7 @@ public sealed class GameFramesView : DockPanel
 
     private readonly FrameChart chart;
     private readonly TextBlock summary;
-    private readonly TreeRows<GameRow> rows = [];
-    private readonly TreeList table;
+    private readonly MeasuredTree<GameWork> tree;
     private readonly EmptyState placeholder;
     private readonly BandOverTable shown;
     private IReadOnlyList<GameFrame> frames = [];
@@ -99,11 +86,15 @@ public sealed class GameFramesView : DockPanel
                 FrameOpened?.Invoke(this, frame);
             }
         };
-        ColumnTitles titles = ColumnTitles.OfNumbers((ProfilingWords.FunctionColumn, 0), (ProfilingWords.OwnTimeColumn, NumberWidth), (ProfilingWords.TimeInAllColumn, NumberWidth),
-            (ProfilingWords.CallsColumn, NumberWidth), (ProfilingWords.InGodotApiColumn, NumberWidth + 16));
-        table = FramesTable.Table(rows, () => RowOf(titles));
-        TreeKeys.Attach<GameRow>(table, Toggle, OpenRow);
-        shown = new BandOverTable(new StackPanel { Children = { new DockPanel { Children = { legend, frameLink } }, strip, summary, joining } }, titles, table);
+        tree = new MeasuredTree<GameWork>(Columns, work => work.Children, new TreeLook<GameWork>
+        {
+            TopStrong = true,
+            Detail = work => work.Place,
+            Open = row => OpenRow(row.Node),
+            Order = TreeLook<GameWork>.AsGiven,
+            Named = ProfilingWords.FramesTab,
+        });
+        shown = new BandOverTable(new StackPanel { Children = { new DockPanel { Children = { legend, frameLink } }, strip, summary, joining } }, tree.Titles, tree.List);
         placeholder = FramesTable.Placeholder(ProfilingWords.NoGodotFrames);
         Children.Add(new Panel { Children = { shown, placeholder } });
     }
@@ -134,9 +125,15 @@ public sealed class GameFramesView : DockPanel
     public FrameChart Chart => chart;
 
     /// <summary>The table's rows as listed now: the kinds of work, and the functions of those opened.</summary>
-    public IReadOnlyList<GameRow> Rows => rows;
+    public IReadOnlyList<MeasuredRow<GameWork>> Rows => tree.Rows;
 
-    public ListBox Table => table;
+    public ListBox Table => tree.List;
+
+    /// <summary>Every row opened, at every depth.</summary>
+    public void ExpandAll() => tree.ExpandAll();
+
+    /// <summary>Every row closed.</summary>
+    public void CollapseAll() => tree.CollapseAll();
 
     /// <summary>The line over the table: the frames', or the chosen frame's, times.</summary>
     public string Summary => summary.Text ?? string.Empty;
@@ -177,21 +174,14 @@ public sealed class GameFramesView : DockPanel
     }
 
     /// <summary>Opens or closes a kind's row, as a click on its chevron does.</summary>
-    public void Toggle(GameRow row)
-    {
-        if (row.IsExpanded || row.Expands)
-        {
-            row.IsExpanded = !row.IsExpanded;
-            rows.Follow(row, () => row.Children);
-        }
-    }
+    public void Toggle(MeasuredRow<GameWork> row) => tree.Toggle(row);
 
     /// <summary>The table and the summary, for the frame chosen or for all; the kinds holding the most time opened.</summary>
     private void Fill()
     {
-        rows.Clear();
         if (profile is not { } game || join is null || joined is null)
         {
+            tree.Show([]);
             ShownWords.Set(summary, TextBlock.TextProperty, Words.Verbatim(string.Empty));
             return;
         }
@@ -202,15 +192,12 @@ public sealed class GameFramesView : DockPanel
             : Chosen is not null ? ProfilingWords.OpenFrameCalls(FramesView.FrameNumber(opened.Number))
             : ProfilingWords.OpenSlowestFrameCalls(FramesView.FrameNumber(opened.Number), Numbers.Column(opened.FrameMs, 1)));
         frameLink.IsVisible = Opened is not null;
-        foreach (GameRow kind in Kinds(game, over, within))
+        tree.Show(Kinds(game, over, within));
+        foreach (MeasuredRow<GameWork> kind in tree.Rows.Where(r => r.Expands && r.Node.OpensAtFirst).ToList())
         {
-            rows.Add(kind);
+            tree.Toggle(kind);
         }
-        foreach (GameRow kind in rows.Where(r => r.Expands && r.OpensAtFirst).ToList())
-        {
-            Toggle(kind);
-        }
-        table.SelectedItem = rows.FirstOrDefault();
+        tree.Choose(tree.Rows.FirstOrDefault());
     }
 
     /// <summary>The language's name, the kind of work its functions' rows are under.</summary>
@@ -220,32 +207,32 @@ public sealed class GameFramesView : DockPanel
     private const string Engine = "Godot";
 
     /// <summary>The table's kinds of work over some frames, each with its rows.</summary>
-    private static IReadOnlyList<GameRow> Kinds(GameProfile game, IReadOnlyList<GameFrame> over, GameJoin within)
+    private static IReadOnlyList<GameWork> Kinds(GameProfile game, IReadOnlyList<GameFrame> over, GameJoin within)
     {
-        List<GameRow> kinds = [];
+        List<GameWork> kinds = [];
         IReadOnlyList<ScriptSpot> spots = game.Spots(over);
-        List<GameRow> scripts = [.. spots.Where(s => !s.Function.IsEngineCall).Select(s => new GameRow(Words.Verbatim(s.Function.Name), Words.Verbatim(PlaceOf(s.Function)),
-            s.SelfMs, s.TotalMs, s.Calls, s.EngineMs, [], 1) { Function = s.Function })];
-        kinds.Add(new GameRow(Words.Verbatim(Script), null, scripts.Sum(s => s.Own), null, null, scripts.Sum(s => s.Engine), scripts) { OpensAtFirst = true });
-        List<GameRow> sharp = [.. within.CSharp.Take(200).Select(m => new GameRow(m.Written ?? Words.Verbatim(m.Name), m.Name.StartsWith('[') ? ProfilingWords.GodotNativeCode : null,
-            m.Self * within.SampleMs, m.Total * within.SampleMs, null, null, [], 1) { Method = m })];
-        kinds.Add(new GameRow(ProfilingWords.EngineCalledCSharp, null, within.FrameMs.Sum(), null, null, null, sharp) { OpensAtFirst = true });
-        List<GameRow> engine = [.. spots.Where(s => s.Function.IsEngineCall).Select(s => new GameRow(Words.Verbatim(s.Function.Name), ProfilingWords.CalledFrom(Path.GetFileName(s.Function.File)),
-            s.SelfMs, s.TotalMs, s.Calls, null, [], 1))];
+        List<GameWork> scripts = [.. spots.Where(s => !s.Function.IsEngineCall).Select(s => new GameWork(Words.Verbatim(s.Function.Name), Words.Verbatim(PlaceOf(s.Function)),
+            s.SelfMs, s.TotalMs, s.Calls, s.EngineMs, []) { Function = s.Function })];
+        kinds.Add(new GameWork(Words.Verbatim(Script), null, scripts.Sum(s => s.Own), null, null, scripts.Sum(s => s.Engine), scripts) { OpensAtFirst = true });
+        List<GameWork> sharp = [.. within.CSharp.Take(200).Select(m => new GameWork(m.Written ?? Words.Verbatim(m.Name), m.Name.StartsWith('[') ? ProfilingWords.GodotNativeCode : null,
+            m.Self * within.SampleMs, m.Total * within.SampleMs, null, null, []) { Method = m })];
+        kinds.Add(new GameWork(ProfilingWords.EngineCalledCSharp, null, within.FrameMs.Sum(), null, null, null, sharp) { OpensAtFirst = true });
+        List<GameWork> engine = [.. spots.Where(s => s.Function.IsEngineCall).Select(s => new GameWork(Words.Verbatim(s.Function.Name), ProfilingWords.CalledFrom(Path.GetFileName(s.Function.File)),
+            s.SelfMs, s.TotalMs, s.Calls, null, []))];
         if (engine.Count > 0)
         {
-            kinds.Add(new GameRow(ProfilingWords.ScriptsCallsIntoGodot, null, engine.Sum(e => e.Own), null, engine.Sum(e => e.Calls), null, engine));
+            kinds.Add(new GameWork(ProfilingWords.ScriptsCallsIntoGodot, null, engine.Sum(e => e.Own), null, engine.Sum(e => e.Calls), null, engine));
         }
         foreach (IGrouping<string, ServerWork> server in GameProfile.Servers(over).GroupBy(s => s.Server))
         {
-            List<GameRow> functions = [.. server.Select(f => new GameRow(Words.Verbatim(f.Function), null, f.Ms, null, null, null, [], 1))];
-            kinds.Add(new GameRow(Words.Verbatim(server.Key), ProfilingWords.ServerKind, functions.Sum(f => f.Own), null, null, null, functions));
+            List<GameWork> functions = [.. server.Select(f => new GameWork(Words.Verbatim(f.Function), null, f.Ms, null, null, null, []))];
+            kinds.Add(new GameWork(Words.Verbatim(server.Key), ProfilingWords.ServerKind, functions.Sum(f => f.Own), null, null, null, functions));
         }
         IReadOnlyList<RenderArea> rendered = GameProfile.Rendered(over);
         if (rendered.Count > 0)
         {
-            List<GameRow> stages = [.. rendered.Select(a => new GameRow(Words.Verbatim(a.Name), ProfilingWords.StageOnGpu(Numbers.Column(a.GpuMs, 1)), a.CpuMs, null, null, null, [], 1))];
-            kinds.Add(new GameRow(ProfilingWords.RenderingOnCpu, game.Gpu, stages.Sum(s => s.Own), null, null, null, stages));
+            List<GameWork> stages = [.. rendered.Select(a => new GameWork(Words.Verbatim(a.Name), ProfilingWords.StageOnGpu(Numbers.Column(a.GpuMs, 1)), a.CpuMs, null, null, null, []))];
+            kinds.Add(new GameWork(ProfilingWords.RenderingOnCpu, game.Gpu, stages.Sum(s => s.Own), null, null, null, stages));
         }
         return kinds;
     }
@@ -278,7 +265,7 @@ public sealed class GameFramesView : DockPanel
     }
 
     /// <summary>A function's row opened: its script at its line, or its C# source; false for any other row.</summary>
-    private bool OpenRow(GameRow row)
+    private bool OpenRow(GameWork row)
     {
         if (row.Function is { } function && profile is { } game)
         {
@@ -293,29 +280,14 @@ public sealed class GameFramesView : DockPanel
         return false;
     }
 
-    /// <summary>A row for whichever kind or function the list hands its container: its chevron, name and place, and its times
-    /// and calls in their columns.</summary>
-    private Control RowOf(ColumnTitles titles)
-    {
-        TextBlock place = FramesTable.Muted(Words.Verbatim(string.Empty));
-        place.VerticalAlignment = VerticalAlignment.Center;
-        place.Margin = new Thickness(Gaps.Normal, 0, 0, 0);
-        place.TextTrimming = TextTrimming.CharacterEllipsis;
-        (ShrinkingRow named, RowExpander chevron, TextBlock name) = FramesTable.Named<GameRow>(Toggle, place);
-        TextBlock[] numbers = [ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number()];
-        Grid row = titles.Row([named, .. numbers]);
-        return row.Showing<GameRow>(shown =>
-        {
-            chevron.Expands = shown.Children.Count > 0;
-            chevron.IsOpen = shown.IsExpanded;
-            ShownWords.Set(name, TextBlock.TextProperty, shown.Name);
-            name.Classes.Set(StyleClasses.Strong, shown.Depth == 0);
-            ShownWords.Set(place, TextBlock.TextProperty, shown.Place ?? Words.Verbatim(string.Empty));
-            named.Margin = ListRow.Indent(shown.Depth);
-            FramesTable.PutMs(numbers[0], shown.Own);
-            FramesTable.PutMs(numbers[1], shown.All);
-            FramesTable.PutCount(numbers[2], shown.Calls);
-            FramesTable.PutMs(numbers[3], shown.Engine);
-        });
-    }
+    /// <summary>A kind's or function's cells: its name, its own time, its time with what it called, its calls and its time in
+    /// Godot's API.</summary>
+    private static readonly TableColumn<GameWork>[] Columns =
+    [
+        new(ProfilingWords.FunctionColumn, work => work.Name.Shown),
+        FramesTable.Ms<GameWork>(ProfilingWords.OwnTimeColumn, work => work.Own, NumberWidth),
+        FramesTable.Ms<GameWork>(ProfilingWords.TimeInAllColumn, work => work.All, NumberWidth),
+        FramesTable.Count<GameWork>(ProfilingWords.CallsColumn, work => work.Calls, NumberWidth),
+        FramesTable.Ms<GameWork>(ProfilingWords.InGodotApiColumn, work => work.Engine, NumberWidth + 16),
+    ];
 }

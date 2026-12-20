@@ -439,7 +439,7 @@ public sealed class MemorySnapshotsTests : IDisposable
                 " Handle 1",
             ],
             shown);
-        RetentionRow staticRoot = memory.PathRows[3];
+        MeasuredRow<RetentionNode> staticRoot = memory.PathRows[3];
         Assert.Equal(RootKind.StaticReference, staticRoot.Node.Root?.Kind);
         long cached = memory.ObjectRows.Where(o => o.Address != held).Sum(o => o.RetainedBytes);
         Assert.Equal(cached, staticRoot.Node.RetainedBytes);

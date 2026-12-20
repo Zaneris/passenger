@@ -3,34 +3,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Profiler;
 
 namespace Passenger.App.Profiling;
-
-/// <summary>A row of the Frames page's layout table: a control type, or one of its controls under it once the type is opened.</summary>
-public sealed class LayoutRow(LayoutCost cost, int depth) : Observable, ITreeRow
-{
-    private bool isExpanded;
-    private List<LayoutRow>? controls;
-
-    public LayoutCost Cost { get; } = cost;
-
-    public int Depth { get; } = depth;
-
-    public bool Expands => Cost.Controls.Count > 0;
-
-    /// <summary>A type's rows of its controls, made the first time it opens.</summary>
-    public IReadOnlyList<LayoutRow> Controls => controls ??= [.. Cost.Controls.Select(c => new LayoutRow(c, Depth + 1))];
-
-    public bool IsExpanded
-    {
-        get => isExpanded;
-        set => Set(ref isExpanded, value);
-    }
-}
 
 /// <summary>The profiler window's Frames page, for an Avalonia app profiled with Passenger's inspector in it: its frames as
 /// bars (<see cref="FrameChart"/>), what they or the frame chosen cost, and their layout by control type, the heaviest by
@@ -42,8 +21,7 @@ public sealed class FramesView : DockPanel
 
     private readonly FrameChart chart;
     private readonly TextBlock summary;
-    private readonly TreeRows<LayoutRow> rows = [];
-    private readonly TreeList table;
+    private readonly MeasuredTree<LayoutCost> tree;
     private readonly EmptyState placeholder;
     private readonly BandOverTable shown;
     private IReadOnlyList<UiFrame> frames = [];
@@ -58,11 +36,17 @@ public sealed class FramesView : DockPanel
             (ProfilingWords.RenderLegend, TokenKeys.Graph_2), (ProfilingWords.OtherUiWorkLegend, TokenKeys.TextMuted), (ProfilingWords.CompositorLegend, TokenKeys.Graph_3)]);
         summary = MutedText.CaptionWrapped(Words.Verbatim(string.Empty));
         summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Small);
-        ColumnTitles titles = ColumnTitles.OfNumbers((ProfilingWords.ControlColumn, 0), (ProfilingWords.OwnTimeColumn, NumberWidth), (ProfilingWords.MeasuresColumn, NumberWidth),
-            (ProfilingWords.MeasureTimeColumn, NumberWidth), (ProfilingWords.ArrangesColumn, NumberWidth), (ProfilingWords.ArrangeTimeColumn, NumberWidth + 16));
-        table = FramesTable.Table(rows, () => RowOf(titles));
-        TreeKeys.Attach<LayoutRow>(table, Toggle, OpenControl);
-        shown = new BandOverTable(new StackPanel { Children = { legend, strip, summary } }, titles, table);
+        tree = new MeasuredTree<LayoutCost>(Columns, cost => cost.Controls, new TreeLook<LayoutCost>
+        {
+            TopStrong = true,
+            Tip = cost => cost.Control is { } control
+                ? Words.Verbatim($"{control.FullType}{(control.File is { } file ? string.Create(CultureInfo.InvariantCulture, $"\n{Path.GetFileName(file)}:{LineOf?.Invoke(control) ?? control.Line}") : string.Empty)}")
+                : ProfilingWords.ControlsOfType(cost.Controls.Count),
+            Open = row => OpenControl(row.Node),
+            Order = TreeLook<LayoutCost>.AsGiven,
+            Named = ProfilingWords.FramesTab,
+        });
+        shown = new BandOverTable(new StackPanel { Children = { legend, strip, summary } }, tree.Titles, tree.List);
         placeholder = FramesTable.Placeholder(ProfilingWords.NoAvaloniaFrames);
         Children.Add(new Panel { Children = { shown, placeholder } });
         Show([], 0);
@@ -87,9 +71,15 @@ public sealed class FramesView : DockPanel
     public FrameChart Chart => chart;
 
     /// <summary>The layout table's rows as listed now: types, and the controls of those opened.</summary>
-    public IReadOnlyList<LayoutRow> Rows => rows;
+    public IReadOnlyList<MeasuredRow<LayoutCost>> Rows => tree.Rows;
 
-    public ListBox Table => table;
+    public ListBox Table => tree.List;
+
+    /// <summary>Every row opened, at every depth.</summary>
+    public void ExpandAll() => tree.ExpandAll();
+
+    /// <summary>Every row closed.</summary>
+    public void CollapseAll() => tree.CollapseAll();
 
     /// <summary>The line over the table: the frames', or the chosen frame's, times.</summary>
     public string Summary => summary.Text ?? string.Empty;
@@ -122,29 +112,18 @@ public sealed class FramesView : DockPanel
     ];
 
     /// <summary>Opens or closes a type's row, as a click on its chevron does.</summary>
-    public void Toggle(LayoutRow row)
-    {
-        if (row.IsExpanded || row.Expands)
-        {
-            row.IsExpanded = !row.IsExpanded;
-            rows.Follow(row, () => row.Controls);
-        }
-    }
+    public void Toggle(MeasuredRow<LayoutCost> row) => tree.Toggle(row);
 
     /// <summary>The table and the summary, for the frame chosen or for all; the heaviest type opened.</summary>
     private void Fill()
     {
         IReadOnlyList<UiFrame> over = Chosen is { } frame ? [frame] : frames;
         ShownWords.Set(summary, TextBlock.TextProperty, Chosen is { } one ? Said(one) : Said(frames));
-        rows.Clear();
-        foreach (LayoutCost type in UiFrames.ByType(over))
+        IReadOnlyList<LayoutCost> types = UiFrames.ByType(over);
+        tree.Show(types);
+        if (types.Count > 0)
         {
-            rows.Add(new LayoutRow(type, 0));
-        }
-        if (rows.Count > 0)
-        {
-            Toggle(rows[0]);
-            table.SelectedItem = rows.Count > 1 ? rows[1] : rows[0];
+            tree.Reveal(types[0].Controls.Count > 0 ? [types[0], types[0].Controls[0]] : [types[0]]);
         }
     }
 
@@ -168,9 +147,9 @@ public sealed class FramesView : DockPanel
 
 
     /// <summary>A control's row opened: its XAML, or its place in the Live Visual Tree; false for a type's row.</summary>
-    private bool OpenControl(LayoutRow row)
+    private bool OpenControl(LayoutCost cost)
     {
-        if (row.Cost.Control is not { } control)
+        if (cost.Control is not { } control)
         {
             return false;
         }
@@ -178,29 +157,14 @@ public sealed class FramesView : DockPanel
         return true;
     }
 
-    /// <summary>A row for whichever control or type the list hands its container: its chevron and name, and its layout's
-    /// time and counts in their columns.</summary>
-    private Control RowOf(ColumnTitles titles)
-    {
-        (ShrinkingRow named, RowExpander chevron, TextBlock name) = FramesTable.Named<LayoutRow>(Toggle);
-        TextBlock[] numbers = [ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number(), ColumnTitles.Number()];
-        Grid row = titles.Row([named, .. numbers]);
-        return row.Showing<LayoutRow>(shown =>
-        {
-            chevron.Expands = shown.Cost.Controls.Count > 0;
-            chevron.IsOpen = shown.IsExpanded;
-            name.Text = shown.Cost.Name;
-            name.Classes.Set(StyleClasses.Strong, shown.Depth == 0);
-            ShownWords.Set(name, ToolTip.TipProperty, shown.Cost.Control is { } control
-                ? Words.Verbatim($"{control.FullType}{(control.File is { } file ? string.Create(CultureInfo.InvariantCulture, $"\n{Path.GetFileName(file)}:{LineOf?.Invoke(control) ?? control.Line}") : string.Empty)}")
-                : ProfilingWords.ControlsOfType(shown.Cost.Controls.Count));
-            named.Margin = ListRow.Indent(shown.Depth);
-            LayoutWork work = shown.Cost.Work;
-            FramesTable.PutMs(numbers[0], work.SelfMs);
-            FramesTable.PutCount(numbers[1], work.Measures);
-            FramesTable.PutMs(numbers[2], work.MeasureMs);
-            FramesTable.PutCount(numbers[3], work.Arranges);
-            FramesTable.PutMs(numbers[4], work.ArrangeMs);
-        });
-    }
+    /// <summary>A type's or control's cells: its name, and its layout's own time, measures and arranges and their times.</summary>
+    private static readonly TableColumn<LayoutCost>[] Columns =
+    [
+        new(ProfilingWords.ControlColumn, cost => cost.Name),
+        FramesTable.Ms<LayoutCost>(ProfilingWords.OwnTimeColumn, cost => cost.Work.SelfMs, NumberWidth),
+        FramesTable.Count<LayoutCost>(ProfilingWords.MeasuresColumn, cost => cost.Work.Measures, NumberWidth),
+        FramesTable.Ms<LayoutCost>(ProfilingWords.MeasureTimeColumn, cost => cost.Work.MeasureMs, NumberWidth),
+        FramesTable.Count<LayoutCost>(ProfilingWords.ArrangesColumn, cost => cost.Work.Arranges, NumberWidth),
+        FramesTable.Ms<LayoutCost>(ProfilingWords.ArrangeTimeColumn, cost => cost.Work.ArrangeMs, NumberWidth + 16),
+    ];
 }

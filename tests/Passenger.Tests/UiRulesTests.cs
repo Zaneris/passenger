@@ -8308,10 +8308,6 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// <summary>The trees with columns not yet moved onto MeasuredTree, each with why it keeps its own.</summary>
     private static readonly Dictionary<(string File, string Tree), string> TreesKeptApart = new()
     {
-        [("/Profiling/AsyncView.cs", "table")] = "moves onto MeasuredTree in #3359's next step",
-        [("/Profiling/FramesView.cs", "table")] = "moves onto MeasuredTree in #3359's next step",
-        [("/Profiling/GameFramesView.cs", "table")] = "moves onto MeasuredTree in #3359's next step",
-        [("/Profiling/MemoryView.cs", "paths")] = "moves onto MeasuredTree in #3359's next step",
         [("/Profiling/ProfilerView.cs", "tree")] = "moves onto MeasuredTree in #3359's next step",
         [("/Profiling/ProfilerView.cs", "backTraces")] = "moves onto MeasuredTree in #3359's next step",
     };
@@ -8323,7 +8319,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     public void Every_tree_with_columns_is_the_measured_tree()
     {
         Regex titled = new(@"\bColumnTitles\.(?:Of|OfNumbers)\(");
-        Regex made = new(@"(\w+)\s*=\s*(?:new\s+TreeList\b|List<TreeList>\(|FramesTable\.Table\()");
+        Regex made = new(@"(\w+)\s*=\s*(?:new\s+TreeList\b|List<TreeList>\()");
         List<string> found = [];
         HashSet<(string File, string Tree)> met = [];
         foreach ((string path, string text) in UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/MeasuredTree.cs", StringComparison.Ordinal)
@@ -8346,7 +8342,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"make each a MeasuredTree of its columns, or say in TreesKeptApart why it keeps its own:\n{string.Join("\n", found)}");
         string[] stale = [.. TreesKeptApart.Keys.Where(k => !met.Contains(k)).Select(k => $"{k.File}: {k.Tree}")];
         Assert.True(stale.Length == 0, $"TreesKeptApart names trees no source makes any more, which would let a new one in unseen: take them out:\n{string.Join("\n", stale)}");
-        string[] moved = ["/ToolWindows/CoverageView.cs", "/ToolWindows/CodeMetricsView.cs"];
+        string[] moved = ["/ToolWindows/CoverageView.cs", "/ToolWindows/CodeMetricsView.cs", "/Profiling/FramesView.cs", "/Profiling/GameFramesView.cs", "/Profiling/AsyncView.cs",
+            "/Profiling/MemoryView.cs"];
         Assert.All(moved, view => Assert.Contains(UiFiles(), f => f.Path.EndsWith(view, StringComparison.Ordinal) && f.Text.Contains("new MeasuredTree<", StringComparison.Ordinal)));
     }
 

@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Profiler;
 
@@ -495,22 +496,23 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Snapshot whole = view.Snapshot!;
             view.ShowPage(Passenger.App.Profiling.ProfilerPage.Async);
             Ui.Settle();
-            string Listed() => string.Join("; ", page.Rows.Select(r => $"{new string(' ', r.Depth)}{r.Name.English} {r.Node.LongestMs:F0} ms, awaiting {r.Node.AwaitingMs:F0}"));
+            static string Named(MeasuredRow<AsyncNode> row) => Passenger.App.Profiling.AsyncView.NameOf(row.Node).English;
+            string Listed() => string.Join("; ", page.Rows.Select(r => $"{new string(' ', r.Depth)}{Named(r)} {r.Node.LongestMs:F0} ms, awaiting {r.Node.AwaitingMs:F0}"));
             Assert.True(whole.AsyncRecorded == true, $"The run recorded no task events, though Profile async operations is on: {page.Placeholder}");
 
-            Passenger.App.Profiling.AsyncRow request = page.Rows[0];
-            Assert.True(request.Name.English == "Request.HandleAsync", $"The longest operation is not the request: {Listed()}");
+            MeasuredRow<AsyncNode> request = page.Rows[0];
+            Assert.True(Named(request) == "Request.HandleAsync", $"The longest operation is not the request: {Listed()}");
             Assert.True(request.Node.LongestMs >= 1400 && request.Node.AwaitingMs >= request.Node.TotalMs * 0.9,
                 $"The request's run, 1.5 s awaiting its two delays, reads {request.Node.LongestMs:F0} ms, awaiting {request.Node.AwaitingMs:F0}: {Listed()}");
             // Opened down the awaits that held it longest, the slow call chosen.
-            string[] chain = [.. page.Rows.Where(r => r.IsExpanded || r == page.Chosen).Select(r => r.Name.English)];
+            string[] chain = [.. page.Rows.Where(r => r.IsExpanded || r.Node == page.Chosen).Select(Named)];
             Assert.True(chain.SequenceEqual(["Request.HandleAsync", "Orders.GetAsync", "Store.LoadAsync", "Task.Delay"]),
                 $"The page opened [{string.Join(" > ", chain)}], not the request down to the slow call: {Listed()}");
-            Passenger.App.Profiling.AsyncRow slow = page.Chosen!;
-            Assert.True(slow.Depth == 3 && slow.Node.LongestMs >= 1100, $"The slow call chosen, {slow.Name.English}, took {slow.Node.LongestMs:F0} ms at depth {slow.Depth}: {Listed()}");
-            Passenger.App.Profiling.AsyncRow orders = page.Rows.Single(r => r.Depth == 1 && r.Name.English == "Orders.GetAsync");
-            Passenger.App.Profiling.AsyncRow firstDelay = page.Rows.Single(r => r.Depth == 1 && r.Name.English == "Task.Delay");
-            List<Passenger.App.Profiling.AsyncRow> rows = [.. page.Rows];
+            MeasuredRow<AsyncNode> slow = page.Rows.Single(r => r.Node == page.Chosen);
+            Assert.True(slow.Depth == 3 && slow.Node.LongestMs >= 1100, $"The slow call chosen, {Named(slow)}, took {slow.Node.LongestMs:F0} ms at depth {slow.Depth}: {Listed()}");
+            MeasuredRow<AsyncNode> orders = page.Rows.Single(r => r.Depth == 1 && Named(r) == "Orders.GetAsync");
+            MeasuredRow<AsyncNode> firstDelay = page.Rows.Single(r => r.Depth == 1 && Named(r) == "Task.Delay");
+            List<MeasuredRow<AsyncNode>> rows = [.. page.Rows];
             Assert.True(rows.IndexOf(firstDelay) < rows.IndexOf(orders), $"What the request awaited is not listed in turn: {Listed()}");
 
             // The row chosen marks its run on the timeline; the request's, as long as it.
@@ -527,7 +529,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Ui.Drag(window, from, to);
             Ui.WaitFor(() => view.Snapshot != whole && view.Snapshot!.EndMs < began, () => $"the drag to {began - 100:F0} ms to narrow the window ({view.Status})");
             Ui.Settle();
-            Assert.True(page.Rows.Any(r => r.Name.English == "Request.HandleAsync") && !page.Rows.Any(r => r.Depth == 0 && r.Name.English is "Orders.GetAsync" or "Store.LoadAsync"),
+            Assert.True(page.Rows.Any(r => Named(r) == "Request.HandleAsync") && !page.Rows.Any(r => r.Depth == 0 && Named(r) is "Orders.GetAsync" or "Store.LoadAsync"),
                 $"The stretch before the two methods began lists: {Listed()}");
             timeline.ClearSelection();
             Ui.Settle();
@@ -545,7 +547,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Snapshot cut = Ui.Await(Waiting.Apart(() => Snapshot.Read(whole.TracePath, asyncRoom: 250)), "the trace read again within 250 bytes");
             page.Show(cut);
             Ui.Settle();
-            Assert.True(cut.AsyncLeftOut is { Runs: > 0 } left && page.Rows[0].Name.English == "Request.HandleAsync"
+            Assert.True(cut.AsyncLeftOut is { Runs: > 0 } left && Named(page.Rows[0]) == "Request.HandleAsync"
                 && page.LeftOutSaid == Passenger.App.Profiling.AsyncView.LeftOut(left).Shown,
                 $"The trace read within 250 bytes left out {cut.AsyncLeftOut}, the page saying [{page.LeftOutSaid}]: {Listed()}");
         }
