@@ -160,6 +160,50 @@
     <value>Waiting for the engine's first reading…</value>
     <comment>The Containers window's Stats tab before the engine's first figures come.</comment>
   </data>
+  <data name="StatsTable" xml:space="preserve">
+    <value>Container stats</value>
+    <comment>The Containers window's Stats tab's table of each container's latest figures, as a screen reader names it.</comment>
+  </data>
+  <data name="StatsContainer" xml:space="preserve">
+    <value>Container</value>
+    <comment>The Containers window's Stats tab: the title of the column naming each container.</comment>
+  </data>
+  <data name="StatsCpu" xml:space="preserve">
+    <value>CPU</value>
+    <comment>The Containers window's Stats tab: the title of the column of each container's share of the processors, a percentage.</comment>
+  </data>
+  <data name="StatsMemory" xml:space="preserve">
+    <value>Memory</value>
+    <comment>The Containers window's Stats tab: the title of the column of the memory each container uses, in the engine's words, with its share of what it may use.</comment>
+  </data>
+  <data name="StatsNetwork" xml:space="preserve">
+    <value>Network I/O</value>
+    <comment>The Containers window's Stats tab: the title of the column of what each container has sent and received over the network, in the engine's words.</comment>
+  </data>
+  <data name="StatsDisk" xml:space="preserve">
+    <value>Disk I/O</value>
+    <comment>The Containers window's Stats tab: the title of the column of what each container has read from and written to disk, in the engine's words.</comment>
+  </data>
+  <data name="StatsProcesses" xml:space="preserve">
+    <value>PIDs</value>
+    <comment>The Containers window's Stats tab: the title of the column of how many processes each container runs, as docker stats names it.</comment>
+  </data>
+  <data name="StatsAll" xml:space="preserve">
+    <value>All</value>
+    <comment>The Containers window's Stats tab: the first row's name, the sum of every container of the project chosen.</comment>
+  </data>
+  <data name="MemoryAndShare" xml:space="preserve">
+    <value>{memory} ({share})</value>
+    <comment>The Containers window's Stats tab: a container's memory. {memory} what it uses of what it may, in the engine's words (12.1MiB / 7.6GiB); {share} that as a percentage (0.15%).</comment>
+  </data>
+  <data name="CpuChart" xml:space="preserve">
+    <value>CPU %</value>
+    <comment>The Containers window's Stats tab: the title over the chart of the containers' share of the processors over the last minutes.</comment>
+  </data>
+  <data name="MemoryChart" xml:space="preserve">
+    <value>Memory %</value>
+    <comment>The Containers window's Stats tab: the title over the chart of the containers' share of the memory they may use over the last minutes.</comment>
+  </data>
   <data name="ReadingEngine" xml:space="preserve">
     <value>Reading what the engine holds…</value>
     <comment>The Containers window while it first reads the engine.</comment>

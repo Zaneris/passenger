@@ -823,6 +823,12 @@ public sealed class ContainersTests
                 TimeSpan.FromSeconds(20));
             Assert.Equal(1.5, view.Stats.Latest[0].Cpu);
             Assert.Null(view.Stats.Said);
+            // The reading is the table grid's row, its CPU as every percentage is written, its memory with its share.
+            Ui.WaitFor(() => view.Stats.Table.Table is { RowCount: 1 }, "web's reading as the table's row");
+            Passenger.App.Tables.Table table = view.Stats.Table.Table!;
+            Assert.True(table.Cell(0, 0) == "shop-web-1" && table.Cell(0, 1) == Numbers.Percent(1.5, 2).Shown
+                && table.Cell(0, 2) == ContainerWords.MemoryAndShare(Words.Verbatim("10MiB / 1GiB"), Numbers.Percent(2, 2)).Shown,
+                $"The stats table's row reads {string.Join(" | ", Enumerable.Range(0, table.ColumnCount).Select(c => table.Cell(0, c)))}, not web's reading");
             File.WriteAllText(end, string.Empty);
             Ui.WaitFor(() => view.Stats.Said == "docker stats ended: Error response from daemon: the engine went away",
                 $"the pane to say why its stream ended, not \"{view.Stats.Said}\"");

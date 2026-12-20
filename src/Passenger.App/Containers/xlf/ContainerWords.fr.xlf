@@ -187,6 +187,61 @@
         <target state="translated" state-qualifier="leveraged-mt">Attente de la première mesure du moteur…</target>
         <note>The Containers window's Stats tab before the engine's first figures come.</note>
       </trans-unit>
+      <trans-unit id="StatsTable">
+        <source>Container stats</source>
+        <target state="translated" state-qualifier="leveraged-mt">Statistiques des conteneurs</target>
+        <note>The Containers window's Stats tab's table of each container's latest figures, as a screen reader names it.</note>
+      </trans-unit>
+      <trans-unit id="StatsContainer">
+        <source>Container</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conteneur</target>
+        <note>The Containers window's Stats tab: the title of the column naming each container.</note>
+      </trans-unit>
+      <trans-unit id="StatsCpu">
+        <source>CPU</source>
+        <target state="translated" state-qualifier="leveraged-mt">CPU</target>
+        <note>The Containers window's Stats tab: the title of the column of each container's share of the processors, a percentage.</note>
+      </trans-unit>
+      <trans-unit id="StatsMemory">
+        <source>Memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mémoire</target>
+        <note>The Containers window's Stats tab: the title of the column of the memory each container uses, in the engine's words, with its share of what it may use.</note>
+      </trans-unit>
+      <trans-unit id="StatsNetwork">
+        <source>Network I/O</source>
+        <target state="translated" state-qualifier="leveraged-mt">E/S réseau</target>
+        <note>The Containers window's Stats tab: the title of the column of what each container has sent and received over the network, in the engine's words.</note>
+      </trans-unit>
+      <trans-unit id="StatsDisk">
+        <source>Disk I/O</source>
+        <target state="translated" state-qualifier="leveraged-mt">E/S disque</target>
+        <note>The Containers window's Stats tab: the title of the column of what each container has read from and written to disk, in the engine's words.</note>
+      </trans-unit>
+      <trans-unit id="StatsProcesses">
+        <source>PIDs</source>
+        <target state="translated" state-qualifier="leveraged-mt">PID</target>
+        <note>The Containers window's Stats tab: the title of the column of how many processes each container runs, as docker stats names it.</note>
+      </trans-unit>
+      <trans-unit id="StatsAll">
+        <source>All</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tous</target>
+        <note>The Containers window's Stats tab: the first row's name, the sum of every container of the project chosen.</note>
+      </trans-unit>
+      <trans-unit id="MemoryAndShare">
+        <source>{memory} ({share})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{memory} ({share})</target>
+        <note>The Containers window's Stats tab: a container's memory. {memory} what it uses of what it may, in the engine's words (12.1MiB / 7.6GiB); {share} that as a percentage (0.15%).</note>
+      </trans-unit>
+      <trans-unit id="CpuChart">
+        <source>CPU %</source>
+        <target state="translated" state-qualifier="leveraged-mt">CPU %</target>
+        <note>The Containers window's Stats tab: the title over the chart of the containers' share of the processors over the last minutes.</note>
+      </trans-unit>
+      <trans-unit id="MemoryChart">
+        <source>Memory %</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mémoire %</target>
+        <note>The Containers window's Stats tab: the title over the chart of the containers' share of the memory they may use over the last minutes.</note>
+      </trans-unit>
       <trans-unit id="ReadingEngine">
         <source>Reading what the engine holds…</source>
         <target state="translated" state-qualifier="leveraged-mt">Lecture de ce que contient le moteur…</target>
