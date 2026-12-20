@@ -54,9 +54,9 @@ public sealed partial class Vim
                 // A delete over lines from the indent to the line's blanks takes the lines whole, but for a motion forced characterwise.
                 stretch = Whole(text, stretch.First, stretch.Last, s.Caret) with { Landing = stretch.Landing };
             }
-            if (op is ">" or "<" or "=" && command.Name == "$")
+            if (op is ">" or "<" or "=" && command is { Name: "$", Forced: not "V" })
             {
-                // $ aims j and k at the line's end before the operator acts, so a shift or = leaves the caret there.
+                // $ aims j and k at the line's end before the operator acts, so a shift or = leaves the caret there, but forced linewise.
                 stretch = stretch with { Aim = int.MaxValue };
             }
             if (stretch.Lines && op is "d" or ">" or "<")

@@ -507,9 +507,13 @@ public sealed partial class VimTests
         Pressing(["he", "    Zeeee", "x"], 2, 6, ">w"),
         Pressing(["he", "    Zeeee", "x"], 2, 9, ">b"),
         Pressing(["he", "    Zeeee", "x"], 2, 6, ">$"),
+        Pressing(["  xyz"], 1, 4, ">V$"),
+        Pressing(["  xyz"], 1, 4, ">v$"),
         Pressing(["he", "    Zeeee", "x"], 2, 6, "=w"),
         Pressing(["o", ""], 1, 1, "jm'k>}``"),
         Pressing([" b", ""], 1, 2, "<C-a>j.k"),
+        Pressing(["", "", " }"], 1, 1, "A!<Esc>.2gg<C-a>j"),
+        Pressing(["rfooon", "ed;Zed"], 1, 6, ":><CR><C-x>j."),
         Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 3, "d/ni<CR>"),
         // 0 CTRL-D and ^ CTRL-D take away the line's indent with the 0 or ^ just typed, ^ giving it back to the next line, as . does again.
         Pressing(["    one", "x"], 1, 1, "A 0<C-d>z<Esc>"),
