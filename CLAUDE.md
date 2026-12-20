@@ -109,7 +109,8 @@ holds a rule, its failure names the way through, so the line here says the rule 
   line of a caller's own; a child is given its folder as the disk names it, PWD too, an SDK command for an untrusted
   folder working outside it (`DotnetFolder`); a child is read through `Output`/`Errors`/`Hear`, never `Begin*ReadLine`
   (banned), its text decoded by `ChildEncoding` (UTF-8, a line that isn't in the system's ANSI code page; the debugged
-  program too). Started elsewhere: the terminal's shell (Porta.Pty), vstest.console, Velopack's Update.exe, an agent's
+  program too), what a person types into it written through `ChildEncoding.ForTyping` (as its output last came beyond
+  ASCII, UTF-8 before). Started elsewhere: the terminal's shell (Porta.Pty), vstest.console, Velopack's Update.exe, an agent's
   `--mcp-attach` Passenger (`StartApart`), the web view's helpers.
 - **A folder's code runs only once it is trusted** (`WorkspaceTrust.Trusts`; in a Git repository its top,
   `WorkspaceTrust.FolderToTrust`): until then the project host refuses it, git runs without the repository's programs,
