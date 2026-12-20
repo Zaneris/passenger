@@ -98,8 +98,8 @@ public sealed class CoverageView : DockPanel
         Placed();
     }
 
-    /// <summary>Orders the rows by a column, as its title's click does, the least first (a number's the least covered): again
-    /// by the same one the other way.</summary>
+    /// <summary>Orders the rows by a column, as its title's click does, a number's the most covered first, a name's from A:
+    /// again by the same one the other way.</summary>
     public void Sort(int column) => tree.Sort(column);
 
     /// <summary>Opens or closes a row, as a click on its chevron does.</summary>

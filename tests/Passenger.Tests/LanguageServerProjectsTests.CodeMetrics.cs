@@ -61,11 +61,14 @@ public sealed partial class LanguageServerProjectsTests
         Assert.True(summary[3] < app[3] + lib[3], "Both projects reference System.Uri in the same framework");
         Assert.Equal((int)Math.Round((2 * app[0] + 3 * lib[0]) / 5.0), summary[0]);
 
-        Button depth = Assert.IsType<Button>(titles.Titles[3].Parent);
-        Ui.Click(depth);
-        Assert.Equal(["Solution summary", "Lib", "App"], MetricRows(view).Select(RowName));
+        // A number's title sorts the most first, again the least.
+        Button depth = titles.Titles[3].GetVisualAncestors().OfType<Button>().First();
         Ui.Click(depth);
         Assert.Equal(["Solution summary", "App", "Lib"], MetricRows(view).Select(RowName));
+        Assert.True(depth.GetVisualDescendants().OfType<RowIcon>().Single().IsVisible
+            && titles.GetVisualDescendants().OfType<RowIcon>().Count(arrow => arrow.IsVisible) == 1, "The depth's title sorting the rows shows no arrow, or another title still does");
+        Ui.Click(depth);
+        Assert.Equal(["Solution summary", "Lib", "App"], MetricRows(view).Select(RowName));
 
         foreach ((string name, int depth) expanded in new[] { ("App", 0), ("App", 1), ("Reporter", 2) })
         {
@@ -230,11 +233,11 @@ public sealed partial class LanguageServerProjectsTests
         Assert.Equal(11, titles.Titles.Count);
         Assert.All(titles.Titles.Skip(1), title =>
         {
-            Button heading = Assert.IsType<Button>(title.Parent);
+            Button heading = title.GetVisualAncestors().OfType<Button>().First();
             Assert.True(ToolTip.GetTip(title) is null && ToolTip.GetTip(heading) is string { Length: > 0 } && ToolTip.GetPlacement(heading) == PlacementMode.Top,
                 $"{title.Text} has a tip '{ToolTip.GetTip(title)}' and its button '{ToolTip.GetTip(heading)}' placed {ToolTip.GetPlacement(heading)}, where the button alone says above it what its column holds");
         });
-        Button maintainability = Assert.IsType<Button>(titles.Titles[1].Parent);
+        Button maintainability = titles.Titles[1].GetVisualAncestors().OfType<Button>().First();
         Ui.Hover(maintainability);
         ToolTip? open = null;
         Ui.WaitFor(() => (open = window.GetVisualDescendants().OfType<ToolTip>().FirstOrDefault(shown => shown.IsEffectivelyVisible && shown.Bounds.Height > 0)) is not null,

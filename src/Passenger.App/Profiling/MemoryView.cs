@@ -91,6 +91,8 @@ public sealed class MemoryView : DockPanel
     private int loading;
     private int typeSort;
     private int deltaSort;
+    private readonly ColumnTitles typeTitles;
+    private readonly ColumnTitles deltaTitles;
 
     /// <summary>An action its empty state's link asks the window for (Get Memory Snapshot).</summary>
     public event EventHandler<string>? ActionRequested;
@@ -141,13 +143,15 @@ public sealed class MemoryView : DockPanel
 
         ColumnTitles typeTable = ColumnTitles.OfNumbers((ProfilingWords.TypeColumn, 0), (ProfilingWords.ObjectsColumn, NumberWidth), (ProfilingWords.BytesColumn, NumberWidth),
             (ProfilingWords.RetainedBytesColumn, NumberWidth + 16));
-        types = Framed(typeTable.Sorting(SortTypes), ProfilingWords.NoTypeFits, out typePage);
+        typeTitles = typeTable.Sorting(SortTypes);
+        types = Framed(typeTitles, ProfilingWords.NoTypeFits, out typePage);
         types.RowActed += (_, _) => OpenType();
 
         ColumnTitles deltaTable = ColumnTitles.OfNumbers((ProfilingWords.TypeColumn, 0), (ProfilingWords.ObjectsDeltaColumn, NumberWidth), (ProfilingWords.BytesDeltaColumn, NumberWidth),
             (ProfilingWords.NewObjectsColumn, NumberWidth), (ProfilingWords.NewBytesColumn, NumberWidth), (ProfilingWords.DeadObjectsColumn, NumberWidth),
             (ProfilingWords.DeadBytesColumn, NumberWidth), (ProfilingWords.SurvivedObjectsColumn, NumberWidth + 16));
-        deltas = Framed(deltaTable.Sorting(SortDeltas), ProfilingWords.NoTypeFits, out deltaPage);
+        deltaTitles = deltaTable.Sorting(SortDeltas);
+        deltas = Framed(deltaTitles, ProfilingWords.NoTypeFits, out deltaPage);
         deltas.RowActed += (_, _) => OpenDelta(Kind.New);
 
         ColumnTitles objectTable = ColumnTitles.OfNumbers((ProfilingWords.ObjectColumn, 0), (ProfilingWords.AddressColumn, NumberWidth + 16), (ProfilingWords.BytesColumn, NumberWidth),
@@ -445,8 +449,9 @@ public sealed class MemoryView : DockPanel
                 taken = snapshot.Lacks is { } lacks ? SharedWords.Sentences(taken, lacks) : taken;
                 ShownWords.Set(summary, TextBlock.TextProperty, snapshot.Gone is { } gone ? SharedWords.Sentences(taken, ProfilingWords.SnapshotGone(gone)) : taken);
                 ShownWords.Set(types, AutomationProperties.NameProperty, snapshot.NameWords);
-                typeOrder = snapshot.Types;
-                Narrow(types, typeOrder, TypeFits, typesFilter);
+                // A snapshot lists its types by their bytes, the most first.
+                typeSort = 0;
+                SortTypes(2);
                 ChooseFirst(types);
                 Button compare = Action(ProfilingWords.CompareWith, () => ShowCompareMenu(snapshot));
                 ToolButtons.Grey(compare, snapshots.Count > 1 ? null : Refusals.NoOtherSnapshot, ProfilingWords.CompareTip);
@@ -456,8 +461,9 @@ public sealed class MemoryView : DockPanel
                     Core.Numbers.Words(comparison.SurvivedObjects), comparison.Older.NameWords, comparison.Newer.NameWords);
                 ShownWords.Set(summary, TextBlock.TextProperty, comparison.Inexact is { } inexact ? SharedWords.Sentences(compared, ProfilingWords.ComparisonInexact(inexact)) : compared);
                 ShownWords.Set(deltas, AutomationProperties.NameProperty, comparison.TitleWords);
-                deltaOrder = comparison.Types;
-                Narrow(deltas, deltaOrder, DeltaFits, typesFilter);
+                // A comparison lists its types by how many more objects each has, the most first.
+                deltaSort = 0;
+                SortDeltas(1);
                 ChooseFirst(deltas);
                 Action(ProfilingWords.OpenNewObjects, () => OpenDelta(Kind.New));
                 Action(ProfilingWords.OpenDeadObjects, () => OpenDelta(Kind.Dead));
@@ -826,6 +832,7 @@ public sealed class MemoryView : DockPanel
             _ => snapshot.Types.OrderByDescending(t => t.RetainedBytes),
         };
         typeOrder = typeSort < 0 ? [.. sorted.Reverse()] : sorted.ToList();
+        typeTitles.SortedBy(column, column == 0 ? typeSort < 0 : typeSort > 0);
         Narrow(types, typeOrder, TypeFits, typesFilter);
     }
 
@@ -848,6 +855,7 @@ public sealed class MemoryView : DockPanel
         };
         IEnumerable<TypeDelta> sorted = column == 0 ? comparison.Types.OrderBy(t => t.Name, StringComparer.Ordinal) : comparison.Types.OrderByDescending(key);
         deltaOrder = deltaSort < 0 ? [.. sorted.Reverse()] : sorted.ToList();
+        deltaTitles.SortedBy(column, column == 0 ? deltaSort < 0 : deltaSort > 0);
         Narrow(deltas, deltaOrder, DeltaFits, typesFilter);
     }
 

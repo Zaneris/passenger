@@ -928,7 +928,7 @@ public sealed class MemorySnapshotsTests : IDisposable
         upright.TranslatePoint(default, across) is { } bar && end <= bar.X + 0.5;
 
     /// <summary>A title's cell, its button where it sorts.</summary>
-    private static Control TitleOf(ColumnTitles titles, int column) => (Control?)(titles.Titles[column].Parent as Button) ?? titles.Titles[column];
+    private static Control TitleOf(ColumnTitles titles, int column) => (Control?)titles.Titles[column].GetVisualAncestors().OfType<Button>().FirstOrDefault() ?? titles.Titles[column];
 
     /// <summary>Where a row's cell draws its words in the table's view; empty where it draws none.</summary>
     private static Rect Drawn(CellGrid grid, int row, int column, Visual view) =>

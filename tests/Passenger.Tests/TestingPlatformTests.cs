@@ -523,6 +523,9 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Assert.Equal(["Shapes 72% 8 of 11 75%", "  Shapes 72% 8 of 11 75%", "    Measure 72% 8 of 11 75%", "      Never 0% 0 of 3 —", "      Sign 100% 6 of 6 75%",
                 "      Thrice 100% 1 of 1 —", "      Twice 100% 1 of 1 —"],
             view.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{r.Node.Name} {CoverageCounts.Shown(r.Node.Counts.LineRate).English} {r.Node.Counts.LinesRun} of {r.Node.Counts.Lines} {CoverageCounts.Shown(r.Node.Counts.BranchRate).English}"));
+        // A share's title sorts the most covered first, again the least.
+        view.Sort(1);
+        Assert.Equal("Never", view.Rows[6].Node.Name);
         view.Sort(1);
         Assert.Equal("Never", view.Rows[3].Node.Name);
         view.Filter = "Twice";

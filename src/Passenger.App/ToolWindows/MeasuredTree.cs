@@ -101,8 +101,8 @@ public sealed record TreeLook<TNode>
 /// <see cref="ColumnTitles"/> laid from the columns declared as a table's are (<see cref="TableColumn{T}"/>), the name's first,
 /// each number at its column's right in the code's face, every column as wide as its title where the table scrolls sideways. Its rows are
 /// listed one way: with words typed in its filter, the rows whose full name holds every one, in any case, each with every
-/// row under it, and the rows holding them opened down to them; each level in the order of the column chosen, the least
-/// first (a title's click, again for the other way), ties by name; a row open kept open as the rows are listed again, one
+/// row under it, and the rows holding them opened down to them; each level in the order of the column chosen, a number's
+/// the most first, a name's from A (a title's click, again for the other way, its title showing the arrow), ties by name; a row open kept open as the rows are listed again, one
 /// a filter left out too, a lone top row opened, and a row the tree leads with (a sum of every project) listed while nothing
 /// narrows it. The row chosen stays chosen while its node is listed; Copy writes its cells between tabs; every row opens
 /// or closes at once (<see cref="ExpandAll"/>, <see cref="CollapseAll"/>).</summary>
@@ -141,6 +141,7 @@ public sealed class MeasuredTree<TNode>
             .Tips(column => columns[column].Tip).Sorting(Sort);
         // Titles widen to their words only where the table scrolls sideways; held to its place, the name keeps the room.
         Titles = this.look.NameLeast > 0 ? titles.Fitting(Widened) : titles;
+        Titles.SortedBy(Order.Column, Order.Descending);
         ReusedRows.Use(List, MakeRow);
         // Rows fill the list's width, so their columns line up under the titles.
         List.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
@@ -207,10 +208,12 @@ public sealed class MeasuredTree<TNode>
         ListAgain();
     }
 
-    /// <summary>Orders the rows by a column, as its title's click does, the least first: again by the same one the other way.</summary>
+    /// <summary>Orders the rows by a column, as its title's click does: a number's the most first, a name's from A, as the
+    /// grid's titles sort; again by the same one the other way. Its title shows the arrow.</summary>
     public void Sort(int column)
     {
-        Order = (column, Order.Column == column && !Order.Descending);
+        Order = Order.Column == column ? (column, !Order.Descending) : (column, columns[column].Number);
+        Titles.SortedBy(Order.Column, Order.Descending);
         ListAgain();
     }
 
