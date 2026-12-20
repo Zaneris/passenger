@@ -165,7 +165,7 @@ public sealed class NewItemDialog : IdeWindow
         made = new StackPanel { Spacing = Gaps.Normal, Children = { makes, fileTabs, code, empty, command } };
         detailsShown = new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = saidWhole, IsVisible = false };
         detailsLink.Click += (_, _) => detailsShown.IsVisible = !detailsShown.IsVisible;
-        details = new StackPanel { Spacing = FormRows.Between, Children = { typeRow, nameRow, spaceRow, options.Panel, options.Folded, made, detailsShown } };
+        details = new StackPanel { Spacing = FormRows.Between, Children = { nameRow, typeRow, spaceRow, options.Panel, options.Folded, made, detailsShown } };
         StackPanel right = new()
         {
             [DialogFooter.InsetProperty] = true,
