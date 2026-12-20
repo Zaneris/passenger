@@ -23,6 +23,9 @@ public sealed class ColumnTitles : Border
     /// <summary>Where a tree list's rows start inside it, so titles over a list stand over its columns.</summary>
     public const double OverList = ListRow.TextStart;
 
+    /// <summary>How far in from a table's sides a grid's rows' words start and end (<see cref="HoldRowRoom"/>), as a list's do.</summary>
+    public const double RowWordsInset = OverList + Gaps.Normal;
+
     private string columns;
     private readonly FrozenCells grid;
     private readonly TextBlock[] titles;
@@ -50,17 +53,29 @@ public sealed class ColumnTitles : Border
 
     private bool reachStale = true;
 
+    /// <summary>Whether each column holds numbers, its words at its right.</summary>
+    private readonly bool[] numbered;
+
+    /// <summary>Where each column's words start past its left edge and end short of its right, as the titles and the rows
+    /// stand them.</summary>
+    private (double Left, double Right)[] room;
+
+    /// <summary>Each column's width as given, a fixed column given none being one its widest cell fits (<see cref="FitsCells"/>).</summary>
+    private readonly double[] given;
+
     private ColumnTitles(string columns, IReadOnlyList<Words> named, double inset, double cell, Func<int, bool> numbers)
     {
         this.columns = columns;
-        CellInset = cell;
         grid = new FrozenCells(this) { ColumnDefinitions = new ColumnDefinitions(columns), Height = ListRow.Height, Margin = new Thickness(inset, 0) };
+        given = [.. grid.ColumnDefinitions.Select(c => c.Width.IsAbsolute ? c.Width.Value : -1)];
+        numbered = [.. Enumerable.Range(0, grid.ColumnDefinitions.Count).Select(numbers)];
+        room = [.. numbered.Select(number => number ? (0.0, cell) : (cell, cell))];
         titles = new TextBlock[named.Count];
         for (int i = 0; i < named.Count; i++)
         {
             bool number = numbers(i);
             TextBlock title = MutedText.Caption(named[i]);
-            title.Margin = number ? new Thickness(0, 0, cell, 0) : new Thickness(cell, 0);
+            title.Margin = new Thickness(room[i].Left, 0, room[i].Right, 0);
             title.HorizontalAlignment = number ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
             title.TextAlignment = number ? TextAlignment.Right : TextAlignment.Left;
             Grid.SetColumn(title, i);
@@ -98,8 +113,11 @@ public sealed class ColumnTitles : Border
     /// <summary>The titles' words, in their columns' order.</summary>
     public IReadOnlyList<TextBlock> Titles => titles;
 
-    /// <summary>Where words start inside a column, as the rows' cells have them: a number's from its column's right.</summary>
-    public double CellInset { get; }
+    /// <summary>Where a column's words start past its left edge and end short of its right, in the titles and the rows.</summary>
+    public (double Left, double Right) RoomOf(int column) => column < room.Length ? room[column] : default;
+
+    /// <summary>Whether a column, given no width of its own, is as wide as its title or its widest cell (<see cref="Fit"/>).</summary>
+    public bool FitsCells(int column) => least is not null && column < given.Length && given[column] == 0;
 
     /// <summary>Raised each time the titles lay their columns, which a grid drawing its rows under them follows.</summary>
     public event EventHandler? Laid;
@@ -191,7 +209,7 @@ public sealed class ColumnTitles : Border
     /// widest cell asks, while the titles fit their columns (<see cref="Fitting"/>).</summary>
     public void Fit(int column, double width)
     {
-        if (least is null || column >= least.Length || least[column] == width)
+        if (!FitsCells(column) || least![column] == width)
         {
             return;
         }
@@ -203,13 +221,28 @@ public sealed class ColumnTitles : Border
     /// none while hidden), past what the titles' own inset leaves it, as a grid of the rows asks.</summary>
     public void KeepBarRoom(double barWidth) => KeepRoom(Math.Max(0, barWidth - grid.Margin.Right));
 
-    /// <summary>The titles stood at least <paramref name="least"/> in from each side, where rows' chosen mark and ground
-    /// need it; as given where that is more.</summary>
-    public void HoldInset(double least)
+    /// <summary>The room a grid's rows need (<see cref="Tables.CellGrid.Under"/>), held whatever the titles were given: their
+    /// inset over the rows' chosen mark and ground, the first column's words a list's start past it and the last's ending
+    /// as far short of the rows' bar, and a list's gap between a column's numbers at its right and the next one's words at
+    /// its left, which would else meet; the cells' own room between the rest.</summary>
+    public void HoldRowRoom()
     {
-        if (grid.Margin.Left < least)
+        if (grid.Margin.Left < OverList)
         {
-            grid.Margin = new Thickness(least, 0);
+            grid.Margin = new Thickness(OverList, 0);
+        }
+        int last = room.Length - 1;
+        for (int i = 0; i <= last; i++)
+        {
+            (double left, double right) = room[i];
+            bool wordsAfterNumbers = i > 0 && numbered[i - 1] && !numbered[i];
+            bool numbersBeforeWords = i < last && numbered[i] && !numbered[i + 1];
+            room[i] = (i == 0 || wordsAfterNumbers ? Math.Max(left, RowWordsInset - OverList) : left, i == last || numbersBeforeWords ? Math.Max(right, RowWordsInset - OverList) : right);
+            if (i < titles.Length)
+            {
+                Control title = titles[i].Parent as Button ?? (Control)titles[i];
+                title.Margin = new Thickness(numbered[i] ? title.Margin.Left : room[i].Left, 0, room[i].Right, 0);
+            }
         }
     }
 

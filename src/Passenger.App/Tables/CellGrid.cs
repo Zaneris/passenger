@@ -312,6 +312,8 @@ public sealed partial class CellGrid : Control, IOwnKeys
             {
                 KeepChosenRow(kept);
                 hovered = RowStandingFor(under);
+                FitColumns();
+                RingMoved();
             }
             SetCaret(Clamp(caret));
             anchor = Clamp(anchor);
@@ -419,6 +421,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         scroll = clamped;
         UpdateScrollBars();
         InvalidateVisual();
+        RingMoved();
         ReaderFollows();
     }
 
@@ -915,6 +918,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         base.OnGotFocus(e);
         keysShown = Lists && e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional;
         InvalidateVisual();
+        RingMoved();
     }
 
     protected override void OnLostFocus(FocusChangedEventArgs e)
@@ -922,6 +926,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         base.OnLostFocus(e);
         keysShown = false;
         InvalidateVisual();
+        RingMoved();
     }
 
     private void Resize(int column, double width)
@@ -939,6 +944,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
     {
         vertical.Measure(availableSize);
         horizontal.Measure(availableSize);
+        ring?.Measure(availableSize);
         if (boxFrame is not null && written.Column < widths.Length)
         {
             boxFrame.Measure(new Size(Math.Max(charWidth * 8, widths[written.Column] - 1), RowHeight * BoxRows));
@@ -960,6 +966,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         vertical.IsVisible = tall;
         horizontal.IsVisible = wide;
         titled?.KeepBarRoom(tall ? barWidth : 0);
+        ring?.Arrange(new Rect(finalSize));
         vertical.Arrange(new Rect(finalSize.Width - barWidth, HeaderHeight, barWidth, Math.Max(0, finalSize.Height - HeaderHeight - (wide ? barHeight : 0))));
         horizontal.Arrange(new Rect(gutter, finalSize.Height - barHeight, Math.Max(0, finalSize.Width - gutter - (tall ? barWidth : 0)), barHeight));
         scroll = ClampScroll(scroll);

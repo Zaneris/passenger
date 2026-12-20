@@ -32,14 +32,21 @@ public sealed partial class CellGrid
     /// <summary>Each cell's words as laid out under the titles, kept while the columns stay as they are.</summary>
     private readonly Dictionary<long, TextLayout?> rowTexts = [];
 
+    /// <summary>The ring round the row with the keys, drawn over the rows and their bar.</summary>
+    private KeysRing? ring;
+
+    /// <summary>Each column fitted to its cells and the width its widest cell has asked since the grid last showed no table.</summary>
+    private readonly Dictionary<int, double> fitted = [];
+
     /// <summary>A tool window's table: rows under <paramref name="titles"/>, in the columns they lay.</summary>
     public static CellGrid Under(ColumnTitles titles)
     {
-        // The ring round the row with the keys is the grid's own, drawn standing out of the grid as a list row's does.
+        // The ring round the row with the keys is the grid's own, over its bar and standing out of it as a list row's does.
         CellGrid grid = new() { titled = titles, FocusAdorner = null, ClipToBounds = false };
         grid.gutter = 0;
-        // The rows' chosen mark and ground stand inside the titles' inset, so each row's first words keep clear of the mark.
-        titles.HoldInset(ColumnTitles.OverList);
+        grid.ring = new KeysRing(grid);
+        grid.VisualChildren.Add(grid.ring);
+        titles.HoldRowRoom();
         titles.Laid += (_, _) => grid.InvalidateVisual();
         // Its rows' words are said in the language in force, which may change while it shows them.
         grid.AttachedToVisualTree += (_, _) => UiLanguage.Changed += grid.SayAgain;
@@ -78,8 +85,78 @@ public sealed partial class CellGrid
         }
     }
 
-    /// <summary>How wide a number's column is to hold <paramref name="number"/> in the code's face and its cells' room.</summary>
-    public double NumberRoom(string number) => Math.Ceiling(number.Length * charWidth) + (2 * (titled?.CellInset ?? Pad));
+    /// <summary>Each column the titles fit to its cells (<see cref="ColumnTitles.FitsCells"/>) as wide as its widest number
+    /// in the code's face and its room, only ever widening while the grid shows a table, so a number that gains and loses
+    /// a digit moves no column; as its title once the grid shows none.</summary>
+    private void FitColumns()
+    {
+        if (titled is not { } titles)
+        {
+            return;
+        }
+        if (table is null)
+        {
+            foreach (int column in fitted.Keys)
+            {
+                titles.Fit(column, 0);
+            }
+            fitted.Clear();
+            return;
+        }
+        int rows = Math.Min(table.RowCount, SampledCells / Math.Max(1, table.ColumnCount));
+        for (int column = 0; column < table.ColumnCount; column++)
+        {
+            if (!titles.FitsCells(column))
+            {
+                continue;
+            }
+            int longest = 0;
+            for (int row = 0; row < rows; row++)
+            {
+                longest = Math.Max(longest, Shown(table.Cell(row, column)).Length);
+            }
+            (double left, double right) = titles.RoomOf(column);
+            double wide = Math.Max(fitted.GetValueOrDefault(column), Math.Ceiling(longest * charWidth) + left + right);
+            fitted[column] = wide;
+            titles.Fit(column, wide);
+        }
+    }
+
+    /// <summary>The ring round the row with the keys drawn again where it moved.</summary>
+    private void RingMoved() => ring?.InvalidateVisual();
+
+    /// <summary>Where the ring round the row with the keys stands: round its ground, while the keys came by Tab or the arrows
+    /// and no row is chosen, as a list's ring stands round its row; null while none shows.</summary>
+    private Rect? KeysRowGround()
+    {
+        if (rowChosen || !keysShown || !IsFocused || table is not { RowCount: > 0 } || caret.Row >= table.RowCount)
+        {
+            return null;
+        }
+        Rect body = Body;
+        double y = body.Y + (caret.Row * RowHeight) - scroll.Y;
+        return y + RowHeight <= body.Y || y >= body.Bottom ? null
+            : new Rect(RowsPadding.Left, y, Math.Max(0, Bounds.Width - RowsPadding.Left - RowsPadding.Right), RowHeight);
+    }
+
+    /// <summary>The ring round the row with the keys, over the rows and their bar, standing out past the grid's edge as an
+    /// adorner's ring stands out past its control's.</summary>
+    private sealed class KeysRing(CellGrid grid) : Control
+    {
+        static KeysRing()
+        {
+            IsHitTestVisibleProperty.OverrideDefaultValue<KeysRing>(false);
+            ClipToBoundsProperty.OverrideDefaultValue<KeysRing>(false);
+        }
+
+        public override void Render(DrawingContext context)
+        {
+            if (grid.KeysRowGround() is { } ground)
+            {
+                FocusRing.Draw(context, ground, (grid.palette ??= Palette.From(grid)).Corners.TopLeft, Tokens.Brush(grid, TokenKeys.Focus));
+            }
+        }
+    }
 
     /// <summary>Whether the grid draws a tool window's rows under its titles, rather than a sheet of its own.</summary>
     private bool Lists => titled is not null;
@@ -113,6 +190,7 @@ public sealed partial class CellGrid
         SetCaret(Clamp((to, Math.Max(0, (table?.ColumnCount ?? 1) - 1))));
         Reveal((caret.Row, 0));
         InvalidateVisual();
+        RingMoved();
         ReaderMoved();
     }
 
@@ -307,10 +385,6 @@ public sealed partial class CellGrid
                 {
                     context.DrawRectangle(colours.Hover, null, new RoundedRect(ground, colours.Corners));
                 }
-                if (!rowChosen && keysShown && IsFocused && row == caret.Row)
-                {
-                    FocusRing.Draw(context, ground, colours.Corners.TopLeft, Tokens.Brush(this, TokenKeys.Focus));
-                }
                 for (int column = 0; column < shown.ColumnCount && column + 1 < edges.Length; column++)
                 {
                     DrawListCell(context, shown, row, column, edges[column], edges[column + 1], y, colours);
@@ -321,7 +395,7 @@ public sealed partial class CellGrid
 
     private void DrawListCell(DrawingContext context, Table shown, int row, int column, double left, double right, double y, Palette colours)
     {
-        double inset = titled!.CellInset;
+        (double inset, double end) = titled!.RoomOf(column);
         bool number = shown.IsNumber(row, column);
         long key = ((long)row << 16) | (uint)column;
         if (!rowTexts.TryGetValue(key, out TextLayout? text))
@@ -333,8 +407,8 @@ public sealed partial class CellGrid
             string words = Shown(shown.Cell(row, column));
             IBrush brush = shown.IsMuted(row, column) || shown.IsAbsent(row, column) ? colours.Muted : colours.RowText;
             text = words.Length == 0 ? null : number
-                ? new TextLayout(words, shown.IsStrong(row, column) ? bold : plain, TypeRamp.Code, brush, textTrimming: TextTrimming.CharacterEllipsis, maxWidth: Math.Max(1, right - left - (2 * inset)), maxLines: 1)
-                : new TextLayout(words, shown.IsStrong(row, column) ? colours.StrongFace : colours.WordsFace, TypeRamp.Body, brush, textTrimming: TextTrimming.CharacterEllipsis, maxWidth: Math.Max(1, right - left - (2 * inset)),
+                ? new TextLayout(words, shown.IsStrong(row, column) ? bold : plain, TypeRamp.Code, brush, textTrimming: TextTrimming.CharacterEllipsis, maxWidth: Math.Max(1, right - left - inset - end), maxLines: 1)
+                : new TextLayout(words, shown.IsStrong(row, column) ? colours.StrongFace : colours.WordsFace, TypeRamp.Body, brush, textTrimming: TextTrimming.CharacterEllipsis, maxWidth: Math.Max(1, right - left - inset - end),
                     maxLines: 1, letterSpacing: WindowTracking.At(TypeRamp.Body));
             rowTexts[key] = text;
         }
@@ -342,7 +416,7 @@ public sealed partial class CellGrid
         {
             return;
         }
-        double x = number ? right - inset - text.WidthIncludingTrailingWhitespace : left + inset;
+        double x = number ? right - end - text.WidthIncludingTrailingWhitespace : left + inset;
         text.Draw(context, new Point(Math.Max(left + inset, x), y + Math.Round((RowHeight - text.Height) / 2)));
     }
 }
