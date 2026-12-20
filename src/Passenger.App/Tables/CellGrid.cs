@@ -22,7 +22,7 @@ namespace Passenger.App.Tables;
 /// right-click opens on the cell under it (the chosen ones, when it falls among them). A table whose cells may be written
 /// (<see cref="Table.IsEditable"/>) is written in place: a cell opens for writing on Enter, F2, a double-click or a
 /// character typed, and Enter, Tab or a click away writes it.</summary>
-public sealed class CellGrid : Control, IOwnKeys
+public sealed partial class CellGrid : Control, IOwnKeys
 {
     private const double RowHeight = ListRow.Height;
     private const double Pad = Gaps.Normal;
@@ -303,6 +303,7 @@ public sealed class CellGrid : Control, IOwnKeys
             scroll = ClampScroll(scroll);
             InvalidateArrange();
             InvalidateVisual();
+            ReaderFollows();
             TableChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -320,6 +321,7 @@ public sealed class CellGrid : Control, IOwnKeys
             return;
         }
         caret = to;
+        ReaderMoved();
         CaretMoved?.Invoke(this, EventArgs.Empty);
     }
 
@@ -352,6 +354,7 @@ public sealed class CellGrid : Control, IOwnKeys
         SetCaret(Clamp(to));
         Reveal(caret);
         InvalidateVisual();
+        ReaderMoved();
     }
 
     public void ScrollTo(Vector offset)
@@ -366,6 +369,7 @@ public sealed class CellGrid : Control, IOwnKeys
         scroll = clamped;
         UpdateScrollBars();
         InvalidateVisual();
+        ReaderFollows();
     }
 
     /// <summary>The chosen cells as Excel copies them: a line per row, tabs between cells, a cell with a tab, a line break
@@ -859,6 +863,7 @@ public sealed class CellGrid : Control, IOwnKeys
         horizontal.Arrange(new Rect(gutter, finalSize.Height - barHeight, Math.Max(0, finalSize.Width - gutter - (tall ? barWidth : 0)), barHeight));
         scroll = ClampScroll(scroll);
         UpdateScrollBars();
+        ReaderFollows();
         if (boxFrame is not null && written.Column < widths.Length)
         {
             double width = Math.Max(charWidth * 8, widths[written.Column] - 1);

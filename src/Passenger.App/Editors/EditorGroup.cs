@@ -720,6 +720,7 @@ public sealed class EditorGroup : DockPanel
             tables.Refused += (_, why) => area.Refuse(why);
         }
         tables.Show(file);
+        AutomationProperties.SetName(tables.View, document.Title);
     }
 
     /// <summary>The page of a Godot project over its project.godot's editor (its bar whichever shows), or none for any other file.</summary>

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO.Compression;
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -45,7 +46,7 @@ public sealed class TablesTests : IDisposable
     {
         Flow.StepApart<TablesTests>("a workbook shows each sheet with its numbers formatted as Excel shows them and is never written", t => t.A_workbook_shows_each_sheet_with_its_numbers_formatted_as_Excel_shows_them_and_is_never_written());
         Flow.StepApart<TablesTests>("a workbook saved again by another program shows its new cells or why not alone and no text's storage in the status bar", t => t.A_workbook_saved_again_by_another_program_shows_its_new_cells_or_why_not_alone_and_no_texts_storage_in_the_status_bar());
-        Flow.StepApart<TablesTests>("keys choose a range of cells and Copy writes them as tab separated lines", t => t.Keys_choose_a_range_of_cells_and_Copy_writes_them_as_tab_separated_lines());
+        Flow.StepApart<TablesTests>("keys choose a range of cells that Copy writes as tab separated lines and a screen reader reads each row's cells", t => t.Keys_choose_a_range_of_cells_that_Copy_writes_as_tab_separated_lines_and_a_screen_reader_reads_each_rows_cells());
         Flow.StepApart<TablesTests>("Find searches the table's cells and enter walks them not the text under it", t => t.Find_searches_the_tables_cells_and_enter_walks_them_not_the_text_under_it());
     }
 
@@ -322,7 +323,10 @@ public sealed class TablesTests : IDisposable
         window.Close();
     }
 
-    private void Keys_choose_a_range_of_cells_and_Copy_writes_them_as_tab_separated_lines()
+    /// <summary>Shift and the arrows choose a range that Copy writes as Excel copies it; a screen reader meets the table as
+    /// read-only text named as its tab is, a line of its titles and one of each row's cells, standing on the chosen cell's
+    /// row as the keys move it.</summary>
+    private void Keys_choose_a_range_of_cells_that_Copy_writes_as_tab_separated_lines_and_a_screen_reader_reads_each_rows_cells()
     {
         string path = Path.Combine(folder, "numbers.tsv");
         File.WriteAllText(path, "a\tb\tc\n1\t2\t3\n4\t5\t6\n");
@@ -330,9 +334,18 @@ public sealed class TablesTests : IDisposable
         CellGrid grid = Grid(window);
         Ui.Click(grid, new Point(60, ListRow.Height * 1.5));
         Assert.Equal((0, 0), grid.Caret);
+        AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(grid);
+        Assert.True(peer is AccessibleTextPeer { IsReadOnly: true } && peer.GetName() == window.EditorArea.ActiveFile!.Title,
+            $"A screen reader meets the table as {peer.GetType().Name} \"{peer.GetName()}\", not as read-only text named as its tab");
+        AccessibleTextPeer read = (AccessibleTextPeer)peer;
+        Table table = grid.Table!;
+        string Row(int row) => string.Join('\t', Enumerable.Range(0, table.ColumnCount).Select(c => table.Cell(row, c)));
+        Assert.Equal(string.Join('\n', [string.Join('\t', Enumerable.Range(0, table.ColumnCount).Select(table.Header)), Row(0), Row(1)]), read.Text.Read(read.Text.Shown));
+        Assert.True(read.Value == Row(0), $"A screen reader reads \"{read.Value}\" at the first cell, not its row's cells");
 
         Ui.Press(window, "shift DOWN");
         Ui.Press(window, "shift RIGHT");
+        Assert.True(read.Value == Row(1), $"A screen reader reads \"{read.Value}\" once the keys chose a cell of the second row, not that row's cells");
         Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
         Assert.Equal($"1\t2{Environment.NewLine}4\t5{Environment.NewLine}", Ui.Clipboard(window));
         window.Close();

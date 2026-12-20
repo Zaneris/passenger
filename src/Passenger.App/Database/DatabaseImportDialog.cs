@@ -31,7 +31,7 @@ public sealed class DatabaseImportDialog : IdeWindow
     private readonly FormDropDown into = new() { Name = "ImportInto" };
     private readonly TextBox name = new() { Name = "ImportTableName" };
     private readonly ImportColumnsTable columns = new() { Name = "ImportColumns" };
-    private readonly CellGrid preview = new() { Name = "ImportPreview", Height = 6 * ListRow.Height };
+    private readonly CellGrid preview = new() { Name = "ImportPreview", Height = 6 * ListRow.Height, [ShownWords.NameProperty] = DatabaseWords.FirstRowsLabel };
     private readonly TextBlock holds = FormRows.Note();
     private readonly TextBlock problem = new WrappingWords { Name = "ImportProblem", VerticalAlignment = VerticalAlignment.Center };
     private readonly Grid separatorRow;

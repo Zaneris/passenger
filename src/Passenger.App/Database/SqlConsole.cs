@@ -506,6 +506,7 @@ public sealed class SqlConsoleView : DockPanel
             noHistory.IsVisible = listed.Length == 0;
         }
         DatabaseRows? set = chosen > 0 && chosen <= sets.Count ? sets[chosen - 1] : null;
+        ShownWords.Set(grid, Avalonia.Automation.AutomationProperties.NameProperty, set is null ? null : DatabaseWords.ResultTab(chosen));
         results.Second = set is { Documents.Length: > 0 } ? document : null;
         Table? table = set is not null && filter.Text?.Trim() is { Length: > 0 } words ? set.Holding(words) : set;
         if (!ReferenceEquals(grid.Table?.Unsorted, table) && !(table is DatabaseRows a && grid.Table?.Unsorted is DatabaseRows b && a.Same(b)))

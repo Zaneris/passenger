@@ -614,6 +614,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     public Control Make()
     {
         CellGrid cells = new() { Name = "DatabaseTabResults" };
+        Avalonia.Automation.AutomationProperties.SetName(cells, Title);
         grid = cells;
         ToolDropDown columns = new() { Name = "DatabaseFilterColumn", [ShownWords.NameProperty] = DatabaseWords.FilterColumnName, [ShownWords.TipProperty] = DatabaseWords.FilterColumnName };
         ComboBoxItem[] comparisons = [.. new[] { (DatabaseFilters.Contains, DatabaseWords.FilterContains), (DatabaseFilters.EqualTo, DatabaseWords.FilterEqualsChoice),
