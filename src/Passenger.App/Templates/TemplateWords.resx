@@ -332,6 +332,42 @@
     <value>{file} is already there</value>
     <comment>Why New Item's Create is greyed.</comment>
   </data>
+  <data name="MadeInProject" xml:space="preserve">
+    <value>Made only inside a project</value>
+    <comment>Why New Item greys a dotnet new template outside a project: its template asks for a project's capabilities, which dotnet new reads only inside one. Said as a greyed row's tip and beside Create.</comment>
+  </data>
+  <data name="MadeInOneProject" xml:space="preserve">
+    <value>Made only in one project, and {folder} holds several</value>
+    <comment>Why New Item greys a dotnet new template whose project dotnet new cannot tell: {folder}, the nearest folder above holding project files, holds more than one.</comment>
+  </data>
+  <data name="MadeOnceRestored" xml:space="preserve">
+    <value>Made only once {project} is restored</value>
+    <comment>Why New Item greys a dotnet new template that asks for a project's capabilities: {project}, a project file's name, has not been restored, which dotnet new needs to read them.</comment>
+  </data>
+  <data name="MadeWithCapability" xml:space="preserve">
+    <value>Made only in a project with the capability {capability}</value>
+    <comment>Why New Item greys a dotnet new template in a project that lacks what it asks: {capability} is the template's capability expression as written (Avalonia, CSharp &amp; WPF), code.</comment>
+  </data>
+  <data name="MadeOnSystems" xml:space="preserve">
+    <value>Made only on {systems}</value>
+    <comment>Why New Item greys a dotnet new template made only on other systems: {systems} is a list of them (Windows, Linux, macOS), joined with or.</comment>
+  </data>
+  <data name="MadeByHosts" xml:space="preserve">
+    <value>Made only by {hosts}</value>
+    <comment>Why New Item greys a dotnet new template made only by other programs than dotnet new: {hosts} is a list of their names as the template writes them (vs), joined with or.</comment>
+  </data>
+  <data name="MadeWithSdks" xml:space="preserve">
+    <value>Made only with the .NET SDK {versions}, not {sdk}</value>
+    <comment>Why New Item greys a dotnet new template the .NET SDK in use does not make: {versions} is a list of the versions or ranges it takes, joined with or; {sdk} is the version in use.</comment>
+  </data>
+  <data name="MadeWithWorkloads" xml:space="preserve">
+    <value>Made only with {workloads} installed</value>
+    <comment>Why New Item greys a dotnet new template that needs a .NET workload: {workloads} is a list of them, each named as &quot;the .NET maui workload&quot;, joined with or.</comment>
+  </data>
+  <data name="ConstraintUnread" xml:space="preserve">
+    <value>dotnet new can't read its {type} constraint</value>
+    <comment>Why New Item greys a dotnet new template one of whose constraints dotnet new does not know or can't read, which it refuses for that: {type} is the constraint's type as the template writes it (os, host), code.</comment>
+  </data>
   <data name="GodotDotnet" xml:space="preserve">
     <value>{editor} builds and runs a game here on .NET {major} at most, that of {root}, older than Passenger's .NET {own}</value>
     <comment>Under a C# Godot game's framework; {editor} is Godot's editor, {root} the .NET folder.</comment>

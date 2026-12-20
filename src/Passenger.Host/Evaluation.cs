@@ -146,6 +146,8 @@ internal static class Evaluation
             Dependencies = [.. each.Select((p, i) => Dependencies(p, named[i], excluded))],
             Symbols = [.. each.Select(DefinedSymbols.Of).OfType<FrameworkSymbols>()],
             Items = items,
+            Capabilities = [.. each.SelectMany(p => p.GetItems(MSBuildNames.ProjectCapability)).Select(c => c.EvaluatedInclude).Where(c => c.Trim().Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)],
             FeatureFiles = features,
             Properties = Carried(first, excluded),
             Inputs = Inputs(file, each, excluded, [.. Before(above, LookedFor(path, first)), .. ConfigsLookedFor(each), .. IncludedHeads(path, items),

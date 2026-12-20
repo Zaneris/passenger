@@ -68,6 +68,19 @@ public static class ItemKinds
     private static List<ProjectTemplate> Own(ItemTarget target) =>
         [.. OwnTemplates.All.Where(t => Fits(t, target.Language) && (!t.Own!.OfKind || FirstPlace(target, t) < int.MaxValue))];
 
+    /// <summary>Why dotnet new refuses a template in a folder, which is listed greyed saying so: the machine's refusal read with
+    /// the templates, else its project-capability constraints' of the project it finds (<see cref="TemplateConstraints"/>);
+    /// null for one it makes there, and for Passenger's own, which have none.</summary>
+    public static Words? WhyNot(ItemTarget target, ProjectTemplate template)
+    {
+        if (template.PassengersOwn)
+        {
+            return null;
+        }
+        TemplateVariant variant = template.Variant(target.Language, null);
+        return variant.Refused ?? TemplateConstraints.InProject(variant.Constraints, target.Project);
+    }
+
     /// <summary>Whether dotnet new is given the folder's namespace for a template: it takes one.</summary>
     public static bool TakesNamespace(TemplateVariant variant) =>
         variant.Options.Any(o => o.Name.Equals(NamespaceOption, StringComparison.OrdinalIgnoreCase));

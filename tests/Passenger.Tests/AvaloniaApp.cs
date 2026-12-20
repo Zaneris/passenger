@@ -20,6 +20,10 @@ internal static class AvaloniaApp
     /// <summary>Avalonia.Templates' version, the one the test project downloads (Directory.Packages.props).</summary>
     public static string TemplatesVersion { get; } = Metadata("AvaloniaTemplatesVersion");
 
+    /// <summary>The run's own template hive, Avalonia's templates installed into it once per run, for a test that lists them
+    /// as dotnet new's (<see cref="Passenger.App.Templates.ProjectTemplates.Hive"/>).</summary>
+    public static Task<string> HiveAsync() => Hive.Value;
+
     /// <summary>The run's local feed: a folder of packages holding Avalonia.Templates (and WindowsDesktop's reference pack,
     /// once <see cref="WpfApp"/> adds it), copied from the package cache the test project's restore downloaded them into.</summary>
     public static string Feed => Path.Combine(FeedFolder.Value, "packages");

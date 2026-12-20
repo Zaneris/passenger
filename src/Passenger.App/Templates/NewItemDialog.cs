@@ -10,9 +10,9 @@ using Passenger.Editor;
 namespace Passenger.App.Templates;
 
 /// <summary>Where New Item makes what it makes: the folder, as the window shows it, its project's language (C#, F#, VB;
-/// null outside a project), how the folder's code is written (its namespace among it), and the short names of the items
-/// the project's kind puts first.</summary>
-public sealed record ItemTarget(string Folder, string Shown, string? Language, OwnStyle Style, IReadOnlyList<string> First)
+/// null outside a project), how the folder's code is written (its namespace among it), the short names of the items the
+/// project's kind puts first, and the project dotnet new finds there, which a template's constraints ask of.</summary>
+public sealed record ItemTarget(string Folder, string Shown, string? Language, OwnStyle Style, IReadOnlyList<string> First, FoundProject Project)
 {
     /// <summary>The namespace the folder's code takes.</summary>
     public string Namespace => Style.Namespace;
@@ -59,6 +59,9 @@ public sealed class NewItemDialog : IdeWindow
 
     /// <summary>The name the dialog gave last: one that differs is the person's, which a template chosen later keeps.</summary>
     private string nameGiven = string.Empty;
+
+    /// <summary>Why dotnet new refuses the template chosen, as its footer says it; null while it says nothing of one.</summary>
+    private Words? refusalShown;
 
     /// <param name="read">The folder whose SDK's templates are read: the solution's, else the open folder.</param>
     public NewItemDialog(ItemTarget target, string read)
@@ -240,13 +243,14 @@ public sealed class NewItemDialog : IdeWindow
         Close(null);
     }
 
-    /// <summary>Why Create would make nothing, or null: a name a file cannot take, or (for C#) no type's name; a namespace
-    /// that is none; a file of Passenger's own already there; an option refused.</summary>
+    /// <summary>Why Create would make nothing, or null: a template dotnet new refuses in the folder (<see cref="Refused"/>); a
+    /// name a file cannot take, or (for C#) no type's name; a namespace that is none; a file of Passenger's own already there;
+    /// an option refused.</summary>
     private Words? WhyNot()
     {
-        if (template is null)
+        if (template is null || Refused is { })
         {
-            return TemplateWords.ChooseTemplate;
+            return Refused;
         }
         if (template.TakesName)
         {
@@ -276,6 +280,10 @@ public sealed class NewItemDialog : IdeWindow
         ItemKinds.Arguments(template!, Variant(), ItemName, output ? target.Folder : null, spaceRow.IsVisible ? Namespace : null, options.Arguments());
 
     private TemplateVariant Variant() => template!.Variant(target.Language, null);
+
+    /// <summary>Why Create is greyed for the template chosen: none chosen, or one dotnet new refuses in the folder
+    /// (<see cref="ItemKinds.WhyNot"/>); null where it makes it.</summary>
+    private Words? Refused => template is null ? TemplateWords.ChooseTemplate : ItemKinds.WhyNot(target, template);
 
     /// <summary>Reads the folder's templates and lists what the read brings, the template chosen kept.</summary>
     private async Task RefreshAsync(string read)
@@ -327,7 +335,7 @@ public sealed class NewItemDialog : IdeWindow
     }
 
     /// <summary>A template chosen: its name and description, the name it offers (unless the person typed one), whether it
-    /// takes a namespace, and its options.</summary>
+    /// takes a namespace, and its options; Create greyed where dotnet new refuses it in the folder, the footer saying why.</summary>
     private void Choose(ProjectTemplate? chosen)
     {
         if (chosen is not null && ReferenceEquals(chosen, template))
@@ -336,7 +344,13 @@ public sealed class NewItemDialog : IdeWindow
         }
         template = chosen;
         details.IsVisible = chosen is not null;
-        ToolButtons.Grey(create, chosen is null ? TemplateWords.ChooseTemplate : creating is not null ? Refusals.UnderWay : null);
+        ToolButtons.Grey(create, creating is not null ? Refusals.UnderWay : Refused);
+        Words? refused = chosen is null ? null : Refused;
+        if (refused is not null || (refusalShown is not null && Problem == refusalShown.Shown))
+        {
+            Fail(refused);
+        }
+        refusalShown = refused;
         if (chosen is null)
         {
             ShownWords.Set(heading, TextBlock.TextProperty, TemplateWords.NewItem);
@@ -395,7 +409,7 @@ public sealed class NewItemDialog : IdeWindow
     private void Busy(bool busy)
     {
         TemplateList.Busy(problem, working, busy);
-        ToolButtons.Grey(create, busy ? Refusals.UnderWay : template is null ? TemplateWords.ChooseTemplate : null);
+        ToolButtons.Grey(create, busy ? Refusals.UnderWay : Refused);
         foreach (Control field in (Control[])[search, list, itemName, space, options.Panel, options.Folded])
         {
             field.IsEnabled = !busy;
@@ -403,16 +417,19 @@ public sealed class NewItemDialog : IdeWindow
     }
 
     /// <summary>A row for whichever template the list hands its container: its name, and where it comes from at its right
-    /// (dotnet new's short name, or Passenger for its own).</summary>
-    private static Control Item()
+    /// (dotnet new's short name, or Passenger for its own); greyed for one dotnet new refuses in the folder, its tip saying
+    /// why (<see cref="ItemKinds.WhyNot"/>).</summary>
+    private Control Item()
     {
         (ShrinkingRow both, TextBlock name, TextBlock from) = TemplateList.Named();
         Border item = TemplateList.Row(both);
         return item.Showing<ProjectTemplate>(row =>
         {
+            Words? refused = ItemKinds.WhyNot(target, row);
             ShownWords.Set(name, TextBlock.TextProperty, row.Titled);
+            name.Classes.Set(StyleClasses.Muted, refused is not null);
             from.Text = row.Own is not null ? row.Author : row.ShortName;
-            item[ShownWords.TipProperty] = row.Own is not null ? TemplateWords.OwnTip(row.Titled) : TemplateWords.DotnetNewTip(row.Name, row.ShortName);
+            item[ShownWords.TipProperty] = refused ?? (row.Own is not null ? TemplateWords.OwnTip(row.Titled) : TemplateWords.DotnetNewTip(row.Name, row.ShortName));
         });
     }
 }

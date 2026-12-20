@@ -53,8 +53,8 @@ public partial class MainWindow
     }
 
     /// <summary>What a folder takes, as New Item and Add's New read it: its project's language (C# but for an F# or VB
-    /// project's; none outside a project), how its code is written (<see cref="OwnStyleFor"/>), and the items its project's
-    /// kind puts first.</summary>
+    /// project's; none outside a project), how its code is written (<see cref="OwnStyleFor"/>), the items its project's
+    /// kind puts first, and the project dotnet new finds for it, with its evaluation (<see cref="TemplateConstraints.ProjectFor"/>).</summary>
     private ItemTarget ItemTargetOf(string folder)
     {
         string full = PathNames.Canonical(folder);
@@ -65,7 +65,8 @@ public partial class MainWindow
             ".vbproj" => "VB",
             _ => "C#",
         };
-        return new ItemTarget(full, PathNames.Shown(full, Folder), language, OwnStyleFor(full), ItemKinds.FirstOf(project));
+        FoundProject found = TemplateConstraints.ProjectFor(full, path => Projects.FirstOrDefault(p => PathNames.Same(p.Path, path))?.Evaluated);
+        return new ItemTarget(full, PathNames.Shown(full, Folder), language, OwnStyleFor(full), ItemKinds.FirstOf(project), found);
     }
 
     /// <summary>How a folder's C# is written, as Passenger's own templates write it: the namespace its code takes, a namespace
@@ -102,7 +103,7 @@ public partial class MainWindow
         foreach (IReadOnlyList<ProjectTemplate> group in ItemKinds.Common(target, ProjectTemplates.Ready(TemplatesFolder(into))))
         {
             bool apart = kinds.Count > 0;
-            kinds.AddRange(group.Select((kind, at) => new ListedItem(kind.Titled, () => AskKind(target, kind)) { WhyNot = whyNot, Apart = apart && at == 0 }));
+            kinds.AddRange(group.Select((kind, at) => new ListedItem(kind.Titled, () => AskKind(target, kind)) { WhyNot = whyNot ?? ItemKinds.WhyNot(target, kind), Apart = apart && at == 0 }));
         }
         if (row.Kind is NodeKind.Solution or NodeKind.SolutionFolder && Projects.Count > 0)
         {

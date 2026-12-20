@@ -402,6 +402,51 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} já existe</target>
         <note>Why New Item's Create is greyed.</note>
       </trans-unit>
+      <trans-unit id="MadeInProject">
+        <source>Made only inside a project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criado apenas dentro de um projeto</target>
+        <note>Why New Item greys a dotnet new template outside a project: its template asks for a project's capabilities, which dotnet new reads only inside one. Said as a greyed row's tip and beside Create.</note>
+      </trans-unit>
+      <trans-unit id="MadeInOneProject">
+        <source>Made only in one project, and {folder} holds several</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criado apenas em um único projeto, e {folder} contém vários</target>
+        <note>Why New Item greys a dotnet new template whose project dotnet new cannot tell: {folder}, the nearest folder above holding project files, holds more than one.</note>
+      </trans-unit>
+      <trans-unit id="MadeOnceRestored">
+        <source>Made only once {project} is restored</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criado apenas depois que {project} for restaurado</target>
+        <note>Why New Item greys a dotnet new template that asks for a project's capabilities: {project}, a project file's name, has not been restored, which dotnet new needs to read them.</note>
+      </trans-unit>
+      <trans-unit id="MadeWithCapability">
+        <source>Made only in a project with the capability {capability}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criado apenas em um projeto com a funcionalidade {capability}</target>
+        <note>Why New Item greys a dotnet new template in a project that lacks what it asks: {capability} is the template's capability expression as written (Avalonia, CSharp &amp; WPF), code.</note>
+      </trans-unit>
+      <trans-unit id="MadeOnSystems">
+        <source>Made only on {systems}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criado apenas em {systems}</target>
+        <note>Why New Item greys a dotnet new template made only on other systems: {systems} is a list of them (Windows, Linux, macOS), joined with or.</note>
+      </trans-unit>
+      <trans-unit id="MadeByHosts">
+        <source>Made only by {hosts}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criado apenas por {hosts}</target>
+        <note>Why New Item greys a dotnet new template made only by other programs than dotnet new: {hosts} is a list of their names as the template writes them (vs), joined with or.</note>
+      </trans-unit>
+      <trans-unit id="MadeWithSdks">
+        <source>Made only with the .NET SDK {versions}, not {sdk}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criado apenas com o SDK do .NET {versions}, não com {sdk}</target>
+        <note>Why New Item greys a dotnet new template the .NET SDK in use does not make: {versions} is a list of the versions or ranges it takes, joined with or; {sdk} is the version in use.</note>
+      </trans-unit>
+      <trans-unit id="MadeWithWorkloads">
+        <source>Made only with {workloads} installed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criado apenas com {workloads} instalada</target>
+        <note>Why New Item greys a dotnet new template that needs a .NET workload: {workloads} is a list of them, each named as "the .NET maui workload", joined with or.</note>
+      </trans-unit>
+      <trans-unit id="ConstraintUnread">
+        <source>dotnet new can't read its {type} constraint</source>
+        <target state="translated" state-qualifier="leveraged-mt">O dotnet new não consegue ler sua restrição {type}</target>
+        <note>Why New Item greys a dotnet new template one of whose constraints dotnet new does not know or can't read, which it refuses for that: {type} is the constraint's type as the template writes it (os, host), code.</note>
+      </trans-unit>
       <trans-unit id="GodotDotnet">
         <source>{editor} builds and runs a game here on .NET {major} at most, that of {root}, older than Passenger's .NET {own}</source>
         <target state="translated" state-qualifier="leveraged-mt">{editor} compila e executa um jogo aqui no .NET {major} no máximo, o de {root}, anterior ao .NET {own} do Passenger</target>

@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Explorer;
 using Passenger.App.Templates;
@@ -35,6 +36,68 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("the Add menu makes a gitignore and a gitattributes in the folder and opens the editorconfig already there", t => t.The_Add_menu_makes_a_gitignore_and_a_gitattributes_in_the_folder_and_opens_the_editorconfig_already_there());
         Flow.StepApart<NewItemTests>("a project listing its files one by one is given an item for what New Item Adds New and a pasted copy make one Undo taking both back and a project taking its files by wildcard none", t => t.A_project_listing_its_files_one_by_one_is_given_an_item_for_what_New_Item_Adds_New_and_a_pasted_copy_make_one_Undo_taking_both_back_and_a_project_taking_its_files_by_wildcard_none());
         Flow.StepApart<NewItemTests>("a Windows Forms projects form and a WPF projects window come first in their own projects alone every way of making a form writes its designer file and one Undo takes each away", t => t.A_Windows_Forms_projects_form_and_a_WPF_projects_window_come_first_in_their_own_projects_alone_every_way_of_making_a_form_writes_its_designer_file_and_one_Undo_takes_each_away());
+        Flow.StepApart<NewItemTests>("an Avalonia item stays listed in a console apps New Item greyed saying why dotnet new refuses it there with no Create", t => t.An_Avalonia_item_stays_listed_in_a_console_apps_New_Item_greyed_saying_why_dotnet_new_refuses_it_there_with_no_Create());
+    }
+
+    /// <summary>A console app's New Item, its templates read with Avalonia's installed, lists Avalonia's window, whose template
+    /// asks for the Avalonia project capability, greyed, its tip and Create's saying why dotnet new refuses it: in an app
+    /// restored, that it lacks the capability; in one not restored, that it needs a restore. MSTest's test class, which asks
+    /// for the C# capability the restored app has, is offered there as before.</summary>
+    private void An_Avalonia_item_stays_listed_in_a_console_apps_New_Item_greyed_saying_why_dotnet_new_refuses_it_there_with_no_Create()
+    {
+        string root = PathNames.Canonical(place);
+        string tool = TestFolders.Write(root, "Shop.Tool/Shop.Tool.csproj", TestProjects.Console());
+        string raw = TestFolders.Write(root, "Shop.Raw/Shop.Raw.csproj", TestProjects.Console());
+        TestFolders.Write(root, "Shop.Tool/Program.cs", "System.Console.WriteLine();\n");
+        TestFolders.Write(root, "Shop.Raw/Program.cs", "System.Console.WriteLine();\n");
+        TestFolders.Write(root, "Shop.slnx", "<Solution>\n  <Project Path=\"Shop.Raw/Shop.Raw.csproj\" />\n  <Project Path=\"Shop.Tool/Shop.Tool.csproj\" />\n</Solution>\n");
+        Restore.Run(tool);
+        string? hive = ProjectTemplates.Hive;
+        ProjectTemplates.Hive = Ui.AwaitPumped(Waiting.Apart(AvaloniaApp.HiveAsync), "Avalonia's templates installed into the run's hive", Restore.Limit + TestFolders.Spare);
+        MainWindow window = Ui.OpenFolder(place, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Projects.Count == 2 && window.Projects.All(p => p.Evaluated is not null), "the two console apps evaluated", TimeSpan.FromMinutes(3));
+            Refused(window, "Shop.Tool", TemplateWords.MadeWithCapability(Words.Code("Avalonia")), mstest: true);
+            Refused(window, "Shop.Raw", TemplateWords.MadeOnceRestored(Path.GetFileName(raw)), mstest: false);
+        }
+        finally
+        {
+            window.Close();
+            ProjectTemplates.Hive = hive;
+        }
+    }
+
+    /// <summary>New Item on a project lists Avalonia's window greyed, its tip the refusal, and chosen, Create greyed saying it
+    /// beside it; MSTest's test class listed as one dotnet new makes there where <paramref name="mstest"/> says.</summary>
+    private static void Refused(MainWindow window, string project, Words refusal, bool mstest)
+    {
+        Ui.ClickRow(window, Row(window, NodeKind.Project, project));
+        Ui.Run(window, AppActions.NewItem);
+        NewItemDialog dialog = Opened(window);
+        try
+        {
+            (bool greyed, string tip) = Listed(dialog, "avalonia.window");
+            Assert.True(greyed && tip == refusal.Shown, $"{project}'s New Item lists Avalonia's window {(greyed ? "greyed" : "offered")}, its tip '{tip}', not greyed saying '{refusal.Shown}'");
+            Assert.True(!mstest || !Listed(dialog, "mstest-class").Greyed, $"{project}'s New Item greys MSTest's test class, whose C# capability it has");
+            Ui.Click(dialog.Row("avalonia.window")!);
+            Assert.True(!dialog.CreateButton.IsEnabled && ToolButtons.WhyGreyed(dialog.CreateButton)?.Shown == refusal.Shown && dialog.Problem == refusal.Shown,
+                $"Avalonia's window chosen in {project} leaves Create {(dialog.CreateButton.IsEnabled ? "offered" : "greyed")}, saying '{dialog.Problem}', not greyed saying '{refusal.Shown}'");
+        }
+        finally
+        {
+            dialog.Cancel();
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>Whether New Item's row of a template is greyed, and its tip.</summary>
+    private static (bool Greyed, string Tip) Listed(NewItemDialog dialog, string shortName)
+    {
+        Control row = dialog.Row(shortName) ?? throw new Xunit.Sdk.XunitException($"New Item lists no {shortName}: [{string.Join(", ", dialog.Listed.Select(t => t.ShortName))}]");
+        Border item = row.GetVisualDescendants().OfType<Border>().First(b => ToolTip.GetTip(b) is not null);
+        TextBlock name = item.GetVisualDescendants().OfType<TextBlock>().First();
+        return (name.Classes.Contains(StyleClasses.Muted), Ui.WordsOf(item, ToolTip.TipProperty));
     }
 
     /// <summary>A project naming each of its C# files (<c>EnableDefaultCompileItems</c> off) is given an item, after those

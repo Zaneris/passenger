@@ -27,7 +27,11 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
         ForgetUnfoldered, ForgetUnbundled, ForgetGodotFoldered, ForgetUnconfigured, ForgetUndeclared, ForgetFunctionless, ForgetUnshared,
-        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures];
+        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable];
+
+    /// <summary>Every evaluation, kept before they carried a project's capabilities and whether its restore succeeded, by
+    /// which New Item tells a template dotnet new refuses in it.</summary>
+    private static void ForgetIncapable(JsonObject document) => document.Remove("projects");
 
     /// <summary>Every evaluation, kept before they carried the feature files a project's Reqnroll or SpecFlow generator
     /// takes, by which a feature's steps bind in the projects that compile it.</summary>
