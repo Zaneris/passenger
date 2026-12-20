@@ -36,9 +36,17 @@ public sealed class TestController : IAsyncDisposable
     /// changed), which makes them other objects, or another configuration is chosen.</summary>
     private readonly Dictionary<ProjectModel, (BuildChoice? Build, IReadOnlyList<TestAssembly> Assemblies)> resolved = new(ReferenceEqualityComparer.Instance);
 
-    /// <summary>What discovery found in each assembly, by its path, with the time the assembly was written then, or why its
-    /// tests could not be found: an assembly not built again since whose tests were found is not asked again.</summary>
-    private readonly Dictionary<string, (DateTime Written, IReadOnlyList<TestItem> Tests, UnfoundTests? Unfound)> discovered = new(StringComparer.Ordinal);
+    /// <summary>What discovery found in each assembly, by its path, with the assembly's stamp then, or why its tests could not
+    /// be found: an assembly not built again since whose tests were found is not asked again.</summary>
+    private readonly Dictionary<string, (FileStamp? Stamp, IReadOnlyList<TestItem> Tests, UnfoundTests? Unfound)> discovered = new(StringComparer.Ordinal);
+
+    /// <summary>The tests a runner found in the assemblies of the projects it alone finds tests in, by assembly, as the
+    /// folder's state keeps them (<see cref="RunnerFoundState"/>): listed at once while an assembly stands as built then.</summary>
+    private IReadOnlyDictionary<string, RunnerFound> kept = new Dictionary<string, RunnerFound>(StringComparer.Ordinal);
+
+    /// <summary>How many times the runner was asked to look through built assemblies for their tests, for a test that holds a
+    /// look kept from an earlier session.</summary>
+    public int RunnerLooks { get; private set; }
 
     /// <summary>The built assemblies whose tests could not be found when they were last looked for, with why.</summary>
     private IReadOnlyList<UnfoundTests> unfound = [];
@@ -188,6 +196,78 @@ public sealed class TestController : IAsyncDisposable
     /// for a later session (<see cref="Keep"/>).</summary>
     public event EventHandler<IReadOnlyDictionary<string, KeptRun>>? ResultsToKeep;
 
+    /// <summary>A runner found tests in other builds of the projects it alone finds tests in: every such assembly's, to keep
+    /// for a later session in place of what was kept (<see cref="KeepFound"/>).</summary>
+    public event EventHandler<IReadOnlyDictionary<string, RunnerFound>>? FoundToKeep;
+
+    /// <summary>Takes the tests a runner found by convention as the folder's state kept them: each assembly's listed at once
+    /// while it stands as it was built then, so its runner is asked again only once that build changes.</summary>
+    public void KeepFound(IReadOnlyDictionary<string, RunnerFound> found)
+    {
+        UiThread.Check();
+        kept = found;
+        if (TakeKept())
+        {
+            Load();
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>The test projects whose runner alone finds their tests (<see cref="TestFinder.FoundByRunnerAlone"/>), by path.</summary>
+    private HashSet<string> FoundByRunnerAlone() =>
+        new(Finder.Projects.Where(p => p.IsTestProject && TestFinder.FoundByRunnerAlone(p)).Select(p => p.Path), PathNames.Comparer);
+
+    /// <summary>Lists the kept tests of each assembly of such a project not looked through since that stands as it was built
+    /// when they were found; whether any were.</summary>
+    private bool TakeKept()
+    {
+        if (folder is null || kept.Count == 0)
+        {
+            return false;
+        }
+        HashSet<string> alone = FoundByRunnerAlone();
+        List<RunnerFound> taken = [];
+        foreach ((string path, RunnerFound found) in kept)
+        {
+            if (alone.Contains(found.Project) && !discovered.ContainsKey(path) && FileStamp.Of(path) == found.Stamp)
+            {
+                discovered[path] = (found.Stamp, found.Tests, null);
+                taken.Add(found);
+            }
+        }
+        if (taken.Count == 0)
+        {
+            return false;
+        }
+        Dictionary<string, IReadOnlyList<TestSource>> next = new(sources, StringComparer.Ordinal);
+        foreach (IGrouping<string, RunnerFound> project in taken.GroupBy(f => f.Project, PathNames.Comparer))
+        {
+            next[project.Key] = [.. project.Select(f => new TestSource(f.Framework, f.Tests))];
+        }
+        sources = next;
+        return true;
+    }
+
+    /// <summary>Has the folder's state keep what the runner found in the built assemblies of the projects it alone finds tests
+    /// in, where any of them was built again since it was kept.</summary>
+    private void KeepFoundByRunner(IReadOnlyList<TestAssembly> built)
+    {
+        HashSet<string> alone = FoundByRunnerAlone();
+        Dictionary<string, RunnerFound> now = new(StringComparer.Ordinal);
+        foreach (TestAssembly assembly in built.Where(a => alone.Contains(a.Project.Path)))
+        {
+            if (discovered.TryGetValue(assembly.Path, out (FileStamp? Stamp, IReadOnlyList<TestItem> Tests, UnfoundTests? Unfound) known) && known is { Unfound: null, Stamp: { } stamp })
+            {
+                now[assembly.Path] = new RunnerFound { Project = assembly.Project.Path, Framework = assembly.Framework, Stamp = stamp, Tests = [.. known.Tests] };
+            }
+        }
+        if (now.Count != kept.Count || now.Any(n => !kept.TryGetValue(n.Key, out RunnerFound? was) || was.Stamp != n.Value.Stamp))
+        {
+            kept = now;
+            FoundToKeep?.Invoke(this, now);
+        }
+    }
+
     /// <summary>An earlier session's results, which the tree shows as an earlier run's until each test runs again.</summary>
     public void Keep(IReadOnlyDictionary<string, KeptRun> runs)
     {
@@ -304,11 +384,12 @@ public sealed class TestController : IAsyncDisposable
         {
             return;
         }
-        HashSet<string> alone = new(Finder.Projects.Where(p => p.IsTestProject && TestFinder.FoundByRunnerAlone(p)).Select(p => p.Path), PathNames.Comparer);
+        HashSet<string> alone = FoundByRunnerAlone();
         if (alone.Count == 0)
         {
             return;
         }
+        TakeKept();
         listing = true;
         Load();
         listed = ListAsync(workspace, alone);
@@ -1054,17 +1135,22 @@ public sealed class TestController : IAsyncDisposable
         {
             return null;
         }
-        runner ??= await startRunner(workspace, cancel);
         // The build may have taken in files the folder's watcher has yet to tell of: their tests are read as built.
         await Finder.CatchUpAsync();
         cancel.ThrowIfCancellationRequested();
         // Only what was built again since it was last looked through, or could not be, is looked through again.
-        Dictionary<string, DateTime> written = built.ToDictionary(a => a.Path, a => File.GetLastWriteTimeUtc(a.Path), StringComparer.Ordinal);
-        List<TestAssembly> stale = [.. built.Where(a => !discovered.TryGetValue(a.Path, out (DateTime Written, IReadOnlyList<TestItem> Tests, UnfoundTests? Unfound) known)
-            || known.Written != written[a.Path] || known.Unfound is not null)];
-        if (stale.Count > 0)
+        Dictionary<string, FileStamp?> stamps = built.ToDictionary(a => a.Path, a => FileStamp.Of(a.Path), StringComparer.Ordinal);
+        List<TestAssembly> stale = [.. built.Where(a => !discovered.TryGetValue(a.Path, out (FileStamp? Stamp, IReadOnlyList<TestItem> Tests, UnfoundTests? Unfound) known)
+            || known.Stamp != stamps[a.Path] || known.Unfound is not null)];
+        // A run takes the runner whatever it finds stale; a quiet look starts it only to look.
+        if (stale.Count > 0 || !quiet)
         {
-            FoundTests found = await runner.DiscoverAsync(
+            runner ??= await startRunner(workspace, cancel);
+        }
+        if (stale.Count > 0 && runner is { } looking)
+        {
+            RunnerLooks++;
+            FoundTests found = await looking.DiscoverAsync(
                 [.. stale.Select(a => a with { Declared = new DeclaredLines(code.GetValueOrDefault(a.Project.Path) ?? CodeTests.None) })], UiThread.Marshal(said), cancel);
             Dictionary<string, UnfoundTests> notFound = found.Unfound.ToDictionary(u => u.Assembly.Path, StringComparer.Ordinal);
             Dictionary<(string, string?), List<TestItem>> byAssembly = [];
@@ -1078,7 +1164,7 @@ public sealed class TestController : IAsyncDisposable
             }
             foreach (TestAssembly assembly in stale)
             {
-                discovered[assembly.Path] = (written[assembly.Path], byAssembly.GetValueOrDefault((assembly.Project.Path, assembly.Framework)) ?? [],
+                discovered[assembly.Path] = (stamps[assembly.Path], byAssembly.GetValueOrDefault((assembly.Project.Path, assembly.Framework)) ?? [],
                     notFound.GetValueOrDefault(assembly.Path));
             }
         }
@@ -1102,6 +1188,7 @@ public sealed class TestController : IAsyncDisposable
         }
         sources = next;
         Load();
+        KeepFoundByRunner(built);
         int count = built.Sum(a => discovered[a.Path].Tests.Count) + declaring.Sum(d => next[d.Project.Path][0].Tests.Count);
         int projectCount = built.Where(a => discovered[a.Path].Unfound is null).Select(a => a.Project).Distinct().Count() + declaring.Count;
         if (!quiet)

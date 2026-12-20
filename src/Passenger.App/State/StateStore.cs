@@ -311,6 +311,7 @@ public sealed class ProjectState
         Find = documents.Of<FindScopeState>("find.json");
         UnitTests = documents.Of<Testing.UnitTestsState>("unitTests.json");
         UnitTestResults = documents.Of<Testing.TestResultsState>("unitTestResults.json");
+        RunnerFound = documents.Of<Testing.RunnerFoundState>("runnerFound.json");
         TestReach = documents.Of<Testing.TestReachState>("testReach.json");
         FirstTimeAnswers = documents.Of<Settings.FirstTimeAnswersState>("firstTimeAnswers.json");
         GitBranches = documents.Of<ToolWindows.GitBranchesState>("gitBranches.json");
@@ -376,6 +377,9 @@ public sealed class ProjectState
     /// <summary>Each test's results as its last run left them, which the Unit Tests window shows until it runs again.</summary>
     public StateDocument<Testing.TestResultsState> UnitTestResults { get; }
 
+    /// <summary>The tests a runner found by convention in each built test assembly, with the build they came from.</summary>
+    public StateDocument<Testing.RunnerFoundState> RunnerFound { get; }
+
     /// <summary>Which tests run which lines, as continuous testing last mapped them.</summary>
     public StateDocument<Testing.TestReachState> TestReach { get; }
 
@@ -412,7 +416,7 @@ public sealed class ProjectState
     /// <summary>Reads, off the UI thread and at once, the documents a folder's open restores, so the restore takes them in
     /// with no read of its own. Done at once for those read already.</summary>
     public Task ReadAsync() => Task.WhenAll(Workspace.ValueAsync(), Breakpoints.ValueAsync(), Bookmarks.ValueAsync(),
-        RunConfigurations.ValueAsync(), Find.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), TestReach.ValueAsync(), GitBranches.ValueAsync(), Commit.ValueAsync(),
+        RunConfigurations.ValueAsync(), Find.ValueAsync(), UnitTests.ValueAsync(), UnitTestResults.ValueAsync(), RunnerFound.ValueAsync(), TestReach.ValueAsync(), GitBranches.ValueAsync(), Commit.ValueAsync(),
         Godot.ValueAsync(), Endpoints.ValueAsync(), Database.ValueAsync(), Publish.ValueAsync(), AgentTools.ValueAsync());
 
     /// <summary>Writes every change still waiting, now.</summary>

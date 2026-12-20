@@ -1264,7 +1264,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
 
     /// <summary>A Fixie test project, whose framework finds its tests by convention and whose code names none: not built, the
     /// Unit Tests window says why none is listed and offers Run All Tests; built, its tests are listed as its runner finds
-    /// them with none run, a test added listed after the next build, and again as the folder opens, for an agent too (#3190).</summary>
+    /// them with none run, a test added listed after the next build, and again as the folder opens, kept with the build they
+    /// came from so its runner is not asked again, for an agent too (#3190).</summary>
     private void A_test_project_whose_framework_finds_its_tests_by_convention_says_why_none_is_listed_until_built_then_lists_them_as_its_runner_finds_them_for_an_agent_too()
     {
         string folder = NewFolder();
@@ -1275,7 +1276,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         string tests = Write(folder, "Shop.Tests/CalculatorTests.cs",
             "namespace Shop.Tests;\n\npublic class CalculatorTests\n{\n    public void ShouldAdd()\n    {\n        if (1 + 1 != 2)\n        {\n            throw new InvalidOperationException();\n        }\n    }\n}\n");
         Restore.Run(project);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        string state = NewFolder();
+        MainWindow window = Keeping(state, folder);
         Ui.WaitFor(() => !window.Tests.IsLooking && window.Tests.ListedOnceRun() is { } why && window.Tests.Tree.EmptyText.English == why.English,
             () => $"the Unit Tests window over the project not built to say why it lists no test, not \"{window.Tests.Tree.EmptyText.English}\"");
         window.ShowToolWindow(ToolWindowIds.Tests);
@@ -1299,9 +1301,11 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             $"An agent's tests_run by name left ShouldSubtract {Method(window, "ShouldSubtract")?.State} and ShouldAdd {Method(window, "ShouldAdd")?.State}");
         window.Close();
 
-        MainWindow again = Ui.OpenFolder(folder, languageServer: false);
-        Ui.WaitFor(() => Method(again, "ShouldAdd") is not null && Method(again, "ShouldSubtract") is not null,
+        MainWindow again = Keeping(state, folder);
+        Ui.WaitFor(() => Method(again, "ShouldAdd") is not null && Method(again, "ShouldSubtract") is not null && !again.Tests.IsLooking,
             () => $"the built project's tests listed as the folder opened again: {string.Join(", ", Shown(again))}", TimeSpan.FromSeconds(180));
+        Assert.True(again.Tests.RunnerLooks == 0,
+            $"The folder opened again asked the runner {again.Tests.RunnerLooks} times for tests kept with the build they came from, which has not changed");
         again.Close();
 
         static void Built(MainWindow window)

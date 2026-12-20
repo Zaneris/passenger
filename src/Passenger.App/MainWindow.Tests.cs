@@ -122,6 +122,8 @@ public partial class MainWindow
                 state.UnitTestResults.Set(state.UnitTestResults.Value.With(runs));
             }
         };
+        // The tests a runner found by convention, kept there with their builds, so its next opening lists them at once.
+        tests.FoundToKeep += (_, found) => next.State?.RunnerFound.Set(new Testing.RunnerFoundState { Assemblies = new(found, StringComparer.Ordinal) });
         // A test run's end, a label in Local History: passed, failed, or broken off (its test host ended mid-run).
         tests.Ran += (_, ended) =>
         {

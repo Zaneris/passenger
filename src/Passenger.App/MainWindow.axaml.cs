@@ -1194,6 +1194,7 @@ public partial class MainWindow : IdeWindow
         // Before the folder's documents are this window's, so what restoring them changes is not written back.
         RestoreUnitTests(opening.UnitTests.Value);
         session.Tests.Keep(opening.UnitTestResults.Value.Methods);
+        session.Tests.KeepFound(opening.RunnerFound.Value.Assemblies);
         session.Continuous.Open(folder, opening.TestReach.Value);
         branchFavorites = opening.GitBranches.Value;
         session.Vcs.SignOff = opening.Commit.Value.SignOff;
