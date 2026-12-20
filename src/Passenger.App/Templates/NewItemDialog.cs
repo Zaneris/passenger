@@ -140,7 +140,7 @@ public sealed class NewItemDialog : IdeWindow
         ListKeys.Act(list, new ListActs { Open = ToName });
         Border left = TemplateList.Pane(search, list, loading);
 
-        (typeChooser, typeRow) = TemplateList.TypeRow(t => ItemKinds.WhyNot(target, t), _ => null);
+        (typeChooser, typeRow) = TemplateList.TypeRow(Unmade, _ => null);
         typeChooser.SelectionChanged += (_, _) =>
         {
             if (!setting && typeChooser.SelectedItem is ProjectTemplate chosen)
@@ -399,8 +399,7 @@ public sealed class NewItemDialog : IdeWindow
     /// (<see cref="ItemKinds.WhyNot"/>), one of dotnet new's in a folder not trusted (<see cref="ItemKinds.Untrusted"/>), or
     /// one its dry run refuses with the name and options as they stand; null where it makes it.</summary>
     private Words? Refused => template is null ? TemplateWords.ChooseTemplate
-        : ItemKinds.WhyNot(target, template) ?? ItemKinds.Untrusted(target, template)
-        ?? (template.Own is null && dryRun is { } ran && ran.Arguments == string.Join('\n', Arguments(output: true)) ? ran.Refused : null);
+        : Unmade(template) ?? (template.Own is null && dryRun is { } ran && ran.Arguments == string.Join('\n', Arguments(output: true)) ? ran.Refused : null);
 
     /// <summary>Reads the folder's templates and lists what the read brings, the template chosen kept.</summary>
     private async Task RefreshAsync(string read)
@@ -629,7 +628,7 @@ public sealed class NewItemDialog : IdeWindow
         command.IsVisible = true;
         ShownWords.Set(command, TextBlock.TextProperty, Words.Code("dotnet new " + string.Join(' ', Arguments(output: false).Select(ChildProcesses.Quote))));
         string asked = string.Join('\n', Arguments(output: true));
-        if (ItemKinds.Untrusted(target, template) is not null)
+        if (Unmade(template) is not null)
         {
             StopAsking();
             Said(null);
@@ -645,6 +644,11 @@ public sealed class NewItemDialog : IdeWindow
         StopAsking();
         asking.Restart();
     }
+
+    /// <summary>Why New Item makes nothing of a template here, whatever its name and options: dotnet new refuses it in the
+    /// folder (<see cref="ItemKinds.WhyNot"/>), or the folder is not trusted (<see cref="ItemKinds.Untrusted"/>); its row is
+    /// greyed saying so, and no dry run of it is asked, which could only fail.</summary>
+    private Words? Unmade(ProjectTemplate template) => ItemKinds.WhyNot(target, template) ?? ItemKinds.Untrusted(target, template);
 
     /// <summary>Asks no dry run for the choice before: its wait dropped, the one under way cancelled.</summary>
     private void StopAsking()
@@ -665,7 +669,7 @@ public sealed class NewItemDialog : IdeWindow
     /// the files it would make, or why it would make none, which greys Create; dropped where they changed meanwhile.</summary>
     private async Task DryRunAsync()
     {
-        if (template is not { Own: null } asked || creating is not null || ItemKinds.Untrusted(target, asked) is not null)
+        if (template is not { Own: null } asked || creating is not null || Unmade(asked) is not null)
         {
             return;
         }
@@ -732,8 +736,8 @@ public sealed class NewItemDialog : IdeWindow
 
     /// <summary>A row for whichever row the list hands its container: a heading, or a template's name as its heading leaves
     /// it, the row's whole room its, at its right only a fold's forms; where it comes from in its tip (dotnet new's short
-    /// name, or Passenger for its own), or for one dotnet new refuses in the folder, greyed, why (<see cref="ItemKinds.WhyNot"/>),
-    /// which its heading and the footer say too.</summary>
+    /// name, or Passenger for its own), or for one it makes nothing of here, greyed, why (<see cref="Unmade"/>: dotnet new
+    /// refuses it, or the folder is not trusted), which the footer says too once it is chosen.</summary>
     private Control Item()
     {
         (ShrinkingRow both, TextBlock name, TextBlock from) = TemplateList.Named();
@@ -749,7 +753,7 @@ public sealed class NewItemDialog : IdeWindow
             {
                 return;
             }
-            Words? refused = ItemKinds.WhyNot(target, row);
+            Words? refused = Unmade(row);
             ShownWords.Set(name, TextBlock.TextProperty, family.Said);
             name.Classes.Set(StyleClasses.Muted, refused is not null);
             IReadOnlyList<ProjectTemplate> forms = named.GetValueOrDefault(family) ?? [.. family.Types.Where(t => t.TypeName != family.Name)];

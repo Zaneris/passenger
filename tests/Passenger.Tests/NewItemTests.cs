@@ -48,7 +48,8 @@ public sealed class NewItemTests : IDisposable
     }
 
     /// <summary>A console app whose project file holds a property dotnet new could not evaluate, opened without trusting:
-    /// MSTest's test class, whose constraint has dotnet new evaluate the project, is shown with its command line alone,
+    /// MSTest's test class, whose constraint has dotnet new evaluate the project, is listed greyed saying why in its tip
+    /// beside Passenger's Class offered, and chosen is shown with its command line alone,
     /// Create greyed and the footer saying the folder is not trusted, Create refused if pressed all the same, and no dotnet new
     /// of an item starts; Passenger's own Class is still made, as it writes text alone.</summary>
     private void In_a_folder_not_trusted_New_Item_runs_no_dotnet_new_of_a_template_its_Create_greyed_saying_why_and_Passengers_own_still_made()
@@ -77,6 +78,9 @@ public sealed class NewItemTests : IDisposable
             Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
             Ui.Run(window, AppActions.NewItem);
             NewItemDialog dialog = Opened(window);
+            (bool greyed, string tip) = Listed(dialog, "mstest-class");
+            Assert.True(greyed && tip == Refusals.Untrusted.Shown && !Listed(dialog, "class").Greyed,
+                $"In a folder not trusted New Item lists MSTest's test class {(greyed ? "greyed" : "offered")}, its tip '{tip}', not greyed saying the folder is not trusted beside Passenger's Class offered");
             Ui.Click(dialog.Row("mstest-class") ?? throw new Xunit.Sdk.XunitException("New Item lists no MSTest test class"));
             dialog.ItemName = "OrderTests";
             Ui.Settle();
@@ -334,12 +338,25 @@ public sealed class NewItemTests : IDisposable
     }
 
     /// <summary>New Item on a project lists Avalonia's window greyed, its tip the refusal, and chosen, Create greyed saying it
-    /// beside it; MSTest's test class listed as one dotnet new makes there where <paramref name="mstest"/> says.</summary>
+    /// beside it, no dry run of it asked, which could only fail; MSTest's test class listed as one dotnet new makes there
+    /// where <paramref name="mstest"/> says.</summary>
     private static void Refused(MainWindow window, string project, Words refusal, bool mstest)
     {
         Ui.ClickRow(window, Row(window, NodeKind.Project, project));
         Ui.Run(window, AppActions.NewItem);
         NewItemDialog dialog = Opened(window);
+        List<string> dryRuns = [];
+        EventHandler<ChildStart> started = (_, child) =>
+        {
+            if (child.Command.Contains("--dry-run", StringComparison.Ordinal))
+            {
+                lock (dryRuns)
+                {
+                    dryRuns.Add(child.Command);
+                }
+            }
+        };
+        ChildProcesses.Started += started;
         try
         {
             (bool greyed, string tip) = Listed(dialog, "avalonia.window");
@@ -351,9 +368,16 @@ public sealed class NewItemTests : IDisposable
             Ui.Click(dialog.Row("avalonia.window")!);
             Assert.True(!dialog.CreateButton.IsEnabled && ToolButtons.WhyGreyed(dialog.CreateButton)?.Shown == refusal.Shown && dialog.Problem == refusal.Shown,
                 $"Avalonia's window chosen in {project} leaves Create {(dialog.CreateButton.IsEnabled ? "offered" : "greyed")}, saying '{dialog.Problem}', not greyed saying '{refusal.Shown}'");
+            dialog.ItemName = "OrderWindow";
+            Ui.Settle();
+            lock (dryRuns)
+            {
+                Assert.True(!dryRuns.Any(r => r.Contains("avalonia.window", StringComparison.Ordinal)), $"New Item asked a dry run of Avalonia's window, which it refuses in {project}: [{string.Join(" | ", dryRuns)}]");
+            }
         }
         finally
         {
+            ChildProcesses.Started -= started;
             dialog.Cancel();
             Ui.Settle();
         }
