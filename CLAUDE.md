@@ -334,7 +334,9 @@ pointer's "never" is a rule.
   never its command line; git in a folder that is gone answers `Git.Gone`, never "git is not installed"; git's questions
   `GitAskPass`, GPG's `GpgLoopback`; a revision's bytes `Git.BytesAtAsync`, never `git show` decoded as UTF-8; whether
   git stores line breaks alike `Git.BreaksStoredAlikeAsync`, never a rule of autocrlf; a write of the working tree tells
-  its files first (`Git.Writing`); a commit's own index `Git.PrivateIndexAsync`, never a plain `read-tree`; moves reach
+  its files first (`Git.Writing`); a commit's own index `Git.PrivateIndexAsync`, never a plain `read-tree`; Git's index moves no Commit window
+  file nor box, and a box never stages: a staged file is tagged (`ChangedFileRow.ShowStaged`) and goes in as staged
+  (`VcsController.GoesInAsStaged`, through `Git.CommitApartAsync`'s private index), for `vcs_commit` too; moves reach
   the index through `VcsController.Moved`, never one git per file; an agent's commit lines `PartialCommit`; what the Commit window holds back
   `HeldBack` (a change by its hash, never its text; through a stash until `KeptUnchanged`; one check, `NowAsync`, for
   the window, `vcs_commit` and `vcs_status`; a window keeping no state reads the person's unwritten, `ReadFrom`); a merge with
