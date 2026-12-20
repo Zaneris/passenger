@@ -191,16 +191,6 @@ public sealed class AgentReadsTests
         }
     }
 
-    [Fact]
-    public void The_drivers_are_the_ones_known_to_send_a_text_as_one_statement()
-    {
-        Assert.All(HeldReads.Drivers, driver =>
-        {
-            string carried = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyFileVersionAttribute>(System.Reflection.Assembly.Load(driver.Key))!.Version;
-            Assert.True(carried == driver.Value || carried == $"{driver.Value}.0", $"{driver.Key} is {carried}, and {driver.Value} is the one read: read how it sends a text with two statements in it, then write it in HeldReads.Drivers");
-        });
-    }
-
     /// <summary>What an agent was told of a query: why it failed, null for its rows, and whether the server was asked.</summary>
     private readonly record struct Said(string? Why, bool Reached);
 

@@ -1,8 +1,10 @@
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Passenger.App.Database;
+using Passenger.Tests.Debugging.Helpers;
 
 namespace Passenger.Tests;
 
@@ -76,6 +78,19 @@ public sealed class DatabaseRulesTests
         DatabaseKind[] kinds = Enum.GetValues<DatabaseKind>();
         Assert.Equal(kinds.Length, DatabaseEngines.All.Count);
         Assert.All(kinds, kind => Assert.Equal(kind, kind.Engine.Kind));
+    }
+
+    /// <summary>An agent's read leans on what each driver HeldReads names does with a text of two statements, proven in one
+    /// version: its pin in Directory.Packages.props is that version, so a move of it proves it again first.</summary>
+    [Fact]
+    public void Every_driver_an_agents_read_leans_on_is_pinned_where_it_was_proven()
+    {
+        XDocument pins = XDocument.Load(Path.Combine(Debuggees.Root, "Directory.Packages.props"));
+        Dictionary<string, string?> pinned = pins.Descendants("PackageVersion").Where(p => p.Attribute("Include") is not null)
+            .ToDictionary(p => (string)p.Attribute("Include")!, p => (string?)p.Attribute("Version"), StringComparer.OrdinalIgnoreCase);
+        Assert.All(Passenger.App.Mcp.HeldReads.Drivers, driver => Assert.True(pinned.GetValueOrDefault(driver.Key) == driver.Value,
+            $"{driver.Key} is pinned at {pinned.GetValueOrDefault(driver.Key) ?? "nothing"}, and {driver.Value} is the one proven: prove how it sends a text with two statements "
+            + "in it (an agent's read leans on it sending it whole, as one), then write its version in HeldReads.Drivers"));
     }
 
     private const string Engines = "src/Passenger.App/Database/Engines/";

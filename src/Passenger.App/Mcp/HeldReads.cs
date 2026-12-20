@@ -16,12 +16,13 @@ namespace Passenger.App.Mcp;
 /// cannot hold (MySQL's SET GLOBAL, PostgreSQL's COPY … TO PROGRAM) is the text's alone to refuse.</summary>
 public static class HeldReads
 {
-    /// <summary>The drivers known by their code to send an agent's text to its server whole, as one statement, by assembly and
-    /// the version each was read in, which a test holds them to: Npgsql a batch's one command, unparted; Cassandra's one
-    /// request a statement; DynamoDB's one statement a call.</summary>
+    /// <summary>The drivers known to send an agent's text to its server whole, as one statement, by package and the version
+    /// each was proven in, which Directory.Packages.props pins them at (DatabaseRulesTests): Npgsql a batch's one command,
+    /// unparted; Cassandra's one request a statement; DynamoDB's one statement a call, which the service refuses where the
+    /// text holds two.</summary>
     public static readonly IReadOnlyDictionary<string, string> Drivers = new Dictionary<string, string>
     {
-        ["Npgsql"] = "11.0.0", ["Cassandra"] = "3.23.0", ["AWSSDK.DynamoDBv2"] = "4.1.0.8",
+        ["Npgsql"] = "11.0.0", ["CassandraCSharpDriver"] = "3.23.0", ["AWSSDK.DynamoDBv2"] = "4.1.100.1",
     };
 
     private static readonly XNamespace Plan = "http://schemas.microsoft.com/sqlserver/2004/07/showplan";
