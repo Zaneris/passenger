@@ -209,8 +209,12 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     public Action? CollapseAll { get; init; }
 
     /// <summary>Whether a tree shows in it now, for a window that shows one on some of its pages alone (the profiler's):
-    /// Expand All and Collapse All grey while none does. Null for a window whose tree always shows.</summary>
+    /// Expand All and Collapse All grey while none does, its header's buttons saying why (<see cref="FollowTree"/>). Null
+    /// for a window whose tree always shows.</summary>
     public Func<bool>? TreeShown { get; init; }
+
+    /// <summary>Says that whether a tree shows in it may have changed (another page shown), for its header's buttons.</summary>
+    public void FollowTree() => Raise(nameof(TreeShown));
 
     /// <summary>Open in the layout the IDE starts with (the Explorer), and so after Restore Default Layout.</summary>
     public bool OpenAtFirst { get; init; }

@@ -388,7 +388,17 @@ internal sealed class ToolPane : DockPanel
         }
         expandAll.IsVisible = window?.ExpandAll is not null;
         collapseAll.IsVisible = window?.CollapseAll is not null;
+        GreyTreeButtons();
         IsVisible = window is not null;
+    }
+
+    /// <summary>Expand All and Collapse All greyed while the window shows no tree (a page of none), their tips saying why, as
+    /// the actions grey.</summary>
+    private void GreyTreeButtons()
+    {
+        bool none = Window is { TreeShown: { } shown } && !shown();
+        ToolButtons.Grey(expandAll, none ? WindowWords.NoRowsTo(Window!.Title, "open") : null, ActionTips.Said(expandAll));
+        ToolButtons.Grey(collapseAll, none ? WindowWords.NoRowsTo(Window!.Title, "close") : null, ActionTips.Said(collapseAll));
     }
 
     /// <summary>Titled tabs along its foot for the windows of its place, in their order, the one shown joined to it, those
@@ -475,6 +485,10 @@ internal sealed class ToolPane : DockPanel
         if (e.PropertyName == nameof(ToolWindow.Title) && Window is { } window)
         {
             ShownWords.Set(title, TextBlock.TextProperty, window.Title);
+        }
+        else if (e.PropertyName == nameof(ToolWindow.TreeShown))
+        {
+            GreyTreeButtons();
         }
     }
 

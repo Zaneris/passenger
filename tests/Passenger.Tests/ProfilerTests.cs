@@ -269,6 +269,11 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             $"The second of {view.Types.Count} types allocated, chosen, lists {view.BackTraces.FirstOrDefault()?.Node.Name ?? "no back traces"}");
         view.ShowPage(Passenger.App.Profiling.ProfilerPage.Collections);
         Ui.Settle();
+        // The window's Expand All stays in its header on a page of no tree, greyed, its tip saying why.
+        Button expandAll = view.GetVisualAncestors().OfType<DockPanel>().First(panel => panel.Classes.Contains(StyleClasses.ToolPane))
+            .GetVisualDescendants().OfType<Button>().First(button => button.Name == AppActions.ExpandAll);
+        Assert.True(expandAll.IsVisible && !expandAll.IsEnabled && ToolButtons.WhyGreyed(expandAll) is not null,
+            $"On the GC page the header's Expand All is {(expandAll.IsVisible ? "shown" : "hidden")}, {(expandAll.IsEnabled ? "on" : "greyed")}, saying {ToolButtons.WhyGreyed(expandAll)?.English}");
         Passenger.App.Tables.Table gcs = view.CollectionsGrid.Table!;
         view.CollectionsGrid.Focus();
         Ui.Press(window, "DOWN");

@@ -132,6 +132,7 @@ public sealed class ProfilerCommands
     private ProfilerView Make()
     {
         ProfilerView made = view = new ProfilerView();
+        made.TreeShownChanged += (_, _) => window.FollowTree();
         made.AsyncPage.RecordsNow = () => Tasks;
         made.StopRequested += (_, _) => IdeErrors.Observe(SnapshotAsync());
         made.ActionRequested += (_, action) =>

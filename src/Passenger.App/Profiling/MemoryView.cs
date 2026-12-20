@@ -230,6 +230,9 @@ public sealed class MemoryView : DockPanel
     /// <summary>Whether a set's shortest paths to roots show, the page's one tree.</summary>
     public bool PathsShown => Current is SetPage { Tab: 1 };
 
+    /// <summary>Raised as the page or a set's tab shown changes, which may show the paths or hide them.</summary>
+    public event EventHandler? PathsShownChanged;
+
     /// <summary>Every step of the paths opened, at every depth.</summary>
     public void ExpandAll() => paths.ExpandAll();
 
@@ -475,6 +478,7 @@ public sealed class MemoryView : DockPanel
                 break;
         }
         ShowFilter();
+        PathsShownChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>The filter typed in over the list shown: what it holds kept as that list's own, which it narrows.</summary>
@@ -788,6 +792,7 @@ public sealed class MemoryView : DockPanel
             trail[^1] = page with { Tab = tab };
         }
         ShowFilter();
+        PathsShownChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>The paths' steps, the set's most retaining path open down to its root.</summary>

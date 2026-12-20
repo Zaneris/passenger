@@ -140,6 +140,7 @@ public sealed class ProfilerView : DockPanel
         garbage.Children.Add(collectionsTable);
         memory = new MemoryView();
         memory.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
+        memory.PathsShownChanged += (_, _) => TreeShownChanged?.Invoke(this, EventArgs.Empty);
         frames = new FramesView();
         game = new GameFramesView { IsVisible = false };
         game.FrameOpened += (_, frame) => IdeErrors.Observe(OpenFrameAsync(frame));
@@ -599,6 +600,7 @@ public sealed class ProfilerView : DockPanel
             return;
         }
         traced = type;
+        TreeShownChanged?.Invoke(this, EventArgs.Empty);
         backTraces.Show(type is null ? [] : [type.BackTraces]);
         if (type is null)
         {
@@ -717,6 +719,9 @@ public sealed class ProfilerView : DockPanel
     /// operations, or a set's shortest paths to roots on the Memory page.</summary>
     public bool TreeShown => TreeOfPage() is not null;
 
+    /// <summary>Raised as what decides <see cref="TreeShown"/> may have changed: the page shown, its tab, the type traced.</summary>
+    public event EventHandler? TreeShownChanged;
+
     /// <summary>Every row of the page's tree opened, for the window's Expand All.</summary>
     public void ExpandAll() => TreeOfPage()?.Expand();
 
@@ -753,6 +758,7 @@ public sealed class ProfilerView : DockPanel
             shown |= showing;
         }
         placeholder.IsVisible = !shown;
+        TreeShownChanged?.Invoke(this, EventArgs.Empty);
         // The run's timeline goes with its views, not with the list of runs; the Frames page has its frames' own.
         timelineBand.IsVisible = timeline.Snapshot is not null && page is not (ProfilerPage.Snapshots or ProfilerPage.Frames);
         // The chosen operation's runs are marked while its page is shown.
