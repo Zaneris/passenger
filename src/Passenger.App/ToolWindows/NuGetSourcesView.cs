@@ -142,8 +142,8 @@ public sealed class NuGetSourcesView : Panel
             details.Children.Add(MutedText.Wrapped(ToolWindowWords.ClearsHere));
         }
         details.Children.Add(Title(ToolWindowWords.PropertiesTitle, new Thickness(0, Gaps.Wide, 0, Gaps.Hair)));
-        details.Children.Add(Property(ToolWindowWords.GlobalPackagesFolder, file.GlobalPackagesFolder));
-        details.Children.Add(Property(ToolWindowWords.RepositoryPath, file.RepositoryPath));
+        // Its labels fitting their words in one column, as a question's rows of what it is about do.
+        details.Children.Add(FormRows.Asked(Property(ToolWindowWords.GlobalPackagesFolder, file.GlobalPackagesFolder), Property(ToolWindowWords.RepositoryPath, file.RepositoryPath)));
     }
 
     private async Task SetEnabledAsync(ConfigFile file, string name, bool enabled)
@@ -312,11 +312,7 @@ public sealed class NuGetSourcesView : Panel
         return error;
     }
 
-    private static Control Property(Words name, string? value)
-    {
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("170,*") };
-        Add(row, new TextBlock { [ShownWords.TextProperty] = name }, 0);
-        Add(row, value is null ? MutedText.Wrapped(ToolWindowWords.NotSet) : new TextBlock { Text = value, TextTrimming = TextTrimming.CharacterEllipsis }, 1);
-        return row;
-    }
+    /// <summary>A setting of the file's: its value, or muted that it is not set.</summary>
+    private static AskedRow Property(Words name, string? value) =>
+        value is null ? new(name, ToolWindowWords.NotSet, StyleClasses.Muted) : new(name, Words.Verbatim(value));
 }
