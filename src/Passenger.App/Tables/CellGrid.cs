@@ -1206,7 +1206,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
     private sealed record Palette(IBrush Background, IBrush Text, IBrush Number, IBrush Header, IBrush HeaderText, IBrush HeaderChosen,
         IBrush RowNumber, IBrush Grid, IBrush Edge, IBrush Selection, IBrush SelectionInactive, IBrush SearchMatch, IBrush SearchCurrent, IPen CaretPen,
         Geometry? Up, Geometry? Down, IBrush Changed, IBrush Added, IBrush Deleted, IBrush ChangedMark, IBrush AddedMark, IBrush DeletedMark, IBrush Muted,
-        IBrush RowText, IBrush Hover, IBrush RowSelected, IBrush ChosenMark, CornerRadius Corners, Typeface WordsFace, Typeface StrongFace)
+        IBrush RowText, IBrush Hover, CornerRadius Corners, Typeface WordsFace, Typeface StrongFace)
     {
         /// <summary>A cell's ground for a change not yet written, as a diff's lines show theirs.</summary>
         public IBrush? Pending(CellMark mark) => mark switch
@@ -1255,8 +1255,6 @@ public sealed partial class CellGrid : Control, IOwnKeys
                 Brush(TokenKeys.TextMuted),
                 Brush(TokenKeys.Text),
                 Brush(TokenKeys.Hover),
-                Brush(TokenKeys.RowSelected),
-                Brush(TokenKeys.ChosenMark),
                 control.TryFindResource(TokenKeys.ControlRadius, control.ActualThemeVariant, out object? radius) && radius is CornerRadius corners ? corners : default,
                 new Typeface(TextElement.GetFontFamily(control)),
                 new Typeface(TextElement.GetFontFamily(control), FontStyle.Normal, FontWeight.SemiBold));

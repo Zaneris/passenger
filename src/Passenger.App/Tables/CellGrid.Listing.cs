@@ -291,8 +291,7 @@ public sealed partial class CellGrid
                 Rect ground = new(padding.Left, y, Math.Max(0, Bounds.Width - padding.Left - padding.Right), RowHeight);
                 if (rowChosen && row >= top && row <= bottom)
                 {
-                    context.DrawRectangle(colours.RowSelected, null, new RoundedRect(ground, colours.Corners));
-                    ChosenMark.Draw(context, ground, colours.Corners, colours.ChosenMark);
+                    ChosenMark.DrawRow(context, ground, colours.Corners, key => Tokens.Brush(this, key));
                 }
                 else if (row == hovered)
                 {

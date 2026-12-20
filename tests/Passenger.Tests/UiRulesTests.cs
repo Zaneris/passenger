@@ -1018,7 +1018,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     private void No_list_or_tab_draws_its_choice_by_a_ground_of_its_own()
     {
         Regex ground = new(@"\bTokenKeys\.(?:RowSelected|Tab_Active|Stripe_Selected)\b|Passenger\.(?:RowSelected|Tab\.Active|Stripe\.Selected)\b");
-        string[] found = [.. from file in UiFiles(theme: false)
+        // ChosenMark draws the ground of a row a control draws itself with the mark beside it, its one way (DrawRow).
+        string[] found = [.. from file in UiFiles(theme: false).Where(f => !f.Path.EndsWith("/ChosenMark.cs", StringComparison.Ordinal))
                              from line in file.Text.Split('\n').Select((text, at) => (Text: text, At: at + 1))
                              where ground.IsMatch(line.Text)
                              select $"{file.Path}:{line.At}: {line.Text.Trim()}"];

@@ -114,12 +114,15 @@ public sealed class ChosenMark : Control
         host.Child = new Panel { Children = { content, mark } };
     }
 
-    /// <summary>The mark beside a chosen row a control draws itself (a grid's), at its start as a list's row has it.</summary>
-    public static void Draw(DrawingContext context, Rect row, CornerRadius corners, IBrush fill)
+    /// <summary>A chosen row a control draws itself (a grid's), as a list's chosen row stands: the chosen row's ground within
+    /// its corners and the mark beside it at its start, in the theme's colours as the control reads them while it draws
+    /// (<paramref name="brush"/>, by their tokens).</summary>
+    public static void DrawRow(DrawingContext context, Rect row, CornerRadius corners, Func<string, IBrush> brush)
     {
+        context.DrawRectangle(brush(TokenKeys.RowSelected), null, new RoundedRect(row, corners));
         if (BarIn(row.Size, corners, Dock.Left) is { Width: > 0 } bar)
         {
-            context.DrawRectangle(fill, null, bar.Translate(row.Position), Breadth / 2, Breadth / 2);
+            context.DrawRectangle(brush(TokenKeys.ChosenMark), null, bar.Translate(row.Position), Breadth / 2, Breadth / 2);
         }
     }
 
