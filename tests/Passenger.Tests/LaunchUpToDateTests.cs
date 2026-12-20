@@ -87,19 +87,23 @@ public sealed class LaunchUpToDateTests
         }
     }
 
-    /// <summary>Run of a web app after a component's scoped CSS changed builds first, the app then reading the styles its
-    /// build bundled from the change; after a change to a CSS file outside wwwroot, which no build reads, it builds nothing.</summary>
+    /// <summary>Run of a web app that references a library, after a component's scoped CSS changed, builds first, the app
+    /// then reading the styles its build bundled from the change; after a change to a CSS file outside wwwroot, which no
+    /// build reads, it builds nothing, the Web SDK's own metadata on its reference (#3371) no reason to.</summary>
     private void A_run_after_a_components_scoped_CSS_changed_builds_first_and_after_another_CSS_file_changed_builds_nothing()
     {
         string folder = TestFolders.Create("scopedcss-");
-        TestFolders.Write(folder, "App/App.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
+        TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Lib/Shelf.cs", "namespace Lib;\n\npublic static class Shelf\n{\n    public const string Name = \"shelf-1\";\n}\n");
+        TestFolders.Write(folder, "App/App.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>")
+            .With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
         TestFolders.Write(folder, "App/Components/Counter.razor", "<h1>Counter</h1>\n");
         TestFolders.Write(folder, "App/Components/Counter.razor.css", "h1 { color: red; }\n");
         TestFolders.Write(folder, "App/Styles/notes.css", "p { color: red; }\n");
         TestFolders.Write(folder, "App/Program.cs", $$"""
             // The styles the build bundled from the components' scoped CSS, among its intermediate files.
             string bundle = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "obj", "Debug", "{{TestProjects.Framework}}", "scopedcss", "bundle", "App.styles.css");
-            Console.WriteLine($"said: {(File.ReadAllText(bundle).Contains("color: blue", StringComparison.Ordinal) ? "blue" : "red")}");
+            Console.WriteLine($"said: {(File.ReadAllText(bundle).Contains("color: blue", StringComparison.Ordinal) ? "blue" : "red")} {Lib.Shelf.Name}");
 
             """);
         Restore.Run(PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")));
@@ -111,11 +115,11 @@ public sealed class LaunchUpToDateTests
         {
             Ui.WaitFor(() => window.Configurations.Any(c => c.Name == "App"), "App's run configuration");
             Assert.True(window.SelectConfiguration("App"));
-            Ran(window, builds, built: true, "red", "its first run");
+            Ran(window, builds, built: true, "red shelf-1", "its first run");
             Edit(Path.Combine(folder, "App", "Styles", "notes.css"), "red", "blue");
-            Ran(window, builds, built: false, "red", "a run after a CSS file no build reads changed");
+            Ran(window, builds, built: false, "red shelf-1", "a run after a CSS file no build reads changed");
             Edit(Path.Combine(folder, "App", "Components", "Counter.razor.css"), "red", "blue");
-            Ran(window, builds, built: true, "blue", "a run after the component's scoped CSS changed");
+            Ran(window, builds, built: true, "blue shelf-1", "a run after the component's scoped CSS changed");
         }
         finally
         {

@@ -18,8 +18,12 @@ namespace Passenger.Host;
 internal static class BuildReads
 {
     /// <summary>A reference's metadata that builds it with other global properties than its evaluation here has.</summary>
-    private static readonly string[] Reglobalizing =
-        ["SetConfiguration", "SetPlatform", "SetTargetFramework", "AdditionalProperties", "GlobalPropertiesToRemove", "Properties", "UndefineProperties"];
+    private static readonly string[] Reglobalizing = ["SetConfiguration", "SetPlatform", "SetTargetFramework", "AdditionalProperties", "Properties"];
+
+    /// <summary>A reference's metadata that builds it without global properties it names: other properties than its
+    /// evaluation here has only where the build gives one of them (the Web SDK's references name WebPublishProfileFile,
+    /// which no launch's build gives).</summary>
+    private static readonly string[] Removing = ["GlobalPropertiesToRemove", "UndefineProperties"];
 
     /// <summary>Properties naming a file the build reads that may be no item a build reads (an icon, a key, a manifest).</summary>
     private static readonly string[] FileProperties =
@@ -286,7 +290,9 @@ internal static class BuildReads
         {
             if (item.ItemType == MSBuildNames.ProjectReference)
             {
-                if (Reglobalizing.FirstOrDefault(m => item.GetMetadataValue(m).Length > 0) is { } metadata)
+                if ((Reglobalizing.FirstOrDefault(m => item.GetMetadataValue(m).Length > 0)
+                    ?? Removing.FirstOrDefault(m => item.GetMetadataValue(m).Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                        .Any(removed => project.GlobalProperties.Keys.Contains(removed, StringComparer.OrdinalIgnoreCase)))) is { } metadata)
                 {
                     return $"{name} references {item.EvaluatedInclude} with {metadata}";
                 }
