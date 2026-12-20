@@ -436,6 +436,7 @@ public static class AppActions
     public const string ManageNuGetForSolution = "app.explorer.manageNuGetForSolution";
     public const string ManageUserSecrets = "app.explorer.manageUserSecrets";
     public const string EditProjectFile = "app.explorer.editProjectFile";
+    public const string EditSolutionFile = "app.explorer.editSolutionFile";
     public const string UnloadProject = "app.explorer.unloadProject";
     public const string ReloadProject = "app.explorer.reloadProject";
     public const string IncludeInProject = "app.explorer.includeInProject";

@@ -1072,6 +1072,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Projektdatei bearbeiten</target>
         <note>The title of the action app.explorer.editProjectFile, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="EditSolutionFile">
+        <source>Edit Solution File</source>
+        <target state="translated" state-qualifier="leveraged-mt">Projektmappendatei bearbeiten</target>
+        <note>The title of the action app.explorer.editSolutionFile, as the menus, Find Action and its tips show it: the open solution's .sln or .slnx opened in the editor.</note>
+      </trans-unit>
       <trans-unit id="UnloadProject">
         <source>Unload Project</source>
         <target state="translated" state-qualifier="leveraged-mt">Projekt entladen</target>

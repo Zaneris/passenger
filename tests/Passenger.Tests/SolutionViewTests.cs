@@ -953,8 +953,10 @@ public sealed class SolutionViewTests : IDisposable
     }
 
     /// <summary>Three of the Solution view's menus in one window: the solution's and a project's menus show the keys of the
-    /// actions their items run, Compare With and Compare Files show two files' differences, and Open In, Terminal starts a
-    /// shell in the folder in a tab of its own (sh's pwd is Unix's, so not on Windows).</summary>
+    /// actions their items run, the solution's Edit Solution File, after Manage NuGet Packages for Solution, opens the .slnx
+    /// in the Solution view and asked again from Find Action shows its tab, its edit kept, Compare With and Compare Files show
+    /// two files' differences, and Open In, Terminal starts a shell in the folder in a tab of its own (sh's pwd is Unix's,
+    /// so not on Windows); the solution closed, Edit Solution File says no solution is open.</summary>
     private void The_menus_show_their_actions_keys_compare_shows_two_files_differences_and_open_in_terminal_starts_a_shell_in_the_folder()
     {
         Write("Shop.App/Notes/a.txt", "one\ntwo\nthree\n");
@@ -976,6 +978,28 @@ public sealed class SolutionViewTests : IDisposable
         window.ExplorerView.OpenMenu?.Close();
         Assert.True(shown is not null && shown.Key == build.First.Key && shown.KeyModifiers == build.First.Modifiers,
             $"The solution's Build Solution shows {shown?.ToString() ?? "no keys"}, not Build Solution's {build.Display().Shown} as the main menu does");
+        Ui.Settle();
+
+        // Edit Solution File stands after Manage NuGet Packages for Solution and opens the .slnx in the Solution view.
+        Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, NodeKind.Solution, "Shop")));
+        string[] offered = [.. window.ExplorerView.OpenMenu!.Items.OfType<MenuItem>().Select(i => i.Header).OfType<string>()];
+        window.ExplorerView.OpenMenu?.Close();
+        int packages = Array.IndexOf(offered, ActionTitles.ManageNuGetForSolution.Shown);
+        Assert.True(packages >= 0 && packages + 1 < offered.Length && offered[packages + 1] == ActionTitles.EditSolutionFile.Shown,
+            $"The solution's menu offers [{string.Join(", ", offered)}], Edit Solution File not after Manage NuGet Packages for Solution");
+        Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Solution, "Shop"), ActionTitles.EditSolutionFile.Shown);
+        string slnx = PathNames.Canonical(Path.Combine(folder, "Shop.slnx"));
+        Assert.True(window.EditorArea.Active?.Path == slnx && window.ExplorerView.ViewShown == ExplorerViewKind.Solution,
+            $"Edit Solution File showed {window.EditorArea.Active?.Path} with the Explorer in its {window.ExplorerView.ViewShown} view, not Shop.slnx in the Solution view");
+        OpenDocument solutionFile = window.EditorArea.Active!;
+        Typing.Replace(window, "<Solution>", "<Solution><!-- edited -->");
+        window.OpenFile(a);
+        Ui.Settle();
+        Assert.True(window.Perform(AppActions.EditSolutionFile), window.Status);
+        Ui.Settle();
+        Assert.True(window.EditorArea.Active == solutionFile && solutionFile.IsModified && window.EditorArea.Documents.Count(d => d.Path == slnx) == 1,
+            $"Edit Solution File asked again showed {window.EditorArea.Active?.Path}, its tab's edit {(solutionFile.IsModified ? "kept" : "gone")}, the .slnx open in {window.EditorArea.Documents.Count(d => d.Path == slnx)} tabs");
+        Ui.Run(window, EditorActions.Undo);
         Ui.Settle();
 
         Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, NodeKind.Project, "Shop.Tests")));
@@ -1025,6 +1049,9 @@ public sealed class SolutionViewTests : IDisposable
             // Read across the rows, as a long path wraps.
             Ui.WaitFor(() => string.Concat(shell.Screen.Lines.Select(l => l.Text())).Contains(catalog, StringComparison.Ordinal), $"pwd to print {catalog}", TimeSpan.FromSeconds(30));
         }
+        Assert.Null(window.CloseSolution());
+        Ui.Settle();
+        Assert.Equal(Refusals.NoSolution.Shown, window.Actions.WhyNot(AppActions.EditSolutionFile, window.Actions.Context())?.Shown);
         window.Close();
     }
 

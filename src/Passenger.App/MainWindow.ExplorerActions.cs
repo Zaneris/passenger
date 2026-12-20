@@ -70,6 +70,11 @@ public partial class MainWindow
         // A shared project's file is its items file, which names its files.
         Row(A.EditProjectFile, ActionTitles.EditProjectFile, row => OpenFile(row.IsShared ? Passenger.Workspace.SharedProjects.ItemsFileOf(row.Path!) : row.Path!),
             row => row is { Kind: NodeKind.Project, Path: not null } ? null : Refusals.NotAProject(row.Name));
+        // The solution's row, and Find Action wherever a solution is open: its .sln or .slnx, as Edit Project File opens a project's.
+        actions!.Add(new IdeAction(A.EditSolutionFile, ActionTitles.EditSolutionFile, ActionGroups.Explorer, _ => OpenFile(Solution!.Path))
+        {
+            WhyNot = _ => Solution is null ? Refusals.NoSolution : null,
+        });
         Row(A.UnloadProject, ActionTitles.UnloadProject, row => SetUnloaded(row.Path!, true),
             row => row is not { Kind: NodeKind.Project, Path: { } project } ? Refusals.NotAProject(row.Name) : row.IsShared ? Refusals.SharedProject(row.Name)
                 : Explorer.Tree.Unloaded.Contains(project) ? WindowWords.IsUnloaded(row.Name) : null);
@@ -402,7 +407,7 @@ public partial class MainWindow
         }
         if (node.Kind == NodeKind.Solution)
         {
-            entries.AddRange([Item(A.ManageNuGetForSolution), separator]);
+            entries.AddRange([Item(A.ManageNuGetForSolution), Item(A.EditSolutionFile), separator]);
         }
         // A Godot project's page, from its project's row, its project.godot's or its folder's.
         if (GodotProjectOfRow(node) is not null)
