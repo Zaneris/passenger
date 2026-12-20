@@ -183,6 +183,10 @@ public sealed class NewItemTests : IDisposable
             Ui.Settle();
             Assert.True(dialog.FileTabs.SequenceEqual(["OrderForm.cs", "OrderForm.Designer.cs"]) && dialog.Makes == TemplateWords.Makes(Plural.Listed(Words.Names(dialog.FileTabs))).Shown,
                 $"New Item's form says '{dialog.Makes}', its tabs [{string.Join(", ", dialog.FileTabs)}], not its code and designer file");
+            Ui.Click(dialog.Row("text")!);
+            dialog.ItemName = "Notes";
+            Ui.Settle();
+            Assert.True(dialog.CodeShown is null && dialog.SaysEmpty, $"New Item's text file shows the code '{dialog.CodeShown}' where it says nothing of starting empty");
             Ui.Click(dialog.Row("apicontroller")!);
             dialog.ItemName = "PingController";
             Ui.Settle();

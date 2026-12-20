@@ -432,6 +432,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Crée {files}</target>
         <note>What New Item's Create will make, said before it is pressed: {files} is a list of the files' paths from the open folder (Pages/Orders.cshtml and Pages/Orders.cshtml.cs).</note>
       </trans-unit>
+      <trans-unit id="EmptyFile">
+        <source>An empty file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un fichier vide</target>
+        <note>What New Item shows in the place of a file's code before Create where the file it makes starts empty (a text file).</note>
+      </trans-unit>
       <trans-unit id="FailureDetails">
         <source>Details</source>
         <target state="translated" state-qualifier="leveraged-mt">Détails</target>

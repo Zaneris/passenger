@@ -356,6 +356,10 @@
     <value>Makes {files}</value>
     <comment>What New Item's Create will make, said before it is pressed: {files} is a list of the files' paths from the open folder (Pages/Orders.cshtml and Pages/Orders.cshtml.cs).</comment>
   </data>
+  <data name="EmptyFile" xml:space="preserve">
+    <value>An empty file</value>
+    <comment>What New Item shows in the place of a file's code before Create where the file it makes starts empty (a text file).</comment>
+  </data>
   <data name="FailureDetails" xml:space="preserve">
     <value>Details</value>
     <comment>A link of New Item's footer beside why Create failed in a sentence: it shows, or hides, all dotnet new said.</comment>

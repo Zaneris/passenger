@@ -57,6 +57,9 @@ public sealed class NewItemDialog : IdeWindow
     private readonly TextBlock makes = new WrappingWords();
     private readonly Segments<int> fileTabs = new();
     private readonly Border code = new();
+
+    /// <summary>What shows in the code's place for a file that starts empty, which a framed box would read as a field.</summary>
+    private readonly TextBlock empty = new WrappingWords { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = TemplateWords.EmptyFile };
     private readonly Control made;
 
     /// <summary>What dotnet new's dry run says its template makes, for the arguments it was asked with; its asking put off
@@ -159,7 +162,7 @@ public sealed class NewItemDialog : IdeWindow
         asking = new Debounce(Editors.TypingPauses.ItemFiles, DryRunAsync);
         fileTabs.Chosen += (_, _) => ShowCommand();
         // The code is framed as code shows, so the block around it is not framed again.
-        made = new StackPanel { Spacing = Gaps.Normal, Children = { makes, fileTabs, code, command } };
+        made = new StackPanel { Spacing = Gaps.Normal, Children = { makes, fileTabs, code, empty, command } };
         detailsShown = new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = saidWhole, IsVisible = false };
         detailsLink.Click += (_, _) => detailsShown.IsVisible = !detailsShown.IsVisible;
         details = new StackPanel { Spacing = FormRows.Between, Children = { typeRow, nameRow, spaceRow, options.Panel, options.Folded, made, detailsShown } };
@@ -274,6 +277,9 @@ public sealed class NewItemDialog : IdeWindow
 
     /// <summary>The code shown of Passenger's own file chosen; null for dotnet new's.</summary>
     public string? CodeShown => code.IsVisible ? (code.Child as ColouredCode)?.Code : null;
+
+    /// <summary>Whether it says the file chosen of Passenger's own starts empty, in the code's place.</summary>
+    public bool SaysEmpty => empty.IsVisible;
 
     /// <summary>The tabs of the files of Passenger's own shown, by name; none for one file.</summary>
     public IReadOnlyList<string> FileTabs => fileTabs.IsVisible ? [.. fileTabs.Toggles.Select(NameOf)] : [];
@@ -603,12 +609,14 @@ public sealed class NewItemDialog : IdeWindow
             }
             fileTabs.IsVisible = files.Count > 1;
             code.Child = ColouredCode.Of(files[chosen].Text, Languages.Language.ForPath(files[chosen].Path));
-            code.IsVisible = true;
+            code.IsVisible = files[chosen].Text.Length > 0;
+            empty.IsVisible = !code.IsVisible;
             command.IsVisible = false;
             return;
         }
         fileTabs.IsVisible = false;
         code.IsVisible = false;
+        empty.IsVisible = false;
         command.IsVisible = true;
         ShownWords.Set(command, TextBlock.TextProperty, Words.Code("dotnet new " + string.Join(' ', Arguments(output: false).Select(ChildProcesses.Quote))));
         string asked = string.Join('\n', Arguments(output: true));
