@@ -71,6 +71,12 @@ public static partial class ItemKinds
         return variant.Refused ?? TemplateConstraints.InProject(variant.Constraints, target.Project);
     }
 
+    /// <summary>The files dotnet new's dry run says it would make (its <c>Create:</c> lines), each a full path under the folder
+    /// it was asked to make them in.</summary>
+    public static IReadOnlyList<string> DryRunFiles(string output, string folder) =>
+        [.. output.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("Create:", StringComparison.Ordinal))
+            .Select(l => Path.GetFullPath(Path.Combine(folder, l["Create:".Length..].Trim())))];
+
     /// <summary>Whether dotnet new is given the folder's namespace for a template: it takes one.</summary>
     public static bool TakesNamespace(TemplateVariant variant) =>
         variant.Options.Any(o => o.Name.Equals(NamespaceOption, StringComparison.OrdinalIgnoreCase));

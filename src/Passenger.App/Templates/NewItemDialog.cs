@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -12,9 +13,13 @@ namespace Passenger.App.Templates;
 
 /// <summary>Where New Item makes what it makes: the folder, as the window shows it, its project's language (C#, F#, VB;
 /// null outside a project), how the folder's code is written (its namespace among it), the short names of the items the
-/// project's kind puts first, and the project dotnet new finds there, which a template's constraints ask of.</summary>
-public sealed record ItemTarget(string Folder, string Shown, string? Language, OwnStyle Style, IReadOnlyList<string> First, FoundProject Project)
+/// project's kind puts first, the project dotnet new finds there, which a template's constraints ask of, and the folder
+/// the window has open, which a file made is named from (none for no folder).</summary>
+public sealed record ItemTarget(string Folder, string Shown, string? Language, OwnStyle Style, IReadOnlyList<string> First, FoundProject Project, string? Open = null)
 {
+    /// <summary>A file it makes as the window names it, from the folder open.</summary>
+    public string ShownOf(string path) => PathNames.Shown(path, Open);
+
     /// <summary>The namespace the folder's code takes.</summary>
     public string Namespace => Style.Namespace;
 }
@@ -45,7 +50,19 @@ public sealed class NewItemDialog : IdeWindow
     private readonly Control nameRow;
     private readonly Control spaceRow;
     private readonly TemplateOptions options = new();
-    private readonly TextBlock command = FormRows.Note();
+    private readonly TextBlock command = new SelectableWords { Classes = { StyleClasses.Code, StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
+
+    /// <summary>What Create makes: its files, a tab each of Passenger's own beside the first, the code of the one chosen of
+    /// Passenger's own, and dotnet new's command line for its.</summary>
+    private readonly TextBlock makes = new WrappingWords();
+    private readonly Segments<int> fileTabs = new();
+    private readonly Border code = new();
+    private readonly Control made;
+
+    /// <summary>What dotnet new's dry run says its template makes, for the arguments it was asked with; its asking put off
+    /// while the name and options are typed.</summary>
+    private (string Arguments, IReadOnlyList<string>? Files, Words? Refused)? dryRun;
+    private readonly Debounce asking;
     private readonly Control details;
     private readonly TextBlock progress;
     private readonly ShrinkingRow working;
@@ -129,8 +146,11 @@ public sealed class NewItemDialog : IdeWindow
         TypedText.Hear(space, ShowCommand);
         TypedText.Set(space, target.Namespace);
         options.Changed += ShowCommand;
-        TextBlock where = FormRows.Note(TemplateWords.ItemWhere(target.Shown));
-        details = new StackPanel { Spacing = FormRows.Between, Children = { typeRow, nameRow, spaceRow, TemplateOptions.Row(null, where), options.Panel, options.Folded, TemplateOptions.Row(null, command) } };
+        asking = new Debounce(Editors.TypingPauses.ItemFiles, DryRunAsync);
+        fileTabs.Chosen += (_, _) => ShowCommand();
+        // The code is framed as code shows, so the block around it is not framed again.
+        made = new StackPanel { Spacing = Gaps.Normal, Children = { makes, fileTabs, code, command } };
+        details = new StackPanel { Spacing = FormRows.Between, Children = { typeRow, nameRow, spaceRow, options.Panel, options.Folded, made } };
         StackPanel right = new()
         {
             [DialogFooter.InsetProperty] = true,
@@ -236,6 +256,18 @@ public sealed class NewItemDialog : IdeWindow
     /// <summary>What Create runs, as the dialog shows it.</summary>
     public string Command => command.Text ?? string.Empty;
 
+    /// <summary>The files Create makes, as the dialog says them; empty while it knows them not.</summary>
+    public string Makes => makes.IsVisible ? makes.Text ?? string.Empty : string.Empty;
+
+    /// <summary>The code shown of Passenger's own file chosen; null for dotnet new's.</summary>
+    public string? CodeShown => code.IsVisible ? (code.Child as ColouredCode)?.Code : null;
+
+    /// <summary>The tabs of the files of Passenger's own shown, by name; none for one file.</summary>
+    public IReadOnlyList<string> FileTabs => fileTabs.IsVisible ? [.. fileTabs.Toggles.Select(NameOf)] : [];
+
+    /// <summary>A file tab's name.</summary>
+    private static string NameOf(ToggleButton tab) => ShownWords.Of(tab, ContentControl.ContentProperty)?.Shown ?? string.Empty;
+
     public Button CreateButton => create;
 
     /// <summary>Why the last Create was refused or failed, or why the templates could not be read; null when none.</summary>
@@ -337,9 +369,10 @@ public sealed class NewItemDialog : IdeWindow
 
     private TemplateVariant Variant() => template!.Variant(target.Language, null);
 
-    /// <summary>Why Create is greyed for the template chosen: none chosen, or one dotnet new refuses in the folder
-    /// (<see cref="ItemKinds.WhyNot"/>); null where it makes it.</summary>
-    private Words? Refused => template is null ? TemplateWords.ChooseTemplate : ItemKinds.WhyNot(target, template);
+    /// <summary>Why Create is greyed for the template chosen: none chosen, one dotnet new refuses in the folder
+    /// (<see cref="ItemKinds.WhyNot"/>), or one its dry run refuses with the name and options as they stand; null where it makes it.</summary>
+    private Words? Refused => template is null ? TemplateWords.ChooseTemplate
+        : ItemKinds.WhyNot(target, template) ?? (template.Own is null && dryRun is { } ran && ran.Arguments == string.Join('\n', Arguments(output: true)) ? ran.Refused : null);
 
     /// <summary>Reads the folder's templates and lists what the read brings, the template chosen kept.</summary>
     private async Task RefreshAsync(string read)
@@ -520,11 +553,88 @@ public sealed class NewItemDialog : IdeWindow
         return string.Create(CultureInfo.InvariantCulture, $"{name}{n}");
     }
 
-    private void ShowCommand() =>
-        ShownWords.Set(command, TextBlock.TextProperty, template is null ? null
-            : template.Own is { } own ? TemplateWords.PassengerMakes(Plural.Listed(Words.Names(own.Files(target.Folder, own.Bare(template.TakesName ? ItemName : template.Name), target.Style)
-                .Select(f => Path.GetFileName(f.Path)))))
-            : Words.Verbatim("dotnet new " + string.Join(' ', Arguments(output: false).Select(ChildProcesses.Quote))));
+    /// <summary>Says what Create makes: of Passenger's own its files, a tab each where there are several, and the code of
+    /// the one chosen as the name and the folder's style write it; of dotnet new's the command line, and its files once its
+    /// dry run says them, asked again as the name and options rest.</summary>
+    private void ShowCommand()
+    {
+        made.IsVisible = template is not null;
+        if (template is null)
+        {
+            return;
+        }
+        if (template.Own is { } own)
+        {
+            IReadOnlyList<(string Path, string Text)> files = own.Files(target.Folder, own.Bare(template.TakesName ? ItemName : template.Name), target.Style with { Namespace = Namespace });
+            Said(files.Select(f => f.Path));
+            int chosen = Math.Clamp(fileTabs.Choice, 0, files.Count - 1);
+            if (fileTabs.Keys.Count != files.Count || !fileTabs.Toggles.Select(NameOf).SequenceEqual(files.Select(f => Path.GetFileName(f.Path))))
+            {
+                fileTabs.Clear();
+                for (int at = 0; at < files.Count; at++)
+                {
+                    fileTabs.Add(at, Words.Verbatim(Path.GetFileName(files[at].Path)));
+                }
+                fileTabs.Choice = chosen;
+            }
+            fileTabs.IsVisible = files.Count > 1;
+            code.Child = ColouredCode.Of(files[chosen].Text, Languages.Language.ForPath(files[chosen].Path));
+            code.IsVisible = true;
+            command.IsVisible = false;
+            return;
+        }
+        fileTabs.IsVisible = false;
+        code.IsVisible = false;
+        command.IsVisible = true;
+        ShownWords.Set(command, TextBlock.TextProperty, Words.Code("dotnet new " + string.Join(' ', Arguments(output: false).Select(ChildProcesses.Quote))));
+        string asked = string.Join('\n', Arguments(output: true));
+        if (dryRun?.Arguments == asked)
+        {
+            Said(dryRun.Value.Files);
+            return;
+        }
+        Said(null);
+        asking.Restart();
+    }
+
+    /// <summary>Says the files Create makes, by path from the folder open; nothing while they are not known.</summary>
+    private void Said(IEnumerable<string>? files)
+    {
+        ShownWords.Set(makes, TextBlock.TextProperty, files is null ? null : TemplateWords.Makes(Plural.Listed(Words.Names(files.Select(target.ShownOf)))));
+        makes.IsVisible = files is not null;
+    }
+
+    /// <summary>dotnet new's dry run of the template chosen with the name and options as they stand, off the window's thread:
+    /// the files it would make, or why it would make none, which greys Create; dropped where they changed meanwhile.</summary>
+    private async Task DryRunAsync()
+    {
+        if (template is not { Own: null } asked || creating is not null)
+        {
+            return;
+        }
+        List<string> arguments = Arguments(output: true);
+        string key = string.Join('\n', arguments);
+        Task<ChildResult> run = ChildProcesses.RunAsync(ProjectTemplates.NewCommand([.. arguments, "--dry-run"], target.Folder), limit: TimeSpan.FromMinutes(1));
+        BackgroundWork.Track(run);
+        ChildResult ran;
+        try
+        {
+            ran = await run;
+        }
+        catch (TimeoutException)
+        {
+            return;
+        }
+        if (!ReferenceEquals(asked, template) || string.Join('\n', Arguments(output: true)) != key)
+        {
+            return;
+        }
+        IReadOnlyList<string>? files = ran.Succeeded ? ItemKinds.DryRunFiles(ran.Output, target.Folder) : null;
+        dryRun = (key, files, ran.Succeeded ? null : TemplateWords.NotCreated(ItemName, ran.Worded));
+        ToolButtons.Grey(create, Refused);
+        refusalShown = TemplateList.SayRefused(problem, refusalShown, Refused, Fail);
+        Said(files);
+    }
 
     private void Fail(Words? why) => TemplateList.Fail(problem, why);
 

@@ -40,7 +40,33 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("a Windows Forms projects New Item lists its own kind first then Code Files and MSBuild then every other kind under its heading", t => t.A_Windows_Forms_projects_New_Item_lists_its_own_kind_first_then_Code_Files_and_MSBuild_then_every_other_kind_under_its_heading());
         Flow.StepApart<NewItemTests>("one row holds Passengers C# types its end naming its forms a search for one choosing it and dotnet news twin under More options", t => t.One_row_holds_Passengers_C_sharp_types_its_end_naming_its_forms_a_search_for_one_choosing_it_and_dotnet_news_twin_under_More_options());
         Flow.StepApart<NewItemTests>("Enter in New Items search goes on to the name chosen whole and Enter there makes the item", t => t.Enter_in_New_Items_search_goes_on_to_the_name_chosen_whole_and_Enter_there_makes_the_item());
+        Flow.StepApart<NewItemTests>("New Item says the files Create makes by path before it is pressed and the code of Passengers own", t => t.New_Item_says_the_files_Create_makes_by_path_before_it_is_pressed_and_the_code_of_Passengers_own());
     }
+
+    /// <summary>New Item says what Create will make before it is pressed: a class Order its file and code as the folder's
+    /// style writes it, a form its two files as tabs, and dotnet new's API controller the file its dry run names, under
+    /// its command line.</summary>
+    private void New_Item_says_the_files_Create_makes_by_path_before_it_is_pressed_and_the_code_of_Passengers_own() =>
+        InFormsNewItem((_, dialog) =>
+        {
+            Ui.Click(dialog.Row("class")!);
+            dialog.ItemName = "Order";
+            Ui.Settle();
+            string said = TemplateWords.Makes(Plural.Listed(Words.Names(["Order.cs"]))).Shown;
+            Assert.True(dialog.Makes == said && dialog.CodeShown?.Contains("public class Order", StringComparison.Ordinal) == true && dialog.FileTabs.Count == 0,
+                $"New Item's Class named Order says '{dialog.Makes}' with the code '{dialog.CodeShown}', not '{said}' and its class");
+            Ui.Click(dialog.Row("winforms-form")!);
+            dialog.ItemName = "OrderForm";
+            Ui.Settle();
+            Assert.True(dialog.FileTabs.SequenceEqual(["OrderForm.cs", "OrderForm.Designer.cs"]) && dialog.Makes == TemplateWords.Makes(Plural.Listed(Words.Names(dialog.FileTabs))).Shown,
+                $"New Item's form says '{dialog.Makes}', its tabs [{string.Join(", ", dialog.FileTabs)}], not its code and designer file");
+            Ui.Click(dialog.Row("apicontroller")!);
+            dialog.ItemName = "PingController";
+            Ui.Settle();
+            said = TemplateWords.Makes(Plural.Listed(Words.Names(["PingController.cs"]))).Shown;
+            Assert.True(dialog.Makes == said && dialog.CodeShown is null && dialog.Command.StartsWith("dotnet new apicontroller ", StringComparison.Ordinal),
+                $"New Item's API Controller named PingController says '{dialog.Makes}' under '{dialog.Command}', not '{said}' from dotnet new's dry run");
+        });
 
     /// <summary>New Item opens with the keys in its search: rec, then Enter, chooses Record and goes on to the name, chosen whole,
     /// making nothing; Order typed over it, then Enter, makes the record Order.</summary>

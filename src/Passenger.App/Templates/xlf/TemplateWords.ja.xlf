@@ -427,6 +427,11 @@
         <target state="translated" state-qualifier="leveraged-mt">作成元</target>
         <note>A label of New Item's, under More options, over a choice of who makes the file chosen, where both make it: Passenger or dotnet new (their names).</note>
       </trans-unit>
+      <trans-unit id="Makes">
+        <source>Makes {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} を作成します</target>
+        <note>What New Item's Create will make, said before it is pressed: {files} is a list of the files' paths from the open folder (Pages/Orders.cshtml and Pages/Orders.cshtml.cs).</note>
+      </trans-unit>
       <trans-unit id="MadeInProject">
         <source>Made only inside a project</source>
         <target state="translated" state-qualifier="leveraged-mt">プロジェクト内でのみ作成されます</target>
@@ -602,11 +607,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger は Windows App SDK {sdk} 上の {name}.csproj、App.xaml、MainWindow.xaml とそのコード、app.manifest とその起動プロファイル、Package.appxmanifest とそのロゴを書き込みます</target>
         <note>The line saying what Create does for a packaged WinUI app.</note>
       </trans-unit>
-      <trans-unit id="PassengerMakes">
-        <source>Passenger makes {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger は {file} を作成します</target>
-        <note>New Item's line saying what Create does for a template Passenger makes itself.</note>
-      </trans-unit>
       <trans-unit id="SolutionWhere">
         <source>The solution will be created in {root}</source>
         <target state="translated" state-qualifier="leveraged-mt">ソリューションは {root} に作成されます</target>
@@ -626,11 +626,6 @@
         <source>the solution {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">ソリューション {name}</target>
         <note>Where a project is added.</note>
-      </trans-unit>
-      <trans-unit id="ItemWhere">
-        <source>It will be made in {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{folder} に作成されます</target>
-        <note>New Item's words under its fields.</note>
       </trans-unit>
       <trans-unit id="NoOffer">
         <source>{pack} is not installed, and Passenger offers no install of it here.</source>

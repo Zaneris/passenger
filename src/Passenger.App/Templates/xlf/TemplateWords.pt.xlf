@@ -427,6 +427,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Criado por</target>
         <note>A label of New Item's, under More options, over a choice of who makes the file chosen, where both make it: Passenger or dotnet new (their names).</note>
       </trans-unit>
+      <trans-unit id="Makes">
+        <source>Makes {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cria {files}</target>
+        <note>What New Item's Create will make, said before it is pressed: {files} is a list of the files' paths from the open folder (Pages/Orders.cshtml and Pages/Orders.cshtml.cs).</note>
+      </trans-unit>
       <trans-unit id="MadeInProject">
         <source>Made only inside a project</source>
         <target state="translated" state-qualifier="leveraged-mt">Criado apenas dentro de um projeto</target>
@@ -602,11 +607,6 @@
         <target state="translated" state-qualifier="leveraged-mt">O Passenger grava {name}.csproj no Windows App SDK {sdk}, App.xaml, MainWindow.xaml e o código deles, app.manifest e o perfil de inicialização, Package.appxmanifest e os logotipos dele</target>
         <note>The line saying what Create does for a packaged WinUI app.</note>
       </trans-unit>
-      <trans-unit id="PassengerMakes">
-        <source>Passenger makes {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">O Passenger cria {file}</target>
-        <note>New Item's line saying what Create does for a template Passenger makes itself.</note>
-      </trans-unit>
       <trans-unit id="SolutionWhere">
         <source>The solution will be created in {root}</source>
         <target state="translated" state-qualifier="leveraged-mt">A solução será criada em {root}</target>
@@ -626,11 +626,6 @@
         <source>the solution {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">a solução {name}</target>
         <note>Where a project is added.</note>
-      </trans-unit>
-      <trans-unit id="ItemWhere">
-        <source>It will be made in {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ele será criado em {folder}</target>
-        <note>New Item's words under its fields.</note>
       </trans-unit>
       <trans-unit id="NoOffer">
         <source>{pack} is not installed, and Passenger offers no install of it here.</source>

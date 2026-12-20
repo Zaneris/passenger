@@ -352,6 +352,10 @@
     <value>Made by</value>
     <comment>A label of New Item's, under More options, over a choice of who makes the file chosen, where both make it: Passenger or dotnet new (their names).</comment>
   </data>
+  <data name="Makes" xml:space="preserve">
+    <value>Makes {files}</value>
+    <comment>What New Item's Create will make, said before it is pressed: {files} is a list of the files' paths from the open folder (Pages/Orders.cshtml and Pages/Orders.cshtml.cs).</comment>
+  </data>
   <data name="MadeInProject" xml:space="preserve">
     <value>Made only inside a project</value>
     <comment>Why New Item greys a dotnet new template outside a project: its template asks for a project's capabilities, which dotnet new reads only inside one. Said as a greyed row's tip and beside Create.</comment>
@@ -492,10 +496,6 @@
     <value>Passenger writes {name}.csproj on the Windows App SDK {sdk}, App.xaml, MainWindow.xaml and their code, app.manifest and its launch profile, Package.appxmanifest and its logos</value>
     <comment>The line saying what Create does for a packaged WinUI app.</comment>
   </data>
-  <data name="PassengerMakes" xml:space="preserve">
-    <value>Passenger makes {file}</value>
-    <comment>New Item's line saying what Create does for a template Passenger makes itself.</comment>
-  </data>
   <data name="SolutionWhere" xml:space="preserve">
     <value>The solution will be created in {root}</value>
     <comment>Under the directory.</comment>
@@ -511,10 +511,6 @@
   <data name="IntoSolution" xml:space="preserve">
     <value>the solution {name}</value>
     <comment>Where a project is added.</comment>
-  </data>
-  <data name="ItemWhere" xml:space="preserve">
-    <value>It will be made in {folder}</value>
-    <comment>New Item's words under its fields.</comment>
   </data>
   <data name="NoOffer" xml:space="preserve">
     <value>{pack} is not installed, and Passenger offers no install of it here.</value>

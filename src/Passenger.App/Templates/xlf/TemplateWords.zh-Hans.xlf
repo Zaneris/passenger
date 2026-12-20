@@ -427,6 +427,11 @@
         <target state="translated" state-qualifier="leveraged-mt">创建者</target>
         <note>A label of New Item's, under More options, over a choice of who makes the file chosen, where both make it: Passenger or dotnet new (their names).</note>
       </trans-unit>
+      <trans-unit id="Makes">
+        <source>Makes {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">将创建 {files}</target>
+        <note>What New Item's Create will make, said before it is pressed: {files} is a list of the files' paths from the open folder (Pages/Orders.cshtml and Pages/Orders.cshtml.cs).</note>
+      </trans-unit>
       <trans-unit id="MadeInProject">
         <source>Made only inside a project</source>
         <target state="translated" state-qualifier="leveraged-mt">只能在项目内创建</target>
@@ -602,11 +607,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger 写入基于 Windows App SDK {sdk} 的 {name}.csproj、App.xaml、MainWindow.xaml 及其代码、app.manifest 及其启动配置文件、Package.appxmanifest 及其徽标</target>
         <note>The line saying what Create does for a packaged WinUI app.</note>
       </trans-unit>
-      <trans-unit id="PassengerMakes">
-        <source>Passenger makes {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 创建 {file}</target>
-        <note>New Item's line saying what Create does for a template Passenger makes itself.</note>
-      </trans-unit>
       <trans-unit id="SolutionWhere">
         <source>The solution will be created in {root}</source>
         <target state="translated" state-qualifier="leveraged-mt">解决方案将创建于 {root}</target>
@@ -626,11 +626,6 @@
         <source>the solution {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">解决方案 {name}</target>
         <note>Where a project is added.</note>
-      </trans-unit>
-      <trans-unit id="ItemWhere">
-        <source>It will be made in {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">它将创建于 {folder}</target>
-        <note>New Item's words under its fields.</note>
       </trans-unit>
       <trans-unit id="NoOffer">
         <source>{pack} is not installed, and Passenger offers no install of it here.</source>

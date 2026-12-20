@@ -427,6 +427,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕਿਸ ਵੱਲੋਂ ਬਣਾਇਆ ਜਾਵੇ</target>
         <note>A label of New Item's, under More options, over a choice of who makes the file chosen, where both make it: Passenger or dotnet new (their names).</note>
       </trans-unit>
+      <trans-unit id="Makes">
+        <source>Makes {files}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਬਣਾਏਗਾ</target>
+        <note>What New Item's Create will make, said before it is pressed: {files} is a list of the files' paths from the open folder (Pages/Orders.cshtml and Pages/Orders.cshtml.cs).</note>
+      </trans-unit>
       <trans-unit id="MadeInProject">
         <source>Made only inside a project</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਕਿਸੇ ਪ੍ਰੋਜੈਕਟ ਦੇ ਅੰਦਰ ਬਣਾਇਆ ਜਾਂਦਾ ਹੈ</target>
@@ -602,11 +607,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger Windows App SDK {sdk} 'ਤੇ {name}.csproj, App.xaml, MainWindow.xaml ਅਤੇ ਉਨ੍ਹਾਂ ਦਾ ਕੋਡ, app.manifest ਅਤੇ ਉਸ ਦੀ ਲਾਂਚ ਪ੍ਰੋਫਾਈਲ, Package.appxmanifest ਅਤੇ ਉਸ ਦੇ ਲੋਗੋ ਲਿਖਦਾ ਹੈ</target>
         <note>The line saying what Create does for a packaged WinUI app.</note>
       </trans-unit>
-      <trans-unit id="PassengerMakes">
-        <source>Passenger makes {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger {file} ਬਣਾਉਂਦਾ ਹੈ</target>
-        <note>New Item's line saying what Create does for a template Passenger makes itself.</note>
-      </trans-unit>
       <trans-unit id="SolutionWhere">
         <source>The solution will be created in {root}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ {root} ਵਿੱਚ ਬਣਾਇਆ ਜਾਵੇਗਾ</target>
@@ -626,11 +626,6 @@
         <source>the solution {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ {name}</target>
         <note>Where a project is added.</note>
-      </trans-unit>
-      <trans-unit id="ItemWhere">
-        <source>It will be made in {folder}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਹ {folder} ਵਿੱਚ ਬਣਾਇਆ ਜਾਵੇਗਾ</target>
-        <note>New Item's words under its fields.</note>
       </trans-unit>
       <trans-unit id="NoOffer">
         <source>{pack} is not installed, and Passenger offers no install of it here.</source>

@@ -66,7 +66,7 @@ public partial class MainWindow
             _ => "C#",
         };
         FoundProject found = TemplateConstraints.ProjectFor(full, path => Projects.FirstOrDefault(p => PathNames.Same(p.Path, path))?.Evaluated);
-        return new ItemTarget(full, PathNames.Shown(full, Folder), language, OwnStyleFor(full), ItemKinds.FirstOf(project), found);
+        return new ItemTarget(full, PathNames.Shown(full, Folder), language, OwnStyleFor(full), ItemKinds.FirstOf(project), found, Folder);
     }
 
     /// <summary>How a folder's C# is written, as Passenger's own templates write it: the namespace its code takes, a namespace
