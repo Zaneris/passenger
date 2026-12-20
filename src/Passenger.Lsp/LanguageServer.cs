@@ -230,6 +230,21 @@ public sealed class LanguageServer : IAsyncDisposable
     /// where it runs from the app's own roslyn/, and for every other server.</summary>
     public string? ServerCopy { get; private set; }
 
+    /// <summary>The server's temporary folder where the folder is the server's alone (<see cref="RoslynServerFolder.GiveTemporary"/>),
+    /// removed once it is ended (<see cref="LetGoOfTemporary"/>); null for one that shares its folder, and for every other server.</summary>
+    private string? temporary;
+
+    /// <summary>Removes the server's own temporary folder, off the caller's thread, once its process is ended: the library code,
+    /// loose files' projects and runtime files it wrote there are no other's.</summary>
+    private void LetGoOfTemporary()
+    {
+        if (Interlocked.Exchange(ref temporary, null) is { } own)
+        {
+            // Unheld: a server's end, which the window's own end may wait on, and which nothing shown waits for.
+            UnawaitedWork.Observe(BackgroundWork.Unheld(() => UserTemporary.LetGo(own)));
+        }
+    }
+
     /// <summary>The language the server words its titles and messages in, as it was started (<see cref="ServerLocales"/>).</summary>
     public string Locale { get; private set; } = ServerLocales.English;
 
@@ -563,7 +578,8 @@ public sealed class LanguageServer : IAsyncDisposable
             start.Environment[Roslyn.Extension.ProjectMethods.AnalyzerCopiesVariable] = Path.Combine(stateCache, AnalyzerCopiesFolder);
         }
         // A temporary folder of its own, where no other server takes away the library code it writes for Go to Declaration.
-        if (RoslynServerFolder.GiveTemporary(start, stateCache))
+        (bool ownTemporary, string? alone) = RoslynServerFolder.GiveTemporary(start, stateCache);
+        if (ownTemporary)
         {
             // NuGet's scratch stays where Passenger's own restores take it, its extraction locks shared with them.
             NuGetScratch.Give(start);
@@ -582,7 +598,21 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             start.Environment[RuntimeVariables.GcServer] = "0";
         }
-        LanguageServer server2 = await StartCoreAsync(start, folder, logFolder, ClientCapabilities.Value, null, options, null, null, cancel, ServerLocales.InForce).ConfigureAwait(false);
+        LanguageServer server2;
+        try
+        {
+            server2 = await StartCoreAsync(start, folder, logFolder, ClientCapabilities.Value, null, options, null, null, cancel, ServerLocales.InForce).ConfigureAwait(false);
+        }
+        catch
+        {
+            // A start that failed or was given up left its process ended: what it wrote in its folder goes with it.
+            if (alone is not null)
+            {
+                UserTemporary.LetGo(alone);
+            }
+            throw;
+        }
+        server2.temporary = alone;
         if (copy is not null)
         {
             server2.ServerCopy = copy;
@@ -833,6 +863,7 @@ public sealed class LanguageServer : IAsyncDisposable
             End(process);
         }
         log.Dispose();
+        LetGoOfTemporary();
     }
 
     /// <summary>Whether the server said it answers a request (its capability for it, such as <c>renameProvider</c>, there
@@ -1205,6 +1236,7 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             ChildProcesses.Kill(process);
         }
+        LetGoOfTemporary();
     }
 
     /// <summary>Checks the server, at most once in <see cref="SlowRequest"/>, while a request has waited that long; runs
@@ -1530,6 +1562,7 @@ public sealed class LanguageServer : IAsyncDisposable
         ChildProcesses.Kill(process);
         process.Dispose();
         log.Dispose();
+        LetGoOfTemporary();
     }
 
     /// <summary>The server's options Passenger sets: parameter name hints before a literal, a null or an indexer's argument,

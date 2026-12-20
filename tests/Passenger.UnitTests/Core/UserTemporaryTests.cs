@@ -15,7 +15,8 @@ public class UserTemporaryTests
         ("Two states have folders of their own and one state spelled two ways has one", Two_states_have_folders_of_their_own_and_one_state_spelled_two_ways_has_one),
         ("A folder made the users own is theirs alone and a link in its place is refused", A_folder_made_the_users_own_is_theirs_alone_and_a_link_in_its_place_is_refused),
         ("A state let go of takes its own folders and those of its kinds and leaves anothers", A_state_let_go_of_takes_its_own_folders_and_those_of_its_kinds_and_leaves_anothers),
-        ("The folders of a process no longer running go and this ones and the rest stay", The_folders_of_a_process_no_longer_running_go_and_this_ones_and_the_rest_stay));
+        ("The folders of a process no longer running go and this ones and the rest stay", The_folders_of_a_process_no_longer_running_go_and_this_ones_and_the_rest_stay),
+        ("Every states folders of a kind that Passengers gone left go and those a running one holds stay", Every_states_folders_of_a_kind_that_passengers_gone_left_go_and_those_a_running_one_holds_stay));
 
     private void A_states_folders_are_in_the_users_temporary_folder_its_kinds_named_beside_its_own()
     {
@@ -108,6 +109,42 @@ public class UserTemporaryTests
         finally
         {
             Directory.Delete(kept, recursive: true);
+        }
+    }
+
+    /// <summary>As a Passenger starts, what Passengers no longer running left of every state's folders of a kind goes, states no
+    /// Passenger opens again included (a test's, a screenshot's): each one's own, then each state's folder of the kind left
+    /// empty; one a running process's folder is in stays, as do another kind's and a folder not named as a state's (#3376).</summary>
+    private void Every_states_folders_of_a_kind_that_passengers_gone_left_go_and_those_a_running_one_holds_stay()
+    {
+        // Past any system's largest process id, so no process runs by it.
+        const string Gone = "2000000000";
+        string within = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
+        try
+        {
+            string empty = Path.Combine(within, "passenger-0123456789-roslyn");
+            string left = Path.Combine(within, "passenger-1123456789-roslyn");
+            string held = Path.Combine(within, "passenger-2123456789-roslyn");
+            string goneHeld = Path.Combine(held, $"{Gone}-2");
+            Directory.CreateDirectory(empty);
+            Directory.CreateDirectory(Path.Combine(left, $"{Gone}-1", "MetadataAsSource"));
+            Directory.CreateDirectory(goneHeld);
+            string[] staying = [Path.Combine(held, $"{Environment.ProcessId}-1"), Path.Combine(within, "passenger-3123456789-sdk"),
+                Path.Combine(within, "passenger-4123456789"), Path.Combine(within, "passenger-unnamed-roslyn")];
+            foreach (string folder in staying)
+            {
+                Directory.CreateDirectory(folder);
+            }
+            UserTemporary.LetGoOfLeft(within, "roslyn");
+            string[] going = [empty, left, goneHeld];
+            Assert.True(going.All(folder => !Directory.Exists(folder)),
+                $"Passengers no longer running left {string.Join(", ", going.Where(Directory.Exists))} in the user's temporary folder as another started, which nothing would take now");
+            Assert.True(staying.All(Directory.Exists),
+                $"A Passenger's start took {string.Join(", ", staying.Where(folder => !Directory.Exists(folder)))}, which a running process holds or is no state's folder of the kind");
+        }
+        finally
+        {
+            Directory.Delete(within, recursive: true);
         }
     }
 }

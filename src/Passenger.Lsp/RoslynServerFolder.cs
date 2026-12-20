@@ -59,35 +59,37 @@ public static class RoslynServerFolder
     /// (<see cref="UserTemporary.OfThisProcess"/>): a server clears away, as it first writes a library's code, every
     /// other's code it cannot see running, and on macOS and Linux sees none in another session, where Passenger starts
     /// each. Null where there is no <see cref="Temporaries"/>.</summary>
-    public static string? TemporaryOf(string stateCache)
+    public static string? TemporaryOf(string stateCache) => MadeFor(stateCache).Folder;
+
+    /// <summary><see cref="TemporaryOf"/>, and whether it is the server's alone, not the state's every server shares.</summary>
+    private static (string? Folder, bool Alone) MadeFor(string stateCache)
     {
         if (Temporaries(stateCache) is not { } temporaries)
         {
-            return null;
+            return (null, false);
         }
         try
         {
-            return UserTemporary.OfThisProcess(temporaries, string.Create(CultureInfo.InvariantCulture, $"-{Interlocked.Increment(ref temporariesMade)}"));
+            return (UserTemporary.OfThisProcess(temporaries, string.Create(CultureInfo.InvariantCulture, $"-{Interlocked.Increment(ref temporariesMade)}")), true);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             PassengerLog.Write($"The C# language server takes the state's temporary folder: {error.Message}");
-            return temporaries;
+            return (temporaries, false);
         }
     }
 
     private static int temporariesMade;
 
     /// <summary>A server's start given its temporary folder (<see cref="TemporaryOf"/>, else the one it would take) as the disk
-    /// names it: the server holds the library code it writes there for Go to Declaration by the path it wrote it at, so the
-    /// editor's file there, opened by its canonical path, is that code's document, not one of its Miscellaneous Files (macOS's
-    /// temporary folder lies through the link /var, a Windows one may be named in short names). Taken as the server starts
-    /// (<see cref="HelperTemporary"/>), so its runtime's diagnostic socket stays within reach. Whether it is its own.</summary>
-    public static bool GiveTemporary(ProcessStartInfo start, string? stateCache)
+    /// names it (macOS's lies through /var, Windows' may be short names): the server holds its Go to Declaration code by that
+    /// path, so the editor's file there is that code's document, never a Miscellaneous File. Taken as it starts (<see
+    /// cref="HelperTemporary"/>), its diagnostic socket within reach. Whether it is Passenger's own; the server's alone, to go as it ends.</summary>
+    public static (bool Own, string? Alone) GiveTemporary(ProcessStartInfo start, string? stateCache)
     {
-        string? own = stateCache is null ? null : TemporaryOf(stateCache);
+        (string? own, bool alone) = stateCache is null ? (null, false) : MadeFor(stateCache);
         HelperTemporary.Give(start, PathNames.Canonical(own ?? Path.GetTempPath()));
-        return own is not null;
+        return (own is not null, alone ? own : null);
     }
 
     /// <summary>The kind of a state's own temporary folder (<see cref="UserTemporary.Of"/>) that holds its servers'.</summary>

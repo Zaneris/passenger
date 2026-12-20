@@ -3585,7 +3585,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// none of it, in the File tab with it shown nor the Solution tab with solution-wide analysis on: held by the server that
     /// wrote it, and opened again in one that never did, as Restart C# Language Server or the next start's tabs open it,
     /// where the server reads it as a file of no project and its own rules find much to suggest (#3049). Its signposts ask
-    /// the server to count nothing (#3375).</summary>
+    /// the server to count nothing (#3375), and the server restarted takes its own temporary folder with it (#3376).</summary>
     private void A_library_types_decompiled_source_is_marked_with_no_problem_and_problems_lists_none_of_it()
     {
         MainWindow window = project.Open("Program.cs");
@@ -3596,12 +3596,19 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         OpenDocument decompiled = Decompiled(window, "        in");
         Ui.Settle();
         Assert.False(counted.IsCompleted, $"The signposts of {decompiled.Name}, a library's code no project compiles, asked the language server for their counts, which it refuses");
+        // Off Windows each server has a temporary folder of its own, where it wrote the code.
+        string? written = Passenger.Lsp.RoslynServerFolder.Temporaries(Passenger.App.CSharp.CSharpService.ServerCache) is { } own
+            && PathNames.Relative(decompiled.Path, PathNames.Canonical(own))?.Split('/') is [var first, _, ..] ? Path.Combine(PathNames.Canonical(own), first) : null;
         ProblemsModel problems = window.BottomPanel.Problems;
         foreach (string server in new[] { "the server that wrote it", "a server that never did" })
         {
             if (server != "the server that wrote it")
             {
                 Assert.True(window.Perform(AppActions.RestartCSharpServer), $"Restart C# Language Server did not run: {window.Status}");
+                if (written is not null)
+                {
+                    Ui.WaitFor(() => !Directory.Exists(written), () => $"the temporary folder of the language server restarted, {written}, to go with it");
+                }
             }
             Ui.WaitFor(() => window.CSharpService is { IsReady: true } && window.CSharpService.For(decompiled)?.Lsp is not null,
                 () => $"{server} to hold {decompiled.Name}, saying {window.Status}", TimeSpan.FromMinutes(2));
