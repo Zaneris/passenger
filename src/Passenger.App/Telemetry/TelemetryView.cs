@@ -564,13 +564,13 @@ public sealed class TelemetryView : IDisposable
         string? thrown = Thrown(data);
         details.Section(log ? TelemetryWords.LogTitle : TelemetryWords.SpanTitle, Own(data, log));
         List<(Words, Control)> attributes = [.. AspireJson.Properties(data, "attributes")
-            .Where(attribute => thrown is null || attribute.Name != "exception.stacktrace")
+            .Where(attribute => thrown is null || attribute.Name != StackTrace)
             .Select(attribute => (Words.Verbatim(attribute.Name), Value(attribute.Value)))];
         if (attributes.Count > 0)
         {
             details.Section(TelemetryWords.AttributesTitle, attributes);
         }
-        if (!log && Events(data) is { Count: > 0 } events)
+        if (!log && Events(data, thrown is not null) is { Count: > 0 } events)
         {
             details.Section(TelemetryWords.EventsTitle, events);
         }
@@ -656,12 +656,16 @@ public sealed class TelemetryView : IDisposable
         return DetailsTables.Link(Words.Verbatim(shown), Words.Verbatim(written), () => LinkClicked?.Invoke(this, file), "telemetryCode");
     }
 
-    /// <summary>A span's events, each by its name: when it came, then the attributes it was written with.</summary>
-    private static List<(Words, Control)> Events(JsonElement data) => [.. AspireJson.Array(data, "events")
+    /// <summary>A span's events, each by its name: when it came, then the attributes it was written with, an exception's
+    /// stack trace left to the Exception block where it shows one (<paramref name="thrownShown"/>).</summary>
+    private static List<(Words, Control)> Events(JsonElement data, bool thrownShown) => [.. AspireJson.Array(data, "events")
         .Where(item => item.ValueKind == JsonValueKind.Object)
         .Select(item => (Words.Verbatim(JsonMembers.Value(item, "name") is { ValueKind: JsonValueKind.String } name ? name.GetString() ?? string.Empty : string.Empty),
             (Control)DetailsTables.Words(Words.Verbatim(string.Join('\n', ((string?[])[Nanoseconds(item, "timeUnixNano") is { } at ? Moments.Words(at, MomentParts.Exact).Shown : null])
-                .OfType<string>().Concat(Pairs(item)))), code: true)))];
+                .OfType<string>().Concat(Pairs(item, thrownShown ? StackTrace : null)))), code: true)))];
+
+    /// <summary>The attribute OpenTelemetry writes an exception's stack trace in, .NET's ToString of it.</summary>
+    private const string StackTrace = "exception.stacktrace";
 
     /// <summary>A span's links, each the trace and span it links to, with the attributes it was written with.</summary>
     private static List<(Words, Control)> Linked(JsonElement data)
@@ -685,10 +689,13 @@ public sealed class TelemetryView : IDisposable
     }
 
     /// <summary>An event's or link's attributes as OpenTelemetry writes them, a line each: its key, then its value.</summary>
-    private static IEnumerable<string> Pairs(JsonElement item) => AspireJson.Array(item, "attributes")
-        .Where(pair => pair.ValueKind == JsonValueKind.Object && JsonMembers.Value(pair, "key") is { ValueKind: JsonValueKind.String })
-        .Select(pair => $"{JsonMembers.Value(pair, "key")!.Value.GetString()} = {(JsonMembers.Value(pair, "value") is { ValueKind: JsonValueKind.Object } value
-            && value.EnumerateObject().FirstOrDefault() is { Value.ValueKind: not JsonValueKind.Undefined } held ? Written(held.Value) : string.Empty)}");
+    private static IEnumerable<string> Pairs(JsonElement item, string? leftOut = null) => AspireJson.Array(item, "attributes")
+        .Where(pair => pair.ValueKind == JsonValueKind.Object && JsonMembers.Value(pair, "key") is { ValueKind: JsonValueKind.String } key && key.GetString() != leftOut)
+        .Select(pair => $"{JsonMembers.Value(pair, "key")!.Value.GetString()} = {Held(pair)}");
+
+    /// <summary>The value an attribute of OpenTelemetry's holds, as words; empty where it holds none.</summary>
+    private static string Held(JsonElement pair) => JsonMembers.Value(pair, "value") is { ValueKind: JsonValueKind.Object } value
+        && value.EnumerateObject().FirstOrDefault() is { Value.ValueKind: not JsonValueKind.Undefined } held ? Written(held.Value) : string.Empty;
 
     /// <summary>The moment a field of nanoseconds since 1970 names, as OpenTelemetry writes one; null where it names none.</summary>
     private static DateTimeOffset? Nanoseconds(JsonElement item, string field) => JsonMembers.Value(item, field) is { ValueKind: JsonValueKind.String or JsonValueKind.Number } value
@@ -698,8 +705,22 @@ public sealed class TelemetryView : IDisposable
     /// <summary>The exception a record carries as .NET writes one, its stack trace in it; null where it carries none.</summary>
     private static string? Thrown(JsonElement data) =>
         JsonMembers.Value(data, "exception") is { ValueKind: JsonValueKind.String } exception && exception.GetString() is { Length: > 0 } said ? said
-        : AspireJson.Properties(data, "attributes").Where(attribute => attribute.Name == "exception.stacktrace" && attribute.Value.ValueKind == JsonValueKind.String)
-            .Select(attribute => attribute.Value.GetString()).LastOrDefault(said => !string.IsNullOrEmpty(said));
+        : AspireJson.Properties(data, "attributes").Where(attribute => attribute.Name == StackTrace && attribute.Value.ValueKind == JsonValueKind.String)
+            .Select(attribute => attribute.Value.GetString()).LastOrDefault(said => !string.IsNullOrEmpty(said))
+        ?? ThrownEvent(data);
+
+    /// <summary>The exception a span's "exception" event records, as .NET's OpenTelemetry writes one: its stack trace, else
+    /// its type and message; null where the span has none.</summary>
+    private static string? ThrownEvent(JsonElement data) => AspireJson.Array(data, "events")
+        .Where(item => item.ValueKind == JsonValueKind.Object && JsonMembers.Value(item, "name") is { ValueKind: JsonValueKind.String } name && name.GetString() == "exception")
+        .Select(item => Attribute(item, StackTrace) is { Length: > 0 } stack ? stack
+            : string.Join(": ", ((string?[])[Attribute(item, "exception.type"), Attribute(item, "exception.message")]).Where(part => !string.IsNullOrEmpty(part))))
+        .LastOrDefault(said => said.Length > 0);
+
+    /// <summary>An event's or link's attribute by its key, as OpenTelemetry writes it; null where it has none.</summary>
+    private static string? Attribute(JsonElement item, string key) => AspireJson.Array(item, "attributes")
+        .Where(pair => pair.ValueKind == JsonValueKind.Object && JsonMembers.Value(pair, "key") is { ValueKind: JsonValueKind.String } named && named.GetString() == key)
+        .Select(Held).LastOrDefault();
 
     /// <summary>An exception's type and message in the error colour, its stack trace under them as every trace is shown.</summary>
     private Control Exception(string thrown)

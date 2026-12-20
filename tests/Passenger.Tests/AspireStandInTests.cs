@@ -660,7 +660,9 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.WaitFor(() => dashboard.Following("spans") == 1, "the Telemetry tab to follow the dashboard's spans");
             dashboard.Send("spans", "{\"resourceSpans\":[" + Service + "\"scopeSpans\":[{\"spans\":[{" + Ids + ",\"name\":\"GET /orders\",\"startTimeUnixNano\":\"1760000000000000000\","
                 + "\"endTimeUnixNano\":\"1760000000250000000\",\"status\":{\"code\":1},\"attributes\":[{\"key\":\"http.route\",\"value\":{\"stringValue\":\"/orders\"}}],"
-                + "\"events\":[{\"timeUnixNano\":\"1760000000100000000\",\"name\":\"order.checked\",\"attributes\":[{\"key\":\"stock\",\"value\":{\"intValue\":\"3\"}}]}]}]}]}]}");
+                + "\"events\":[{\"timeUnixNano\":\"1760000000100000000\",\"name\":\"order.checked\",\"attributes\":[{\"key\":\"stock\",\"value\":{\"intValue\":\"3\"}}]},"
+                + "{\"timeUnixNano\":\"1760000000200000000\",\"name\":\"exception\",\"attributes\":[{\"key\":\"exception.type\",\"value\":{\"stringValue\":\"System.InvalidOperationException\"}},"
+                + $"{{\"key\":\"exception.stacktrace\",\"value\":{{\"stringValue\":{JsonSerializer.Serialize($"System.InvalidOperationException: no stock\n   at Shop.Orders.Count() in {PathNames.Canonical(project.Program)}:line 3")}}}}}]}}]}}]}}]}}]}}");
             Ui.WaitFor(() => telemetry.Traces.Count == 1, "the trace to land in the Telemetry tab");
             telemetry.TraceList.SelectedItem = telemetry.ItemOf(telemetry.Traces[0]);
             Ui.WaitFor(() => telemetry.SelectedSpan is not null, "the trace's span chosen");
@@ -670,6 +672,10 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Assert.Contains("http.route", span);
             Assert.Contains(TelemetryWords.EventsTitle.Shown, span);
             Assert.Contains("order.checked", span);
+            // A span's exception, recorded as its "exception" event, is the Exception block, its frame a link.
+            Assert.Contains(TelemetryWords.ExceptionTitle.Shown, span);
+            StackLines thrown = telemetry.SpanDetails.GetVisualDescendants().OfType<StackLines>().Single();
+            Ui.WaitFor(() => thrown.FrameLinks.Count == 1, () => $"the span's exception's frame a link to its file ({thrown.Text})");
             Assert.Empty(backend.Errors);
         }
         finally
