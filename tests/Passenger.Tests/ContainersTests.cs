@@ -508,6 +508,7 @@ public sealed class ContainersTests
     {
         Flow.StepApart<ContainersTests>("prune asks its question before the window is quiet however late the engine answers", t => t.Prune_asks_its_question_before_the_window_is_quiet_however_late_the_engine_answers());
         Flow.StepApart<ContainersTests>("stats come though the cli says much on its errors and say why the stream ended", t => t.Stats_come_though_the_cli_says_much_on_its_errors_and_say_why_the_stream_ended());
+        Flow.StepApart<ContainersTests>("the stats table's number columns only widen while a stream lasts and a new stream starts from the titles", t => t.The_stats_tables_number_columns_only_widen_while_a_stream_lasts_and_a_new_stream_starts_from_the_titles());
         Flow.StepApart<ContainersTests>("hiding the Containers window ends a services metrics and a lookup under way starts none", t => t.Hiding_the_Containers_window_ends_a_services_metrics_and_a_lookup_under_way_starts_none());
         Flow.StepApart<ContainersTests>("a services metrics say why its program is not reached and look again until found or its run ends", t => t.A_services_metrics_say_why_its_program_is_not_reached_and_look_again_until_found_or_its_run_ends());
         Flow.StepApart<ContainersTests>("the window follows an engine that starts stops and starts again and lists compose projects by their labels with no compose", t => t.The_window_follows_an_engine_that_starts_stops_and_starts_again_and_lists_compose_projects_by_their_labels_with_no_compose());
@@ -798,6 +799,58 @@ public sealed class ContainersTests
         }
 
         static string[] Texts(Window dialog) => [.. dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
+    }
+
+    /// <summary>The Stats table's number columns only widen while their stream lasts: the stand-in's readings alternate a CPU
+    /// of two digits and one of three, and no column's left edge moves between them; a stream begun again (the tab left and
+    /// shown) starts from the titles' widths, its two-digit CPU's column narrower than the three-digit one's was.</summary>
+    private void The_stats_tables_number_columns_only_widen_while_a_stream_lasts_and_a_new_stream_starts_from_the_titles()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
+        string folder = TestFolders.Create("ctr-stats-widths-");
+        string narrow = Path.Combine(folder, "narrow");
+        static string Reading(string cpu) => "{\"Name\":\"shop-web-1\",\"CPUPerc\":\"" + cpu
+            + "\",\"MemPerc\":\"2.00%\",\"MemUsage\":\"10MiB / 1GiB\",\"NetIO\":\"1kB / 2kB\",\"BlockIO\":\"0B / 0B\",\"PIDs\":\"3\"}";
+        (string cli, _) = StandInEngine(folder, up: true, stats: $"while :; do if [ -f '{narrow}' ]; then echo '{Reading("10.01%")}'; "
+            + $"else echo '{Reading("100.01%")}'; sleep 0.2; echo '{Reading("10.01%")}'; fi; sleep 0.2; done");
+        MainWindow window = new() { Width = 1200, Height = 800, Engine = new ContainerEngine(cli: cli) };
+        window.Show();
+        window.OpenFolder(TestFolders.Create("ctr-stats-widths-window-"));
+        Ui.Settle();
+        try
+        {
+            ContainersView view = Shown(window);
+            Ui.WaitFor(() => view.Choose(r => r.Kind == ContainerRowKind.Service && r.Service == "web"), "web's row");
+            view.ShowTab("Stats");
+            Ui.WaitFor(() => view.Stats.Latest is [{ Cpu: 100.01 }], $"web's three-digit reading (the pane says \"{view.Stats.Said}\")", TimeSpan.FromSeconds(20));
+            Ui.Settle();
+            ColumnTitles titles = view.Stats.GetVisualDescendants().OfType<ColumnTitles>().Single();
+            double[] wide = titles.Edges(titles);
+            double last = 100.01;
+            for (int reading = 0; reading < 6; reading++)
+            {
+                Ui.WaitFor(() => view.Stats.Latest is [{ Cpu: var cpu }] && cpu != last, "web's next reading");
+                last = view.Stats.Latest[0].Cpu;
+                Ui.Settle();
+                double[] now = titles.Edges(titles);
+                Assert.True(now.SequenceEqual(wide), $"The Stats table's columns stand at {string.Join(", ", now)} with a CPU of {last}, where they stood at "
+                    + $"{string.Join(", ", wide)} with one of 100.01: a number that gains and loses a digit moves its columns");
+            }
+
+            File.WriteAllText(narrow, string.Empty);
+            view.ShowTab("Log");
+            Ui.Settle();
+            view.ShowTab("Stats");
+            Ui.WaitFor(() => view.Stats.Latest is [{ Cpu: 10.01 }], "the new stream's two-digit reading", TimeSpan.FromSeconds(20));
+            Ui.Settle();
+            double[] begun = titles.Edges(titles);
+            Assert.True(begun[2] - begun[1] < wide[2] - wide[1], $"A new stream's CPU column is {begun[2] - begun[1]} wide with a CPU of 10.01, as wide as "
+                + $"the stream before left it ({wide[2] - wide[1]}): a new stream does not start from the titles' widths");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A container's stats come though its CLI says much on its standard error first, more than a pipe holds unread,
