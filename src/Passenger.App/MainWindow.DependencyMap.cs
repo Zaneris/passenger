@@ -60,6 +60,17 @@ public partial class MainWindow
         {
             WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : dependencyMap is not { HasRead: true } ? Refusals.NoDependencyMapRead : null,
         });
+        // The map as drawn, for a document: Mermaid's flowchart, which renders where Markdown does.
+        actions!.Add(new IdeAction(AppActions.DependencyMapMermaid, ActionTitles.DependencyMapMermaid, ActionGroups.Ide, _ =>
+        {
+            if (dependencyMap?.Picture.Mermaid() is { } flowchart)
+            {
+                IdeErrors.Observe(CopyAsync(flowchart, MapWords.CopiedMermaid(dependencyMap.Picture.Diagram is not null ? "true" : "false", dependencyMap.Picture.Boxes.Count)));
+            }
+        })
+        {
+            WhyNot = _ => dependencyMap is not { HasRead: true } ? Refusals.NoDependencyMapRead : null,
+        });
         AddClassDiagram();
     }
 

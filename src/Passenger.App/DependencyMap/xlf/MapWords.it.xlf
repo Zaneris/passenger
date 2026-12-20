@@ -272,6 +272,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name}: {detail}</target>
         <note>A node's row's tip: its name and the row's detail.</note>
       </trans-unit>
+      <trans-unit id="CopiedMermaid">
+        <source>Copied the {diagram, select, true {class diagram} other {Dependency Map}} of {count, plural, one {# node} other {# nodes}} as a Mermaid flowchart</source>
+        <target state="translated" state-qualifier="leveraged-mt">{diagram, select, true {Diagramma delle classi} other {Mappa delle dipendenze}} di {count, plural, one {# nodo} other {# nodi}} copiato come diagramma di flusso Mermaid</target>
+        <note>The status bar once Copy Dependency Map as Mermaid put what the Dependency Map shows on the clipboard: whether it shows a class diagram, and how many nodes it draws.</note>
+      </trans-unit>
       <trans-unit id="NodeTip">
         <source>{name} ({kind}): uses {uses, plural, one {# node} other {# nodes}}, used by {used, plural, one {# node} other {# nodes}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} ({kind}): usa {uses, plural, one {# nodo} many {# di nodi} other {# nodi}}, usato da {used, plural, one {# nodo} many {# di nodi} other {# nodi}}</target>

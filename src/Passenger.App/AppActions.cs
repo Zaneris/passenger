@@ -848,6 +848,8 @@ public static class AppActions
     public const string ShowDependencyMap = "app.showDependencyMap";
     // Every level the Dependency Map shows read again from the code: no key of Rider's.
     public const string DependencyMapReadAgain = "app.dependencyMap.readAgain";
+    // The map or class diagram shown copied as Mermaid's text, as Aspire's graph and a schema's diagram are: no key of Rider's.
+    public const string DependencyMapMermaid = "app.dependencyMap.mermaid";
     // A class diagram in the Dependency Map: the type at the caret, the Explorer's file or the map's node shown in one (a
     // .cd file opened as one), its chosen type's bases, derived types and held types added, it removed, the diagram saved
     // as a .cd, its .cd's text opened in the editor, and closed: no keys of Rider's.

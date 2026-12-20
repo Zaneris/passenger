@@ -6250,6 +6250,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         // Its zoom is shown as every zoomed view's is, and Read Dependency Map Again is one of the window's actions.
         Assert.Equal(Numbers.Percent(map.Picture.Zoom * 100, 0).Shown, map.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "ZoomShown").Text);
         Assert.Null(window.Actions.WhyNot(AppActions.DependencyMapReadAgain, window.Actions.Context()));
+        // Copied as Mermaid, as every graph is: its nodes, an open one around those in it, and the arrows between them.
+        window.Actions.Run(AppActions.DependencyMapMermaid);
+        string flowchart = window.Copied.FirstOrDefault().Text ?? string.Empty;
+        Assert.True(flowchart.StartsWith("flowchart LR\n", StringComparison.Ordinal) && flowchart.Contains(" --> ", StringComparison.Ordinal)
+            && flowchart.Contains("subgraph ", StringComparison.Ordinal), $"The map copied as Mermaid: {flowchart}");
         // A row the side pane's width cuts short says itself whole in its tip.
         Assert.Equal("Both(Dial, IGauge): method · uses 2 · used by 0", TipOf(Ui.Row(map.Tree, map.Rows.Single(r => r.Node == map.Chosen))));
         Assert.Equal("Uses Dial: calls 1, parameter types 1", TipOf(Ui.Row(map.EdgeList, map.EdgeRows[0])));

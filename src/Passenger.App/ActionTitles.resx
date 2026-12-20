@@ -560,6 +560,10 @@
     <value>Lay Out Schema Diagram Again</value>
     <comment>The title of the action app.database.diagramLayOut, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="DependencyMapMermaid" xml:space="preserve">
+    <value>Copy Dependency Map as Mermaid</value>
+    <comment>The title of the action app.dependencyMap.mermaid, as the menus, Find Action and its tips show it: the Dependency Map or the class diagram it shows put on the clipboard as Mermaid's text.</comment>
+  </data>
   <data name="DependencyMapReadAgain" xml:space="preserve">
     <value>Read Dependency Map Again</value>
     <comment>The title of the action app.dependencyMap.readAgain, as the menus, Find Action and its tips show it.</comment>

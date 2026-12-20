@@ -118,6 +118,7 @@ public sealed class DependencyMapView : DockPanel
             ToolFlow.Spring(),
             .. ZoomBar.Parts(Picture),
             ToolButtons.Of(AppActions.DependencyMapReadAgain, IconKeys.Rerun, ActionTitles.DependencyMapReadAgain, action => ActionRequested?.Invoke(this, action)),
+            ToolButtons.Of(AppActions.DependencyMapMermaid, IconKeys.Copy, ActionTitles.DependencyMapMermaid, action => ActionRequested?.Invoke(this, action)),
         ])));
         // A class diagram's own bar, under the map's while one is shown: its name and what changes it.
         Action<string> request = action => ActionRequested?.Invoke(this, action);

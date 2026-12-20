@@ -687,6 +687,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਕੀਮਾ ਡਾਇਗ੍ਰਾਮ ਦੁਬਾਰਾ ਲੇਆਉਟ ਕਰੋ</target>
         <note>The title of the action app.database.diagramLayOut, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="DependencyMapMermaid">
+        <source>Copy Dependency Map as Mermaid</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ ਨੂੰ Mermaid ਵਜੋਂ ਕਾਪੀ ਕਰੋ</target>
+        <note>The title of the action app.dependencyMap.mermaid, as the menus, Find Action and its tips show it: the Dependency Map or the class diagram it shows put on the clipboard as Mermaid's text.</note>
+      </trans-unit>
       <trans-unit id="DependencyMapReadAgain">
         <source>Read Dependency Map Again</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ ਦੁਬਾਰਾ ਪੜ੍ਹੋ</target>
