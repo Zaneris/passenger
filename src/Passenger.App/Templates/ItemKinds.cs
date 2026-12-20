@@ -77,6 +77,13 @@ public static partial class ItemKinds
         [.. output.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("Create:", StringComparison.Ordinal))
             .Select(l => Path.GetFullPath(Path.Combine(folder, l["Create:".Length..].Trim())))];
 
+    /// <summary>What an item template is known by across reads: Passenger's own by its name, dotnet new's by its short name.</summary>
+    public static string KeyOf(ProjectTemplate template) =>
+        template.Own is not null ? $"passenger:{template.Name}" : template.ShortName.ToLowerInvariant();
+
+    /// <summary>Where New Item keeps what it made last for a folder: the project file dotnet new finds there, else the folder.</summary>
+    public static string PlaceOf(ItemTarget target) => target.Project.Files is [{ } project] ? project : target.Folder;
+
     /// <summary>Whether dotnet new is given the folder's namespace for a template: it takes one.</summary>
     public static bool TakesNamespace(TemplateVariant variant) =>
         variant.Options.Any(o => o.Name.Equals(NamespaceOption, StringComparison.OrdinalIgnoreCase));

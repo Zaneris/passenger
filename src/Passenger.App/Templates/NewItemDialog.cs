@@ -87,6 +87,9 @@ public sealed class NewItemDialog : IdeWindow
 
     /// <summary>Set while the dialog sets a choice itself, so it is not taken for the person's.</summary>
     private bool setting;
+
+    /// <summary>The template made from last there, which the dialog opens on once its read lists it; let go once chosen.</summary>
+    private string? last;
     private TemplateCatalog? catalog;
     private CancellationTokenSource? creating;
 
@@ -97,9 +100,11 @@ public sealed class NewItemDialog : IdeWindow
     private Words? refusalShown;
 
     /// <param name="read">The folder whose SDK's templates are read: the solution's, else the open folder.</param>
-    public NewItemDialog(ItemTarget target, string read)
+    /// <param name="last">The template made from last there (<see cref="ItemKinds.KeyOf"/>), which the dialog opens on; none to open on the first.</param>
+    public NewItemDialog(ItemTarget target, string read, string? last = null)
     {
         this.target = target;
+        this.last = last;
         FormRows.Scope(this);
         this[ShownWords.TitleProperty] = TemplateWords.NewItem;
         Width = DialogWidths.Workspace;
@@ -435,6 +440,14 @@ public sealed class NewItemDialog : IdeWindow
             }
         }
         rows = shown;
+        if (last is not null && words.Length == 0 && shown.FirstOrDefault(r => r.Family?.Types.Any(t => ItemKinds.KeyOf(t) == last || t.Twin is { } twin && ItemKinds.KeyOf(twin) == last) == true) is { Family: { } made })
+        {
+            form = made.Types.First(t => ItemKinds.KeyOf(t) == last || t.Twin is { } twin && ItemKinds.KeyOf(twin) == last);
+            setting = true;
+            madeBy.SelectedIndex = ItemKinds.KeyOf(form) == last ? 0 : 1;
+            setting = false;
+            last = null;
+        }
         int kept = form is null ? -1 : shown.FindIndex(r => r.Family?.Types.Any(t => Same(t, form)) == true);
         setting = true;
         list.ItemsSource = shown;

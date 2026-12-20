@@ -35,14 +35,21 @@ public partial class MainWindow
         : Folder;
 
     /// <summary>New Item for a folder: the dialog over this window, listing what the folder takes (<see cref="ItemTargetOf"/>),
-    /// and what it made added once it closes.</summary>
+    /// opening on the template made from last there where the window keeps its state, and what it made added once it closes,
+    /// its template kept as made from last.</summary>
     public NewItemDialog ShowNewItem(string folder)
     {
-        NewItemDialog dialog = new(ItemTargetOf(folder), TemplatesFolder(folder));
+        ItemTarget target = ItemTargetOf(folder);
+        string place = ItemKinds.PlaceOf(target);
+        NewItemDialog dialog = new(target, TemplatesFolder(folder), keepsWorkspace ? state!.Templates.Value.Items.GetValueOrDefault(place) : null);
         dialog.Closed += (_, _) =>
         {
             if (dialog.Made is { } made)
             {
+                if (keepsWorkspace && dialog.Chosen is { } chosen)
+                {
+                    state!.Templates.Set(state.Templates.Value.MadeItem(place, ItemKinds.KeyOf(chosen)));
+                }
                 Task<Words?> adding = AddItemAsync(made);
                 ItemAdded = adding;
                 IdeErrors.Observe(adding);

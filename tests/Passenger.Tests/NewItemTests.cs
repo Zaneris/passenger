@@ -42,6 +42,39 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("Enter in New Items search goes on to the name chosen whole and Enter there makes the item", t => t.Enter_in_New_Items_search_goes_on_to_the_name_chosen_whole_and_Enter_there_makes_the_item());
         Flow.StepApart<NewItemTests>("New Item says the files Create makes by path before it is pressed and the code of Passengers own", t => t.New_Item_says_the_files_Create_makes_by_path_before_it_is_pressed_and_the_code_of_Passengers_own());
         Flow.StepApart<NewItemTests>("a row of one template gives its name the whole row its short name in its tip", t => t.A_row_of_one_template_gives_its_name_the_whole_row_its_short_name_in_its_tip());
+        Flow.StepApart<NewItemTests>("New Item opens on the template made last in the project its form chosen", t => t.New_Item_opens_on_the_template_made_last_in_the_project_its_form_chosen());
+    }
+
+    /// <summary>In a window keeping its state, a record made in a console app from New Item has the next New Item there open
+    /// on Record, chosen in Class's row.</summary>
+    private void New_Item_opens_on_the_template_made_last_in_the_project_its_form_chosen()
+    {
+        string settings = TestFolders.Create("settings-");
+        string project = TestFolders.Write(PathNames.Canonical(place), "Shop.Tool/Shop.Tool.csproj", TestProjects.Console());
+        TestFolders.Write(place, "Shop.Tool/Program.cs", "System.Console.WriteLine();\n");
+        MainWindow window = Ui.Keeping(Path.GetDirectoryName(project)!, settings);
+        try
+        {
+            Ui.WaitFor(() => window.Projects is [{ Evaluated: not null }], "the console app evaluated", TimeSpan.FromMinutes(3));
+            Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Tool"));
+            Ui.Run(window, AppActions.NewItem);
+            NewItemDialog dialog = Opened(window);
+            Ui.Click(dialog.Row("class")!);
+            dialog.TypeChooser.SelectedItem = dialog.Listed.First(t => t is { Own: not null, Name: "Record" });
+            dialog.ItemName = "Order";
+            Ui.Settle();
+            Created(window, dialog, "the record");
+            Ui.Run(window, AppActions.NewItem);
+            dialog = Opened(window);
+            Assert.True(dialog.Chosen is { Own: not null, Name: "Record" } && dialog.TypeChooser.SelectedItem is ProjectTemplate { Name: "Record" },
+                $"The next New Item in the console app opened on {dialog.Chosen?.Name}, not on the record made last");
+            dialog.Cancel();
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(settings);
+        }
     }
 
     /// <summary>New Item's row of one template says nothing at its end, dotnet new's short name and Passenger's own name
