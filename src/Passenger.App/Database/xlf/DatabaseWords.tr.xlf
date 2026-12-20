@@ -710,6 +710,11 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <target state="translated" state-qualifier="leveraged-mt">Microsoft Entra ID’de {account} olarak oturum açıldı</target>
         <note>What Sign In came to for Microsoft Entra ID.</note>
       </trans-unit>
+      <trans-unit id="DiagramTableTip">
+        <source>{table}: {columns, plural, one {# column} other {# columns}}, refers by {keys, plural, one {# foreign key} other {# foreign keys}}, referred to by {referred, plural, one {# foreign key} other {# foreign keys}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# sütun} other {# sütun}}, {keys, plural, one {# yabancı anahtarla} other {# yabancı anahtarla}} başvurur, {referred, plural, one {# yabancı anahtar} other {# yabancı anahtar}} tarafından başvurulur</target>
+        <note>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</note>
+      </trans-unit>
       <trans-unit id="CopiedDiagram">
         <source>Copied the diagram of {count, plural, one {# table} other {# tables}} as a Mermaid entity-relationship diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# tablonun} other {# tablonun}} diyagramı bir Mermaid varlık-ilişki diyagramı olarak kopyalandı</target>

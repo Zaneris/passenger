@@ -1,3 +1,4 @@
+using Passenger.App;
 using Passenger.App.Database;
 using Passenger.TestTables;
 
@@ -681,7 +682,7 @@ public sealed class SqlTextTests
         DiagramBox Box(string table) => three.Single(b => b.Table.Name == table);
         Assert.Equal(["products", "orders", "reviews", "orders", "products", null],
             new (DiagramBox? From, int Across, int Down)[] { (null, 1, 0), (Box("products"), 1, 0), (Box("orders"), 0, 1), (Box("reviews"), 0, -1), (Box("orders"), -1, 0), (Box("products"), -1, 0) }
-                .Select(arrow => DiagramLayout.Toward(three, arrow.From, arrow.Across, arrow.Down)?.Table.Name));
+                .Select(arrow => GraphNodes.Toward([.. three.Select(b => (b.Table.Name, new GraphBox(b.X, b.Y, b.Width, b.Height)))], arrow.From?.Table.Name, arrow.Across, arrow.Down)));
         // Copied as Mermaid, each table an entity, each key a line from the table it refers to, what Mermaid cannot read said as written.
         Assert.Equal("""
             erDiagram

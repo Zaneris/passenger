@@ -546,6 +546,12 @@ public sealed partial class DatabaseTests
                     chosen.Add(canvas.Chosen);
                 }
                 Assert.Equal(["Products", "Orders", "Orders", "Products"], chosen);
+                // A table's tip says what it holds, as every graph's node says itself; a screen reader hears the table chosen.
+                Avalonia.Rect products = canvas.Shown("Products")!.Value;
+                Ui.Hover(canvas, products.Center);
+                Assert.Equal(DatabaseWords.DiagramTableTip("Products", diagram.Schema.Tables.Single(t => t.Name == "Products").Columns.Count, 0,
+                    canvas.Panel.Lines.Count(l => l.To == "Products")).Shown, ToolTip.GetTip(canvas));
+                Assert.Equal("Products", Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(canvas).GetName());
                 // The zoom's keys and its bar are every zoomed view's, the zoom shown after its buttons.
                 Ui.Press(window, Ui.Command("EQUALS"));
                 TextBlock zoomShown = window.EditorArea.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "ZoomShown" && t.IsEffectivelyVisible);

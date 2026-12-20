@@ -710,6 +710,11 @@ Escribir y confirmar envía los cambios de las tablas y confirma las transaccion
         <target state="translated" state-qualifier="leveraged-mt">Sesión iniciada en Microsoft Entra ID como {account}</target>
         <note>What Sign In came to for Microsoft Entra ID.</note>
       </trans-unit>
+      <trans-unit id="DiagramTableTip">
+        <source>{table}: {columns, plural, one {# column} other {# columns}}, refers by {keys, plural, one {# foreign key} other {# foreign keys}}, referred to by {referred, plural, one {# foreign key} other {# foreign keys}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# columna} other {# columnas}}, hace referencia con {keys, plural, one {# clave externa} other {# claves externas}}, referenciada por {referred, plural, one {# clave externa} other {# claves externas}}</target>
+        <note>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</note>
+      </trans-unit>
       <trans-unit id="CopiedDiagram">
         <source>Copied the diagram of {count, plural, one {# table} other {# tables}} as a Mermaid entity-relationship diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">Se copió el diagrama de {count, plural, one {# tabla} many {# de tablas} other {# tablas}} como diagrama de entidad-relación de Mermaid</target>

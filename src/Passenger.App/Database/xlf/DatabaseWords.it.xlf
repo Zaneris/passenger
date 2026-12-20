@@ -710,6 +710,11 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <target state="translated" state-qualifier="leveraged-mt">Accesso eseguito a Microsoft Entra ID come {account}</target>
         <note>What Sign In came to for Microsoft Entra ID.</note>
       </trans-unit>
+      <trans-unit id="DiagramTableTip">
+        <source>{table}: {columns, plural, one {# column} other {# columns}}, refers by {keys, plural, one {# foreign key} other {# foreign keys}}, referred to by {referred, plural, one {# foreign key} other {# foreign keys}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# colonna} other {# colonne}}, fa riferimento con {keys, plural, one {# chiave esterna} other {# chiavi esterne}}, referenziata da {referred, plural, one {# chiave esterna} other {# chiavi esterne}}</target>
+        <note>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</note>
+      </trans-unit>
       <trans-unit id="CopiedDiagram">
         <source>Copied the diagram of {count, plural, one {# table} other {# tables}} as a Mermaid entity-relationship diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">Diagramma di {count, plural, one {# tabella} many {# di tabelle} other {# tabelle}} copiato come diagramma entità-relazione Mermaid</target>

@@ -710,6 +710,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">Microsoft Entra ID में {account} के रूप में साइन इन हुआ</target>
         <note>What Sign In came to for Microsoft Entra ID.</note>
       </trans-unit>
+      <trans-unit id="DiagramTableTip">
+        <source>{table}: {columns, plural, one {# column} other {# columns}}, refers by {keys, plural, one {# foreign key} other {# foreign keys}}, referred to by {referred, plural, one {# foreign key} other {# foreign keys}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# कॉलम} other {# कॉलम}}, {keys, plural, one {# फ़ॉरेन की} other {# फ़ॉरेन की}} से संदर्भ देती है, {referred, plural, one {# फ़ॉरेन की} other {# फ़ॉरेन की}} से संदर्भित</target>
+        <note>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</note>
+      </trans-unit>
       <trans-unit id="CopiedDiagram">
         <source>Copied the diagram of {count, plural, one {# table} other {# tables}} as a Mermaid entity-relationship diagram</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# टेबल} other {# टेबल}} का डायग्राम Mermaid entity-relationship डायग्राम के रूप में कॉपी किया गया</target>
