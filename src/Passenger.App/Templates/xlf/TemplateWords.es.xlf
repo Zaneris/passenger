@@ -432,6 +432,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Crea {files}</target>
         <note>What New Item's Create will make, said before it is pressed: {files} is a list of the files' paths from the open folder (Pages/Orders.cshtml and Pages/Orders.cshtml.cs).</note>
       </trans-unit>
+      <trans-unit id="FailureDetails">
+        <source>Details</source>
+        <target state="translated" state-qualifier="leveraged-mt">Detalles</target>
+        <note>A link of New Item's footer beside why Create failed in a sentence: it shows, or hides, all dotnet new said.</note>
+      </trans-unit>
       <trans-unit id="MadeInProject">
         <source>Made only inside a project</source>
         <target state="translated" state-qualifier="leveraged-mt">Solo se crea dentro de un proyecto</target>

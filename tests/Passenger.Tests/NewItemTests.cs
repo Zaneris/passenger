@@ -43,7 +43,23 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("New Item says the files Create makes by path before it is pressed and the code of Passengers own", t => t.New_Item_says_the_files_Create_makes_by_path_before_it_is_pressed_and_the_code_of_Passengers_own());
         Flow.StepApart<NewItemTests>("a row of one template gives its name the whole row its short name in its tip", t => t.A_row_of_one_template_gives_its_name_the_whole_row_its_short_name_in_its_tip());
         Flow.StepApart<NewItemTests>("New Item opens on the template made last in the project its form chosen", t => t.New_Item_opens_on_the_template_made_last_in_the_project_its_form_chosen());
+        Flow.StepApart<NewItemTests>("a Create dotnet new refuses is said in one sentence all it said behind Details", t => t.A_Create_dotnet_new_refuses_is_said_in_one_sentence_all_it_said_behind_Details());
     }
+
+    /// <summary>dotnet new's API Controller named Ping where Ping.cs is already, which its dry run refuses, greys Create and
+    /// says why in the footer in one line, all dotnet new said, its --force advice among it, shown by the Details link.</summary>
+    private void A_Create_dotnet_new_refuses_is_said_in_one_sentence_all_it_said_behind_Details() =>
+        InFormsNewItem((window, dialog) =>
+        {
+            File.WriteAllText(Path.Combine(window.Folder!, "Ping.cs"), "namespace Shop.Forms;\n\npublic class Ping\n{\n}\n");
+            Ui.Click(dialog.Row("apicontroller")!);
+            dialog.ItemName = "Ping";
+            Ui.Settle();
+            Assert.True(!dialog.CreateButton.IsEnabled && dialog.Problem is { Length: > 0 } said && !said.Contains('\n', StringComparison.Ordinal) && dialog.DetailsLink.IsEffectivelyVisible,
+                $"dotnet new's dry run over Ping.cs leaves Create {(dialog.CreateButton.IsEnabled ? "offered" : "greyed")}, the footer saying '{dialog.Problem}', not one line with its details behind a link");
+            Ui.Click(dialog.DetailsLink);
+            Assert.Contains("--force", dialog.Details ?? string.Empty, StringComparison.Ordinal);
+        });
 
     /// <summary>In a window keeping its state, a record made in a console app from New Item has the next New Item there open
     /// on Record, chosen in Class's row.</summary>

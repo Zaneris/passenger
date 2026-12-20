@@ -356,6 +356,10 @@
     <value>Makes {files}</value>
     <comment>What New Item's Create will make, said before it is pressed: {files} is a list of the files' paths from the open folder (Pages/Orders.cshtml and Pages/Orders.cshtml.cs).</comment>
   </data>
+  <data name="FailureDetails" xml:space="preserve">
+    <value>Details</value>
+    <comment>A link of New Item's footer beside why Create failed in a sentence: it shows, or hides, all dotnet new said.</comment>
+  </data>
   <data name="MadeInProject" xml:space="preserve">
     <value>Made only inside a project</value>
     <comment>Why New Item greys a dotnet new template outside a project: its template asks for a project's capabilities, which dotnet new reads only inside one. Said as a greyed row's tip and beside Create.</comment>

@@ -61,7 +61,12 @@ public sealed class NewItemDialog : IdeWindow
 
     /// <summary>What dotnet new's dry run says its template makes, for the arguments it was asked with; its asking put off
     /// while the name and options are typed.</summary>
-    private (string Arguments, IReadOnlyList<string>? Files, Words? Refused)? dryRun;
+    private (string Arguments, IReadOnlyList<string>? Files, Words? Refused, string? Details)? dryRun;
+
+    /// <summary>All dotnet new said of the failure the footer says in a sentence, behind its Details link.</summary>
+    private readonly Button detailsLink = new() { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = TemplateWords.FailureDetails, IsVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
+    private readonly SelectableWords saidWhole = new() { Classes = { StyleClasses.Code, StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
+    private readonly Border detailsShown;
     private readonly Debounce asking;
     private readonly Control details;
     private readonly TextBlock progress;
@@ -155,7 +160,9 @@ public sealed class NewItemDialog : IdeWindow
         fileTabs.Chosen += (_, _) => ShowCommand();
         // The code is framed as code shows, so the block around it is not framed again.
         made = new StackPanel { Spacing = Gaps.Normal, Children = { makes, fileTabs, code, command } };
-        details = new StackPanel { Spacing = FormRows.Between, Children = { typeRow, nameRow, spaceRow, options.Panel, options.Folded, made } };
+        detailsShown = new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(Gaps.Normal), Child = saidWhole, IsVisible = false };
+        detailsLink.Click += (_, _) => detailsShown.IsVisible = !detailsShown.IsVisible;
+        details = new StackPanel { Spacing = FormRows.Between, Children = { typeRow, nameRow, spaceRow, options.Panel, options.Folded, made, detailsShown } };
         StackPanel right = new()
         {
             [DialogFooter.InsetProperty] = true,
@@ -172,7 +179,8 @@ public sealed class NewItemDialog : IdeWindow
         Closed += (_, _) => ProjectTemplates.Changed -= changed;
         DockPanel.SetDock(left, Dock.Left);
         Content = DialogFooter.Page(new DockPanel { Children = { left, new Border { Child = new ScrollViewer { Content = right } } } },
-            DialogFooter.OkCancel(create, Cancel, new Panel { Children = { problem, working } }));
+            DialogFooter.OkCancel(create, Cancel, new Panel { Children = { new DockPanel { Children = { detailsLink, problem } }, working } }));
+        DockPanel.SetDock(detailsLink, Dock.Right);
         Choose(null);
         if (ProjectTemplates.Ready(read) is { } ready)
         {
@@ -309,10 +317,10 @@ public sealed class NewItemDialog : IdeWindow
         ShownWords.Set(progress, TextBlock.TextProperty, TemplateWords.CreatingFrom(name, template.Name, template.ShortName));
         try
         {
-            (MadeItem? made, Words? whyNot) = await ItemKinds.RunAsync(template, target.Folder, name, Arguments(output: true), cancel.Token);
+            (MadeItem? made, Words? whyNot, string? details) = await ItemKinds.RunAsync(template, target.Folder, name, Arguments(output: true), cancel.Token);
             if (made is null)
             {
-                Fail(whyNot);
+                Fail(whyNot, details);
                 return;
             }
             creating = null;
@@ -518,7 +526,7 @@ public sealed class NewItemDialog : IdeWindow
         template = chosen;
         details.IsVisible = chosen is not null;
         ToolButtons.Grey(create, creating is not null ? Refusals.UnderWay : Refused);
-        refusalShown = TemplateList.SayRefused(problem, refusalShown, chosen is null ? null : Refused, Fail);
+        refusalShown = TemplateList.SayRefused(problem, refusalShown, chosen is null ? null : Refused, why => Fail(why));
         if (chosen is null)
         {
             ShownWords.Set(heading, TextBlock.TextProperty, TemplateWords.NewItem);
@@ -643,13 +651,28 @@ public sealed class NewItemDialog : IdeWindow
             return;
         }
         IReadOnlyList<string>? files = ran.Succeeded ? ItemKinds.DryRunFiles(ran.Output, target.Folder) : null;
-        dryRun = (key, files, ran.Succeeded ? null : TemplateWords.NotCreated(ItemName, ran.Worded));
+        (Words Why, string Details)? refused = ran.Succeeded ? null : ItemKinds.NotCreated(ItemName, ran);
+        dryRun = (key, files, refused?.Why, refused?.Details);
         ToolButtons.Grey(create, Refused);
-        refusalShown = TemplateList.SayRefused(problem, refusalShown, Refused, Fail);
+        refusalShown = TemplateList.SayRefused(problem, refusalShown, Refused, why => Fail(why, why is not null && ReferenceEquals(why, dryRun?.Refused) ? dryRun?.Details : null));
         Said(files);
     }
 
-    private void Fail(Words? why) => TemplateList.Fail(problem, why);
+    /// <summary>Says why Create was refused or failed in a sentence, all dotnet new said behind its Details link where it
+    /// said more; nothing for none.</summary>
+    private void Fail(Words? why, string? said = null)
+    {
+        TemplateList.Fail(problem, why);
+        ShownWords.Set(saidWhole, TextBlock.TextProperty, said is null ? null : Words.Verbatim(said));
+        detailsLink.IsVisible = why is not null && said is { Length: > 0 };
+        detailsShown.IsVisible &= detailsLink.IsVisible;
+    }
+
+    /// <summary>All dotnet new said of the failure the footer says, while it shows it; null for none.</summary>
+    public string? Details => detailsLink.IsVisible ? saidWhole.Text : null;
+
+    /// <summary>The link that shows all dotnet new said of the failure the footer says.</summary>
+    public Button DetailsLink => detailsLink;
 
     private void Busy(bool busy)
     {

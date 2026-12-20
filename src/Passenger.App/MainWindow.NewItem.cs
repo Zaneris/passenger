@@ -148,7 +148,7 @@ public partial class MainWindow
             Words? whyNot;
             try
             {
-                (made, whyNot) = await ItemKinds.RunAsync(kind, target.Folder, name, ItemKinds.Arguments(kind, variant, name, target.Folder, space, []), closed.Token);
+                (made, whyNot, _) = await ItemKinds.RunAsync(kind, target.Folder, name, ItemKinds.Arguments(kind, variant, name, target.Folder, space, []), closed.Token);
             }
             catch (OperationCanceledException)
             {

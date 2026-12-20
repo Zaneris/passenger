@@ -77,6 +77,23 @@ public static partial class ItemKinds
         [.. output.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("Create:", StringComparison.Ordinal))
             .Select(l => Path.GetFullPath(Path.Combine(folder, l["Create:".Length..].Trim())))];
 
+    /// <summary>Why dotnet new made nothing of an item, in one sentence naming it and dotnet new's first reason (a line ending
+    /// in a colon with the line after it, its runs of spaces one), and all dotnet new said, which a dialog keeps behind it.</summary>
+    public static (Words Why, string Details) NotCreated(string name, ChildResult result)
+    {
+        string spoken = (result.Error.AsSpan().IsWhiteSpace() ? result.Output : result.Error).Trim();
+        string[] lines = [.. spoken.Split('\n').Select(l => string.Join(' ', l.Split(' ', '\t', '\r').Where(w => w.Length > 0))).Where(l => l.Length > 0)];
+        if (lines.Length == 0)
+        {
+            return (TemplateWords.NotCreated(name, result.Ending), spoken);
+        }
+        string reason = lines[0].EndsWith(':') && lines.Length > 1 ? $"{lines[0]} {lines[1]}" : lines[0];
+        return (TemplateWords.NotCreated(name, Words.Verbatim(TextCuts.To(reason, MostReason))), spoken);
+    }
+
+    /// <summary>The most characters a failure's sentence gives dotnet new's reason.</summary>
+    private const int MostReason = 200;
+
     /// <summary>What an item template is known by across reads: Passenger's own by its name, dotnet new's by its short name.</summary>
     public static string KeyOf(ProjectTemplate template) =>
         template.Own is not null ? $"passenger:{template.Name}" : template.ShortName.ToLowerInvariant();
@@ -114,8 +131,9 @@ public static partial class ItemKinds
     }
 
     /// <summary>dotnet new run into a folder with these arguments (<see cref="Arguments"/>, its output given): what it made
-    /// by the name and template given, else why not, anything it left taken away, and so too once stopped.</summary>
-    public static async Task<(MadeItem? Made, Words? WhyNot)> RunAsync(ProjectTemplate template, string folder, string name, IReadOnlyList<string> arguments,
+    /// by the name and template given, else why not in a sentence and all it said (<see cref="NotCreated"/>), anything it
+    /// left taken away, and so too once stopped.</summary>
+    public static async Task<(MadeItem? Made, Words? WhyNot, string? Details)> RunAsync(ProjectTemplate template, string folder, string name, IReadOnlyList<string> arguments,
         CancellationToken cancel)
     {
         HashSet<string> before = await BackgroundWork.Run(() => Entries(folder));
@@ -128,9 +146,14 @@ public static partial class ItemKinds
             if (!made.Succeeded || files.Count + folders.Count == 0)
             {
                 await BackgroundWork.Run(() => TakeAway(files, folders));
-                return (null, made.Succeeded ? TemplateWords.MadeNothing(template.ShortName, folder) : TemplateWords.NotCreated(name, made.Worded));
+                if (made.Succeeded)
+                {
+                    return (null, TemplateWords.MadeNothing(template.ShortName, folder), null);
+                }
+                (Words why, string details) = NotCreated(name, made);
+                return (null, why, details);
             }
-            return (new MadeItem(name, template.Titled, files, folders, []), null);
+            return (new MadeItem(name, template.Titled, files, folders, []), null, null);
         }
         catch (OperationCanceledException)
         {
