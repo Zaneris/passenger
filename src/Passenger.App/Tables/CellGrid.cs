@@ -822,8 +822,8 @@ public sealed partial class CellGrid : Control, IOwnKeys
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
-        Vector delta = e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Delta.X == 0 ? new Vector(e.Delta.Y, 0) : e.Delta;
-        ScrollTo(scroll - new Vector(delta.X * charWidth * 8, delta.Y * RowHeight * 3));
+        Vector rows = WheelSteps.Rows(e, new Size(charWidth, RowHeight), Body.Height / RowHeight);
+        ScrollTo(scroll - new Vector(rows.X * charWidth, rows.Y * RowHeight));
         e.Handled = true;
     }
 

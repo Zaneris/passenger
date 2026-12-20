@@ -73,6 +73,7 @@ public partial class App : Application
         BackgroundWork.Install(work => Dispatcher.UIThread.Post(work));
         IdeErrors.Install();
         SystemMotion.LookAgain();
+        SystemWheel.LookAgain();
         if (!PassengerApp.ShowsNoWindow)
         {
             ScreenReaders.LookAgain();

@@ -97,7 +97,7 @@ public sealed class ScrollingTests : IClassFixture<ScrollingTests.Project>
     /// the rounds.</summary>
     private sealed class Scrolls(MainWindow window, string path, bool wrapping)
     {
-        /// <summary>A wheel's step (two lines and a half), and a step of about a screen.</summary>
+        /// <summary>A wheel's step (the lines a notch moves), and a step of about a screen.</summary>
         public static readonly string[] Kinds = ["a wheel's step", "a step a screen long"];
 
         private readonly Dictionary<string, (long Bytes, long Formatted, long Coloured, long Shapes)> least = Kinds.ToDictionary(k => k, _ => (long.MaxValue, long.MaxValue, long.MaxValue, long.MaxValue));
@@ -128,7 +128,7 @@ public sealed class ScrollingTests : IClassFixture<ScrollingTests.Project>
             window.MouseWheel(over, new Vector(0, 100_000));
             Ui.Settle();
             Assert.Equal(0, editor.LinesShown.First);
-            double screen = Math.Floor(editor.Bounds.Height / 50);
+            double screen = Math.Floor(editor.Bounds.Height / (WheelSteps.InForce.Lines * editor.LineHeight));
             Measure(editor, over, Kinds[0], 1, 40);
             Measure(editor, over, Kinds[1], screen, 6);
             Rectangles = editor.StripeRectangles;

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -12,9 +13,6 @@ namespace Passenger.App;
 /// into view stands whole, never cut at the strip's end under the tools beside it.</summary>
 public static class TabStrips
 {
-    /// <summary>How far a notch of the wheel moves a strip, as far as it scrolls the editor's lines.</summary>
-    private const double WheelStep = 50;
-
     /// <summary>The scroller of a list's tabs, each in its container.</summary>
     public static ScrollViewer ScrollingAcross(ItemsControl tabs)
     {
@@ -55,8 +53,10 @@ public static class TabStrips
         {
             return;
         }
-        double turn = Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y) ? e.Delta.X : e.Delta.Y;
-        strip.Offset = strip.Offset.WithX(Math.Clamp(strip.Offset.X - turn * WheelStep, 0, room));
+        // A row of tabs steps by the rows of the window's lists, a notch the lines the system says.
+        Vector rows = WheelSteps.Rows(e, new Size(ListRow.Height, ListRow.Height), strip.Viewport.Width / ListRow.Height);
+        double turn = rows.X * rows.X > rows.Y * rows.Y ? rows.X : rows.Y;
+        strip.Offset = strip.Offset.WithX(Math.Clamp(strip.Offset.X - turn * ListRow.Height, 0, room));
         e.Handled = true;
     }
 }

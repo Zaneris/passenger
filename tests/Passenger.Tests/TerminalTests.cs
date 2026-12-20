@@ -1354,13 +1354,15 @@ public sealed class TerminalTests
             RunCase(window, "wait", "go", "1001", "1100");
             Ui.WaitFor(() => shell.Screen.Lines[shell.Screen.CursorRow].Text().Length == 0, "the loop to start waiting");
 
+            // A notch scrolls back the lines the system says a notch moves.
+            using IDisposable four = SystemWheel.StandIn(() => new WheelAsked(4, 3));
             Point middle = view.TranslatePoint(new Point(view.Bounds.Width / 2, view.Bounds.Height / 2), window)!.Value;
             for (int notch = 0; notch < 7; notch++)
             {
                 window.MouseWheel(middle, new Vector(0, 1));
             }
             Ui.Settle();
-            Assert.True(view.ScrolledBack == 21, $"seven notches of the wheel scrolled {view.ScrolledBack} lines back, not 21");
+            Assert.True(view.ScrolledBack == 28, $"seven notches of the wheel scrolled {view.ScrolledBack} lines back, not the 28 the system's four lines a notch move");
             string top = shell.Screen.LineAt(view.TopLine).Text();
 
             File.WriteAllText(Path.Combine(folder, "go"), string.Empty);

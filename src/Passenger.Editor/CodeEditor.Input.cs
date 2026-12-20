@@ -12,9 +12,6 @@ namespace Passenger.Editor;
 
 public sealed partial class CodeEditor
 {
-    /// <summary>Wheel and trackpad travel per unit of delta.</summary>
-    private const double WheelStep = 50;
-
     /// <summary>How long the pointer rests before a hover card is asked for.</summary>
     private static readonly TimeSpan HoverDelay = TimeSpan.FromMilliseconds(500);
 
@@ -525,12 +522,8 @@ public sealed partial class CodeEditor
             e.Handled = true;
             return;
         }
-        Vector delta = e.Delta;
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && delta.X == 0)
-        {
-            delta = new Vector(delta.Y, 0);
-        }
-        ScrollTo(scroll - delta * WheelStep);
+        Vector rows = WheelSteps.Rows(e, new Size(metrics.CharWidth, metrics.LineHeight), Viewport.Height / metrics.LineHeight);
+        ScrollTo(scroll - new Vector(rows.X * metrics.CharWidth, rows.Y * metrics.LineHeight));
         e.Handled = true;
     }
 

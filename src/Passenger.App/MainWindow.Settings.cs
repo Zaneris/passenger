@@ -31,6 +31,7 @@ public partial class MainWindow
         {
             settingsStore.LookAgain();
             SystemMotion.LookAgain();
+            SystemWheel.LookAgain();
             SystemContrast.LookAgain();
         };
         Themes.SaidChanged += OnThemesSaid;

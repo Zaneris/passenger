@@ -889,9 +889,6 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
     /// <summary>The fewest rows the list shows as it gives way in height.</summary>
     private const int Least = 3;
 
-    /// <summary>How far a turn of the wheel by one notch scrolls, as a scroll viewer scrolls.</summary>
-    private const double WheelStep = 50;
-
     private readonly CompletionSlot[] slots = [.. Enumerable.Range(0, Places).Select(_ => new CompletionSlot())];
     private readonly ScrollBar bar;
 
@@ -1180,7 +1177,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
         {
             return;
         }
-        turned -= e.Delta.Y * WheelStep / RowHeight;
+        turned -= WheelSteps.Rows(e, new Size(RowHeight, RowHeight), shown, across: false).Y;
         int step = (int)turned;
         turned -= step;
         if (step != 0)

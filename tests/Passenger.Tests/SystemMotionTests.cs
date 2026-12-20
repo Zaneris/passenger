@@ -45,6 +45,7 @@ public sealed class SystemMotionTests
         Flow.StepApart<SystemMotionTests>("a fields caret blinks as the system asks and not at all where it keeps carets steady", t => t.A_fields_caret_blinks_as_the_system_asks_and_not_at_all_where_it_keeps_carets_steady());
         Flow.StepApart<SystemMotionTests>("Settings caret width draws the editors caret and the terminals line cursor that broad", t => t.Settings_caret_width_draws_the_editors_caret_and_the_terminals_line_cursor_that_broad());
         Flow.StepApart<SystemMotionTests>("a window coming in front reads the system again", t => t.A_window_coming_in_front_reads_the_system_again());
+        Flow.StepApart<SystemMotionTests>("a notch of the wheel moves the editor the lines the system says, read again as a window comes in front", t => t.A_notch_of_the_wheel_moves_the_editor_the_lines_the_system_says_read_again_as_a_window_comes_in_front());
         Flow.StepApart<SystemMotionTests>("the systems own answer is read whatever stands in for it", t => t.The_systems_own_answer_is_read_whatever_stands_in_for_it());
     }
 
@@ -320,6 +321,54 @@ public sealed class SystemMotionTests
             Ui.Settle();
             Assert.True(SystemMotion.InForce == system, $"A window come in front left {SystemMotion.InForce} in force where the system asked {system}");
             window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>A notch of the wheel moves the editor whole lines of its own, as many as the system says a notch moves, or
+    /// a page less a line where it says a page; a change in the system's settings reaches the open editor as a window
+    /// comes in front, never before (#3251).</summary>
+    private void A_notch_of_the_wheel_moves_the_editor_the_lines_the_system_says_read_again_as_a_window_comes_in_front()
+    {
+        WheelAsked system = new(5, 3);
+        using IDisposable asked = SystemWheel.StandIn(() => system);
+        string folder = TestFolders.Create("motion-");
+        try
+        {
+            string path = Path.Combine(folder, "Long.txt");
+            File.WriteAllText(path, string.Concat(Enumerable.Range(0, 600).Select(i => $"line {i}\n")));
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            window.OpenFile(path);
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Point middle = editor.TranslatePoint(new Point(editor.Bounds.Width / 2, editor.Bounds.Height / 2), window)!.Value;
+            double first = Notch();
+            Assert.True(Math.Abs(first - 5) < 0.01, $"A notch moved the editor {first} lines, not the five the system says a notch moves");
+            system = new WheelAsked(2, 3);
+            double unread = Notch();
+            Assert.True(Math.Abs(unread - 5) < 0.01, $"A notch moved the editor {unread} lines, not five: the system was read again with no window coming in front");
+            window.Activate();
+            Ui.Settle();
+            double read = Notch();
+            Assert.True(Math.Abs(read - 2) < 0.01, $"A window come in front left a notch moving {read} lines, not the two the system now says");
+            system = new WheelAsked(2, 3, ByPage: true);
+            window.Activate();
+            Ui.Settle();
+            double page = Math.Floor(editor.Bounds.Height / editor.LineHeight) - 1;
+            double moved = Notch();
+            Assert.True(Math.Abs(moved - page) <= 1, $"With the system asking a page a notch, a notch moved {moved} lines, not a page of about {page}");
+            window.Close();
+
+            double Notch()
+            {
+                double before = editor.ScrollOffset.Y;
+                window.MouseWheel(middle, new Vector(0, -1));
+                Ui.Settle();
+                return (editor.ScrollOffset.Y - before) / editor.LineHeight;
+            }
         }
         finally
         {
