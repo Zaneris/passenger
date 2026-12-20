@@ -48,8 +48,8 @@ public sealed class ContainerStatsPane : DockPanel
     private const int Kept = 120;
 
     /// <summary>The columns' widths: a container's name and its memory, network and disk in the engine's words share what
-    /// its CPU's and processes' numbers leave, each as wide as its widest number in the code's face.</summary>
-    private const string Columns = "2*,64,2*,2*,2*,48";
+    /// its CPU's and processes' numbers leave, each of those as wide as its title or its widest number (<see cref="Lay"/>).</summary>
+    private const string Columns = "2*,0,2*,2*,2*,0";
 
     /// <summary>A line's cells: its name, CPU, memory, network, disk and processes, the numbers at their columns' right.</summary>
     private static readonly TableColumn<StatsLine>[] Cells =
@@ -66,8 +66,7 @@ public sealed class ContainerStatsPane : DockPanel
     private static readonly object SumKey = new();
 
     private readonly Func<ContainerEngine> engine;
-    /// <summary>The titles over the lines, close to the columns' edges, as the engine's words are long and the pane narrow.</summary>
-    private readonly ColumnTitles titles = ColumnTitles.Of(Columns, [.. Cells.Select(c => c.Title)], Gaps.Tight, Gaps.Tight, numbersAt: at => Cells[at].Number)
+    private readonly ColumnTitles titles = ColumnTitles.Of(Columns, [.. Cells.Select(c => c.Title)], ColumnTitles.OverList, numbersAt: at => Cells[at].Number)
         .Fitting(_ => { });
     private readonly CellGrid table;
     private readonly Panel tablePlace;
@@ -92,9 +91,11 @@ public sealed class ContainerStatsPane : DockPanel
         this.engine = engine;
         table = CellGrid.Under(titles);
         ShownWords.Set(table, AutomationProperties.NameProperty, ContainerWords.StatsTable);
-        Grid charts = new() { ColumnDefinitions = new ColumnDefinitions("*,*"), Height = 72, Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, Gaps.Normal), [DockProperty] = Dock.Bottom };
-        charts.Children.Add(Chart(ContainerWords.CpuChart, cpu, 0));
-        charts.Children.Add(Chart(ContainerWords.MemoryChart, memory, 1));
+        // The charts' titles a row of their own, so the frames under them start level whatever height a script's words take.
+        Grid charts = new() { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,*"), Height = 72,
+            Margin = new Thickness(Gaps.Normal, 0, Gaps.Normal, Gaps.Normal), [DockProperty] = Dock.Bottom };
+        Chart(charts, ContainerWords.CpuChart, cpu, 0);
+        Chart(charts, ContainerWords.MemoryChart, memory, 1);
         Children.Add(charts);
         tablePlace = new DockPanel { Children = { titles, table }, IsVisible = false };
         Children.Add(new Panel { Children = { tablePlace, waiting } });
@@ -327,15 +328,29 @@ public sealed class ContainerStatsPane : DockPanel
                 sample.Network, sample.Disk, sample.Processes));
         }
         table.Table = new ListedTable<StatsLine>(Cells, shown, key: line => line.Sum ? SumKey : line.Name, strong: line => line.Sum);
+        // A number's column widens to its widest number, a thousand percent on a machine of many processors.
+        for (int column = 0; column < Cells.Length; column++)
+        {
+            if (Cells[column].Number)
+            {
+                titles.Fit(column, table.NumberRoom(shown.Select(line => Cells[column].Text(line)).MaxBy(text => text.Length) ?? string.Empty));
+            }
+        }
     }
 
     private static string Percent(double value) => Numbers.Percent(value, 2).Shown;
 
-    private static Control Chart(Words title, Sparkline line, int column)
+    /// <summary>A chart in its column of <paramref name="charts"/>: its title over its framed line.</summary>
+    private static void Chart(Grid charts, Words title, Sparkline line, int column)
     {
+        Thickness side = new(column == 0 ? 0 : Gaps.Tight, 0, column == 0 ? Gaps.Tight : 0, 0);
         TextBlock name = MutedText.Caption(title);
-        DockPanel.SetDock(name, Dock.Top);
-        Border frame = new() { Classes = { StyleClasses.Framed }, Child = line };
-        return new DockPanel { [Grid.ColumnProperty] = column, Margin = new Thickness(column == 0 ? 0 : Gaps.Tight, 0, column == 0 ? Gaps.Tight : 0, 0), Children = { name, frame } };
+        name.Margin = side;
+        Border frame = new() { Classes = { StyleClasses.Framed }, Child = line, Margin = side };
+        Grid.SetColumn(name, column);
+        Grid.SetColumn(frame, column);
+        Grid.SetRow(frame, 1);
+        charts.Children.Add(name);
+        charts.Children.Add(frame);
     }
 }
