@@ -1473,8 +1473,11 @@ public sealed class LanguageServer : IAsyncDisposable
     public async Task<IReadOnlyList<HierarchyItem>> SupertypesAsync(HierarchyItem item, CancellationToken cancel = default) =>
         await RequestAsync<List<HierarchyItem>>(LspMethods.Supertypes, new HierarchyItemParams(item), cancel) ?? [];
 
+    /// <summary>A type hierarchy item's subtypes: in every project its file is in where Passenger's extension answers
+    /// (<see cref="Roslyn.Extension.ExtensionMethods.Subtypes"/>), as the server's own finds them only in the one project
+    /// the item names.</summary>
     public async Task<IReadOnlyList<HierarchyItem>> SubtypesAsync(HierarchyItem item, CancellationToken cancel = default) =>
-        await RequestAsync<List<HierarchyItem>>(LspMethods.Subtypes, new HierarchyItemParams(item), cancel) ?? [];
+        await RequestAsync<List<HierarchyItem>>(ExtensionProblem is null ? Roslyn.Extension.ExtensionMethods.Subtypes : LspMethods.Subtypes, new HierarchyItemParams(item), cancel) ?? [];
 
     /// <summary>Asks the server to shut down and exit, waits a little for it to go, then ends it and its log. Nothing in it
     /// blocks the caller's thread, the window's included: each wait is awaited, and what follows one runs off it.</summary>

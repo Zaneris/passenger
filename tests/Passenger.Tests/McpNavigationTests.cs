@@ -117,6 +117,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("usages tell an agent which files are generated code and list them after the persons", () => new McpNavigationTests(restored), t => t.Usages_tell_an_agent_which_files_are_generated_code_and_list_them_after_the_persons());
         await Flow.StepApartAsync("an agent asking about a generators code where usages led it is answered from its text or refused at once", () => new McpNavigationTests(restored), t => t.An_agent_asking_about_a_generators_code_where_usages_led_it_is_answered_from_its_text_or_refused_at_once());
         await Flow.StepApartAsync("an agent follows the hierarchy from a place in a generators code", () => new McpNavigationTests(restored), t => t.An_agent_follows_the_hierarchy_from_a_place_in_a_generators_code());
+        await Flow.StepApartAsync("an agents subtypes of a class another project links list every one the solution declares", () => new McpNavigationTests(restored), t => t.An_agents_subtypes_of_a_class_another_project_links_list_every_one_the_solution_declares());
         await Flow.StepApartAsync("either half of a partial method answers its callers and what its body calls", () => new McpNavigationTests(restored), t => t.Either_half_of_a_partial_method_answers_its_callers_and_what_its_body_calls());
         await Flow.StepApartAsync("an agent reads the dependency map a level at a time down to what each type calls", () => new McpNavigationTests(restored), t => t.An_agent_reads_the_dependency_map_a_level_at_a_time_down_to_what_each_type_calls());
         await Flow.StepApartAsync("an agent names a symbol in place of its place finds names exactly and tells overloads apart by their documentation ids", () => new McpNavigationTests(restored), t => t.An_agent_names_a_symbol_in_place_of_its_place_finds_names_exactly_and_tells_overloads_apart_by_their_documentation_ids());
@@ -1120,6 +1121,38 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         int declared = Array.FindIndex(File.ReadAllLines(context), l => l.Contains("partial class ShapeContext", StringComparison.Ordinal)) + 1;
         JsonElement derived = await Call(client, McpTools.Hierarchy, new() { ["path"] = context, ["line"] = declared, ["column"] = 25, ["direction"] = "subtypes" });
         Assert.Equal(["DeepContext Deep.cs:1"], derived.EnumerateArray().Select(d => $"{d.GetProperty("name").GetString()} {d.GetProperty("path").GetString()}:{d.GetProperty("line").GetInt32()}"));
+    }
+
+    /// <summary>A class whose file a second project links, each project of the two compiling a type of its own of it,
+    /// lists as subtypes every class deriving from it, in its library, a project referencing that and the linking
+    /// project, asked by symbol and at its declaration alike, as usages finds them: never only those of the one project
+    /// the server answers its file in.</summary>
+    private async Task An_agents_subtypes_of_a_class_another_project_links_list_every_one_the_solution_declares()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("mcp-linked-"));
+        DeleteAtEnd(folder);
+        TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Lib/Shape.cs", "namespace Figures;\n\npublic abstract class Shape\n{\n}\n");
+        TestFolders.Write(folder, "Lib/Circle.cs", "namespace Figures;\n\npublic sealed class Circle : Shape\n{\n}\n");
+        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "App/Square.cs", "namespace Figures;\n\nsealed class Square : Shape\n{\n}\n");
+        TestFolders.Write(folder, "App/Program.cs", "System.Console.WriteLine(new Figures.Square());\n");
+        TestFolders.Write(folder, "Checks/Checks.csproj", TestProjects.Library().With("  <ItemGroup>\n    <Compile Include=\"../Lib/Shape.cs\" Link=\"Shape.cs\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Checks/Triangle.cs", "namespace Figures;\n\nsealed class Triangle : Shape\n{\n}\n");
+        TestFolders.Write(folder, "Figures.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Checks/Checks.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
+        await Restore.RunAsync(Path.Combine(folder, "Figures.slnx"));
+        await using McpClient client = await Start(["--mcp", folder]);
+
+        string[] every = [$"Circle {Path.Combine("Lib", "Circle.cs")}:3", $"Square {Path.Combine("App", "Square.cs")}:3", $"Triangle {Path.Combine("Checks", "Triangle.cs")}:3"];
+        foreach (Dictionary<string, object?> asked in new Dictionary<string, object?>[]
+        {
+            new() { ["symbol"] = "Figures.Shape", ["direction"] = "subtypes" },
+            new() { ["path"] = "Lib/Shape.cs", ["line"] = 3, ["column"] = 23, ["direction"] = "subtypes" },
+        })
+        {
+            Assert.Equal(every, (await Call(client, McpTools.Hierarchy, asked)).EnumerateArray()
+                .Select(d => $"{d.GetProperty("name").GetString()} {d.GetProperty("path").GetString()}:{d.GetProperty("line").GetInt32()}").Order(StringComparer.Ordinal));
+        }
     }
 
     /// <summary>An agent reads the dependency map a level at a time, as the compiler binds the code: the projects, a project's

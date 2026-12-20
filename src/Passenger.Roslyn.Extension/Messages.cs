@@ -160,6 +160,10 @@ public static class ExtensionMethods
     /// document has one, and at a record's positional parameter the property it declares.</summary>
     public const string CallHierarchy = "passenger/prepareCallHierarchy";
 
+    /// <summary>typeHierarchy/subtypes, found in every project compiling the type's file, as the server's own finds them in
+    /// the one project its item names.</summary>
+    public const string Subtypes = "passenger/typeHierarchy/subtypes";
+
     /// <summary>textDocument/hover, answered as the server answers it, with its code's parts (<see cref="CodeParts"/>); asked
     /// for the whole (<see cref="CodeParts.Whole"/>), with the documentation it leaves out (<see cref="WholeDocumentation"/>).</summary>
     public const string Hover = "passenger/hover";
