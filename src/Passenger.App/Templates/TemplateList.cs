@@ -52,6 +52,18 @@ internal static class TemplateList
         problem.IsVisible = why is not null;
     }
 
+    /// <summary>Says in a dialog's footer why dotnet new refuses the template chosen, through the dialog's own
+    /// <paramref name="fail"/>, or takes back what it said of the one chosen before (<paramref name="shown"/>), leaving any
+    /// other words there; what it says now, to be given as <paramref name="shown"/> next time.</summary>
+    public static Words? SayRefused(TextBlock problem, Words? shown, Words? refused, Action<Words?> fail)
+    {
+        if (refused is not null || (shown is not null && problem.IsVisible && problem.Text == shown.Shown))
+        {
+            fail(refused);
+        }
+        return refused;
+    }
+
     /// <summary>The row showing a dialog's work under way (<see cref="Busy"/>): its bar, and <paramref name="progress"/>, the
     /// stage it has reached, in words that end in an ellipsis where the footer has less room than they take, whole in their tip.</summary>
     public static ShrinkingRow Working(out TextBlock progress)

@@ -345,12 +345,7 @@ public sealed class NewItemDialog : IdeWindow
         template = chosen;
         details.IsVisible = chosen is not null;
         ToolButtons.Grey(create, creating is not null ? Refusals.UnderWay : Refused);
-        Words? refused = chosen is null ? null : Refused;
-        if (refused is not null || (refusalShown is not null && Problem == refusalShown.Shown))
-        {
-            Fail(refused);
-        }
-        refusalShown = refused;
+        refusalShown = TemplateList.SayRefused(problem, refusalShown, chosen is null ? null : Refused, Fail);
         if (chosen is null)
         {
             ShownWords.Set(heading, TextBlock.TextProperty, TemplateWords.NewItem);

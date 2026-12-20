@@ -83,6 +83,10 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
     /// <summary>Whether it is made on this system (<see cref="ProjectTemplates.MadeOn"/>), and so listed.</summary>
     public bool MadeHere => ProjectTemplates.MadeOn(Systems);
 
+    /// <summary>Why dotnet new refuses each of its templates here (<see cref="TemplateVariant.Refused"/>), the first's words,
+    /// which lists it greyed; null where it makes one.</summary>
+    public Words? Refused => Variants.All(v => v.Refused is not null) ? Variants[0].Refused : null;
+
     /// <summary>Off Windows, the Windows desktop UI its app is made with (WPF, Windows Forms, WinUI), which restores here but
     /// runs only on Windows; null on Windows and for any other template.</summary>
     public string? WindowsOnly => OperatingSystem.IsWindows() ? null
@@ -126,8 +130,8 @@ public sealed record TemplateVariant(string Identity, string? Language, int Prec
     /// <summary>Its constraints, which dotnet new reads before it makes it (<see cref="TemplateConstraints"/>).</summary>
     public IReadOnlyList<TemplateConstraint> Constraints { get; init; } = [];
 
-    /// <summary>Why dotnet new refuses it on this machine (<see cref="TemplateConstraints.OfMachine"/>), an item template
-    /// listed greyed saying so; null where it makes it here.</summary>
+    /// <summary>Why dotnet new refuses it on this machine (<see cref="TemplateConstraints.OfMachine"/>), which New Item and
+    /// New Project list greyed saying so; null where it makes it here.</summary>
     public Words? Refused { get; init; }
 }
 
@@ -305,16 +309,16 @@ public static partial class ProjectTemplates
         using HostFiles ide = new(language);
         bool workloads = all.Any(t => TemplateConstraints.Of(t).Any(c => c.Type == TemplateConstraints.Workload));
         TemplateMachine machine = new(sdk, workloads ? await TemplateConstraints.WorkloadsAsync(folder, sdk) : null);
-        List<ProjectTemplate> templates = Groups(all.Where(t => Tag(t, "type") is "project" or "solution" && TemplateConstraints.OfMachine(TemplateConstraints.Of(t), machine) is null), ide, machine);
-        List<ProjectTemplate> items = Groups(all.Where(t => Tag(t, "type") == "item"), ide, machine);
+        List<ProjectTemplate> templates = Groups(all.Where(t => Tag(t, "type") is "project" or "solution" && TemplateConstraints.MadeOnThisSystem(TemplateConstraints.Of(t))), ide, machine, project: true);
+        List<ProjectTemplate> items = Groups(all.Where(t => Tag(t, "type") == "item"), ide, machine, project: false);
         (IReadOnlyList<string> formats, string format) = SolutionFormats(all);
         IEnumerable<ProjectTemplate> offered = TemplatePacks.Offered(templates, await Mobile.AndroidHosts.UnbuiltAsync(folder));
         return new TemplateCatalog(sdk, TemplateFamilies.Of([.. templates, .. offered]), formats, format, items);
     }
 
     /// <summary>Templates as groups, each of its templates a variant, newest first, with its constraints and why the machine
-    /// refuses it.</summary>
-    private static List<ProjectTemplate> Groups(IEnumerable<JsonElement> all, HostFiles ide, TemplateMachine machine)
+    /// refuses it (a project template's as <see cref="TemplateConstraints.OfMachine"/> reads one).</summary>
+    private static List<ProjectTemplate> Groups(IEnumerable<JsonElement> all, HostFiles ide, TemplateMachine machine, bool project)
     {
         List<ProjectTemplate> templates = [];
         foreach (IGrouping<string, JsonElement> group in all.GroupBy(t => JsonMembers.Scalar(t, "GroupIdentity", AnyCase) ?? JsonMembers.Scalar(t, "Identity", AnyCase)!))
@@ -325,7 +329,7 @@ public static partial class ProjectTemplates
                 if (Variant(template, ide) is { } variant)
                 {
                     IReadOnlyList<TemplateConstraint> constraints = TemplateConstraints.Of(template);
-                    variants.Add(variant with { Constraints = constraints, Refused = TemplateConstraints.OfMachine(constraints, machine) });
+                    variants.Add(variant with { Constraints = constraints, Refused = TemplateConstraints.OfMachine(constraints, machine, project) });
                 }
             }
             if (variants.Count == 0)

@@ -55,17 +55,19 @@ public static class TemplateConstraints
             .Where(c => c.Type is { Length: > 0 }).Select(c => new TemplateConstraint(c.Type!, c.Args))];
 
     /// <summary>Why dotnet new refuses a template on this machine (its os, host, sdk-version and workload constraints, or one
-    /// of a type it does not know), or null where it makes it here; project-capability is the folder's (<see cref="InProject"/>).</summary>
-    public static Words? OfMachine(IReadOnlyList<TemplateConstraint> constraints, TemplateMachine machine)
+    /// of a type it does not know), or null where it makes it here; project-capability is the folder's (<see cref="InProject"/>).
+    /// A project template's (<paramref name="project"/>) leaves its systems to <see cref="MadeOnThisSystem"/> and its workloads
+    /// to dotnet new, as New Project offers the workloads it lacks itself.</summary>
+    public static Words? OfMachine(IReadOnlyList<TemplateConstraint> constraints, TemplateMachine machine, bool project = false)
     {
         foreach (TemplateConstraint constraint in constraints)
         {
             Words? refused = constraint.Type switch
             {
-                Os => OnSystem(constraint),
+                Os => project ? null : OnSystem(constraint),
                 Host => ByHost(constraint, machine.Sdk),
                 SdkVersion => WithSdk(constraint, machine.Sdk),
-                Workload => WithWorkloads(constraint, machine.Workloads),
+                Workload => project ? null : WithWorkloads(constraint, machine.Workloads),
                 ProjectCapability => null,
                 _ => Unread(constraint),
             };
@@ -76,6 +78,11 @@ public static class TemplateConstraints
         }
         return null;
     }
+
+    /// <summary>Whether each of a template's os constraints names this system, so New Project lists it, as it lists no project
+    /// template made only on another.</summary>
+    public static bool MadeOnThisSystem(IReadOnlyList<TemplateConstraint> constraints) =>
+        constraints.Where(c => c.Type == Os).All(c => OsAllows(c) == true);
 
     /// <summary>Why dotnet new refuses a template in a folder for the project it finds there (<see cref="ProjectFor"/>), by its
     /// project-capability constraints, as the .NET command line's ProjectCapabilityConstraint does: no project, several, one
@@ -197,15 +204,16 @@ public static class TemplateConstraints
     private static Words Unread(TemplateConstraint constraint) => TemplateWords.ConstraintUnread(Words.Code(constraint.Type));
 
     /// <summary>An os constraint: null on one of its systems, else words naming them.</summary>
-    private static Words? OnSystem(TemplateConstraint constraint)
+    private static Words? OnSystem(TemplateConstraint constraint) => OsAllows(constraint) switch
     {
-        if (Strings(constraint.Args) is not { } names || names.Any(n => !Systems.ContainsKey(n)))
-        {
-            return Unread(constraint);
-        }
-        return names.Any(n => RuntimeInformation.IsOSPlatform(Systems[n].Platform)) ? null
-            : TemplateWords.MadeOnSystems(Plural.Either(Words.Names(names.Select(n => Systems[n].Named).Distinct())));
-    }
+        null => Unread(constraint),
+        true => null,
+        false => TemplateWords.MadeOnSystems(Plural.Either(Words.Names(Strings(constraint.Args)!.Select(n => Systems[n].Named).Distinct()))),
+    };
+
+    /// <summary>Whether an os constraint names this system; null where it does not read (a system it does not know).</summary>
+    private static bool? OsAllows(TemplateConstraint constraint) =>
+        Strings(constraint.Args) is not { } names || names.Any(n => !Systems.ContainsKey(n)) ? null : names.Any(n => RuntimeInformation.IsOSPlatform(Systems[n].Platform));
 
     /// <summary>A host constraint: null where it names dotnet new's host with no version, or one its SDK's version fits;
     /// else words naming the hosts it names.</summary>

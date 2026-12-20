@@ -84,6 +84,94 @@ public sealed class NewSolutionTests : IDisposable
         Flow.StepApart<NewSolutionTests>("Add New Project puts a class library in the solution folder and the solution file gains only its lines (\"sln\")", t => t.Add_New_Project_puts_a_class_library_in_the_solution_folder_and_the_solution_file_gains_only_its_lines("sln"));
         Flow.StepApart<NewSolutionTests>("Add New Project puts a class library in the solution folder and the solution file gains only its lines (\"slnx\")", t => t.Add_New_Project_puts_a_class_library_in_the_solution_folder_and_the_solution_file_gains_only_its_lines("slnx"));
         Flow.StepApart<NewSolutionTests>("New Project where packages are managed centrally puts its versions in Directory Packages props so it restores and builds", t => t.New_Project_where_packages_are_managed_centrally_puts_its_versions_in_Directory_Packages_props_so_it_restores_and_builds());
+        Flow.StepApart<NewSolutionTests>("New Solution lists a template dotnet new refuses here greyed saying why offers one lacking its workload as before and lists none made only on another system", t => t.New_Solution_lists_a_template_dotnet_new_refuses_here_greyed_saying_why_offers_one_lacking_its_workload_as_before_and_lists_none_made_only_on_another_system());
+    }
+
+    /// <summary>Templates of the test's own, read with none of the SDK's: one asking for a .NET SDK nobody has is listed
+    /// greyed, its row's tip and Create's saying why, the footer too; one asking for a workload not installed is offered
+    /// as before, Create and all, its workload New Project's to offer or dotnet new's to name; one made only on another
+    /// system is not listed, as before.</summary>
+    private void New_Solution_lists_a_template_dotnet_new_refuses_here_greyed_saying_why_offers_one_lacking_its_workload_as_before_and_lists_none_made_only_on_another_system()
+    {
+        string templates = PathNames.Canonical(TestFolders.Create("constrained-templates-"));
+        string elsewhere = OperatingSystem.IsWindows() ? "Linux" : "Windows";
+        string[] made = [Constrained(templates, "Pinned", "sdk-version", "[1.0.100]"), Constrained(templates, "Unworked", "workload", "passenger-probe-missing"),
+            Constrained(templates, "Elsewhere", "os", elsewhere)];
+        string? hive = ProjectTemplates.Hive;
+        ProjectTemplates.Hive = Directory.CreateDirectory(Path.Combine(templates, "hive")).FullName;
+        ProjectTemplates.SdkTemplates = false;
+        ProjectTemplates.Forget();
+        try
+        {
+            ChildResult installed = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(ProjectTemplates.NewCommand(["install", .. made], templates),
+                limit: TimeSpan.FromMinutes(2))), "dotnet new install of the test's templates", TimeSpan.FromMinutes(3));
+            Assert.True(installed.Succeeded, $"dotnet new install of the test's templates failed:\n{installed.Output}{installed.Error}");
+            string sdk = Ui.AwaitPumped(Waiting.Apart(() => Dotnet.SdkAsync(place)), "the .NET SDK the dialog reads with");
+            MainWindow window = Started();
+            Ui.Click(window.Welcome.NewSolutionButton);
+            NewProjectDialog dialog = Templates(window);
+            Assert.DoesNotContain(dialog.Templates, t => t.ShortName == "elsewhereprobe");
+
+            Words refusal = TemplateWords.MadeWithSdks(Plural.Either(Words.Names(["[1.0.100]"])), sdk);
+            (bool greyed, string tip) = Chosen(dialog, "pinnedprobe");
+            Assert.True(greyed && tip == refusal.Shown, $"New Solution lists the template asking for SDK 1.0.100 {(greyed ? "greyed" : "offered")}, its tip '{tip}', not greyed saying '{refusal.Shown}'");
+            Assert.True(!dialog.CreateButton.IsEnabled && ToolButtons.WhyGreyed(dialog.CreateButton)?.Shown == refusal.Shown && dialog.Problem == refusal.Shown,
+                $"The template asking for SDK 1.0.100 chosen leaves Create {(dialog.CreateButton.IsEnabled ? "offered" : "greyed")}, saying '{dialog.Problem}', not greyed saying '{refusal.Shown}'");
+
+            (greyed, _) = Chosen(dialog, "unworkedprobe");
+            Assert.True(!greyed && dialog.CreateButton.IsEnabled && dialog.Problem is null,
+                $"New Solution lists the template asking for a workload not installed {(greyed ? "greyed" : "offered")}, Create {(dialog.CreateButton.IsEnabled ? "offered" : "greyed")} saying '{dialog.Problem}', where it offered it as before");
+            dialog.Cancel();
+            window.Close();
+        }
+        finally
+        {
+            ProjectTemplates.Hive = hive;
+            ProjectTemplates.SdkTemplates = true;
+            ProjectTemplates.Forget();
+            TestFolders.Delete(templates);
+        }
+    }
+
+    /// <summary>A project template of the test's own in <paramref name="under"/>, a family of its own, its short name its
+    /// name in lower case and probe, with one constraint of a type and its arguments; its folder.</summary>
+    private static string Constrained(string under, string name, string type, string args)
+    {
+        string template = Directory.CreateDirectory(Path.Combine(under, name, ".template.config")).Parent!.FullName;
+        File.WriteAllText(Path.Combine(template, ".template.config", "template.json"), $$"""
+            {
+              "$schema": "http://json.schemastore.org/template",
+              "author": "Passenger's tests",
+              "classifications": [ "Probe" ],
+              "identity": "Passenger.Tests.{{name}}.CSharp",
+              "name": "{{name}} Probe",
+              "shortName": "{{name.ToLowerInvariant()}}probe",
+              "sourceName": "{{name}}",
+              "tags": { "language": "C#", "type": "project" },
+              "constraints": { "here": { "type": "{{type}}", "args": "{{args}}" } }
+            }
+            """);
+        File.WriteAllText(Path.Combine(template, $"{name}.csproj"), TestProjects.Library());
+        return template;
+    }
+
+    /// <summary>A template chosen by its family's row, then the Type chooser where the family holds others; whether its row
+    /// is greyed, and its tip.</summary>
+    private static (bool Greyed, string Tip) Chosen(NewProjectDialog dialog, string shortName)
+    {
+        ProjectTemplate chosen = dialog.Templates.FirstOrDefault(t => t.ShortName == shortName)
+            ?? throw new Xunit.Sdk.XunitException($"New Solution lists no {shortName}: [{string.Join(", ", dialog.Templates.Select(t => t.ShortName))}]");
+        Control row = dialog.FamilyRow(chosen.Family) ?? throw new Xunit.Sdk.XunitException($"New Solution shows no row of {chosen.Family}");
+        Ui.Click(row);
+        if (dialog.Chosen != chosen)
+        {
+            dialog.TypeChooser.SelectedItem = chosen;
+            Ui.Settle();
+        }
+        Assert.Equal(chosen.Name, dialog.Chosen?.Name);
+        Border item = row.GetVisualDescendants().OfType<Border>().First(b => ToolTip.GetTip(b) is not null);
+        TextBlock name = item.GetVisualDescendants().OfType<TextBlock>().First();
+        return (name.Classes.Contains(StyleClasses.Muted), Ui.WordsOf(item, ToolTip.TipProperty));
     }
 
     /// <summary>New Solution reads the templates of the SDK the directory chosen builds with, as dotnet new runs there: a

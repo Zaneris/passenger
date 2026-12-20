@@ -174,6 +174,9 @@ public sealed class NewProjectDialog : IdeWindow
     private TemplateFamily? family;
     private ProjectTemplate? template;
 
+    /// <summary>Why dotnet new refuses the template chosen, as the footer says it; null while it says nothing of one.</summary>
+    private Words? refusalShown;
+
     /// <summary>The Type chosen last, kept while a search finds nothing, so clearing it comes back to it.</summary>
     private ProjectTemplate? lastChosen;
     private CancellationTokenSource? creating;
@@ -1151,7 +1154,8 @@ public sealed class NewProjectDialog : IdeWindow
             .OrderBy(f => Path.GetFileNameWithoutExtension(f).Equals(SolutionName, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
             .ThenBy(f => f, StringComparer.Ordinal).FirstOrDefault();
 
-    /// <summary>Why Create would make nothing, or null: the names first, then where it goes, then the options.</summary>
+    /// <summary>Why Create would make nothing, or null: a template not installed or dotnet new refuses here, then the names,
+    /// then where it goes, then the options.</summary>
     private Words? WhyNot()
     {
         if (template is null)
@@ -1161,6 +1165,10 @@ public sealed class NewProjectDialog : IdeWindow
         if (template.Pack is { } pack)
         {
             return pack.WhyNotFor(template.Name) ?? TemplateWords.ComesWith(template.Name, pack.Named);
+        }
+        if (Variant().Refused is { } refused)
+        {
+            return refused;
         }
         if (template.GodotGame && GodotWhyNot() is { } godot)
         {
@@ -1662,6 +1670,7 @@ public sealed class NewProjectDialog : IdeWindow
         setting = false;
         ToolButtons.Grey(framework, frameworks.Count > 1 ? null : TemplateWords.OneFramework);
         languageRow.IsVisible = template.Languages.Count > 1;
+        GreyCreate();
         ShownWords.Set(heading, TextBlock.TextProperty, Words.Verbatim(template.Shown));
         ShownWords.Set(description, TextBlock.TextProperty, Variant().Description);
         Words? windows = template.WindowsOnly is { } desktop ? TemplateWords.WindowsOnlyNote(desktop)
@@ -1825,7 +1834,7 @@ public sealed class NewProjectDialog : IdeWindow
     {
         details.IsVisible = chosen is { Pack: null };
         offer.IsVisible = chosen is { Pack: not null };
-        ToolButtons.Grey(create, installing is not null || creating is not null ? Refusals.UnderWay : NotCreated(chosen));
+        GreyCreate();
         bool solution = chosen is { IsSolution: true };
         projectRow.IsVisible = !solution;
         sameRow.IsVisible = target is null && !solution;
@@ -1891,10 +1900,19 @@ public sealed class NewProjectDialog : IdeWindow
         copyCommand.IsVisible = copyCommand.Text is not null;
     }
 
-    /// <summary>Why Create greys for a template: none chosen, or one whose package is not installed yet.</summary>
-    private static Words? NotCreated(ProjectTemplate? chosen) => chosen is null ? TemplateWords.ChooseTemplate
+    /// <summary>Why Create greys for a template: none chosen, one whose package is not installed yet, or one dotnet new refuses
+    /// here in the language and framework chosen (<see cref="TemplateVariant.Refused"/>).</summary>
+    private Words? NotCreated(ProjectTemplate? chosen) => chosen is null ? TemplateWords.ChooseTemplate
         : chosen.Pack is { } pack ? pack.WhyNotFor(chosen.Name) ?? TemplateWords.ComesWith(chosen.Name, pack.Named)
-        : null;
+        : chosen.Variant(Language, Framework).Refused;
+
+    /// <summary>Create greyed as <see cref="NotCreated"/> says for the template chosen, and why dotnet new refuses it said
+    /// in the footer while it is chosen, as New Item says it.</summary>
+    private void GreyCreate()
+    {
+        ToolButtons.Grey(create, installing is not null || creating is not null ? Refusals.UnderWay : NotCreated(template));
+        refusalShown = TemplateList.SayRefused(problem, refusalShown, template is { Pack: null } chosen ? chosen.Variant(Language, Framework).Refused : null, why => Fail(why));
+    }
 
     /// <summary>Says the stage Create or an install has reached, under the dialog.</summary>
     private void Stage(Words stage) => ShownWords.Set(progress, TextBlock.TextProperty, stage);
@@ -1938,8 +1956,9 @@ public sealed class NewProjectDialog : IdeWindow
             ShownWords.Set(heading, TextBlock.TextProperty, each.Heading);
             if (each is { Family: { } row, Recent: { } type })
             {
-                item[ShownWords.TipProperty] = type.Pack is not null ? TemplateWords.NotInstalledTip(type.Shown, type.Pack.Named) : Words.Verbatim($"{row.Said.Shown}: {type.Shown}");
+                item[ShownWords.TipProperty] = type.Pack is not null ? TemplateWords.NotInstalledTip(type.Shown, type.Pack.Named) : type.Refused ?? Words.Verbatim($"{row.Said.Shown}: {type.Shown}");
                 ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(type.Shown));
+                name.Classes.Set(StyleClasses.Muted, type.Refused is not null);
                 Mark(mark, type.Pack is not null ? NotInstalled : type.WindowsOnly is not null ? WindowsOnly : null);
             }
             else if (each.Family is { } family)
@@ -1947,9 +1966,11 @@ public sealed class NewProjectDialog : IdeWindow
                 string types = family.Types.Count > 1 ? $": {string.Join(", ", family.Types.Select(t => t.TypeName))}"
                     : family.Name == family.Types[0].Name ? string.Empty : $": {family.Types[0].Name}";
                 bool windows = family.Types.All(t => t.WindowsOnly is not null);
+                Words? refused = family.Types.All(t => t.Refused is not null) ? family.Types[0].Refused : null;
                 item[ShownWords.TipProperty] = family.NotInstalled ? TemplateWords.FamilyNotInstalledTip(family.Said, types, family.Types[0].Pack!.Named)
-                    : windows ? TemplateWords.FamilyWindowsTip(family.Said, types) : Words.Verbatim(family.Said.Shown + types);
+                    : refused ?? (windows ? TemplateWords.FamilyWindowsTip(family.Said, types) : Words.Verbatim(family.Said.Shown + types));
                 ShownWords.Set(name, TextBlock.TextProperty, family.Said);
+                name.Classes.Set(StyleClasses.Muted, refused is not null);
                 Mark(mark, family.NotInstalled ? NotInstalled : windows ? WindowsOnly : null);
             }
         });
@@ -1963,6 +1984,8 @@ public sealed class NewProjectDialog : IdeWindow
         return named.Showing<ProjectTemplate>(type =>
         {
             name.Text = type.TypeName;
+            name.Classes.Set(StyleClasses.Muted, type.Refused is not null);
+            ShownWords.Set(named, ToolTip.TipProperty, type.Refused);
             Mark(mark, type.Pack is not null ? NotInstalled : type.WindowsOnly is not null ? WindowsOnly : null);
         });
     }
