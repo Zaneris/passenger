@@ -71,6 +71,9 @@ public sealed class NewItemDialog : IdeWindow
     private readonly SelectableWords saidWhole = new() { Classes = { StyleClasses.Code, StyleClasses.Muted }, TextWrapping = TextWrapping.Wrap };
     private readonly Border detailsShown;
     private readonly Debounce asking;
+
+    /// <summary>The dry run under way, one at a time, cancelled, its dotnet ended, once the choice or the name moves on.</summary>
+    private CancellationTokenSource? dryRunning;
     private readonly Control details;
     private readonly TextBlock progress;
     private readonly ShrinkingRow working;
@@ -175,7 +178,11 @@ public sealed class NewItemDialog : IdeWindow
         problem.Classes.Add(StyleClasses.Error);
         working = TemplateList.Working(out progress);
         create.Click += (_, _) => IdeErrors.Observe(CreateAsync());
-        Closing += (_, _) => creating?.Cancel();
+        Closing += (_, _) =>
+        {
+            creating?.Cancel();
+            StopAsking();
+        };
         Action changed = () => IdeErrors.Observe(RefreshAsync(read));
         ProjectTemplates.Changed += changed;
         Activated += (_, _) => ProjectTemplates.LookAgain();
@@ -591,10 +598,12 @@ public sealed class NewItemDialog : IdeWindow
         made.IsVisible = template is not null;
         if (template is null)
         {
+            StopAsking();
             return;
         }
         if (template.Own is { } own)
         {
+            StopAsking();
             IReadOnlyList<(string Path, string Text)> files = own.Files(target.Folder, own.Bare(template.TakesName ? ItemName : template.Name), target.Style with { Namespace = Namespace });
             Said(files.Select(f => f.Path));
             int chosen = Math.Clamp(fileTabs.Choice, 0, files.Count - 1);
@@ -622,16 +631,27 @@ public sealed class NewItemDialog : IdeWindow
         string asked = string.Join('\n', Arguments(output: true));
         if (ItemKinds.Untrusted(target, template) is not null)
         {
+            StopAsking();
             Said(null);
             return;
         }
         if (dryRun?.Arguments == asked)
         {
+            StopAsking();
             Said(dryRun.Value.Files);
             return;
         }
         Said(null);
+        StopAsking();
         asking.Restart();
+    }
+
+    /// <summary>Asks no dry run for the choice before: its wait dropped, the one under way cancelled.</summary>
+    private void StopAsking()
+    {
+        asking.Stop();
+        dryRunning?.Cancel();
+        dryRunning = null;
     }
 
     /// <summary>Says the files Create makes, by path from the folder open; nothing while they are not known.</summary>
@@ -651,16 +671,26 @@ public sealed class NewItemDialog : IdeWindow
         }
         List<string> arguments = Arguments(output: true);
         string key = string.Join('\n', arguments);
-        Task<ChildResult> run = ChildProcesses.RunAsync(ProjectTemplates.NewCommand([.. arguments, "--dry-run"], target.Folder), limit: TimeSpan.FromMinutes(1));
+        dryRunning?.Cancel();
+        CancellationTokenSource cancel = new();
+        dryRunning = cancel;
+        Task<ChildResult> run = ChildProcesses.RunAsync(ProjectTemplates.NewCommand([.. arguments, "--dry-run"], target.Folder), limit: TimeSpan.FromMinutes(1), cancel: cancel.Token);
         BackgroundWork.Track(run);
         ChildResult ran;
         try
         {
             ran = await run;
         }
-        catch (TimeoutException)
+        catch (Exception unasked) when (unasked is TimeoutException or OperationCanceledException)
         {
             return;
+        }
+        finally
+        {
+            if (ReferenceEquals(dryRunning, cancel))
+            {
+                dryRunning = null;
+            }
         }
         if (!ReferenceEquals(asked, template) || string.Join('\n', Arguments(output: true)) != key)
         {
