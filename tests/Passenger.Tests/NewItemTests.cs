@@ -341,7 +341,8 @@ public sealed class NewItemTests : IDisposable
             (bool greyed, string tip) = Listed(dialog, "avalonia.window");
             Assert.True(dialog.Headings[^1] == TemplateWords.ItemsRefused.Shown && dialog.Under(dialog.Headings.Count - 1).Any(t => t.ShortName == "avalonia.window"),
                 $"{project}'s New Item stands Avalonia's window elsewhere than its last heading, [{string.Join(", ", dialog.Headings)}]");
-            Assert.True(greyed && tip == refusal.Shown, $"{project}'s New Item lists Avalonia's window {(greyed ? "greyed" : "offered")}, its tip '{tip}', not greyed saying '{refusal.Shown}'");
+            Assert.True(greyed && tip == refusal.Shown && RowEnd(dialog, "avalonia.window").Length == 0,
+                $"{project}'s New Item lists Avalonia's window {(greyed ? "greyed" : "offered")}, its tip '{tip}', its end '{RowEnd(dialog, "avalonia.window")}', not greyed saying '{refusal.Shown}' in its tip alone");
             Assert.True(!mstest || !Listed(dialog, "mstest-class").Greyed, $"{project}'s New Item greys MSTest's test class, whose C# capability it has");
             Ui.Click(dialog.Row("avalonia.window")!);
             Assert.True(!dialog.CreateButton.IsEnabled && ToolButtons.WhyGreyed(dialog.CreateButton)?.Shown == refusal.Shown && dialog.Problem == refusal.Shown,

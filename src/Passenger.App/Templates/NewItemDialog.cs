@@ -693,9 +693,9 @@ public sealed class NewItemDialog : IdeWindow
     }
 
     /// <summary>A row for whichever row the list hands its container: a heading, or a template's name as its heading leaves
-    /// it, the row's whole room its, at its right only what tells it from the others (its forms, or why dotnet new refuses
-    /// it in the folder, the row greyed, <see cref="ItemKinds.WhyNot"/>); where it comes from in its tip (dotnet new's short
-    /// name, or Passenger for its own).</summary>
+    /// it, the row's whole room its, at its right only a fold's forms; where it comes from in its tip (dotnet new's short
+    /// name, or Passenger for its own), or for one dotnet new refuses in the folder, greyed, why (<see cref="ItemKinds.WhyNot"/>),
+    /// which its heading and the footer say too.</summary>
     private Control Item()
     {
         (ShrinkingRow both, TextBlock name, TextBlock from) = TemplateList.Named();
@@ -715,7 +715,7 @@ public sealed class NewItemDialog : IdeWindow
             ShownWords.Set(name, TextBlock.TextProperty, family.Said);
             name.Classes.Set(StyleClasses.Muted, refused is not null);
             IReadOnlyList<ProjectTemplate> forms = named.GetValueOrDefault(family) ?? [.. family.Types.Where(t => t.TypeName != family.Name)];
-            ShownWords.Set(from, TextBlock.TextProperty, refused ?? (family.Types.Count > 1 ? Words.Joined(", ", [.. forms.Select(t => Words.Verbatim(t.TypeName))]) : null));
+            ShownWords.Set(from, TextBlock.TextProperty, family.Types.Count > 1 ? Words.Joined(", ", [.. forms.Select(t => Words.Verbatim(t.TypeName))]) : null);
             item[ShownWords.TipProperty] = refused ?? (row.Own is not null ? TemplateWords.OwnTip(row.Titled) : TemplateWords.DotnetNewTip(row.Name, row.ShortName));
         });
     }
