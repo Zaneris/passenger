@@ -80,6 +80,53 @@ public static class ListFilter
         }
     }
 
+    /// <summary>Gives <paramref name="filter"/> its keys over a grid of a tool window's rows (<see cref="Tables.CellGrid.Under"/>),
+    /// as over a list: Down gives the grid the keys on its chosen row, else its first; Enter does that and acts on the row;
+    /// Escape empties the filter and gives the grid back its keys; words typed on the grid go on in the filter.</summary>
+    public static void Over(TextBox filter, Tables.CellGrid grid)
+    {
+        filter.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.KeyModifiers != KeyModifiers.None)
+            {
+                return;
+            }
+            switch (e.Key)
+            {
+                case Key.Down or Key.Enter when grid.Table is { RowCount: > 0 }:
+                    e.Handled = true;
+                    grid.HoldKeys();
+                    if (e.Key == Key.Enter)
+                    {
+                        grid.ActOnChosen();
+                    }
+                    break;
+                case Key.Escape when filter.Text is { Length: > 0 }:
+                    e.Handled = true;
+                    filter.Text = string.Empty;
+                    // Once the grid has followed the emptied filter, which it hears a moment after.
+                    UiThread.Post(() =>
+                    {
+                        if (filter.IsKeyboardFocusWithin)
+                        {
+                            grid.HoldKeys();
+                        }
+                    });
+                    break;
+            }
+        }, RoutingStrategies.Tunnel);
+        grid.AddHandler(InputElement.TextInputEvent, (_, e) =>
+        {
+            if (e.Text is { Length: > 0 } text && !char.IsWhiteSpace(text[0]) && !text.Any(char.IsControl) && filter.IsEffectivelyVisible && filter.IsEffectivelyEnabled)
+            {
+                filter.Focus();
+                filter.Text = (filter.Text ?? string.Empty) + e.Text;
+                filter.CaretIndex = filter.Text.Length;
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel);
+    }
+
     /// <summary>Whether text typed on the list is the filter's: words, not a Space that chooses a row, typed on the list or
     /// a row of it rather than a field of a row's own, while the filter is there to take them.</summary>
     private static bool Typed(ListBox list, TextBox filter, TextInputEventArgs e) =>

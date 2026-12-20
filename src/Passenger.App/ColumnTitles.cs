@@ -53,6 +53,7 @@ public sealed class ColumnTitles : Border
     private ColumnTitles(string columns, IReadOnlyList<Words> named, double inset, double cell, Func<int, bool> numbers)
     {
         this.columns = columns;
+        CellInset = cell;
         grid = new FrozenCells(this) { ColumnDefinitions = new ColumnDefinitions(columns), Height = ListRow.Height, Margin = new Thickness(inset, 0) };
         titles = new TextBlock[named.Count];
         for (int i = 0; i < named.Count; i++)
@@ -96,6 +97,26 @@ public sealed class ColumnTitles : Border
 
     /// <summary>The titles' words, in their columns' order.</summary>
     public IReadOnlyList<TextBlock> Titles => titles;
+
+    /// <summary>Where words start inside a column, as the rows' cells have them: a number's from its column's right.</summary>
+    public double CellInset { get; }
+
+    /// <summary>Raised each time the titles lay their columns, which a grid drawing its rows under them follows.</summary>
+    public event EventHandler? Laid;
+
+    /// <summary>Each column's left edge as the titles lay it, then the last's right, in <paramref name="to"/>'s coordinates.</summary>
+    public double[] Edges(Visual to)
+    {
+        double[] edges = new double[grid.ColumnDefinitions.Count + 1];
+        double x = this.TranslatePoint(new Point(grid.Margin.Left, 0), to)?.X ?? grid.Margin.Left;
+        edges[0] = x;
+        for (int i = 0; i < grid.ColumnDefinitions.Count; i++)
+        {
+            x += grid.ColumnDefinitions[i].ActualWidth;
+            edges[i + 1] = x;
+        }
+        return edges;
+    }
 
     /// <summary>The rows' column widths, as their grid has them: as given, or as their titles widened them (<see cref="Fitting"/>).</summary>
     public string Columns => columns;
@@ -491,6 +512,10 @@ public sealed class ColumnTitles : Border
         protected override Size ArrangeOverride(Size finalSize)
         {
             Size arranged = base.ArrangeOverride(finalSize.WithWidth(Math.Max(0, finalSize.Width - table.barRoom)));
+            if (ReferenceEquals(table.grid, this))
+            {
+                table.Laid?.Invoke(table, EventArgs.Empty);
+            }
             double held = table.Held;
             if (held < 0.5 && !shifted)
             {

@@ -63,21 +63,20 @@ public sealed class ChosenMark : Control
     }
 
     /// <summary>The bar, in the mark's own coordinates (its host's): along its side between the corners there.</summary>
-    public Rect Bar
+    public Rect Bar => BarIn(Bounds.Size, Corners, Side);
+
+    /// <summary>The bar along a host of <paramref name="size"/> with <paramref name="corners"/>, on its <paramref name="side"/>
+    /// between the corners there; none where they leave it no room.</summary>
+    private static Rect BarIn(Size size, CornerRadius corners, Dock side)
     {
-        get
+        Rect bar = side switch
         {
-            Size size = Bounds.Size;
-            CornerRadius corners = Corners;
-            Rect bar = Side switch
-            {
-                Dock.Top => new Rect(corners.TopLeft, 0, size.Width - corners.TopLeft - corners.TopRight, Breadth),
-                Dock.Bottom => new Rect(corners.BottomLeft, size.Height - Breadth, size.Width - corners.BottomLeft - corners.BottomRight, Breadth),
-                Dock.Right => new Rect(size.Width - Breadth, corners.TopRight, Breadth, size.Height - corners.TopRight - corners.BottomRight),
-                _ => new Rect(0, corners.TopLeft, Breadth, size.Height - corners.TopLeft - corners.BottomLeft),
-            };
-            return bar.Width >= Breadth && bar.Height >= Breadth ? bar : default;
-        }
+            Dock.Top => new Rect(corners.TopLeft, 0, size.Width - corners.TopLeft - corners.TopRight, Breadth),
+            Dock.Bottom => new Rect(corners.BottomLeft, size.Height - Breadth, size.Width - corners.BottomLeft - corners.BottomRight, Breadth),
+            Dock.Right => new Rect(size.Width - Breadth, corners.TopRight, Breadth, size.Height - corners.TopRight - corners.BottomRight),
+            _ => new Rect(0, corners.TopLeft, Breadth, size.Height - corners.TopLeft - corners.BottomLeft),
+        };
+        return bar.Width >= Breadth && bar.Height >= Breadth ? bar : default;
     }
 
     /// <summary>A container's template with the mark beside its presenter: the presenter shows its host's content, or is
@@ -113,6 +112,15 @@ public sealed class ChosenMark : Control
         ChosenMark mark = new() { [!CornersProperty] = host[!Border.CornerRadiusProperty] };
         mark.Bind(MarginProperty, host.GetObservable(Decorator.PaddingProperty, padding => new Thickness(-padding.Left, -padding.Top, -padding.Right, -padding.Bottom)));
         host.Child = new Panel { Children = { content, mark } };
+    }
+
+    /// <summary>The mark beside a chosen row a control draws itself (a grid's), at its start as a list's row has it.</summary>
+    public static void Draw(DrawingContext context, Rect row, CornerRadius corners, IBrush fill)
+    {
+        if (BarIn(row.Size, corners, Dock.Left) is { Width: > 0 } bar)
+        {
+            context.DrawRectangle(fill, null, bar.Translate(row.Position), Breadth / 2, Breadth / 2);
+        }
     }
 
     protected override Size MeasureOverride(Size availableSize) => default;
