@@ -404,6 +404,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਪਾਥ</target>
         <note>The Memory tab's column of the paths that keep objects alive.</note>
       </trans-unit>
+      <trans-unit id="AddressColumn">
+        <source>Address</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪਤਾ</target>
+        <note>The Memory tab's column of each object's address in the heap, written in hexadecimal (0x7f3a…).</note>
+      </trans-unit>
       <trans-unit id="KeyPathColumn">
         <source>Key retention path</source>
         <target state="translated" state-qualifier="leveraged-mt">ਮੁੱਖ ਰਿਟੈਂਸ਼ਨ ਪਾਥ</target>

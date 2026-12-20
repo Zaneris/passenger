@@ -8283,10 +8283,6 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         [("/Debugging/AttachToProcessDialog.cs", "rows")] = "its processes stand under headings, those attached to before and each container's",
         [("/Vcs/ConflictsDialog.cs", "list")] = "its files are chosen apart, any of them, where the grid chooses a run of rows",
         [("/Profiling/MemoryView.cs", "snapshotList")] = "the kept snapshots stand under no titles",
-        [("/Profiling/MemoryView.cs", "types")] = "moves onto the grid in #3358's next step",
-        [("/Profiling/MemoryView.cs", "deltas")] = "moves onto the grid in #3358's next step",
-        [("/Profiling/MemoryView.cs", "objects")] = "moves onto the grid in #3358's next step",
-        [("/Profiling/MemoryView.cs", "keyPaths")] = "moves onto the grid in #3358's next step",
     };
 
     /// <summary>A table of rows and columns is the grid (CellGrid, a tool window's under its titles through CellGrid.Under), so

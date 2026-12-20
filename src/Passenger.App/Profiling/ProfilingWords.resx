@@ -333,6 +333,10 @@
     <value>Path</value>
     <comment>The Memory tab's column of the paths that keep objects alive.</comment>
   </data>
+  <data name="AddressColumn" xml:space="preserve">
+    <value>Address</value>
+    <comment>The Memory tab's column of each object's address in the heap, written in hexadecimal (0x7f3a…).</comment>
+  </data>
   <data name="KeyPathColumn" xml:space="preserve">
     <value>Key retention path</value>
     <comment>The Memory tab's column of the paths that keep most of a set of objects alive.</comment>
