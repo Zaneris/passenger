@@ -43,6 +43,9 @@ public sealed class ProfilerView : DockPanel
     private const double NumberWidth = 92;
     private static readonly string NumberColumn = NumberWidth.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>A tree's share column, as wide as "100.0%" with a cell's room, so a call's name keeps the rest.</summary>
+    private const double ShareWidth = 60;
+
     private readonly MeasuredTree<CallNode> calls;
 
     /// <summary>The call tree's top nodes (threads, and a Godot game's GDScript and engine), the samples its shares are of,
@@ -98,7 +101,7 @@ public sealed class ProfilerView : DockPanel
         calls = new MeasuredTree<CallNode>(
         [
             MethodOf(node => callTops.Contains(node)),
-            new(ProfilingWords.ShareColumn, node => Numbers.Percent(100.0 * node.Total / callsWhole, 1).Shown, Number: true, Width: NumberWidth, Value: node => node.Total),
+            new(ProfilingWords.ShareColumn, node => Numbers.Percent(100.0 * node.Total / callsWhole, 1).Shown, Number: true, Width: ShareWidth, Value: node => node.Total),
             new(ProfilingWords.TimeInAllColumn, node => ProfilingWords.Milliseconds(Numbers.Column(node.Total * samplePeriod, 0)).Shown, Number: true, Width: NumberWidth,
                 Value: node => node.Total),
             new(ProfilingWords.OwnTimeColumn, node => ProfilingWords.Milliseconds(Numbers.Column(node.Self * samplePeriod, 0)).Shown, Number: true, Muted: node => node.Self == 0,
@@ -121,7 +124,7 @@ public sealed class ProfilerView : DockPanel
         [
             MethodOf(node => traced is { } type && node == type.BackTraces),
             new(ProfilingWords.ShareColumn, node => traced is { BackTraces.Total: > 0 } type ? Numbers.Percent(100.0 * node.Total / type.BackTraces.Total, 1).Shown : string.Empty,
-                Number: true, Width: NumberWidth, Value: node => node.Total),
+                Number: true, Width: ShareWidth, Value: node => node.Total),
             new(ProfilingWords.SizeColumn, node => Sizes.Words(node.Total * 1024L).Shown, Number: true, Width: NumberWidth, Value: node => node.Total),
         ], node => node.Ordered, new TreeLook<CallNode>
         {
