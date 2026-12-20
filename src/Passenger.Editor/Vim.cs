@@ -709,6 +709,7 @@ public sealed partial class Vim(VimRegisters registers)
         inserting = new InsertSession(command.Keys, command.Count, how, carets.Items[0].Caret, length, carets.Count, carets.Items.Min(c => c.Caret)) { Moved = moved };
         lineBreaks = carets.Count == 1 ? [] : null;
         movedFrom = null;
+        (lastTyped, restoredIndent) = (null, null);
     }
 
     /// <summary>An insert session: the command that began it and how, where its first caret began, the text's length and
@@ -741,6 +742,8 @@ public sealed partial class Vim(VimRegisters registers)
         {
             return PutRegisterTyped(key, text, selections, view);
         }
+        string? typedBefore = lastTyped;
+        lastTyped = VimKeys.IsTyped(key) ? key : null;
         if (key is VimKeys.Left or VimKeys.Right or VimKeys.Up or VimKeys.Down or VimKeys.Home or VimKeys.End or VimKeys.PageUp or VimKeys.PageDown)
         {
             movedFrom = new MovedFrom(text, selections, key is VimKeys.Home or VimKeys.End) { Made = made };
@@ -754,11 +757,15 @@ public sealed partial class Vim(VimRegisters registers)
         }
         switch (key)
         {
+            case VimKeys.Enter when restoredIndent is not null:
+                return new VimResult(true, Edits: [TypedBreak(text, selections, view)]);
             case VimKeys.Enter:
                 FollowLineBreak(text, selections, view);
                 break;
             case VimKeys.CtrlW or VimKeys.CtrlU:
                 return DeletedBefore(key == VimKeys.CtrlW, text, selections);
+            case VimKeys.CtrlD when typedBefore is "0" or "^" && IndentTakenAway(typedBefore, text, selections) is { } taken:
+                return taken;
             case VimKeys.CtrlT or VimKeys.CtrlD:
                 return Reindented(key == VimKeys.CtrlT, text, selections, view);
             case VimKeys.CtrlR:
@@ -774,6 +781,89 @@ public sealed partial class Vim(VimRegisters registers)
 
     /// <summary>Set after CTRL-R in insert mode, while the register to put is still to be named.</summary>
     private bool puttingRegister;
+
+    /// <summary>The character insert mode's last key typed, which 0 CTRL-D and ^ CTRL-D read; null after any other key.</summary>
+    private string? lastTyped;
+
+    /// <summary>The indent ^ CTRL-D took away, which the session's next line break writes in place of the line's.</summary>
+    private string? restoredIndent;
+
+    /// <summary>0 CTRL-D and ^ CTRL-D (<paramref name="typed"/>): at each caret the 0 or ^ just typed before it taken away,
+    /// then all the indent its line is left with, ^ keeping that indent for the next line break (<see cref="restoredIndent"/>);
+    /// on the session's first line pressed again by . before what it typed. Null where a caret has no such character before it.</summary>
+    private VimResult? IndentTakenAway(string typed, TextSnapshot text, SelectionSet selections)
+    {
+        List<TextEdit> edits = [];
+        string? indent = null;
+        foreach (Selection c in selections.Items)
+        {
+            LineSpan line = VimMotions.LineOf(text, c.Caret);
+            if (c.Caret <= line.Start || text.GetText(c.Caret - 1, 1) != typed)
+            {
+                return null;
+            }
+            int end = TextNavigation.IndentEnd(text, line);
+            if (end >= c.Caret - 1)
+            {
+                // Blank before it, the indent goes on past the caret through the blanks after it.
+                int blanks = c.Caret;
+                while (blanks < line.End && text[blanks] is ' ' or '\t')
+                {
+                    blanks++;
+                }
+                indent ??= text.GetText(line.Start, c.Caret - 1 - line.Start) + text.GetText(c.Caret, blanks - c.Caret);
+                edits.Add(new TextEdit(line.Start, blanks - line.Start, string.Empty));
+                continue;
+            }
+            indent ??= text.GetText(line.Start, end - line.Start);
+            edits.Add(new TextEdit(line.Start, end - line.Start, string.Empty));
+            edits.Add(new TextEdit(c.Caret - 1, 1, string.Empty));
+        }
+        restoredIndent = typed == "^" ? indent : null;
+        int caret = selections.Primary.Caret;
+        if (inserting is { Carets: 1 } one)
+        {
+            // What goes of the text the insert began in, before it and after the caret, leaves it; on its first line . takes the indent away again.
+            int before = edits.Sum(e => Math.Max(0, Math.Min(e.End, one.First) - e.Start));
+            int after = edits.Sum(e => Math.Max(0, e.End - Math.Max(e.Start, caret)));
+            int above = edits.Sum(e => Math.Max(0, Math.Min(e.End, one.Top) - e.Start));
+            bool firstLine = !text.GetText(one.First, Math.Max(0, caret - one.First)).Contains('\n', StringComparison.Ordinal);
+            inserting = one with { First = one.First - before, Top = one.Top - above, Length = one.Length - before - after,
+                Before = firstLine ? [.. one.Before, typed, VimKeys.CtrlD] : one.Before };
+        }
+        lastTyped = null;
+        return new VimResult(true, Edits: [new EditPlan(edits, TextEditing.MapThrough(selections, edits), EditKind.Joined)]);
+    }
+
+    /// <summary>A line break typed in an insert session as Enter makes it (<see cref="FollowLineBreak"/>), its indent the one
+    /// ^ CTRL-D took away where it took one.</summary>
+    private EditPlan TypedBreak(TextSnapshot text, SelectionSet selections, IVimView view)
+    {
+        EditPlan plan = BreakPlan(text, selections, view);
+        FollowLineBreak(text, selections, view);
+        restoredIndent = null;
+        return plan with { Kind = EditKind.Joined };
+    }
+
+    /// <summary>The edit Enter makes at each caret, its indent the one ^ CTRL-D took away where it took one.</summary>
+    private EditPlan BreakPlan(TextSnapshot text, SelectionSet selections, IVimView view)
+    {
+        EditPlan plan = TextEditing.NewLine(text, selections, view.LineEnding, view.Indent, view.Markup);
+        if (restoredIndent is not { } indent || plan.Split.Count > 0 || plan.Edits.Count != selections.Count
+            || plan.Edits.Any(e => !e.Text.StartsWith(view.LineEnding, StringComparison.Ordinal) || !e.Text.AsSpan(view.LineEnding.Length).Trim(" \t").IsEmpty))
+        {
+            return plan;
+        }
+        List<TextEdit> edits = [.. plan.Edits.Select(e => e with { Text = view.LineEnding + indent })];
+        List<Selection> carets = [];
+        int moved = 0;
+        foreach (TextEdit edit in edits)
+        {
+            carets.Add(Selection.At(edit.Start + moved + edit.Text.Length));
+            moved += edit.Text.Length - edit.Length;
+        }
+        return plan with { Edits = edits, Selections = SelectionSet.Create(carets, selections.PrimaryIndex) };
+    }
 
     /// <summary>Set after CTRL-R CTRL-O or CTRL-R CTRL-P, which put any register's text as it is.</summary>
     private bool puttingLiterally;
@@ -810,8 +900,7 @@ public sealed partial class Vim(VimRegisters registers)
         {
             if (i > 0)
             {
-                FollowLineBreak(text, selections, view);
-                Typed(TextEditing.NewLine(text, selections, view.LineEnding, view.Indent, view.Markup) with { Kind = EditKind.Joined });
+                Typed(TypedBreak(text, selections, view));
             }
             if (parts[i].Length > 0)
             {
@@ -1067,7 +1156,7 @@ public sealed partial class Vim(VimRegisters registers)
         {
             return;
         }
-        EditPlan plan = TextEditing.NewLine(text, selections, view.LineEnding, view.Indent, view.Markup);
+        EditPlan plan = BreakPlan(text, selections, view);
         inserting = session with { Length = session.Length - plan.Edits.Sum(e => e.Length) };
         if (lineBreaks is not null && plan is { Split: [], Edits: [{ } edit] } && edit.Text.StartsWith(view.LineEnding, StringComparison.Ordinal)
             && edit.Text.AsSpan(view.LineEnding.Length).Trim(" \t").IsEmpty && (lineBreaks.Count == 0 || lineBreaks[^1].At < edit.Start))
@@ -2078,7 +2167,13 @@ public sealed partial class Vim(VimRegisters registers)
             {
                 foreach (string deleting in change.Before)
                 {
-                    // What the insert deleted past where it began, deleted again as it was.
+                    // What the insert deleted past where it began, deleted again as it was: a 0 or ^ typed for the CTRL-D after it.
+                    if (VimKeys.IsTyped(deleting))
+                    {
+                        Type(deleting);
+                        lastTyped = deleting;
+                        continue;
+                    }
                     Follow(Press(deleting, text, carets, view));
                 }
                 int from = 0;
@@ -2086,8 +2181,7 @@ public sealed partial class Vim(VimRegisters registers)
                 {
                     // Each line break Enter made is made again as Enter makes it here, its blanks taken and its indent this line's.
                     Type(change.Inserted[from..at]);
-                    FollowLineBreak(text, carets, view);
-                    Follow(new VimResult(true, Edits: [TextEditing.NewLine(text, carets, view.LineEnding, view.Indent, view.Markup) with { Kind = EditKind.Joined }]));
+                    Follow(new VimResult(true, Edits: [TypedBreak(text, carets, view)]));
                     from = at + 1;
                 }
                 Type(change.Inserted[from..]);
