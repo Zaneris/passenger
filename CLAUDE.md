@@ -478,7 +478,8 @@ pointer's "never" is a rule.
   (`FunctionsHost`); deploy logins are read from each tool's files, never by running a cloud CLI; metrics only while
   shown.
 - **DB Deck.** Whatever differs by kind of database is its engine's (`Database/Engines`, one class a kind: its words part
-  and its `.Driver.cs`; `kind.Engine`), never a switch on `DatabaseKind` (DatabaseRulesTests). `DatabaseController` reads
+  and its `.Driver.cs`; `kind.Engine`), never a switch on `DatabaseKind` (DatabaseRulesTests). A driver `HeldReads.Drivers` names moves only with its proof
+  that it sends a text as one statement: its pin is the version proven (DatabaseRulesTests). `DatabaseController` reads
   one thing at a time (`Refusals.DatabaseBusy`); a table's partitions are
   known only through `DatabasePartitions` (the tree, completion's catalog, an agent's `database`, `SchemaReads`), a
   partition standing under its table, never among the tables, and a key one row naming its columns; a cell's value
