@@ -36,7 +36,8 @@ public sealed class VimModeTests : IDisposable
         ("a closed fold is one line to Vim's keys and insert mode opens it", A_closed_fold_is_one_line_to_vims_keys_and_insert_mode_opens_it),
         ("Vim mode's Ctrl keys scroll and count under every keymap, and Settings gives them back to the keymap", Ctrl_D_and_Ctrl_U_scroll_half_the_view_under_every_keymap),
         (":set relativenumber and number read and change Settings' line numbers, which the gutter shows", Set_relativenumber_and_number_read_and_change_settings_line_numbers),
-        ("leaving insert mode lets go of the code's list, by a mapping and by Ctrl+[", Leaving_insert_mode_lets_go_of_the_codes_list));
+        ("insert mode's Ctrl+N and Ctrl+P open and walk the code's list, and leaving insert mode lets go of it, by a mapping and by Ctrl+[",
+            Ctrl_N_and_P_walk_the_codes_list_and_leaving_insert_mode_lets_go_of_it));
 
     [AvaloniaFact]
     public void Ex_commands_save_and_change_every_file_as_one_command_of_undo() => Cases.All(
@@ -777,9 +778,10 @@ public sealed class VimModeTests : IDisposable
         }
     }
 
-    /// <summary>The code's list is insert mode's: leaving it by a mapping, which no Escape closes the list for, lets go of
-    /// the list as Escape does, and Ctrl+[ closes it as Escape does (#3327).</summary>
-    private void Leaving_insert_mode_lets_go_of_the_codes_list()
+    /// <summary>The code's list is insert mode's: Ctrl+N opens it as Complete does, Ctrl+N and Ctrl+P choose its next and
+    /// previous row as Down and Up do (#3352), leaving insert mode by a mapping, which no Escape closes the list for, lets
+    /// go of the list as Escape does, and Ctrl+[ closes it as Escape does (#3327).</summary>
+    private void Ctrl_N_and_P_walk_the_codes_list_and_leaving_insert_mode_lets_go_of_it()
     {
         string state = Path.Combine(folder, "state-list");
         Directory.CreateDirectory(state);
@@ -793,8 +795,28 @@ public sealed class VimModeTests : IDisposable
             Ui.WaitFor(() => window.VimMappings.All.Count == 1, "the mappings file read as Vim mode came on");
             foreach ((string keys, string leaving) in new[] { ("oindent_s", "jk"), ("A", "control OPEN_BRACKET") })
             {
-                Keys(window, keys);
-                Ui.Run(window, AppActions.Complete);
+                if (leaving == "jk")
+                {
+                    // Typed as one input, which opens no list, so Ctrl+N opens it.
+                    Keys(window, keys[..1]);
+                    window.KeyTextInput(keys[1..]);
+                    Ui.Settle();
+                    Assert.False(window.Assist.IsCompletionOpen, "The list opened as the key's name was typed, so Ctrl+N's opening of it goes untried");
+                    Ui.Press(window, "control N");
+                    Ui.WaitFor(() => window.Assist.IsCompletionOpen && window.Assist.CompletionLabels.Count > 1, "the .editorconfig's keys listed by Ctrl+N");
+                    string first = window.Assist.CompletionChosen!;
+                    List<string> labels = [.. window.Assist.CompletionLabels];
+                    Ui.Press(window, "control N");
+                    string next = window.Assist.CompletionChosen!;
+                    Ui.Press(window, "control P");
+                    Assert.True(first == labels[0] && next == labels[1] && window.Assist.CompletionChosen == first && Text(editor) == "[*]\nindent_s\n",
+                        $"Ctrl+N opened [{string.Join(", ", labels)}] on {first}, then chose {next}, and Ctrl+P {window.Assist.CompletionChosen} over \"{Text(editor)}\", where they open the list on its first row and walk it as Down and Up do");
+                }
+                else
+                {
+                    Keys(window, keys);
+                    Ui.Run(window, AppActions.Complete);
+                }
                 Ui.WaitFor(() => window.Assist.IsCompletionOpen, "the .editorconfig's keys listed");
                 if (leaving == "jk")
                 {

@@ -43,6 +43,10 @@ public enum VimRequestKind
     /// <summary>:set of number or relativenumber: the line numbers its options now say (<see cref="VimOptions.Numbers"/>)
     /// put in force as the host's setting.</summary>
     LineNumbers,
+
+    /// <summary>Insert mode's CTRL-N and CTRL-P: the code's list of choices opened, or its next (a positive count) or
+    /// previous choice taken while it is open.</summary>
+    Complete,
 }
 
 /// <summary>A request of the host: what to do, the file to open (or the action to run), and how many steps.</summary>

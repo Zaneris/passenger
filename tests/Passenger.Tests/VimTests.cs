@@ -472,6 +472,35 @@ public sealed partial class VimTests
         Pressing(["one two", "three"], 1, 7, "A<C-w><C-w>X<Esc>jI<C-w>Y<Esc>"),
         Pressing(["one.two  ", "    four five"], 1, 9, "A<C-w>Z<Esc>j$a x<C-u>Y<C-u>W<Esc>"),
         Pressing(["one two", "three"], 1, 1, "yiwjA <C-r>\"!<C-c>"),
+        // CTRL-W and CTRL-U past where the insert began made again by ., and one reaching that start typing the insert once whatever its count.
+        Pressing(["one two", "three four"], 1, 7, "A<C-w>X<Esc>j$."),
+        Pressing(["    one two", "    three four"], 1, 11, "A<C-u>Y<Esc>j."),
+        Pressing(["one two", "three four"], 1, 7, "A<C-w>X<C-w><C-w>Y<Esc>j$."),
+        Pressing(["one two", "three four"], 1, 7, "A<C-w><CR>Z<Esc>j$.u"),
+        Pressing(["one two", "three four"], 1, 5, "3a<C-w>X<Esc>j."),
+        Pressing(["one two ", "three four"], 1, 8, "3Aab<C-w>X<Esc>j$."),
+        Pressing(["one two", "three four"], 1, 7, "3a ab<C-u>X<Esc>3a ab<C-w>Y<Esc>"),
+        // CTRL-R typing in the unnamed register's lines, each line's indent made as Enter makes it, as . makes it again.
+        Pressing(["    one", "x", "y"], 2, 1, "yjggA <C-r>\"<Esc>j."),
+        Pressing(["    one", "x", "y"], 2, 1, "yjggA <C-r><C-r>\"Z<Esc>u"),
+        // Insert mode's CTRL-O: one command between two steps of undo, the count dropped, a caret past the line's end kept so, Escape cancelling, . typing what followed.
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>ddy<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>ddy<Esc>u"),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>ddy<Esc>uuu"),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>wy<Esc>j0."),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>w<Esc>j0."),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>dwy<Esc>j0."),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>2wy<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>ay<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 1, "ix<C-o>\"ayiwy<C-r>a<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 3, "Ax<C-o>ly<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 3, "Ax<C-o>hy<Esc>"),
+        Pressing(["abc def", "ghi jkl"], 1, 3, "Ax<C-o>jy<Esc>"),
+        Pressing(["abc"], 1, 1, "A<C-o>x<Esc>"),
+        Pressing(["abc"], 1, 1, "3ix<C-o>0y<Esc>"),
+        Pressing(["abc"], 1, 1, "Ax<C-o><Esc>y<Esc>"),
+        Pressing(["ab", "cd"], 1, 1, "ix<C-o>v<Esc>y<Esc>u"),
+        Pressing(["abc"], 1, 1, "Ax<C-o>:s/a/A/<CR>y<Esc>"),
         // Insert mode's CTRL-T and CTRL-D, the indent rounded to a shiftwidth and the caret kept on its text.
         Pressing(["  one", "      two", "    three"], 1, 3, "i<C-t>x<Esc>jA<C-d>y<Esc>jA<C-d><C-d>z<Esc>"),
         // The command line's Ctrl-W takes back the word before it by its kind, a word's characters or punctuation, not all back to a blank.
@@ -1504,7 +1533,7 @@ public sealed partial class VimTests
         VimMode was = VimMode.Normal, VimMode now = VimMode.Normal)
     {
         bool typing = was is VimMode.Insert or VimMode.Replace;
-        bool entering = !typing && now is VimMode.Insert or VimMode.Replace;
+        bool entering = !typing && now is VimMode.Insert or VimMode.Replace && !result.ResumesInsert;
         bool oneStep = !entering && !typing && result.Edits is { Count: > 1 };
         long place = view.UndoPlace;
         if (entering || oneStep)

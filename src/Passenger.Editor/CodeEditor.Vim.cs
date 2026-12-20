@@ -299,7 +299,7 @@ public sealed partial class CodeEditor
             // Undo puts back carets at the visual stretches' starts, never the stretches themselves.
             Selections = selections.With(s => Selection.At(s.Start));
         }
-        bool entering = was is not (VimMode.Insert or VimMode.Replace) && vim?.Mode is VimMode.Insert or VimMode.Replace;
+        bool entering = was is not (VimMode.Insert or VimMode.Replace) && vim?.Mode is VimMode.Insert or VimMode.Replace && !result.ResumesInsert;
         if (entering)
         {
             FollowVimMode();

@@ -168,9 +168,9 @@
         <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+V does in Vim mode.</note>
       </trans-unit>
       <trans-unit id="CtrlODoes">
-        <source>Back to the place before</source>
-        <target state="translated" state-qualifier="leveraged-mt">Volver a la ubicación anterior</target>
-        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (jumps back).</note>
+        <source>Jump back, or one command</source>
+        <target state="translated" state-qualifier="leveraged-mt">Volver atrás o un comando</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (normal mode: jumps back to the place before; insert mode: runs one normal-mode command, then goes on typing).</note>
       </trans-unit>
       <trans-unit id="CtrlIDoes">
         <source>On to the place after</source>
@@ -236,6 +236,16 @@
         <source>Indent the line (insert)</source>
         <target state="translated" state-qualifier="leveraged-mt">Sangrar la línea (inserción)</target>
         <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+T does in Vim mode (only in insert mode: adds one indent step to the caret's line).</note>
+      </trans-unit>
+      <trans-unit id="CtrlNDoes">
+        <source>Next completion (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Siguiente sugerencia (inserción)</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+N does in Vim mode (only in insert mode: opens the code's list of completions, or takes its next choice).</note>
+      </trans-unit>
+      <trans-unit id="CtrlPDoes">
+        <source>Previous completion (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sugerencia anterior (inserción)</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+P does in Vim mode (only in insert mode: opens the code's list of completions, or takes its previous choice).</note>
       </trans-unit>
       <trans-unit id="NoPreviousCommandLine">
         <source>E30: No previous command line</source>

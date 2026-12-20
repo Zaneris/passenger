@@ -136,6 +136,17 @@ public partial class MainWindow
             case VimRequestKind.LineNumbers:
                 NumbersAsVimSets();
                 break;
+            case VimRequestKind.Complete when editor == Editors.CodeEditor:
+                // CTRL-N and CTRL-P walk the code's list as Down and Up do, the first opening it as Complete does.
+                if (!assist.IsCompletionOpen)
+                {
+                    Request(A.Complete);
+                }
+                else
+                {
+                    assist.TakeKey(request.Count > 0 ? EditorActions.Down : EditorActions.Up);
+                }
+                break;
         }
     }
 

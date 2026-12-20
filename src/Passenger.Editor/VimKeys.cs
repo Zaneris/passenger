@@ -39,6 +39,8 @@ public static class VimKeys
     public const string CtrlL = "<C-l>";
     public const string CtrlC = "<C-c>";
     public const string CtrlT = "<C-t>";
+    public const string CtrlN = "<C-n>";
+    public const string CtrlP = "<C-p>";
 
     /// <summary>Any other press, which Vim mode leaves to the keymap and a macro does not record.</summary>
     public const string Other = "<Other>";

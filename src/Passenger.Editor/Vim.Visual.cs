@@ -41,6 +41,9 @@ public sealed partial class Vim
         public IReadOnlyList<int> Breaks { get; init; } = [];
 
         public bool JoinedNothing { get; init; }
+
+        /// <summary>The CTRL-W and CTRL-U an insert pressed past where it began, which . presses again before typing.</summary>
+        public IReadOnlyList<string> Before { get; init; } = [];
     }
 
     private static readonly HashSet<string> VisualOperators = ["d", "x", VimKeys.Delete, "X", "D", "c", "s", "C", "S", "R", "y", "Y", ">", "<", "=", "~", "u", "U", "J", "p", "P", "I", "A"];

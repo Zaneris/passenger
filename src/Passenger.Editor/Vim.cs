@@ -59,6 +59,10 @@ public sealed record VimResult(bool Taken, SelectionSet? Selections = null, IRea
     /// insert, as Vim's autoindent takes it; the rest a step of their own.</summary>
     public bool Amends { get; init; }
 
+    /// <summary>Whether insert mode resumes after the command insert mode's CTRL-O ran: <see cref="Edits"/> the command's
+    /// own step of undo, the insert's a step after them.</summary>
+    public bool ResumesInsert { get; init; }
+
     /// <summary>The last of <see cref="Edits"/>, or null with none.</summary>
     public EditPlan? Edit => Edits is { Count: > 0 } edits ? edits[^1] : null;
 
@@ -78,7 +82,8 @@ public sealed partial class Vim(VimRegisters registers)
         [(VimKeys.CtrlR, VimWords.CtrlRDoes), (VimKeys.CtrlV, VimWords.CtrlVDoes), (VimKeys.CtrlO, VimWords.CtrlODoes), (VimKeys.CtrlI, VimWords.CtrlIDoes),
             (VimKeys.CtrlD, VimWords.CtrlDDoes), (VimKeys.CtrlU, VimWords.CtrlUDoes), (VimKeys.CtrlE, VimWords.CtrlEDoes), (VimKeys.CtrlY, VimWords.CtrlYDoes),
             (VimKeys.CtrlF, VimWords.CtrlFDoes), (VimKeys.CtrlB, VimWords.CtrlBDoes), (VimKeys.CtrlA, VimWords.CtrlADoes), (VimKeys.CtrlX, VimWords.CtrlXDoes),
-            (VimKeys.CtrlL, VimWords.CtrlLDoes), (VimKeys.CtrlW, VimWords.CtrlWDoes), (VimKeys.CtrlC, VimWords.CtrlCDoes), (VimKeys.CtrlT, VimWords.CtrlTDoes)];
+            (VimKeys.CtrlL, VimWords.CtrlLDoes), (VimKeys.CtrlW, VimWords.CtrlWDoes), (VimKeys.CtrlC, VimWords.CtrlCDoes), (VimKeys.CtrlT, VimWords.CtrlTDoes),
+            (VimKeys.CtrlN, VimWords.CtrlNDoes), (VimKeys.CtrlP, VimWords.CtrlPDoes)];
 
     /// <summary>The most undos or redos a count asks for at once: the window queues each apart.</summary>
     private const int MostRepeated = 1000;
@@ -260,7 +265,73 @@ public sealed partial class Vim(VimRegisters registers)
     public bool Playing { get; set; }
 
     public VimResult Press([IdentifierOf(typeof(VimKeys))] string key, TextSnapshot text, SelectionSet selections, IVimView? view = null) =>
-        Stepped(PressKey(key, text, selections, view));
+        Stepped(AfterOneCommand(key, PressKey(key, text, selections, view), text, selections));
+
+    /// <summary>Insert mode's CTRL-O: 1 as the key that pressed it is done, 2 while its one command is under way, 0 else.</summary>
+    private int oneCommand;
+
+    /// <summary>Whether the insert CTRL-O's command resumed begins at the next key, once the host has done its action.</summary>
+    private bool resumesAtNextKey;
+
+    /// <summary>Whether CTRL-O was pressed with the caret past its line's end, where insert mode resumes past the line's last
+    /// character if the command leaves the caret on it.</summary>
+    private bool oneCommandAtEnd;
+
+    /// <summary>Insert mode resumed where CTRL-O's one command is done: normal mode with nothing typed toward another, the
+    /// command's own insert (a, o) not nesting, Escape cancelling it; the resumed insert one a move began, so typing
+    /// nothing leaves . to the one before.</summary>
+    private VimResult AfterOneCommand([IdentifierOf(typeof(VimKeys))] string key, VimResult result, TextSnapshot text, SelectionSet selections)
+    {
+        if (oneCommand == 1 || replaying)
+        {
+            oneCommand = oneCommand == 1 ? 2 : oneCommand;
+            return result;
+        }
+        if (oneCommand == 0 || Mode != VimMode.Normal || pending.Count > 0 || commandLine is not null || typedAhead.Count > 0 || result.Replay is not null)
+        {
+            oneCommand = Mode is VimMode.Insert or VimMode.Replace ? 0 : oneCommand;
+            return result;
+        }
+        oneCommand = 0;
+        Mode = VimMode.Insert;
+        result = key == VimKeys.Escape ? result with { Taken = true } : result;
+        if (result.Action is not null)
+        {
+            // What the host does (an undo) changes the text after this, so the insert resumed begins at the next key.
+            resumesAtNextKey = true;
+            return result with { ResumesInsert = true };
+        }
+        TextSnapshot after = text;
+        SelectionSet carets = result.Selections ?? selections;
+        foreach (EditPlan plan in result.Edits ?? [])
+        {
+            after = after.Apply(plan.Edits);
+            carets = plan.Selections;
+        }
+        if (oneCommandAtEnd)
+        {
+            carets = carets.With(c => VimMotions.LineOf(after, c.Caret) is { Length: > 0 } line && c.Caret == VimMotions.StepBack(after, line.End) ? Selection.At(line.End) : c);
+        }
+        Begin(new Command(["i"], 0, null, null, "i", null), "i", carets, after.Length, moved: true);
+        return result.Edits is { Count: > 0 } edits
+            ? result with { ResumesInsert = true, Edits = [.. edits.Take(edits.Count - 1), edits[^1] with { Selections = carets }] }
+            : result with { ResumesInsert = true, Selections = carets };
+    }
+
+    /// <summary>Insert mode's CTRL-O: the insert ends as Escape ends it, its count dropped and the caret kept where it is
+    /// (on the line's last character where it stood past it), and normal mode runs one command before it resumes.</summary>
+    private VimResult OneCommand(TextSnapshot text, SelectionSet selections, IVimView view)
+    {
+        LineSpan line = VimMotions.LineOf(text, selections.Primary.Caret);
+        oneCommandAtEnd = line.Length > 0 && selections.Primary.Caret == line.End;
+        if (inserting is { } session)
+        {
+            inserting = session with { Count = 0 };
+        }
+        VimResult left = LeaveInsert(text, selections, view, stepBack: false);
+        oneCommand = 1;
+        return left;
+    }
 
     /// <summary>A result marked as a step of undo where the command it ends ran as a change (<see cref="stepTaken"/>);
     /// while . presses a change's keys, the mark waits for the result it makes.</summary>
@@ -316,6 +387,11 @@ public sealed partial class Vim(VimRegisters registers)
     {
         if (Mode is VimMode.Insert or VimMode.Replace)
         {
+            if (resumesAtNextKey)
+            {
+                resumesAtNextKey = false;
+                Begin(new Command(["i"], 0, null, null, "i", null), "i", selections, text.Length, moved: true);
+            }
             OpenAtCarets(text, selections, view);
             if (FollowMoved(text, selections, view) is not { } leftBlank)
             {
@@ -637,6 +713,9 @@ public sealed partial class Vim(VimRegisters registers)
     private sealed record InsertSession(IReadOnlyList<string> Keys, int Count, string How, int First, int Length, int Carets, int Top)
     {
         public bool Moved { get; init; }
+
+        /// <summary>The CTRL-W and CTRL-U that deleted past where the insert began, which . presses again before typing.</summary>
+        public IReadOnlyList<string> Before { get; init; } = [];
     }
 
     /// <summary>What moved the carets in insert or replace mode, till the next key: the text and carets the arrow, Home,
@@ -656,7 +735,7 @@ public sealed partial class Vim(VimRegisters registers)
     {
         if (puttingRegister)
         {
-            return PutRegisterTyped(key, text, selections);
+            return PutRegisterTyped(key, text, selections, view);
         }
         if (key is VimKeys.Left or VimKeys.Right or VimKeys.Up or VimKeys.Down or VimKeys.Home or VimKeys.End or VimKeys.PageUp or VimKeys.PageDown)
         {
@@ -681,6 +760,10 @@ public sealed partial class Vim(VimRegisters registers)
             case VimKeys.CtrlR:
                 puttingRegister = true;
                 return VimResult.Held;
+            case VimKeys.CtrlO:
+                return OneCommand(text, selections, view);
+            case VimKeys.CtrlN or VimKeys.CtrlP:
+                return new VimResult(true) { Request = new VimRequest(VimRequestKind.Complete, Count: key == VimKeys.CtrlN ? 1 : -1) };
         }
         return key == VimKeys.Escape ? LeaveInsert(text, selections, view) : VimResult.Left;
     }
@@ -688,30 +771,62 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>Set after CTRL-R in insert mode, while the register to put is still to be named.</summary>
     private bool puttingRegister;
 
-    /// <summary>CTRL-R's register named: its text put before each caret as typed text (CTRL-R CTRL-R, CTRL-O and CTRL-P
-    /// still waiting for the name), the session's own; nothing for Escape or a register that holds none.</summary>
-    private VimResult PutRegisterTyped([IdentifierOf(typeof(VimKeys))] string key, TextSnapshot text, SelectionSet selections)
+    /// <summary>Set after CTRL-R CTRL-O or CTRL-R CTRL-P, which put any register's text as it is.</summary>
+    private bool puttingLiterally;
+
+    /// <summary>CTRL-R's register named: a named or clipboard register's text (a-z, A-Z, 0-9, +; any after CTRL-O or
+    /// CTRL-P) put before each caret as it is, as Neovim puts it; another's typed in as the session's own, each line break
+    /// as Enter makes it, its indent the line's. CTRL-R CTRL-R, CTRL-O and CTRL-P wait for the name; nothing for Escape or
+    /// a register that holds none.</summary>
+    private VimResult PutRegisterTyped([IdentifierOf(typeof(VimKeys))] string key, TextSnapshot text, SelectionSet selections, IVimView view)
     {
-        if (key is VimKeys.CtrlR or VimKeys.CtrlO or "<C-p>")
+        if (key is VimKeys.CtrlR or VimKeys.CtrlO or VimKeys.CtrlP)
         {
+            puttingLiterally |= key is VimKeys.CtrlO or VimKeys.CtrlP;
             return VimResult.Held;
         }
         puttingRegister = false;
+        bool literally = puttingLiterally || key is [(>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '+'];
+        puttingLiterally = false;
         if (key.Length != 1 || Registers.Get(key[0]) is not { Text.Length: > 0 } held)
         {
             return VimResult.Held;
         }
         string put = held.Text.Replace("\r\n", "\n", StringComparison.Ordinal);
-        List<TextEdit> edits = [.. selections.Items.Select(c => new TextEdit(c.Caret, 0, put))];
-        lineBreaks = null;
-        SelectionSet after = SelectionSet.Create([.. selections.Items.Select((c, i) => Selection.At(c.Caret + ((i + 1) * put.Length)))], selections.PrimaryIndex);
-        return new VimResult(true, Edits: [new EditPlan(edits, after, EditKind.Joined)]);
+        if (literally)
+        {
+            List<TextEdit> edits = [.. selections.Items.Select(c => new TextEdit(c.Caret, 0, put))];
+            lineBreaks = null;
+            SelectionSet after = SelectionSet.Create([.. selections.Items.Select((c, i) => Selection.At(c.Caret + ((i + 1) * put.Length)))], selections.PrimaryIndex);
+            return new VimResult(true, Edits: [new EditPlan(edits, after, EditKind.Joined)]);
+        }
+        List<EditPlan> plans = [];
+        string[] parts = put.Split('\n');
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (i > 0)
+            {
+                FollowLineBreak(text, selections, view);
+                Typed(TextEditing.NewLine(text, selections, view.LineEnding, view.Indent, view.Markup) with { Kind = EditKind.Joined });
+            }
+            if (parts[i].Length > 0)
+            {
+                Typed(TextEditing.Insert(text, selections, parts[i], EditKind.Joined));
+            }
+        }
+        return plans.Count == 0 ? VimResult.Held : new VimResult(true, Edits: plans);
+
+        void Typed(EditPlan plan)
+        {
+            plans.Add(plan);
+            (text, selections) = (text.Apply(plan.Edits), plan.Selections);
+        }
     }
 
     /// <summary>Insert mode's CTRL-W (<paramref name="word"/>) and CTRL-U: at each caret the word before it, the white
     /// before that word too, or all typed before it on its line, else all but the line's indent, stopping once where the
-    /// insert began; at a line's start the line break before it, joining the lines. The insert begins again where a
-    /// deletion went past its start.</summary>
+    /// insert began; at a line's start the line break before it, joining the lines. A deletion reaching the insert's start
+    /// drops its count, and one past it begins the insert again where it stopped.</summary>
     private VimResult DeletedBefore(bool word, TextSnapshot text, SelectionSet selections)
     {
         int start = inserting is { Carets: 1 } session ? session.First : -1;
@@ -759,11 +874,16 @@ public sealed partial class Vim(VimRegisters registers)
         {
             return VimResult.Held;
         }
+        if (inserting is { Carets: 1 } reached && edits[0].Start <= reached.First)
+        {
+            // Reaching where the insert began, it is typed once whatever its count.
+            inserting = reached with { Count = 0 };
+        }
         if (inserting is { Carets: 1 } one && edits[0].Start < one.First)
         {
-            // Gone past where the insert began, it begins again where the deletion stopped.
+            // Gone past where the insert began, it begins again where the deletion stopped, . deleting as much again first.
             int shorter = one.First - edits[0].Start;
-            inserting = one with { First = edits[0].Start, Top = edits[0].Start, Length = one.Length - shorter };
+            inserting = one with { First = edits[0].Start, Top = edits[0].Start, Length = one.Length - shorter, Before = [.. one.Before, word ? VimKeys.CtrlW : VimKeys.CtrlU] };
         }
         lineBreaks = null;
         return new VimResult(true, Edits: [new EditPlan(edits, TextEditing.MapThrough(selections, edits), EditKind.Joined)]);
@@ -927,8 +1047,8 @@ public sealed partial class Vim(VimRegisters registers)
     /// makes it where <paramref name="breaks"/> reads them.</summary>
     private void KeepTyped(InsertSession begun, string? typed, List<(int At, string Indent)>? breaks) =>
         lastChange = typed is not null && breaks is { Count: > 0 } && WithoutIndents(typed, breaks) is ({ } made, { } at)
-            ? new ChangeMade(begun.Keys, begun.Count, made, changeExtent) { Breaks = at }
-            : new ChangeMade(begun.Keys, begun.Count, typed ?? string.Empty, changeExtent);
+            ? new ChangeMade(begun.Keys, begun.Count, made, changeExtent) { Breaks = at, Before = begun.Before }
+            : new ChangeMade(begun.Keys, begun.Count, typed ?? string.Empty, changeExtent) { Before = begun.Before };
 
     /// <summary>Each line break Enter made in the insert session of one caret, where it put it and the indent it wrote after
     /// it; null where the session's text is kept as it stands (several carets, a break that wrote more, the host's edits).</summary>
@@ -989,7 +1109,7 @@ public sealed partial class Vim(VimRegisters registers)
 
     /// <summary>Escape in insert mode: the carets step back onto the text, a line the session indented and left blank loses
     /// its indent, a count repeats what it typed, and what it typed is kept for . to type again.</summary>
-    private VimResult LeaveInsert(TextSnapshot text, SelectionSet selections, IVimView view)
+    private VimResult LeaveInsert(TextSnapshot text, SelectionSet selections, IVimView view, bool stepBack = true)
     {
         Mode = VimMode.Normal;
         InsertSession? session = inserting;
@@ -1007,7 +1127,7 @@ public sealed partial class Vim(VimRegisters registers)
         }
         string? typed = session is null ? null : TypedIn(session, text, selections);
         // One a move began that typed nothing leaves . and the marks [ ] and . to the insert before it.
-        bool keeps = session is not { Moved: true } || typed is not "";
+        bool keeps = session is not { Moved: true } || typed is not "" || session.Before.Count > 0;
         List<(int At, string Indent)>? breaks = session is { Carets: 1 } one && typed is not null ? BreaksIn(text, one.First, typed) : null;
         // The lines the block's session began on, past which a line break it typed went.
         int lines = blockStart?.Text.LineCount ?? text.LineCount;
@@ -1145,7 +1265,7 @@ public sealed partial class Vim(VimRegisters registers)
         {
             // A caret after a closed fold (the end of the last line it hides) steps back from the end of the line it shows on.
             int at = plans.Count == 0 ? OutOfFolds(text, c.Caret) : c.Caret;
-            return Selection.At(Settled(text, Math.Max(VimMotions.StepBack(text, at), VimMotions.LineOf(text, at).Start), breakEnds));
+            return Selection.At(Settled(text, stepBack ? Math.Max(VimMotions.StepBack(text, at), VimMotions.LineOf(text, at).Start) : at, breakEnds));
         });
         // A block's insert that typed nothing steps back from its first line's place, as any insert's Escape does.
         SelectionSet back = blockCorner is { } corner && corner <= text.Length
@@ -1942,6 +2062,11 @@ public sealed partial class Vim(VimRegisters registers)
             }
             if (Mode == VimMode.Insert)
             {
+                foreach (string deleting in change.Before)
+                {
+                    // What the insert deleted past where it began, deleted again as it was.
+                    Follow(Press(deleting, text, carets, view));
+                }
                 int from = 0;
                 foreach (int at in change.Breaks)
                 {

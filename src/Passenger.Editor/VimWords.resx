@@ -145,8 +145,8 @@
     <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+V does in Vim mode.</comment>
   </data>
   <data name="CtrlODoes" xml:space="preserve">
-    <value>Back to the place before</value>
-    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (jumps back).</comment>
+    <value>Jump back, or one command</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (normal mode: jumps back to the place before; insert mode: runs one normal-mode command, then goes on typing).</comment>
   </data>
   <data name="CtrlIDoes" xml:space="preserve">
     <value>On to the place after</value>
@@ -199,6 +199,14 @@
   <data name="CtrlTDoes" xml:space="preserve">
     <value>Indent the line (insert)</value>
     <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+T does in Vim mode (only in insert mode: adds one indent step to the caret's line).</comment>
+  </data>
+  <data name="CtrlNDoes" xml:space="preserve">
+    <value>Next completion (insert)</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+N does in Vim mode (only in insert mode: opens the code's list of completions, or takes its next choice).</comment>
+  </data>
+  <data name="CtrlPDoes" xml:space="preserve">
+    <value>Previous completion (insert)</value>
+    <comment>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+P does in Vim mode (only in insert mode: opens the code's list of completions, or takes its previous choice).</comment>
   </data>
   <data name="NoPreviousCommandLine" xml:space="preserve">
     <value>E30: No previous command line</value>
