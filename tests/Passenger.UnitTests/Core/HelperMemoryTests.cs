@@ -17,7 +17,8 @@ public class HelperMemoryTests
         ("A status gives its anonymous memory resident and swapped", A_status_gives_its_anonymous_memory_resident_and_swapped),
         ("A status with swap off gives its resident memory alone", A_status_with_swap_off_gives_its_resident_memory_alone),
         ("A status with no anonymous memory line gives none", A_status_with_no_anonymous_memory_line_gives_none),
-        ("Reading this processs own memory allocates nothing", Reading_this_processs_own_memory_allocates_nothing));
+        ("Reading this processs own memory allocates nothing", Reading_this_processs_own_memory_allocates_nothing),
+        ("A helper may hold all the machine gives but what the system keeps", A_helper_may_hold_all_the_machine_gives_but_what_the_system_keeps));
 
     private void A_status_gives_its_anonymous_memory_resident_and_swapped()
     {
@@ -39,6 +40,15 @@ public class HelperMemoryTests
         long? held = HelperMemory.HeldOf(Encoding.ASCII.GetBytes(Written.Replace("RssAnon:", "XRssAnon:", StringComparison.Ordinal)));
 
         Assert.True(held is null, $"A status with no RssAnon line read as {held} bytes held, a size made up from another line");
+    }
+
+    private void A_helper_may_hold_all_the_machine_gives_but_what_the_system_keeps()
+    {
+        const long Gigabyte = 1024L * 1024 * 1024;
+        long small = HelperMemory.BoundOf(8 * Gigabyte), large = HelperMemory.BoundOf(32 * Gigabyte);
+
+        Assert.True(small == 13 * Gigabyte / 2 && large == 28 * Gigabyte,
+            $"A helper may hold {small} bytes of 8 GB and {large} of 32 GB: half the machine ends a large solution's honest work on a small one, and none kept leaves the system nothing");
     }
 
     private void Reading_this_processs_own_memory_allocates_nothing()

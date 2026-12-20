@@ -1239,8 +1239,8 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>An agent's Passenger whose helpers may hold no more than <see cref="HelperMemory.BoundVariable"/> says (1 MB,
     /// which each passes as it starts) ends its C# language server, the one it started ahead, and its project host once each
-    /// holds more, as it would one grown past half the machine, saying so in its log, and starts the language server again
-    /// in its place: a helper's memory is watched in a Passenger nobody sees as in a person's.</summary>
+    /// holds more, as it would one grown past what the machine can give it, saying so in its log, and starts the language
+    /// server again in its place: a helper's memory is watched in a Passenger nobody sees as in a person's.</summary>
     private async Task An_agents_passenger_ends_its_language_server_and_project_host_past_the_memory_a_helper_may_hold_and_starts_the_server_again()
     {
         string folder = PathNames.Canonical(await TakeFolderAsync());
@@ -1251,7 +1251,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         string log = string.Empty;
         // Each helper is looked at every HelperMemory.Every, and one ended at a look.
         Assert.True(await Waiting.UntilAsync(() => server.IsMatch(log = Ui.Shared(logged)) && host.IsMatch(log), TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(250)),
-            $"The agent's Passenger did not end its language server and its project host past the 1 MB a helper may hold, as one grown past half the machine would be.{Said()}");
+            $"The agent's Passenger did not end its language server and its project host past the 1 MB a helper may hold, as one grown past what the machine can give it would be.{Said()}");
         Match ended = server.Match(log);
         string first = ended.Groups[1].Value;
         Assert.True(log.Contains($"C# language server (process {first}) started ahead for {folder} ", StringComparison.Ordinal),
