@@ -44,6 +44,13 @@ public sealed class Sparkline : ValueChart
         init => Scale.Unit = value;
     }
 
+    /// <summary>How its axis writes a bound and zero, where plainer than a reading's words (<see cref="ValueScale.AxisUnit"/>).</summary>
+    public Func<double, Words>? AxisUnit
+    {
+        get => Scale.AxisUnit;
+        init => Scale.AxisUnit = value;
+    }
+
     /// <summary>A reading's words, a value for each line, in its tip and as the latest; by default its one value in the
     /// unit's words, or each line's named (<see cref="Names"/>) and listed.</summary>
     public Func<double[], Words>? ReadingWords { get; init; }

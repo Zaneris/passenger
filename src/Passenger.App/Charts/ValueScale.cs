@@ -36,6 +36,10 @@ public sealed class ValueScale
     /// <summary>How a value is said: a number, a while, a size or a share, as its chart's values are.</summary>
     public Func<double, Words> Unit { get; set; } = value => Numbers.Words(value, 2);
 
+    /// <summary>How its axis writes a bound and zero, where that is plainer than a reading's words (a share's "0%" where a
+    /// reading keeps its places, "0.00%"); null for <see cref="Unit"/>.</summary>
+    public Func<double, Words>? AxisUnit { get; set; }
+
     /// <summary>Whether the range counts from zero, else from the least value.</summary>
     public bool FromZero { get; init; }
 
@@ -206,7 +210,7 @@ public sealed class ValueScale
             run?.Dispose();
             text?.Dispose();
             (value, language, face, brush, room) = (asked, UiLanguage.InForce, inFace, inBrush, inRoom);
-            text = Labels.Of(scale.WordsOf(asked).Shown, inFace, TypeRamp.Caption, inBrush, inRoom);
+            text = Labels.Of((scale.AxisUnit ?? scale.Unit)(asked).Shown, inFace, TypeRamp.Caption, inBrush, inRoom);
             run = Labels.Run(text);
             return text;
         }

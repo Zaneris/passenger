@@ -96,8 +96,8 @@ public sealed class ContainerStatsPane : DockPanel
         table = CellGrid.Under(titles);
         // The two lines side by side share their axis's column, so one moment stands at one place in each frame.
         AxisColumn axis = new();
-        cpu = new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Unit = Share, Column = axis };
-        memory = new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Test_Passed) { Unit = Share, Column = axis };
+        cpu = new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Unit = Share, AxisUnit = Bound, Column = axis };
+        memory = new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Test_Passed) { Unit = Share, AxisUnit = Bound, Column = axis };
         ShownWords.Set(table, AutomationProperties.NameProperty, ContainerWords.StatsTable);
         // The charts' titles a row of their own, so the frames start level, its edges those of the table's words above.
         double side = ColumnTitles.RowWordsInset;
@@ -341,8 +341,11 @@ public sealed class ContainerStatsPane : DockPanel
 
     private static string Percent(double value) => Share(value).Shown;
 
-    /// <summary>A share of the processors or the memory, as the table and the charts say it.</summary>
+    /// <summary>A share of the processors or the memory, as the table and the charts' tips say it.</summary>
     private static Words Share(double value) => Numbers.Percent(value, 2);
+
+    /// <summary>A share as the charts' axis writes a bound, plainly.</summary>
+    private static Words Bound(double value) => Numbers.PercentAtMost(value, 2);
 
     /// <summary>A chart in its column of <paramref name="charts"/>: its title over its framed line.</summary>
     private static void Chart(Grid charts, Words title, Sparkline line, int column)
