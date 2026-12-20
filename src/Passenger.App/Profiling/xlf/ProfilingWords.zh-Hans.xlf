@@ -754,16 +754,6 @@
         <target state="translated" state-qualifier="leveraged-mt">已释放对象</target>
         <note>Beside a memory snapshot's name in its list: it has let go of the objects it read, keeping what it counted.</note>
       </trans-unit>
-      <trans-unit id="CallTime">
-        <source>{share}  {ms} ms</source>
-        <target state="translated" state-qualifier="leveraged-mt">{share}  {ms} ms</target>
-        <note>A call tree row's numbers, in the code font: its share of the run (12.5%) and its time in milliseconds, each padded with spaces to line up; keep the two spaces between them.</note>
-      </trans-unit>
-      <trans-unit id="CallKilobytes">
-        <source>{share}  {kilobytes} KB</source>
-        <target state="translated" state-qualifier="leveraged-mt">{share}  {kilobytes} KB</target>
-        <note>A back trace's row on the Allocations page, in the code font: its share of the type's allocations (12.5%) and how many kilobytes it allocated, each padded with spaces to line up; keep the two spaces between them.</note>
-      </trans-unit>
       <trans-unit id="CollectionsRow">
         <source>GC</source>
         <target state="translated" state-qualifier="leveraged-mt">GC</target>

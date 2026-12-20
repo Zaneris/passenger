@@ -8305,46 +8305,21 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.True(stale.Length == 0, $"ListsKeptUnderTitles names lists no source makes under column titles any more: take them out:\n{string.Join("\n", stale)}");
     }
 
-    /// <summary>The trees with columns not yet moved onto MeasuredTree, each with why it keeps its own.</summary>
-    private static readonly Dictionary<(string File, string Tree), string> TreesKeptApart = new()
-    {
-        [("/Profiling/ProfilerView.cs", "tree")] = "moves onto MeasuredTree in #3359's next step",
-        [("/Profiling/ProfilerView.cs", "backTraces")] = "moves onto MeasuredTree in #3359's next step",
-    };
-
-    /// <summary>A tree with columns is MeasuredTree, so every such tree sorts by any column, copies its rows, takes a filter
-    /// and opens or closes every row one way: a tree made where column titles are made fails here, naming its line, unless
-    /// TreesKeptApart says why it keeps its own; one kept that no source makes any more fails too, so the list only shrinks.</summary>
+    /// <summary>A tree with columns is MeasuredTree, so every such tree sorts by any column, copies its rows, opens or closes
+    /// every row and lays its numbers one way: a tree made where column titles are made fails here, naming its line.</summary>
     [Fact]
     public void Every_tree_with_columns_is_the_measured_tree()
     {
         Regex titled = new(@"\bColumnTitles\.(?:Of|OfNumbers)\(");
         Regex made = new(@"(\w+)\s*=\s*(?:new\s+TreeList\b|List<TreeList>\()");
-        List<string> found = [];
-        HashSet<(string File, string Tree)> met = [];
-        foreach ((string path, string text) in UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/MeasuredTree.cs", StringComparison.Ordinal)
-            && titled.IsMatch(f.Text)))
-        {
-            foreach (Match tree in made.Matches(text))
-            {
-                (string File, string Tree)? kept = TreesKeptApart.Keys.FirstOrDefault(k => path.EndsWith(k.File, StringComparison.Ordinal) && k.Tree == tree.Groups[1].Value);
-                if (kept is { File: not null } known)
-                {
-                    met.Add(known);
-                }
-                else
-                {
-                    found.Add($"{path}:{LineOf(text, tree.Index)}: {tree.Groups[1].Value}");
-                }
-            }
-        }
-        Assert.True(found.Count == 0, $"{found.Count} trees lay their rows in columns of their own, so each sorts, copies and filters its own way, or not at all: "
-            + $"make each a MeasuredTree of its columns, or say in TreesKeptApart why it keeps its own:\n{string.Join("\n", found)}");
-        string[] stale = [.. TreesKeptApart.Keys.Where(k => !met.Contains(k)).Select(k => $"{k.File}: {k.Tree}")];
-        Assert.True(stale.Length == 0, $"TreesKeptApart names trees no source makes any more, which would let a new one in unseen: take them out:\n{string.Join("\n", stale)}");
+        string[] found = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/MeasuredTree.cs", StringComparison.Ordinal) && titled.IsMatch(f.Text))
+            .SelectMany(f => made.Matches(f.Text).Select(tree => $"{f.Path}:{LineOf(f.Text, tree.Index)}: {tree.Groups[1].Value}"))];
+        Assert.True(found.Length == 0, $"{found.Length} trees lay their rows in columns of their own, so each sorts, copies and opens its own way, or not at all: "
+            + $"make each a MeasuredTree of its columns:\n{string.Join("\n", found)}");
         string[] moved = ["/ToolWindows/CoverageView.cs", "/ToolWindows/CodeMetricsView.cs", "/Profiling/FramesView.cs", "/Profiling/GameFramesView.cs", "/Profiling/AsyncView.cs",
-            "/Profiling/MemoryView.cs"];
+            "/Profiling/MemoryView.cs", "/Profiling/ProfilerView.cs"];
         Assert.All(moved, view => Assert.Contains(UiFiles(), f => f.Path.EndsWith(view, StringComparison.Ordinal) && f.Text.Contains("new MeasuredTree<", StringComparison.Ordinal)));
+        Assert.Matches(made, "        paths = new TreeList { ItemsSource = rows };");
     }
 
     /// <summary>A table's rows edited in place are ColumnTitles' ruled rows, so every such table's rows are one height over

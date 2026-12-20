@@ -217,11 +217,14 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
         UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!);
         try
         {
+            // The rows listed again in the language, the chosen row in sight; the main thread's brought into sight after.
+            Ui.Settle();
             TreeList calls = view.GetVisualDescendants().OfType<TreeList>().First(t => t.IsEffectivelyVisible);
             calls.ScrollIntoView(view.Rows[0]);
             Ui.Settle();
             string[] shown = [.. view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
-            Assert.True(shown.Any(t => t.StartsWith("[[Ṁåîñ Ţĥŕéåđ", StringComparison.Ordinal) && t.Contains("([Ţĥŕéåđ ", StringComparison.Ordinal)) && shown.Any(t => t.Contains('%') && t.Contains("] ɱš", StringComparison.Ordinal))
+            Assert.True(shown.Any(t => t.StartsWith("[[Ṁåîñ Ţĥŕéåđ", StringComparison.Ordinal) && t.Contains("([Ţĥŕéåđ ", StringComparison.Ordinal)) && shown.Any(t => t.Contains('%'))
+                && shown.Any(t => t.Contains("] ɱš", StringComparison.Ordinal))
                 && !shown.Any(t => t.Contains("Main Thread", StringComparison.Ordinal) || t.EndsWith(" ms", StringComparison.Ordinal)),
                 $"The call tree did not say its main thread and its times in the person's language: {string.Join(" | ", shown.Where(t => t.Length > 0))}");
             Assert.StartsWith("Main Thread", snapshot.Threads[0].Name, StringComparison.Ordinal);
@@ -232,6 +235,20 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
         }
         Assert.Equal(snapshot.Samples, view.Flame.Root!.Total);
         Assert.Contains(view.Rows, r => r.Node.Name.StartsWith("Work.Spin", StringComparison.Ordinal));
+        // Copy writes a call's cells between tabs; the window's Collapse All and Expand All close and open the whole tree.
+        MeasuredRow<CallNode> spun = view.Rows.First(r => r.Node.Name.StartsWith("Work.Spin", StringComparison.Ordinal));
+        // The window's bottom pane leaves the tree too short to click a row in, so the row is chosen and the tree given the keys.
+        TreeList callTree = view.GetVisualDescendants().OfType<TreeList>().First(t => t.IsEffectivelyVisible);
+        callTree.SelectedItem = spun;
+        callTree.ScrollIntoView(spun);
+        callTree.UpdateLayout();
+        callTree.ContainerFromItem(spun)?.Focus(Avalonia.Input.NavigationMethod.Pointer);
+        Ui.Settle();
+        Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Copy));
+        string[] cells = (Ui.Clipboard(window) ?? string.Empty).Split('\t');
+        Assert.True(cells.Length == 4 && cells[0].Contains("Spin", StringComparison.Ordinal), $"Copy on the call tree's Work.Spin row wrote \"{Ui.Clipboard(window)}\", not its method, share and times");
+        Assert.True(window.Perform(AppActions.CollapseAll) && view.Rows.All(r => r.Depth == 0), $"Collapse All left {view.Rows.Count(r => r.Depth > 0)} calls listed under the threads");
+        Assert.True(window.Perform(AppActions.ExpandAll) && view.Rows.All(r => r.IsExpanded == r.Expands), $"Expand All left {view.Rows.Count(r => r.Expands && !r.IsExpanded)} calls closed");
         TreeKeysCheck.Press(window, view.Rows, view.Rows[0], "the profiler's call tree");
         Assert.StartsWith("Spinner-", Path.GetFileName(snapshot.TracePath), StringComparison.Ordinal);
         string console = window.BottomPanel.Run.Document.Snapshot.ToString();
@@ -416,7 +433,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
 
             view.ShowPage(Passenger.App.Profiling.ProfilerPage.CallTree);
             Ui.Settle();
-            Passenger.App.Profiling.CallRow spin = view.Rows.FirstOrDefault(r => r.Node.Name.StartsWith("Outer+Inner.Spin(", StringComparison.Ordinal))
+            MeasuredRow<CallNode> spin = view.Rows.FirstOrDefault(r => r.Node.Name.StartsWith("Outer+Inner.Spin(", StringComparison.Ordinal))
                 ?? throw new Xunit.Sdk.XunitException($"The call tree's hot path does not reach Outer+Inner.Spin: {string.Join(" > ", view.Rows.Select(r => r.Node.Name))}");
             Avalonia.Controls.ListBox tree = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Avalonia.Controls.ListBox>()
                 .Single(l => ReferenceEquals(l.ItemsSource, view.Rows));
