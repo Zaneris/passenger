@@ -385,8 +385,8 @@ pointer's "never" is a rule.
 - **Editors.** `EditorArea`: a file in two windows is one `OpenDocument`; a file opens through
   `MainWindow.OpenFile(path, opened)`; a jump is `CodeEditor.GoTo`; every editor through `ForEachEditor`; the one close
   `CloseTab`; tabs of one name told apart only through `EditorArea.ToldApart`, files of one name `NamesApart`; the file
-  shown `EditorArea.ActiveFile`, a tab of no file `OpenDocument.OfNoFile` (a diff only through `MainWindow.ShowDiff`, a
-  tool window only through `DockHost.EditorTabs`; neither in `Documents`); editor settings taken through
+  shown `EditorArea.ActiveFile`, a tab of no file `OpenDocument.OfNoFile` (a diff only through `MainWindow.ShowDiff`, its
+  sides' places only through `DiffPanes.ForFile`'s `places`, every place with lines written by `LinePlaces`; a tool window only through `DockHost.EditorTabs`; neither in `Documents`); editor settings taken through
   `MainWindow.TakeEditorSettings` (`EditorSettingsTaken`); a pause after a key only in `TypingPauses`; code shown to
   read a `ColouredCode`; a file's own pane by `EditorArea.LayoutOf`/`SetLayout` over `PaneKind`, resting through
   `RestingViews`. An SVG preview is a `ZoomedPicture`, never a bitmap; an HTML preview is never made in a window nobody
