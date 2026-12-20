@@ -666,10 +666,13 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         Graph graph = new(GoTo, ArrowTip) { Height = RowHeight };
 
         DockPanel subject = new() { VerticalAlignment = VerticalAlignment.Center, ClipToBounds = true };
-        TextBlock then = Muted();
-        then[DockProperty] = Dock.Right;
-        then.MaxWidth = 280;
-        TextBlock words = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        ShownCommit commit = new();
+        TextBlock then = new()
+        {
+            Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(Gaps.Normal, 0),
+            [DockProperty] = Dock.Right, MaxWidth = 280,
+        };
+        TextBlock words = commit.Subject;
         RowIcon mark = new() { [DockProperty] = Dock.Right, IsVisible = false, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         string? marked = null;
         subject.Children.Add(mark);
@@ -700,11 +703,11 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         ShrinkingRow.SetHandsBack(tags, true);
 
         // Sized once per read, never from the pane, so scrolling a long name out of view leaves the columns in place.
-        TextBlock author = Muted();
+        TextBlock author = commit.Author;
         ColumnCell authorSlot = new() { Child = author, MaxWidth = NarrowAuthorWidth };
         ShrinkingRow.SetAtEnd(authorSlot, true);
         ShrinkingRow.SetKeepsWidth(authorSlot, true);
-        TextBlock date = Muted();
+        TextBlock date = commit.Date;
         ColumnCell dateSlot = new() { Child = date, MaxWidth = DateColumnWidth };
         ShrinkingRow.SetKeepsWidth(dateSlot, true);
         ShrinkingRow line = new()
@@ -752,11 +755,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             string? moved = FileChangeOf(row.Commit) is { } change && change.Path != Scope!.Path && vcs.Repository is { } repository ? repository.Relative(change.Path) : null;
             then.IsVisible = moved is not null;
             then.Text = moved;
-            words.Text = row.Commit.Subject;
-            // A merge's subject gives way to the work it brought in, as Git's own words for it mostly are.
-            words.Classes.Set(StyleClasses.Muted, row.Commit.Parents.Count > 1);
-            author.Text = row.Commit.Author;
-            ShownWords.Set(date, TextBlock.TextProperty, Moments.Words(row.Commit.Time, MomentParts.Recent));
+            commit.Show(row.Commit);
             marked = row.Commit.Hash;
             Mark();
         });
@@ -798,13 +797,6 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 _ => (null, null),
             };
             ShownWords.Set(mark, ToolTip.TipProperty, signature?.Said);
-        }
-
-        static TextBlock Muted()
-        {
-            TextBlock block = MutedText.Of(string.Empty);
-            block.Margin = new Thickness(Gaps.Normal, 0);
-            return block;
         }
     }
 

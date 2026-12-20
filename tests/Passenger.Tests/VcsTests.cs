@@ -1809,6 +1809,8 @@ public sealed partial class VcsTests : IDisposable
         PushDialog first = PushAsked(window);
         Assert.Equal("upstream", first.RemoteBox.SelectedItem);
         Assert.Equal(Git("log", "--format=%s").Split('\n', StringSplitOptions.RemoveEmptyEntries), first.Sends.Select(c => c.Subject));
+        Assert.True(first.GetVisualDescendants().OfType<TextBlock>().Single(words => words.Text == first.Sends[0].Short).Classes.Contains(StyleClasses.Code),
+            "A commit a push sends shows its hash otherwise than every list of commits, in the code's font");
         Assert.False(first.ForceButton.IsEnabled, "Force Push is offered where upstream has no branch feature to replace");
         Ui.ClickButton(first, "Push");
         Ui.Landed(() => window.Status == "Pushed feature to upstream/feature, which it tracks from now on", "the push to the only remote, upstream");

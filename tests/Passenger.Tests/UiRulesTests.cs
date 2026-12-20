@@ -8196,6 +8196,18 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"make each with ColumnTitles.Of:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A commit's words are one piece, ShownCommit, so every list of commits shows its hash, subject, author and date
+    /// one way: a row setting a text to a commit's subject or short hash itself fails here, naming its line.</summary>
+    [Fact]
+    public void Every_list_of_commits_shows_its_words_through_ShownCommit()
+    {
+        Regex byHand = new(@"\bText\s*=\s*[\w.?]*\.(?:Subject|Short)\s*[;,}]");
+        List<string> found = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/ShownCommit.cs", StringComparison.Ordinal))
+            .SelectMany(f => byHand.Matches(f.Text).Select(match => $"{f.Path}:{LineOf(f.Text, match.Index)}"))];
+        Assert.True(found.Count == 0, $"{found.Count} rows show a commit's words by hand, so their hashes, subjects and merges read apart from every other list's: "
+            + $"show each through ShownCommit:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A record's details read as tables of its fields (DetailsTables), never its JSON written into a console:
     /// a JSON text appended to an OutputView fails here, naming its line.</summary>
     [Fact]
