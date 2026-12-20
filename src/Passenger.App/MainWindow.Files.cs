@@ -72,12 +72,13 @@ public partial class MainWindow
     /// <summary>The C# types Class/Interface makes, in the order its popup lists them.</summary>
     public static IReadOnlyList<string> TypeKinds => Templates.OwnTemplates.TypeKinds;
 
-    /// <summary>Add, Class/Interface: a name, and the kind of type chosen under it with Up and Down.</summary>
+    /// <summary>Add, Class/Interface: a name, and the kind of type chosen under it with Up and Down, the C# types alone
+    /// whatever the project (a form or a window comes from Add's New, with the files made beside it).</summary>
     private void AskType(string into)
     {
         Vcs.NamePopup? popup = null;
         popup = new Vcs.NamePopup(WindowWords.NewClassTitle, string.Empty, name => Task.FromResult(CreateType(into, name, popup?.Kind ?? TypeKinds[0])),
-            [.. Templates.OwnTemplates.All.Where(t => t.Own!.DeclaresType).Select(t => (t.Name, t.Titled, TypeBadge(t.Name)))]);
+            [.. Templates.OwnTemplates.Types.Select(t => (t.Name, t.Titled, TypeBadge(t.Name)))]);
         popups.Show(popup, _ => { });
     }
 
@@ -179,12 +180,13 @@ public partial class MainWindow
     /// <summary>Class/Interface: a file of its name holding a type of the kind chosen (<see cref="TypeKinds"/>), in the
     /// namespace its folder gives (<see cref="CreateOwn"/>).</summary>
     public Words? CreateType(string into, string name, string kind) =>
-        CreateOwn(into, name, Templates.OwnTemplates.All.First(t => t.Name == kind).Own!);
+        CreateOwn(into, name, Templates.OwnTemplates.Types.First(t => t.Name == kind).Own!);
 
-    /// <summary>A file of one of Passenger's own templates (Class/Interface's types, Add's New): of the name given, its
-    /// extension added where it was not written, made from the template with the namespace its folder gives, a type's name
-    /// a C# name. Folders before the name ("Shapes/Circle") are made and the file goes in them.</summary>
-    public Words? CreateOwn(string into, string name, Templates.OwnTemplate own)
+    /// <summary>The file of one of Passenger's own templates that makes no other beside it (Class/Interface's types, Add's
+    /// New of a type or a text file; one with files beside it is made whole by New Item's way, <see cref="CreateOwnFilesAsync"/>):
+    /// of the name given, its extension added where it was not written, made from the template with the namespace its folder
+    /// gives, a type's name a C# name. Folders before the name ("Shapes/Circle") are made and the file goes in them.</summary>
+    private Words? CreateOwn(string into, string name, Templates.OwnTemplate own)
     {
         string[] parts = name.Trim().Split('/', '\\');
         string bare = own.Bare(parts[^1]);

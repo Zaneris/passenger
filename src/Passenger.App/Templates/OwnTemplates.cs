@@ -43,9 +43,12 @@ public static class OwnTemplates
     /// <summary>The short names of a WPF project's own items, in the order it lists them first.</summary>
     public static IReadOnlyList<string> WpfItems { get; } = ["wpf-window", "wpf-page", "wpf-usercontrol", "wpf-resourcedictionary"];
 
+    /// <summary>Those Class/Interface makes, a C# type of each kind (<see cref="TypeKinds"/>), each a file of its own alone.</summary>
+    public static IReadOnlyList<ProjectTemplate> Types { get; } = [.. TypeKinds.Select(Type)];
+
     /// <summary>Every one, as New Item lists it, with no options: each C# type, a text file of no language, then the
     /// items of a Windows Forms project and of a WPF one (<see cref="DesktopItems"/>).</summary>
-    public static IReadOnlyList<ProjectTemplate> All { get; } = [.. TypeKinds.Select(Type), TextFile(), .. DesktopItems()];
+    public static IReadOnlyList<ProjectTemplate> All { get; } = [.. Types, TextFile(), .. DesktopItems()];
 
     /// <summary>A C# file declaring a type of a kind (<see cref="TypeKinds"/>), in its folder's namespace as its style writes one.</summary>
     public static string TypeText(string kind, string name, OwnStyle style)

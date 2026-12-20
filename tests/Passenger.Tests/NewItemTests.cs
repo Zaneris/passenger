@@ -34,7 +34,7 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("a gitignore goes into the solutions folder from its New Item and one Undo takes it away", t => t.A_gitignore_goes_into_the_solutions_folder_from_its_New_Item_and_one_Undo_takes_it_away());
         Flow.StepApart<NewItemTests>("the Add menu makes a gitignore and a gitattributes in the folder and opens the editorconfig already there", t => t.The_Add_menu_makes_a_gitignore_and_a_gitattributes_in_the_folder_and_opens_the_editorconfig_already_there());
         Flow.StepApart<NewItemTests>("a project listing its files one by one is given an item for what New Item Adds New and a pasted copy make one Undo taking both back and a project taking its files by wildcard none", t => t.A_project_listing_its_files_one_by_one_is_given_an_item_for_what_New_Item_Adds_New_and_a_pasted_copy_make_one_Undo_taking_both_back_and_a_project_taking_its_files_by_wildcard_none());
-        Flow.StepApart<NewItemTests>("a Windows Forms projects form and a WPF projects window come first in their own projects alone build as made and one Undo takes each away", t => t.A_Windows_Forms_projects_form_and_a_WPF_projects_window_come_first_in_their_own_projects_alone_build_as_made_and_one_Undo_takes_each_away());
+        Flow.StepApart<NewItemTests>("a Windows Forms projects form and a WPF projects window come first in their own projects alone every way of making a form writes its designer file and one Undo takes each away", t => t.A_Windows_Forms_projects_form_and_a_WPF_projects_window_come_first_in_their_own_projects_alone_every_way_of_making_a_form_writes_its_designer_file_and_one_Undo_takes_each_away());
     }
 
     /// <summary>A project naming each of its C# files (<c>EnableDefaultCompileItems</c> off) is given an item, after those
@@ -297,16 +297,18 @@ public sealed class NewItemTests : IDisposable
         }
     }
 
-    /// <summary>A Windows Forms project's New Item and Add | New lead with its form and user control, no WPF item, a WPF
-    /// project's with its window, page, user control and resource dictionary, no form. A form made writes its code and
-    /// designer file in the folder's namespace, opens the form, builds, and one Undo takes both away; a window in the WPF
-    /// project (braces asked, implicit usings and nullable off) is braced with its usings, and builds. The solution's Add |
-    /// New ends greyed, saying a project's items come from its row.</summary>
-    private void A_Windows_Forms_projects_form_and_a_WPF_projects_window_come_first_in_their_own_projects_alone_build_as_made_and_one_Undo_takes_each_away()
+    /// <summary>New Item and Add | New lead a Windows Forms project's with its form and user control, a WPF project's with
+    /// its window, page, user control and resource dictionary, each with none of the other's, a console app's and its
+    /// Class/Interface (the C# types alone) with none. A form made by either writes its code and designer file in the folder's
+    /// namespace, builds, and one Undo takes both away; a WPF window (braces asked, implicit usings and nullable off) is braced
+    /// with its usings, and builds. The solution's Add | New ends greyed, saying a project's items come from its row.</summary>
+    private void A_Windows_Forms_projects_form_and_a_WPF_projects_window_come_first_in_their_own_projects_alone_every_way_of_making_a_form_writes_its_designer_file_and_one_Undo_takes_each_away()
     {
         string root = PathNames.Canonical(place);
         string forms = Path.Combine(root, "Shop.Forms");
         string wpf = Path.Combine(root, "Shop.Wpf");
+        TestFolders.Write(root, "Shop.Tool/Shop.Tool.csproj", TestProjects.Console());
+        TestFolders.Write(root, "Shop.Tool/Program.cs", "System.Console.WriteLine();\n");
         Directory.CreateDirectory(forms);
         Directory.CreateDirectory(wpf);
         WpfApp.Project(forms, "Shop.Forms", forms: true, "<EnableWindowsTargeting>true</EnableWindowsTargeting>");
@@ -314,13 +316,23 @@ public sealed class NewItemTests : IDisposable
         TestFolders.Write(forms, "Program.cs", "namespace Shop.Forms;\n\ninternal static class Program\n{\n    [STAThread]\n    private static void Main() => Application.Run(new Form());\n}\n");
         TestFolders.Write(wpf, "Program.cs", "using System;\n\nnamespace Shop.Wpf\n{\n    internal static class Program\n    {\n        [STAThread]\n        private static void Main()\n        {\n        }\n    }\n}\n");
         TestFolders.Write(wpf, ".editorconfig", "[*.cs]\ncsharp_style_namespace_declarations = block_scoped\n");
-        TestFolders.Write(root, "Shop.slnx", "<Solution>\n  <Project Path=\"Shop.Forms/Shop.Forms.csproj\" />\n  <Project Path=\"Shop.Wpf/Shop.Wpf.csproj\" />\n</Solution>\n");
+        TestFolders.Write(root, "Shop.slnx", "<Solution>\n  <Project Path=\"Shop.Forms/Shop.Forms.csproj\" />\n  <Project Path=\"Shop.Tool/Shop.Tool.csproj\" />\n  <Project Path=\"Shop.Wpf/Shop.Wpf.csproj\" />\n</Solution>\n");
         MainWindow window = Ui.OpenFolder(place, languageServer: false);
         try
         {
-            Ui.WaitFor(() => window.Projects.Count == 2 && window.Projects.All(p => p.Evaluated is not null), "the two projects evaluated", TimeSpan.FromMinutes(3));
+            Ui.WaitFor(() => window.Projects.Count == 3 && window.Projects.All(p => p.Evaluated is not null), "the three projects evaluated", TimeSpan.FromMinutes(3));
             string[] wpfItems = [.. OwnTemplates.WpfItems];
             string[] formsItems = [.. OwnTemplates.WindowsFormsItems];
+            string[] desktop = [.. OwnTemplates.All.Where(t => t.Own!.OfKind).Select(t => t.Titled.Shown)];
+
+            Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Tool"));
+            Assert.True(window.Perform(AppActions.NewType), $"Class/Interface did not run on the console app: {window.Status}");
+            NamePopup types = Assert.IsType<NamePopup>(window.Popup);
+            Assert.True(types.Kinds.SequenceEqual(MainWindow.TypeKinds), $"Class/Interface in a console app offers [{string.Join(", ", types.Kinds)}], not the C# types alone");
+            Ui.Press(window, "ESCAPE");
+            Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, NodeKind.Project, "Shop.Tool")));
+            string[] tools = [.. NewKinds(window)];
+            Assert.True(!tools.Intersect(desktop).Any(), $"A console app's Add | New offers [{string.Join(", ", tools)}], a desktop project's items among them");
 
             Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Forms"));
             Ui.Run(window, AppActions.NewItem);
@@ -345,6 +357,17 @@ public sealed class NewItemTests : IDisposable
             string[] kinds = [.. NewKinds(window)];
             Assert.True(kinds.Take(2).SequenceEqual([TemplateWords.DesktopItemName("Form").Shown, TemplateWords.DesktopItemName("FormsUserControl").Shown]),
                 $"A Windows Forms project's Add | New offers [{string.Join(", ", kinds)}], not its form and user control first");
+            string invoice = Path.Combine(forms, "InvoiceForm.cs");
+            string invoiceDesign = Path.Combine(forms, "InvoiceForm.Designer.cs");
+            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Shop.Forms"), "Add", "New", TemplateWords.DesktopItemName("Form").Shown);
+            window.KeyTextInput("InvoiceForm");
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => File.Exists(invoice) && window.ItemAdded is { IsCompleted: true }, () => $"Add | New's form to be added: {window.Status}");
+            Assert.Null(Ui.Await(window.ItemAdded!, "Add | New's form to be added"));
+            Assert.True(File.Exists(invoice) && File.Exists(invoiceDesign) && File.ReadAllText(invoiceDesign).Contains("partial class InvoiceForm", StringComparison.Ordinal),
+                $"Add | New's form is not its code with its designer file: [{string.Join(", ", Directory.EnumerateFiles(forms, "Invoice*").Select(Path.GetFileName))}]");
+            Undone(window, invoice);
+            Assert.False(File.Exists(invoiceDesign), "One Undo left Add | New's form's designer file behind");
 
             Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Wpf"));
             Ui.Run(window, AppActions.NewItem);
