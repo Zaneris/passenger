@@ -60,10 +60,10 @@ public static partial class ItemKinds
         order.AddRange(Always.Where(k => !order.Contains(k)));
         order.AddRange(Kinds.Select(k => k.Name).Where(k => !order.Contains(k)));
         order.AddRange(kinds.Keys.Where(k => !order.Contains(k)).Order(Collation.Shown));
-        List<ItemGroup> groups = [.. order.Where(kinds.ContainsKey).Select(k => new ItemGroup(kinds[k].Kind.Said, Folded([.. Ordered(target, kinds[k].Members)], kinds[k].Kind)))];
+        List<ItemGroup> groups = [.. order.Where(kinds.ContainsKey).Select(k => new ItemGroup(kinds[k].Kind.Said, Folded([.. Ordered(target, kinds[k].Members)], kinds[k].Kind, LeadingForms(target, kinds[k].Members, kinds[k].Kind))))];
         if (refused.Count > 0)
         {
-            groups.Add(new ItemGroup(TemplateWords.ItemsRefused, Folded([.. refused.OrderBy(t => t.Titled.Shown, Collation.Shown)], null), Refused: true));
+            groups.Add(new ItemGroup(TemplateWords.ItemsRefused, Folded([.. refused.OrderBy(t => t.Titled.Shown, Collation.Shown)], null, new HashSet<string>()), Refused: true));
         }
         return groups;
     }
@@ -76,10 +76,16 @@ public static partial class ItemKinds
 
     private static bool IsOwnType(ProjectTemplate template) => template.Own is not null && OwnTemplates.TypeKinds.Contains(template.Name);
 
+    /// <summary>The forms a group's rows lead with: those the project's kind puts first are of (XAML, of a MAUI project's
+    /// ContentPage (XAML)), which every row of the group then opens on alike.</summary>
+    private static HashSet<string> LeadingForms(ItemTarget target, List<ProjectTemplate> members, ItemKind kind) =>
+        new([.. FirstAmong(target, members).Select(t => Stem(Named(t, kind))?.Form).OfType<string>()], StringComparer.OrdinalIgnoreCase);
+
     /// <summary>A group's templates as its rows, in their order, each family where its first stands: Passenger's own C# types
     /// one row (Class), and dotnet new's whose names under the heading are one but for a form in brackets one row of that
-    /// name, each form a Type named by its brackets (".NET MAUI Window (XAML)" and "(C#)" are Window, XAML and C#).</summary>
-    private static IReadOnlyList<TemplateFamily> Folded(List<ProjectTemplate> members, ItemKind? kind)
+    /// name, each form a Type named by its brackets (".NET MAUI Window (XAML)" and "(C#)" are Window, XAML and C#), in one
+    /// order for every row of the group (<paramref name="leading"/> first, then by name).</summary>
+    private static IReadOnlyList<TemplateFamily> Folded(List<ProjectTemplate> members, ItemKind? kind, HashSet<string> leading)
     {
         List<List<ProjectTemplate>> folds = [];
         Dictionary<string, List<ProjectTemplate>> byKey = new(StringComparer.OrdinalIgnoreCase);
@@ -99,19 +105,20 @@ public static partial class ItemKinds
                 byKey[key] = made;
             }
         }
-        return [.. folds.Select(f => f.Count > 1 ? Fold(f, kind) : Family(f[0], kind))];
+        return [.. folds.Select(f => f.Count > 1 ? Fold(f, kind, leading) : Family(f[0], kind))];
     }
 
     /// <summary>The forms of one thing as one row: Passenger's own types as Class, each Type as Passenger names it; dotnet
-    /// new's by their name before the brackets, each Type by what the brackets hold.</summary>
-    private static TemplateFamily Fold(List<ProjectTemplate> forms, ItemKind? kind)
+    /// new's by their name before the brackets, each Type by what the brackets hold, the leading forms first, then by name.</summary>
+    private static TemplateFamily Fold(List<ProjectTemplate> forms, ItemKind? kind, HashSet<string> leading)
     {
         if (forms[0].Own is not null)
         {
             return new TemplateFamily(forms[0].Name, [.. forms.Select(t => t with { Family = forms[0].Name, TypeName = t.Titled.Shown })]) { Said = forms[0].Titled };
         }
         string name = Stem(Named(forms[0], kind))!.Value.Stem;
-        return new TemplateFamily(name, [.. forms.Select(t => t with { Family = name, TypeName = Stem(Named(t, kind))!.Value.Form })]) { Said = Words.Verbatim(name) };
+        return new TemplateFamily(name, [.. forms.Select(t => t with { Family = name, TypeName = Stem(Named(t, kind))!.Value.Form })
+            .OrderBy(t => !leading.Contains(t.TypeName)).ThenBy(t => t.TypeName, Collation.Shown)]) { Said = Words.Verbatim(name) };
     }
 
     /// <summary>A name's part before a form in brackets at its end, and the form ("Window" and "XAML" of "Window (XAML)");
