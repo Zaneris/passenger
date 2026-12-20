@@ -625,17 +625,17 @@ public sealed class MemoryView : DockPanel
     }
 
     /// <summary>A table given the rows the filter leaves of <paramref name="all"/>, in its columns, the row chosen kept chosen
-    /// where it is left; where none is, the table says so in their place.</summary>
+    /// where it is left, a name cut short whole in its cell's tip; where none is left, the table says so in their place.</summary>
     private void Narrowed<T>(CellGrid grid, int all, IReadOnlyList<T> rows)
     {
         if (!ReferenceEquals(RowsOf<T>(grid), rows))
         {
             grid.Table = rows switch
             {
-                IReadOnlyList<HeapType> listed => new ListedTable<HeapType>(TypeColumns, listed, type => Words.Verbatim(type.Name), type => type),
-                IReadOnlyList<TypeDelta> listed => new ListedTable<TypeDelta>(DeltaColumns, listed, type => Words.Verbatim(type.Name), type => type),
-                IReadOnlyList<HeapObject> listed => new ListedTable<HeapObject>(ObjectColumns, listed, item => Words.Code(item.Type), item => item),
-                IReadOnlyList<RetentionPath> listed => new ListedTable<RetentionPath>(KeyPathColumns, listed, path => path.TextWords, path => path),
+                IReadOnlyList<HeapType> listed => new ListedTable<HeapType>(TypeColumns, listed, key: type => type),
+                IReadOnlyList<TypeDelta> listed => new ListedTable<TypeDelta>(DeltaColumns, listed, key: type => type),
+                IReadOnlyList<HeapObject> listed => new ListedTable<HeapObject>(ObjectColumns, listed, key: item => item),
+                IReadOnlyList<RetentionPath> listed => new ListedTable<RetentionPath>(KeyPathColumns, listed, key: path => path),
                 _ => throw new ArgumentException($"No table lists {typeof(T).Name}", nameof(rows)),
             };
         }
@@ -909,12 +909,12 @@ public sealed class MemoryView : DockPanel
         return list;
     }
 
-    /// <summary>A table of rows under its column titles (<see cref="CellGrid.Under"/>), scrolled sideways with them where
-    /// its place is narrower than its columns, with what it says in their rows' place where the filter leaves none, in sight
-    /// however the table is scrolled: <paramref name="page"/>.</summary>
+    /// <summary>A table of rows under its column titles (<see cref="CellGrid.Under"/>), each column as wide as its title in
+    /// any language, scrolled sideways with them where its place is narrower than its columns, with what it says in their
+    /// rows' place where the filter leaves none, in sight however the table is scrolled: <paramref name="page"/>.</summary>
     private CellGrid Framed(ColumnTitles titles, Words none, out Control page)
     {
-        CellGrid grid = CellGrid.Under(titles);
+        CellGrid grid = CellGrid.Under(titles.Fitting(_ => { }));
         EmptyState fits = new(none) { IsVisible = false, Margin = new Thickness(0, ListRow.Height, 0, 0) };
         noneFits[grid] = fits;
         page = new Panel { Children = { titles.Across(grid, NameLeast), fits } };

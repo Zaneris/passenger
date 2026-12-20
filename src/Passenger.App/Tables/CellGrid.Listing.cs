@@ -27,6 +27,9 @@ public sealed partial class CellGrid
     /// <summary>The row under the pointer, lit; -1 for none.</summary>
     private int hovered = -1;
 
+    /// <summary>The column under the pointer, whose words cut short its tip gives whole; -1 for none.</summary>
+    private int hoveredColumn = -1;
+
     private bool rowChosen;
 
     /// <summary>Whether the keys came by Tab or the arrows, which a list shows by its ring round the row they stand on.</summary>
@@ -286,38 +289,59 @@ public sealed partial class CellGrid
             }
             return;
         }
-        Hover(RowAt(at.Y));
+        Hover(RowAt(at.Y), ColumnUnder(at.X));
     }
 
-    /// <summary>The row under the pointer lit, its tip given the grid.</summary>
-    private void Hover(int row)
+    /// <summary>The column whose cells stand at an x, the first where it is held in place as the table scrolls sideways;
+    /// -1 past them or over a column gone under the first.</summary>
+    private int ColumnUnder(double x)
     {
-        if (row == hovered)
+        if (titled is not { } titles || table is null)
+        {
+            return -1;
+        }
+        double[] edges = FollowTitles();
+        double held = titles.Held;
+        if (edges.Length > 1 && x >= edges[0] + held && x < edges[1] + held)
+        {
+            return 0;
+        }
+        for (int column = 1; column + 1 < edges.Length; column++)
+        {
+            if (x >= edges[column] && x < edges[column + 1])
+            {
+                return titles.Gone(column) ? -1 : column;
+            }
+        }
+        return -1;
+    }
+
+    /// <summary>The row under the pointer lit, its tip given the grid: the row's own, else the whole words of the cell under
+    /// the pointer where its column cuts them short.</summary>
+    private void Hover(int row, int column = -1)
+    {
+        if (row == hovered && column == hoveredColumn)
         {
             return;
         }
+        bool moved = row != hovered;
         hovered = row;
-        ShownWords.Set(this, ToolTip.TipProperty, row >= 0 ? table?.RowTip(row) ?? CutWords(row) : null);
-        // Its tip stands clear of the row, as a list's row's does.
-        SetValue(PointerTips.OverProperty, row >= 0 ? new Rect(0, Body.Y + (row * RowHeight) - scroll.Y, Bounds.Width, RowHeight) : null);
-        InvalidateVisual();
+        hoveredColumn = column;
+        ShownWords.Set(this, ToolTip.TipProperty, row >= 0 ? table?.RowTip(row) ?? CutWords(row, column) : null);
+        if (moved)
+        {
+            // Its tip stands clear of the row, as a list's row's does.
+            SetValue(PointerTips.OverProperty, row >= 0 ? new Rect(0, Body.Y + (row * RowHeight) - scroll.Y, Bounds.Width, RowHeight) : null);
+            InvalidateVisual();
+        }
     }
 
-    /// <summary>The whole words of a row's cells its columns cut short, a line each, as a label cut short gives its own
-    /// (<see cref="TrimmedTip"/>); null where none is.</summary>
-    private Words? CutWords(int row)
-    {
-        Words? cut = null;
-        for (int column = 0; table is not null && column < table.ColumnCount; column++)
-        {
-            if (rowTexts.TryGetValue(((long)row << 16) | (uint)column, out TextLayout? text) && text?.TextLines.Any(line => line.HasCollapsed) == true)
-            {
-                Words whole = Words.Verbatim(table.Cell(row, column));
-                cut = cut is null ? whole : ToolWindowWords.LinesApart(cut, whole);
-            }
-        }
-        return cut;
-    }
+    /// <summary>A cell's whole words where its column cuts them short, as a label cut short gives its own
+    /// (<see cref="TrimmedTip"/>); null where they stand whole.</summary>
+    private Words? CutWords(int row, int column) =>
+        table is not null && column >= 0 && rowTexts.TryGetValue(((long)row << 16) | (uint)column, out TextLayout? text) && text?.TextLines.Any(line => line.HasCollapsed) == true
+            ? Words.Verbatim(table.Cell(row, column))
+            : null;
 
     /// <summary>Up, Down, the Page keys, Home and End choose a row (Shift a run to it), from the row the keys stand on, or the
     /// first where none is chosen and no ring shows the keys; Enter acts on it; Copy and Select All as the menu's.</summary>

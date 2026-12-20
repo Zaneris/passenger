@@ -201,6 +201,13 @@ public sealed class MemorySnapshotsTests : IDisposable
         Control survivedTitle = deltaTitles.Titles[7];
         Focus(grid, leaks);
         int leaking = memory.DeltaRows.ToList().IndexOf(leaks);
+        // The name the Type column cuts short is whole in its tip over its own cell alone; a whole name and a number give none.
+        foreach ((int row, int column, string? tip) in (ReadOnlySpan<(int, int, string?)>)[(1, 0, memory.DeltaRows[1].Name), (1, 1, null), (leaking, 0, null)])
+        {
+            Ui.Hover(grid, grid.WordsAt(row, column)!.Value.Center);
+            Assert.True(Passenger.Editor.ShownWords.Of(grid, ToolTip.TipProperty)?.English == tip,
+                $"Over row {row}'s column {column} at {MainWindow.SmallestWidth} wide the comparison's tip says \"{Passenger.Editor.ShownWords.Of(grid, ToolTip.TipProperty)?.English}\", where a tip belongs over a name cut short alone");
+        }
         Point over = Ui.Centre(grid, window);
         // A hair's scroll keeps every column: the names' edge reaches no column's words yet.
         across.Offset = new Vector(3, 0);

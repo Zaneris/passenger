@@ -142,8 +142,8 @@ public sealed class ColumnTitles : Border
     /// <summary>The rows' column widths, as their grid has them: as given, or as their titles widened them (<see cref="Fitting"/>).</summary>
     public string Columns => columns;
 
-    /// <summary>Each column of a fixed width laid at least as wide as its title, in whatever language it is said, never
-    /// narrower than given; <paramref name="widened"/> is told the widths the rows are to take each time they change,
+    /// <summary>Each column of a fixed width laid at least as wide as its title, in whatever language it is said, a number's
+    /// title a cell's room clear of the number's title before it, never narrower than given; <paramref name="widened"/> is told the widths the rows are to take each time they change,
     /// once the titles are laid out, outside the layout that laid them.</summary>
     public ColumnTitles Fitting(Action<string> widened)
     {
@@ -417,7 +417,9 @@ public sealed class ColumnTitles : Border
                 // A pressed title's margin is its button's.
                 Control title = titles[i].Parent as Button ?? (Control)titles[i];
                 title.Measure(Size.Infinity);
-                double wide = Math.Max(least[i], Math.Ceiling(title.DesiredSize.Width));
+                // A number's title widening its column keeps a cell's room from the number's title before it, which it would meet.
+                double apart = i > 0 && numbered[i] && numbered[i - 1] ? Gaps.Normal : 0;
+                double wide = Math.Max(least[i], Math.Ceiling(title.DesiredSize.Width) + apart);
                 if (wide != column.Width.Value)
                 {
                     column.Width = new GridLength(wide);
