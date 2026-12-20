@@ -194,10 +194,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>At a stop the Modules window lists the program's modules in the order they loaded, CoreLib first: the program's
     /// own with its version, its symbols loaded from its PDB and Just My Code's verdict that it is user code, compiled
-    /// unoptimized, CoreLib not user code and compiled optimized; its filter narrows them, its Name title sorts them and its
-    /// Version title sorts them by their versions' numbers. Its rows are the table grid's: a click chooses one, Copy writes
-    /// its cells, Shift a run whose Copy Name copies each name, and the row the keys stand on stays chosen as the titles
-    /// order them anew.</summary>
+    /// unoptimized, CoreLib not user code and compiled optimized; its filter narrows them, its titles sort them, a version by
+    /// its numbers. Its rows are the grid's: a click chooses one, Copy writes its cells, Shift a run whose Copy Name copies
+    /// each name, and the row the keys stand on stays chosen as the titles order them anew.</summary>
     private void The_Modules_window_lists_the_stopped_programs_modules_with_their_symbols_and_Just_My_Codes_verdict()
     {
         MainWindow window = Open();
