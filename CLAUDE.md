@@ -519,7 +519,9 @@ pointer's "never" is a rule.
   `FeedClient.SignInAsync`, sign-ins and refusals through `FeedSignIns`; a nuget.config read only past
   `NuGetSettings.RefuseTooDeep`; what a package brings in vulnerable `BroughtVulnerabilities` (`TransitiveFix.Of`,
   `NuGetView.WithBrought`). `SolutionEdits`/`ProjectEdits` change files as text, never `dotnet sln`/`add reference`;
-  templates drive what is offered (`ProjectTemplates`). Updates are checked once, by `MainWindow.UpdatesOwner`, the latest
+  templates drive what is offered (`ProjectTemplates`; a template's constraints read only through `TemplateConstraints`, a refused one
+  listed greyed saying why; New Item and New Project choose a form through one `TemplateList.TypeRow`; no `dotnet new` for a
+  folder not trusted). Updates are checked once, by `MainWindow.UpdatesOwner`, the latest
   release read from its own `Passenger-release.json` (`tools/release-file.py`), GitHub's API only where that can't be
   read, with its ETag and never before GitHub's word (`GitHubListing`), and
   installed through `InPlaceUpdater.Install` or `VelopackUpdater`, only an installed copy updating itself
