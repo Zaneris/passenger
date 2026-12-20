@@ -563,7 +563,9 @@ Each names the class that handles it, whose own comments say more.
 - **Roslyn's server answers Passenger's extension in its host workspace alone**: a Miscellaneous File's or library code's
   document messages are refused (`LanguageServerFailed.InNoProject`), then refused locally until projects load again
   (`LspDocument.ExtensionAsync`, `LanguageServer.ProjectLoads`). A server's own temporary folder goes as it ends
-  (`LanguageServer.LetGoOfTemporary`), every state's left folders at the next start (`UserTemporary.LetGoOfLeft`).
+  (`LanguageServer.LetGoOfTemporary`). Every per-process kind (sockets, the language servers', the SDK's, dotnet's) is
+  made through `UserTemporary.OfThisProcess` only when used and swept at the next start (`UserTemporary.LetGoOfLeft`); a
+  path is asked whether it lies in one by name alone (`RoslynServerFolder.TemporariesNamed`, `UserTemporary.Found`).
 - **Roslyn's server loading.** A C# file opened before its project loads is a Miscellaneous File, so files open only
   once their project loaded (`CSharpService.Arrivals`), a project is loaded again only through `CSharpService.Reload`,
   and an agent's code tool waits for the load, a first restore and the generators' rerun, refusing with what it waited
