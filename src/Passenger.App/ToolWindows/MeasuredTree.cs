@@ -62,6 +62,12 @@ public sealed record TreeLook<TNode>
     /// <summary>A node's kind, as a badge before its name.</summary>
     public Func<TNode, BadgeKind?>? Badge { get; init; }
 
+    /// <summary>How many of the first characters of a node's name are strong (a root's kind before what it names).</summary>
+    public Func<TNode, int>? StrongBefore { get; init; }
+
+    /// <summary>Whether the top rows' names are strong (a thread, a kind of work, an operation).</summary>
+    public bool TopStrong { get; init; }
+
     /// <summary>Muted words after a node's name (where it is), which give way first.</summary>
     public Func<TNode, Words?>? Detail { get; init; }
 
@@ -79,11 +85,15 @@ public sealed record TreeLook<TNode>
     /// for a table as wide as its place, whose columns keep the widths declared, a title cut short whole in its tip.</summary>
     public double NameLeast { get; init; }
 
-    /// <summary>The order the rows stand in until a title is pressed: a column (0 the name), and whether the most comes first.</summary>
+    /// <summary>The order the rows stand in until a title is pressed: a column (0 the name), and whether the most comes first;
+    /// <see cref="AsGiven"/> for the nodes' own order (the heaviest first, as the profiler gives them).</summary>
     public (int Column, bool Descending) Order { get; init; }
 
     /// <summary>How the table is named for a screen reader.</summary>
     public Words? Named { get; init; }
+
+    /// <summary>The order of the nodes as given, until a title is pressed.</summary>
+    public static (int Column, bool Descending) AsGiven => (-1, false);
 }
 
 /// <summary>The one tree with columns (Coverage, Code Metrics, the profiler's trees): a <see cref="TreeList"/> of nodes under
@@ -101,6 +111,7 @@ public sealed class MeasuredTree<TNode>
     private readonly IReadOnlyList<TableColumn<TNode>> columns;
     private readonly Func<TNode, IReadOnlyList<TNode>> children;
     private readonly TreeLook<TNode> look;
+    private Control? table;
 
     /// <summary>The rows made, each laid in the titles' columns again as the titles widen them.</summary>
     private readonly List<Grid> made = [];
@@ -143,7 +154,6 @@ public sealed class MeasuredTree<TNode>
             .. this.look.Menu?.Invoke(chosen) ?? [],
             ListMenus.Keyed(TableWords.Copy, EditorActions.Copy, () => CopyFrom(chosen)),
         ]);
-        Table = this.look.NameLeast > 0 ? Titles.Across(List, this.look.NameLeast) : new DockPanel { Children = { Titles, List } };
         MeasuredTrees.Copies.AddOrUpdate(List, () => Chosen is { } chosen ? Copied(chosen) : null);
         // Its rows' words are said in the language in force, which may change while it shows them.
         List.AttachedToVisualTree += (_, _) => UiLanguage.Changed += SayAgain;
@@ -156,8 +166,9 @@ public sealed class MeasuredTree<TNode>
     /// <summary>The titles over the rows, which sort them.</summary>
     public ColumnTitles Titles { get; }
 
-    /// <summary>The titles over the rows, scrolled sideways where the look asks it: what the window lays out.</summary>
-    public Control Table { get; }
+    /// <summary>The titles over the rows, scrolled sideways where the look asks it: what the window lays out, made as first
+    /// asked, as a window laying out the titles and rows apart (a Frames page's band over them) asks for none.</summary>
+    public Control Table => table ??= look.NameLeast > 0 ? Titles.Across(List, look.NameLeast) : new DockPanel { Children = { Titles, List } };
 
     /// <summary>The rows listed, as the filter, the order and the rows opened leave them.</summary>
     public TreeRows<MeasuredRow<TNode>> Rows { get; } = [];
@@ -227,19 +238,49 @@ public sealed class MeasuredTree<TNode>
         Relist();
     }
 
-    /// <summary>Every row closed, at every depth.</summary>
+    /// <summary>Every row closed, at every depth: the top row holding the row chosen chosen in its place, with the keys where
+    /// the tree had them.</summary>
     public void CollapseAll()
     {
+        MeasuredRow<TNode>? holder = Chosen is { } chosen ? top.FirstOrDefault(row => Reaches(row, chosen)) : null;
+        bool keys = List.IsKeyboardFocusWithin;
         foreach (MeasuredRow<TNode> row in Every())
         {
             row.IsExpanded = false;
         }
         Relist();
+        if (holder is not null && List.SelectedItem is null)
+        {
+            List.SelectedItem = holder;
+            if (keys)
+            {
+                ListKeys.Hold(List);
+            }
+        }
     }
+
+    /// <summary>Whether a row is a node's or holds it among the rows made under it.</summary>
+    private static bool Reaches(MeasuredRow<TNode> row, TNode node) => ReferenceEquals(row.Node, node) || row.Made.Any(under => Reaches(under, node));
 
     /// <summary>The nodes of <paramref name="path"/>, from a top node down, opened down to its last, which is chosen and
     /// brought into sight; as far as the rows listed reach.</summary>
-    public void Reveal(IReadOnlyList<TNode> path)
+    public void Reveal(IReadOnlyList<TNode> path) => Choose(Walk(path, openLast: false));
+
+    /// <summary>Every node of <paramref name="path"/>, from a top node down, opened, its last too where it opens; as far as
+    /// the rows listed reach: the last row reached, or null.</summary>
+    public MeasuredRow<TNode>? Open(IReadOnlyList<TNode> path) => Walk(path, openLast: true);
+
+    /// <summary>Chooses a row and brings it into sight; none chosen for null.</summary>
+    public void Choose(MeasuredRow<TNode>? row)
+    {
+        List.SelectedItem = row;
+        if (row is not null)
+        {
+            List.ScrollIntoView(row);
+        }
+    }
+
+    private MeasuredRow<TNode>? Walk(IReadOnlyList<TNode> path, bool openLast)
     {
         IReadOnlyList<MeasuredRow<TNode>> level = top;
         MeasuredRow<TNode>? row = null;
@@ -256,11 +297,11 @@ public sealed class MeasuredTree<TNode>
             row = next;
             level = next.Below;
         }
-        if (row is not null)
+        if (openLast && row is { IsExpanded: false, Expands: true })
         {
-            List.SelectedItem = row;
-            List.ScrollIntoView(row);
+            Toggle(row);
         }
+        return row;
     }
 
     private bool CopyFrom(TNode node)
@@ -314,7 +355,11 @@ public sealed class MeasuredTree<TNode>
     /// sorts them.</summary>
     private IEnumerable<TNode> Ordered(IReadOnlyList<TNode> level)
     {
-        TableColumn<TNode> by = columns[Math.Clamp(Order.Column, 0, columns.Count - 1)];
+        if (Order.Column < 0)
+        {
+            return level;
+        }
+        TableColumn<TNode> by = columns[Math.Min(Order.Column, columns.Count - 1)];
         if (by.Value is not { } value)
         {
             return Order.Descending ? level.OrderByDescending(by.Text, Collation.Shown) : level.OrderBy(by.Text, Collation.Shown);
@@ -390,7 +435,7 @@ public sealed class MeasuredTree<TNode>
         TableColumn<TNode> name = columns[0];
         RowExpander chevron = RowExpander.Of<MeasuredRow<TNode>>(Toggle);
         SymbolBadge? badge = look.Badge is null ? null : SymbolBadge.Of();
-        TextBlock before = new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock before = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         TextBlock own = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         TextBlock? detail = look.Detail is null ? null : MutedText.Of(string.Empty);
         ShrinkingRow named = new() { Children = { chevron } };
@@ -418,10 +463,13 @@ public sealed class MeasuredTree<TNode>
             badge?.Show(look.Badge!(node));
             string words = name.Text(node);
             int muted = Math.Clamp(name.MutedBefore?.Invoke(node) ?? 0, 0, words.Length);
-            before.IsVisible = muted > 0;
-            before.Text = words[..muted];
-            own.Text = words[muted..];
-            own.Classes.Set(StyleClasses.Strong, name.Strong?.Invoke(node) == true);
+            int strong = muted > 0 ? 0 : Math.Clamp(look.StrongBefore?.Invoke(node) ?? 0, 0, words.Length);
+            before.IsVisible = muted + strong > 0;
+            before.Text = words[..(muted + strong)];
+            before.Classes.Set(StyleClasses.Muted, muted > 0);
+            before.Classes.Set(StyleClasses.Strong, strong > 0);
+            own.Text = words[(muted + strong)..];
+            own.Classes.Set(StyleClasses.Strong, name.Strong?.Invoke(node) == true || (look.TopStrong && shown.Depth == 0));
             own.Classes.Set(StyleClasses.Muted, name.Muted?.Invoke(node) == true);
             if (detail is not null)
             {

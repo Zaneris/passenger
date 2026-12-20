@@ -141,7 +141,8 @@ public partial class MainWindow
 
     /// <summary>Why Expand All or Collapse All cannot run: no tool window with rows to open or close has the keys.</summary>
     private static Words? NoTree(ActionContext context, Action? does, string verb) =>
-        does is not null ? null : context.ToolWindow is { } window ? WindowWords.NoRowsTo(window.Title, verb) : WindowWords.NoTreeHasKeys(verb);
+        does is not null && context.ToolWindow?.TreeShown?.Invoke() != false ? null
+        : context.ToolWindow is { } window ? WindowWords.NoRowsTo(window.Title, verb) : WindowWords.NoTreeHasKeys(verb);
 
     /// <summary>The filter or search Find's keys go to in the tool window with them, whichever window it is: the one of Find's
     /// keys showing in its view that the part with the keys is in (<see cref="SearchBox.FindingIn"/>); null where none shows.</summary>

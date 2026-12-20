@@ -208,6 +208,10 @@ public sealed class ToolWindow([IdentifierOf(typeof(ToolWindowIds))] string id, 
     /// <summary>Closes every row of its tree but the top ones, for Collapse All, its button in the header.</summary>
     public Action? CollapseAll { get; init; }
 
+    /// <summary>Whether a tree shows in it now, for a window that shows one on some of its pages alone (the profiler's):
+    /// Expand All and Collapse All grey while none does. Null for a window whose tree always shows.</summary>
+    public Func<bool>? TreeShown { get; init; }
+
     /// <summary>Open in the layout the IDE starts with (the Explorer), and so after Restore Default Layout.</summary>
     public bool OpenAtFirst { get; init; }
 
