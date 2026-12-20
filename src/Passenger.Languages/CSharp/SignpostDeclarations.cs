@@ -48,6 +48,15 @@ public static class SignpostDeclarations
     /// <summary>A declaration's usages in words where they could not be counted, in the place of their count.</summary>
     public static Words Uncounted => SignpostWords.Uncounted;
 
+    /// <summary>What implements, overrides or derives from a declaration, by what it is, in words where it could not be
+    /// counted, in the place of its count.</summary>
+    public static Words InheritingUncounted(Heritage heritage) => heritage switch
+    {
+        Heritage.Overrides => SignpostWords.OverridesUncounted,
+        Heritage.Inheritors => SignpostWords.InheritorsUncounted,
+        _ => SignpostWords.ImplementationsUncounted,
+    };
+
     /// <summary>What implements, overrides or derives from a declaration, in words by what it is ("1 override").</summary>
     public static Words Inheriting(Heritage heritage, int count) => heritage switch
     {

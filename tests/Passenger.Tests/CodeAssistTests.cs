@@ -2500,7 +2500,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// answers and sees nothing but the file itself, counts no usages from there (#3375): each signpost says its usages are not
     /// counted, a press saying why, the server refusing once and asked no more as the file is typed in; an agent asking its
     /// usages is refused for the same reason, never answered with the file's own as if they were all, and one asking what a
-    /// symbol is told it, its documentation id said not to be had.</summary>
+    /// symbol is told it, its documentation id said not to be had. An interface's implementations say the same, shown alone too.</summary>
     private void A_file_in_no_project_the_server_loaded_says_its_usages_are_not_counted_asking_the_server_once_and_an_agents_usages_there_say_why()
     {
         string folder = TestFolders.Create("assist-loose-");
@@ -2510,7 +2510,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         File.WriteAllText(Path.Combine(folder, "App", "Program.cs"), "class Program\n{\n    static void Main()\n    {\n    }\n}\n");
         File.WriteAllText(Path.Combine(folder, "Loose.slnx"), "<Solution>\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n");
         string loose = Path.Combine(folder, "Loose", "Outside.cs");
-        File.WriteAllText(loose, "namespace Loose;\n\npublic static class Outside\n{\n    public static int Thrice(int value) => value * 3;\n\n    public static int Nine() => Thrice(3);\n}\n");
+        File.WriteAllText(loose, "namespace Loose;\n\npublic static class Outside\n{\n    public static int Thrice(int value) => value * 3;\n\n    public static int Nine() => Thrice(3);\n}\n"
+            + "\npublic interface IShape\n{\n    int Sides { get; }\n}\n");
         Restore.Run(Path.Combine(folder, "App"));
         MainWindow window = Ui.OpenFolder(folder);
         try
@@ -2548,6 +2549,24 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             string card = Ui.Await(agent.SymbolInfo(Path.Combine("Loose", "Outside.cs"), 5, 23), "symbol_info's answer on a method of a file in no project");
             Assert.True(card.Contains("Thrice(int value)", StringComparison.Ordinal) && card.Contains(Passenger.Lsp.LspWords.InNoProject.English, StringComparison.Ordinal),
                 $"symbol_info on Thrice in a file in no project answered '{card}', not its card and why its documentation id can't be had");
+
+            // An interface says its implementations are not counted beside its usages, and alone with usages turned off (#3377).
+            int shape = Enumerable.Range(0, editor.Document.Snapshot.LineCount).First(line => editor.Document.Snapshot.GetLineText(line).Contains("interface IShape", StringComparison.Ordinal));
+            string implementations = Passenger.Languages.CSharp.SignpostDeclarations.InheritingUncounted(Passenger.Languages.CSharp.Heritage.Implementations).Shown;
+            Ui.WaitFor(() => Said(shape) == $"{uncounted} / {implementations}", () => $"IShape's signpost to say '{uncounted} / {implementations}', where it says '{Said(shape)}'");
+            AppSettings before = window.Settings;
+            try
+            {
+                window.ApplySettings(before with { SignpostUsages = false });
+                Ui.WaitFor(() => Said(shape) == implementations, () => $"IShape's signpost with usages turned off to say '{implementations}', where it says '{Said(shape)}'");
+                Ui.Click(editor, editor.RowAbovePoint(shape, 0, 0) ?? throw new InvalidOperationException("IShape's signpost is not drawn"));
+                string unread = Refusals.InheritingUnread("IShape", Passenger.Lsp.LspWords.InNoProject).Shown;
+                Ui.WaitFor(() => window.Status == unread, () => $"a press on IShape's '{implementations}' to say '{unread}', where the window says '{window.Status}'");
+            }
+            finally
+            {
+                window.ApplySettings(before);
+            }
         }
         finally
         {

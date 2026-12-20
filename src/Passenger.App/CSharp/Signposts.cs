@@ -264,9 +264,13 @@ internal sealed class Signposts
         SignpostWord { Kind: SignpostKind.Authors, Commit: { IsCommitted: true } commit } =>
             Clauses.Below(Words.Verbatim($"{commit.Short} {commit.Summary}"), Clauses.Beside(Words.Verbatim(commit.Author), Moments.Words(commit.Time, MomentParts.Long))),
         ComplexityWord complexity => AssistWords.ComplexityTip(Words.Verbatim(complexity.Name), complexity.Score),
-        SignpostWord { Uncounted: { } why } uncounted => Refusals.UsagesUnread(uncounted.Name, why),
+        SignpostWord { Uncounted: not null } uncounted => UncountedWhy(uncounted),
         _ => null,
     };
+
+    /// <summary>Why a word in the place of a count says it was not counted, by what it would count; null for any other word.</summary>
+    public static Words? UncountedWhy(SignpostWord word) => word.Uncounted is not { } why ? null
+        : word.Kind == SignpostKind.Inheriting ? Refusals.InheritingUnread(word.Name, why) : Refusals.UsagesUnread(word.Name, why);
 
     /// <summary>Shows one function's increments at the ends of its lines, or hides them if it was already chosen; nothing
     /// while the text changed since its file was last read.</summary>
@@ -732,7 +736,7 @@ internal sealed class Signposts
             heritage = d.Declaration.Heritage;
             if (known.Refused is { } refused)
             {
-                uncounted = settings.SignpostUsages ? refused.Why : null;
+                uncounted = settings.SignpostUsages || (settings.SignpostInheriting && heritage != Heritage.None) ? refused.Why : null;
             }
             else
             {
@@ -795,13 +799,17 @@ internal sealed class Signposts
             {
                 (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Usages(used).Shown, new SignpostWord(SignpostKind.Usages, name, named.Nth)));
             }
-            else if (row.Uncounted is { } why)
+            else if (row.Uncounted is { } why && settings.SignpostUsages)
             {
                 (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Uncounted.Shown, new SignpostWord(SignpostKind.Usages, name, named.Nth, Uncounted: why)));
             }
             if (row.Inheriting is int count)
             {
                 (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Inheriting(row.Heritage, count).Shown, new SignpostWord(SignpostKind.Inheriting, name, named.Nth)));
+            }
+            else if (row.Uncounted is { } unread && settings.SignpostInheriting && row.Heritage != Heritage.None)
+            {
+                (words ??= []).Add(new RowAboveWord(SignpostDeclarations.InheritingUncounted(row.Heritage).Shown, new SignpostWord(SignpostKind.Inheriting, name, named.Nth, Uncounted: unread)));
             }
             if (row.WithAuthors && known.Blame is ({ } blame, int blamed))
             {

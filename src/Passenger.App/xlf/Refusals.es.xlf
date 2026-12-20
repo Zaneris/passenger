@@ -1552,6 +1552,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">No se cambió el nombre de {old}: {why}</target>
         <note>Why a rename renamed nothing: why, said as a clause.</note>
       </trans-unit>
+      <trans-unit id="InheritingUnread">
+        <source>What implements, overrides or derives from {name} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No se pudo leer qué implementa, invalida o deriva de {name}: {why}</target>
+        <note>Why a signpost's implementations, overrides or inheritors were not counted or listed: the C# language server could not read them; {name} the symbol's name, {why} the server's failure, as a clause.</note>
+      </trans-unit>
       <trans-unit id="UsagesUnread">
         <source>The usages of {name} could not be read: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">No se pudieron leer los usos de {name}: {why}</target>

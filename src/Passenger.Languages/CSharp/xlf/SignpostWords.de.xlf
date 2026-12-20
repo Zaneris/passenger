@@ -12,6 +12,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Verwendungen nicht gezählt</target>
         <note>A C# declaration's signpost, the small words above a type or member in the editor, in the place of how many places use it: the C# language server could not count them (the file is in no project it loaded); its tip says why. Short, in lower case as a label.</note>
       </trans-unit>
+      <trans-unit id="ImplementationsUncounted">
+        <source>implementations not counted</source>
+        <target state="translated" state-qualifier="leveraged-mt">Implementierungen nicht gezählt</target>
+        <note>A C# interface's or abstract member's signpost, above it in the editor, in the place of how many types or members implement it: the C# language server could not count them (the file is in no project it loaded); its tip says why. Short, in lower case as a label.</note>
+      </trans-unit>
+      <trans-unit id="OverridesUncounted">
+        <source>overrides not counted</source>
+        <target state="translated" state-qualifier="leveraged-mt">Überschreibungen nicht gezählt</target>
+        <note>A C# virtual member's signpost, above it in the editor, in the place of how many members override it: the C# language server could not count them (the file is in no project it loaded); its tip says why. Short, in lower case as a label.</note>
+      </trans-unit>
+      <trans-unit id="InheritorsUncounted">
+        <source>inheritors not counted</source>
+        <target state="translated" state-qualifier="leveraged-mt">abgeleitete Klassen nicht gezählt</target>
+        <note>A C# abstract class's signpost, above it in the editor, in the place of how many classes derive from it: the C# language server could not count them (the file is in no project it loaded); its tip says why. Short, in lower case as a label.</note>
+      </trans-unit>
       <trans-unit id="Implementations">
         <source>{count, plural, =0 {no implementations} one {# implementation} other {# implementations}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {keine Implementierungen} one {# Implementierung} other {# Implementierungen}}</target>

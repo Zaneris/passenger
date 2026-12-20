@@ -48,6 +48,12 @@ public partial class MainWindow
         {
             return;
         }
+        // A count the server refused, a word in its place: why, never what its file alone holds.
+        if (Signposts.UncountedWhy(word) is { } uncounted)
+        {
+            Refuse(uncounted);
+            return;
+        }
         if (word.Kind == SignpostKind.Authors)
         {
             if (word.Commit is { IsCommitted: true } commit)
