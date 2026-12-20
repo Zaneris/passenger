@@ -81,7 +81,7 @@ public class DetailsTables : DockPanel
     public void Section(Words title, IReadOnlyList<(Words Name, Control Value)> rows)
     {
         words?.Append(title.Shown).Append('\u0001');
-        TextBlock heading = new() { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title, Margin = new Thickness(0, Gaps.Wide, 0, Gaps.Tight) };
+        TextBlock heading = Heading(title);
         Grid table = new()
         {
             ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "DetailsNames" }, new ColumnDefinition(GridLength.Star) },
@@ -103,7 +103,22 @@ public class DetailsTables : DockPanel
             table.Children.Add(name);
             table.Children.Add(value);
         }
-        Border framed = new() { Classes = { StyleClasses.Framed }, Padding = new Thickness(0, Gaps.Hair), Child = table };
+        Add(heading, new Border { Classes = { StyleClasses.Framed }, Padding = new Thickness(0, Gaps.Hair), Child = table });
+    }
+
+    /// <summary>A heading over a framed part read whole across the page rather than by its names (an exception's stack
+    /// trace), set in as a table's values are.</summary>
+    public void Block(Words title, Control body)
+    {
+        words?.Append(title.Shown).Append('\u0001').Append(Described(body)).Append('\u0003');
+        body.Margin = new Thickness(Gaps.Normal, Gaps.Tight);
+        Add(Heading(title), new Border { Classes = { StyleClasses.Framed }, Child = body });
+    }
+
+    private static TextBlock Heading(Words title) => new() { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title, Margin = new Thickness(0, Gaps.Wide, 0, Gaps.Tight) };
+
+    private void Add(TextBlock heading, Border framed)
+    {
         if (making is { } made)
         {
             made.Add(heading);

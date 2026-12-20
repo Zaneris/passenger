@@ -26,8 +26,11 @@ public enum TelemetryPage
 /// (<see cref="Watch"/>), every resource's or one's; a log's trace and a span's logs are a click apart.</summary>
 public sealed class TelemetryView : IDisposable
 {
-    private readonly OutputView logDetails = new(toolbar: false);
-    private readonly OutputView spanDetails = new(toolbar: false);
+    private readonly DetailsTables logDetails = new();
+    private readonly DetailsTables spanDetails = new();
+
+    /// <summary>What finds the files a record's code place and its exception's frames name, as a console finds them.</summary>
+    private readonly ConsoleLinks links = new();
     private readonly TextBlock logsStatus = Said();
     private readonly TextBlock tracesStatus = Said();
     private readonly Button logTrace;
@@ -73,11 +76,13 @@ public sealed class TelemetryView : IDisposable
         spanLogs = PageTool(IconKeys.DocumentText, TelemetryWords.ShowSpanLogs, showLogs, "telemetryShowLogs", ShowRelatedLogs, request);
         ToolButtons.Grey(logTrace, Refusals.NoRowChosen, TelemetryWords.ShowLogTrace);
         ToolButtons.Grey(spanLogs, Refusals.NoRowChosen, TelemetryWords.ShowSpanLogs);
-        foreach (OutputView output in new[] { logDetails, spanDetails })
+        links.Folders = () => Folders?.Invoke() ?? [];
+        // A code place found on disk becomes a link: the tables shown again, kept where nothing they show changed.
+        links.Changed += (_, _) =>
         {
-            output.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
-            output.Links.Folders = () => Folders?.Invoke() ?? [];
-        }
+            ShowLog();
+            ShowSpan();
+        };
         LogsPage = WithHeader(PageBar(logsStatus, logTrace), Split(StructuredLogs, logDetails));
         PaneSplit traceBody = new(new Border { Classes = { StyleClasses.Framed }, Child = TraceList }, Split(SpanList, spanDetails), "*,1,2*");
         TracesPage = WithHeader(PageBar(tracesStatus, spanLogs), traceBody);
@@ -110,6 +115,10 @@ public sealed class TelemetryView : IDisposable
         SpanRow span => spanItems.FirstOrDefault(item => item.Key == span.Span.SpanId),
         _ => null,
     };
+
+    /// <summary>The chosen log's details, and the chosen span's.</summary>
+    public DetailsTables LogDetails => logDetails;
+    public DetailsTables SpanDetails => spanDetails;
 
     /// <summary>The logs page: the retained logs, the chosen one's details, its trace a click away.</summary>
     public Control LogsPage { get; }
@@ -212,8 +221,8 @@ public sealed class TelemetryView : IDisposable
         traces = [];
         traceItems.Clear();
         spanItems.Clear();
-        logDetails.Clear();
-        spanDetails.Clear();
+        logDetails.Say(null);
+        spanDetails.Say(null);
         wantedTrace = null;
         wantedLogs = null;
         ShownWords.Set(logsStatus, TextBlock.TextProperty, TelemetryWords.LogsStreamHere);
@@ -471,15 +480,13 @@ public sealed class TelemetryView : IDisposable
 
     private void ShowLog()
     {
-        logDetails.Clear();
         ToolButtons.Grey(logTrace, Refusals.NoRowChosen, TelemetryWords.ShowLogTrace);
         if (SelectedLog is not { } log)
         {
+            logDetails.Say(null);
             return;
         }
-        logDetails.Append(JsonSerializer.Serialize(log.Data, new JsonSerializerOptions { WriteIndented = true }) + "\n");
-        AppendSource(logDetails, log.Data);
-        AppendException(logDetails, log.Data);
+        Show(logDetails, log.Data, log: true);
         ToolButtons.Grey(logTrace, string.IsNullOrEmpty(log.TraceId) ? TelemetryWords.LogHasNoTrace : null, TelemetryWords.ShowLogTrace);
     }
 
@@ -489,7 +496,7 @@ public sealed class TelemetryView : IDisposable
     {
         if (!again)
         {
-            spanDetails.Clear();
+            spanDetails.Say(null);
         }
         if (SelectedTrace is not { } trace)
         {
@@ -539,42 +546,197 @@ public sealed class TelemetryView : IDisposable
 
     private void ShowSpan()
     {
-        spanDetails.Clear();
         ToolButtons.Grey(spanLogs, Refusals.NoRowChosen, TelemetryWords.ShowSpanLogs);
-        if (SelectedSpan is { } row)
+        if (SelectedSpan is not { } row)
         {
-            spanDetails.Append(JsonSerializer.Serialize(row.Span.Data, new JsonSerializerOptions { WriteIndented = true }) + "\n");
-            AppendSource(spanDetails, row.Span.Data);
-            AppendException(spanDetails, row.Span.Data);
-            ToolButtons.Grey(spanLogs, null, TelemetryWords.ShowSpanLogs);
+            spanDetails.Say(null);
+            return;
         }
+        Show(spanDetails, row.Span.Data, log: false);
+        ToolButtons.Grey(spanLogs, null, TelemetryWords.ShowSpanLogs);
     }
 
-    private static void AppendException(OutputView output, JsonElement data)
+    /// <summary>A log's or span's details: its own fields by their names, any field it carries beyond them by its own, then
+    /// the attributes the program wrote with it, a span's events and links, and the exception it carries with its frames.</summary>
+    private void Show(DetailsTables details, JsonElement data, bool log) => details.Show(() =>
     {
-        if (AspireJson.String(data, "exception") is { Length: > 0 } exception)
+        string? thrown = Thrown(data);
+        details.Section(log ? TelemetryWords.LogTitle : TelemetryWords.SpanTitle, Own(data, log));
+        List<(Words, Control)> attributes = [.. AspireJson.Properties(data, "attributes")
+            .Where(attribute => thrown is null || attribute.Name != "exception.stacktrace")
+            .Select(attribute => (Words.Verbatim(attribute.Name), Value(attribute.Value)))];
+        if (attributes.Count > 0)
         {
-            output.Append($"\n{exception}\n", error: true);
+            details.Section(TelemetryWords.AttributesTitle, attributes);
         }
-        foreach (JsonProperty attribute in AspireJson.Properties(data, "attributes"))
+        if (!log && Events(data) is { Count: > 0 } events)
         {
-            if (attribute.Name == "exception.stacktrace" && attribute.Value.ValueKind == JsonValueKind.String)
+            details.Section(TelemetryWords.EventsTitle, events);
+        }
+        if (!log && Linked(data) is { Count: > 0 } linked)
+        {
+            details.Section(TelemetryWords.LinksTitle, linked);
+        }
+        if (thrown is not null)
+        {
+            details.Block(TelemetryWords.ExceptionTitle, Exception(thrown));
+        }
+    });
+
+    /// <summary>A record's own fields, each by its name in the order a person reads them, those it carries beyond them by
+    /// their own names after.</summary>
+    private List<(Words, Control)> Own(JsonElement data, bool log)
+    {
+        List<(Words, Control)> rows = [];
+        HashSet<string> taken = new(StringComparer.Ordinal) { "attributes", "events", "links", "exception", "durationMs", "startTimeUnixNano", "endTimeUnixNano" };
+        if (log)
+        {
+            Row("timestamp", TelemetryWords.TimeField, Moment);
+            Row("severity", TelemetryWords.SeverityField, Plain);
+            Row("resourceName", TelemetryWords.ResourceField, Plain);
+            Row("serviceName", TelemetryWords.ServiceField, Plain);
+            Row("message", TelemetryWords.MessageField, Plain);
+        }
+        else
+        {
+            Row("name", TelemetryWords.NameField, Plain);
+            Row("service", TelemetryWords.ServiceField, Plain);
+            Row("source", TelemetryWords.ResourceField, Plain);
+            Row("status", TelemetryWords.StatusField, Plain);
+            if (JsonMembers.Value(data, "durationMs") is { ValueKind: JsonValueKind.Number } took && took.TryGetDouble(out double milliseconds))
             {
-                output.Append($"\n{attribute.Value.GetString()}\n", error: true);
+                rows.Add((TelemetryWords.DurationField, DetailsTables.Words(TelemetryWords.TookMilliseconds(milliseconds))));
+            }
+            Row("startTime", TelemetryWords.StartedField, Moment);
+            Row("endTime", TelemetryWords.EndedField, Moment);
+        }
+        Row("traceId", TelemetryWords.TraceField, Id);
+        Row("spanId", TelemetryWords.SpanField, Id);
+        Row("parentSpanId", TelemetryWords.ParentSpanField, Id);
+        if (CodePlace(data) is { } place)
+        {
+            rows.Add((TelemetryWords.CodeField, place));
+        }
+        foreach (JsonProperty other in data.EnumerateObject().Where(field => !taken.Contains(field.Name) && field.Value.ValueKind is not JsonValueKind.Null))
+        {
+            rows.Add((Words.Verbatim(other.Name), Value(other.Value)));
+        }
+        return rows;
+
+        void Row(string field, Words name, Func<string, Control> shown)
+        {
+            taken.Add(field);
+            if (JsonMembers.Value(data, field) is { ValueKind: JsonValueKind.String } value && value.GetString() is { Length: > 0 } text)
+            {
+                rows.Add((name, shown(text)));
             }
         }
     }
 
-    private static void AppendSource(OutputView output, JsonElement data)
+    /// <summary>Where the program's code wrote the record, as its code attributes say: a link where the console finds the
+    /// file, else its place in words.</summary>
+    private Control? CodePlace(JsonElement data)
     {
-        JsonProperty[] attributes = AspireJson.Properties(data, "attributes").ToArray();
-        string? path = attributes.FirstOrDefault(item => item.Name is "code.file.path" or "code.filepath").Value.ValueKind == JsonValueKind.String
-            ? attributes.First(item => item.Name is "code.file.path" or "code.filepath").Value.GetString() : null;
-        JsonElement line = attributes.FirstOrDefault(item => item.Name is "code.line.number" or "code.lineno").Value;
-        if (path is not null && int.TryParse(line.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? null : line.ToString(), out int number) && number > 0)
+        JsonProperty[] attributes = [.. AspireJson.Properties(data, "attributes")];
+        string? path = attributes.Where(item => item.Name is "code.file.path" or "code.filepath" && item.Value.ValueKind == JsonValueKind.String)
+            .Select(item => item.Value.GetString()).LastOrDefault();
+        JsonElement line = attributes.LastOrDefault(item => item.Name is "code.line.number" or "code.lineno").Value;
+        if (path is null || !int.TryParse(line.ValueKind is JsonValueKind.String or JsonValueKind.Number ? line.ToString() : null, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) || number <= 0)
         {
-            output.Append(string.Create(CultureInfo.InvariantCulture, $"\nSource: at telemetry in {path}:line {number}\n"));
+            return null;
         }
+        string written = string.Create(CultureInfo.InvariantCulture, $"{path}:{number}");
+        // Found as a stack frame's place is, as the exception card finds where a catch stands.
+        if (links.In(string.Create(CultureInfo.InvariantCulture, $"   at Code() in {path}:line {number}")).FirstOrDefault(l => l.Target is FileLink) is not { Target: FileLink file })
+        {
+            return DetailsTables.Words(Words.Verbatim(written), code: true);
+        }
+        string shown = string.Create(CultureInfo.InvariantCulture, $"{PathNames.Shown(file.Path, Folders?.Invoke().FirstOrDefault())}:{number}");
+        return DetailsTables.Link(Words.Verbatim(shown), Words.Verbatim(written), () => LinkClicked?.Invoke(this, file), "telemetryCode");
+    }
+
+    /// <summary>A span's events, each by its name: when it came, then the attributes it was written with.</summary>
+    private static List<(Words, Control)> Events(JsonElement data) => [.. AspireJson.Array(data, "events")
+        .Where(item => item.ValueKind == JsonValueKind.Object)
+        .Select(item => (Words.Verbatim(JsonMembers.Value(item, "name") is { ValueKind: JsonValueKind.String } name ? name.GetString() ?? string.Empty : string.Empty),
+            (Control)DetailsTables.Words(Words.Verbatim(string.Join('\n', ((string?[])[Nanoseconds(item, "timeUnixNano") is { } at ? Moments.Words(at, MomentParts.Exact).Shown : null])
+                .OfType<string>().Concat(Pairs(item)))), code: true)))];
+
+    /// <summary>A span's links, each the trace and span it links to, with the attributes it was written with.</summary>
+    private static List<(Words, Control)> Linked(JsonElement data)
+    {
+        List<(Words, Control)> rows = [];
+        foreach (JsonElement link in AspireJson.Array(data, "links").Where(item => item.ValueKind == JsonValueKind.Object))
+        {
+            foreach ((string field, Words name) in ((string, Words)[])[("traceId", TelemetryWords.TraceField), ("spanId", TelemetryWords.SpanField)])
+            {
+                if (JsonMembers.Value(link, field) is { ValueKind: JsonValueKind.String } id)
+                {
+                    rows.Add((name, Id(id.GetString() ?? string.Empty)));
+                }
+            }
+            if (Pairs(link).ToList() is { Count: > 0 } pairs)
+            {
+                rows.Add((TelemetryWords.AttributesTitle, DetailsTables.Words(Words.Verbatim(string.Join('\n', pairs)), code: true)));
+            }
+        }
+        return rows;
+    }
+
+    /// <summary>An event's or link's attributes as OpenTelemetry writes them, a line each: its key, then its value.</summary>
+    private static IEnumerable<string> Pairs(JsonElement item) => AspireJson.Array(item, "attributes")
+        .Where(pair => pair.ValueKind == JsonValueKind.Object && JsonMembers.Value(pair, "key") is { ValueKind: JsonValueKind.String })
+        .Select(pair => $"{JsonMembers.Value(pair, "key")!.Value.GetString()} = {(JsonMembers.Value(pair, "value") is { ValueKind: JsonValueKind.Object } value
+            && value.EnumerateObject().FirstOrDefault() is { Value.ValueKind: not JsonValueKind.Undefined } held ? Written(held.Value) : string.Empty)}");
+
+    /// <summary>The moment a field of nanoseconds since 1970 names, as OpenTelemetry writes one; null where it names none.</summary>
+    private static DateTimeOffset? Nanoseconds(JsonElement item, string field) => JsonMembers.Value(item, field) is { ValueKind: JsonValueKind.String or JsonValueKind.Number } value
+        && ulong.TryParse(value.ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out ulong nanoseconds) && nanoseconds / 100 <= (ulong)(DateTimeOffset.MaxValue.Ticks - DateTimeOffset.UnixEpoch.Ticks)
+        ? DateTimeOffset.UnixEpoch.AddTicks((long)(nanoseconds / 100)) : null;
+
+    /// <summary>The exception a record carries as .NET writes one, its stack trace in it; null where it carries none.</summary>
+    private static string? Thrown(JsonElement data) =>
+        JsonMembers.Value(data, "exception") is { ValueKind: JsonValueKind.String } exception && exception.GetString() is { Length: > 0 } said ? said
+        : AspireJson.Properties(data, "attributes").Where(attribute => attribute.Name == "exception.stacktrace" && attribute.Value.ValueKind == JsonValueKind.String)
+            .Select(attribute => attribute.Value.GetString()).LastOrDefault(said => !string.IsNullOrEmpty(said));
+
+    /// <summary>An exception's type and message in the error colour, its stack trace under them as every trace is shown.</summary>
+    private Control Exception(string thrown)
+    {
+        string[] lines = thrown.Split('\n');
+        int first = Array.FindIndex(lines, line => ShownStack.IsStackLine(line.TrimEnd('\r')));
+        string head = string.Join('\n', first < 0 ? lines : lines[..first]).TrimEnd();
+        StackPanel shown = new() { Spacing = Gaps.Small, Children = { DetailsTables.Words(Words.Verbatim(head), code: true, brush: TokenKeys.Error) } };
+        if (first >= 0)
+        {
+            StackLines stack = new(links, () => Folders?.Invoke().FirstOrDefault());
+            stack.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
+            stack.Show(string.Join('\n', lines[first..]));
+            shown.Children.Add(stack);
+        }
+        return shown;
+    }
+
+    /// <summary>A value as the program wrote it: a string's words, anything else its JSON in the code's font.</summary>
+    private static Control Value(JsonElement value) => value.ValueKind == JsonValueKind.String ? Plain(value.GetString() ?? string.Empty) : Id(value.GetRawText());
+
+    /// <summary>A value of OpenTelemetry's as words: a string's own, anything else its JSON.</summary>
+    private static string Written(JsonElement value) => value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : value.GetRawText();
+
+    private static Control Plain(string text) => DetailsTables.Words(Words.Verbatim(text));
+
+    private static Control Id(string text) => DetailsTables.Words(Words.Verbatim(text), code: true);
+
+    /// <summary>A moment the record names in ISO 8601, as the person reads one, as written in its tip.</summary>
+    private static Control Moment(string text)
+    {
+        if (!DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTimeOffset at))
+        {
+            return Plain(text);
+        }
+        Control shown = DetailsTables.Words(Moments.Words(at, MomentParts.Exact));
+        shown[ShownWords.TipProperty] = Words.Verbatim(text);
+        return shown;
     }
 
     private static TextBlock Said() => new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };

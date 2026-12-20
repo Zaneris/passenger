@@ -262,6 +262,106 @@
         <target state="translated" state-qualifier="leveraged-mt">{meter}: {instrument} ({unit})</target>
         <note>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</note>
       </trans-unit>
+      <trans-unit id="LogTitle">
+        <source>Log</source>
+        <target state="translated" state-qualifier="leveraged-mt">Log</target>
+        <note>The heading over a chosen log's own fields (its time, severity, resource, message) in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="SpanTitle">
+        <source>Span</source>
+        <target state="translated" state-qualifier="leveraged-mt">Span</target>
+        <note>The heading over a chosen span's own fields (its name, service, status, times) in the Telemetry tab's details; a span is one operation of a trace, as OpenTelemetry names it.</note>
+      </trans-unit>
+      <trans-unit id="AttributesTitle">
+        <source>Attributes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Attributi</target>
+        <note>The heading over the attributes (OpenTelemetry's name-and-value pairs) a program wrote with a chosen log or span, in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="EventsTitle">
+        <source>Events</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eventi</target>
+        <note>The heading over a chosen span's events (OpenTelemetry's named moments within a span, an exception's among them) in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="LinksTitle">
+        <source>Links</source>
+        <target state="translated" state-qualifier="leveraged-mt">Collegamenti</target>
+        <note>The heading over a chosen span's links (OpenTelemetry's references to spans of other traces) in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionTitle">
+        <source>Exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eccezione</target>
+        <note>The heading over the exception a chosen log or span carries, its stack trace under it, in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="TimeField">
+        <source>Time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ora</target>
+        <note>The name of a log's row in the Telemetry tab's details giving when the program wrote it.</note>
+      </trans-unit>
+      <trans-unit id="SeverityField">
+        <source>Severity</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gravità</target>
+        <note>The name of a log's row in the Telemetry tab's details giving its severity as the program wrote it (Information, Warning, Error).</note>
+      </trans-unit>
+      <trans-unit id="ResourceField">
+        <source>Resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">Risorsa</target>
+        <note>The name of a row in the Telemetry tab's details giving the resource (the program's instance, as the dashboard names it) that wrote a log or span.</note>
+      </trans-unit>
+      <trans-unit id="ServiceField">
+        <source>Service</source>
+        <target state="translated" state-qualifier="leveraged-mt">Servizio</target>
+        <note>The name of a row in the Telemetry tab's details giving the service that wrote a log or span, by its name alone.</note>
+      </trans-unit>
+      <trans-unit id="MessageField">
+        <source>Message</source>
+        <target state="translated" state-qualifier="leveraged-mt">Messaggio</target>
+        <note>The name of a log's row in the Telemetry tab's details giving its message.</note>
+      </trans-unit>
+      <trans-unit id="TraceField">
+        <source>Trace</source>
+        <target state="translated" state-qualifier="leveraged-mt">Traccia</target>
+        <note>The name of a row in the Telemetry tab's details giving the id of the trace a log or span belongs to.</note>
+      </trans-unit>
+      <trans-unit id="SpanField">
+        <source>Span</source>
+        <target state="translated" state-qualifier="leveraged-mt">Span</target>
+        <note>The name of a row in the Telemetry tab's details giving the id of a span: the one a log was written in, a span's own, or one a span links to.</note>
+      </trans-unit>
+      <trans-unit id="ParentSpanField">
+        <source>Parent span</source>
+        <target state="translated" state-qualifier="leveraged-mt">Span padre</target>
+        <note>The name of a span's row in the Telemetry tab's details giving the id of the span it was made within.</note>
+      </trans-unit>
+      <trans-unit id="NameField">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nome</target>
+        <note>The name of a span's row in the Telemetry tab's details giving the span's name as the program named it.</note>
+      </trans-unit>
+      <trans-unit id="StatusField">
+        <source>Status</source>
+        <target state="translated" state-qualifier="leveraged-mt">Stato</target>
+        <note>The name of a span's row in the Telemetry tab's details giving its status as OpenTelemetry names it (Ok, Error, Unset).</note>
+      </trans-unit>
+      <trans-unit id="DurationField">
+        <source>Duration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Durata</target>
+        <note>The name of a span's row in the Telemetry tab's details giving how long it took.</note>
+      </trans-unit>
+      <trans-unit id="StartedField">
+        <source>Started</source>
+        <target state="translated" state-qualifier="leveraged-mt">Inizio</target>
+        <note>The name of a span's row in the Telemetry tab's details giving when it began.</note>
+      </trans-unit>
+      <trans-unit id="EndedField">
+        <source>Ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fine</target>
+        <note>The name of a span's row in the Telemetry tab's details giving when it ended.</note>
+      </trans-unit>
+      <trans-unit id="CodeField">
+        <source>Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Codice</target>
+        <note>The name of a row in the Telemetry tab's details giving the file and line of the program's code that wrote a log or span, a link to that place where the file is found.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

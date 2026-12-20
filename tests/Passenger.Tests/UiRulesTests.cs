@@ -8179,6 +8179,18 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"make each with ColumnTitles.Of:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A record's details read as tables of its fields (DetailsTables), never its JSON written into a console:
+    /// a JSON text appended to an OutputView fails here, naming its line.</summary>
+    [Fact]
+    public void Every_records_details_are_tables_never_its_JSON_in_a_console()
+    {
+        Regex dumped = new(@"\.Append\(\s*JsonSerializer\.Serialize\(");
+        List<string> found = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal))
+            .SelectMany(f => dumped.Matches(f.Text).Select(match => $"{f.Path}:{LineOf(f.Text, match.Index)}"))];
+        Assert.True(found.Count == 0, $"{found.Count} details are a record's JSON written into a console, read field by field by nobody: "
+            + $"show each as DetailsTables' sections:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A form's rows of a label and the field it names are FormRows, so a screen reader hears each field by its
     /// label and every form's labels stand, wrap and align one way: a grid of an Auto column and a star column given words
     /// for its first column (a TextBlock added to it, or a helper handed the grid and the words), or a label of a width of

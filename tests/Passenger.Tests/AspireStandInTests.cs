@@ -58,6 +58,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         Flow.StepApart("a services output reaches DCP a line at a time each without its line end", () => new AspireStandInTests(project), t => t.A_services_output_reaches_DCP_a_line_at_a_time_each_without_its_line_end());
         Flow.StepApart("the console drops overlapping lines follows a new generation links its lines and ends its streams when hidden", () => new AspireStandInTests(project), t => t.The_console_drops_overlapping_lines_follows_a_new_generation_links_its_lines_and_ends_its_streams_when_hidden());
         Flow.StepApart("a log landing costs the UI thread what it adds however many are kept", () => new AspireStandInTests(project), t => t.A_log_landing_costs_the_UI_thread_what_it_adds_however_many_are_kept());
+        Flow.StepApart("a logs and a spans details read as tables of their fields their code and frames linked", () => new AspireStandInTests(project), t => t.A_logs_and_a_spans_details_read_as_tables_of_their_fields_their_code_and_frames_linked());
         Flow.StepApart("a resources restart reads only its own console again", () => new AspireStandInTests(project), t => t.A_resources_restart_reads_only_its_own_console_again());
         Flow.StepApart("the window shows a resources row details commands and merged console as Containers shows a services", () => new AspireStandInTests(project), t => t.The_window_shows_a_resources_row_details_commands_and_merged_console_as_Containers_shows_a_services());
         Flow.StepApart("an argument the AppHost marks sensitive shows as dots in the log the console and the list of programs", () => new AspireStandInTests(project), t => t.An_argument_the_AppHost_marks_sensitive_shows_as_dots_in_the_log_the_console_and_the_list_of_programs());
@@ -608,6 +609,71 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             }
             return least;
         }
+    }
+
+    /// <summary>A log's and a span's details read as tables of their fields, never their JSON in a console: a log's own
+    /// fields by their names, the attributes its program wrote, its code's place a link to the file and its exception's
+    /// frames links that open it; a span's name, attributes and events alike.</summary>
+    private void A_logs_and_a_spans_details_read_as_tables_of_their_fields_their_code_and_frames_linked()
+    {
+        project.Reset();
+        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        backend.PushResource(new Resource { Name = "apiservice", DisplayName = "apiservice", Uid = "api", ResourceType = "Project", State = "Running" });
+        AspireDashboardHost dashboard = Ui.Await(AspireDashboardHost.StartAsync(), "the stand-in dashboard");
+        dashboard.Streams = true;
+        MainWindow window = OpenRunning(backend, dashboard.Endpoint);
+        try
+        {
+            string code = JsonSerializer.Serialize(PathNames.Canonical(project.Program));
+            const string Service = "{\"resource\":{\"attributes\":[{\"key\":\"service.name\",\"value\":{\"stringValue\":\"apiservice\"}}]},";
+            const string Ids = "\"traceId\":\"0af7651916cd43dd8448eb211c80319c\",\"spanId\":\"b7ad6b7169203331\"";
+            FindAction(window, "Show Aspire Resources");
+            Ui.Click(Tab(window, "Telemetry"));
+            Ui.WaitFor(() => dashboard.Following("logs") == 1, "the Telemetry tab to follow the dashboard's logs");
+            dashboard.Send("logs", "{\"resourceLogs\":[" + Service + "\"scopeLogs\":[{\"logRecords\":[{\"timeUnixNano\":\"1760000000000000000\",\"severityText\":\"Error\","
+                + "\"body\":{\"stringValue\":\"order failed\"}," + Ids + ",\"attributes\":[{\"key\":\"shop.order\",\"value\":{\"intValue\":\"42\"}},"
+                + $"{{\"key\":\"code.file.path\",\"value\":{{\"stringValue\":{code}}}}},{{\"key\":\"code.line.number\",\"value\":{{\"intValue\":\"3\"}}}},"
+                + $"{{\"key\":\"exception.stacktrace\",\"value\":{{\"stringValue\":{JsonSerializer.Serialize($"System.InvalidOperationException: out of stock\n   at Shop.Orders.Take() in {PathNames.Canonical(project.Program)}:line 3")}}}}}]}}]}}]}}]}}");
+            TelemetryView telemetry = window.AspireWindow.Telemetry;
+            Ui.WaitFor(() => telemetry.Logs.Any(log => log.Message == "order failed"), "the log to land in the Telemetry tab");
+            telemetry.StructuredLogs.SelectedItem = telemetry.ItemOf(telemetry.Logs.Single(log => log.Message == "order failed"));
+            Ui.Settle();
+            Assert.Empty(telemetry.LogsPage.GetVisualDescendants().OfType<OutputView>());
+            Assert.Contains(TelemetryWords.MessageField.Shown, Shown(telemetry.LogDetails));
+            Assert.Contains("order failed", Shown(telemetry.LogDetails));
+            Assert.Contains("shop.order", Shown(telemetry.LogDetails));
+            Assert.Contains(TelemetryWords.ExceptionTitle.Shown, Shown(telemetry.LogDetails));
+            Ui.WaitFor(() => telemetry.LogDetails.GetVisualDescendants().OfType<Button>().Any(link => link.Name == "telemetryCode" && link.IsEffectivelyVisible),
+                "the log's code place a link once the console finds its file");
+            StackLines frames = telemetry.LogDetails.GetVisualDescendants().OfType<StackLines>().Single();
+            Ui.WaitFor(() => frames.FrameLinks.Count == 1, () => $"the exception's frame a link to its file ({frames.Text})");
+            Ui.Click(frames.FrameLinks[0]);
+            Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path is { } open && PathNames.Same(open, project.Program), "the frame's file opened from its link");
+
+            telemetry.ShowPage(TelemetryPage.Traces);
+            Ui.WaitFor(() => dashboard.Following("spans") == 1, "the Telemetry tab to follow the dashboard's spans");
+            dashboard.Send("spans", "{\"resourceSpans\":[" + Service + "\"scopeSpans\":[{\"spans\":[{" + Ids + ",\"name\":\"GET /orders\",\"startTimeUnixNano\":\"1760000000000000000\","
+                + "\"endTimeUnixNano\":\"1760000000250000000\",\"status\":{\"code\":1},\"attributes\":[{\"key\":\"http.route\",\"value\":{\"stringValue\":\"/orders\"}}],"
+                + "\"events\":[{\"timeUnixNano\":\"1760000000100000000\",\"name\":\"order.checked\",\"attributes\":[{\"key\":\"stock\",\"value\":{\"intValue\":\"3\"}}]}]}]}]}]}");
+            Ui.WaitFor(() => telemetry.Traces.Count == 1, "the trace to land in the Telemetry tab");
+            telemetry.TraceList.SelectedItem = telemetry.ItemOf(telemetry.Traces[0]);
+            Ui.WaitFor(() => telemetry.SelectedSpan is not null, "the trace's span chosen");
+            Ui.Settle();
+            string span = Shown(telemetry.SpanDetails);
+            Assert.Contains("GET /orders", span);
+            Assert.Contains("http.route", span);
+            Assert.Contains(TelemetryWords.EventsTitle.Shown, span);
+            Assert.Contains("order.checked", span);
+            Assert.Empty(backend.Errors);
+        }
+        finally
+        {
+            window.Close();
+            Ui.Await(Complete(dashboard.DisposeAsync().AsTask()), "the stand-in dashboard to stop");
+            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+        }
+
+        static string Shown(Control details) => string.Join('\n', details.GetVisualDescendants().OfType<TextBlock>().Select(words => words.Text).OfType<string>());
     }
 
     /// <summary>The apiservice's logs after the first <paramref name="sent"/>, as many as <paramref name="count"/>, sent by
