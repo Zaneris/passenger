@@ -560,6 +560,10 @@ Each names the class that handles it, whose own comments say more.
   After moving its version, delete `artifacts/bin/*/debug/roslyn*`, or a mixed server won't start. It writes MEF caches
   beside its DLLs, so in a bundle or read-only folder it runs from a copy (`RoslynServerFolder`): nothing Passenger runs
   may write inside the app (#450); a helper's temporary folder is given by `HelperTemporary.Give`, never TMPDIR (#2832).
+- **Roslyn's server answers Passenger's extension in its host workspace alone**: a Miscellaneous File's or library code's
+  document messages are refused (`LanguageServerFailed.InNoProject`), then refused locally until projects load again
+  (`LspDocument.ExtensionAsync`, `LanguageServer.ProjectLoads`). A server's own temporary folder goes as it ends
+  (`LanguageServer.LetGoOfTemporary`), every state's left folders at the next start (`UserTemporary.LetGoOfLeft`).
 - **Roslyn's server loading.** A C# file opened before its project loads is a Miscellaneous File, so files open only
   once their project loaded (`CSharpService.Arrivals`), a project is loaded again only through `CSharpService.Reload`,
   and an agent's code tool waits for the load, a first restore and the generators' rerun, refusing with what it waited
