@@ -26,6 +26,9 @@ public sealed partial class Vim
     /// <summary>The column the caret's j and k aimed at as . was pressed, which the change it makes again aims its j or k at.</summary>
     private int? againAim;
 
+    /// <summary>Whether the command began where :&gt; or :&lt; left the carets (<see cref="aimedByShift"/>).</summary>
+    private bool afterShift;
+
     /// <summary>The carets a command began at and the columns their j and k aimed at then, where they aimed any.</summary>
     private (SelectionSet Carets, int[] Columns)? runAims;
 
@@ -259,6 +262,8 @@ public sealed partial class Vim
         int n = Math.Max(command.Count, 1);
         int[]? aims = wantedFor is { } known && known.SameAs(selections) ? wanted : null;
         runAims = aims is null ? null : (selections, aims);
+        afterShift = aimedByShift is { } byShift && byShift.SameAs(selections);
+        aimedByShift = null;
         if (command is not { Operator: null, Name: "j" or "k" or "$" or "m" })
         {
             // Any other command but setting a mark sets the column j and k aim for afresh, even where the caret stays.
@@ -715,8 +720,9 @@ public sealed partial class Vim
     /// column, as Vim's :d does.</summary>
     private const int FirstNonBlankAim = -2;
 
-    /// <summary>The column j and k aim for from a caret the command began at: the one they aimed it at, else its own.</summary>
-    private int AimOf(TextSnapshot text, int caret, int tabWidth)
+    /// <summary>The column j and k aimed a caret the command began at at; null where they aimed it at none, the caret's
+    /// own standing for it until it moves.</summary>
+    private int? AimedAt(int caret)
     {
         if (runAims is var (carets, columns))
         {
@@ -728,8 +734,11 @@ public sealed partial class Vim
                 }
             }
         }
-        return AimFrom(text, caret, tabWidth);
+        return null;
     }
+
+    /// <summary>The column j and k aim for from a caret the command began at: the one they aimed it at, else its own.</summary>
+    private int AimOf(TextSnapshot text, int caret, int tabWidth) => AimedAt(caret) ?? AimFrom(text, caret, tabWidth);
 
     /// <summary>The column within <paramref name="line"/> a column j and k aim for stands at: its end for
     /// <see cref="int.MaxValue"/> ($), or where the line is shorter.</summary>
@@ -914,7 +923,8 @@ public sealed partial class Vim
             // A yank leaves the caret, at a column j and k aim at short of the end; a change of case over one line goes to its first non-blank.
             int landing = own > first ? text.GetLineStart(first)
                 : n == 1 && op != "y" ? Math.Min(caret, VimMotions.FirstNonBlank(text, first, breakEnds))
-                : op == "y" && operatorAim is { } aim and not int.MaxValue ? Settled(text, VimMotions.OffsetAtColumn(text, first, aim, view.Indent.TabWidth), breakEnds) : caret;
+                : op == "y" && operatorAim is { } aim and not int.MaxValue && !afterShift
+                    ? Settled(text, VimMotions.OffsetAtColumn(text, first, aim, view.Indent.TabWidth), breakEnds) : caret;
             return (new VimSpan(text.GetLineStart(first), text.GetLineStart(last), true), landing, false);
         }
         if (command.Name is "i" or "a")
@@ -928,9 +938,9 @@ public sealed partial class Vim
                 return null;
             }
             VimSpan found = Unfolded(text, around, paragraphs: command.Argument == "p");
-            madeLinewise = found.Linewise && command.Argument is "{" or "}" or "(" or ")" or "[" or "]" or "<" or ">" or "b" or "B";
             // A sentence or words taken as whole lines still leave a yank or a change of case where they began.
             VimSpan taken = command.Argument == "s" ? VimTextObjects.EndingInFirstColumn(text, found) : found;
+            madeLinewise = taken.Linewise && command.Argument is "{" or "}" or "(" or ")" or "[" or "]" or "<" or ">" or "b" or "B" or "s";
             int landing = words && found.Linewise ? VimTextObjects.WordsStart(text, caret, n, inner, big, breakEnds, unit) ?? found.Start : found.Start;
             // Words that end before their last place take an empty line's place no more than any other exclusive end.
             return (taken, landing, words && !VimTextObjects.WordsExclusive(text, caret, n, inner, big, breakEnds, unit));
@@ -972,7 +982,8 @@ public sealed partial class Vim
             {
                 return null;
             }
-            int to = op != "y" ? VimMotions.FirstNonBlank(text, line, breakEnds)
+            // A yank's and a shift's end in the caret's column, as Neovim's 'nostartofline' keeps it; another's at the first non-blank.
+            int to = op is not ("y" or ">" or "<") ? VimMotions.FirstNonBlank(text, line, breakEnds)
                 : n == 1 && operatorAim is null ? caret : VimMotions.OffsetAtColumn(text, line, operatorAim is { } aim ? aim : AimFrom(text, caret, tab), tab);
             return (caret, new VimTarget(to, VimMotionKind.Linewise));
         }
