@@ -383,9 +383,11 @@ public sealed class NewItemDialog : IdeWindow
     private TemplateVariant Variant() => template!.Variant(target.Language, null);
 
     /// <summary>Why Create is greyed for the template chosen: none chosen, one dotnet new refuses in the folder
-    /// (<see cref="ItemKinds.WhyNot"/>), or one its dry run refuses with the name and options as they stand; null where it makes it.</summary>
+    /// (<see cref="ItemKinds.WhyNot"/>), one of dotnet new's in a folder not trusted (<see cref="ItemKinds.Untrusted"/>), or
+    /// one its dry run refuses with the name and options as they stand; null where it makes it.</summary>
     private Words? Refused => template is null ? TemplateWords.ChooseTemplate
-        : ItemKinds.WhyNot(target, template) ?? (template.Own is null && dryRun is { } ran && ran.Arguments == string.Join('\n', Arguments(output: true)) ? ran.Refused : null);
+        : ItemKinds.WhyNot(target, template) ?? ItemKinds.Untrusted(target, template)
+        ?? (template.Own is null && dryRun is { } ran && ran.Arguments == string.Join('\n', Arguments(output: true)) ? ran.Refused : null);
 
     /// <summary>Reads the folder's templates and lists what the read brings, the template chosen kept.</summary>
     private async Task RefreshAsync(string read)
@@ -609,6 +611,11 @@ public sealed class NewItemDialog : IdeWindow
         command.IsVisible = true;
         ShownWords.Set(command, TextBlock.TextProperty, Words.Code("dotnet new " + string.Join(' ', Arguments(output: false).Select(ChildProcesses.Quote))));
         string asked = string.Join('\n', Arguments(output: true));
+        if (ItemKinds.Untrusted(target, template) is not null)
+        {
+            Said(null);
+            return;
+        }
         if (dryRun?.Arguments == asked)
         {
             Said(dryRun.Value.Files);
@@ -629,7 +636,7 @@ public sealed class NewItemDialog : IdeWindow
     /// the files it would make, or why it would make none, which greys Create; dropped where they changed meanwhile.</summary>
     private async Task DryRunAsync()
     {
-        if (template is not { Own: null } asked || creating is not null)
+        if (template is not { Own: null } asked || creating is not null || ItemKinds.Untrusted(target, asked) is not null)
         {
             return;
         }

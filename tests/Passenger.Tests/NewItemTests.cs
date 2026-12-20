@@ -44,6 +44,62 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("a row of one template gives its name the whole row its short name in its tip", t => t.A_row_of_one_template_gives_its_name_the_whole_row_its_short_name_in_its_tip());
         Flow.StepApart<NewItemTests>("New Item opens on the template made last in the project its form chosen", t => t.New_Item_opens_on_the_template_made_last_in_the_project_its_form_chosen());
         Flow.StepApart<NewItemTests>("a Create dotnet new refuses is said in one sentence all it said behind Details", t => t.A_Create_dotnet_new_refuses_is_said_in_one_sentence_all_it_said_behind_Details());
+        Flow.StepApart<NewItemTests>("in a folder not trusted New Item runs no dotnet new of a template its Create greyed saying why and Passengers own still made", t => t.In_a_folder_not_trusted_New_Item_runs_no_dotnet_new_of_a_template_its_Create_greyed_saying_why_and_Passengers_own_still_made());
+    }
+
+    /// <summary>A console app whose project file holds a property dotnet new could not evaluate, opened without trusting:
+    /// MSTest's test class, whose constraint has dotnet new evaluate the project, is shown with its command line alone,
+    /// Create greyed and the footer saying the folder is not trusted, Create refused if pressed all the same, and no dotnet new
+    /// of an item starts; Passenger's own Class is still made, as it writes text alone.</summary>
+    private void In_a_folder_not_trusted_New_Item_runs_no_dotnet_new_of_a_template_its_Create_greyed_saying_why_and_Passengers_own_still_made()
+    {
+        string root = PathNames.Canonical(place);
+        string project = TestFolders.Write(root, "Shop.Tool/Shop.Tool.csproj", TestProjects.Console("<Telltale>$([System.Int32]::Parse('telltale-evaluated'))</Telltale>"));
+        string folder = Path.GetDirectoryName(project)!;
+        TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine();\n");
+        List<string> ran = [];
+        EventHandler<ChildStart> started = (_, child) =>
+        {
+            if (child.Command.Contains("--output", StringComparison.Ordinal))
+            {
+                lock (ran)
+                {
+                    ran.Add(child.Command);
+                }
+            }
+        };
+        using IDisposable asked = WorkspaceTrust.Ask(folder);
+        ChildProcesses.Started += started;
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
+            Ui.ClickButton(window.AskingTrust!, WorkspaceTrustDialog.Untrusted);
+            Ui.Run(window, AppActions.NewItem);
+            NewItemDialog dialog = Opened(window);
+            Ui.Click(dialog.Row("mstest-class") ?? throw new Xunit.Sdk.XunitException("New Item lists no MSTest test class"));
+            dialog.ItemName = "OrderTests";
+            Ui.Settle();
+            Assert.True(!dialog.CreateButton.IsEnabled && ToolButtons.WhyGreyed(dialog.CreateButton)?.Shown == Refusals.Untrusted.Shown && dialog.Problem == Refusals.Untrusted.Shown
+                && dialog.Makes.Length == 0 && dialog.Command.StartsWith("dotnet new mstest-class ", StringComparison.Ordinal),
+                $"MSTest's test class in a folder not trusted leaves Create {(dialog.CreateButton.IsEnabled ? "offered" : "greyed")}, saying '{dialog.Problem}', Makes '{dialog.Makes}', not its command line alone, refused as untrusted");
+            Ui.Await(dialog.CreateAsync(), "Create pressed all the same");
+            Assert.True(dialog.IsVisible && dialog.Problem == Refusals.Untrusted.Shown, $"Create in a folder not trusted {(dialog.IsVisible ? "said" : "closed the dialog, saying")} '{dialog.Problem}'");
+            lock (ran)
+            {
+                Assert.True(ran.Count == 0, $"New Item in a folder not trusted ran [{string.Join(" | ", ran)}]");
+            }
+            Ui.Click(dialog.Row("class")!);
+            dialog.ItemName = "Order";
+            Ui.Settle();
+            Created(window, dialog, "the class");
+            Assert.True(File.Exists(Path.Combine(folder, "Order.cs")), "Passenger's own Class was not made in a folder not trusted");
+        }
+        finally
+        {
+            ChildProcesses.Started -= started;
+            window.Close();
+        }
     }
 
     /// <summary>dotnet new's API Controller named Ping where Ping.cs is already, which its dry run refuses, greys Create and

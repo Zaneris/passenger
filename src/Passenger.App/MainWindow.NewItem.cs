@@ -110,7 +110,7 @@ public partial class MainWindow
         foreach (IReadOnlyList<ProjectTemplate> group in ItemKinds.Common(target, ProjectTemplates.Ready(TemplatesFolder(into))))
         {
             bool apart = kinds.Count > 0;
-            kinds.AddRange(group.Select((kind, at) => new ListedItem(kind.Titled, () => AskKind(target, kind)) { WhyNot = whyNot ?? ItemKinds.WhyNot(target, kind), Apart = apart && at == 0 }));
+            kinds.AddRange(group.Select((kind, at) => new ListedItem(kind.Titled, () => AskKind(target, kind)) { WhyNot = whyNot ?? ItemKinds.WhyNot(target, kind) ?? ItemKinds.Untrusted(target, kind), Apart = apart && at == 0 }));
         }
         if (row.Kind is NodeKind.Solution or NodeKind.SolutionFolder && Projects.Count > 0)
         {

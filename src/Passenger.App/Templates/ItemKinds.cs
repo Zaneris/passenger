@@ -58,6 +58,11 @@ public static partial class ItemKinds
     private static List<ProjectTemplate> Own(ItemTarget target) =>
         [.. OwnTemplates.All.Where(t => Fits(t, target.Language) && (!t.Own!.OfKind || FirstPlace(target, t) < int.MaxValue))];
 
+    /// <summary>Why New Item and Add's New make no template of dotnet new's in a folder not trusted, whose project dotnet new
+    /// evaluates there (its dry run as its Create); null for Passenger's own, which write text alone, and in a folder trusted.</summary>
+    public static Words? Untrusted(ItemTarget target, ProjectTemplate template) =>
+        template.PassengersOwn || WorkspaceTrust.Trusts(target.Folder) ? null : Refusals.Untrusted;
+
     /// <summary>Why dotnet new refuses a template in a folder, which is listed greyed saying so: the machine's refusal read with
     /// the templates, else its project-capability constraints' of the project it finds (<see cref="TemplateConstraints"/>);
     /// null for one it makes there, and for Passenger's own, which have none.</summary>
@@ -132,10 +137,14 @@ public static partial class ItemKinds
 
     /// <summary>dotnet new run into a folder with these arguments (<see cref="Arguments"/>, its output given): what it made
     /// by the name and template given, else why not in a sentence and all it said (<see cref="NotCreated"/>), anything it
-    /// left taken away, and so too once stopped.</summary>
+    /// left taken away, and so too once stopped. Refused in a folder not trusted, whose project dotnet new evaluates.</summary>
     public static async Task<(MadeItem? Made, Words? WhyNot, string? Details)> RunAsync(ProjectTemplate template, string folder, string name, IReadOnlyList<string> arguments,
         CancellationToken cancel)
     {
+        if (!WorkspaceTrust.Trusts(folder))
+        {
+            return (null, Refusals.Untrusted, null);
+        }
         HashSet<string> before = await BackgroundWork.Run(() => Entries(folder));
         try
         {
