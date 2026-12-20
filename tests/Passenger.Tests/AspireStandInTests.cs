@@ -3519,8 +3519,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     }
 
     /// <summary>The Containers window's AppHost row has a merged Log and Stats over its containers: their lines each
-    /// under its container's name, a toggle each, one turned off leaving its lines out, and each container's numbers, a
-    /// reading changing its line in place. A stand-in engine lists the two containers the stand-in AppHost's resources
+    /// under its container's name, a toggle each, one turned off leaving its lines out, and each container's numbers a row of
+    /// the Stats table, a reading changing its own row. A stand-in engine lists the two containers the stand-in AppHost's resources
     /// name (kept ones, which the run never takes down), their logs and stats what it echoes.</summary>
     private void The_Containers_windows_AppHost_row_merges_its_containers_logs_and_stats()
     {
@@ -3589,10 +3589,12 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.Click(view.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(tab => tab.Name == "containersStatsTab"));
             Ui.WaitFor(() => view.Stats.Latest.Count == 2, $"both containers' numbers, not [{string.Join(", ", view.Stats.Latest.Select(sample => sample.Name))}] ({view.Stats.Said})");
             Assert.Equal(["cache-abc", "queue-def"], view.Stats.Latest.Select(sample => sample.Name).Order(StringComparer.Ordinal));
-            Grid cache = (Grid)view.Stats.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == "cache-abc").Parent!;
-            Ui.WaitFor(() => view.Stats.Latest.Any(sample => sample.Name == "cache-abc" && sample.Cpu == 4.25), "the cache's second reading");
-            Assert.Contains(cache.Children.OfType<TextBlock>(), cell => cell.Text == "4.25%");
-            Assert.Same(cache, view.Stats.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == "cache-abc").Parent);
+            // The table grid's rows: the sum's, then each container's by name, the cache's second reading taken into its own.
+            Passenger.App.Tables.Table? table = null;
+            string[] Rows() => (table = view.Stats.Table.Table) is { } shown ? [.. Enumerable.Range(0, shown.RowCount).Select(row => shown.Cell(row, 0))] : [];
+            string[] rows = [Passenger.App.Containers.ContainerWords.StatsAll.Shown, "cache-abc", "queue-def"];
+            Ui.WaitFor(() => Rows().SequenceEqual(rows) && table!.Cell(1, 1) == Passenger.Core.Numbers.Percent(4.25, 2).Shown,
+                () => $"the cache's second reading in its own row, not {string.Join(" | ", Rows().Select((name, row) => $"{name} {table?.Cell(row, 1)}"))}");
             Assert.Empty(backend.Errors);
         }
         finally
