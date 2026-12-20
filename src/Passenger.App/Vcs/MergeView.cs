@@ -176,6 +176,9 @@ public sealed class MergeView : DockPanel
     /// <summary>The result, which Apply Changes writes to the file.</summary>
     public CodeEditor Result { get; }
 
+    /// <summary>Where the result's lines are, as Copy Path with Line names them: the file's path (<see cref="LinePlaces"/>).</summary>
+    public string? Place { get; init; }
+
     /// <summary>Theirs.</summary>
     public CodeEditor Right { get; }
 

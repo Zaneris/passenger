@@ -490,6 +490,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>The file the right side is a version of, which Jump to Source opens.</summary>
     public string? Source { get; init; }
 
+    /// <summary>Where each side's lines are, as Copy Path with Line names them (<see cref="LinePlaces"/>): a file's path, a
+    /// version's as git writes it, or null for a side whose lines are neither (a Local History version, a clone's lines).</summary>
+    public (string? Left, string? Right) Places { get; init; }
+
     /// <summary>Jump to Source asked for, by F4, the toolbar's button or its action.</summary>
     public event EventHandler? SourceRequested;
 

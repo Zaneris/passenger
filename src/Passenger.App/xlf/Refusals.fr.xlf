@@ -27,6 +27,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Aucun fichier n’est ouvert</target>
         <note>No file is shown in the editor.</note>
       </trans-unit>
+      <trans-unit id="LinesOfNoFile">
+        <source>This side's lines are no file's or version's</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les lignes de ce côté n’appartiennent à aucun fichier ni à aucune version</target>
+        <note>Why Copy Path with Line cannot name the lines of a diff's or a merge's side: they are neither a file's on disk nor a version git keeps (a Local History version, a clone's lines, a merge's two sides).</note>
+      </trans-unit>
       <trans-unit id="NothingToSwitchTo">
         <source>No tab or tool window is open to switch to</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucun onglet ni aucune fenêtre Outil n’est ouvert vers lequel basculer</target>

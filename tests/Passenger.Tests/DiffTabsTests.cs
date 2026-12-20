@@ -383,6 +383,18 @@ public sealed class DiffTabsTests : IDisposable
         Button arrow = view.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(b) == "Roll back change 2 to HEAD");
         Assert.Equal($"Roll back change 2 to HEAD ({keys})", ToolTip.GetTip(arrow));
 
+        // Copy Path with Line names the file's side by its path, the last commit's by git's name of its version (#3382).
+        view.Right.GoTo(new TextPosition(4, 3));
+        Assert.True(window.Perform(AppActions.CopyPathWithLine), "Copy Path with Line did not run on the diff's side of the file");
+        Ui.WaitFor(() => window.Copied.FirstOrDefault().Text == "Shop.cs:5", () => $"Shop.cs:5 copied, where the history starts [{window.Copied.FirstOrDefault().Text}] ({window.Status})");
+        view.Left.Focus();
+        view.Left.Selections = SelectionSet.Single(new Selection(view.Left.Document.Snapshot.GetLineStart(2), view.Left.Document.Snapshot.GetLineStart(4)));
+        Ui.Landed(() => view.Left.IsKeyboardFocusWithin, "the last commit's side to have the keys");
+        Assert.True(window.Perform(AppActions.CopyPathWithLine), "Copy Path with Line did not run on the diff's side of the last commit");
+        Ui.WaitFor(() => window.Copied.FirstOrDefault().Text == "HEAD:Shop.cs:3-4", () => $"HEAD:Shop.cs:3-4 copied, where the history starts [{window.Copied.FirstOrDefault().Text}] ({window.Status})");
+        view.Right.Focus();
+        Ui.Landed(() => view.Right.IsKeyboardFocusWithin, "the diff tab's side of the file to have the keys again");
+
         // The file's side: the caret on the second change, which only its own line holds.
         view.Right.GoTo(new TextPosition(4, 3));
         Ui.Press(window, Ui.Shortcut(AppActions.RollbackLines));

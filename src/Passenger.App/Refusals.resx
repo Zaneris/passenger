@@ -32,6 +32,10 @@
     <value>No file is open</value>
     <comment>No file is shown in the editor.</comment>
   </data>
+  <data name="LinesOfNoFile" xml:space="preserve">
+    <value>This side's lines are no file's or version's</value>
+    <comment>Why Copy Path with Line cannot name the lines of a diff's or a merge's side: they are neither a file's on disk nor a version git keeps (a Local History version, a clone's lines, a merge's two sides).</comment>
+  </data>
   <data name="NothingToSwitchTo" xml:space="preserve">
     <value>No tab or tool window is open to switch to</value>
     <comment>No tab is open and no tool window serves the folder, for the Switcher.</comment>

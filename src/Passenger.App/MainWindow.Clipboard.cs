@@ -6,8 +6,8 @@ using Passenger.Editor;
 namespace Passenger.App;
 
 /// <summary>What the window puts on the clipboard and takes off it again: the texts copied, newest first, for Paste from
-/// History; Copy Reference's name of what the caret stands on; and the words of the other open files, which Cyclic Expand
-/// Word offers after the file's own.</summary>
+/// History; Copy Reference's name of what the caret stands on, and Copy Path with Line's place of the lines; and the words
+/// of the other open files, which Cyclic Expand Word offers after the file's own.</summary>
 public partial class MainWindow
 {
     /// <summary>The texts copied in the window (its editors', Copy Path's and Copy Reference's), newest first, each once, at
@@ -76,4 +76,33 @@ public partial class MainWindow
     /// caret's line (<see cref="CSharp.CodeAssist.ReferenceAsync"/>), put on the clipboard.</summary>
     private async Task CopyReferenceAsync() =>
         await CopyAsync(await Assist.ReferenceAsync(Editors.Active!, Editors.CodeEditor.Selections.Primary.Caret, session.Folder));
+
+    /// <summary>Copy Path with Line's text (<see cref="LinePlaces"/>): the place of the lines the pane with the keys shows (a
+    /// diff's side, a merge's result) or the file shown, and its caret's line or its selection's lines; null where they are
+    /// no file's or version's.</summary>
+    private string? PathWithLine(ActionContext context)
+    {
+        (string? place, CodeEditor pane) = PlaceWithKeys(context);
+        return place is null ? null : LinePlaces.WithLines(place, pane.Document.Snapshot, pane.Selections.Primary);
+    }
+
+    /// <summary>Why Copy Path with Line cannot run: no file's lines are shown, or the pane with the keys shows lines of none.</summary>
+    private Words? WhyNotPathWithLine(ActionContext context) => DiffWithKeys(context) is null && MergeWithKeys(context) is null
+        ? Refusals.NeedsLines(context)
+        : PlaceWithKeys(context).Place is null ? Refusals.LinesOfNoFile : null;
+
+    /// <summary>Where the lines of the pane with the keys are, and the pane: a diff's side, a merge's result (its two other
+    /// panes no file's), else the editor of the file shown.</summary>
+    private (string? Place, CodeEditor Pane) PlaceWithKeys(ActionContext context)
+    {
+        if (DiffWithKeys(context) is { } diff)
+        {
+            return diff.Left.IsKeyboardFocusWithin ? (diff.Places.Left, diff.Left) : (diff.Places.Right, diff.Right);
+        }
+        if (MergeWithKeys(context) is { } merge)
+        {
+            return merge.Result.IsKeyboardFocusWithin ? (merge.Place, merge.Result) : (null, merge.Result);
+        }
+        return (context.File is { } file ? LinePlaces.OfFile(file.Path, session.Folder) : null, Editors.CodeEditor);
+    }
 }

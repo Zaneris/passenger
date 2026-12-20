@@ -607,7 +607,8 @@ public partial class MainWindow
         }
         diff = diff.StoringBreaksAlike(await breaksAlike);
         string[] besides = [.. new[] { (await encoding)?.Shown, mode?.Said.Shown }.OfType<string>()];
-        return show(LocalDiff(path, open, mine, diff, "HEAD", note: besides.Length == 0 ? null : string.Join("; ", besides), again: () => ShowDiffAsync(path), noFile: noFile));
+        return show(LocalDiff(path, open, mine, diff, "HEAD", note: besides.Length == 0 ? null : string.Join("; ", besides), again: () => ShowDiffAsync(path), noFile: noFile,
+            leftPlace: noFile == MergeSide.Left ? null : VersionPlace("HEAD", path)));
     }
 
     /// <summary>The file a diff's right side shows as it is now, so that what is typed or put back there is the file's own
@@ -625,13 +626,15 @@ public partial class MainWindow
     /// <summary>A version's text (the last commit's, a branch's, a revision's), or another file's (Compare With, named by
     /// <paramref name="other"/>), beside the file's where Settings opens diffs (<see cref="LocalDiff"/>).</summary>
     private IDiffHost OpenLocalDiff(string path, OpenDocument? open, TextDocument mine, FileDiff diff, string version, string? other = null, string? note = null,
-        Func<Task<IDiffHost?>>? again = null, MergeSide? noFile = null) => ShowDiff(LocalDiff(path, open, mine, diff, version, other, note, again, noFile));
+        Func<Task<IDiffHost?>>? again = null, MergeSide? noFile = null, string? leftPlace = null) =>
+        ShowDiff(LocalDiff(path, open, mine, diff, version, other, note, again, noFile, leftPlace));
 
     /// <summary>A version's text beside the file's, the right side the open file's own text when it is still open,
     /// <paramref name="note"/> said after the differences, <paramref name="again"/> how it is asked for afresh,
-    /// <paramref name="noFile"/> the side whose version has no such file.</summary>
+    /// <paramref name="noFile"/> the side whose version has no such file, <paramref name="leftPlace"/> where the left
+    /// side's lines are (<see cref="DiffView.Places"/>).</summary>
     private DiffContent LocalDiff(string path, OpenDocument? open, TextDocument mine, FileDiff diff, string version, string? other = null, string? note = null,
-        Func<Task<IDiffHost?>>? again = null, MergeSide? noFile = null)
+        Func<Task<IDiffHost?>>? again = null, MergeSide? noFile = null, string? leftPlace = null)
     {
         // Closed while the differences were read, the file's text is one nothing would save: it is shown, not edited.
         if (open is not null && !Editors.Documents.Contains(open))
@@ -643,7 +646,8 @@ public partial class MainWindow
         (Words Left, Words Right) titles = (Words.Verbatim(version), open is not null ? mineTitle : VcsWords.ReadOnlySide(mineTitle));
         return new DiffContent(title, $"{version}\n{other ?? path}\n{path}", path, open, () =>
         {
-            DiffView view = Diffs.ForFile(other is null ? Path.GetFileName(path) : title, diff, mine, open, titles, other ?? path, path, noFile);
+            DiffView view = Diffs.ForFile(other is null ? Path.GetFileName(path) : title, diff, mine, open, titles, other ?? path, path,
+                (leftPlace, noFile == MergeSide.Right ? null : FilePlace(path)), noFile);
             view.Note = note;
             if (open is null)
             {
@@ -674,7 +678,7 @@ public partial class MainWindow
         FileDiff diff = FileDiff.Compare(before, mine.Snapshot);
         string name = Path.GetFileName(path);
         MergeSide? noFile = moved.From is null ? MergeSide.Left : moved.To is null ? MergeSide.Right : null;
-        return new DiffContent(title, $"{version}\n{path}\n{path}", path, null, () => Diffs.ForFile(name, diff, mine, null, titles, path, path, noFile));
+        return new DiffContent(title, $"{version}\n{path}\n{path}", path, null, () => Diffs.ForFile(name, diff, mine, null, titles, path, path, (null, null), noFile));
     }
 
     /// <summary>A text's differences from another, worked out off the window's thread in a closure of their own, so a way of
@@ -682,9 +686,16 @@ public partial class MainWindow
     private static Task<FileDiff> ComparedAsync(string before, TextSnapshot after) => BackgroundWork.Run(() => FileDiff.Compare(before, after));
 
     /// <summary>How the window's diffs and merges are made: Highlighting Differences as Settings has it, kept when a diff
-    /// changes it, each pane taking the editor's settings as the window's editors do, and Soft-Wrap as Settings starts one.</summary>
+    /// changes it, each pane taking the editor's settings as the window's editors do, Soft-Wrap as Settings starts one, and
+    /// a diff's sides their menu.</summary>
     private DiffPanes Diffs => diffs ??= new(() => settings.DiffHighlighting, way => ApplySettings(settings with { DiffHighlighting = way }),
-        pane => TakeEditorSettings(pane, EditorSettingsTaken.Look), () => settings.DiffSoftWrap);
+        pane => TakeEditorSettings(pane, EditorSettingsTaken.Look), () => settings.DiffSoftWrap, ShowDiffSideMenu);
+
+    /// <summary>A file on disk as Copy Path with Line names its lines.</summary>
+    private string FilePlace(string path) => LinePlaces.OfFile(path, session.Folder);
+
+    /// <summary>A version of a file as Copy Path with Line names its lines, as git writes it; none outside a repository.</summary>
+    private string? VersionPlace(string revision, string path) => session.Vcs.Repository is { } repository ? LinePlaces.OfVersion(revision, repository.Relative(path)) : null;
 
     /// <summary>What a commit did to a file: its first parent's text beside its own, both read-only.</summary>
     public async Task<IDiffHost?> ShowCommitDiffAsync(CommitInfo commit, FileChange file)
@@ -707,7 +718,9 @@ public partial class MainWindow
         TextSnapshot text = mine.Snapshot;
         FileDiff diff = await BackgroundWork.Run(() => FileDiff.Compare(before, text));
         return ShowDiff(new DiffContent($"{file.Name}: {commit.Short} {commit.Subject}", $"{commit.Hash}\n{file.From ?? file.Path}\n{file.Path}", file.Path, null,
-            () => Diffs.ForFile(file.Name, diff, mine, null, (leftTitle, commit.Short), file.From ?? file.Path, file.Path, noFile)));
+            () => Diffs.ForFile(file.Name, diff, mine, null, (leftTitle, commit.Short), file.From ?? file.Path, file.Path,
+                (noFile == MergeSide.Left ? null : VersionPlace(GitHashes.Short(parent)!, file.From ?? file.Path), noFile == MergeSide.Right ? null : VersionPlace(commit.Short, file.Path)),
+                noFile)));
     }
 
     /// <summary>Shows a diff where Settings opens them (Open diffs in): in a window of its own over this one, or in a tab of

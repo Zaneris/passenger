@@ -44,7 +44,7 @@ public partial class MainWindow
         List<Control> items = [];
         void Add(params MenuEntry[] entries) => items.AddRange(entries.Select(entry => FlyoutEntry(entry, context)));
         MenuEntry separator = new(null);
-        Add(Item(A.QuickFix), separator, Item(E.Cut), Item(E.Copy), Item(E.Paste), separator,
+        Add(Item(A.QuickFix), separator, Item(E.Cut), Item(E.Copy), Item(E.Paste), Item(A.CopyPathWithLine), separator,
             Item(A.FindUsages), Item(A.FindClonesOfSelection),
             MainMenu.Of(actions!.All, MainMenu.Refactor),
             Sub("Go To", Item(A.GoToDeclaration), Item(A.DerivedSymbols), Item(A.GoToImplementation), Item(A.GoToTypeDeclaration), Item(A.BaseSymbols),
@@ -91,6 +91,15 @@ public partial class MainWindow
 
         static MenuEntry Item(string action) => new(action);
         static MenuEntry Sub(string title, params MenuEntry[] entries) => new(null, title, entries);
+    }
+
+    /// <summary>A diff's side's menu, its actions on the side with the keys: Copy Path with Line, Jump to Source and Rollback
+    /// Lines.</summary>
+    private void ShowDiffSideMenu(CodeEditor side, Point? at)
+    {
+        ActionContext context = actions!.Context();
+        List<Control> items = [.. ((MenuEntry[])[new(A.CopyPathWithLine), new(null), new(A.DiffJumpToSource), new(A.RollbackLines)]).Select(entry => FlyoutEntry(entry, context))];
+        OpenInEditor(new ContextMenu { ItemsSource = items }, side, atPointer: at is not null);
     }
 
     /// <summary>Opens a menu an editor asks for: at the pointer that asked, or from the keyboard under the caret's line.</summary>

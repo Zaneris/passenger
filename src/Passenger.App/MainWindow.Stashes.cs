@@ -35,7 +35,9 @@ public partial class MainWindow
         FileDiff diff = await BackgroundWork.Run(() => FileDiff.Compare(head, text));
         Words left = untracked || file.Kind is ChangeKind.Added ? VcsWords.NotThereBefore : said.Branch is { } branch ? VcsWords.BranchAsItWas(branch) : VcsWords.BeforeTheStash;
         return ShowDiff(new DiffContent(VcsWords.StashDiffTitle(file.Name, said.Message).Shown, $"{stash.Commit}\n{file.From ?? file.Path}\n{file.Path}", file.Path, null,
-            () => Diffs.ForFile(file.Name, diff, stashed, null, (left, VcsWords.Stashed), file.From ?? file.Path, file.Path)));
+            () => Diffs.ForFile(file.Name, diff, stashed, null, (left, VcsWords.Stashed), file.From ?? file.Path, file.Path,
+                (before is null ? null : VersionPlace($"{GitHashes.Short(stash.Commit)}^1", file.From ?? file.Path),
+                    after is null ? null : VersionPlace(untracked ? $"{GitHashes.Short(stash.Commit)}^3" : GitHashes.Short(stash.Commit)!, file.Path)))));
     }
 
     /// <summary>Drop… of a stash in the Commit window: dropped once the person agrees (<see cref="DropStashAsync"/>).</summary>

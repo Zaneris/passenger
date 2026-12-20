@@ -346,6 +346,8 @@ public partial class MainWindow
             words: ["Clipboard History", "Paste Multiple"]);
         Add(A.CopyReference, ActionTitles.CopyReference, ActionGroups.Editor, _ => IdeErrors.Observe(CopyReferenceAsync()), Refusals.NeedsFile,
             words: ["Copy Qualified Name", "Copy Fully Qualified Name"]);
+        Add(A.CopyPathWithLine, ActionTitles.CopyPathWithLine, ActionGroups.Editor, c => IdeErrors.Observe(CopyAsync(PathWithLine(c)!)), WhyNotPathWithLine,
+            words: ["Copy Path with Line Number", "Copy Line Reference", "Copy Location"]);
         Add(A.ShowFilePath, ActionTitles.ShowFilePath, ActionGroups.Navigate, _ => Assist.ShowFilePath(TitleOf(A.ShowFilePath), Editors.Active!, ShowInFileManager), Refusals.NeedsFile,
             words: ["Reveal", "Folder"]);
 

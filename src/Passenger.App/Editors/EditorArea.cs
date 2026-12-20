@@ -144,7 +144,8 @@ public sealed partial class EditorArea : UserControl
 
     internal void MergeAsked(OpenDocument document) => MergeRequested?.Invoke(this, document);
 
-    /// <summary>The open folder, whose files alone a Markdown preview draws the images of; null for none.</summary>
+    /// <summary>The open folder, null for none: whose files alone a Markdown preview draws the images of, and from which a
+    /// file's path is named (<see cref="LinePlaces"/>).</summary>
     public Func<string?> Root { get; set; } = () => null;
 
     /// <summary>What .gitignore leaves out below a folder, which an HTML preview's page is never served: files and

@@ -1604,6 +1604,10 @@
     <value>Copy Reference</value>
     <comment>The title of the action app.copyReference, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="CopyPathWithLine" xml:space="preserve">
+    <value>Copy Path with Line</value>
+    <comment>The title of the action app.copyPathWithLine, as the menus, Find Action and its tips show it: copies a file's path and the caret's line (src/App/Program.cs:14), or the lines selected (src/App/Program.cs:10-20).</comment>
+  </data>
   <data name="SmartTypeCompletion" xml:space="preserve">
     <value>Smart Type Completion</value>
     <comment>The title of the action app.code.smartTypeCompletion, as the menus, Find Action and its tips show it.</comment>

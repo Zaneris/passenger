@@ -632,8 +632,7 @@ public sealed class CodeAssist
         {
             return named;
         }
-        string path = folder is not null && PathNames.Relative(file.Path, folder) is { } relative ? relative : file.Path;
-        return string.Create(CultureInfo.InvariantCulture, $"{path}:{file.Text.Snapshot.GetLineFromOffset(Math.Min(caret, file.Text.Snapshot.Length)) + 1}");
+        return LinePlaces.WithLine(LinePlaces.OfFile(file.Path, folder), file.Text.Snapshot, caret);
     }
 
     /// <summary>Show File Path: the file shown and each folder above it, in a list at the caret; the one chosen is shown in

@@ -742,6 +742,10 @@ public static class AppActions
     public const string CopyReference = "app.copyReference";
     public const string SmartTypeCompletion = "app.code.smartTypeCompletion";
 
+    // Copy Path with Line, Passenger's own and keyless: a file's path and the caret's line or the selection's lines, what
+    // stands at the caret aside, in the editor, a diff's side and a merge's result.
+    public const string CopyPathWithLine = "app.copyPathWithLine";
+
     // Rider's Git.CreateNewBranch, Git.Commit.And.Push.Executor and Vcs.QuickListPopupAction, bound as its keymaps bind them
     // (RiderKeys): a branch made from the head, a commit pushed as it is made, and the Git menu's actions in a popup.
     public const string NewBranch = "app.vcs.newBranch";

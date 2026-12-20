@@ -1092,7 +1092,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Copy Reference on Dial's Read puts Dial.Read on the clipboard, as C# names it whole, and on an extension method
     /// called on its receiver the class declaring it (#3380); on a blank line, where no symbol stands, the file's path in the
-    /// folder and the line.</summary>
+    /// folder and the line. Copy Path with Line there copies the path and the line, and of Dial's lines selected their
+    /// range (#3382).</summary>
     private void Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place()
     {
         MainWindow window = project.Open("Gauges.cs");
@@ -1101,6 +1102,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.PlaceAfter(editor, "dial.Re");
         Ui.Press(window, Ui.Shortcut(AppActions.CopyReference));
         Ui.WaitFor(() => window.Copied.FirstOrDefault().Text == "Dial.Read", () => $"Dial.Read copied, where the history starts [{window.Copied.FirstOrDefault().Text}] ({window.Status})");
+        Assert.True(window.Perform(AppActions.CopyPathWithLine), "Copy Path with Line did not run on Dial's Read");
+        Ui.WaitFor(() => window.Copied.FirstOrDefault().Text == "Gauges.cs:13", () => $"Gauges.cs:13 copied, where the history starts [{window.Copied.FirstOrDefault().Text}] ({window.Status})");
+        string gauges = editor.Document.Snapshot.ToString();
+        int dial = gauges.IndexOf("class Dial", StringComparison.Ordinal);
+        editor.Selections = SelectionSet.Single(new Selection(dial, gauges.IndexOf("\n\nstatic class", StringComparison.Ordinal) + 1));
+        Assert.True(window.Perform(AppActions.CopyPathWithLine), "Copy Path with Line did not run on Dial's lines selected");
+        Ui.WaitFor(() => window.Copied.FirstOrDefault().Text == "Gauges.cs:6-9", () => $"Gauges.cs:6-9 copied, where the history starts [{window.Copied.FirstOrDefault().Text}] ({window.Status})");
         editor.Selections = SelectionSet.Single(editor.Document.Snapshot.ToString().IndexOf("\n\nclass Dial", StringComparison.Ordinal) + 1);
         Ui.Press(window, Ui.Shortcut(AppActions.CopyReference));
         Ui.WaitFor(() => window.Copied.FirstOrDefault().Text == "Gauges.cs:5", () => $"Gauges.cs:5 copied, where the history starts [{window.Copied.FirstOrDefault().Text}] ({window.Status})");

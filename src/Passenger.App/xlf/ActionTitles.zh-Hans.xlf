@@ -1992,6 +1992,11 @@
         <target state="translated" state-qualifier="leveraged-mt">复制引用</target>
         <note>The title of the action app.copyReference, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="CopyPathWithLine">
+        <source>Copy Path with Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">复制路径和行号</target>
+        <note>The title of the action app.copyPathWithLine, as the menus, Find Action and its tips show it: copies a file's path and the caret's line (src/App/Program.cs:14), or the lines selected (src/App/Program.cs:10-20).</note>
+      </trans-unit>
       <trans-unit id="SmartTypeCompletion">
         <source>Smart Type Completion</source>
         <target state="translated" state-qualifier="leveraged-mt">智能类型补全</target>
