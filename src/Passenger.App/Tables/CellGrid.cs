@@ -109,6 +109,9 @@ public sealed partial class CellGrid : Control, IOwnKeys
     /// <summary>The cells' menu while it is open.</summary>
     public ContextMenu? Menu { get; private set; }
 
+    /// <summary>The rows' upright scroll bar, which a tool window's table scrolled sideways keeps at its place's right edge.</summary>
+    internal ScrollBar UprightBar => vertical;
+
     /// <summary>A sort asked for, by a column's arrow or the header's menu, for the file to sort its rows so: a column and
     /// which way, or null for the file's order.</summary>
     public event EventHandler<(int Column, bool Descending)?>? SortRequested;
@@ -827,6 +830,13 @@ public sealed partial class CellGrid : Control, IOwnKeys
     {
         base.OnPointerWheelChanged(e);
         Vector rows = WheelSteps.Rows(e, new Size(charWidth, RowHeight), Body.Height / RowHeight);
+        if (Lists)
+        {
+            // Its rows scroll upright here; sideways, what holds them and their titles scrolls them as one.
+            ScrollTo(new Vector(scroll.X, scroll.Y - (rows.Y * RowHeight)));
+            e.Handled = rows.X == 0;
+            return;
+        }
         ScrollTo(scroll - new Vector(rows.X * charWidth, rows.Y * RowHeight));
         e.Handled = true;
     }

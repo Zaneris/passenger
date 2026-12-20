@@ -17,7 +17,7 @@ namespace Passenger.App;
 /// Its rows take the same columns through <see cref="Row"/>, a number in a <see cref="Number"/> cell, or
 /// <see cref="Ruled"/> where they are edited in place; a table whose rows take the widths it lays has each column of a
 /// fixed width at least as wide as its title in every language (<see cref="Fitting"/>); a table wider than its place
-/// scrolls sideways past its first column (<see cref="Across"/>). UiRulesTests fails titles and ruled rows built by hand.</summary>
+/// scrolls sideways past its first column (<see cref="Across(ListBox, double)"/>). UiRulesTests fails titles and ruled rows built by hand.</summary>
 public sealed class ColumnTitles : Border
 {
     /// <summary>Where a tree list's rows start inside it, so titles over a list stand over its columns.</summary>
@@ -37,7 +37,7 @@ public sealed class ColumnTitles : Border
     /// <summary>Told the widths the titles laid as they change, while they fit their titles (<see cref="Fitting"/>).</summary>
     private Action<string>? laid;
 
-    /// <summary>What scrolls the table sideways, while it does (<see cref="Across"/>).</summary>
+    /// <summary>What scrolls the table sideways, while it does (<see cref="Across(ListBox, double)"/>).</summary>
     private Sideways? across;
 
     /// <summary>The room kept clear at the table's right edge for its rows' upright bar while it shows, past what their own
@@ -52,6 +52,9 @@ public sealed class ColumnTitles : Border
     private double[] reach = [];
 
     private bool reachStale = true;
+
+    /// <summary>The grid's rows' part of <see cref="reach"/>, as it last drew them (<see cref="RowsReach"/>).</summary>
+    private double[] gridReach = [];
 
     /// <summary>Whether each column holds numbers, its words at its right.</summary>
     private readonly bool[] numbered;
@@ -156,8 +159,31 @@ public sealed class ColumnTitles : Border
     /// For a table whose columns after the first are of the widths given.</summary>
     public ScrollViewer Across(ListBox rows, double firstLeast) => across = new Sideways(this, rows, firstLeast);
 
+    /// <inheritdoc cref="Across(ListBox, double)"/>
+    public ScrollViewer Across(Tables.CellGrid rows, double firstLeast) => across = new Sideways(this, rows, firstLeast);
+
     /// <summary>How far the first column stands from the table's start (<see cref="Sideways.Held"/>), 0 where it is not scrolled.</summary>
-    private double Held => across?.Held ?? 0;
+    internal double Held => across?.Held ?? 0;
+
+    /// <summary>Whether the table scrolls sideways (<see cref="Across(ListBox, double)"/>), its first column held in place.</summary>
+    internal bool IsAcross => across is not null;
+
+    /// <summary>Whether a column's words are gone while the table holds its first column, which now reaches them
+    /// (<see cref="ReachOf"/>), in the titles and every row at once.</summary>
+    internal bool Gone(int column) => across is not null && Held >= 0.5 && ReachOf(column) < Held - 0.5;
+
+    /// <summary>Where the words of each column of a grid's rows on screen begin past the first column's end, which the
+    /// titles and every row then go by (<see cref="ReachOf"/>), laid again once the rows are drawn, as they tell it while
+    /// they draw.</summary>
+    internal void RowsReach(double[] reached)
+    {
+        if (reached.AsSpan().SequenceEqual(gridReach))
+        {
+            return;
+        }
+        gridReach = [.. reached];
+        UiThread.Post(ReachMoved);
+    }
 
     /// <summary>The titles and every row on screen laid again, <paramref name="measured"/> again too.</summary>
     private void LayAgain(bool measured)
@@ -182,6 +208,10 @@ public sealed class ColumnTitles : Border
             }
             Array.Fill(reach, double.PositiveInfinity);
             grid.Reaching(reach);
+            for (int i = 0; i < gridReach.Length && i < reach.Length; i++)
+            {
+                reach[i] = Math.Min(reach[i], gridReach[i]);
+            }
             foreach (FrozenCells row in laidRows)
             {
                 if (row.IsEffectivelyVisible)
@@ -259,14 +289,14 @@ public sealed class ColumnTitles : Border
         LayAgain(true);
     }
 
-    /// <summary>A table scrolled sideways as one (<see cref="Across"/>): as wide as its place, or as its columns' least where
+    /// <summary>A table scrolled sideways as one (<see cref="Across(ListBox, double)"/>): as wide as its place, or as its columns' least where
     /// that is more, whatever names its rows in view hold, so its columns stand still as the rows scroll; its first column and
     /// a chosen row's mark kept at its left edge where the first column takes at most half the place (<see cref="Held"/>), and
     /// its rows' upright bar at the place's right edge, however far it is scrolled, its last column ending clear of the bar.</summary>
     private sealed class Sideways : ScrollViewer
     {
         private readonly ColumnTitles titles;
-        private readonly ListBox rows;
+        private readonly Control rows;
         private readonly double firstLeast;
         private readonly DockPanel table;
 
@@ -279,7 +309,7 @@ public sealed class ColumnTitles : Border
         /// <summary>The rows' upright bar, as their scroller's template made it.</summary>
         private ScrollBar? bar;
 
-        public Sideways(ColumnTitles titles, ListBox rows, double firstLeast)
+        public Sideways(ColumnTitles titles, Control rows, double firstLeast)
         {
             this.titles = titles;
             this.rows = rows;
@@ -290,12 +320,13 @@ public sealed class ColumnTitles : Border
             HorizontalContentAlignment = HorizontalAlignment.Stretch;
             VerticalContentAlignment = VerticalAlignment.Stretch;
             Content = table;
+            // A list's chosen mark stands where the first column does; a grid draws its own there.
             rows.Styles.Add(new Style(x => x.Is<ListBoxItem>().Template().OfType<ChosenMark>())
             {
                 Setters = { new Setter(RenderTransformProperty, marks) },
             });
-            // A row is brought into view upright by its own scroller; sideways the table stays where the person scrolled it.
-            table.AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled |= e.TargetObject is ListBoxItem);
+            // Rows are brought into view upright by their own scroller, a list's or a grid's; sideways the table stays where the person scrolled it.
+            table.AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled |= e.TargetObject is ListBoxItem || ReferenceEquals(e.TargetObject, rows));
         }
 
         protected override Type StyleKeyOverride => typeof(ScrollViewer);
@@ -329,17 +360,22 @@ public sealed class ColumnTitles : Border
 
         private void KeepBar()
         {
-            if (rows.Scroll is not ScrollViewer scroller)
+            // A list's bar is its scroller's, a grid's its own.
+            ScrollViewer? listed = rows is ListBox list ? list.Scroll as ScrollViewer : null;
+            Control? scroller = rows is Tables.CellGrid ? rows : listed;
+            if (scroller is null)
             {
                 return;
             }
-            if (bar?.FindAncestorOfType<ScrollViewer>() != scroller)
+            ScrollBar? upright = rows is Tables.CellGrid grid ? grid.UprightBar
+                : bar?.FindAncestorOfType<ScrollViewer>() == listed ? bar : listed!.GetTemplateDescendants().OfType<ScrollBar>().FirstOrDefault(b => b.Orientation == Orientation.Vertical);
+            if (upright != bar)
             {
                 if (bar is not null)
                 {
                     bar.PropertyChanged -= BarChanged;
                 }
-                bar = scroller.GetTemplateDescendants().OfType<ScrollBar>().FirstOrDefault(b => b.Orientation == Orientation.Vertical);
+                bar = upright;
                 if (bar is not null)
                 {
                     bar.PropertyChanged += BarChanged;

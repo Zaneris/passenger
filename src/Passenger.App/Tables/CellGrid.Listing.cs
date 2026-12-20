@@ -38,6 +38,10 @@ public sealed partial class CellGrid
     /// <summary>The ring round the row with the keys, drawn over the rows and their bar.</summary>
     private KeysRing? ring;
 
+    /// <summary>Where each column's words begin past the first column's end, nearest of the rows on screen, while the table
+    /// scrolls sideways (<see cref="ColumnTitles.Across(CellGrid, double)"/>).</summary>
+    private double[] reached = [];
+
     /// <summary>Each column fitted to its cells and the width its widest cell has asked since the grid last showed no table.</summary>
     private readonly Dictionary<int, double> fitted = [];
 
@@ -396,7 +400,10 @@ public sealed partial class CellGrid
         menu.Open(this);
     }
 
-    /// <summary>The rows on screen as a list draws them, each cell's words in its column as the titles lay them.</summary>
+    /// <summary>The rows on screen as a list draws them, each cell's words in its column as the titles lay them; where the
+    /// table is scrolled sideways past its first column held in place, that column and the chosen mark stand at its left
+    /// edge and each other column goes whole once the first reaches its words, as the titles' do, the rows on screen
+    /// telling the titles where their words begin (<see cref="ColumnTitles.RowsReach"/>).</summary>
     private void RenderList(DrawingContext context, Palette colours)
     {
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
@@ -405,6 +412,17 @@ public sealed partial class CellGrid
             return;
         }
         double[] edges = FollowTitles();
+        ColumnTitles titles = titled!;
+        double held = titles.Held;
+        bool across = titles.IsAcross;
+        if (across)
+        {
+            if (reached.Length != shown.ColumnCount)
+            {
+                reached = new double[shown.ColumnCount];
+            }
+            Array.Fill(reached, double.PositiveInfinity);
+        }
         Rect body = Body;
         int firstRow = Math.Min(shown.RowCount, (int)(scroll.Y / RowHeight));
         int lastRow = Math.Min(shown.RowCount - 1, (int)((scroll.Y + body.Height) / RowHeight));
@@ -418,7 +436,7 @@ public sealed partial class CellGrid
                 Rect ground = new(padding.Left, y, Math.Max(0, Bounds.Width - padding.Left - padding.Right), RowHeight);
                 if (rowChosen && row >= top && row <= bottom)
                 {
-                    ChosenMark.DrawRow(context, ground, colours.Corners, key => Tokens.Brush(this, key));
+                    ChosenMark.DrawRow(context, ground, colours.Corners, key => Tokens.Brush(this, key), held);
                 }
                 else if (row == hovered)
                 {
@@ -426,13 +444,63 @@ public sealed partial class CellGrid
                 }
                 for (int column = 0; column < shown.ColumnCount && column + 1 < edges.Length; column++)
                 {
-                    DrawListCell(context, shown, row, column, edges[column], edges[column + 1], y, colours);
+                    double shift = column == 0 ? held : 0;
+                    (TextLayout? text, double x) = LaidCell(shown, row, column, edges[column] + shift, edges[column + 1] + shift, colours);
+                    if (across && column > 0)
+                    {
+                        reached[column] = Math.Min(reached[column], x - edges[1]);
+                    }
+                    if (text is not null && (column == 0 || !titles.Gone(column)))
+                    {
+                        text.Draw(context, new Point(x, y + Math.Round((RowHeight - text.Height) / 2)));
+                    }
                 }
             }
         }
+        if (across)
+        {
+            titles.RowsReach(reached);
+        }
     }
 
-    private void DrawListCell(DrawingContext context, Table shown, int row, int column, double left, double right, double y, Palette colours)
+    /// <summary>Where a cell's words stand as the grid now draws them, in its own coordinates: none for a cell off screen or
+    /// empty, or gone under the first column as the table scrolls sideways (<see cref="ColumnTitles.Across(CellGrid, double)"/>).</summary>
+    public Rect? WordsAt(int row, int column)
+    {
+        if (titled is not { } titles || table is not { } shown || row < 0 || row >= shown.RowCount || column < 0 || column >= shown.ColumnCount || (column > 0 && titles.Gone(column)))
+        {
+            return null;
+        }
+        double[] edges = FollowTitles();
+        Rect body = Body;
+        double y = body.Y + (row * RowHeight) - scroll.Y;
+        if (column + 1 >= edges.Length || y + RowHeight <= body.Y || y >= body.Bottom)
+        {
+            return null;
+        }
+        double shift = column == 0 ? titles.Held : 0;
+        (TextLayout? text, double x) = LaidCell(shown, row, column, edges[column] + shift, edges[column + 1] + shift, palette ??= Palette.From(this));
+        return text is null ? null : new Rect(x, y, text.WidthIncludingTrailingWhitespace, RowHeight);
+    }
+
+    /// <summary>Where a chosen row's mark stands as the grid now draws it, in its own coordinates; none for a row not chosen
+    /// or off screen.</summary>
+    public Rect? ChosenMarkAt(int row)
+    {
+        (int top, _, int bottom, _) = Chosen;
+        Rect body = Body;
+        double y = body.Y + (row * RowHeight) - scroll.Y;
+        if (titled is not { } titles || !rowChosen || row < top || row > bottom || y + RowHeight <= body.Y || y >= body.Bottom)
+        {
+            return null;
+        }
+        Thickness padding = RowsPadding;
+        return ChosenMark.RowBar(new Rect(padding.Left, y, Math.Max(0, Bounds.Width - padding.Left - padding.Right), RowHeight), (palette ??= Palette.From(this)).Corners, titles.Held);
+    }
+
+    /// <summary>A cell's words laid out for its column, kept while the columns stay as they are, and where they begin: at the
+    /// column's right for a number, else at its start; none and past every edge for an empty cell.</summary>
+    private (TextLayout? Text, double X) LaidCell(Table shown, int row, int column, double left, double right, Palette colours)
     {
         (double inset, double end) = titled!.RoomOf(column);
         bool number = shown.IsNumber(row, column);
@@ -456,9 +524,9 @@ public sealed partial class CellGrid
         }
         if (text is null)
         {
-            return;
+            return (null, double.PositiveInfinity);
         }
         double x = number ? right - end - text.WidthIncludingTrailingWhitespace : left + inset;
-        text.Draw(context, new Point(Math.Max(left + inset, x), y + Math.Round((RowHeight - text.Height) / 2)));
+        return (text, Math.Max(left + inset, x));
     }
 }

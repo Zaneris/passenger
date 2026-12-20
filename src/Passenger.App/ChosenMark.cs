@@ -115,16 +115,21 @@ public sealed class ChosenMark : Control
     }
 
     /// <summary>A chosen row a control draws itself (a grid's), as a list's chosen row stands: the chosen row's ground within
-    /// its corners and the mark beside it at its start, in the theme's colours as the control reads them while it draws
-    /// (<paramref name="brush"/>, by their tokens).</summary>
-    public static void DrawRow(DrawingContext context, Rect row, CornerRadius corners, Func<string, IBrush> brush)
+    /// its corners and the mark beside it (<see cref="RowBar"/>), in the theme's colours as the control reads them while it
+    /// draws (<paramref name="brush"/>, by their tokens).</summary>
+    public static void DrawRow(DrawingContext context, Rect row, CornerRadius corners, Func<string, IBrush> brush, double markAt = 0)
     {
         context.DrawRectangle(brush(TokenKeys.RowSelected), null, new RoundedRect(row, corners));
-        if (BarIn(row.Size, corners, Dock.Left) is { Width: > 0 } bar)
+        if (RowBar(row, corners, markAt) is { Width: > 0 } bar)
         {
-            context.DrawRectangle(brush(TokenKeys.ChosenMark), null, bar.Translate(row.Position), Breadth / 2, Breadth / 2);
+            context.DrawRectangle(brush(TokenKeys.ChosenMark), null, bar, Breadth / 2, Breadth / 2);
         }
     }
+
+    /// <summary>Where the mark of a chosen row a control draws itself stands: at its start, or <paramref name="markAt"/>
+    /// further in where the row is scrolled sideways past its first column held in place; empty where the row is too small.</summary>
+    public static Rect RowBar(Rect row, CornerRadius corners, double markAt = 0) =>
+        BarIn(row.Size, corners, Dock.Left) is { Width: > 0 } bar ? bar.Translate(row.Position + new Vector(markAt, 0)) : default;
 
     protected override Size MeasureOverride(Size availableSize) => default;
 

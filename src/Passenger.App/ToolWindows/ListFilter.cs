@@ -71,7 +71,12 @@ public static class ListFilter
     /// <summary>Gives <paramref name="filter"/> its keys over a grid of a tool window's rows (<see cref="Tables.CellGrid.Under"/>),
     /// as over a list: Down gives the grid the keys on its chosen row, else its first; Enter does that and acts on the row;
     /// Escape empties the filter and gives the grid back its keys; words typed on the grid go on in the filter.</summary>
-    public static void Over(TextBox filter, Tables.CellGrid grid)
+    public static void Over(TextBox filter, Tables.CellGrid grid) => Over(filter, [grid], () => grid);
+
+    /// <summary>As <see cref="Over(TextBox, Tables.CellGrid)"/>, for a filter over whichever of <paramref name="grids"/>
+    /// <paramref name="shown"/> says it narrows now; <paramref name="landing"/>, where its rows follow the filter later than
+    /// its text, runs what comes next once they have (at once where they already have).</summary>
+    public static void Over(TextBox filter, IReadOnlyList<Tables.CellGrid> grids, Func<Tables.CellGrid> shown, Action<Action>? landing = null)
     {
         filter.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
@@ -81,20 +86,32 @@ public static class ListFilter
             }
             switch (e.Key)
             {
-                case Key.Down or Key.Enter when grid.Table is { RowCount: > 0 }:
+                case Key.Down or Key.Enter when landing is not null || shown().Table is { RowCount: > 0 }:
                     e.Handled = true;
-                    grid.HoldKeys();
-                    if (e.Key == Key.Enter)
+                    bool acts = e.Key == Key.Enter;
+                    // The rows the filter names may be yet to come: the keys go to them once they have.
+                    (landing ?? (then => then()))(() =>
                     {
-                        grid.ActOnChosen();
-                    }
+                        Tables.CellGrid grid = shown();
+                        if (grid.Table is { RowCount: > 0 })
+                        {
+                            grid.HoldKeys();
+                            if (acts)
+                            {
+                                grid.ActOnChosen();
+                            }
+                        }
+                    });
                     break;
                 case Key.Escape when filter.Text is { Length: > 0 }:
-                    Emptied(filter, e, grid.HoldKeys);
+                    Emptied(filter, e, () => shown().HoldKeys());
                     break;
             }
         }, RoutingStrategies.Tunnel);
-        grid.AddHandler(InputElement.TextInputEvent, (_, e) => GoesOnIn(filter, e), RoutingStrategies.Tunnel);
+        foreach (Tables.CellGrid grid in grids)
+        {
+            grid.AddHandler(InputElement.TextInputEvent, (_, e) => GoesOnIn(filter, e), RoutingStrategies.Tunnel);
+        }
     }
 
     /// <summary>Escape's emptied filter, the keys handed to its rows (<paramref name="hold"/>) once they have followed it,
