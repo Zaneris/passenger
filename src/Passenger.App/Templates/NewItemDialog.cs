@@ -51,8 +51,8 @@ public sealed class NewItemDialog : IdeWindow
     private readonly TextBlock problem = new WrappingWords { IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button create = DialogFooter.Default(TemplateWords.Create);
 
-    private IReadOnlyList<ProjectTemplate> entries = [];
-    private IReadOnlyList<ProjectTemplate> listed = [];
+    private IReadOnlyList<ItemGroup> groups = [];
+    private IReadOnlyList<TemplateRow> rows = [];
     private ProjectTemplate? template;
     private TemplateCatalog? catalog;
     private CancellationTokenSource? creating;
@@ -78,9 +78,10 @@ public sealed class NewItemDialog : IdeWindow
 
         list = new ListBox { Classes = { StyleClasses.Tree }, Padding = new Thickness(Gaps.Normal, 0) };
         ReusedRows.Use(list, Item);
-        list.SelectionChanged += (_, _) => Choose(list.SelectedItem as ProjectTemplate);
+        ListRow.Headings(list, item => item is TemplateRow { Heading: not null });
+        list.SelectionChanged += (_, _) => Choose((list.SelectedItem as TemplateRow)?.Family?.Types[0]);
         TypedText.Hear(search, Filter);
-        ListKeys.Search(search, list);
+        ListKeys.Search(search, list, choosable: i => rows[i].Heading is null);
         Border left = TemplateList.Pane(search, list, loading);
 
         nameRow = TemplateOptions.Row(TemplateWords.NameLabel, itemName);
@@ -124,8 +125,15 @@ public sealed class NewItemDialog : IdeWindow
     /// <summary>The read of the templates, done once they are listed or the dialog says why they could not be.</summary>
     public Task TemplatesRead { get; }
 
-    /// <summary>The templates listed, those the search finds, in their order.</summary>
-    public IReadOnlyList<ProjectTemplate> Listed => listed;
+    /// <summary>The templates listed, those the search finds, in their order, each row's in turn.</summary>
+    public IReadOnlyList<ProjectTemplate> Listed => [.. rows.SelectMany(r => r.Family?.Types ?? [])];
+
+    /// <summary>The list's headings shown, in their order.</summary>
+    public IReadOnlyList<string> Headings => [.. rows.Where(r => r.Heading is not null).Select(r => r.Heading!.Shown)];
+
+    /// <summary>The templates listed under a heading shown, by its place among them.</summary>
+    public IReadOnlyList<ProjectTemplate> Under(int heading) =>
+        [.. rows.Select((r, at) => (r, Heading: rows.Take(at + 1).Count(h => h.Heading is not null) - 1)).Where(x => x.Heading == heading).SelectMany(x => x.r.Family?.Types ?? [])];
 
     /// <summary>The template chosen.</summary>
     public ProjectTemplate? Chosen => template;
@@ -164,10 +172,10 @@ public sealed class NewItemDialog : IdeWindow
     /// <summary>The link that opens the template's options waiting under More options.</summary>
     public Button MoreOptions => options.MoreOptions;
 
-    /// <summary>The list's row for a template by its short name, for a click on it; null when it is not listed.</summary>
+    /// <summary>The list's row holding a template by its short name, for a click on it; null when it is not listed.</summary>
     public Control? Row(string shortName)
     {
-        int at = listed.ToList().FindIndex(t => t.ShortNames.Contains(shortName, StringComparer.OrdinalIgnoreCase));
+        int at = rows.ToList().FindIndex(r => r.Family?.Types.Any(t => t.ShortNames.Contains(shortName, StringComparer.OrdinalIgnoreCase)) == true);
         if (at < 0)
         {
             return null;
@@ -302,8 +310,8 @@ public sealed class NewItemDialog : IdeWindow
         }
     }
 
-    /// <summary>The templates of a read for the folder (none given null, Passenger's own alone), as <see cref="ItemKinds.Listed"/>
-    /// orders them.</summary>
+    /// <summary>The templates of a read for the folder (none given null, Passenger's own alone), as <see cref="ItemKinds.Groups"/>
+    /// groups them.</summary>
     private void Show(TemplateCatalog? read)
     {
         if (read is not null && (ReferenceEquals(read, catalog) || catalog?.Shape == read.Shape) || creating is not null)
@@ -311,25 +319,39 @@ public sealed class NewItemDialog : IdeWindow
             return;
         }
         catalog = read;
-        entries = ItemKinds.Listed(target, read);
+        groups = ItemKinds.Groups(target, read);
         ShownWords.Set(loading, TextBlock.TextProperty, SharedWords.NothingMatches);
         Filter();
     }
 
-    /// <summary>Lists the templates the search finds, every word in a name (by which it is known, or as shown), a short
-    /// name or a tag, the one chosen kept where it is still listed, else the first.</summary>
+    /// <summary>Lists the templates the search finds under their headings, every word in a row's name or a template's (by
+    /// which it is known, or as shown), a short name or a tag, the one chosen kept where it is still listed, else the
+    /// first; a heading with nothing found under it goes.</summary>
     private void Filter()
     {
         string[] words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        listed = [.. entries.Where(t => words.All(w => Has(t.Name, w) || WordsMatch.Finds(t.Titled.Shown, w) || t.ShortNames.Any(s => Has(s, w)) || t.Classifications.Any(c => Has(c, w))))];
-        ProjectTemplate? kept = template is null ? null : listed.FirstOrDefault(t => t.Name == template.Name && t.ShortName == template.ShortName && (t.Own is null) == (template.Own is null));
-        list.ItemsSource = listed;
-        list.SelectedItem = kept ?? listed.FirstOrDefault();
-        loading.IsVisible = listed.Count == 0 && (catalog is not null || words.Length > 0);
-        if (listed.Count == 0)
+        List<TemplateRow> shown = [];
+        foreach (ItemGroup group in groups)
+        {
+            List<TemplateFamily> found = [.. group.Families.Where(f => words.All(w => WordsMatch.Finds(f.Said.Shown, w)) || f.Types.Any(t => Found(t, words)))];
+            if (found.Count > 0)
+            {
+                shown.Add(new TemplateRow(group.Heading));
+                shown.AddRange(found.Select(f => new TemplateRow(null, f)));
+            }
+        }
+        rows = shown;
+        int kept = template is null ? -1 : shown.FindIndex(r => r.Family?.Types.Any(t => t.Name == template.Name && t.ShortName == template.ShortName && (t.Own is null) == (template.Own is null)) == true);
+        list.ItemsSource = shown;
+        list.SelectedIndex = kept >= 0 ? kept : shown.FindIndex(r => r.Family is not null);
+        loading.IsVisible = shown.Count == 0 && (catalog is not null || words.Length > 0);
+        if (shown.Count == 0)
         {
             Choose(null);
         }
+
+        static bool Found(ProjectTemplate template, string[] words) => words.All(w => Has(template.Name, w) || WordsMatch.Finds(template.Titled.Shown, w)
+            || template.ShortNames.Any(s => Has(s, w)) || template.Classifications.Any(c => Has(c, w)));
 
         static bool Has(string text, string word) => text.Contains(word, StringComparison.OrdinalIgnoreCase);
     }
@@ -411,19 +433,28 @@ public sealed class NewItemDialog : IdeWindow
         }
     }
 
-    /// <summary>A row for whichever template the list hands its container: its name, and where it comes from at its right
-    /// (dotnet new's short name, or Passenger for its own); greyed for one dotnet new refuses in the folder, its tip saying
-    /// why (<see cref="ItemKinds.WhyNot"/>).</summary>
+    /// <summary>A row for whichever row the list hands its container: a heading, or a template's name as its heading leaves
+    /// it, and at its right where it comes from (dotnet new's short name, or Passenger for its own); greyed for one dotnet new
+    /// refuses in the folder, saying why at its right and in its tip (<see cref="ItemKinds.WhyNot"/>).</summary>
     private Control Item()
     {
         (ShrinkingRow both, TextBlock name, TextBlock from) = TemplateList.Named();
         Border item = TemplateList.Row(both);
-        return item.Showing<ProjectTemplate>(row =>
+        TextBlock heading = ListRow.Heading();
+        Panel shown = new() { Children = { heading, item } };
+        return shown.Showing<TemplateRow>(each =>
         {
+            heading.IsVisible = each.Heading is not null;
+            item.IsVisible = each.Family is not null;
+            ShownWords.Set(heading, TextBlock.TextProperty, each.Heading);
+            if (each.Family is not { Types: [{ } row, ..] } family)
+            {
+                return;
+            }
             Words? refused = ItemKinds.WhyNot(target, row);
-            ShownWords.Set(name, TextBlock.TextProperty, row.Titled);
+            ShownWords.Set(name, TextBlock.TextProperty, family.Said);
             name.Classes.Set(StyleClasses.Muted, refused is not null);
-            from.Text = row.Own is not null ? row.Author : row.ShortName;
+            ShownWords.Set(from, TextBlock.TextProperty, refused ?? Words.Verbatim(row.Own is not null ? row.Author : row.ShortName));
             item[ShownWords.TipProperty] = refused ?? (row.Own is not null ? TemplateWords.OwnTip(row.Titled) : TemplateWords.DotnetNewTip(row.Name, row.ShortName));
         });
     }

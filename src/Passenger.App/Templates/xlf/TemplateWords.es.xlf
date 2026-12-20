@@ -402,6 +402,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ya existe</target>
         <note>Why New Item's Create is greyed.</note>
       </trans-unit>
+      <trans-unit id="ItemsCode">
+        <source>Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Código</target>
+        <note>A heading of New Item's list: the templates of code files (a class, an interface).</note>
+      </trans-unit>
+      <trans-unit id="ItemsFiles">
+        <source>Files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Archivos</target>
+        <note>A heading of New Item's list: the templates of plain and configuration files (a text file, .editorconfig, global.json).</note>
+      </trans-unit>
+      <trans-unit id="ItemsOther">
+        <source>Other</source>
+        <target state="translated" state-qualifier="leveraged-mt">Otros</target>
+        <note>A heading of New Item's list: the templates that say no kind of their own.</note>
+      </trans-unit>
+      <trans-unit id="ItemsRefused">
+        <source>Not for this project</source>
+        <target state="translated" state-qualifier="leveraged-mt">No para este proyecto</target>
+        <note>A heading of New Item's list, its last: the templates dotnet new refuses where the item would go, each greyed saying why.</note>
+      </trans-unit>
       <trans-unit id="MadeInProject">
         <source>Made only inside a project</source>
         <target state="translated" state-qualifier="leveraged-mt">Solo se crea dentro de un proyecto</target>

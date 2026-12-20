@@ -37,6 +37,47 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("a project listing its files one by one is given an item for what New Item Adds New and a pasted copy make one Undo taking both back and a project taking its files by wildcard none", t => t.A_project_listing_its_files_one_by_one_is_given_an_item_for_what_New_Item_Adds_New_and_a_pasted_copy_make_one_Undo_taking_both_back_and_a_project_taking_its_files_by_wildcard_none());
         Flow.StepApart<NewItemTests>("a Windows Forms projects form and a WPF projects window come first in their own projects alone every way of making a form writes its designer file and one Undo takes each away", t => t.A_Windows_Forms_projects_form_and_a_WPF_projects_window_come_first_in_their_own_projects_alone_every_way_of_making_a_form_writes_its_designer_file_and_one_Undo_takes_each_away());
         Flow.StepApart<NewItemTests>("an Avalonia item stays listed in a console apps New Item greyed saying why dotnet new refuses it there with no Create", t => t.An_Avalonia_item_stays_listed_in_a_console_apps_New_Item_greyed_saying_why_dotnet_new_refuses_it_there_with_no_Create());
+        Flow.StepApart<NewItemTests>("a Windows Forms projects New Item lists its own kind first then Code Files and MSBuild then every other kind under its heading", t => t.A_Windows_Forms_projects_New_Item_lists_its_own_kind_first_then_Code_Files_and_MSBuild_then_every_other_kind_under_its_heading());
+    }
+
+    /// <summary>A Windows Forms project's New Item stands its templates under headings: its own kind's first (its form and user
+    /// control), then Code (Passenger's class first), Files and MSBuild, then each other kind dotnet new has (Web among them),
+    /// what was under one heading never under another; no row the list holds goes.</summary>
+    private void A_Windows_Forms_projects_New_Item_lists_its_own_kind_first_then_Code_Files_and_MSBuild_then_every_other_kind_under_its_heading()
+    {
+        string forms = Path.Combine(PathNames.Canonical(place), "Shop.Forms");
+        Directory.CreateDirectory(forms);
+        string project = WpfApp.Project(forms, "Shop.Forms", forms: true, "<EnableWindowsTargeting>true</EnableWindowsTargeting>");
+        TestFolders.Write(forms, "Program.cs", "namespace Shop.Forms;\n\ninternal static class Program\n{\n    [STAThread]\n    private static void Main() => Application.Run(new Form());\n}\n");
+        Restore.Run(project);
+        MainWindow window = Ui.OpenFolder(forms, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Projects is [{ Evaluated: not null }], "the project evaluated", TimeSpan.FromMinutes(3));
+            Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Forms"));
+            Ui.Run(window, AppActions.NewItem);
+            NewItemDialog dialog = Opened(window);
+            try
+            {
+                string[] headings = [.. dialog.Headings];
+                Assert.True(headings.Take(4).SequenceEqual(["Windows Forms", TemplateWords.ItemsCode.Shown, TemplateWords.ItemsFiles.Shown, "MSBuild"])
+                    && headings.Contains(TemplateWords.FamilyWeb.Shown) && headings.Distinct().Count() == headings.Length,
+                    $"A Windows Forms project's New Item stands its templates under [{string.Join(", ", headings)}], not its own kind first, then Code, Files and MSBuild, then each other kind once");
+                Assert.True(dialog.Listed.Take(2).Select(t => t.ShortName).SequenceEqual(OwnTemplates.WindowsFormsItems)
+                    && dialog.Listed.Skip(2).First() is { Own: not null, Name: "Class" },
+                    $"A Windows Forms project's New Item lists [{string.Join(", ", dialog.Listed.Take(4).Select(t => t.ShortName))}] first, not its form, its user control, then Passenger's class");
+                Assert.Contains(dialog.Listed, t => t.ShortName == "apicontroller");
+            }
+            finally
+            {
+                dialog.Cancel();
+                Ui.Settle();
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A console app's New Item, its templates read with Avalonia's installed, lists Avalonia's window, whose template
@@ -78,6 +119,8 @@ public sealed class NewItemTests : IDisposable
         try
         {
             (bool greyed, string tip) = Listed(dialog, "avalonia.window");
+            Assert.True(dialog.Headings[^1] == TemplateWords.ItemsRefused.Shown && dialog.Under(dialog.Headings.Count - 1).Any(t => t.ShortName == "avalonia.window"),
+                $"{project}'s New Item stands Avalonia's window elsewhere than its last heading, [{string.Join(", ", dialog.Headings)}]");
             Assert.True(greyed && tip == refusal.Shown, $"{project}'s New Item lists Avalonia's window {(greyed ? "greyed" : "offered")}, its tip '{tip}', not greyed saying '{refusal.Shown}'");
             Assert.True(!mstest || !Listed(dialog, "mstest-class").Greyed, $"{project}'s New Item greys MSTest's test class, whose C# capability it has");
             Ui.Click(dialog.Row("avalonia.window")!);

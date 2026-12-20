@@ -2382,9 +2382,16 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                         {
                             english.Read($"{action}'s {own.Name}", newItem.Row(own.ShortName) ?? throw new Xunit.Sdk.XunitException($"New Item lists no row of its own {own.Name}"));
                         }
+                        foreach (string heading in Passenger.App.Templates.ItemKinds.HeadingsAsWritten)
+                        {
+                            english.Name(heading);
+                        }
+                        // A row names dotnet new's template as its heading leaves it, its forms by their brackets.
                         foreach (Passenger.App.Templates.ProjectTemplate theirs in newItem.Listed.Where(t => t.Own is null))
                         {
                             english.Name(theirs.Name);
+                            english.Name(theirs.Family);
+                            english.Name(theirs.TypeName);
                             foreach (string shortName in theirs.ShortNames)
                             {
                                 english.Name(shortName);

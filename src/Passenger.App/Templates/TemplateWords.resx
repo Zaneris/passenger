@@ -332,6 +332,22 @@
     <value>{file} is already there</value>
     <comment>Why New Item's Create is greyed.</comment>
   </data>
+  <data name="ItemsCode" xml:space="preserve">
+    <value>Code</value>
+    <comment>A heading of New Item's list: the templates of code files (a class, an interface).</comment>
+  </data>
+  <data name="ItemsFiles" xml:space="preserve">
+    <value>Files</value>
+    <comment>A heading of New Item's list: the templates of plain and configuration files (a text file, .editorconfig, global.json).</comment>
+  </data>
+  <data name="ItemsOther" xml:space="preserve">
+    <value>Other</value>
+    <comment>A heading of New Item's list: the templates that say no kind of their own.</comment>
+  </data>
+  <data name="ItemsRefused" xml:space="preserve">
+    <value>Not for this project</value>
+    <comment>A heading of New Item's list, its last: the templates dotnet new refuses where the item would go, each greyed saying why.</comment>
+  </data>
   <data name="MadeInProject" xml:space="preserve">
     <value>Made only inside a project</value>
     <comment>Why New Item greys a dotnet new template outside a project: its template asks for a project's capabilities, which dotnet new reads only inside one. Said as a greyed row's tip and beside Create.</comment>

@@ -8,7 +8,7 @@ namespace Passenger.App.Templates;
 /// kind; those its project's kind puts first (<see cref="FirstOf"/>) lead, and with Passenger's own they are the common ones
 /// Add's New offers, New Item listing the rest after. What makes one from dotnet new's templates is here too, so both make
 /// it alike (<see cref="RunAsync"/>).</summary>
-public static class ItemKinds
+public static partial class ItemKinds
 {
     /// <summary>An option New Item and Add's New give a template themselves rather than show among its options.</summary>
     public const string NamespaceOption = "namespace";
@@ -38,16 +38,6 @@ public static class ItemKinds
     /// of the language's, or of none.</summary>
     public static bool Fits(ProjectTemplate template, string? language) =>
         template.Languages.Count == 0 || language is not null && template.Languages.Contains(language);
-
-    /// <summary>Every template New Item lists for a folder, of a read of dotnet new's (Passenger's own alone given null):
-    /// its project kind's own first, then Passenger's own, then the rest by name.</summary>
-    public static IReadOnlyList<ProjectTemplate> Listed(ItemTarget target, TemplateCatalog? read)
-    {
-        List<ProjectTemplate> theirs = [.. (read?.Items ?? []).Where(t => Fits(t, target.Language))];
-        List<ProjectTemplate> own = Own(target);
-        return [.. FirstAmong(target, [.. theirs, .. own]), .. own.Where(t => FirstPlace(target, t) == int.MaxValue),
-            .. theirs.Where(t => FirstPlace(target, t) == int.MaxValue).OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)];
-    }
 
     /// <summary>The common kinds Add's New offers a folder, in groups: its project kind's own (of Passenger's, and of a read
     /// of dotnet new's once one is read), then Passenger's own C# types where the folder's code is C#, then its text file.</summary>
