@@ -1,0 +1,363 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Passenger.Core;
+using Passenger.Editor;
+
+namespace Passenger.App;
+
+/// <summary>A graph's picture, one way wherever a graph is drawn (the dependency map and a class diagram, a schema's diagram,
+/// Aspire's graph), each keeping its own layout and what its nodes do: its nodes and their edges drawn once in their own
+/// units on a layer that <see cref="PanAndZoom"/> moves and scales, so panning and zooming draw nothing again; the wheel
+/// pans, with the command key zooms about the pointer, and a drag on the ground pans; a node's tip says what it is, the
+/// arrow keys choose the nearest node that way, brought into view, Enter or F4 opens the chosen one, a double click the one
+/// clicked; a screen reader hears the picture by the node chosen; each edge runs the one way <see cref="GraphEdges.WayOf"/>
+/// lays, and the whole copies as Mermaid's text (<see cref="Mermaid"/>). UiRulesTests fails a graph drawn apart from it.</summary>
+public abstract class GraphPicture<TNode> : Control, IZoomed
+    where TNode : notnull
+{
+    private Point? pressed;
+    private Vector pressedOffset;
+    private bool dragged;
+    private TNode? pressedNode;
+    private TNode? tipped;
+    private TNode? chosen;
+    private GraphPeer? peer;
+
+    protected GraphPicture()
+    {
+        View = new PanAndZoom(this, Layer, () => Zoomed?.Invoke(this, EventArgs.Empty));
+        VisualChildren.Add(Layer);
+        LogicalChildren.Add(Layer);
+        ClipToBounds = true;
+        Focusable = true;
+    }
+
+    /// <summary>The layer its nodes and edges are drawn on, in the graph's own units.</summary>
+    protected Panel Layer { get; } = new() { RenderTransformOrigin = RelativePoint.TopLeft };
+
+    /// <summary>Where the layer stands in the control.</summary>
+    protected PanAndZoom View { get; }
+
+    /// <summary>Its nodes and their boxes, in the graph's own units.</summary>
+    protected abstract IEnumerable<(TNode Node, Rect Box)> Placed { get; }
+
+    /// <summary>What it shows, in the graph's own units, which Fit shows whole.</summary>
+    protected abstract Rect Drawn { get; }
+
+    /// <summary>A node's name, as a screen reader hears the picture while it is chosen.</summary>
+    protected abstract Words NameOf(TNode node);
+
+    /// <summary>What a node's tip says; null for a node with none.</summary>
+    protected abstract Words? TipOf(TNode node);
+
+    /// <summary>The graph as it is drawn, as Mermaid's text to put in a document (<see cref="Passenger.App.Mermaid"/>); none
+    /// where it shows nothing.</summary>
+    public abstract string? Mermaid();
+
+    /// <summary>The zoom changed.</summary>
+    public event EventHandler? Zoomed;
+
+    /// <summary>The node chosen, by a click or the arrow keys, which a screen reader hears the picture by.</summary>
+    public TNode? Chosen
+    {
+        get => chosen;
+        set
+        {
+            if (EqualityComparer<TNode?>.Default.Equals(chosen, value))
+            {
+                return;
+            }
+            string? was = peer?.Said;
+            chosen = value;
+            OnChosen();
+            if (peer is { } heard)
+            {
+                PeerChanges.Tell(heard, AutomationElementIdentifiers.NameProperty, was, heard.Said);
+            }
+        }
+    }
+
+    /// <summary>The node chosen changed: what marks it is drawn again.</summary>
+    protected virtual void OnChosen()
+    {
+    }
+
+    /// <summary>A node chosen by the keys or a click: chosen, as a graph whose choice its owner keeps overrides.</summary>
+    protected virtual void Choose(TNode node) => Chosen = node;
+
+    /// <summary>A node to open: double clicked, or chosen as Enter or F4 was pressed.</summary>
+    protected virtual void Open(TNode node)
+    {
+    }
+
+    public double Zoom => View.Zoom;
+
+    public void ZoomIn() => Moved(View.ZoomIn);
+
+    public void ZoomOut() => Moved(View.ZoomOut);
+
+    public void ActualSize() => Moved(View.ActualSize);
+
+    /// <summary>Whether the view stands as Fit left it, which a new size fits again; the person's pan or zoom leaves it.</summary>
+    private bool fitted;
+
+    /// <summary>The view moved by the person or the keys, no longer fitted.</summary>
+    private void Moved(Action move)
+    {
+        fitted = false;
+        move();
+    }
+
+    /// <summary>A graph fitted fits its new room as its pane is given another size.</summary>
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (fitted)
+        {
+            FitWhenArranged();
+        }
+    }
+
+    /// <summary>The zoom at which the whole graph fits, centred, never enlarged.</summary>
+    public void Fit() => FitTo(Bounds.Size);
+
+    /// <summary>Fits the graph as it is next arranged, laid out anew: in view whole however large it came out.</summary>
+    protected void FitWhenArranged()
+    {
+        fitting = true;
+        InvalidateArrange();
+    }
+
+    private bool fitting;
+
+    private void FitTo(Size room)
+    {
+        Rect content = Drawn;
+        if (content.Width <= 0 || room.Width <= 0)
+        {
+            return;
+        }
+        View.Zoom = Math.Min(1, Math.Min(room.Width / (content.Width + (2 * Gaps.Wide)), room.Height / (content.Height + (2 * Gaps.Wide))));
+        View.Offset = new Vector(((room.Width - (content.Width * View.Zoom)) / 2) - (content.X * View.Zoom),
+            ((room.Height - (content.Height * View.Zoom)) / 2) - (content.Y * View.Zoom));
+        View.Place();
+        fitted = true;
+        Zoomed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Where a node stands in the control as it is shown now.</summary>
+    public Rect? Shown(TNode node) => BoxOf(node) is { } box
+        ? new Rect((box.X * View.Zoom) + View.Offset.X, (box.Y * View.Zoom) + View.Offset.Y, box.Width * View.Zoom, box.Height * View.Zoom)
+        : null;
+
+    /// <summary>Pans the least that shows the whole of a node, or its top left where it is larger than the view.</summary>
+    public void Reveal(TNode node)
+    {
+        if (Shown(node) is not { } shown || Bounds.Width <= 0)
+        {
+            return;
+        }
+        double x = shown.Left < Gaps.Wide || shown.Width > Bounds.Width - (2 * Gaps.Wide) ? Gaps.Wide - shown.Left
+            : shown.Right > Bounds.Width - Gaps.Wide ? Bounds.Width - Gaps.Wide - shown.Right : 0;
+        double y = shown.Top < Gaps.Wide || shown.Height > Bounds.Height - (2 * Gaps.Wide) ? Gaps.Wide - shown.Top
+            : shown.Bottom > Bounds.Height - Gaps.Wide ? Bounds.Height - Gaps.Wide - shown.Bottom : 0;
+        if (x != 0 || y != 0)
+        {
+            fitted = false;
+            View.Offset += new Vector(x, y);
+            View.Place();
+        }
+    }
+
+    /// <summary>The node at a point of the graph, in its own units: the last placed whose box holds it.</summary>
+    protected virtual TNode? NodeAt(Point at)
+    {
+        TNode? found = default;
+        foreach ((TNode node, Rect box) in Placed)
+        {
+            if (box.Contains(at))
+            {
+                found = node;
+            }
+        }
+        return found;
+    }
+
+    /// <summary>The node at a point of the control, as it is shown now.</summary>
+    public TNode? NodeAtShown(Point at) => NodeAt(View.ToContent(at));
+
+    private Rect? BoxOf(TNode node)
+    {
+        foreach ((TNode placed, Rect box) in Placed)
+        {
+            if (EqualityComparer<TNode>.Default.Equals(placed, node))
+            {
+                return box;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>A node pressed: what pressing it does beside choosing it (a diagram's box picked up to move).</summary>
+    protected virtual void Pressed(TNode node, Point at)
+    {
+    }
+
+    /// <summary>A node pressed and dragged by <paramref name="moved"/> in the control: true where it moves the node, false
+    /// where the drag pans the picture as on its ground.</summary>
+    protected virtual bool Dragged(TNode node, Vector moved) => false;
+
+    /// <summary>The press let go: <paramref name="node"/> clicked where it was not dragged, or left where it was moved.</summary>
+    protected virtual void Released(TNode node, Point at, bool wasDragged)
+    {
+        if (!wasDragged)
+        {
+            Choose(node);
+        }
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        Layer.Measure(Size.Infinity);
+        return default;
+    }
+
+    /// <summary>Where the layer is laid out, in the graph's own units: as large as its parts ask by default.</summary>
+    protected virtual Rect LayerBox => new(Layer.DesiredSize);
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        Layer.Arrange(LayerBox);
+        if (fitting && finalSize.Width > 0)
+        {
+            fitting = false;
+            FitTo(finalSize);
+        }
+        View.Place();
+        return finalSize;
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+        Focus();
+        Point at = e.GetPosition(this);
+        TNode? node = NodeAtShown(at);
+        e.Handled = true;
+        if (e.ClickCount == 2 && node is not null && OpensOnDoubleClick(node, at))
+        {
+            Open(node);
+            return;
+        }
+        pressed = at;
+        pressedOffset = View.Offset;
+        dragged = false;
+        pressedNode = node;
+        if (node is not null)
+        {
+            Pressed(node, at);
+        }
+        e.Pointer.Capture(this);
+    }
+
+    /// <summary>Whether a double click on a node opens it, not a part of it of its own (a node's chevron).</summary>
+    protected virtual bool OpensOnDoubleClick(TNode node, Point at) => true;
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        Point at = e.GetPosition(this);
+        if (pressed is { } from)
+        {
+            Vector moved = at - from;
+            dragged |= Docking.DragGesture.Drags(moved);
+            if (dragged && (pressedNode is null || !Dragged(pressedNode, moved)))
+            {
+                fitted = false;
+                View.Offset = pressedOffset + moved;
+                View.Place();
+            }
+            return;
+        }
+        TNode? over = NodeAtShown(at);
+        if (!EqualityComparer<TNode?>.Default.Equals(over, tipped))
+        {
+            tipped = over;
+            ShownWords.Set(this, ToolTip.TipProperty, over is null ? null : TipOf(over));
+        }
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (pressed is not { } at)
+        {
+            return;
+        }
+        pressed = null;
+        e.Pointer.Capture(null);
+        if (pressedNode is { } node)
+        {
+            pressedNode = default;
+            Released(node, at, dragged);
+        }
+    }
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        fitted = false;
+        View.Wheel(e);
+    }
+
+    /// <summary>The zoom's keys, the arrows choosing the nearest node that way, brought into view, and Enter or F4 opening
+    /// the chosen one.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled)
+        {
+            return;
+        }
+        if (ZoomBar.CommandFor(this, e) is { } zoom)
+        {
+            Moved(zoom);
+            e.Handled = true;
+        }
+        else if (e.KeyModifiers == KeyModifiers.None && e.Key is ListKeys.OpenKey or ListKeys.SourceKey && chosen is { } open)
+        {
+            Open(open);
+            e.Handled = true;
+        }
+        else if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
+        {
+            (int across, int down) = e.Key switch { Key.Left => (-1, 0), Key.Right => (1, 0), Key.Up => (0, -1), _ => (0, 1) };
+            if (GraphNodes.Toward([.. Placed.Select(p => (p.Node, new GraphBox(p.Box.X, p.Box.Y, p.Box.Width, p.Box.Height)))], chosen, across, down) is { } next)
+            {
+                Choose(next);
+                Reveal(next);
+            }
+            e.Handled = true;
+        }
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => peer = new GraphPeer(this);
+
+    /// <summary>The picture as a screen reader hears it: a group named by the node chosen, else by its own name.</summary>
+    private sealed class GraphPeer(GraphPicture<TNode> owner) : ControlAutomationPeer(owner)
+    {
+        public string? Said => owner.chosen is { } node ? owner.NameOf(node).Shown : base.GetNameCore();
+
+        protected override string? GetNameCore() => Said;
+
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
+    }
+}

@@ -692,10 +692,10 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
         }
     }
 
-    /// <summary>The way an edge runs, curved from its start through two points to its end: from the side of what uses facing
-    /// what it uses (a diagram's member out of its box's side at its row) to that side of what it uses. One that would cross
-    /// a box between bows out past the right of every one it would cross; in a diagram, one between two boxes standing one
-    /// over the other goes round their side.</summary>
+    /// <summary>The way an edge runs (<see cref="GraphEdges.WayOf"/>): from the side of what uses facing what it uses (a
+    /// diagram's member out of its box's side at its row) to that side of what it uses, an open node's edges meeting its
+    /// title; past the map's closed nodes or a diagram's types in the way, in a diagram round the side of two boxes one over
+    /// the other.</summary>
     private (Point Start, Point First, Point Second, Point End)? WayOf(MapEdge edge)
     {
         MapNode user = diagram is null ? edge.From : MapDiagram.TypeOf(edge.From);
@@ -706,71 +706,10 @@ public sealed class MapPicture : Control, IZoomed, IOwnKeys
         // An open node's edges meet its title, where its name stands; a diagram's box is whole.
         double fromBottom = diagram is null && edge.From.IsOpen ? from.Y + NodeHeight : from.Bottom;
         double toBottom = diagram is null && edge.To.IsOpen ? to.Y + NodeHeight : to.Bottom;
-        bool fromRow = user != edge.From;
-        Point start;
-        Point end;
-        Vector bend;
-        if (!fromRow && to.Y >= fromBottom)
-        {
-            start = new Point(from.X + (from.Width / 2), fromBottom);
-            end = new Point(to.X + (to.Width / 2), to.Y);
-            bend = new Vector(0, Math.Max(16, (end.Y - start.Y) / 2));
-        }
-        else if (!fromRow && toBottom <= from.Y)
-        {
-            start = new Point(from.X + (from.Width / 2), from.Y);
-            end = new Point(to.X + (to.Width / 2), toBottom);
-            bend = new Vector(0, -Math.Max(16, (start.Y - end.Y) / 2));
-        }
-        else if (diagram is not null && to.X < from.Right && to.Right > from.X)
-        {
-            bool right = to.Right > from.Right;
-            start = new Point(right ? from.Right : from.X, row.Y + (TitleOf(edge.From) / 2));
-            end = new Point(right ? to.Right : to.X, to.Y + (NodeHeight / 2));
-            double side = right ? Math.Max(from.Right, to.Right) + Gaps.Group : Math.Min(from.X, to.X) - Gaps.Group;
-            return (start, new Point(side, start.Y), new Point(side, end.Y), end);
-        }
-        else
-        {
-            bool right = to.X >= from.Right;
-            start = new Point(right ? from.Right : from.X, row.Y + (TitleOf(edge.From) / 2));
-            end = new Point(right ? to.X : to.Right, to.Y + (NodeHeight / 2));
-            bend = new Vector(right ? Math.Max(16, (end.X - start.X) / 2) : -Math.Max(16, (start.X - end.X) / 2), 0);
-        }
-        Point first = start + bend;
-        Point second = end - bend;
-        double? past = null;
-        foreach ((MapNode node, MapBox box) in boxes)
-        {
-            // The map's closed nodes stand in the way, a diagram's types.
-            bool stands = diagram is null ? !node.IsOpen : node.Parent is null;
-            if (stands && node != user && node != edge.To && Crosses(box, start, end))
-            {
-                past = Math.Max(past ?? double.MinValue, box.Right + Gaps.Group);
-            }
-        }
-        if (past is { } clear)
-        {
-            // A curve reaches three quarters of the way to its bend's points.
-            double x = Math.Max(start.X, end.X) + ((clear - Math.Max(start.X, end.X)) / 0.75);
-            first = new Point(x, start.Y + bend.Y);
-            second = new Point(x, end.Y - bend.Y);
-        }
-        return (start, first, second, end);
-    }
-
-    /// <summary>Whether the straight way between two points passes through a box.</summary>
-    private static bool Crosses(MapBox box, Point start, Point end)
-    {
-        for (int step = 1; step < 16; step++)
-        {
-            Point at = start + ((end - start) * (step / 16.0));
-            if (box.Contains(at.X, at.Y))
-            {
-                return true;
-            }
-        }
-        return false;
+        return GraphEdges.WayOf(new Rect(from.X, from.Y, from.Width, fromBottom - from.Y), new Rect(to.X, to.Y, to.Width, toBottom - to.Y),
+            row.Y + (TitleOf(edge.From) / 2), to.Y + (NodeHeight / 2), user != edge.From, diagram is not null,
+            boxes.Where(placed => (diagram is null ? !placed.Key.IsOpen : placed.Key.Parent is null) && placed.Key != user && placed.Key != edge.To)
+                .Select(placed => new Rect(placed.Value.X, placed.Value.Y, placed.Value.Width, placed.Value.Height)));
     }
 
     /// <summary>A node's chevron about a point, pointing down while it is open.</summary>

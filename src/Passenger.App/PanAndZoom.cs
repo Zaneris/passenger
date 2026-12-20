@@ -11,7 +11,7 @@ namespace Passenger.App;
 /// again. Zoom In and Zoom Out step as <see cref="ZoomedPicture"/>'s do, about the control's middle; the wheel pans it by
 /// the window's rows as every view's notch moves (<see cref="WheelSteps"/>), and with the command key zooms it about the
 /// pointer.</summary>
-internal sealed class PanAndZoom(Control host, Visual layer, Action zoomed)
+public sealed class PanAndZoom(Control host, Visual layer, Action zoomed)
 {
     public double Zoom { get; set; } = 1;
 
