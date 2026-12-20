@@ -2,8 +2,9 @@ using Passenger.Core;
 
 namespace Passenger.App.Templates;
 
-/// <summary>A heading of New Item's list and the rows under it, each a family of the templates it folds together (one
-/// alone, as yet); the last, of what dotnet new refuses in the folder, <see cref="Refused"/>.</summary>
+/// <summary>A heading of New Item's list and the rows under it, each a family of the templates it folds together, the forms
+/// of one thing (Class's Interface, Record, Struct and Enum; a page's XAML and C#); the last, of what dotnet new refuses in
+/// the folder, <see cref="Refused"/>.</summary>
 public sealed record ItemGroup(Words Heading, IReadOnlyList<TemplateFamily> Families, bool Refused = false);
 
 public static partial class ItemKinds
@@ -36,10 +37,13 @@ public static partial class ItemKinds
     /// <summary>New Item's list for a folder, of a read of dotnet new's (Passenger's own alone given null): its project kind's
     /// own items first, under their kind's heading with the rest of that kind; then Code, Files and MSBuild; then every other
     /// kind under its heading; last what dotnet new refuses there (<see cref="WhyNot"/>), greyed. In a group the project's
-    /// own lead in their order, then Passenger's own, then dotnet new's by name. Nothing is left out.</summary>
+    /// own lead in their order, then Passenger's own, then dotnet new's by name, each family where its first stands (<see
+    /// cref="Folded"/>). Nothing is left out: dotnet new's twin of one of Passenger's own is that one's <see cref="ProjectTemplate.Twin"/>.</summary>
     public static IReadOnlyList<ItemGroup> Groups(ItemTarget target, TemplateCatalog? read)
     {
-        List<ProjectTemplate> all = [.. Own(target), .. (read?.Items ?? []).Where(t => Fits(t, target.Language))];
+        List<ProjectTemplate> theirs = [.. (read?.Items ?? []).Where(t => Fits(t, target.Language))];
+        List<ProjectTemplate> own = [.. Own(target).Select(t => TwinOf(t, theirs) is { } twin ? t with { Twin = twin } : t)];
+        List<ProjectTemplate> all = [.. own, .. theirs.Where(t => !own.Any(o => o.Twin == t))];
         List<ProjectTemplate> refused = [.. all.Where(t => WhyNot(target, t) is not null)];
         List<ProjectTemplate> made = [.. all.Where(t => !refused.Contains(t))];
         Dictionary<string, (ItemKind Kind, List<ProjectTemplate> Members)> kinds = new(StringComparer.Ordinal);
@@ -56,13 +60,69 @@ public static partial class ItemKinds
         order.AddRange(Always.Where(k => !order.Contains(k)));
         order.AddRange(Kinds.Select(k => k.Name).Where(k => !order.Contains(k)));
         order.AddRange(kinds.Keys.Where(k => !order.Contains(k)).Order(Collation.Shown));
-        List<ItemGroup> groups = [.. order.Where(kinds.ContainsKey).Select(k => new ItemGroup(kinds[k].Kind.Said, [.. Ordered(target, kinds[k].Members).Select(t => Family(t, kinds[k].Kind))]))];
+        List<ItemGroup> groups = [.. order.Where(kinds.ContainsKey).Select(k => new ItemGroup(kinds[k].Kind.Said, Folded([.. Ordered(target, kinds[k].Members)], kinds[k].Kind)))];
         if (refused.Count > 0)
         {
-            groups.Add(new ItemGroup(TemplateWords.ItemsRefused, [.. refused.OrderBy(t => t.Titled.Shown, Collation.Shown).Select(t => Family(t, null))], Refused: true));
+            groups.Add(new ItemGroup(TemplateWords.ItemsRefused, Folded([.. refused.OrderBy(t => t.Titled.Shown, Collation.Shown)], null), Refused: true));
         }
         return groups;
     }
+
+    /// <summary>dotnet new's template of the same item as one of Passenger's own C# types, by its short name (its class of
+    /// Class); null for any other.</summary>
+    private static ProjectTemplate? TwinOf(ProjectTemplate own, List<ProjectTemplate> theirs) => IsOwnType(own)
+        ? theirs.FirstOrDefault(t => t.ShortNames.Intersect(own.ShortNames, StringComparer.OrdinalIgnoreCase).Any())
+        : null;
+
+    private static bool IsOwnType(ProjectTemplate template) => template.Own is not null && OwnTemplates.TypeKinds.Contains(template.Name);
+
+    /// <summary>A group's templates as its rows, in their order, each family where its first stands: Passenger's own C# types
+    /// one row (Class), and dotnet new's whose names under the heading are one but for a form in brackets one row of that
+    /// name, each form a Type named by its brackets (".NET MAUI Window (XAML)" and "(C#)" are Window, XAML and C#).</summary>
+    private static IReadOnlyList<TemplateFamily> Folded(List<ProjectTemplate> members, ItemKind? kind)
+    {
+        List<List<ProjectTemplate>> folds = [];
+        Dictionary<string, List<ProjectTemplate>> byKey = new(StringComparer.OrdinalIgnoreCase);
+        foreach (ProjectTemplate template in members)
+        {
+            // Passenger's own types are one thing whatever their names, which no name of dotnet new's starts with a space.
+            string? key = IsOwnType(template) ? " types" : template.Own is null && Stem(Named(template, kind)) is ({ } stem, _) ? stem : null;
+            if (key is not null && byKey.TryGetValue(key, out List<ProjectTemplate>? fold))
+            {
+                fold.Add(template);
+                continue;
+            }
+            List<ProjectTemplate> made = [template];
+            folds.Add(made);
+            if (key is not null)
+            {
+                byKey[key] = made;
+            }
+        }
+        return [.. folds.Select(f => f.Count > 1 ? Fold(f, kind) : Family(f[0], kind))];
+    }
+
+    /// <summary>The forms of one thing as one row: Passenger's own types as Class, each Type as Passenger names it; dotnet
+    /// new's by their name before the brackets, each Type by what the brackets hold.</summary>
+    private static TemplateFamily Fold(List<ProjectTemplate> forms, ItemKind? kind)
+    {
+        if (forms[0].Own is not null)
+        {
+            return new TemplateFamily(forms[0].Name, [.. forms.Select(t => t with { Family = forms[0].Name, TypeName = t.Titled.Shown })]) { Said = forms[0].Titled };
+        }
+        string name = Stem(Named(forms[0], kind))!.Value.Stem;
+        return new TemplateFamily(name, [.. forms.Select(t => t with { Family = name, TypeName = Stem(Named(t, kind))!.Value.Form })]) { Said = Words.Verbatim(name) };
+    }
+
+    /// <summary>A name's part before a form in brackets at its end, and the form ("Window" and "XAML" of "Window (XAML)");
+    /// null for a name with none.</summary>
+    private static (string Stem, string Form)? Stem(string name) =>
+        name.EndsWith(')') && name.LastIndexOf(" (", StringComparison.Ordinal) is var open and > 0
+            ? (name[..open].Trim(), name[(open + 2)..^1].Trim()) : null;
+
+    /// <summary>A template's name under its heading: dotnet new's with the kind's words cut, Passenger's own as written.</summary>
+    private static string Named(ProjectTemplate template, ItemKind? kind) =>
+        template.Own is null && kind is not null ? Cut(template.Name, kind.Cut) : template.Name;
 
     /// <summary>A group's templates in its order: those the project's kind puts first, in its order, then Passenger's own,
     /// then dotnet new's by name.</summary>
@@ -82,7 +142,7 @@ public static partial class ItemKinds
     /// dotnet new's with the kind's words cut); a refused one, under no kind's heading, whole.</summary>
     private static TemplateFamily Family(ProjectTemplate template, ItemKind? kind)
     {
-        string name = template.Own is null && kind is not null ? Cut(template.Name, kind.Cut) : template.Name;
+        string name = Named(template, kind);
         Words said = template.Own is not null || kind is null ? template.Titled : Words.Verbatim(name);
         return new TemplateFamily(name, [template with { Family = name, TypeName = name }]) { Said = said };
     }

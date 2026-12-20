@@ -39,8 +39,10 @@ public sealed class TemplateOptions
     /// <summary>The control that sets an option, by its label, for a click; null when none is shown.</summary>
     public Control? Editor(string label) => shown.FirstOrDefault(s => s.Option.Label == label).Editor;
 
-    /// <summary>A template variant's options, but those named in <paramref name="asked"/>, which the dialog asks itself.</summary>
-    public void Show(TemplateVariant variant, IReadOnlySet<string>? asked = null)
+    /// <summary>A template variant's options, but those named in <paramref name="asked"/>, which the dialog asks itself; and
+    /// under More options, last, a row of the dialog's own (<paramref name="also"/>), held open while <paramref name="set"/>
+    /// says the person changed it.</summary>
+    public void Show(TemplateVariant variant, IReadOnlySet<string>? asked = null, Control? also = null, bool set = false)
     {
         Panel.Children.Clear();
         more.Rows.Children.Clear();
@@ -92,10 +94,14 @@ public sealed class TemplateOptions
             (option.More ? more.Rows : Panel).Children.Add(row);
             shown.Add((option, row, editor));
         }
+        if (also is not null)
+        {
+            more.Rows.Children.Add(also);
+        }
         Folded.IsVisible = more.Rows.Children.Count > 0;
         more.Said = TemplateWords.MoreOptions(more.Rows.Children.Count);
         // A value the person set among them stays in sight, as it goes to the command line.
-        more.IsOpen |= shown.Any(s => s.Option.More && !string.Equals(values[s.Option.Name], s.Option.Default, StringComparison.OrdinalIgnoreCase));
+        more.IsOpen |= set || shown.Any(s => s.Option.More && !string.Equals(values[s.Option.Name], s.Option.Default, StringComparison.OrdinalIgnoreCase));
         Enable();
     }
 

@@ -50,10 +50,25 @@ public sealed class NewItemDialog : IdeWindow
     private readonly ShrinkingRow working;
     private readonly TextBlock problem = new WrappingWords { IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
     private readonly Button create = DialogFooter.Default(TemplateWords.Create);
+    private readonly ComboBox typeChooser;
+    private readonly Control typeRow;
+    private readonly ComboBox madeBy = new FormDropDown { ItemsSource = DropDown.Choices([Words.Verbatim("Passenger"), Words.Code("dotnet new")]), SelectedIndex = 0 };
+    private readonly Control madeByRow;
 
     private IReadOnlyList<ItemGroup> groups = [];
     private IReadOnlyList<TemplateRow> rows = [];
+
+    /// <summary>The forms of each row a search found by a form's words rather than the row's (Interface of Class).</summary>
+    private readonly Dictionary<TemplateFamily, IReadOnlyList<ProjectTemplate>> named = [];
+
+    /// <summary>The row chosen, the form of it chosen in the Type row, and what Create makes: that form, or its twin of
+    /// dotnet new's where More options says dotnet new makes it (<see cref="ProjectTemplate.Twin"/>).</summary>
+    private TemplateFamily? family;
+    private ProjectTemplate? form;
     private ProjectTemplate? template;
+
+    /// <summary>Set while the dialog sets a choice itself, so it is not taken for the person's.</summary>
+    private bool setting;
     private TemplateCatalog? catalog;
     private CancellationTokenSource? creating;
 
@@ -79,11 +94,33 @@ public sealed class NewItemDialog : IdeWindow
         list = new ListBox { Classes = { StyleClasses.Tree }, Padding = new Thickness(Gaps.Normal, 0) };
         ReusedRows.Use(list, Item);
         ListRow.Headings(list, item => item is TemplateRow { Heading: not null });
-        list.SelectionChanged += (_, _) => Choose((list.SelectedItem as TemplateRow)?.Family?.Types[0]);
+        list.SelectionChanged += (_, _) =>
+        {
+            if (!setting)
+            {
+                ChooseFamily((list.SelectedItem as TemplateRow)?.Family);
+            }
+        };
         TypedText.Hear(search, Filter);
         ListKeys.Search(search, list, choosable: i => rows[i].Heading is null);
         Border left = TemplateList.Pane(search, list, loading);
 
+        (typeChooser, typeRow) = TemplateList.TypeRow(t => ItemKinds.WhyNot(target, t), _ => null);
+        typeChooser.SelectionChanged += (_, _) =>
+        {
+            if (!setting && typeChooser.SelectedItem is ProjectTemplate chosen)
+            {
+                ChooseForm(chosen);
+            }
+        };
+        madeByRow = TemplateOptions.Row(TemplateWords.MadeBy, madeBy);
+        madeBy.SelectionChanged += (_, _) =>
+        {
+            if (!setting && form is not null)
+            {
+                ChooseForm(form);
+            }
+        };
         nameRow = TemplateOptions.Row(TemplateWords.NameLabel, itemName);
         spaceRow = TemplateOptions.Row(TemplateWords.NamespaceLabel, space);
         TypedText.Hear(itemName, ShowCommand);
@@ -91,7 +128,7 @@ public sealed class NewItemDialog : IdeWindow
         TypedText.Set(space, target.Namespace);
         options.Changed += ShowCommand;
         TextBlock where = FormRows.Note(TemplateWords.ItemWhere(target.Shown));
-        details = new StackPanel { Spacing = FormRows.Between, Children = { nameRow, spaceRow, TemplateOptions.Row(null, where), options.Panel, options.Folded, TemplateOptions.Row(null, command) } };
+        details = new StackPanel { Spacing = FormRows.Between, Children = { typeRow, nameRow, spaceRow, TemplateOptions.Row(null, where), options.Panel, options.Folded, TemplateOptions.Row(null, command) } };
         StackPanel right = new()
         {
             [DialogFooter.InsetProperty] = true,
@@ -135,8 +172,17 @@ public sealed class NewItemDialog : IdeWindow
     public IReadOnlyList<ProjectTemplate> Under(int heading) =>
         [.. rows.Select((r, at) => (r, Heading: rows.Take(at + 1).Count(h => h.Heading is not null) - 1)).Where(x => x.Heading == heading).SelectMany(x => x.r.Family?.Types ?? [])];
 
-    /// <summary>The template chosen.</summary>
+    /// <summary>The template Create makes.</summary>
     public ProjectTemplate? Chosen => template;
+
+    /// <summary>The Type row's chooser of the chosen row's forms, shown where it has more than one.</summary>
+    public ComboBox TypeChooser => typeChooser;
+
+    /// <summary>The forms the Type row offers now; none while it shows none.</summary>
+    public IReadOnlyList<string> TypeNames => typeRow.IsVisible && family is not null ? [.. family.Types.Select(t => t.TypeName)] : [];
+
+    /// <summary>Who makes a form dotnet new makes too, under More options: Passenger, or dotnet new.</summary>
+    public ComboBox MadeBy => madeBy;
 
     /// <summary>The search over the templates.</summary>
     public string Query
@@ -324,16 +370,29 @@ public sealed class NewItemDialog : IdeWindow
         Filter();
     }
 
-    /// <summary>Lists the templates the search finds under their headings, every word in a row's name or a template's (by
-    /// which it is known, or as shown), a short name or a tag, the one chosen kept where it is still listed, else the
-    /// first; a heading with nothing found under it goes.</summary>
+    /// <summary>Lists the templates the search finds under their headings: a row whose name holds every word, or whose forms
+    /// hold them, by which it is known, or as shown, a short name or a tag (those forms <see cref="named"/>); the row chosen
+    /// kept where it is still listed, else the first; a heading with nothing found under it goes.</summary>
     private void Filter()
     {
         string[] words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        named.Clear();
         List<TemplateRow> shown = [];
         foreach (ItemGroup group in groups)
         {
-            List<TemplateFamily> found = [.. group.Families.Where(f => words.All(w => WordsMatch.Finds(f.Said.Shown, w)) || f.Types.Any(t => Found(t, words)))];
+            List<TemplateFamily> found = [];
+            foreach (TemplateFamily each in group.Families)
+            {
+                if (words.All(w => WordsMatch.Finds(each.Said.Shown, w)))
+                {
+                    found.Add(each);
+                }
+                else if (each.Types.Where(t => Found(t, words)).ToList() is { Count: > 0 } forms)
+                {
+                    found.Add(each);
+                    named[each] = forms;
+                }
+            }
             if (found.Count > 0)
             {
                 shown.Add(new TemplateRow(group.Heading));
@@ -341,19 +400,48 @@ public sealed class NewItemDialog : IdeWindow
             }
         }
         rows = shown;
-        int kept = template is null ? -1 : shown.FindIndex(r => r.Family?.Types.Any(t => t.Name == template.Name && t.ShortName == template.ShortName && (t.Own is null) == (template.Own is null)) == true);
+        int kept = form is null ? -1 : shown.FindIndex(r => r.Family?.Types.Any(t => Same(t, form)) == true);
+        setting = true;
         list.ItemsSource = shown;
-        list.SelectedIndex = kept >= 0 ? kept : shown.FindIndex(r => r.Family is not null);
+        list.SelectedIndex = kept >= 0 && words.Length == 0 ? kept : shown.FindIndex(r => r.Family is not null);
+        setting = false;
         loading.IsVisible = shown.Count == 0 && (catalog is not null || words.Length > 0);
-        if (shown.Count == 0)
-        {
-            Choose(null);
-        }
+        ChooseFamily((list.SelectedItem as TemplateRow)?.Family);
 
-        static bool Found(ProjectTemplate template, string[] words) => words.All(w => Has(template.Name, w) || WordsMatch.Finds(template.Titled.Shown, w)
-            || template.ShortNames.Any(s => Has(s, w)) || template.Classifications.Any(c => Has(c, w)));
+        static bool Found(ProjectTemplate template, string[] words) => words.All(w => Has(template.Name, w) || Has(template.TypeName, w)
+            || WordsMatch.Finds(template.Titled.Shown, w) || template.ShortNames.Any(s => Has(s, w)) || template.Classifications.Any(c => Has(c, w)));
 
         static bool Has(string text, string word) => text.Contains(word, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Whether two templates are one as the list holds them, whichever read listed them.</summary>
+    private static bool Same(ProjectTemplate a, ProjectTemplate b) => a.Name == b.Name && a.ShortName == b.ShortName && (a.Own is null) == (b.Own is null);
+
+    /// <summary>A row chosen, on a form: the one a search found by its words, else the one chosen in it before, else its
+    /// first; the Type row shown where it has more than one.</summary>
+    private void ChooseFamily(TemplateFamily? chosen)
+    {
+        family = chosen;
+        if (chosen is null)
+        {
+            typeRow.IsVisible = false;
+            ChooseForm(null);
+            return;
+        }
+        ProjectTemplate pick = named.GetValueOrDefault(chosen)?[0] ?? chosen.Types.FirstOrDefault(t => form is not null && Same(t, form)) ?? chosen.Types[0];
+        setting = true;
+        typeChooser.ItemsSource = chosen.Types;
+        typeChooser.SelectedItem = pick;
+        setting = false;
+        typeRow.IsVisible = chosen.Types.Count > 1;
+        ChooseForm(pick);
+    }
+
+    /// <summary>A form chosen: it, or its twin where More options says dotnet new makes it, which only a form with a twin offers.</summary>
+    private void ChooseForm(ProjectTemplate? chosen)
+    {
+        form = chosen;
+        Choose(chosen?.Twin is { } twin && madeBy.SelectedIndex == 1 ? twin : chosen);
     }
 
     /// <summary>A template chosen: its name and description, the name it offers (unless the person typed one), whether it
@@ -386,7 +474,7 @@ public sealed class NewItemDialog : IdeWindow
             nameGiven = Free(chosen.DefaultName);
             TypedText.Set(itemName, nameGiven);
         }
-        options.Show(variant, Asked);
+        options.Show(variant, Asked, form?.Twin is null ? null : madeByRow, set: madeBy.SelectedIndex == 1);
         ShowCommand();
     }
 
@@ -427,7 +515,7 @@ public sealed class NewItemDialog : IdeWindow
     {
         TemplateList.Busy(problem, working, busy);
         ToolButtons.Grey(create, busy ? Refusals.UnderWay : Refused);
-        foreach (Control field in (Control[])[search, list, itemName, space, options.Panel, options.Folded])
+        foreach (Control field in (Control[])[search, list, typeChooser, itemName, space, options.Panel, options.Folded])
         {
             field.IsEnabled = !busy;
         }
@@ -454,7 +542,9 @@ public sealed class NewItemDialog : IdeWindow
             Words? refused = ItemKinds.WhyNot(target, row);
             ShownWords.Set(name, TextBlock.TextProperty, family.Said);
             name.Classes.Set(StyleClasses.Muted, refused is not null);
-            ShownWords.Set(from, TextBlock.TextProperty, refused ?? Words.Verbatim(row.Own is not null ? row.Author : row.ShortName));
+            IReadOnlyList<ProjectTemplate> forms = named.GetValueOrDefault(family) ?? [.. family.Types.Where(t => t.TypeName != family.Name)];
+            ShownWords.Set(from, TextBlock.TextProperty, refused ?? (family.Types.Count > 1 ? Words.Joined(", ", [.. forms.Select(t => Words.Verbatim(t.TypeName))])
+                : Words.Verbatim(row.Own is not null ? row.Author : row.ShortName)));
             item[ShownWords.TipProperty] = refused ?? (row.Own is not null ? TemplateWords.OwnTip(row.Titled) : TemplateWords.DotnetNewTip(row.Name, row.ShortName));
         });
     }

@@ -422,6 +422,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Não é para este projeto</target>
         <note>A heading of New Item's list, its last: the templates dotnet new refuses where the item would go, each greyed saying why.</note>
       </trans-unit>
+      <trans-unit id="MadeBy">
+        <source>Made by</source>
+        <target state="translated" state-qualifier="leveraged-mt">Criado por</target>
+        <note>A label of New Item's, under More options, over a choice of who makes the file chosen, where both make it: Passenger or dotnet new (their names).</note>
+      </trans-unit>
       <trans-unit id="MadeInProject">
         <source>Made only inside a project</source>
         <target state="translated" state-qualifier="leveraged-mt">Criado apenas dentro de um projeto</target>

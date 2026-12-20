@@ -348,6 +348,10 @@
     <value>Not for this project</value>
     <comment>A heading of New Item's list, its last: the templates dotnet new refuses where the item would go, each greyed saying why.</comment>
   </data>
+  <data name="MadeBy" xml:space="preserve">
+    <value>Made by</value>
+    <comment>A label of New Item's, under More options, over a choice of who makes the file chosen, where both make it: Passenger or dotnet new (their names).</comment>
+  </data>
   <data name="MadeInProject" xml:space="preserve">
     <value>Made only inside a project</value>
     <comment>Why New Item greys a dotnet new template outside a project: its template asks for a project's capabilities, which dotnet new reads only inside one. Said as a greyed row's tip and beside Create.</comment>

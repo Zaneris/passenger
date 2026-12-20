@@ -63,6 +63,10 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
     /// <summary>Passenger's own item template it is, which the IDE makes itself; null for dotnet new's.</summary>
     public OwnTemplate? Own { get; init; }
 
+    /// <summary>For one of Passenger's own, dotnet new's template of the same item (its class of Passenger's Class), which New
+    /// Item lists in no row of its own but offers to make it under More options; null where dotnet new has none.</summary>
+    public ProjectTemplate? Twin { get; init; }
+
     /// <summary>Whether it is Passenger's own Godot 4 game, whose files the IDE writes itself (<see cref="OwnTemplates.GodotGame"/>).</summary>
     public bool GodotGame { get; init; }
 

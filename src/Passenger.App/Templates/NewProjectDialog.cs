@@ -79,7 +79,7 @@ public sealed class NewProjectDialog : IdeWindow
     private readonly TextBox search = Passenger.App.SearchBox.Of(TemplateWords.SearchTemplates);
     private readonly ListBox list;
     private readonly TextBlock loading;
-    private readonly ComboBox typeChooser = new FormDropDown();
+    private readonly ComboBox typeChooser;
     private readonly Control typeRow;
     private readonly TextBlock heading;
     private readonly TextBlock description;
@@ -254,7 +254,7 @@ public sealed class NewProjectDialog : IdeWindow
         ListKeys.Search(search, list, choosable: i => rows[i].Heading is null);
         loading = new WrappingWords { Classes = { StyleClasses.Muted }, [ShownWords.TextProperty] = TemplateWords.LoadingTemplates, Margin = new Thickness(Gaps.Wide) };
         Border left = TemplateList.Pane(search, list, loading);
-        ReusedRows.Use(typeChooser, TypeItem);
+        (typeChooser, typeRow) = TemplateList.TypeRow(t => t.Refused, t => t.Pack is not null ? NotInstalled : t.WindowsOnly is not null ? WindowsOnly : null);
         typeChooser.SelectionChanged += (_, _) =>
         {
             if (!setting && typeChooser.SelectedItem is ProjectTemplate chosen)
@@ -262,7 +262,6 @@ public sealed class NewProjectDialog : IdeWindow
                 ChooseType(chosen);
             }
         };
-        typeRow = Row(TemplateWords.TypeLabel, typeChooser);
 
         heading = new TextBlock { Classes = { StyleClasses.PageTitle } };
         description = new WrappingWords { Classes = { StyleClasses.Muted }, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
@@ -1976,31 +1975,11 @@ public sealed class NewProjectDialog : IdeWindow
         });
     }
 
-    /// <summary>A Type in the chooser, for whichever Type it is handed: its name, and "Not installed" for one not installed
-    /// or "Windows only" for one whose app runs only on Windows.</summary>
-    private static Control TypeItem()
-    {
-        (ShrinkingRow named, TextBlock name, TextBlock mark) = TemplateList.Named();
-        return named.Showing<ProjectTemplate>(type =>
-        {
-            name.Text = type.TypeName;
-            name.Classes.Set(StyleClasses.Muted, type.Refused is not null);
-            ShownWords.Set(named, ToolTip.TipProperty, type.Refused);
-            Mark(mark, type.Pack is not null ? NotInstalled : type.WindowsOnly is not null ? WindowsOnly : null);
-        });
-    }
-
     private static Words NotInstalled => TemplateWords.NotInstalled;
 
     private static Words WindowsOnly => TemplateWords.WindowsOnly;
 
-    /// <summary>A row's mark after its name, shown only with words, and whole, as a tag is.</summary>
-    private static void Mark(TextBlock mark, Words? words)
-    {
-        ShrinkingRow.SetKeepsWidth(mark, true);
-        ShownWords.Set(mark, TextBlock.TextProperty, words);
-        mark.IsVisible = words is not null;
-    }
+    private static void Mark(TextBlock mark, Words? words) => TemplateList.Mark(mark, words);
 
     /// <summary>The repository offered as the person wants it where one can be made; off and greyed, saying why, where the
     /// directory chosen is in a Git repository already, which takes the solution, or git is not installed; its files

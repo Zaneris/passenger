@@ -38,12 +38,51 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("a Windows Forms projects form and a WPF projects window come first in their own projects alone every way of making a form writes its designer file and one Undo takes each away", t => t.A_Windows_Forms_projects_form_and_a_WPF_projects_window_come_first_in_their_own_projects_alone_every_way_of_making_a_form_writes_its_designer_file_and_one_Undo_takes_each_away());
         Flow.StepApart<NewItemTests>("an Avalonia item stays listed in a console apps New Item greyed saying why dotnet new refuses it there with no Create", t => t.An_Avalonia_item_stays_listed_in_a_console_apps_New_Item_greyed_saying_why_dotnet_new_refuses_it_there_with_no_Create());
         Flow.StepApart<NewItemTests>("a Windows Forms projects New Item lists its own kind first then Code Files and MSBuild then every other kind under its heading", t => t.A_Windows_Forms_projects_New_Item_lists_its_own_kind_first_then_Code_Files_and_MSBuild_then_every_other_kind_under_its_heading());
+        Flow.StepApart<NewItemTests>("one row holds Passengers C# types its end naming its forms a search for one choosing it and dotnet news twin under More options", t => t.One_row_holds_Passengers_C_sharp_types_its_end_naming_its_forms_a_search_for_one_choosing_it_and_dotnet_news_twin_under_More_options());
     }
 
     /// <summary>A Windows Forms project's New Item stands its templates under headings: its own kind's first (its form and user
     /// control), then Code (Passenger's class first), Files and MSBuild, then each other kind dotnet new has (Web among them),
     /// what was under one heading never under another; no row the list holds goes.</summary>
-    private void A_Windows_Forms_projects_New_Item_lists_its_own_kind_first_then_Code_Files_and_MSBuild_then_every_other_kind_under_its_heading()
+    private void A_Windows_Forms_projects_New_Item_lists_its_own_kind_first_then_Code_Files_and_MSBuild_then_every_other_kind_under_its_heading() =>
+        InFormsNewItem((_, dialog) =>
+        {
+            string[] headings = [.. dialog.Headings];
+            Assert.True(headings.Take(4).SequenceEqual(["Windows Forms", TemplateWords.ItemsCode.Shown, TemplateWords.ItemsFiles.Shown, "MSBuild"])
+                && headings.Contains(TemplateWords.FamilyWeb.Shown) && headings.Distinct().Count() == headings.Length,
+                $"A Windows Forms project's New Item stands its templates under [{string.Join(", ", headings)}], not its own kind first, then Code, Files and MSBuild, then each other kind once");
+            Assert.True(dialog.Listed.Take(2).Select(t => t.ShortName).SequenceEqual(OwnTemplates.WindowsFormsItems)
+                && dialog.Listed.Skip(2).First() is { Own: not null, Name: "Class" },
+                $"A Windows Forms project's New Item lists [{string.Join(", ", dialog.Listed.Take(4).Select(t => t.ShortName))}] first, not its form, its user control, then Passenger's class");
+            Assert.Contains(dialog.Listed, t => t.ShortName == "apicontroller");
+        });
+
+    /// <summary>A Windows Forms project's New Item has one row for Passenger's five C# types, Class, its end naming the
+    /// others, and none of dotnet new's own five, which More options offers to make each instead; a search for interface
+    /// lists that row with Interface chosen, its end naming Interface alone; the Type row chooses another form.</summary>
+    private void One_row_holds_Passengers_C_sharp_types_its_end_naming_its_forms_a_search_for_one_choosing_it_and_dotnet_news_twin_under_More_options() =>
+        InFormsNewItem((_, dialog) =>
+        {
+            string[] types = [.. MainWindow.TypeKinds.Select(k => TemplateWords.OwnItemName(k).Shown)];
+            Ui.Click(dialog.Row("class") ?? throw new Xunit.Sdk.XunitException("New Item lists no Class"));
+            Assert.True(dialog.TypeNames.SequenceEqual(types) && dialog.Listed.Count(t => t.ShortNames.Contains("class")) == 1 && RowEnd(dialog, "class") == string.Join(", ", types.Skip(1)),
+                $"New Item's Class row offers [{string.Join(", ", dialog.TypeNames)}], its end saying '{RowEnd(dialog, "class")}', not Passenger's five types alone in one row naming the others");
+            dialog.Query = "interface";
+            Ui.Settle();
+            Assert.True(dialog.Chosen is { Own: not null, Name: "Interface" } && RowEnd(dialog, "class") == types[1],
+                $"A search for interface chose {dialog.Chosen?.Name} ({(dialog.Chosen?.Own is null ? "dotnet new's" : "Passenger's")}), the row's end saying '{RowEnd(dialog, "class")}', not Passenger's Interface named alone");
+            dialog.TypeChooser.SelectedItem = dialog.Listed.First(t => t is { Own: not null, Name: "Struct" });
+            Ui.Settle();
+            Assert.Equal("Struct", dialog.Chosen?.Name);
+            Ui.Click(dialog.MoreOptions);
+            dialog.MadeBy.SelectedIndex = 1;
+            Ui.Settle();
+            Assert.True(dialog.Chosen is { Own: null, ShortName: "struct" } && dialog.Command.StartsWith("dotnet new struct ", StringComparison.Ordinal),
+                $"Made by dotnet new left {dialog.Chosen?.ShortName} chosen, running '{dialog.Command}', not dotnet new's struct");
+        });
+
+    /// <summary>A Windows Forms project of its own, restored, its New Item open on it for <paramref name="check"/>, then closed.</summary>
+    private void InFormsNewItem(Action<MainWindow, NewItemDialog> check)
     {
         string forms = Path.Combine(PathNames.Canonical(place), "Shop.Forms");
         Directory.CreateDirectory(forms);
@@ -59,14 +98,7 @@ public sealed class NewItemTests : IDisposable
             NewItemDialog dialog = Opened(window);
             try
             {
-                string[] headings = [.. dialog.Headings];
-                Assert.True(headings.Take(4).SequenceEqual(["Windows Forms", TemplateWords.ItemsCode.Shown, TemplateWords.ItemsFiles.Shown, "MSBuild"])
-                    && headings.Contains(TemplateWords.FamilyWeb.Shown) && headings.Distinct().Count() == headings.Length,
-                    $"A Windows Forms project's New Item stands its templates under [{string.Join(", ", headings)}], not its own kind first, then Code, Files and MSBuild, then each other kind once");
-                Assert.True(dialog.Listed.Take(2).Select(t => t.ShortName).SequenceEqual(OwnTemplates.WindowsFormsItems)
-                    && dialog.Listed.Skip(2).First() is { Own: not null, Name: "Class" },
-                    $"A Windows Forms project's New Item lists [{string.Join(", ", dialog.Listed.Take(4).Select(t => t.ShortName))}] first, not its form, its user control, then Passenger's class");
-                Assert.Contains(dialog.Listed, t => t.ShortName == "apicontroller");
+                check(window, dialog);
             }
             finally
             {
@@ -78,6 +110,14 @@ public sealed class NewItemTests : IDisposable
         {
             window.Close();
         }
+    }
+
+    /// <summary>What New Item's row holding a template says at its end.</summary>
+    private static string RowEnd(NewItemDialog dialog, string shortName)
+    {
+        Control row = dialog.Row(shortName) ?? throw new Xunit.Sdk.XunitException($"New Item lists no {shortName}");
+        Border item = row.GetVisualDescendants().OfType<Border>().First(b => ToolTip.GetTip(b) is not null);
+        return item.GetVisualDescendants().OfType<TextBlock>().Skip(1).First().Text ?? string.Empty;
     }
 
     /// <summary>A console app's New Item, its templates read with Avalonia's installed, lists Avalonia's window, whose template
@@ -169,6 +209,8 @@ public sealed class NewItemTests : IDisposable
             NewItemDialog dialog = Opened(window);
             ProjectTemplate record = dialog.Listed.First(t => t is { Own: not null, Name: "Record" });
             Ui.Click(dialog.Row(record.ShortNames[0]) ?? throw new Xunit.Sdk.XunitException("New Item lists no Record"));
+            dialog.TypeChooser.SelectedItem = record;
+            Ui.Settle();
             dialog.ItemName = "Order";
             Ui.Settle();
             Created(window, dialog, "the record");
