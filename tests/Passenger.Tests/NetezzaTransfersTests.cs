@@ -110,16 +110,24 @@ public sealed class NetezzaTransfersTests
         static string Around(string file) => Path.Combine(Path.GetDirectoryName(file)!, "..", Path.GetFileName(Path.GetDirectoryName(file)!), Path.GetFileName(file));
     }
 
-    /// <summary>The connection DB Deck opens, whatever its string says of files and pools, or where a tunnel leads.</summary>
+    /// <summary>The connection DB Deck opens, whatever its string says of files and pools, or where a tunnel leads. A string
+    /// honoring the paths a statement declares, with no place for files, is asked each way, the driver alone let by it.</summary>
     [Fact]
     public Task A_server_gets_no_file_whatever_the_connection_says() => Cases.EachAsync(
-    [
-        ("Pooling=true;MinPoolSize=1", null),
-        ("LocalDataDir={0}", null),
-        ("LocalDataDir={0};UnloadOverwrite=true;Pooling=true", null),
-        ("LocalDataDir={0};ExternalTableTransfers=true;EXTERNALTABLETRANSFERS=true", null),
-        ("SslMode=Prefer", "nz.example.com"),
-    ], ((string Said, string? Through) row) => GetsNothingAsync(Asked.Send, file => file, opening: false, async (connection, waits) => await ReadAsync(connection, waits), row.Said, row.Through));
+        from row in new (string Said, string? Through, bool Lets)[]
+        {
+            ("Pooling=true;MinPoolSize=1", null, false),
+            ("LocalDataDir={0}", null, false),
+            ("LocalDataDir={0};UnloadOverwrite=true;Pooling=true", null, false),
+            ("LocalDataDir={0};ExternalTableTransfers=true;EXTERNALTABLETRANSFERS=true", null, false),
+            ("SslMode=Prefer", "nz.example.com", false),
+            ("ExternalTableTransfers=true;HonorDeclaredExternalPaths=true", null, true),
+        }
+        from asked in row.Lets ? Enum.GetValues<Asked>() : [Asked.Send]
+        select (row.Said, row.Through, row.Lets, Asked: asked),
+        row => GetsNothingAsync(row.Asked, file => file, opening: false, async (connection, waits) => await ReadAsync(connection, waits), row.Said, row.Through,
+            lets: row.Lets ? row.Said : null),
+        row => $"{row.Asked}, {row.Said}");
 
     [Fact]
     public void Every_netezza_connection_is_made_where_its_server_gets_no_file()
@@ -131,14 +139,14 @@ public sealed class NetezzaTransfersTests
 
     /// <summary>Asks a connection for a file as it runs <paramref name="run"/>, and holds it to the wire and the disk: nothing
     /// sent from the asking until the connection closed, and the folder as it was, by the driver alone with a plain string
-    /// too. Where a string lets it, the driver gives the file to the same asking (but where <paramref name="given"/> is
-    /// false), which the row must see.</summary>
+    /// too. Where a string lets it (<paramref name="lets"/>, else one naming the folder), the driver gives the file to the
+    /// same asking (but where <paramref name="given"/> is false), which the row must see.</summary>
     private static async Task GetsNothingAsync(Asked asked, Func<string, string> named, bool opening, Func<NzConnection, Waits, Task> run, string said = "", string? through = null,
-        bool refusedInWords = true, Func<StandInNetezza.Client, Waits, Task>? before = null, bool given = true)
+        bool refusedInWords = true, Func<StandInNetezza.Client, Waits, Task>? before = null, bool given = true, string? lets = null)
     {
         const string Let = "LocalDataDir={0};ExternalTableTransfers=true";
         // Apart from its pool, which would keep the connection, and its server waiting, past the run.
-        (bool seen, _, Exception? why) = await AskedAsync(Let, whole => (new NzConnection($"{whole};Pooling=false"), () => { }), let: true);
+        (bool seen, _, Exception? why) = await AskedAsync(lets ?? Let, whole => (new NzConnection($"{whole};Pooling=false"), () => { }), let: true);
         Assert.True(seen == (given && !opening), $"The driver alone, let by its string, {(seen ? "gave its server what it is known to refuse" : $"gave its server nothing, so the row sees nothing: {why}")}");
         (bool alone, _, _) = await AskedAsync(string.Empty, whole => (new NzConnection($"{whole};Pooling=false"), () => { }));
         Assert.False(alone, "The driver alone, by a plain string, gave its server what it asked");
