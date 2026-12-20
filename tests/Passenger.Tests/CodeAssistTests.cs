@@ -2499,7 +2499,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>A C# file in no project the language server loaded, which the server holds where Passenger's extension never
     /// answers and sees nothing but the file itself, counts no usages from there (#3375): each signpost says its usages are not
     /// counted, a press saying why, the server refusing once and asked no more as the file is typed in; an agent asking its
-    /// usages is refused for the same reason, never answered with the file's own as if they were all.</summary>
+    /// usages is refused for the same reason, never answered with the file's own as if they were all, and one asking what a
+    /// symbol is told it, its documentation id said not to be had.</summary>
     private void A_file_in_no_project_the_server_loaded_says_its_usages_are_not_counted_asking_the_server_once_and_an_agents_usages_there_say_why()
     {
         string folder = TestFolders.Create("assist-loose-");
@@ -2539,9 +2540,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             string why = Refusals.UsagesUnread("Thrice", Passenger.Lsp.LspWords.InNoProject).Shown;
             Ui.WaitFor(() => window.Status == why, () => $"a press on Thrice's '{uncounted}' to say '{why}', where the window says '{window.Status}'");
 
+            Passenger.App.Mcp.PassengerTools agent = new(window);
             ModelContextProtocol.McpException refused = Assert.Throws<ModelContextProtocol.McpException>(() => Ui.Await(
-                new Passenger.App.Mcp.PassengerTools(window).Usages(Path.Combine("Loose", "Outside.cs"), 5, 23), "usages' answer on a method of a file in no project"));
+                agent.Usages(Path.Combine("Loose", "Outside.cs"), 5, 23), "usages' answer on a method of a file in no project"));
             Assert.Equal(new Passenger.Lsp.LanguageServerFailed(Passenger.Lsp.LspWords.InNoProject).Message, refused.Message);
+            // What the symbol is stands, its documentation id said not to be had and why (#3377).
+            string card = Ui.Await(agent.SymbolInfo(Path.Combine("Loose", "Outside.cs"), 5, 23), "symbol_info's answer on a method of a file in no project");
+            Assert.True(card.Contains("Thrice(int value)", StringComparison.Ordinal) && card.Contains(Passenger.Lsp.LspWords.InNoProject.English, StringComparison.Ordinal),
+                $"symbol_info on Thrice in a file in no project answered '{card}', not its card and why its documentation id can't be had");
         }
         finally
         {

@@ -660,8 +660,19 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             return "Nothing is known about this position";
         }
-        return served is ServerServed { Web: null } csharp && served.Document.Language == Languages.Language.CSharp && await csharp.Lsp.SymbolAtAsync(offset) is { Id: { } id }
-            ? $"{said}\n\nDocumentation id: {id}" : said;
+        if (served is not ServerServed { Web: null } csharp || served.Document.Language != Languages.Language.CSharp)
+        {
+            return said;
+        }
+        try
+        {
+            return await csharp.Lsp.SymbolAtAsync(offset) is { Id: { } id } ? $"{said}\n\nDocumentation id: {id}" : said;
+        }
+        catch (LanguageServerFailed failed)
+        {
+            // The card stands whatever the extension can't say: a file in no project the server loaded, or no extension.
+            return $"{said}\n\nNo documentation id: {failed.Reason}";
+        }
     });
 
     [McpServerTool(Name = McpTools.Definition, Title = "Go to definition", ReadOnly = true), Description(
