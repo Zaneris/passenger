@@ -9,10 +9,11 @@ namespace Passenger.Tests;
 
 /// <summary>English a window shows in the pseudo-locale, where every word of Passenger's reads accented and bracketed: a
 /// word outside brackets, of plain letters, that Passenger's own English says somewhere (a word of a .resx under src/), in
-/// what a window shows (a text, a tip, a field's placeholder, an accessible name, a list's items), but for code (an
-/// editor's, or words in the code's font), what a person typed, a path, a file's name, an identifier, a word in capitals
-/// (an acronym, initials, a placeholder) and names given as names (a folder's, its Git history's, a product's), each taken out
-/// before the words are read wherever it stands whole, never inside a longer word or number.</summary>
+/// what a window shows (a text, a tip, a field's placeholder, an accessible name, a tree's row as a screen reader hears
+/// it, a list's items), but for code (an editor's, or words in the code's font), what a person typed, a path, a file's
+/// name, an identifier, a word in capitals (an acronym, initials, a placeholder) and names given as names (a folder's, its
+/// Git history's, a product's), each taken out before the words are read wherever it stands whole, never inside a longer
+/// word or number.</summary>
 internal sealed partial class PseudoEnglish
 {
     private static readonly Lazy<HashSet<string>> Dictionary = new(ReadDictionary);
@@ -116,6 +117,11 @@ internal sealed partial class PseudoEnglish
             if (AutomationProperties.GetName(control) is { Length: > 0 } name)
             {
                 yield return (control, "name", name);
+            }
+            if (control is ListBoxItem && ItemsControl.ItemsControlFromItemContainer(control) is Passenger.App.TreeList
+                && Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(control).GetName() is { Length: > 0 } heard)
+            {
+                yield return (control, "row as a reader hears it", heard);
             }
             if (control is ItemsControl { ItemsSource: IEnumerable<string> items })
             {

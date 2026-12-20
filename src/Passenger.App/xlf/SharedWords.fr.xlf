@@ -164,6 +164,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Appliquer</target>
         <note>A dialog's button that puts its changes in force, keeping it open: Settings', Edit Configurations'.</note>
       </trans-unit>
+      <trans-unit id="TreeRowNamed">
+        <source>{row}, {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{row}, {place}</target>
+        <note>What a screen reader hears of a tree's row (the Explorer's, a tool window's): {row} the words the row shows (a file's name), then {place} where it stands in the tree (TreeRowLevel or TreeRowPlace).</note>
+      </trans-unit>
+      <trans-unit id="TreeRowLevel">
+        <source>level {level}</source>
+        <target state="translated" state-qualifier="leveraged-mt">niveau {level}</target>
+        <note>A clause a screen reader hears after a tree row's words, where the system says its place among the rows beside it itself (Windows, Linux): {level} how deep the row stands, 1 for a row nothing is over.</note>
+      </trans-unit>
+      <trans-unit id="TreeRowPlace">
+        <source>level {level}, {position} of {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">niveau {level}, {position} sur {size}</target>
+        <note>A clause a screen reader hears after a tree row's words, where the system does not say its place (macOS): {level} how deep the row stands, 1 for a row nothing is over; {position} which it is of the rows under the same row, counted from 1; {size} how many those are, itself among them.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

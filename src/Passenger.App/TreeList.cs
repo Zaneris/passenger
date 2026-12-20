@@ -1,5 +1,4 @@
 using System.Collections.Specialized;
-using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
@@ -218,9 +217,16 @@ public class TreeList : ListBox
             {
                 return words;
             }
-            string level = string.Create(CultureInfo.InvariantCulture, $"level {place.Level}");
-            string said = PlaceToldApart ? level : string.Create(CultureInfo.InvariantCulture, $"{level}, {place.Position} of {Numbers.Said(place.Size)}");
-            return string.IsNullOrWhiteSpace(words) ? said : $"{words}, {said}";
+            Words said = PlaceSaid(place.Level, place.Position, place.Size);
+            return (string.IsNullOrWhiteSpace(words) ? said : SharedWords.TreeRowNamed(row: Words.Verbatim(words), place: said)).Shown;
+        }
+
+        /// <summary>What a reader hears of a row's place after its words: its level, and where the system is not told the
+        /// row's place by its own bridge, which it is of the rows beside it and how many those are.</summary>
+        private static Words PlaceSaid(int level, int position, int size)
+        {
+            Words deep = Numbers.Words(level);
+            return PlaceToldApart ? SharedWords.TreeRowLevel(level: deep) : SharedWords.TreeRowPlace(level: deep, position: Numbers.Words(position), size: Numbers.Words(size));
         }
 
         /// <summary>A row with nothing under it is no row that opens, so a reader says neither open nor closed of it.</summary>

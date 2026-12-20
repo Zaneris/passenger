@@ -238,7 +238,8 @@ public sealed class AccessibilityTests : IDisposable
         try
         {
             AutomationPeer[] rows = [.. Walk(ControlAutomationPeer.CreatePeerForElement(window)).Where(peer => peer.GetAutomationControlType() == AutomationControlType.TreeItem)];
-            Assert.True(rows.Any(row => row.GetName().StartsWith("notes.txt, level 2", StringComparison.Ordinal)), $"No row is named notes.txt with its level, only: {Heard(rows)}");
+            string named = SharedWords.TreeRowNamed(row: Words.Verbatim("notes.txt"), place: SharedWords.TreeRowLevel(level: Numbers.Words(2))).Shown;
+            Assert.True(rows.Any(row => row.GetName().StartsWith(named, StringComparison.Ordinal)), $"No row is named notes.txt with its level, only: {Heard(rows)}");
             Assert.False(rows.Any(row => row.GetName().StartsWith("Passenger.", StringComparison.Ordinal)), $"A row is named by its item's type: {Heard(rows)}");
         }
         finally
@@ -414,7 +415,9 @@ public sealed class AccessibilityTests : IDisposable
     /// <summary>Holds a row's peer to what a reader hears of it and what its system is given.</summary>
     private static void RowSays(TreeList.TreeRowPeer row, string words, int level, int position, int size, ExpandCollapseState state)
     {
-        string heard = OperatingSystem.IsLinux() || OperatingSystem.IsWindows() ? $"{words}, level {level}" : $"{words}, level {level}, {position} of {size}";
+        Words place = OperatingSystem.IsLinux() || OperatingSystem.IsWindows() ? SharedWords.TreeRowLevel(level: Numbers.Words(level))
+            : SharedWords.TreeRowPlace(level: Numbers.Words(level), position: Numbers.Words(position), size: Numbers.Words(size));
+        string heard = SharedWords.TreeRowNamed(row: Words.Verbatim(words), place: place).Shown;
         Control owner = row.Owner;
         Assert.True(row.GetAutomationControlType() == AutomationControlType.TreeItem && row.GetName() == heard,
             $"A reader meets {words} as a {row.GetAutomationControlType()} named \"{row.GetName()}\", not a tree item named \"{heard}\"");
