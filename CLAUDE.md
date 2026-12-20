@@ -284,7 +284,8 @@ pointer's "never" is a rule.
   `TextEdit.Applied`; what two texts share `TextSnapshot.AlikeWith`; Find in Files' reads `FileSearch` (`FileSummaries`,
   `MatchFilter.MayHold`).
 - `Passenger.Editor`: `CodeEditor`, `Keymap`, `EditorActions`; a range drawn on a row `CodeEditor.Across`; a tab's width
-  `Advances.TabFrom`, never a fixed width; a chip `CodeEditor.DrawChip`; a shortcut's words `Keystroke.Display`; a font
+  `Advances.TabFrom`, never a fixed width; a wheel turn over a view scrolled by rows `WheelSteps.Rows` (its lines read by the
+  App's `SystemWheel`), never a step of the view's own; a chip `CodeEditor.DrawChip`; a shortcut's words `Keystroke.Display`; a font
   family named through `FallbackFonts`; the input method `ViewInputMethod`; the editor names no debugger, test or VCS
   concept (`IGutterColumn`, EditorRulesTests); a file's editors draw its one `DocumentDecorations`; a file's blocks only
   through `CodeBlocks` (`Language.Blocks`, `FoldList.Reaching`, `IBraceMatcher.DepthAt`), never counted from lines; a
@@ -575,7 +576,8 @@ Each names the class that handles it, whose own comments say more.
   (`CSharpService.OthersMayHaveMoved`); `lsp.log` is written up to 250 ms late. It keeps what it first read of a
   reference (`ReferencesOnDisk`, `CSharpService.Built`), passes over an option answered empty (send the default's value,
   `CSharpService.OwnScope`), cuts a completion list at 1,000 items (`WholeCompletionLists`), gives half of a partial
-  member's references and calls (`RoslynSession.ReferencesAsync`, `PartialHalf`), and writes a Razor component as
+  member's references and calls (`RoslynSession.ReferencesAsync`, `PartialHalf`), finds a type's subtypes in one of the
+  projects compiling its file (the extension's `LinkedSubtypes` asks them all), and writes a Razor component as
   `X_razor.g.cs` and `X_razor.decl.g.cs`.
 - **Roslyn's server watching.** It takes file watching all or nothing (`WatchedFiles`, `ServerWatches`): a deleted file
   reaches it only once its projects loaded again without it (`ProjectMethods.Deleted`, dotnet/roslyn#86236). It loads
