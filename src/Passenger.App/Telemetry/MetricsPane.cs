@@ -477,9 +477,12 @@ public sealed class MetricsPane : DockPanel
         public Chart(string meter, string instrument, string unit, MetricKind kind)
         {
             MetricReading first = new(meter, instrument, unit, kind, string.Empty, 0, null);
+            Func<double, Words> amount = first.Kind == MetricKind.Rate ? value => TelemetryWords.PerSecond(Amount(value, unit)) : value => Amount(value, unit);
+            Func<double[], Words> reading = values => Shown(kind, unit, values[0], values.Length > 1 ? values[1] : null);
             Line = first.Kind == MetricKind.Histogram
-                ? new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link, TokenKeys.Graph_2) { Least = 0 }
-                : new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Least = 0 };
+                ? new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link, TokenKeys.Graph_2) { Least = 0, Unit = amount, ReadingWords = reading }
+                : new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Least = 0, Unit = amount, ReadingWords = reading };
+            ShownWords.Set(Line, Avalonia.Automation.AutomationProperties.NameProperty, Words.Verbatim(first.Instrument));
             TextBlock title = new() { Text = first.Instrument, TextTrimming = TextTrimming.CharacterEllipsis };
             ShownWords.Set(title, ToolTip.TipProperty, first.Unit.Length > 0 ? TelemetryWords.MetricInUnitTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument), Words.Verbatim(first.Unit))
                 : TelemetryWords.MetricTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument)));

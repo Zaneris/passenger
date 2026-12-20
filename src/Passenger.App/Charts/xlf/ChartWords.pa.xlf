@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pa" original="../ChartWords.resx">
+    <body>
+      <trans-unit id="Said">
+        <source>Latest {latest}, least {least}, most {most}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਵੀਨਤਮ {latest}, ਘੱਟੋ-ਘੱਟ {least}, ਵੱਧ ਤੋਂ ਵੱਧ {most}</target>
+        <note>What a screen reader hears of a chart (the Stats tabs' charts, the Debug window's Timeline plot, the Profiler's frames), after its name: its latest value, the least and the most it shows, each in the chart's unit (a number, a time, a size or a percentage).</note>
+      </trans-unit>
+      <trans-unit id="Part">
+        <source>{name} {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} {value}</target>
+        <note>One line's value where a chart draws several read together, in the tip at the pointer and as a screen reader hears it: {name} the line's name (a vector's x, y or z), {value} its value. The lines' values are listed in the language's own list.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

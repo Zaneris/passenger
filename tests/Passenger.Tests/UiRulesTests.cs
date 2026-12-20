@@ -5787,6 +5787,28 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"draw each with GraphEdges.Curve and one of its heads (Open, Filled, Hollow):\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A chart's scale is ValueScale's (its range, where a value stands on it, its axis's words) and every chart is
+    /// a ValueChart (the pointer's reading in its tip, a peer saying its latest, least and most): a drawn control outside
+    /// the charts' own files fitting a value to its room by hand, (value - low) / (high - low), or drawing a value's words
+    /// itself fails here, naming its line, as does a chart of the four kinds that is no ValueChart. A timeline's time axis
+    /// (the Profiler's) is the timelines' own.</summary>
+    [Fact]
+    public void Every_charts_scale_is_ValueScales_and_every_chart_a_ValueChart()
+    {
+        Regex fitted = new(@"\(\s*[A-Za-z_][\w.]*\s*-\s*[A-Za-z_][\w.]*\s*\)\s*/\s*\(\s*[A-Za-z_][\w.]*\s*-\s*[A-Za-z_][\w.]*\s*\)");
+        Regex labelled = new(@"\b(?:Numbers\.(?:Words|Column|Percent)|Durations\.Words|Sizes\.Words|ProfilingWords\.Milliseconds)\([^;]*\)\.Shown");
+        string[] apart = ["/Charts/ValueScale.cs", "/Profiling/Timeline.cs"];
+        List<(string Path, string Text)> drawn = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && f.Path.EndsWith(".cs", StringComparison.Ordinal)
+            && f.Text.Contains("override void Render(DrawingContext", StringComparison.Ordinal) && !apart.Any(a => f.Path.EndsWith(a, StringComparison.Ordinal)))];
+        string[] found = [.. drawn.SelectMany(f => fitted.Matches(f.Text).Concat(labelled.Matches(f.Text)).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {m.Value}"))];
+        Type[] charts = [typeof(Sparkline), typeof(Passenger.App.Profiling.FrameChart), typeof(Passenger.App.Profiling.FlameGraph), typeof(Passenger.App.ToolWindows.TimelineTrend).GetNestedType("Chart", System.Reflection.BindingFlags.NonPublic)!];
+        string[] apartFromIt = [.. charts.Where(chart => !chart.IsAssignableTo(typeof(Passenger.App.Charts.ValueChart))).Select(chart => chart.Name)];
+        Assert.True(drawn.Count >= 10, $"Only {drawn.Count} sources outside the charts' own draw themselves: the search no longer finds the drawn controls");
+        Assert.True(found.Length == 0, $"{found.Length} drawn controls fit a value to their room or draw a value's words by hand, so one chart's range, axis "
+            + $"and words differ from another's: draw each on a ValueScale (At, DrawAxis, DrawMark) as a ValueChart:\n{string.Join("\n", found)}");
+        Assert.True(apartFromIt.Length == 0, $"These charts are no ValueChart, so they say nothing at the pointer or to a screen reader: {string.Join(", ", apartFromIt)}");
+    }
+
     /// <summary>A connection string's secrets are marked by DatabaseKinds.MarkSecrets, so every one found, typed or kept is
     /// masked by the same keys: a connection string's keys walked for secrets by hand fails here, naming its line.</summary>
     [Fact]
@@ -6810,6 +6832,10 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }).OfType<string>().Reverse());
         HashSet<string> following = [.. roots.SelectMany(root => root.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
             .Where(call => Calls(call, "Follow")).Select(call => call.Ancestors().OfType<Syntax.BaseTypeDeclarationSyntax>().FirstOrDefault()).OfType<Syntax.BaseTypeDeclarationSyntax>().Select(TypeOf)];
+        // A type deriving from one that follows (each chart from ValueChart) follows through it.
+        following.UnionWith([.. roots.SelectMany(root => root.DescendantNodes().OfType<Syntax.BaseTypeDeclarationSyntax>())
+            .Where(type => type.BaseList?.Types.Any(based => based.Type.ToString() is var name && following.Any(f => f.EndsWith("." + name[(name.LastIndexOf('.') + 1)..], StringComparison.Ordinal))) == true)
+            .Select(TypeOf)]);
         List<string> found = [];
         foreach (Microsoft.CodeAnalysis.SyntaxNode root in roots.Where(r => !apart.Contains(r.SyntaxTree.FilePath)))
         {

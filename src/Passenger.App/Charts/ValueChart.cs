@@ -1,0 +1,170 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Passenger.Core;
+using Passenger.Editor;
+
+namespace Passenger.App.Charts;
+
+/// <summary>A chart drawn on a <see cref="ValueScale"/>: the reading under the pointer named in its tip, which opens at the
+/// pointer as every such tip does (<see cref="PointerTips"/>), and what the chart says of itself (its latest, least and most
+/// values) read to a screen reader by its <see cref="ChartPeer"/>, told again as it changes; drawn again as the theme or
+/// the language in force changes, its axis's words with them.</summary>
+public abstract class ValueChart : Control
+{
+    /// <summary>The reading the tip names, or none (-1); <see cref="int.MinValue"/> once forgotten, so the next move names it.</summary>
+    private int tipped = -1;
+
+    /// <summary>Where the pointer stands over the chart, while it does.</summary>
+    private Point? pointer;
+
+    /// <summary>Each pen a frame draws with, by its colour token and thickness, with the brush it was made of.</summary>
+    private readonly Dictionary<(string Token, double Thickness), (IBrush Brush, Pen Pen)> pens = [];
+
+    protected ValueChart(bool fromZero)
+    {
+        Scale = new ValueScale { FromZero = fromZero };
+        Tokens.Follow(this, Restyled);
+    }
+
+    /// <summary>The chart's one scale: its range, its values' words and its axis.</summary>
+    public ValueScale Scale { get; }
+
+    /// <summary>The control a screen reader meets in the chart's place, which gives its peer (<see cref="ChartPeer"/>); null
+    /// for the chart itself.</summary>
+    public Control? HeardAs { get; init; }
+
+    /// <summary>What the chart says to a screen reader, in its peer's value; null while it has nothing to say.</summary>
+    public abstract Words? Said { get; }
+
+    /// <summary>The colour its axis is drawn in now (<see cref="ValueScale.Colour"/>).</summary>
+    protected IBrush AxisColour => Tokens.Brush(this, ValueScale.Colour);
+
+    /// <summary>The words its tip says now, or null while it says nothing.</summary>
+    public string? Tip => ToolTip.GetTip(this) is { } tip ? tip.ToString() : null;
+
+    /// <summary>The peer a reader was given for it, which hears its changes.</summary>
+    internal ChartPeer? Peer { get; set; }
+
+    /// <summary>The reading at a point of the chart, or -1 for none.</summary>
+    public abstract int ReadingAt(Point point);
+
+    /// <summary>A reading's words in its tip.</summary>
+    protected abstract Words? TipOf(int reading);
+
+    /// <summary>A pen of a colour token, made again only as the theme gives the token another brush, so a frame makes none.</summary>
+    protected Pen PenOf(string token, double thickness)
+    {
+        IBrush brush = Tokens.Brush(this, token);
+        if (!pens.TryGetValue((token, thickness), out (IBrush Brush, Pen Pen) kept) || !ReferenceEquals(kept.Brush, brush))
+        {
+            pens[(token, thickness)] = kept = (brush, new Pen(brush, thickness));
+        }
+        return kept.Pen;
+    }
+
+    /// <summary>Tells a reader what the chart says changed, while one was given its peer.</summary>
+    protected void SaidChanged()
+    {
+        if (Peer is { } peer)
+        {
+            PeerChanges.Tell(peer, ValuePatternIdentifiers.ValueProperty, null, peer.Value);
+        }
+    }
+
+    /// <summary>The readings moved under a resting pointer: the tip names the one under it now.</summary>
+    protected void TipAgain()
+    {
+        if (pointer is Point at)
+        {
+            TipReading(ReadingAt(at), again: true);
+        }
+    }
+
+    /// <summary>The readings are laid out anew: the pointer's next move names the one under it, even at the same place.</summary>
+    protected void ForgetTip() => tipped = int.MinValue;
+
+    /// <summary>The theme changed: drawn again in its colours.</summary>
+    protected virtual void Restyled() => InvalidateVisual();
+
+    /// <summary>The language in force changed: the axis's words, as wide as they now are, drawn again.</summary>
+    protected virtual void FollowLanguage()
+    {
+        InvalidateMeasure();
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        Point at = e.GetPosition(this);
+        pointer = at;
+        TipReading(ReadingAt(at), again: false);
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        pointer = null;
+        TipReading(-1, again: false);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        UiLanguage.Changed += LanguageChanged;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        UiLanguage.Changed -= LanguageChanged;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => HeardAs is null ? (Peer = new ChartPeer(this, this)) : base.OnCreateAutomationPeer();
+
+    private void LanguageChanged(object? sender, EventArgs e) => FollowLanguage();
+
+    /// <summary>The tip names the reading, as words made only as the reading named changes (or the one named moved).</summary>
+    private void TipReading(int reading, bool again)
+    {
+        if (reading == tipped && !again)
+        {
+            return;
+        }
+        tipped = reading;
+        ShownWords.Set(this, ToolTip.TipProperty, reading < 0 ? null : TipOf(reading));
+    }
+}
+
+/// <summary>What a screen reader meets of a chart: an image named as its host names it (the control in the chart's place,
+/// <see cref="ValueChart.HeardAs"/>), whose read-only value is what the chart says of itself, its latest, least and most
+/// values (<see cref="ValueChart.Said"/>), raised as changed as the chart's readings change.</summary>
+public sealed class ChartPeer : ControlAutomationPeer, IValueProvider
+{
+    private readonly ValueChart chart;
+
+    public ChartPeer(Control owner, ValueChart chart) : base(owner)
+    {
+        this.chart = chart;
+        chart.Peer = this;
+    }
+
+    public bool IsReadOnly => true;
+
+    public string? Value => chart.Said?.Shown;
+
+    /// <summary>Refused: a chart's words are what it draws.</summary>
+    [VerbatimWords("a screen reader's call refused, which UI Automation or AppKit carries to the reader as an error code, never as words")]
+    public void SetValue(string? value) => throw new InvalidOperationException("A chart is read-only");
+
+    protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Image;
+
+    protected override bool IsContentElementCore() => true;
+
+    protected override bool IsControlElementCore() => true;
+}

@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Automation.Peers;
 using Avalonia.Media;
+using Passenger.App.Charts;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Editor;
@@ -250,8 +252,9 @@ public sealed class TimelineOverview : TimelineChart
 
 /// <summary>The Timeline's plot of one numeric column of its method's calls along the run, on the overview's axis: each
 /// stretch's values as a point, or a bar from its lowest to its highest where it holds several, the chosen call's ringed;
-/// the column's range beside it. Drawn again only as what it shows changes; a click picks the call nearest it, and Left,
-/// Right, Home and End step along the calls.</summary>
+/// the column's range beside it on its scale's axis, the stretch under the pointer named in its tip, and its latest, least
+/// and most values read to a screen reader. Drawn again only as what it shows changes; a click picks the call nearest it,
+/// and Left, Right, Home and End step along the calls.</summary>
 public sealed class TimelineTrend : TimelineChart
 {
     /// <summary>How tall it is over the calls' list.</summary>
@@ -262,22 +265,12 @@ public sealed class TimelineTrend : TimelineChart
     private const double Dot = 3;
 
     private readonly Chart chart;
-    private readonly TextBlock greatest = MutedText.Caption(Words.Verbatim(string.Empty));
-    private readonly TextBlock least = MutedText.Caption(Words.Verbatim(string.Empty));
 
     public TimelineTrend()
     {
         Height = Tall;
-        greatest.VerticalAlignment = VerticalAlignment.Top;
-        least.VerticalAlignment = VerticalAlignment.Bottom;
-        foreach (TextBlock range in new[] { greatest, least })
-        {
-            range.HorizontalAlignment = HorizontalAlignment.Right;
-            range.Margin = new Thickness(0, 0, Gaps.Small, 0);
-            range.TextTrimming = TextTrimming.CharacterEllipsis;
-            Children.Add(range);
-        }
-        chart = new Chart { [ColumnProperty] = 1, Margin = new Thickness(0, Gaps.Tight) };
+        chart = new Chart { [ColumnProperty] = 1, Margin = new Thickness(0, Gaps.Tight), HeardAs = this };
+        Children.Add(new ValueAxis(chart, Dot) { Margin = chart.Margin });
         Children.Add(chart);
     }
 
@@ -291,13 +284,11 @@ public sealed class TimelineTrend : TimelineChart
     {
         if (!ReferenceEquals(read, chart.Read) || chosen != chart.Chosen)
         {
-            chart.Read = read;
-            chart.Chosen = chosen;
-            ShownWords.Set(greatest, TextBlock.TextProperty, read is { Bins.Count: > 0 } ? Numbers.Words(read.Greatest, 2) : Words.Verbatim(string.Empty));
-            ShownWords.Set(least, TextBlock.TextProperty, read is { Bins.Count: > 0 } && read.Least != read.Greatest ? Numbers.Words(read.Least, 2) : Words.Verbatim(string.Empty));
-            chart.InvalidateVisual();
+            chart.Show(read, chosen);
         }
     }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new ChartPeer(this, chart);
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
@@ -305,35 +296,80 @@ public sealed class TimelineTrend : TimelineChart
         if (chart.Read is { Bins.Count: > 0 } read && e.GetCurrentPoint(chart).Properties.IsLeftButtonPressed)
         {
             Point point = e.GetPosition(chart);
-            DapTrendBin nearest = read.Bins.MinBy(bin => Math.Abs(chart.XOf(read, bin) - point.X))!;
-            bool low = Math.Abs(chart.YOf(read, nearest.Low) - point.Y) < Math.Abs(chart.YOf(read, nearest.High) - point.Y);
+            DapTrendBin nearest = read.Bins[chart.Nearest(read, point.X)];
+            bool low = Math.Abs(chart.YOf(nearest.Low) - point.Y) < Math.Abs(chart.YOf(nearest.High) - point.Y);
             Picked?.Invoke(this, low ? nearest.LowMoment : nearest.HighMoment);
             e.Handled = true;
         }
     }
 
     /// <summary>The points and bars, drawn on the theme's tokens.</summary>
-    private sealed class Chart : Control
+    private sealed class Chart : ValueChart
     {
-        public Chart() => Tokens.Follow(this, InvalidateVisual);
+        public Chart() : base(fromZero: false) => Scale.Unit = value => Numbers.Words(value, 2);
 
-        public TrendResponse? Read { get; set; }
+        public TrendResponse? Read { get; private set; }
 
-        public (int At, double Value)? Chosen { get; set; }
+        public (int At, double Value)? Chosen { get; private set; }
+
+        /// <summary>The latest call's value (the later of the last stretch's lowest and highest), the least and the most.</summary>
+        public override Words? Said => Read is { Bins.Count: > 0 } read
+            ? ChartWords.Said(Scale.WordsOf(read.Bins[^1] is var last && last.HighMoment >= last.LowMoment ? last.High : last.Low), Scale.WordsOf(read.Least), Scale.WordsOf(read.Greatest))
+            : null;
+
+        /// <summary>What it draws: the column along the run, its scale fitted to the column's range, and the chosen call.</summary>
+        public void Show(TrendResponse? read, (int At, double Value)? chosen)
+        {
+            bool same = ReferenceEquals(read, Read);
+            Read = read;
+            Chosen = chosen;
+            if (!same)
+            {
+                if (read is { Bins.Count: > 0 })
+                {
+                    Scale.Fit(read.Least, read.Greatest);
+                }
+                else
+                {
+                    Scale.Clear();
+                }
+                TipAgain();
+                SaidChanged();
+            }
+            InvalidateVisual();
+        }
+
+        /// <summary>The stretch whose points stand nearest a point across.</summary>
+        public int Nearest(TrendResponse read, double x)
+        {
+            int nearest = 0;
+            for (int i = 1; i < read.Bins.Count; i++)
+            {
+                if (Math.Abs(XOf(read, read.Bins[i]) - x) < Math.Abs(XOf(read, read.Bins[nearest]) - x))
+                {
+                    nearest = i;
+                }
+            }
+            return nearest;
+        }
+
+        public override int ReadingAt(Point point) => Read is { Bins.Count: > 0 } read ? Nearest(read, point.X) : -1;
+
+        protected override Words? TipOf(int reading) => Read is { } read && reading < read.Bins.Count && read.Bins[reading] is var bin
+            ? bin.Count > 1 && bin.High > bin.Low ? ToolWindowWords.TrendStretch(Scale.WordsOf(bin.Low), Scale.WordsOf(bin.High), bin.Count) : Scale.WordsOf(bin.High)
+            : null;
 
         /// <summary>Where a stretch's points stand across: the middle of its first and last moments.</summary>
         public double XOf(TrendResponse read, DapTrendBin bin) =>
             (TimelineAxis.X(bin.LowPosition, read.Moments, Bounds.Width) + TimelineAxis.X(bin.HighPosition, read.Moments, Bounds.Width)) / 2;
 
-        /// <summary>Where a value stands up the chart, the greatest at its top, a column of one value across its middle.</summary>
-        public double YOf(TrendResponse read, double value) =>
-            read.Greatest > read.Least ? Dot + (read.Greatest - value) / (read.Greatest - read.Least) * (Bounds.Height - 2 * Dot) : Bounds.Height / 2;
+        /// <summary>Where a value stands up the chart on its scale, the greatest at its top, a column of one value across its middle.</summary>
+        public double YOf(double value) => Scale.At(value, Bounds.Height - Dot, Dot);
 
         public override void Render(DrawingContext context)
         {
             context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
-            Pen axis = new(Tokens.Brush(this, TokenKeys.Separator), 1);
-            context.DrawLine(axis, new Point(0, Bounds.Height - 0.5), new Point(Bounds.Width, Bounds.Height - 0.5));
+            context.DrawLine(PenOf(TokenKeys.Separator, 1), new Point(0, Bounds.Height - 0.5), new Point(Bounds.Width, Bounds.Height - 0.5));
             if (Read is not { Bins.Count: > 0 } read)
             {
                 return;
@@ -344,8 +380,8 @@ public sealed class TimelineTrend : TimelineChart
             foreach (DapTrendBin bin in read.Bins)
             {
                 double x = XOf(read, bin);
-                double top = YOf(read, bin.High);
-                double bottom = YOf(read, bin.Low);
+                double top = YOf(bin.High);
+                double bottom = YOf(bin.Low);
                 if (bin.Count > 1 && bottom - top >= 1)
                 {
                     context.FillRectangle(points, new Rect(x - 1, top, 2, bottom - top));
@@ -355,8 +391,7 @@ public sealed class TimelineTrend : TimelineChart
             }
             if (Chosen is { } chosen)
             {
-                Pen ring = new(Tokens.Brush(this, TokenKeys.ChosenMark), 2);
-                context.DrawEllipse(null, ring, new Point(TimelineAxis.X(chosen.At, read.Moments, Bounds.Width), YOf(read, chosen.Value)), Dot + 2, Dot + 2);
+                context.DrawEllipse(null, PenOf(TokenKeys.ChosenMark, 2), new Point(TimelineAxis.X(chosen.At, read.Moments, Bounds.Width), YOf(chosen.Value)), Dot + 2, Dot + 2);
             }
         }
     }

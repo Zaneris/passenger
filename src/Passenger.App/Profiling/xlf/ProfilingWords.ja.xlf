@@ -689,6 +689,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{count, number} 個のコントロール}}</target>
         <note>The tip of a control type's row on the Avalonia Frames page: how many of its controls the frames laid out.</note>
       </trans-unit>
+      <trans-unit id="FrameTip">
+        <source>Frame {number}: {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">フレーム {number}: {time}</target>
+        <note>The tip at the pointer on a Frames page's chart of frames (an Avalonia app's or a Godot game's): the frame's number in the run, counted from 1, and how long it took.</note>
+      </trans-unit>
       <trans-unit id="Milliseconds">
         <source>{ms} ms</source>
         <target state="translated" state-qualifier="leveraged-mt">{ms} ms</target>

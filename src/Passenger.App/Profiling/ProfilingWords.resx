@@ -561,6 +561,10 @@
     <value>{count, plural, one {{count, number} control} other {{count, number} controls}}</value>
     <comment>The tip of a control type's row on the Avalonia Frames page: how many of its controls the frames laid out.</comment>
   </data>
+  <data name="FrameTip" xml:space="preserve">
+    <value>Frame {number}: {time}</value>
+    <comment>The tip at the pointer on a Frames page's chart of frames (an Avalonia app's or a Godot game's): the frame's number in the run, counted from 1, and how long it took.</comment>
+  </data>
   <data name="Milliseconds" xml:space="preserve">
     <value>{ms} ms</value>
     <comment>A time in a Frames page's column, in milliseconds.</comment>

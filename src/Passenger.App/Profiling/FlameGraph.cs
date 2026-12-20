@@ -1,10 +1,12 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
+using Passenger.App.Charts;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Profiler;
@@ -13,22 +15,19 @@ namespace Passenger.App.Profiling;
 
 /// <summary>A flame graph of a call tree, drawn as an icicle (the first frame at the top, callees below), each method a
 /// bar as wide as its share of the samples, coloured by its namespace. A click zooms into a bar so it fills the width;
-/// a click on the top bar, or Escape, steps back out. The pointer's bar is named in a tooltip with its time. A bar's
-/// colour and label are worked out once for its node, its text laid out again only when its width changes, so a frame
-/// draws each bar as its rectangle and its label's one glyph run alone.</summary>
-public sealed class FlameGraph : Control
+/// a click on the top bar, or Escape, steps back out. The pointer's bar is named in its tip with its time, and the bar it
+/// spans is what it says to a screen reader, each time in its scale's words. A bar's colour and label are worked out once
+/// for its node, its text laid out again only when its width changes, so a frame draws each bar as its rectangle and its
+/// label's one glyph run alone.</summary>
+public sealed class FlameGraph : ValueChart
 {
     private const double RowHeight = 20;
     private const double Dim = 0.3;
     private const double Lit = 0.55;
     private static readonly string[] Colours = [TokenKeys.Graph_0, TokenKeys.Graph_1, TokenKeys.Graph_2, TokenKeys.Graph_3, TokenKeys.Graph_4, TokenKeys.Graph_5];
 
-    /// <summary>What the tooltip was last set for when its words no longer stand: no bar is it.</summary>
-    private static readonly CallNode Stale = new(string.Empty, string.Empty, null);
-
     private CallNode? root;
     private CallNode? zoom;
-    private CallNode? tipped;
     private readonly List<(Rect Bar, CallNode Node)> bars = [];
     private readonly List<CallNode> callers = [];
     private readonly Stack<(CallNode Node, int Row)> counting = new();
@@ -38,27 +37,18 @@ public sealed class FlameGraph : Control
     private readonly Dictionary<CallNode, BarLook> looks = [];
     private Palette? palette;
 
-    public FlameGraph()
+    public FlameGraph() : base(fromZero: true)
     {
         Focusable = true;
         ClipToBounds = true;
-        Tokens.Follow(this, Restyle);
+        Scale.Unit = ms => Numbers.Column(ms, 0);
+        ShownWords.Set(this, AutomationProperties.NameProperty, ProfilingWords.FlameGraphTab);
     }
 
     /// <summary>Its threads' bars named again in the language put in force, while it is shown.</summary>
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        UiLanguage.Changed += FollowLanguage;
-    }
+    protected override void FollowLanguage() => Restyle();
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        UiLanguage.Changed -= FollowLanguage;
-        base.OnDetachedFromVisualTree(e);
-    }
-
-    private void FollowLanguage(object? sender, EventArgs e) => Restyle();
+    protected override void Restyled() => Restyle();
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
@@ -77,14 +67,12 @@ public sealed class FlameGraph : Control
         {
             root = value;
             zoom = value;
-            tipped = Stale;
             foreach (BarLook look in looks.Values)
             {
                 look.Forget();
             }
             looks.Clear();
-            InvalidateMeasure();
-            InvalidateVisual();
+            Spanned();
         }
     }
 
@@ -95,7 +83,7 @@ public sealed class FlameGraph : Control
         set
         {
             sampleMs = value;
-            tipped = Stale;
+            Spanned();
         }
     }
 
@@ -111,9 +99,11 @@ public sealed class FlameGraph : Control
     public void ZoomTo(CallNode? node)
     {
         zoom = node ?? root;
-        InvalidateMeasure();
-        InvalidateVisual();
+        Spanned();
     }
+
+    /// <summary>The bar it spans with its time, in its tip's words.</summary>
+    public override Words? Said => zoom is null ? null : WordsOf(zoom);
 
     protected override Size MeasureOverride(Size availableSize) =>
         new(0, zoom is null ? 0 : (Ancestors(zoom) + FlameBars.Rows(zoom, counting)) * RowHeight);
@@ -191,7 +181,7 @@ public sealed class FlameGraph : Control
     {
         base.OnPointerPressed(e);
         Focus();
-        if (At(e.GetPosition(this)) is { } node)
+        if (BarAt(e.GetPosition(this)) is { } node)
         {
             // The top bar, or a caller above it, steps out; any other zooms in.
             ZoomTo(node == zoom ? zoom.Parent ?? root : node);
@@ -199,16 +189,24 @@ public sealed class FlameGraph : Control
         }
     }
 
-    protected override void OnPointerMoved(PointerEventArgs e)
+    public override int ReadingAt(Point point)
     {
-        base.OnPointerMoved(e);
-        CallNode? node = At(e.GetPosition(this));
-        if (node == tipped)
+        for (int i = bars.Count - 1; i >= 0; i--)
         {
-            return;
+            if (bars[i].Bar.Contains(point))
+            {
+                return i;
+            }
         }
-        tipped = node;
-        ShownWords.Set(this, ToolTip.TipProperty, node is null ? null : ProfilingWords.FlameTip(node.NameWords ?? node.Written ?? node.Name, Numbers.Column(node.Total * SampleMs, 0), Percent(node), Numbers.Column(node.Self * SampleMs, 0)));
+        return -1;
+    }
+
+    protected override Words? TipOf(int reading) => reading < bars.Count ? WordsOf(bars[reading].Node) : null;
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        ForgetTip();
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -221,17 +219,30 @@ public sealed class FlameGraph : Control
         }
     }
 
-    private CallNode? At(Point point)
+    /// <summary>The bar at a point, as the last frame drew it.</summary>
+    public CallNode? BarAt(Point point) => ReadingAt(point) is int at and >= 0 ? bars[at].Node : null;
+
+    /// <summary>What it spans changed (the tree, the bar zoomed into, a sample's time): its scale reaches the time of that
+    /// bar, its bars are laid out again, and the tip and a screen reader told.</summary>
+    private void Spanned()
     {
-        for (int i = bars.Count - 1; i >= 0; i--)
+        if (zoom is null)
         {
-            if (bars[i].Bar.Contains(point))
-            {
-                return bars[i].Node;
-            }
+            Scale.Clear();
         }
-        return null;
+        else
+        {
+            Scale.Fit(0, zoom.Total * SampleMs);
+        }
+        ForgetTip();
+        InvalidateMeasure();
+        InvalidateVisual();
+        SaidChanged();
     }
+
+    /// <summary>A bar's words, in its tip: its method, its time and share, and its own time.</summary>
+    public Words WordsOf(CallNode node) =>
+        ProfilingWords.FlameTip(node.NameWords ?? node.Written ?? node.Name, Scale.WordsOf(node.Total * SampleMs), Percent(node), Scale.WordsOf(node.Self * SampleMs));
 
     private void Restyle()
     {

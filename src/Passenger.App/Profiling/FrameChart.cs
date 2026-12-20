@@ -1,10 +1,12 @@
-using System.Globalization;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Media;
+using Passenger.App.Charts;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Profiler;
 
 namespace Passenger.App.Profiling;
@@ -21,27 +23,32 @@ public readonly record struct FramePart(double Ms, string Brush, double Opacity 
 
 /// <summary>Frames as bars, one a frame in order, each as tall as its time and stacked from its parts, the first at the
 /// bottom (an Avalonia app's measuring, arranging, recording what to render, the rest of its UI work and the compositor; a
-/// Godot game's physics, scripts and the engine's own); a line at a 60 Hz frame's 16.7 ms. The scale is the frames' usual (a
-/// first frame many times longer is cut short, marked at its top), so one slow start leaves the rest readable. A click
-/// chooses a frame, which the page then shows alone; a click on it again, all of them.</summary>
-public sealed class FrameChart : Control
+/// Godot game's physics, scripts and the engine's own); a line at a 60 Hz frame's 16.7 ms, marked on its scale. The scale
+/// is the frames' usual (a first frame many times longer is cut short, marked at its top), so one slow start leaves the
+/// rest readable. A click chooses a frame, which the page then shows alone; a click on it again, all of them.</summary>
+public sealed class FrameChart : ValueChart
 {
     private const double Bar = 7;
     private const double Gap = 2;
-    private const double Axis = 34;
+    private const double LeastAxis = 34;
     private const double Budget = 1000.0 / 60;
     private const double Tall = 64;
+    private const double Top = 6;
 
     private IReadOnlyList<IReadOnlyList<FramePart>> frames = [];
+    private double[] totals = [];
     private int? chosen;
 
     static FrameChart() => AffectsRender<FrameChart>(TextElement.FontFamilyProperty);
 
-    public FrameChart()
+    public FrameChart() : base(fromZero: true)
     {
         Height = Tall;
         Cursor = new Cursor(StandardCursorType.Hand);
-        Tokens.Follow(this, InvalidateVisual);
+        Scale.Unit = ms => Durations.Words(TimeSpan.FromMilliseconds(ms));
+        Scale.Least = Budget * 2;
+        Scale.Mark = Budget;
+        ShownWords.Set(this, AutomationProperties.NameProperty, ProfilingWords.FramesTab);
     }
 
     /// <summary>A frame was chosen (by its index), or none.</summary>
@@ -55,13 +62,28 @@ public sealed class FrameChart : Control
         {
             frames = value;
             chosen = null;
+            totals = [.. frames.Select(Total)];
+            if (totals.Length == 0)
+            {
+                Scale.Clear();
+            }
+            else
+            {
+                double[] ordered = [.. totals.Order()];
+                Scale.Fit(ordered[0], ordered[^1], UiFrames.Percentile(ordered, 0.9) * 1.5);
+            }
+            ForgetTip();
             InvalidateMeasure();
             InvalidateVisual();
+            SaidChanged();
         }
     }
 
     /// <summary>The frame chosen, by its index, or null for all.</summary>
     public int? Selection => chosen;
+
+    public override Words? Said => totals.Length == 0 ? null
+        : ChartWords.Said(Scale.WordsOf(totals[^1]), Scale.WordsOf(Scale.Lowest), Scale.WordsOf(Scale.Highest));
 
     /// <summary>Chooses a frame, as a click on it does (null for all again).</summary>
     public void Select(int? index)
@@ -71,7 +93,18 @@ public sealed class FrameChart : Control
         Chosen?.Invoke(this, chosen);
     }
 
-    protected override Size MeasureOverride(Size availableSize) => new(Axis + (frames.Count * (Bar + Gap)) + 8, Tall);
+    protected override Size MeasureOverride(Size availableSize) => new(Axis() + (frames.Count * (Bar + Gap)) + 8, Tall);
+
+    public override int ReadingAt(Point point)
+    {
+        int at = (int)Math.Floor((point.X - Axis()) / (Bar + Gap));
+        return at >= 0 && at < frames.Count ? at : -1;
+    }
+
+    protected override Words? TipOf(int reading) => reading < totals.Length ? ProfilingWords.FrameTip(Numbers.Words(reading + 1), Scale.WordsOf(totals[reading])) : null;
+
+    /// <summary>How wide the column of the scale's words is before the bars.</summary>
+    private double Axis() => Math.Max(LeastAxis, Scale.LabelsWidth(this, AxisColour) + ValueScale.Apart + 2);
 
     /// <summary>A frame's height in milliseconds: its parts together.</summary>
     private static double Total(IReadOnlyList<FramePart> frame) => frame.Sum(p => Math.Max(0, p.Ms));
@@ -83,57 +116,39 @@ public sealed class FrameChart : Control
         {
             return;
         }
-        double top = 6;
         double bottom = Bounds.Height - 4;
-        double[] totals = [.. frames.Select(Total).Order()];
-        double span = Math.Max(Budget * 2, Math.Min(totals[^1], UiFrames.Percentile(totals, 0.9) * 1.5));
-        double scale = (bottom - top) / span;
-        IBrush muted = Tokens.Brush(this, TokenKeys.TextMuted);
-        Typeface face = new(TextElement.GetFontFamily(this));
-
-        double budget = bottom - (Budget * scale);
-        context.DrawLine(new Pen(muted, 0.5, new DashStyle([3, 3], 0)), new Point(Axis - 4, budget), new Point(Bounds.Width, budget));
-        Label(context, ProfilingWords.Milliseconds(Numbers.Column(16.7, 1)).Shown, budget, face, muted);
-        Label(context, Durations.Words(TimeSpan.FromMilliseconds(span)).Shown, top, face, muted);
-
-        Dictionary<string, IBrush> brushes = [];
+        double axis = Axis();
+        IBrush words = AxisColour;
+        Scale.DrawMark(context, words, axis - 4, Bounds.Width, Top, bottom);
+        Scale.DrawAxis(context, this, words, axis - ValueScale.Apart, Top, bottom);
         for (int i = 0; i < frames.Count; i++)
         {
             IReadOnlyList<FramePart> frame = frames[i];
-            double x = Axis + (i * (Bar + Gap));
+            double x = axis + (i * (Bar + Gap));
             double y = bottom;
             foreach (FramePart part in frame)
             {
-                if (!brushes.TryGetValue(part.Brush, out IBrush? brush))
-                {
-                    brushes[part.Brush] = brush = Tokens.Brush(this, part.Brush);
-                }
-                Stack(brush, part.Ms, part.Opacity);
-            }
-            if (Total(frame) > span)
-            {
-                // Cut short: its top is the scale's, marked.
-                context.FillRectangle(Tokens.Brush(this, TokenKeys.Graph_4), new Rect(x, top - 3, Bar, 2));
-            }
-            if (chosen == i)
-            {
-                context.DrawRectangle(null, new Pen(Tokens.Brush(this, TokenKeys.Accent), 1.5), new Rect(x - 1.5, top - 5, Bar + 3, bottom - top + 7));
-            }
-
-            void Stack(IBrush brush, double ms, double opacity)
-            {
-                double height = Math.Min(ms * scale, y - top);
+                double height = Math.Min(Scale.At(part.Ms, 0, bottom - Top), y - Top);
                 if (height <= 0)
                 {
-                    return;
+                    continue;
                 }
                 // Even a sliver shows, so a quick frame is still a bar.
                 height = Math.Max(height, 1);
-                using (context.PushOpacity(opacity))
+                using (context.PushOpacity(part.Opacity))
                 {
-                    context.FillRectangle(brush, new Rect(x, y - height, Bar, height));
+                    context.FillRectangle(Tokens.Brush(this, part.Brush), new Rect(x, y - height, Bar, height));
                 }
                 y -= height;
+            }
+            if (totals[i] > Scale.High)
+            {
+                // Cut short: its top is the scale's, marked.
+                context.FillRectangle(Tokens.Brush(this, TokenKeys.Graph_4), new Rect(x, Top - 3, Bar, 2));
+            }
+            if (chosen == i)
+            {
+                context.DrawRectangle(null, PenOf(TokenKeys.Accent, 1.5), new Rect(x - 1.5, Top - 5, Bar + 3, bottom - Top + 7));
             }
         }
     }
@@ -141,18 +156,12 @@ public sealed class FrameChart : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        int at = (int)Math.Floor((e.GetPosition(this).X - Axis) / (Bar + Gap));
-        if (at < 0 || at >= frames.Count)
+        int at = ReadingAt(e.GetPosition(this));
+        if (at < 0)
         {
             return;
         }
         Select(chosen == at ? null : at);
         e.Handled = true;
-    }
-
-    private static void Label(DrawingContext context, string text, double y, Typeface face, IBrush brush)
-    {
-        FormattedText label = new(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, face, 9, brush);
-        context.DrawText(label, new Point(Math.Max(0, Axis - 6 - label.Width), y - (label.Height / 2)));
     }
 }

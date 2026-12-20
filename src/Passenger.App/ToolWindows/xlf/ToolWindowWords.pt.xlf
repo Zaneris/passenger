@@ -970,10 +970,15 @@
         <target state="translated" state-qualifier="leveraged-mt">Visão geral da execução: {calls, plural, one {# chamada} many {# de chamadas} other {# chamadas}}, {passed, plural, one {# ponto de interrupção passado} many {# de pontos de interrupção passados} other {# pontos de interrupção passados}}, {errors, plural, one {# exceção} many {# de exceções} other {# exceções}}</target>
         <note>As a screen reader names the strip over the Debug window's Timeline: how many calls it shows, breakpoints passed and exceptions thrown or caught along the run.</note>
       </trans-unit>
-      <trans-unit id="TrendSaid">
-        <source>{column} across the calls, from {least} to {greatest}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{column} ao longo das chamadas, de {least} a {greatest}</target>
-        <note>As a screen reader names the Debug window's Timeline's plot of a column ({column}) across a method's calls, with its least and greatest values.</note>
+      <trans-unit id="TrendOf">
+        <source>{column} across the calls</source>
+        <target state="translated" state-qualifier="leveraged-mt">{column} ao longo das chamadas</target>
+        <note>As a screen reader names the Debug window's Timeline's plot of a column ({column}, an argument's name or the result) across a method's calls; its latest, least and most values follow it as the plot's value.</note>
+      </trans-unit>
+      <trans-unit id="TrendStretch">
+        <source>{least} to {most}, {count, plural, one {# call} other {# calls}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{least} a {most}, {count, plural, one {# chamada} many {# de chamadas} other {# chamadas}}</target>
+        <note>The tip at the pointer on the Debug window's Timeline plot over a stretch of the run holding several calls: the least and most of the plotted column's values in it, and how many calls.</note>
       </trans-unit>
       <trans-unit id="NothingPlotted">
         <source>{column} across the calls: no value of it reads as a number</source>

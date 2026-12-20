@@ -73,8 +73,8 @@ public sealed class ContainerStatsPane : DockPanel
         .Fitting(_ => { });
     private readonly CellGrid table;
     private readonly Panel tablePlace;
-    private readonly Sparkline cpu = new(Kept, fromZero: true, fromRight: false, TokenKeys.Link);
-    private readonly Sparkline memory = new(Kept, fromZero: true, fromRight: false, TokenKeys.Test_Passed);
+    private readonly Sparkline cpu = new(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Unit = Share };
+    private readonly Sparkline memory = new(Kept, fromZero: true, fromRight: false, TokenKeys.Test_Passed) { Unit = Share };
     private readonly EmptyState waiting = new(ContainerWords.WaitingForReading);
     private readonly Dictionary<string, ContainerStatsSample> latest = new(StringComparer.Ordinal);
     private Process? streaming;
@@ -334,7 +334,10 @@ public sealed class ContainerStatsPane : DockPanel
         table.Table = new ListedTable<StatsLine>(Cells, shown, key: line => line.Sum ? SumKey : line.Name, strong: line => line.Sum);
     }
 
-    private static string Percent(double value) => Numbers.Percent(value, 2).Shown;
+    private static string Percent(double value) => Share(value).Shown;
+
+    /// <summary>A share of the processors or the memory, as the table and the charts say it.</summary>
+    private static Words Share(double value) => Numbers.Percent(value, 2);
 
     /// <summary>A chart in its column of <paramref name="charts"/>: its title over its framed line.</summary>
     private static void Chart(Grid charts, Words title, Sparkline line, int column)
@@ -342,6 +345,7 @@ public sealed class ContainerStatsPane : DockPanel
         Thickness side = new(column == 0 ? 0 : Gaps.Tight, 0, column == 0 ? Gaps.Tight : 0, 0);
         TextBlock name = MutedText.Caption(title);
         name.Margin = side;
+        ShownWords.Set(line, AutomationProperties.NameProperty, title);
         Border frame = new() { Classes = { StyleClasses.Framed }, Child = line, Margin = side };
         Grid.SetColumn(name, column);
         Grid.SetColumn(frame, column);
