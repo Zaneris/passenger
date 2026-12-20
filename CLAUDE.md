@@ -612,6 +612,8 @@ Each names the class that handles it, whose own comments say more.
   (`McpHost.Instructions`), add no tool another covers (`McpTools.Covered`, `AttachedOnly`); a refusal reaches the agent
   in Passenger's words alone (`PassengerTools.RefusalWords`); a long answer goes through `AgentAnswers`, saying what it
   left out; a `Destructive` tool asks the person (`ConnectedTool.Asks`), a question closing unanswered after 2 minutes;
+  an allowance lasts until the window closes or leaves its folder, or always in the folder (`AgentToolsAllowedState`,
+  taken back in Settings › Agents), given only by the person;
   calls send progress every 10 s; `save_all` stays a tool of its own (#278).
 - **Agents never open windows on the person's screen**: `--mcp FOLDER`, or a headless screenshot run's `--agent` step;
   never a bare `--mcp-attach`, never `just run`. A window the IDE opens of its own accord shows with `ShowActivated`
