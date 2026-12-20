@@ -9,10 +9,11 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>Vim mode against Vim itself: seeded random texts and keys, each run through the Vim tools/vim.sh builds (its
-/// settings shiftwidth=4 tabstop=4 expandtab autoindent nojoinspaces nrformats=bin,hex) and through Passenger's Vim
-/// mode as an editor drives it, their texts, cursors, registers and visual stretches compared. A difference is shrunk
-/// to the smallest case that still differs and named with its seed, so it replays; the differences Passenger keeps are
-/// listed (<see cref="Kept"/>), each with why. Where that Vim is missing, the test skips saying how to build it.</summary>
+/// settings shiftwidth=4 tabstop=4 expandtab autoindent nojoinspaces, with Neovim's defaults nrformats=bin,hex and
+/// nostartofline where the two differ) and through Passenger's Vim mode as an editor drives it, their texts, cursors,
+/// registers and visual stretches compared. A difference is shrunk to the smallest case that still differs and named
+/// with its seed, so it replays; the differences Passenger keeps are listed (<see cref="Kept"/>), each with why. Where
+/// that Vim is missing, the test skips saying how to build it.</summary>
 [Collection(Beside.Name)]
 public sealed partial class VimTests
 {
@@ -472,6 +473,44 @@ public sealed partial class VimTests
         Pressing(["one two", "three"], 1, 7, "A<C-w><C-w>X<Esc>jI<C-w>Y<Esc>"),
         Pressing(["one.two  ", "    four five"], 1, 9, "A<C-w>Z<Esc>j$a x<C-u>Y<C-u>W<Esc>"),
         Pressing(["one two", "three"], 1, 1, "yiwjA <C-r>\"!<C-c>"),
+        // Neovim's 'nostartofline': G, gg, a count's %, a line's address, :m and :t keep the column j and k aim at, a linewise d, <, > and = land at it, undo goes back to where the change began.
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "Gk"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "$Gk"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "jgg"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "50%j"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "ddj"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "Gddk"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "j>>j"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "j==j"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "jVj>j"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "Vjdj"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "jdjk"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "ddu"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "j>>u"),
+        Pressing(["aaaaaaaaaa", "bb", "cccccccccc", "dddddddddd", "  ee"], 1, 8, "$ddu"),
+        Pressing(["bb", "aaaaaaaaaa", "cccccccccc", "dddddddddd"], 2, 8, ":1t.<CR>j"),
+        Pressing(["bb", "aaaaaaaaaa", "cccccccccc", "dddddddddd"], 2, 8, ":1m.<CR>j"),
+        Pressing(["bb", "aaaaaaaaaa", "cccccccccc", "dddddddddd"], 2, 8, ":1<CR>j"),
+        Pressing(["bb", "aaaaaaaaaa", "cccccccccc", "dddddddddd"], 2, 8, ":1t.<CR>u"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 9, "ygg"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 9, "y2G"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 9, ">gg"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 9, "=gg"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 9, "d2G"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 1, 9, "v$G"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 1, 9, "v3G"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 1, 9, "<C-v>G"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 1, 9, "Vjx"),
+        Pressing(["\tab", "abcdefgh", "xy"], 1, 2, "dd"),
+        Pressing(["abcdefgh", "\tab"], 1, 6, "G"),
+        Pressing(["he", "  Zeeee", "x"], 2, 6, "<$"),
+        Pressing(["he", "    Zeeee", "x"], 2, 6, ">w"),
+        Pressing(["he", "    Zeeee", "x"], 2, 9, ">b"),
+        Pressing(["he", "    Zeeee", "x"], 2, 6, ">$"),
+        Pressing(["he", "    Zeeee", "x"], 2, 6, "=w"),
+        Pressing(["o", ""], 1, 1, "jm'k>}``"),
+        Pressing([" b", ""], 1, 2, "<C-a>j.k"),
+        Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 3, "d/ni<CR>"),
         // CTRL-W and CTRL-U past where the insert began made again by ., and one reaching that start typing the insert once whatever its count.
         Pressing(["one two", "three four"], 1, 7, "A<C-w>X<Esc>j$."),
         Pressing(["    one two", "    three four"], 1, 11, "A<C-u>Y<Esc>j."),
@@ -1058,7 +1097,7 @@ public sealed partial class VimTests
         string script = Path.ChangeExtension(named, ".vim");
         await File.WriteAllTextAsync(named, JsonSerializer.Serialize(cases.Select(c => new { lines = c.Lines, line = c.Line, col = c.Column, keys = c.Typed, maps = c.Maps })));
         await File.WriteAllTextAsync(script, $$"""
-            set nocp sw=4 ts=4 et ai nojoinspaces nrformats=bin,hex nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
+            set nocp sw=4 ts=4 et ai nojoinspaces nrformats=bin,hex nosol nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
             let s:registers = split('{{Registers.Replace("'", "''", StringComparison.Ordinal)}}', '\zs')
             let s:results = []
             " The keys no register holds a character for, an arrow, Home, End and the Page keys, come in Vim's notation: pressed as those keys.
@@ -1128,7 +1167,7 @@ public sealed partial class VimTests
             keys = c.Typed,
         })));
         await File.WriteAllTextAsync(script, $$"""
-            set nocp sw=4 ts=4 et ai nojoinspaces nrformats=bin,hex nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
+            set nocp sw=4 ts=4 et ai nojoinspaces nrformats=bin,hex nosol nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
             set foldmethod=manual
             let s:registers = split('{{Registers.Replace("'", "''", StringComparison.Ordinal)}}', '\zs')
             let s:results = []
@@ -1576,14 +1615,16 @@ public sealed partial class VimTests
     }
 
     /// <summary>The lines = asked laid out by the host, which here stands in for the language's Reformat Code by laying each
-    /// line flush, as Vim's C-indenting lays out statements below a flush line; each caret on its line's first non-blank. A
-    /// layout that changes nothing is a step of undo of nothing, as the window takes one; the step told to Vim mode, as the
-    /// window tells it.</summary>
+    /// line flush, as Vim's C-indenting lays out statements below a flush line; each caret on its line at the column = kept
+    /// for it, as the window places it. A layout that changes nothing is a step of undo of nothing, as the window takes
+    /// one; the step told to Vim mode, as the window tells it.</summary>
     private static (TextSnapshot, SelectionSet) LaidOut(Vim vim, TextSnapshot text, SelectionSet carets, VimRequest layout, VimTextView view)
     {
         (TextSnapshot after, SelectionSet placed) = LaidOut(text, carets, layout.Lines, view);
         vim.LaidOut(layout, view.UndoStep);
-        return (after, placed);
+        List<Selection> kept = [.. placed.Items.Select((c, i) => i < layout.Columns.Count
+            ? Selection.At(Vim.AtColumn(after, after.GetLineFromOffset(c.Caret), layout.Columns[i], view.Indent.TabWidth, view.KeepsFinalLineBreak)) : c)];
+        return (after, SelectionSet.Create(kept, placed.PrimaryIndex));
     }
 
     private static (TextSnapshot, SelectionSet) LaidOut(TextSnapshot text, SelectionSet carets, IReadOnlyList<(int First, int Last)> lines, VimTextView view)

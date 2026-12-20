@@ -166,7 +166,7 @@ public partial class MainWindow
     private async Task VimReformatAsync(CodeEditor editor, OpenDocument shown, VimRequest request)
     {
         object? before = shown.Text.NextUndo;
-        if (await Assist.Actions.ReformatLinesAsync(shown, request.Lines) is not { Applied: true } done)
+        if (await Assist.Actions.ReformatLinesAsync(shown, request.Lines, request.Columns) is not { Applied: true } done)
         {
             return;
         }

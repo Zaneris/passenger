@@ -54,6 +54,10 @@ public sealed record VimRequest(VimRequestKind Kind, string? Path = null, int Co
 {
     /// <summary>The lines = names, first and last (from zero), each stretch apart, in order.</summary>
     public IReadOnlyList<(int First, int Last)> Lines { get; init; } = [];
+
+    /// <summary>For =, the display column each caret keeps once its lines are laid out (<see cref="Vim.AtColumn"/>),
+    /// one per caret in order.</summary>
+    public IReadOnlyList<int> Columns { get; init; } = [];
 }
 
 /// <summary>The command line (: / ?) typed in the status bar's place, searching with / ? n N * #, marks set by m and gone

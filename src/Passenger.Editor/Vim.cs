@@ -144,6 +144,10 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>The line an exclusive motion just ended at the start of, which the operator's stretch leaves out; null with none.</summary>
     private int? reachedPast;
 
+    /// <summary>Set where the span an operator takes became whole lines from characters (an exclusive motion from the
+    /// indent, an inner block over lines), whose delete or shift leaves the caret on the first non-blank, as Vim's.</summary>
+    private bool madeLinewise;
+
     /// <summary>Set where an operator's ` went to a mark not set, so the next command, a delete or change however small,
     /// goes to register 1 as one over a ` does; the next command or command line takes it (<see cref="jumpCarried"/>).</summary>
     private bool jumpOwed;
@@ -1700,9 +1704,10 @@ public sealed partial class Vim(VimRegisters registers)
     }
 
     /// <summary>Where Vim's undo or redo leaves the cursor once the host's undo or redo made <paramref name="change"/> of
-    /// <paramref name="text"/>: as the step's change began (<see cref="UndoCursor"/>), but at the first non-blank of the
-    /// first line the change put where that line lies apart from those lines (a line or more between), or as the change's
-    /// two entries say (<see cref="EntriesCursor"/>); null where Vim mode made no such step, the host's own carets standing.</summary>
+    /// <paramref name="text"/>: as the step's change began (<see cref="UndoCursor"/>), but on the first line the change put
+    /// where that line lies apart from those lines (a line or more between), or as the change's two entries say
+    /// (<see cref="EntriesCursor"/>), at the column the caret aimed at as it began, as Neovim's 'nostartofline' keeps it;
+    /// null where Vim mode made no such step, the host's own carets standing.</summary>
     public int? UndoneCaret(VimHostChange change, TextSnapshot text, IVimView view)
     {
         if (change.Step is not { } step || !StepCursors.TryGetValue(step, out UndoCursor? cursor))
@@ -1715,7 +1720,7 @@ public sealed partial class Vim(VimRegisters registers)
         {
             if (!entries.Holds(cursor.Line))
             {
-                return VimMotions.FirstNonBlank(text, Math.Clamp(entries.Target, 0, last), ends);
+                return Aimed(Math.Clamp(entries.Target, 0, last));
             }
         }
         else
@@ -1732,15 +1737,24 @@ public sealed partial class Vim(VimRegisters registers)
             first = Math.Clamp(first, 0, last);
             if (cursor.Line < first - 1 || cursor.Line > Math.Max(put, first - 1) + 1)
             {
-                return VimMotions.FirstNonBlank(text, first, ends);
+                return Aimed(first);
             }
         }
         if (cursor.Line > last)
         {
-            return VimMotions.FirstNonBlank(text, last, ends);
+            return Aimed(last);
         }
         LineSpan line = text.GetLine(cursor.Line);
         return Settled(text, (int)Math.Min(line.Start + (long)cursor.Column, line.End), ends);
+
+        // The column the caret aimed at as u or CTRL-R was pressed, j and k's where they aimed it.
+        int Aimed(int number)
+        {
+            int tab = view.Indent.TabWidth;
+            int aim = runAims is ({ Count: 1 } carets, [int aimed]) && carets.Primary.Caret == change.CaretBefore ? aimed
+                : AimFrom(change.Before, Math.Min(change.CaretBefore, change.Before.Length), tab);
+            return AtColumn(text, number, aim, tab, ends);
+        }
     }
 
     /// <summary>[ ] and . after the last of the host's undos or redos (<paramref name="steps"/>), as Vim's after its own: [ and
@@ -2091,6 +2105,11 @@ public sealed partial class Vim(VimRegisters registers)
         {
             // A change of case over lines made again leaves the carets where it began, as Vim's does.
             carets = selections;
+        }
+        if (plans.Count == 0 && asked is null && pressedAfter is null && carets.SameAs(selections))
+        {
+            // A change made again that does nothing (CTRL-A finding no number) leaves j and k's column as it was.
+            return VimResult.Held;
         }
         if (plans.Count == 0)
         {

@@ -295,7 +295,7 @@ public sealed class VimModeTests : IDisposable
             Ui.Settle();
             Assert.Equal("NORMAL 2", Status(window).Mode);
             Key(window, "shift G", "G");
-            Assert.Equal(("NORMAL", "2:1"), Status(window));
+            Assert.Equal(("NORMAL", "2:5"), Status(window));
 
             Key(window, "shift Q", "Q");
             Ui.Press(window, "ENTER");
@@ -450,13 +450,13 @@ public sealed class VimModeTests : IDisposable
             Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"the window's undo left \"{Text(editor)}\"");
             Keys(window, "`a");
             Assert.Equal("E20: Mark not set", StatusWords(window));
-            // u and the window's own undo and redo leave the caret where Vim's leave the cursor: a line's delete at its first non-blank, an opened line's redo on the line above.
+            // u and the window's own undo and redo leave the caret where Vim's leave the cursor: a line's delete in the column it began in, an opened line's redo on the line above.
             Keys(window, "gg2|ddu");
-            Assert.Equal(("NORMAL", "1:1"), Status(window));
+            Assert.Equal(("NORMAL", "1:2"), Status(window));
             Keys(window, "gg2|dd");
             Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Undo));
             Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"the window's undo left \"{Text(editor)}\"");
-            Assert.Equal(("NORMAL", "1:1"), Status(window));
+            Assert.Equal(("NORMAL", "1:2"), Status(window));
             Keys(window, "gg3|oX<Esc>u");
             Ui.Press(window, "control R");
             Ui.WaitFor(() => Text(editor) == "alpha\nX\nalpha\nomega\n", () => $"CTRL-R left \"{Text(editor)}\"");
@@ -588,7 +588,7 @@ public sealed class VimModeTests : IDisposable
             Keys(window, "ugg");
             Ui.WaitFor(() => Text(editor) == "one two\nfoo two\ntwo three\n", () => $"u took back :m, leaving \"{Text(editor)}\"");
             Keys(window, "j>>wmakJ0x`a");
-            Assert.Equal(("ne two foo two\ntwo three\n", "1:13"), (Text(editor), Status(window).Caret));
+            Assert.Equal(("ne two foo two\ntwo three\n", "1:9"), (Text(editor), Status(window).Caret));
             Keys(window, "uuugg");
             Ui.WaitFor(() => Text(editor) == "one two\nfoo two\ntwo three\n", () => $"u took back >>, J and x, leaving \"{Text(editor)}\"");
             Keys(window, "Vj:");
@@ -663,10 +663,10 @@ public sealed class VimModeTests : IDisposable
     }
 
     /// <summary>Vim mode's Ctrl keys are its own under every keymap preset, whatever the keymap binds to them: Ctrl+D and
-    /// Ctrl+U scroll the view by half the rows it shows and take the caret as many lines on, to the line's first character
-    /// not blank; Ctrl+E and Ctrl+Y scroll a line, the caret kept on screen; Ctrl+F and Ctrl+B a page, two lines kept in
-    /// sight, the caret on the top or bottom line; Ctrl+L, Ctrl+A and Ctrl+X do Vim's and nothing of the keymap's (Delete
-    /// Line, Select All, Cut). Given back to the keymap in Settings, Ctrl+D no longer scrolls (#3248, #3345).</summary>
+    /// Ctrl+U scroll the view by half the rows it shows and take the caret as many lines on, its column kept as Neovim's
+    /// 'nostartofline' keeps it; Ctrl+E and Ctrl+Y scroll a line, the caret kept on screen; Ctrl+F and Ctrl+B a page, two
+    /// lines kept in sight, the caret on the top or bottom line; Ctrl+L, Ctrl+A and Ctrl+X do Vim's and nothing of the
+    /// keymap's (Delete Line, Select All, Cut). Given back to the keymap in Settings, Ctrl+D no longer scrolls (#3248, #3345).</summary>
     private void Ctrl_D_and_Ctrl_U_scroll_half_the_view_under_every_keymap()
     {
         string lines = string.Concat(Enumerable.Range(1, 300).Select(i => $"    line {i}\n"));
@@ -683,16 +683,18 @@ public sealed class VimModeTests : IDisposable
             {
                 window.ApplySettings(window.Settings with { Keymap = preset });
                 Ui.Settle();
+                // In the word, past the indent, so a column kept tells from the first non-blank.
+                Keys(window, "gg0wl");
                 Ui.Press(window, "control D");
-                Assert.True(Status(window) == ("NORMAL", $"{half + 1}:5") && editor.ScrollOffset.Y > row,
-                    $"Under the {preset} keymap Ctrl+D left the caret at {Status(window).Caret} and the view at {editor.ScrollOffset.Y}, where Vim mode scrolls half the view, {half} lines, to {half + 1}:5");
+                Assert.True(Status(window) == ("NORMAL", $"{half + 1}:6") && editor.ScrollOffset.Y > row,
+                    $"Under the {preset} keymap Ctrl+D left the caret at {Status(window).Caret} and the view at {editor.ScrollOffset.Y}, where Vim mode scrolls half the view, {half} lines, to {half + 1}:6");
                 Ui.Press(window, "control U");
-                Assert.True(Status(window) == ("NORMAL", "1:5") && editor.ScrollOffset.Y == row,
-                    $"Under the {preset} keymap Ctrl+U left the caret at {Status(window).Caret} and the view at {editor.ScrollOffset.Y}, where Vim mode scrolls back to 1:5 and the top");
-                Scrolls("control E", "2:5", row + editor.LineHeight);
-                Scrolls("control Y", "2:5", row);
-                Scrolls("control F", $"{page + 1}:5", row + (page * editor.LineHeight));
-                Scrolls("control B", $"{rows}:5", row);
+                Assert.True(Status(window) == ("NORMAL", "1:6") && editor.ScrollOffset.Y == row,
+                    $"Under the {preset} keymap Ctrl+U left the caret at {Status(window).Caret} and the view at {editor.ScrollOffset.Y}, where Vim mode scrolls back to 1:6 and the top");
+                Scrolls("control E", "2:6", row + editor.LineHeight);
+                Scrolls("control Y", "2:6", row);
+                Scrolls("control F", $"{page + 1}:6", row + (page * editor.LineHeight));
+                Scrolls("control B", $"{rows}:6", row);
                 Keys(window, "gg");
                 Ui.Press(window, "control L");
                 Ui.Press(window, "control A");
@@ -720,7 +722,7 @@ public sealed class VimModeTests : IDisposable
             window.ApplySettings(window.Settings with { VimKeysToKeymap = VimKeys.CtrlD });
             Ui.Settle();
             Ui.Press(window, "control D");
-            Assert.True(Status(window).Caret != $"{half + 1}:5", "Ctrl+D given back to the keymap in Settings still scrolled as Vim mode's");
+            Assert.True(Status(window).Caret != $"{half + 1}:6", "Ctrl+D given back to the keymap in Settings still scrolled as Vim mode's");
         }
         finally
         {

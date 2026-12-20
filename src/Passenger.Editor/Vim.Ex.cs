@@ -29,11 +29,18 @@ public sealed partial class Vim
     /// <summary>One ex command run; a change it makes refused where the text refuses changes.</summary>
     private VimResult OneEx(string line, TextSnapshot text, SelectionSet selections, IVimView view)
     {
+        int[]? aims = wantedFor is { } known && known.SameAs(selections) ? wanted : null;
+        runAims = aims is null ? null : (selections, aims);
+        exAim = null;
         VimResult result = ExCommand(line, text, selections, view);
-        // One that changes the text or places the carets, even where they stand, sets the column j and k aim for afresh.
-        wantedFor = result.Edits is { Count: > 0 } || result.Selections is not null ? null : wantedFor;
+        // One that changes the text or places the carets sets j and k's column afresh, but those that keep it (exAim).
+        (wantedFor, wanted) = exAim is { } kept && (result.Edit?.Selections ?? result.Selections) is { } landed ? (landed, [kept])
+            : (result.Edits is { Count: > 0 } || result.Selections is not null ? null : wantedFor, wanted);
         return view.Refuses is { } why && result.Edits is { Count: > 0 } ? Refused(why) : result;
     }
+
+    /// <summary>The column a line's address, :m, :t, :&gt; or :&lt; kept, which j and k go on aiming at; null for any other command.</summary>
+    private int? exAim;
 
     private VimResult ExCommand(string line, TextSnapshot text, SelectionSet selections, IVimView view)
     {
@@ -102,9 +109,9 @@ public sealed partial class Vim
                 {
                     return VimResult.Held;
                 }
-                // A line's number goes to its first non-blank, the column j and k aim at set afresh even where the caret stays.
-                wantedFor = null;
-                return Jumped(text, selections, view, VimMotions.FirstNonBlank(text, range.Value.Last < 0 ? 0 : Math.Min(range.Value.Last, last), breakEnds));
+                // A line's number keeps the column j and k aim at, as Neovim's 'nostartofline' keeps it.
+                exAim = AimOf(text, selections.Primary.Caret, view.Indent.TabWidth);
+                return Jumped(text, selections, view, KeptColumn(text, range.Value.Last < 0 ? 0 : Math.Min(range.Value.Last, last), exAim.Value, view.Indent.TabWidth));
             case "write" or "update":
                 return trimmed.Length > 0 ? Said(VimWords.SavesOnlyShown(name, trimmed)) : Asked(VimRequestKind.Save);
             case "bufdo" or "windo" or "argdo" or "cdo" or "cfdo":
@@ -136,6 +143,8 @@ public sealed partial class Vim
             case "delete" or "yank":
                 return LinesCommand(whole == "delete" ? "d" : "y", trimmed, first, end, selections.Primary.Caret, text, view);
             case "move" or "t" or "copy":
+                // The lines land keeping the column j and k aim at, as Neovim's 'nostartofline' keeps it.
+                exAim = AimOf(text, selections.Primary.Caret, view.Indent.TabWidth);
                 return MovedOrCopied(whole == "move", trimmed, first, end, caretLine, text, view);
             case "join":
                 if (!CountAndFlags(trimmed, 0, flags: true, out int joining, out problem))
@@ -161,7 +170,9 @@ public sealed partial class Vim
                 }
                 // A count shifts as many lines from the range's last.
                 (first, end) = shifting > 0 ? Counted(end, shifting, last) : (first, end);
-                undoCursor ??= new UndoCursor(first, TextNavigation.IndentEnd(text, text.GetLine(first)) - text.GetLineStart(first));
+                // On the last line's first non-blank, j and k aim on at the caret's column, and undo goes to it, as Neovim's 'nostartofline' has it.
+                exAim = AimOf(text, selections.Primary.Caret, view.Indent.TabWidth);
+                undoCursor ??= new UndoCursor(first, ColumnOn(text, first, exAim.Value, view.Indent.TabWidth));
                 Stretch shifted = Whole(text, first, end, text.GetLineStart(first));
                 VimResult moved = Shift(text, SelectionSet.Single(text.GetLineStart(first)), [shifted], shiftedBy == '>', view, name.Length, caretAtLast: true);
                 TakenMarks(">", [shifted], text, moved, given: 0);
@@ -817,10 +828,10 @@ public sealed partial class Vim
         }
         ChangeMade? keep = lastChange;
         int at = op == "y" ? caret : text.GetLineStart(first);
-        // :d is undone to its first line's first non-blank.
-        undoCursor ??= op == "d" ? new UndoCursor(first, TextNavigation.IndentEnd(text, text.GetLine(first)) - text.GetLineStart(first)) : null;
+        // :d is undone to its first line in the column the caret aims at, as Neovim's 'nostartofline' has it.
+        undoCursor ??= op == "d" ? new UndoCursor(first, ColumnOn(text, first, AimOf(text, caret, view.Indent.TabWidth), view.Indent.TabWidth)) : null;
         List<Stretch> taken = [Whole(text, first, end, text.GetLineStart(first))];
-        VimResult result = Act(new Command([], 0, register, op, "line", null), op, [taken[0] with { Caret = at, Landing = at }], text, SelectionSet.Single(at), view);
+        VimResult result = Act(new Command([], 0, register, op, "line", null), op, [taken[0] with { Caret = at, Landing = at, Aim = FirstNonBlankAim }], text, SelectionSet.Single(at), view);
         lastChange = keep;
         if (!result.MessageIsError)
         {
@@ -856,9 +867,11 @@ public sealed partial class Vim
         }
         int count = end - first + 1;
         int landed = move && below >= end ? below : below + count;
+        int tab = view.Indent.TabWidth;
+        int aim = exAim ?? 0;
         if (move && (below == end || below == first - 1))
         {
-            return new VimResult(true, SelectionSet.Single(VimMotions.FirstNonBlank(text, end, breakEnds)));
+            return new VimResult(true, SelectionSet.Single(AtColumn(text, end, aim, tab, breakEnds)));
         }
         // A copy is undone where the caret stood, as a put; a move as Vim's two entries of it, the lines put and those taken.
         undoCursor ??= move && commandCaret is { } caret ? MoveEntries(caret, first, end, below, text) : commandCaret;
@@ -892,7 +905,7 @@ public sealed partial class Vim
         LandAt('[', landed - count + 1, 0);
         LandAt(']', landed, 0);
         LandAt('.', move && below >= first ? first : landed - count + 1, 0);
-        EditPlan plan = new(edits, SelectionSet.Single(VimMotions.FirstNonBlank(after, landed, breakEnds)), EditKind.Other)
+        EditPlan plan = new(edits, SelectionSet.Single(AtColumn(after, landed, aim, tab, breakEnds)), EditKind.Other)
         {
             // The lines named go where they land as much as the lines between go past them.
             Moved = move ? [new TextMove(top.Start, lines.Length, after.GetLineStart(below < first ? landed + 1 : first)),

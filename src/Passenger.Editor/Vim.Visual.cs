@@ -677,17 +677,21 @@ public sealed partial class Vim
             bool block = Mode == VimMode.VisualBlock;
             switch (command.Name)
             {
-                case "j" or "k":
+                case "j" or "k" or VimKeys.CtrlD or VimKeys.CtrlU:
+                case var _ when KeepsColumn(command):
+                    // These keep the column j and k aim at, G, gg, H, M, L, a count's %, CTRL-D and CTRL-U as Neovim's 'nostartofline' does.
                     aim = block ? (blockColumns.ToEnd ? int.MaxValue : visualAims[i] >= 0 ? visualAims[i] : blockColumns.Cursor)
                         : visualAims[i] >= 0 ? visualAims[i] : AimFrom(text, cursor, tab);
-                    moved = VimMotions.LinesAway(text, cursor, command.Name == "j" ? n : -n, breakEnds, folded) is { } line
+                    int? toLine = command.Name switch
+                    {
+                        "j" or "k" => VimMotions.LinesAway(text, cursor, command.Name == "j" ? n : -n, breakEnds, folded),
+                        VimKeys.CtrlD or VimKeys.CtrlU => VimMotions.LinesAway(text, cursor, command.Name == VimKeys.CtrlD ? scrolled : -scrolled, breakEnds, folded),
+                        _ => Target(command, text, cursor, operating: false, view) is { } kept ? text.GetLineFromOffset(kept.Offset) : null,
+                    };
+                    moved = toLine is { } line
                         ? aim == int.MaxValue || TextNavigation.VisualColumn(text, text.GetLine(line).End, tab) <= aim ? LineEndOf(text, line)
                         : VimMotions.OffsetAtColumn(text, line, aim, tab)
                         : null;
-                    break;
-                case VimKeys.CtrlD or VimKeys.CtrlU:
-                    moved = VimMotions.LinesAway(text, cursor, command.Name == VimKeys.CtrlD ? scrolled : -scrolled, breakEnds, folded) is { } scrolledTo
-                        ? VimMotions.FirstNonBlank(text, scrolledTo, breakEnds) : null;
                     break;
                 case "gj" or "gk":
                     int row = view.RowsAway(text, cursor, command.Name == "gj" ? n : -n);
@@ -742,7 +746,7 @@ public sealed partial class Vim
             {
                 // The block's cursor stands past a line too short for its aim (or after $), on a tab at its first column.
                 int width = TextNavigation.VisualColumn(text, VimMotions.LineOf(text, to).End, tab);
-                blockColumns = command.Name is "j" or "k" or "gj" or "gk"
+                blockColumns = command.Name is "j" or "k" or "gj" or "gk" or VimKeys.CtrlD or VimKeys.CtrlU || KeepsColumn(command)
                     ? blockColumns with
                     {
                         Cursor = blockColumns.ToEnd ? width

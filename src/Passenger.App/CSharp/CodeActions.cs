@@ -968,10 +968,10 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
 
     /// <summary>Vim's =: each stretch of the file's lines laid out as Reformat Code lays out a selection, the last first so
     /// the lines above stay where they were, all one step of undo where nothing else made one meanwhile, then each caret on
-    /// its line's first non-blank; what it came to said and given back, changed where any stretch was, not applied where
-    /// the language server could not be asked (its words already said), null where nothing lays the file out or the
-    /// server failed.</summary>
-    internal async Task<Reformatted?> ReformatLinesAsync(OpenDocument document, IReadOnlyList<(int First, int Last)> lines)
+    /// its line at the column = kept for it (<paramref name="columns"/>), its first non-blank where none was kept (Auto-Indent
+    /// Lines); what it came to said and given back, changed where any stretch was, not applied where the language server
+    /// could not be asked (its words already said), null where nothing lays the file out or the server failed.</summary>
+    internal async Task<Reformatted?> ReformatLinesAsync(OpenDocument document, IReadOnlyList<(int First, int Last)> lines, IReadOnlyList<int> columns)
     {
         using (BackgroundWork.Scope())
         {
@@ -1018,7 +1018,15 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                 {
                     TextSnapshot after = document.Text.Snapshot;
                     bool breakEnds = Vim.KeepsFinalLineBreak(document.Text.Saved);
-                    Editor.Selections = Editor.Selections.With(s => Selection.At(Vim.Settled(after, TextNavigation.IndentEnd(after, after.GetLine(after.GetLineFromOffset(s.Caret))), breakEnds)));
+                    SelectionSet carets = Editor.Selections;
+                    List<Selection> placed = [];
+                    for (int i = 0; i < carets.Count; i++)
+                    {
+                        int line = after.GetLineFromOffset(Math.Min(carets.Items[i].Caret, after.Length));
+                        placed.Add(Selection.At(i < columns.Count ? Vim.AtColumn(after, line, columns[i], Editor.Indent.TabWidth, breakEnds)
+                            : Vim.Settled(after, TextNavigation.IndentEnd(after, after.GetLine(line)), breakEnds)));
+                    }
+                    Editor.Selections = SelectionSet.Create(placed, carets.PrimaryIndex);
                 }
                 if (done is not null)
                 {

@@ -36,6 +36,8 @@ public sealed partial class Vim
         // The line the block's cursor stands on, read before a character its edge cuts is made spaces, which moves offsets.
         int cursorLine = text.GetLineFromOffset(regions[0].Cursor);
         List<Region> taken = regions;
+        // The column each cursor aims at, which a delete over lines, a shift or = keeps.
+        int[] aimed = [.. taken.Select((r, i) => i < visualAims.Length && visualAims[i] >= 0 ? visualAims[i] : AimFrom(text, r.Cursor, tab))];
         Mode = VimMode.Normal;
         shownVisual = null;
         if (op is "x" or VimKeys.Delete)
@@ -138,6 +140,10 @@ public sealed partial class Vim
             (List<Stretch> stretches, SelectionSet carets) = block && !lines
                 ? BlockStretches(text, top, bottom, left, right, tab, perLine: basic == "c", lineEnds: basic == "c" || op is ">" or "p" or "P", emptyToo: op != ">")
                 : RegionStretches(text, taken, lines);
+            for (int i = 0; !block && basic is "d" or ">" or "<" or "=" && i < stretches.Count && i < aimed.Length; i++)
+            {
+                stretches[i] = stretches[i] with { Aim = aimed[i] };
+            }
             if (lines && !block && basic is "y" or "g~" or "gu" or "gU")
             {
                 // Over lines whose cursor stands above where the stretch began, a yank or a change of case leaves the caret there.
