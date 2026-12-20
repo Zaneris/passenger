@@ -27,10 +27,10 @@ public sealed class SchemaCompareDialog : IdeWindow
         fields.Children.Add(FormRows.Read(DatabaseWords.SourceLabel, DatabaseWords.CompareSource(from, source.Named)));
         fields.Children.Add(FormRows.Of(DatabaseWords.TargetLabel, target));
         Grid databaseRow = FormRows.Of(DatabaseWords.DatabaseLabel, database);
-        databaseRow.IsVisible = source.Kind != DatabaseKind.Sqlite;
+        databaseRow.IsVisible = !source.Engine.IsFile;
         fields.Children.Add(databaseRow);
         Grid schemaRow = FormRows.Of(DatabaseWords.SchemaLabel, schema);
-        schemaRow.IsVisible = source.Kind is DatabaseKind.Postgres or DatabaseKind.SqlServer;
+        schemaRow.IsVisible = source.Engine is { NamesSchemas: true, SchemaIsDatabase: false };
         fields.Children.Add(schemaRow);
         target.SelectionChanged += (_, _) =>
         {
@@ -47,7 +47,7 @@ public sealed class SchemaCompareDialog : IdeWindow
         {
             if (target.SelectedIndex >= 0 && database.Text?.Trim() is { Length: > 0 } named)
             {
-                string chosenSchema = source.Kind == DatabaseKind.MySql ? named : source.Kind == DatabaseKind.Sqlite ? string.Empty : schema.Text?.Trim() ?? string.Empty;
+                string chosenSchema = source.Engine.SchemaIsDatabase ? named : !source.Engine.NamesSchemas ? string.Empty : schema.Text?.Trim() ?? string.Empty;
                 Close(new Answer(targets[target.SelectedIndex], named, chosenSchema));
             }
         };

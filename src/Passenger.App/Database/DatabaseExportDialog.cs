@@ -105,7 +105,7 @@ public sealed class DatabaseExportDialog : IdeWindow
         {
             ExportFormat.Csv => DatabaseWords.CsvHolds,
             ExportFormat.Json => DatabaseWords.JsonHolds,
-            _ => DatabaseWords.InsertsHold(DatabaseKinds.Title(kind)),
+            _ => DatabaseWords.InsertsHold(kind.Engine.Title),
         });
         if (changed && file.Text is { Length: > 0 } typed && Path.GetExtension(typed).ToLowerInvariant() is ".csv" or ".json" or ".sql")
         {

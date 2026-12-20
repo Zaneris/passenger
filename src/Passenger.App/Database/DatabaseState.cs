@@ -125,7 +125,7 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
                 secret[key + Inside] = inside.Password;
             }
         }
-        return (DatabaseKinds.Builder(kind, kept.ConnectionString).ConnectionString, secret.ConnectionString);
+        return (kind.Engine.Builder(kept.ConnectionString).ConnectionString, secret.ConnectionString);
     }
 
     /// <summary>A kept connection's string with its secret parts put back, a password kept from inside a part's value put
@@ -150,7 +150,7 @@ public sealed record KeptConnection(Guid Id, string Name, DatabaseKind Kind, str
                 }
             }
         }
-        return DatabaseKinds.Builder(kind, joined.ConnectionString).ConnectionString;
+        return kind.Engine.Builder(joined.ConnectionString).ConnectionString;
     }
 
     /// <summary>The password a part's value holds inside it, and the value without it: a URL's user's (mongodb://app:pw@host,

@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using Microsoft.Data.SqlClient;
 using Passenger.Core;
 
 namespace Passenger.App.Database;
@@ -39,14 +38,13 @@ internal static class SignInServers
     {
         string connection = DatabaseKinds.LaidOver(source.Kind, source.ConnectionString, source.Over);
         string server;
-        if (source.Kind == DatabaseKind.SqlServer)
+        if (source.Engine.ServersNamed(connection) is { } named)
         {
-            SqlConnectionStringBuilder sql = new(connection);
-            server = string.Join(", ", new[] { sql.DataSource, sql.FailoverPartner }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(SqlServer));
+            server = string.Join(", ", named.Where(s => !string.IsNullOrWhiteSpace(s)).Select(SqlServer));
         }
         else
         {
-            (string hosts, int port) = DatabaseKinds.Endpoint(source.Kind, connection);
+            (string hosts, int port) = source.Engine.Endpoint(connection);
             server = string.Join(", ", hosts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(h => At(h, port)));
         }
         return new SignInServer(server.ToLowerInvariant(), source.Tunnel is { } tunnel ? (tunnel.Port > 0 ? At(tunnel.Host, tunnel.Port) : tunnel.Host).ToLowerInvariant() : string.Empty);
@@ -63,7 +61,7 @@ internal static class SignInServers
         named = named.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase) ? named[4..] : named;
         string[] parts = named.Split(',', StringSplitOptions.TrimEntries);
         return named.AsSpan().ContainsAny('\\', ':', '(') || parts.Length > 2 || parts.Length == 2 && !int.TryParse(parts[1], CultureInfo.InvariantCulture, out _) ? named
-            : $"{parts[0]}:{(parts.Length == 2 ? parts[1] : DatabaseKinds.Port(DatabaseKind.SqlServer).ToString(CultureInfo.InvariantCulture))}";
+            : $"{parts[0]}:{(parts.Length == 2 ? parts[1] : DatabaseKind.SqlServer.Engine.Port.ToString(CultureInfo.InvariantCulture))}";
     }
 
     /// <summary>The server a connection's sign-in was chosen for; null where no one has chosen one.</summary>

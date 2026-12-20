@@ -39,19 +39,10 @@ public sealed class SqlInserts(TextWriter into, InsertTarget target, string line
     public static string Literal(object? value, string type, DatabaseKind kind) => value switch
     {
         null or DBNull => "NULL",
-        bool truth => kind is DatabaseKind.Sqlite or DatabaseKind.SqlServer ? truth ? "1" : "0" : truth ? "TRUE" : "FALSE",
-        byte[] bytes => kind switch
-        {
-            DatabaseKind.Postgres => $"'\\x{Convert.ToHexStringLower(bytes)}'::bytea",
-            DatabaseKind.SqlServer => "0x" + Convert.ToHexString(bytes),
-            DatabaseKind.DuckDb or DatabaseKind.ClickHouse => $"unhex('{Convert.ToHexString(bytes)}')",
-            DatabaseKind.Snowflake => $"TO_BINARY('{Convert.ToHexString(bytes)}', 'HEX')",
-            DatabaseKind.Redshift => $"FROM_HEX('{Convert.ToHexString(bytes)}')",
-            _ => $"X'{Convert.ToHexString(bytes)}'",
-        },
+        bool truth => kind.Engine.TruthLiteral(truth),
+        byte[] bytes => kind.Engine.BytesLiteral(bytes),
         _ when RowValues.IsNumber(value) => RowValues.Text(value)!,
-        // ClickHouse's text of an array, a tuple or a map is its literal; the others read theirs from a string.
-        DatabaseComposite composite when kind == DatabaseKind.ClickHouse => composite.Text,
+        DatabaseComposite composite when kind.Engine.WritesComposites => composite.Text,
         _ => Quoted(RowValues.Text(value, type) ?? string.Empty, kind),
     };
 
@@ -59,12 +50,7 @@ public sealed class SqlInserts(TextWriter into, InsertTarget target, string line
     public static string Quoted(string text, DatabaseKind kind)
     {
         string inside = text.Replace("'", "''", StringComparison.Ordinal);
-        return kind switch
-        {
-            DatabaseKind.MySql or DatabaseKind.ClickHouse or DatabaseKind.Snowflake => "'" + inside.Replace("\\", "\\\\", StringComparison.Ordinal) + "'",
-            DatabaseKind.SqlServer => "N'" + inside + "'",
-            _ => "'" + inside + "'",
-        };
+        return kind.Engine.StringLiteral(inside);
     }
 
     /// <summary>The table rows of a statement's result are written into: the one table it reads, as it names it, else

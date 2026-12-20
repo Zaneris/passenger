@@ -96,10 +96,10 @@ public sealed class DatabaseTableTab : IDatabaseTab
     public PendingEdits Edits => edits;
 
     /// <summary>Whether it shows a collection's documents rather than a table's rows.</summary>
-    public bool HoldsDocuments => DatabaseKinds.HoldsDocuments(connection.Kind);
+    public bool HoldsDocuments => connection.Engine.HoldsDocuments;
 
     /// <summary>What a row is, as its bar and menus name it (<see cref="DatabaseNouns"/>).</summary>
-    public string Noun => connection.Kind == DatabaseKind.DynamoDb ? DatabaseNouns.Item : HoldsDocuments ? DatabaseNouns.Document : DatabaseNouns.Row;
+    public string Noun => connection.Engine.RowNoun;
 
     /// <summary>How many rows (a collection's documents) its changes change, delete and add, said in a line.</summary>
     public Words EditsSaid => edits.Pending(Noun);
@@ -126,7 +126,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         }
     }
 
-    private bool SqlPages => DatabaseKinds.SpeaksSql(connection.Kind);
+    private bool SqlPages => connection.Engine.SpeaksSql;
     private long PageNumber => (rows?.Offset ?? 0) / pageSize + 1;
     private long PageCount => total is > 0 ? (total.Value - 1) / pageSize + 1 : 0;
 
@@ -139,7 +139,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
 
     /// <summary>Why the table takes no change: its connection marked read-only, or no primary key to find a row again by.</summary>
     public Words? WhyNotEdited => Now.Mark == DatabaseMark.ReadOnly ? Refusals.ReadOnlyConnection(Now.Name)
-        : !DatabaseKinds.EditsRows(Now.Kind) ? Refusals.NoRowEdits(DatabaseKinds.Title(Now.Kind))
+        : !Now.Engine.EditsRows ? Refusals.NoRowEdits(Now.Engine.Title)
         : schema is not null && !schema.Columns.Any(c => c.Primary) ? Refusals.NoPrimaryKey(Table.ToString()) : null;
 
     private Words? Busy => operation is not null || !Valid ? Refusals.DatabaseBusy : null;
@@ -172,7 +172,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
 
     /// <summary>Why another page may not be read now: a document database's changes not written, which stand by the page's
     /// own fields, as another page of its documents may hold others in another order.</summary>
-    private Words? WhyNotLeavePage => !edits.IsEmpty && DatabaseKinds.HoldsDocuments(Now.Kind) ? Refusals.DocumentChangesPending : null;
+    private Words? WhyNotLeavePage => !edits.IsEmpty && Now.Engine.HoldsDocuments ? Refusals.DocumentChangesPending : null;
 
     /// <summary>Why the rows may not be read again now (Read Again, a filter applied or cleared), each greying its action.</summary>
     public Words? WhyNotRead => Busy ?? WhyNotLeavePage;
@@ -181,7 +181,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
 
     public Words? WhyNotNext => WhyNotRead ?? (rows?.More == true ? null : Refusals.NoNextPage);
 
-    private Words? WhyNotSqlPage => !SqlPages ? Refusals.NotSql(DatabaseKinds.Title(connection.Kind)) : rows is null ? Refusals.DatabaseBusy : WhyNotRead;
+    private Words? WhyNotSqlPage => !SqlPages ? Refusals.NotSql(connection.Engine.Title) : rows is null ? Refusals.DatabaseBusy : WhyNotRead;
 
     public Words? WhyNotFirst => WhyNotSqlPage ?? WhyNotPrevious;
 
@@ -309,7 +309,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         (string Column, bool Descending)? sort, bool refresh, CancellationToken cancel) => BackgroundWork.Run(async () =>
     {
         DatabaseRows page = await DatabaseClient.PageAsync(source, schema, offset, size, cancel, filter, sort);
-        return refresh && offset > 0 && page.RowCount == 0 && DatabaseKinds.SpeaksSql(source.Kind)
+        return refresh && offset > 0 && page.RowCount == 0 && source.Engine.SpeaksSql
             ? await DatabaseClient.PageAsync(source, schema, 0, size, cancel, filter, sort) : page;
     }, cancel);
 
@@ -759,7 +759,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         // Before its first page, what the tab's work came to in the grid's place: that it reads, or why it could not.
         GridPlace place = new(cells) { Name = "DatabaseTabPlace" };
         Control body = place;
-        if (DatabaseKinds.HoldsDocuments(connection.Kind))
+        if (connection.Engine.HoldsDocuments)
         {
             // A collection's documents: the grid of their fields, and the chosen one whole beside it.
             DocumentTree tree = new() { Name = "DatabaseTabDocument" };

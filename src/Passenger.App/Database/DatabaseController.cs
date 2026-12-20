@@ -666,8 +666,8 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
 
     /// <summary>Why a file's rows may not be imported into a connection's database: one not read in SQL, one whose statements
     /// each stand alone (ClickHouse's, where a row refused could not leave those before it unwritten), one read-only.</summary>
-    public static Words? WhyNotImport(DatabaseSource source) => !DatabaseKinds.SpeaksSql(source.Kind) ? Refusals.NotSql(DatabaseKinds.Title(source.Kind))
-        : !DatabaseKinds.HasTransactions(source.Kind) ? Refusals.NoImport(DatabaseKinds.Title(source.Kind))
+    public static Words? WhyNotImport(DatabaseSource source) => !source.Engine.SpeaksSql ? Refusals.NotSql(source.Engine.Title)
+        : !source.Engine.HasTransactions ? Refusals.NoImport(source.Engine.Title)
         : source.Mark == DatabaseMark.ReadOnly ? Refusals.ReadOnlyConnection(source.Named) : null;
 
     /// <summary>Writes a file's rows into a table as <paramref name="choice"/> maps them, in one transaction, under a
@@ -787,10 +787,10 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             console.Raise();
             return console.Running ? Refusals.SqlRunning : Refusals.TransactionOpen;
         }
-        if (manual && console.Connection is { } id && Find(id) is { } source && !DatabaseKinds.HasTransactions(source.Kind))
+        if (manual && console.Connection is { } id && Find(id) is { } source && !source.Engine.HasTransactions)
         {
             console.Raise();
-            return Refusals.NoTransactions(DatabaseKinds.Title(source.Kind));
+            return Refusals.NoTransactions(source.Engine.Title);
         }
         console.Manual = manual;
         if (!manual)
@@ -1236,14 +1236,14 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     {
         UiThread.Check();
         DatabaseSource[] kin = [.. Sources.Where(s => s.Kind == kind && !s.IsFolderFile)];
-        if (DatabaseKinds.IsFile(kind))
+        if (kind.Engine.IsFile)
         {
-            return kin.FirstOrDefault(s => PathNames.Same(DatabaseKinds.FileOf(kind, s.ConnectionString), source));
+            return kin.FirstOrDefault(s => PathNames.Same(kind.Engine.FileOf(s.ConnectionString), source));
         }
-        (string host, int? port) = DatabaseKinds.EndpointOfSource(kind, source);
-        return kin.FirstOrDefault(s => DatabaseKinds.Endpoint(kind, s.ConnectionString) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port)
+        (string host, int? port) = kind.Engine.EndpointOfSource(source);
+        return kin.FirstOrDefault(s => kind.Engine.Endpoint(s.ConnectionString) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port)
                 && (s.Database.Length == 0 || s.Database.Equals(database, StringComparison.OrdinalIgnoreCase)))
-            ?? kin.FirstOrDefault(s => DatabaseKinds.Endpoint(kind, s.ConnectionString) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port))
+            ?? kin.FirstOrDefault(s => kind.Engine.Endpoint(s.ConnectionString) is var at && DatabaseKinds.SameHost(at.Host, host) && (port is null || at.Port == port))
             ?? (folder is null ? null : kin.Where(s => s.Found is not null && PathNames.Same(s.Folder, folder) && s.Database.Equals(database, StringComparison.OrdinalIgnoreCase))
                 .ToArray() is [var only] ? only : null);
     }

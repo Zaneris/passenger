@@ -2519,7 +2519,7 @@ public sealed class DatabaseServersTests
             DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
             Assert.Equal(["ID", "CUSTOMER", "QTY", "PRICE"], data.Rows!.Columns);
             Assert.Equal(["ann", "bob", "ann"], Enumerable.Range(0, 3).Select(r => data.Rows.Cell(r, 1)));
-            Assert.Equal(Refusals.NoRowEdits(DatabaseKinds.Title(DatabaseKind.Netezza)).Shown, data.WhyNotEdited?.Shown);
+            Assert.Equal(Refusals.NoRowEdits(DatabaseKind.Netezza.Engine.Title).Shown, data.WhyNotEdited?.Shown);
 
             // Its DDL written from its catalog, with its distribution and organization.
             Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");

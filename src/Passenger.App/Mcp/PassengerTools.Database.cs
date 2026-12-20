@@ -35,7 +35,7 @@ public sealed partial class PassengerTools
         string[] names = [.. DatabaseController.NamesApart(sources).Select(n => n.English)];
         if (connection is null)
         {
-            return new DatabaseConnections([.. sources.Select((s, at) => new DatabaseConnectionInfo(Masked(names[at]), DatabaseKinds.Title(s.Kind).English, Masked(s.Database),
+            return new DatabaseConnections([.. sources.Select((s, at) => new DatabaseConnectionInfo(Masked(names[at]), s.Engine.Title.English, Masked(s.Database),
                 s.Found ?? "made by hand", s.Mark == DatabaseMark.None ? null : s.Mark.ToString()))]);
         }
         int chosen = Array.IndexOf(names, connection) is >= 0 and int exact ? exact : Array.FindIndex(names, n => n.Equals(connection, StringComparison.OrdinalIgnoreCase));
@@ -51,7 +51,7 @@ public sealed partial class PassengerTools
             throw new RefusedException(written);
         }
         // A database file as its engine opens it, a relative path from Passenger's own working folder.
-        if (DatabaseKinds.IsFile(named.Kind) && DatabaseKinds.FileOf(named.Kind, named.ConnectionString) is { Length: > 0 } and not ":memory:" and var file
+        if (named.Engine.IsFile && named.Engine.FileOf(named.ConnectionString) is { Length: > 0 } and not ":memory:" and var file
             && Path.GetFullPath(file) is var full && !(FoundPaths.Askable(full, Session.Folder is { } open ? [open] : []) && Reaches(PathNames.Canonical(full), changes: false)))
         {
             throw new RefusedException(Refusals.OutOfReach(full, Session.Folder, changes: false));
@@ -186,7 +186,7 @@ public sealed partial class PassengerTools
             ?? objects.FirstOrDefault(o => $"{o.Schema}.{o.Name}".Equals(table, StringComparison.OrdinalIgnoreCase) || o.Name.Equals(table, StringComparison.OrdinalIgnoreCase))
             ?? throw new InvalidOperationException($"{source.Database} has no table, view or routine {table}");
         string name = Named(found);
-        bool defined = DatabaseKinds.SpeaksSql(source.Kind);
+        bool defined = source.Engine.SpeaksSql;
         async Task<string?> Definition(DatabaseObjectRef of) => defined ? mask(await Reading(() => DatabaseDdl.ReadAsync(source, of, cancel), source)) : null;
         if (found.Kind == DatabaseObjectKind.Routine)
         {
@@ -237,12 +237,12 @@ public sealed partial class PassengerTools
         }
         foreach (string run in runs)
         {
-            if (source.Kind == DatabaseKind.MongoDb)
+            if (source.Engine.RunsShell)
             {
                 // What the shell cannot read is said as it says it, not as a change of data.
                 await Reading(() => Task.FromResult(DocumentShell.Parse(run)), source);
             }
-            if (DatabaseKinds.QueriesAsSql(source.Kind) && !SqlText.ReadSurely(run, source.Kind, HeldReads.Usual(source.Kind)))
+            if (source.Engine.QueriesAsSql && !SqlText.ReadSurely(run, source.Kind, HeldReads.Usual(source.Kind)))
             {
                 throw new InvalidOperationException($"\"{mask(AgentAnswers.Line(run.ReplaceLineEndings(" "), 1))}\" {HeldReads.WriteSurely}");
             }

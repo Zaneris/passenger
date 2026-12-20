@@ -1311,7 +1311,7 @@ public sealed partial class DatabaseTests
                 Assert.NotNull(Data(window)!.WhyNotEdited?.Shown);
                 Explorer(window).Choose(Explorer(window).Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "stock.duckdb"));
                 // Its menu greys what DuckDB's connection refuses, saying why, where it offered it.
-                Assert.Equal((false, Refusals.NoSchemaReads(DatabaseKinds.Title(DatabaseKind.DuckDb)).Shown), RowMenuItem(window, "Show Schema Diagram") is var diagram
+                Assert.Equal((false, Refusals.NoSchemaReads(DatabaseKind.DuckDb.Engine.Title).Shown), RowMenuItem(window, "Show Schema Diagram") is var diagram
                     ? (diagram.Enabled, diagram.Why) : default);
                 Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
                 Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "stock.duckdb's console");

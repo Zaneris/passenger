@@ -429,7 +429,7 @@ public partial class MainWindow
         {
             ProjectSession asked = session;
             string? folder = chosen.Request.Project is { } project ? Path.GetDirectoryName(project) : null;
-            string place = DatabaseKinds.IsFile(kind) ? await BackgroundWork.Run(() => PathNames.Canonical(told.Source)) : told.Source;
+            string place = kind.Engine.IsFile ? await BackgroundWork.Run(() => PathNames.Canonical(told.Source)) : told.Source;
             if (session != asked)
             {
                 work.Tell(false, Refusals.SolutionClosed);
@@ -438,9 +438,9 @@ public partial class MainWindow
             ShowToolWindow(ToolWindowIds.Database);
             await DatabasesFoundAsync();
             DatabaseSource? reaching = Database.Reaching(kind, place, told.Name, folder);
-            if (reaching is null && DatabaseKinds.IsFile(kind)
+            if (reaching is null && kind.Engine.IsFile
                 && DatabaseDiscovery.Source(Path.GetFileNameWithoutExtension(place), DatabaseWords.UsedByRequests(chosen.Request.From), $"Data Source={place}", folder ?? Path.GetDirectoryName(place)!,
-                    kind == DatabaseKind.DuckDb ? ["DuckDB.NET.Data"] : []) is { } file)
+                    kind.Engine.DriverPackage is { } package ? [package] : []) is { } file)
             {
                 reaching = (await ShowDatabaseOfAsync(file, lasting: true)).Used;
             }

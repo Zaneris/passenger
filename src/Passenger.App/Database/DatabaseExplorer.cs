@@ -64,7 +64,7 @@ public sealed class DatabaseNode(DatabaseNodeKind kind, string title, int depth,
 
     /// <summary>Whether it opens to rows under it: a Redis key opens its value among the editors instead.</summary>
     public bool Expands => Kind is not (DatabaseNodeKind.Column or DatabaseNodeKind.Key or DatabaseNodeKind.Index or DatabaseNodeKind.Routine or DatabaseNodeKind.Trigger
-        or DatabaseNodeKind.Note) && !(Kind == DatabaseNodeKind.Table && Source.Kind == DatabaseKind.Redis);
+        or DatabaseNodeKind.Note) && !(Kind == DatabaseNodeKind.Table && Source.Engine.HoldsKeys);
     public bool IsExpanded { get => expanded; set => Set(ref expanded, value); }
 
     /// <summary>A connection's mark as it stands, which its row shows.</summary>
@@ -305,7 +305,7 @@ public sealed class DatabaseExplorer : DockPanel
             foreach (DatabaseNode node in nodes)
             {
                 if (node.Source.Id == source.Id && (node.Kind == DatabaseNodeKind.Database && node.Database == database
-                    || node.Kind == DatabaseNodeKind.Connection && DatabaseKinds.IsFile(node.Source.Kind)))
+                    || node.Kind == DatabaseNodeKind.Connection && node.Source.Engine.IsFile))
                 {
                     return node;
                 }
@@ -344,7 +344,7 @@ public sealed class DatabaseExplorer : DockPanel
         int depth = node.Depth + 1;
         switch (node.Kind)
         {
-            case DatabaseNodeKind.Connection when DatabaseKinds.IsFile(source.Kind):
+            case DatabaseNodeKind.Connection when source.Engine.IsFile:
                 return await ObjectsAsync(node, source.Database, depth);
             case DatabaseNodeKind.Connection:
                 IReadOnlyList<string>? databases = await controller.ReadAsync(source, DatabaseWords.Opening(source.Named), cancel => DatabaseClient.DatabasesAsync(source, cancel));
@@ -363,8 +363,7 @@ public sealed class DatabaseExplorer : DockPanel
                 }
                 List<DatabaseNode> parts =
                 [
-                    Group(source.Kind == DatabaseKind.DynamoDb ? (DatabaseWords.AttributesGroup, DatabaseWords.NoAttributes) : DatabaseKinds.HoldsDocuments(source.Kind)
-                        ? (DatabaseWords.FieldsGroup, DatabaseWords.NoFields) : (DatabaseWords.ColumnsGroup, DatabaseWords.NoColumns), depth, node,
+                    Group(source.Engine.ColumnsGroup, depth, node,
                         [.. schema.Columns.Select(c => Part(DatabaseNodeKind.Column, c.Name, c.Name,
                             DatabaseWords.ColumnDetail(c.Type, c.Nullable ? "yes" : "no", c.Primary ? "yes" : "no", c.Generated ? "yes" : "no"), c.Type))]),
                 ];
@@ -374,7 +373,7 @@ public sealed class DatabaseExplorer : DockPanel
                         [.. schema.Keys.Select((k, at) => Part(DatabaseNodeKind.Key, k, string.Empty, said: schema.KeysSaid?[at]))]));
                     parts.Add(Group((DatabaseWords.IndexesGroup, DatabaseWords.NoIndexes), depth, node, [.. schema.Indexes.DistinctBy(i => i.Said).Select(i => Part(DatabaseNodeKind.Index, i.Said, i.Name))]));
                 }
-                if (node.Kind == DatabaseNodeKind.Table && DatabaseKinds.SpeaksSql(source.Kind) || schema.Triggers.Count > 0)
+                if (node.Kind == DatabaseNodeKind.Table && source.Engine.SpeaksSql || schema.Triggers.Count > 0)
                 {
                     parts.Add(Group((DatabaseWords.TriggersGroup, DatabaseWords.NoTriggers), depth, node, [.. schema.Triggers.Select(t => Part(DatabaseNodeKind.Trigger, t.Name, t.Name, t.Said))]));
                 }
@@ -410,7 +409,7 @@ public sealed class DatabaseExplorer : DockPanel
         {
             return null;
         }
-        if (source.Kind == DatabaseKind.Redis)
+        if (source.Engine.HoldsKeys)
         {
             // A Redis database's keys stand under their types, each with its time to live.
             return Notes(depth, [.. read.Where(t => t.Objects.Count > 0).Select(t => Group((RedisClient.GroupSaid(t.Schema), DatabaseWords.NoKeys), depth, node, [.. t.Objects.Select(k =>
@@ -420,19 +419,13 @@ public sealed class DatabaseExplorer : DockPanel
                     Said = DatabaseWords.KeysUnlisted(RedisClient.MostKeys),
                 })], DatabaseWords.NoKeys, source);
         }
-        bool flat = source.Kind == DatabaseKind.Sqlite || DatabaseKinds.SchemaIsDatabase(source.Kind);
+        bool flat = !source.Engine.NamesSchemas || source.Engine.SchemaIsDatabase;
         List<DatabaseNode> shown = [];
         foreach ((string schema, IReadOnlyList<DatabaseObject> objects) in read)
         {
             int level = flat ? depth : depth + 1;
             List<DatabaseNode> groups = [];
-            // A document database's tables are its collections, Cosmos DB's its containers.
-            (Words, Words) tables = source.Kind switch
-            {
-                DatabaseKind.MongoDb => (DatabaseWords.CollectionsGroup, DatabaseWords.NoCollections),
-                DatabaseKind.CosmosDb => (DatabaseWords.ContainersGroup, DatabaseWords.NoContainers),
-                _ => (DatabaseWords.TablesGroup, DatabaseWords.NoTables),
-            };
+            (Words, Words) tables = source.Engine.TablesGroup;
             foreach ((DatabaseObjectKind kind, (Words, Words) title) in new[] { (DatabaseObjectKind.Table, tables), (DatabaseObjectKind.View, (DatabaseWords.ViewsGroup, DatabaseWords.NoViews)),
                 (DatabaseObjectKind.Routine, (DatabaseWords.RoutinesGroup, DatabaseWords.NoRoutines)), (DatabaseObjectKind.File, (DatabaseWords.FilesGroup, DatabaseWords.NoFiles)) })
             {
@@ -456,7 +449,7 @@ public sealed class DatabaseExplorer : DockPanel
             {
                 shown.Add(new DatabaseNode(DatabaseNodeKind.Schema, schema, depth, source)
                 {
-                    Said = source.Kind == DatabaseKind.DuckDb && schema == DuckDbFiles.Schema ? DatabaseWords.FolderFiles : null, Database = database, Schema = schema,
+                    Said = source.Engine.ReadsFolderFiles && schema == DuckDbFiles.Schema ? DatabaseWords.FolderFiles : null, Database = database, Schema = schema,
                     Children = groups,
                 });
             }
@@ -488,7 +481,7 @@ public sealed class DatabaseExplorer : DockPanel
         if (node.Table is not null)
         {
             items.Add(ListMenus.OnKey(item(AppActions.DatabaseOpenTable), ListKeys.OpenKey));
-            if (node.Source.Kind == DatabaseKind.Redis)
+            if (node.Source.Engine.HoldsKeys)
             {
                 items.Add(item(AppActions.DatabaseExpire));
             }
@@ -538,9 +531,9 @@ public sealed class DatabaseExplorer : DockPanel
         List<DatabaseNode> wanted = [.. controller.Sources.Select(s => roots.FirstOrDefault(r => r.Source with { Mark = s.Mark } == s)
             ?? new DatabaseNode(DatabaseNodeKind.Connection, s.Name, 0, s)
             {
-                Said = s.IsFolderFiles ? s.Named : null, Database = s.Database, Detail = s.SignIn is not null ? DatabaseWords.SignsInTo(where: s.FoundWhere ?? DatabaseKinds.Title(s.Kind), server: SignInServers.Of(s).Shown)
-                    : s.Tunnel is { } tunnel ? DatabaseWords.ThroughTunnel(s.FoundWhere ?? DatabaseKinds.Title(s.Kind), tunnel.Host)
-                    : s.FoundWhere ?? DatabaseKinds.Title(s.Kind),
+                Said = s.IsFolderFiles ? s.Named : null, Database = s.Database, Detail = s.SignIn is not null ? DatabaseWords.SignsInTo(where: s.FoundWhere ?? s.Engine.Title, server: SignInServers.Of(s).Shown)
+                    : s.Tunnel is { } tunnel ? DatabaseWords.ThroughTunnel(s.FoundWhere ?? s.Engine.Title, tunnel.Host)
+                    : s.FoundWhere ?? s.Engine.Title,
             })];
         foreach ((DatabaseNode root, DatabaseSource source) in wanted.Zip(controller.Sources))
         {

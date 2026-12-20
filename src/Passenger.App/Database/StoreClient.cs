@@ -14,24 +14,15 @@ internal sealed record StoreClient(
     Func<DatabaseSource, CancellationToken, Task<SqlCatalog>> Catalog,
     Func<DatabaseSource, DatabaseSchema, DatabaseRows, PendingEdits, CancellationToken, Task>? Submit)
 {
-    private static readonly StoreClient Cassandra = new(CassandraClient.DatabasesAsync, CassandraClient.TablesAsync, CassandraClient.SchemaAsync,
+    public static readonly StoreClient Cassandra = new(CassandraClient.DatabasesAsync, CassandraClient.TablesAsync, CassandraClient.SchemaAsync,
         CassandraClient.PageAsync, CassandraClient.RunAsync, CassandraClient.CatalogAsync, null);
 
-    private static readonly StoreClient Dynamo = new(DynamoClient.DatabasesAsync, DynamoClient.TablesAsync, DynamoClient.SchemaAsync,
+    public static readonly StoreClient Dynamo = new(DynamoClient.DatabasesAsync, DynamoClient.TablesAsync, DynamoClient.SchemaAsync,
         DynamoClient.PageAsync, DynamoClient.RunAsync, DynamoClient.CatalogAsync, DynamoClient.SubmitAsync);
 
-    private static readonly StoreClient Redis = new(RedisClient.DatabasesAsync, RedisClient.KeysAsync, RedisClient.SchemaAsync,
+    public static readonly StoreClient Redis = new(RedisClient.DatabasesAsync, RedisClient.KeysAsync, RedisClient.SchemaAsync,
         RedisClient.PageAsync, RedisClient.RunAsync, RedisClient.CatalogAsync, RedisClient.SubmitAsync);
 
-    private static readonly StoreClient Documents = new(DocumentClient.DatabasesAsync, DocumentClient.CollectionsAsync, DocumentClient.SchemaAsync,
+    public static readonly StoreClient Documents = new(DocumentClient.DatabasesAsync, DocumentClient.CollectionsAsync, DocumentClient.SchemaAsync,
         DocumentClient.PageAsync, DocumentClient.RunAsync, DocumentClient.CatalogAsync, DocumentClient.SubmitAsync);
-
-    /// <summary>The client of a kind of store that speaks no SQL; null for one that does.</summary>
-    public static StoreClient? Of(DatabaseKind kind) => kind switch
-    {
-        DatabaseKind.Cassandra => Cassandra,
-        DatabaseKind.DynamoDb => Dynamo,
-        DatabaseKind.Redis => Redis,
-        _ => DatabaseKinds.HoldsDocuments(kind) ? Documents : null,
-    };
 }

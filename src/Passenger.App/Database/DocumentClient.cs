@@ -30,12 +30,18 @@ internal static class DocumentClient
 
     private static readonly JsonWriterSettings Relaxed = new() { OutputMode = JsonOutputMode.RelaxedExtendedJson };
 
-    /// <summary>The field a document is found again by: MongoDB's _id, Cosmos DB's id.</summary>
-    public static string KeyOf(DatabaseKind kind) => kind == DatabaseKind.MongoDb ? "_id" : "id";
+    /// <summary>The field a document is found again by (<see cref="DocumentEngine.KeyField"/>).</summary>
+    public static string KeyOf(DatabaseKind kind) => Documents(kind).KeyField;
+
+    /// <summary>A kind's engine, one of the document stores this client reads.</summary>
+    private static DocumentEngine Documents(DatabaseKind kind) => (DocumentEngine)kind.Engine;
+
+    /// <summary>Whether a connection's documents are read through MongoDB's driver, else Cosmos DB's.</summary>
+    private static bool ByMongo(DatabaseSource source) => Documents(source.Kind).Driver == DocumentDriver.MongoDb;
 
     internal static async Task<IReadOnlyList<string>> DatabasesAsync(DatabaseSource source, CancellationToken cancel) => await Guarded<IReadOnlyList<string>>(source, async () =>
     {
-        if (source.Kind == DatabaseKind.MongoDb)
+        if (ByMongo(source))
         {
             using MongoClient client = Mongo(source);
             List<string> names = await (await client.ListDatabaseNamesAsync(cancel)).ToListAsync(cancel);
@@ -52,7 +58,7 @@ internal static class DocumentClient
         await Guarded<IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)>>(source, async () =>
         {
             List<DatabaseObject> objects = [];
-            if (source.Kind == DatabaseKind.MongoDb)
+            if (ByMongo(source))
             {
                 using MongoClient client = Mongo(source);
                 List<BsonDocument> listed = await (await client.GetDatabase(source.Database).ListCollectionsAsync(cancellationToken: cancel)).ToListAsync(cancel);
@@ -77,7 +83,7 @@ internal static class DocumentClient
         List<string> keys = [KeyOf(source.Kind)];
         IReadOnlyList<string> partition = [];
         IReadOnlyList<Dictionary<string, object?>> sample;
-        if (source.Kind == DatabaseKind.MongoDb)
+        if (ByMongo(source))
         {
             using MongoClient client = Mongo(source);
             IMongoCollection<BsonDocument> collection = client.GetDatabase(source.Database).GetCollection<BsonDocument>(table.Name);
@@ -125,7 +131,7 @@ internal static class DocumentClient
     {
         int take = DatabaseClient.PageSize + 1;
         List<(Dictionary<string, object?> Fields, string Json)> read;
-        if (source.Kind == DatabaseKind.MongoDb)
+        if (ByMongo(source))
         {
             using MongoClient client = Mongo(source);
             IMongoCollection<BsonDocument> collection = client.GetDatabase(source.Database).GetCollection<BsonDocument>(schema.Table.Name);
@@ -182,7 +188,7 @@ internal static class DocumentClient
         {
             string key = KeyOf(source.Kind);
             string[] keys = [.. schema.Columns.Where(c => c.Primary).Select(c => c.Name)];
-            if (source.Kind == DatabaseKind.MongoDb)
+            if (ByMongo(source))
             {
                 using MongoClient client = Mongo(source);
                 IMongoCollection<BsonDocument> collection = client.GetDatabase(source.Database).GetCollection<BsonDocument>(schema.Table.Name);
@@ -299,13 +305,13 @@ internal static class DocumentClient
     /// words (<see cref="DocumentShell"/>), Cosmos DB's as its SQL against the container its FROM names.</summary>
     internal static async Task RunAsync(DatabaseSource source, IReadOnlyList<string> runs, int limit, Action<SqlResult> told, CancellationToken cancel)
     {
-        if (source.Kind == DatabaseKind.CosmosDb && source.Database.Length == 0)
+        if (!ByMongo(source) && source.Database.Length == 0)
         {
             told(new SqlResult(runs.FirstOrDefault() ?? string.Empty, [], -1, Refusals.NoCosmosDatabase(source.Name), TimeSpan.Zero));
             return;
         }
-        using MongoClient? mongo = source.Kind == DatabaseKind.MongoDb ? Mongo(source) : null;
-        using CosmosClient? cosmos = source.Kind == DatabaseKind.CosmosDb ? Cosmos(source) : null;
+        using MongoClient? mongo = ByMongo(source) ? Mongo(source) : null;
+        using CosmosClient? cosmos = !ByMongo(source) ? Cosmos(source) : null;
         IReadOnlyList<string>? containers = null;
         foreach (string run in runs)
         {
@@ -355,7 +361,7 @@ internal static class DocumentClient
         }
         else
         {
-            (string host, int port) = DatabaseKinds.Endpoint(DatabaseKind.MongoDb, connection);
+            (string host, int port) = DatabaseKind.MongoDb.Engine.Endpoint(connection);
             settings = new MongoClientSettings { Server = new MongoServerAddress(host, port), UseTls = DatabaseKinds.Value(connection, "Tls") is "true" or "True" };
             if (DatabaseKinds.Value(connection, "Username", "User") is { } user)
             {
@@ -430,8 +436,8 @@ internal static class DocumentClient
         })];
     }
 
-    /// <summary>Whether a field is one Cosmos DB writes itself (_rid, _self, _etag, _attachments, _ts), which takes no change.</summary>
-    private static bool IsSystemField(DatabaseKind kind, string name) => kind == DatabaseKind.CosmosDb && name is "_rid" or "_self" or "_etag" or "_attachments" or "_ts";
+    /// <summary>Whether a field is one the store writes itself, which takes no change (<see cref="DocumentEngine.WritesField"/>).</summary>
+    private static bool IsSystemField(DatabaseKind kind, string name) => Documents(kind).WritesField(name);
 
     /// <summary>The kind of value a field holds, as a person reads it.</summary>
     internal static string TypeName(object? value) => value switch

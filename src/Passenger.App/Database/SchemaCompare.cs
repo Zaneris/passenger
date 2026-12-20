@@ -100,7 +100,7 @@ public static class SchemaCompare
                     indexes.Add(new SchemaDifference($"index {index.Name}", "only in the source", [CreateIndex(kind, Name(table.Name), index)]));
                 }
                 // SQLite's new table holds its foreign keys as it is made, which it can add no other way.
-                if (kind != DatabaseKind.Sqlite)
+                if (!kind.Engine.MakesKeysWithTable)
                 {
                     addKeys.AddRange(table.ForeignKeys.Select(key => new SchemaDifference($"foreign key {key.Name} of {table.Name}", "only in the source",
                         [AddKey(kind, Name(table.Name), key, Referred(key))])));
@@ -113,7 +113,7 @@ public static class SchemaCompare
                 if (!had.TryGetValue(column.Name, out ColumnShape? was))
                 {
                     columns.Add(new SchemaDifference($"column {table.Name}.{column.Name}", "only in the source",
-                        [$"ALTER TABLE {Name(table.Name)} ADD {(kind == DatabaseKind.SqlServer ? string.Empty : "COLUMN ")}{Declared(kind, column)}"]));
+                        [$"ALTER TABLE {Name(table.Name)} {kind.Engine.AddsColumn} {Declared(kind, column)}"]));
                 }
                 else if (was != column)
                 {
@@ -197,7 +197,7 @@ public static class SchemaCompare
         foreach (RoutineShape routine in target.Routines.Where(r => !source.Routines.Any(o => o.Name == r.Name && o.Kind == r.Kind)))
         {
             dropped.Insert(0, new SchemaDifference($"{routine.Kind.ToLowerInvariant()} {routine.Name}", "only in the target",
-                [$"DROP {routine.Kind} {Name(routine.Called)}{(kind == DatabaseKind.Postgres ? routine.Name[routine.Called.Length..] : string.Empty)}"]));
+                [$"DROP {routine.Kind} {Name(routine.Called)}{(kind.Engine.NamesRoutinesBySignature ? routine.Name[routine.Called.Length..] : string.Empty)}"]));
         }
         foreach (TriggerShape trigger in source.Triggers)
         {
@@ -245,7 +245,7 @@ public static class SchemaCompare
             script.Append("\n-- ").Append(difference.What).Append(": ").Append(difference.Said).Append('\n');
             foreach (string statement in difference.Statements)
             {
-                script.Append(statement).Append(statement.StartsWith("--", StringComparison.Ordinal) ? "\n" : kind == DatabaseKind.SqlServer ? ";\nGO\n" : ";\n");
+                script.Append(statement).Append(statement.StartsWith("--", StringComparison.Ordinal) ? "\n" : kind.Engine.TransactSql ? ";\nGO\n" : ";\n");
             }
         }
         return script.ToString();
@@ -272,7 +272,7 @@ public static class SchemaCompare
         return string.Join("; ", said);
     }
 
-    private static string Declared(DatabaseKind kind, ColumnShape column) =>
+    internal static string Declared(DatabaseKind kind, ColumnShape column) =>
         $"{SqlText.QuotedName(kind, column.Name)} {column.Type}{(column.Default is { } value ? " DEFAULT " + value : string.Empty)}{(column.Nullable ? string.Empty : " NOT NULL")}";
 
     /// <summary>A table made as the source has it: its columns and primary key, and SQLite's its foreign keys too.</summary>
@@ -283,185 +283,85 @@ public static class SchemaCompare
         {
             parts.Add($"  PRIMARY KEY ({string.Join(", ", table.PrimaryKey.Select(c => SqlText.QuotedName(kind, c)))})");
         }
-        if (kind == DatabaseKind.Sqlite)
+        if (kind.Engine.MakesKeysWithTable)
         {
             parts.AddRange(table.ForeignKeys.Select(key => $"  {KeyClause(kind, key, referred(key))}"));
         }
         return $"CREATE TABLE {name} (\n{string.Join(",\n", parts)}\n)";
     }
 
-    private static string KeyClause(DatabaseKind kind, ForeignKeyShape key, string to) =>
+    internal static string KeyClause(DatabaseKind kind, ForeignKeyShape key, string to) =>
         $"FOREIGN KEY ({string.Join(", ", key.Columns.Select(c => SqlText.QuotedName(kind, c)))}) REFERENCES {to} ({string.Join(", ", key.To.Select(c => SqlText.QuotedName(kind, c)))})";
 
     /// <summary>A primary key made as the source's: dropped by its name and added again in one statement where the database
     /// takes both, SQLite's a comment, as it changes no key in place.</summary>
-    private static IReadOnlyList<string> PrimaryKey(DatabaseKind kind, string table, TableShape now, TableShape was)
-    {
-        string columns = string.Join(", ", now.PrimaryKey.Select(c => SqlText.QuotedName(kind, c)));
-        string? named = was.PrimaryKeyName is { Length: > 0 } name ? SqlText.QuotedName(kind, name) : null;
-        switch (kind)
-        {
-            case DatabaseKind.Sqlite:
-                return [$"-- SQLite cannot change the primary key of a table in place: make the table again with it as the source has it"];
-            case DatabaseKind.MySql:
-                return [$"ALTER TABLE {table} {string.Join(", ", (was.PrimaryKey.Count > 0 ? ["DROP PRIMARY KEY"] : Array.Empty<string>()).Concat(now.PrimaryKey.Count > 0 ? [$"ADD PRIMARY KEY ({columns})"] : []))}"];
-            case DatabaseKind.SqlServer:
-                return [.. was.PrimaryKey.Count > 0 && named is not null ? [$"ALTER TABLE {table} DROP CONSTRAINT {named}"] : Array.Empty<string>(),
-                    .. now.PrimaryKey.Count > 0 ? [$"ALTER TABLE {table} ADD {(now.PrimaryKeyName is { Length: > 0 } own ? $"CONSTRAINT {SqlText.QuotedName(kind, own)} " : string.Empty)}PRIMARY KEY ({columns})"] : Array.Empty<string>()];
-            default:
-                return [$"ALTER TABLE {table} {string.Join(", ", (was.PrimaryKey.Count > 0 && named is not null ? [$"DROP CONSTRAINT {named}"] : Array.Empty<string>()).Concat(now.PrimaryKey.Count > 0 ? [$"ADD PRIMARY KEY ({columns})"] : []))}"];
-        }
-    }
+    private static IReadOnlyList<string> PrimaryKey(DatabaseKind kind, string table, TableShape now, TableShape was) => kind.Engine.PrimaryKeyChanged(table, now, was);
 
-    private static IReadOnlyList<string> Altered(DatabaseKind kind, string table, ColumnShape was, ColumnShape now, TableShape there)
-    {
-        string column = SqlText.QuotedName(kind, now.Name);
-        switch (kind)
-        {
-            case DatabaseKind.Postgres:
-                List<string> changes = [];
-                if (was.Type != now.Type)
-                {
-                    changes.Add($"ALTER COLUMN {column} TYPE {now.Type}");
-                }
-                if (was.Nullable != now.Nullable)
-                {
-                    changes.Add($"ALTER COLUMN {column} {(now.Nullable ? "DROP" : "SET")} NOT NULL");
-                }
-                if (was.Default != now.Default)
-                {
-                    changes.Add(now.Default is { } value ? $"ALTER COLUMN {column} SET DEFAULT {value}" : $"ALTER COLUMN {column} DROP DEFAULT");
-                }
-                return [$"ALTER TABLE {table} {string.Join(", ", changes)}"];
-            case DatabaseKind.MySql:
-                return [$"ALTER TABLE {table} MODIFY COLUMN {Declared(kind, now)}"];
-            case DatabaseKind.SqlServer:
-                // A default is a constraint of its own, which holds the column's type: dropped first, made again after.
-                List<string> statements = [];
-                bool typed = was.Type != now.Type || was.Nullable != now.Nullable;
-                bool defaulted = typed || was.Default != now.Default;
-                if (defaulted && was.Default is not null && there.DefaultNames.TryGetValue(was.Name, out string? constraint))
-                {
-                    statements.Add($"ALTER TABLE {table} DROP CONSTRAINT {SqlText.QuotedName(kind, constraint)}");
-                }
-                if (typed)
-                {
-                    statements.Add($"ALTER TABLE {table} ALTER COLUMN {column} {now.Type} {(now.Nullable ? "NULL" : "NOT NULL")}");
-                }
-                if (defaulted && now.Default is { } given)
-                {
-                    statements.Add($"ALTER TABLE {table} ADD DEFAULT {given} FOR {column}");
-                }
-                return statements;
-            default:
-                return [$"-- SQLite cannot change the column {now.Name} in place: make the table again with it as the source has it"];
-        }
-    }
+    private static IReadOnlyList<string> Altered(DatabaseKind kind, string table, ColumnShape was, ColumnShape now, TableShape there) =>
+        kind.Engine.ColumnChanged(table, was, now, there);
 
     private static string AddKey(DatabaseKind kind, string table, ForeignKeyShape key, string to) =>
-        kind == DatabaseKind.Sqlite
+        kind.Engine.MakesKeysWithTable
             ? $"-- SQLite cannot add the foreign key {key.Name} to a table: make the table again with it"
             : $"ALTER TABLE {table} ADD CONSTRAINT {SqlText.QuotedName(kind, key.Name)} {KeyClause(kind, key, to)}";
 
-    private static string DropKey(DatabaseKind kind, string table, ForeignKeyShape key) => kind switch
-    {
-        DatabaseKind.Sqlite => $"-- SQLite cannot drop the foreign key {key.Name} from a table: make the table again without it",
-        DatabaseKind.MySql => $"ALTER TABLE {table} DROP FOREIGN KEY {SqlText.QuotedName(kind, key.Name)}",
-        _ => $"ALTER TABLE {table} DROP CONSTRAINT {SqlText.QuotedName(kind, key.Name)}",
-    };
+    private static string DropKey(DatabaseKind kind, string table, ForeignKeyShape key) => kind.Engine.KeyDropped(table, key);
 
     /// <summary>An index made as the source has it: PostgreSQL's from its USING on, SQL Server's with its INCLUDE and WHERE,
     /// SQLite's whole statement where it holds more than its columns.</summary>
     private static string CreateIndex(DatabaseKind kind, string table, IndexShape index)
     {
         string made = $"CREATE {(index.Unique ? "UNIQUE " : string.Empty)}INDEX {SqlText.QuotedName(kind, index.Name)} ON {table}";
-        return index.Definition.Length == 0 ? $"{made} ({string.Join(", ", index.Columns.Select(c => SqlText.QuotedName(kind, c)))})" : kind switch
-        {
-            DatabaseKind.Sqlite => index.Definition,
-            DatabaseKind.SqlServer => $"{made} ({string.Join(", ", index.Columns.Select(c => SqlText.QuotedName(kind, c)))}) {index.Definition}",
-            _ => $"{made} {index.Definition}",
-        };
+        return index.Definition.Length == 0 ? $"{made} ({string.Join(", ", index.Columns.Select(c => SqlText.QuotedName(kind, c)))})" : kind.Engine.IndexMade(made, index);
     }
 
-    private static string DropIndex(DatabaseKind kind, string table, string schema, IndexShape index) => kind switch
-    {
-        DatabaseKind.Postgres => $"DROP INDEX {(schema.Length > 0 ? SqlText.QuotedName(kind, schema) + "." : string.Empty)}{SqlText.QuotedName(kind, index.Name)}",
-        DatabaseKind.Sqlite => $"DROP INDEX {SqlText.QuotedName(kind, index.Name)}",
-        _ => $"DROP INDEX {SqlText.QuotedName(kind, index.Name)} ON {table}",
-    };
+    private static string DropIndex(DatabaseKind kind, string table, string schema, IndexShape index) => kind.Engine.IndexDropped(table, schema, index);
 
     /// <summary>A view made as the source has it: SQL Server's and SQLite's definitions are whole statements, made again
     /// under the target's name; PostgreSQL's and MySQL's are its query.</summary>
     private static IReadOnlyList<string> MakeView(DatabaseKind kind, string name, ViewShape view, bool exists)
     {
-        string body = view.Definition.Trim().TrimEnd(';').Trim();
-        switch (kind)
-        {
-            case DatabaseKind.SqlServer:
-                int at = AsAt(body);
-                return [$"CREATE OR ALTER VIEW {name} AS{body[at..]}"];
-            case DatabaseKind.Sqlite:
-                return [.. exists ? [$"DROP VIEW {name}"] : Array.Empty<string>(), $"CREATE VIEW {name} AS{body[AsAt(body)..]}"];
-            case DatabaseKind.MySql:
-                return [$"CREATE OR REPLACE VIEW {name} AS {body}"];
-            default:
-                return [.. exists ? [$"DROP VIEW {name}"] : Array.Empty<string>(), $"CREATE VIEW {name} AS {body}"];
-        }
+        return kind.Engine.ViewMade(name, view.Definition.Trim().TrimEnd(';').Trim(), exists);
     }
 
-    private static string MakeSequence(DatabaseKind kind, string name, SequenceShape sequence) =>
+    internal static string MakeSequence(DatabaseKind kind, string name, SequenceShape sequence) =>
         $"CREATE SEQUENCE {name}{(sequence.Type.Length > 0 ? " AS " + sequence.Type : string.Empty)} START WITH {sequence.Start} {Bounds(kind, sequence)}";
 
     private static IReadOnlyList<string> AlterSequence(DatabaseKind kind, string name, SequenceShape was, SequenceShape now)
     {
-        if (kind == DatabaseKind.SqlServer && (was.Type != now.Type || was.Start != now.Start))
+        if (kind.Engine.SetsSequenceAsMade && (was.Type != now.Type || was.Start != now.Start))
         {
             return [$"-- The sequence {now.Name}'s type or start differs: SQL Server sets them only as a sequence is made, so it is made again",
                 $"DROP SEQUENCE {name}", MakeSequence(kind, name, now)];
         }
-        string type = kind == DatabaseKind.Postgres && was.Type != now.Type ? " AS " + now.Type : string.Empty;
-        string start = kind != DatabaseKind.SqlServer && was.Start != now.Start ? $" START WITH {now.Start}" : string.Empty;
+        string type = kind.Engine.ChangesSequenceType && was.Type != now.Type ? " AS " + now.Type : string.Empty;
+        string start = !kind.Engine.SetsSequenceAsMade && was.Start != now.Start ? $" START WITH {now.Start}" : string.Empty;
         return [$"ALTER SEQUENCE {name}{type}{start} {Bounds(kind, now)}"];
     }
 
     private static string Bounds(DatabaseKind kind, SequenceShape sequence) =>
-        $"INCREMENT BY {sequence.Increment} MINVALUE {sequence.Minimum} MAXVALUE {sequence.Maximum} {(sequence.Cycle ? "CYCLE" : kind == DatabaseKind.MySql ? "NOCYCLE" : "NO CYCLE")}";
+        $"INCREMENT BY {sequence.Increment} MINVALUE {sequence.Minimum} MAXVALUE {sequence.Maximum} {(sequence.Cycle ? "CYCLE" : kind.Engine.NoCycle)}";
 
     /// <summary>A routine made as the source has it: PostgreSQL's statement replaces it, MySQL's is dropped and made again,
     /// SQL Server's is made or altered under the target's name.</summary>
     private static IReadOnlyList<string> MakeRoutine(DatabaseKind kind, string name, RoutineShape routine, bool exists)
     {
-        string definition = routine.Definition.Trim().TrimEnd(';').Trim();
-        return kind switch
-        {
-            DatabaseKind.SqlServer => [$"CREATE OR ALTER {routine.Kind} {name}{definition[NameEnd(definition, routine.Kind)..]}"],
-            DatabaseKind.MySql => [.. exists ? [$"DROP {routine.Kind} {name}"] : Array.Empty<string>(), definition],
-            _ => [definition],
-        };
+        return kind.Engine.RoutineMade(name, routine, routine.Definition.Trim().TrimEnd(';').Trim(), exists);
     }
 
     /// <summary>A trigger made as the source has it: PostgreSQL's statement replaces it, MySQL's is said again from its parts
     /// under the target's names, SQL Server's is made or altered, SQLite's dropped and made again.</summary>
     private static IReadOnlyList<string> MakeTrigger(DatabaseKind kind, string name, string table, TriggerShape trigger, bool exists)
     {
-        string definition = trigger.Definition.Trim().TrimEnd(';').Trim();
-        return kind switch
-        {
-            DatabaseKind.MySql => [.. exists ? [DropTrigger(kind, name, table)] : Array.Empty<string>(),
-                $"CREATE TRIGGER {name} {definition.Replace(" FOR EACH ROW ", $" ON {table} FOR EACH ROW ", StringComparison.Ordinal)}"],
-            DatabaseKind.SqlServer => [$"CREATE OR ALTER TRIGGER {name}{definition[NameEnd(definition, "TRIGGER")..]}"],
-            DatabaseKind.Sqlite => [.. exists ? [DropTrigger(kind, name, table)] : Array.Empty<string>(), definition],
-            _ => [definition.StartsWith("CREATE TRIGGER", StringComparison.OrdinalIgnoreCase) ? "CREATE OR REPLACE TRIGGER" + definition["CREATE TRIGGER".Length..] : definition],
-        };
+        return kind.Engine.TriggerMade(name, table, trigger.Definition.Trim().TrimEnd(';').Trim(), exists);
     }
 
-    private static string DropTrigger(DatabaseKind kind, string name, string table) =>
-        kind == DatabaseKind.Postgres ? $"DROP TRIGGER {name.Split('.')[^1]} ON {table}" : $"DROP TRIGGER {name}";
+    private static string DropTrigger(DatabaseKind kind, string name, string table) => kind.Engine.TriggerDropped(name, table);
 
     /// <summary>What a routine's or trigger's statement says past its name, which compares it whatever its name is written
     /// as (SQL Server's and SQLite's keep the statement that made it); MySQL's trigger is its parts already.</summary>
     private static string Body(DatabaseKind kind, string definition, string word) =>
-        Compared(kind, kind is DatabaseKind.SqlServer or DatabaseKind.Sqlite ? definition[NameEnd(definition, word)..] : definition);
+        Compared(kind, kind.Engine.KeepsMakingStatement ? definition[NameEnd(definition, word)..] : definition);
 
     /// <summary>SQL as compared: its white space and comments one space, its words in one letter case, but its strings,
     /// quoted names and dollar quotes as written, as 'OPEN' and 'open' are two values.</summary>
@@ -493,7 +393,7 @@ public static class SchemaCompare
     }
 
     /// <summary>Where a CREATE statement's object's name ends: past its kind's word and the name after it, a schema's too.</summary>
-    private static int NameEnd(string statement, string word)
+    internal static int NameEnd(string statement, string word)
     {
         List<SqlText.Token> tokens = SqlText.Tokens(statement, DatabaseKind.SqlServer);
         int at = tokens.FindIndex(t => t.Word == word && !t.Quoted);
@@ -510,7 +410,7 @@ public static class SchemaCompare
     }
 
     /// <summary>Where a whole CREATE VIEW statement's query begins, after its first AS word.</summary>
-    private static int AsAt(string statement)
+    internal static int AsAt(string statement)
     {
         foreach (SqlText.Token token in SqlText.Tokens(statement, DatabaseKind.SqlServer))
         {
@@ -525,5 +425,5 @@ public static class SchemaCompare
     /// <summary>A view's query as compared (<see cref="Compared"/>): SQL Server's and SQLite's after the statement's AS, as
     /// they keep the statement that made the view.</summary>
     private static string Normal(DatabaseKind kind, string definition) =>
-        Compared(kind, kind is DatabaseKind.SqlServer or DatabaseKind.Sqlite ? definition[AsAt(definition)..] : definition);
+        Compared(kind, kind.Engine.KeepsMakingStatement ? definition[AsAt(definition)..] : definition);
 }

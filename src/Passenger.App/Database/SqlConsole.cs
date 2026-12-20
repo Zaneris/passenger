@@ -34,25 +34,12 @@ public sealed class SqlConsole(string path)
 
     /// <summary>Whether a file of a language is run against a connection as a console is: SQL's, CQL's, MongoDB's shell and
     /// Redis's commands.</summary>
-    public static bool Speaks(Languages.Language? language) => language is not null && (language == Languages.Language.Sql || language == LanguageOf(DatabaseKind.MongoDb)
-        || language == LanguageOf(DatabaseKind.Redis) || language == LanguageOf(DatabaseKind.Cassandra));
+    public static bool Speaks(Languages.Language? language) => language is not null && DatabaseEngines.All.Any(engine => engine.ConsoleLanguage == language);
 
     /// <summary>The language a console of a kind of database is written in, and the extension of its file.</summary>
-    public static Languages.Language LanguageOf(DatabaseKind kind) => kind switch
-    {
-        DatabaseKind.MongoDb => Languages.Language.MongoDb,
-        DatabaseKind.Redis => Languages.Language.Redis,
-        DatabaseKind.Cassandra => Languages.Language.Cql,
-        _ => Languages.Language.Sql,
-    };
+    public static Languages.Language LanguageOf(DatabaseKind kind) => kind.Engine.ConsoleLanguage;
 
-    public static string ExtensionOf(DatabaseKind kind) => kind switch
-    {
-        DatabaseKind.MongoDb => ".mongodb",
-        DatabaseKind.Redis => ".redis",
-        DatabaseKind.Cassandra => ".cql",
-        _ => ".sql",
-    };
+    public static string ExtensionOf(DatabaseKind kind) => kind.Engine.ConsoleExtension;
 
     /// <summary>The plan of the statement last explained, and the statement; null until one is.</summary>
     public PlanStep? Plan { get; private set; }

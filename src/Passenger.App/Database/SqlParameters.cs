@@ -17,8 +17,9 @@ public static class SqlParameters
     {
         int unnamed = 0;
         // A MySQL user variable one statement assigns is the session's for those after; SQL Server's live through their batch.
-        HashSet<string> session = kind == DatabaseKind.SqlServer ? [] : [.. runs.SelectMany(run => Variables(run, kind))];
-        return [.. runs.Select(run => Of(run, kind, kind == DatabaseKind.SqlServer ? Variables(run, kind) : session, ref unnamed))];
+        bool batched = kind.Engine.Variables == SqlVariables.Declared;
+        HashSet<string> session = batched ? [] : [.. runs.SelectMany(run => Variables(run, kind))];
+        return [.. runs.Select(run => Of(run, kind, batched ? Variables(run, kind) : session, ref unnamed))];
     }
 
     /// <summary>The names asked for, each once, in the order they first stand (a place's in its number's order).</summary>
@@ -51,8 +52,7 @@ public static class SqlParameters
     private static List<SqlParameter> Of(string run, DatabaseKind kind, HashSet<string> own, ref int unnamed)
     {
         List<SqlParameter> found = [];
-        // DuckDB's, ClickHouse's, Snowflake's Redis's and the document databases' statements run as written, their own placeholders theirs to read.
-        if (DefinesRoutine(run, kind) || kind is DatabaseKind.DuckDb or DatabaseKind.ClickHouse or DatabaseKind.Snowflake || !DatabaseKinds.SpeaksSql(kind))
+        if (!kind.Engine.BindsParameters || DefinesRoutine(run, kind))
         {
             return found;
         }
@@ -66,9 +66,9 @@ public static class SqlParameters
             char c = run[i];
             char before = i > 0 ? run[i - 1] : '\0';
             int end = i + 1;
-            if (c == '?' && kind is DatabaseKind.MySql or DatabaseKind.Sqlite)
+            if (c == '?' && (kind.Engine.PlaceMark == '?' || kind.Engine.NumbersPlaces))
             {
-                while (kind == DatabaseKind.Sqlite && end < run.Length && char.IsAsciiDigit(run[end]))
+                while (kind.Engine.NumbersPlaces && end < run.Length && char.IsAsciiDigit(run[end]))
                 {
                     end++;
                 }
@@ -76,7 +76,7 @@ public static class SqlParameters
                 i = end;
                 continue;
             }
-            if (c == '$' && DatabaseKinds.SpeaksPostgres(kind) && end < run.Length && char.IsAsciiDigit(run[end]) && !NamePart(before))
+            if (c == '$' && kind.Engine.PlaceMark == '$' && end < run.Length && char.IsAsciiDigit(run[end]) && !NamePart(before))
             {
                 while (end < run.Length && char.IsAsciiDigit(run[end]))
                 {
@@ -86,7 +86,7 @@ public static class SqlParameters
                 i = end;
                 continue;
             }
-            bool prefix = c == '@' || kind == DatabaseKind.Sqlite && c is ':' or '$';
+            bool prefix = c == '@' || kind.Engine.NumbersPlaces && c is ':' or '$';
             if (prefix && end < run.Length && SqlNames.Starts(run[end]) && !NamePart(before) && before is not ('@' or '<' or ':'))
             {
                 while (end < run.Length && NamePart(run[end]))
@@ -127,7 +127,7 @@ public static class SqlParameters
     private static HashSet<string> Variables(string run, DatabaseKind kind)
     {
         HashSet<string> own = [];
-        if (kind is not (DatabaseKind.SqlServer or DatabaseKind.MySql))
+        if (kind.Engine.Variables == SqlVariables.None)
         {
             return own;
         }
@@ -158,7 +158,7 @@ public static class SqlParameters
             string next = t + 2 < tokens.Count ? tokens[t + 2].Word : string.Empty;
             bool assigned = next == ":" && t + 3 < tokens.Count && tokens[t + 3].Word == "=";
             bool listed = token.Depth == depth && previous is "DECLARE" or "SET" or "INTO" or ",";
-            if (assigned || (kind == DatabaseKind.SqlServer ? clause == "DECLARE" && listed : clause is "SET" or "INTO" && listed && (clause == "INTO" || next is "=" or ":")))
+            if (assigned || (kind.Engine.Variables == SqlVariables.Declared ? clause == "DECLARE" && listed : clause is "SET" or "INTO" && listed && (clause == "INTO" || next is "=" or ":")))
             {
                 own.Add(name);
             }
@@ -180,7 +180,7 @@ public static class SqlParameters
         {
             return text[1..^1].Replace("''", "'", StringComparison.Ordinal);
         }
-        if (DatabaseKinds.SpeaksPostgres(kind))
+        if (kind.Engine.SpeaksPostgres)
         {
             return written;
         }

@@ -39,55 +39,32 @@ public static class ImportTypes
         }
         if (!any)
         {
-            return Text(kind);
+            return kind.Engine.TextType;
         }
         if (truth)
         {
-            return kind switch { DatabaseKind.Postgres => "boolean", DatabaseKind.SqlServer => "bit", _ => "BOOLEAN" };
+            return kind.Engine.BooleanType;
         }
         if (whole)
         {
-            return kind is DatabaseKind.Postgres or DatabaseKind.SqlServer ? "bigint" : kind == DatabaseKind.Sqlite ? "INTEGER" : "BIGINT";
+            return kind.Engine.IntegerType;
         }
         if (number)
         {
-            int precision = Math.Min(digits + places, kind == DatabaseKind.MySql ? 65 : 38);
+            int precision = Math.Min(digits + places, kind.Engine.MostPrecision);
             int scale = Math.Min(places, Math.Min(precision, 30));
-            return kind switch
-            {
-                DatabaseKind.Postgres => "numeric",
-                DatabaseKind.Sqlite => "REAL",
-                DatabaseKind.SqlServer => $"decimal({precision.ToString(CultureInfo.InvariantCulture)},{scale.ToString(CultureInfo.InvariantCulture)})",
-                _ => $"DECIMAL({precision.ToString(CultureInfo.InvariantCulture)},{scale.ToString(CultureInfo.InvariantCulture)})",
-            };
+            return kind.Engine.DecimalType(precision, scale);
         }
         if (date)
         {
-            return kind is DatabaseKind.Postgres or DatabaseKind.SqlServer ? "date" : "DATE";
+            return kind.Engine.DateType;
         }
         if (stamp)
         {
-            return kind switch
-            {
-                DatabaseKind.Postgres or DatabaseKind.Redshift or DatabaseKind.Netezza => zoned ? "timestamptz" : "timestamp",
-                DatabaseKind.SqlServer => zoned ? "datetimeoffset" : "datetime2",
-                DatabaseKind.MySql => "DATETIME(6)",
-                _ => "DATETIME",
-            };
+            return kind.Engine.TimestampType(zoned);
         }
-        return Text(kind);
+        return kind.Engine.TextType;
     }
-
-    private static string Text(DatabaseKind kind) => kind switch
-    {
-        DatabaseKind.Postgres => "text",
-        // Redshift takes TEXT as VARCHAR(256).
-        DatabaseKind.Redshift => "varchar(65535)",
-        // Netezza has no TEXT type; its widest text is VARCHAR(64000).
-        DatabaseKind.Netezza => "varchar(64000)",
-        DatabaseKind.SqlServer => "nvarchar(max)",
-        _ => "TEXT",
-    };
 
     /// <summary>Whether a column of this type and .NET type holds bytes, which a file holds as Base64.</summary>
     public static bool IsBinary(Type type, string name) => type == typeof(byte[]) || name.Contains("blob", StringComparison.OrdinalIgnoreCase)

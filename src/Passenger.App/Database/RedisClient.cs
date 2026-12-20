@@ -407,7 +407,7 @@ internal static class RedisClient
         }
         else
         {
-            (string host, int port) = DatabaseKinds.Endpoint(DatabaseKind.Redis, connection);
+            (string host, int port) = DatabaseKind.Redis.Engine.Endpoint(connection);
             options = new ConfigurationOptions { EndPoints = { { host, port } }, Ssl = DatabaseKinds.Value(connection, "Ssl") is "true" or "True" };
             options.User = DatabaseKinds.Value(connection, "Username", "User");
             options.Password = DatabaseKinds.Value(connection, "Password");

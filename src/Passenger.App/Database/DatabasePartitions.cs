@@ -1,6 +1,5 @@
 using System.Data.Common;
 using System.Globalization;
-using Npgsql;
 
 namespace Passenger.App.Database;
 
@@ -23,8 +22,8 @@ internal sealed class DatabasePartitions
         this.partitioned = partitioned;
     }
 
-    /// <summary>Whether a connection's server keeps partitions as tables: PostgreSQL's since 10, whose catalog says so.</summary>
-    public static bool Kept(DbConnection connection, DatabaseKind kind) => kind == DatabaseKind.Postgres && connection is NpgsqlConnection { PostgreSqlVersion.Major: >= 10 };
+    /// <summary>Whether a connection's server keeps partitions as tables (<see cref="SqlEngine.KeepsPartitions"/>).</summary>
+    public static bool Kept(DbConnection connection, DatabaseKind kind) => kind.Engine is SqlEngine engine && engine.KeepsPartitions(connection);
 
     /// <summary>Reads them on an open connection: a relation of kind p is partitioned, one whose parent is such a table is its
     /// partition.</summary>

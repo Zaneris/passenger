@@ -174,7 +174,7 @@ internal static class CassandraClient
     private static async Task<T> Session<T>(DatabaseSource source, string? keyspace, CancellationToken cancel, Func<ISession, Task<T>> work)
     {
         string connection = DatabaseClient.Whole(source);
-        (string host, int port) = DatabaseKinds.Endpoint(DatabaseKind.Cassandra, connection);
+        (string host, int port) = DatabaseKind.Cassandra.Engine.Endpoint(connection);
         string[] points = (DatabaseKinds.Value(connection, "Contact Points", "ContactPoints", "Host") ?? host).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         string? user = DatabaseKinds.Value(connection, "Username", "User");
         string? password = user is null ? null : DatabaseKinds.Value(connection, "Password") ?? string.Empty;

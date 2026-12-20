@@ -34,12 +34,12 @@ public static class HeldReads
 
     /// <summary>Why no agent's query runs on a kind of database: no server of its own has been seen to keep one to reading;
     /// null where one does.</summary>
-    public static string? WhyNot(DatabaseKind kind) => kind is DatabaseKind.Netezza or DatabaseKind.Snowflake or DatabaseKind.Redshift
-        ? $"{DatabaseKinds.Title(kind).English} is not known to keep an agent's query to reading, so none is run there: ask with table for what one holds, or ask the person to run it in DB Deck" : null;
+    public static string? WhyNot(DatabaseKind kind) => !kind.Engine.HoldsReads
+        ? $"{kind.Engine.Title.English} is not known to keep an agent's query to reading, so none is run there: ask with table for what one holds, or ask the person to run it in DB Deck" : null;
 
     /// <summary>Whether an agent's session reads a backslash in a string as <see cref="SqlText"/> does: PostgreSQL's is told to;
     /// MySQL's is asked as it opens, and refused in any other mode, where a text leans on it.</summary>
-    public static bool Usual(DatabaseKind kind) => kind is DatabaseKind.Postgres or DatabaseKind.MySql;
+    public static bool Usual(DatabaseKind kind) => kind.Engine.HeldRead is HeldReadWay.ReadOnlyTransaction or HeldReadWay.Prepared;
 
     /// <summary>What an agent is told of a text whose quotes or comments its server may read otherwise: how to write it.</summary>
     public const string WriteSurely = "holds a quote or comment its server may read otherwise, so nothing ran, whatever it asks: double a quote inside a string ('it''s') "
@@ -49,18 +49,18 @@ public static class HeldReads
     /// of their own; the first that fails, or that its server says does more than read, ends them.</summary>
     internal static async Task RunAsync(DatabaseSource source, IReadOnlyList<string> runs, int limit, Action<SqlResult> told, CancellationToken cancel)
     {
-        if (!DatabaseKinds.SpeaksSql(source.Kind))
+        if (!source.Engine.SpeaksSql)
         {
             await DatabaseClient.RunAsync(source, runs, limit, told, cancel);
             return;
         }
         await using DbConnection held = await DatabaseClient.OpenAsync(source, cancel);
-        if (source.Kind == DatabaseKind.Postgres)
+        if (source.Engine.HeldRead == HeldReadWay.ReadOnlyTransaction)
         {
             // A string's backslashes are then read by the server as SqlText reads them, whatever its own setting.
             await SayAsync(held, "SET standard_conforming_strings = on", cancel);
         }
-        if (source.Kind == DatabaseKind.MySql && runs.Any(run => !SqlText.ReadSurely(run, source.Kind)) && await DatabaseClient.InOtherModeAsync(held, cancel))
+        if (source.Engine.HeldRead == HeldReadWay.Prepared && runs.Any(run => !SqlText.ReadSurely(run, source.Kind)) && await DatabaseClient.InOtherModeAsync(held, cancel))
         {
             throw new InvalidOperationException($"The query {WriteSurely}");
         }
@@ -75,12 +75,12 @@ public static class HeldReads
 
     private static async Task<bool> OneAsync(DatabaseSource source, DbConnection held, string run, int limit, Action<SqlResult> told, CancellationToken cancel)
     {
-        switch (source.Kind)
+        switch (source.Engine.HeldRead)
         {
-            case DatabaseKind.Postgres:
+            case HeldReadWay.ReadOnlyTransaction:
                 await SayAsync(held, "BEGIN READ ONLY", cancel);
                 break;
-            case DatabaseKind.MySql:
+            case HeldReadWay.Prepared:
                 await SayAsync(held, "SET SESSION TRANSACTION READ ONLY", cancel);
                 await SayAsync(held, "START TRANSACTION READ ONLY", cancel);
                 // The text as its bytes, which neither the driver nor the server reads as SQL before PREPARE does, as one statement.
@@ -96,7 +96,7 @@ public static class HeldReads
                 }
                 run = "EXECUTE passenger_read";
                 break;
-            case DatabaseKind.SqlServer:
+            case HeldReadWay.Planned:
                 if (await UnreadAsync((SqlConnection)held, run, cancel) is { } unread)
                 {
                     told(new SqlResult(run, [], -1, DatabaseController.Failure(unread, source), TimeSpan.Zero));
@@ -104,11 +104,10 @@ public static class HeldReads
                 }
                 break;
             default:
-                // SQLite's and DuckDB's engines and ClickHouse's session are read-only as they open.
                 return await DatabaseClient.RunOnAsync(source, held, null, [run], limit, told, cancel);
         }
         // After a failure nothing more runs on the connection, which rolls back as it closes.
-        if (source.Kind is not DatabaseKind.SqlServer)
+        if (source.Engine.HeldRead != HeldReadWay.Planned)
         {
             if (!await DatabaseClient.RunOnAsync(source, held, null, [run], limit, told, cancel, alone: true))
             {

@@ -41,7 +41,7 @@ internal static class DatabaseDdl
         FileNames.Safe(target.Kind is DatabaseObjectKind.Trigger or DatabaseObjectKind.Index ? $"{target.Table}.{target.Name}" : target.Schema.Length == 0 ? target.Name : $"{target.Schema}.{target.Name}") + ".sql");
 
     /// <summary>What ends one statement of a script: a line of GO for SQL Server, whose routines must each stand alone in a batch.</summary>
-    private static string End(DatabaseKind kind) => kind == DatabaseKind.SqlServer ? "\nGO\n" : ";\n";
+    private static string End(DatabaseKind kind) => kind.Engine.TransactSql ? "\nGO\n" : ";\n";
 
     /// <summary>The words a trigger's definition says of when it fires ("before insert", "instead of update").</summary>
     public static string TriggerWhen(string definition, DatabaseKind kind)
@@ -78,36 +78,21 @@ internal static class DatabaseDdl
         {
             case DdlScript.Create:
                 return await ReadAsync(source, target, cancel);
-            case DdlScript.Drop when target.Kind == DatabaseObjectKind.Routine && kind == DatabaseKind.Postgres:
+            case DdlScript.Drop when target.Kind == DatabaseObjectKind.Routine && kind.Engine.NamesRoutinesBySignature:
                 return string.Concat((await PostgresRoutinesAsync(source, target, cancel)).Select(r => $"DROP {r.Kind} {name}({r.Arguments}){end}"));
             case DdlScript.Drop:
                 return Drop(kind, target, name) + end;
             case DdlScript.Alter when target.Kind == DatabaseObjectKind.Table:
-                string column = DatabaseClient.Quote(kind, "new_column");
-                return kind switch
-                {
-                    DatabaseKind.SqlServer => $"ALTER TABLE {name} ADD {column} nvarchar(100) NULL{end}",
-                    DatabaseKind.MySql or DatabaseKind.Netezza => $"ALTER TABLE {name} ADD COLUMN {column} varchar(100) NULL{end}",
-                    DatabaseKind.ClickHouse => $"ALTER TABLE {name} ADD COLUMN {column} Nullable(String){end}",
-                    DatabaseKind.DuckDb or DatabaseKind.Snowflake => $"ALTER TABLE {name} ADD COLUMN {column} varchar{end}",
-                    _ => $"ALTER TABLE {name} ADD COLUMN {column} text{end}",
-                };
+                return source.Sql.ColumnAdded(name, DatabaseClient.Quote(kind, "new_column")) + end;
             case DdlScript.Alter when target.Kind == DatabaseObjectKind.Column:
                 string table = Named(kind, target with { Kind = DatabaseObjectKind.Table, Name = target.Table });
                 string quoted = DatabaseClient.Quote(kind, target.Name);
-                return kind switch
-                {
-                    DatabaseKind.Postgres or DatabaseKind.Redshift or DatabaseKind.DuckDb => $"ALTER TABLE {table} ALTER COLUMN {quoted} TYPE {target.Detail}{end}",
-                    DatabaseKind.MySql or DatabaseKind.ClickHouse => $"ALTER TABLE {table} MODIFY COLUMN {quoted} {target.Detail}{end}",
-                    DatabaseKind.Snowflake => $"ALTER TABLE {table} ALTER COLUMN {quoted} SET DATA TYPE {target.Detail}{end}",
-                    DatabaseKind.SqlServer => $"ALTER TABLE {table} ALTER COLUMN {quoted} {target.Detail}{end}",
-                    _ => $"ALTER TABLE {table} RENAME COLUMN {quoted} TO {quoted}{end}",
-                };
+                return source.Sql.ColumnAltered(table, quoted, target.Detail) + end;
             default:
                 string made = (await ReadAsync(source, target, cancel)).TrimEnd();
                 return Replacing(kind, target) is { } words && Replaced(made, kind, words) is { } replaced
-                    ? replaced + (replaced.TrimEnd().EndsWith(';') && kind != DatabaseKind.SqlServer ? "\n" : end)
-                    : Drop(kind, target, name) + end + made + (made.EndsWith(';') && kind != DatabaseKind.SqlServer ? "\n" : end);
+                    ? replaced + (replaced.TrimEnd().EndsWith(';') && !kind.Engine.TransactSql ? "\n" : end)
+                    : Drop(kind, target, name) + end + made + (made.EndsWith(';') && !kind.Engine.TransactSql ? "\n" : end);
         }
     }
 
@@ -126,30 +111,15 @@ internal static class DatabaseDdl
             DatabaseObjectKind.Table => $"DROP TABLE {name}",
             DatabaseObjectKind.View => $"DROP VIEW {name}",
             DatabaseObjectKind.Routine => $"DROP {(target.Detail.Contains("procedure", StringComparison.OrdinalIgnoreCase) ? "PROCEDURE" : "FUNCTION")} {name}",
-            DatabaseObjectKind.Trigger => kind == DatabaseKind.Postgres ? $"DROP TRIGGER {own} ON {table}" : kind == DatabaseKind.Sqlite ? $"DROP TRIGGER {own}" : $"DROP TRIGGER {name}",
-            DatabaseObjectKind.Index => kind switch
-            {
-                DatabaseKind.Postgres or DatabaseKind.DuckDb => $"DROP INDEX {name}",
-                DatabaseKind.Sqlite => $"DROP INDEX {own}",
-                DatabaseKind.ClickHouse => $"ALTER TABLE {table} DROP INDEX {own}",
-                _ => $"DROP INDEX {own} ON {table}",
-            },
-            DatabaseObjectKind.Column when kind == DatabaseKind.Netezza => $"ALTER TABLE {table} DROP COLUMN {own} RESTRICT",
-            _ => $"ALTER TABLE {table} DROP COLUMN {own}",
+            DatabaseObjectKind.Trigger => ((SqlEngine)kind.Engine).TriggerDropped(name, own, table),
+            DatabaseObjectKind.Index => ((SqlEngine)kind.Engine).IndexDropped(name, own, table),
+            _ => ((SqlEngine)kind.Engine).ColumnDropped(table, own),
         };
     }
 
     /// <summary>The words a definition's CREATE takes to replace what stands (CREATE OR REPLACE, SQL Server's CREATE OR
     /// ALTER); null where the database has none for the object, which is dropped and made again.</summary>
-    private static string? Replacing(DatabaseKind kind, DatabaseObjectRef target) => (kind, target.Kind) switch
-    {
-        (DatabaseKind.SqlServer, DatabaseObjectKind.View or DatabaseObjectKind.Routine or DatabaseObjectKind.Trigger) => "OR ALTER",
-        (DatabaseKind.Postgres, DatabaseObjectKind.View or DatabaseObjectKind.Trigger) => "OR REPLACE",
-        (DatabaseKind.Postgres, DatabaseObjectKind.Routine) => string.Empty,
-        (DatabaseKind.MySql or DatabaseKind.DuckDb or DatabaseKind.ClickHouse or DatabaseKind.Snowflake or DatabaseKind.Redshift, DatabaseObjectKind.View) => "OR REPLACE",
-        (DatabaseKind.DuckDb or DatabaseKind.ClickHouse or DatabaseKind.Snowflake, DatabaseObjectKind.Routine) => "OR REPLACE",
-        _ => null,
-    };
+    private static string? Replacing(DatabaseKind kind, DatabaseObjectRef target) => ((SqlEngine)kind.Engine).Replacing(target.Kind);
 
     /// <summary>A definition with <paramref name="words"/> after its first CREATE, where none stands there already; null
     /// where it has no CREATE.</summary>
@@ -174,18 +144,7 @@ internal static class DatabaseDdl
             target = target with { Kind = DatabaseObjectKind.Table, Name = target.Table, Table = string.Empty };
         }
         await using DbConnection connection = await DatabaseClient.OpenAsync(source, cancel);
-        List<string> parts = source.Kind switch
-        {
-            DatabaseKind.Sqlite => await SqliteAsync(connection, target, cancel),
-            DatabaseKind.Postgres => await PostgresAsync(connection, target, cancel),
-            DatabaseKind.MySql => await MySqlAsync(connection, target, cancel),
-            DatabaseKind.SqlServer => await SqlServerAsync(connection, target, cancel),
-            DatabaseKind.DuckDb => await DuckDbAsync(connection, target, cancel),
-            DatabaseKind.ClickHouse => await ClickHouseAsync(connection, target, cancel),
-            DatabaseKind.Redshift => await RedshiftAsync(connection, target, cancel),
-            DatabaseKind.Netezza => await NetezzaAsync(connection, target, source.Database, cancel),
-            _ => await SnowflakeAsync(connection, target, cancel),
-        };
+        List<string> parts = await source.Sql.DefinitionAsync(connection, source, target, cancel);
         if (parts.Count == 0)
         {
             throw new RefusedException(Refusals.NoDefinition(target.ToString()));
@@ -196,13 +155,13 @@ internal static class DatabaseDdl
         {
             string trimmed = part.Trim();
             text.Append(trimmed);
-            text.Append(source.Kind != DatabaseKind.SqlServer && trimmed.EndsWith(';') ? "\n" : end);
+            text.Append(!source.Engine.TransactSql && trimmed.EndsWith(';') ? "\n" : end);
             text.Append('\n');
         }
         return text.ToString().TrimEnd() + "\n";
     }
 
-    private static async Task<List<string>> SqliteAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel)
+    internal static async Task<List<string>> SqliteAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel)
     {
         string type = target.Kind switch
         {
@@ -223,7 +182,7 @@ internal static class DatabaseDdl
     }
 
     /// <summary>DuckDB's own text of a table (with its indexes after it), a view, an index or a macro; a folder's file has none.</summary>
-    private static async Task<List<string>> DuckDbAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel)
+    internal static async Task<List<string>> DuckDbAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel)
     {
         (string, object?)[] named = [("@schema", target.Schema), ("@name", target.Name)];
         const string Here = "database_name=current_database() AND schema_name=@schema";
@@ -244,7 +203,7 @@ internal static class DatabaseDdl
     }
 
     /// <summary>ClickHouse's own text of a table or view (SHOW CREATE TABLE), or a function of SQL.</summary>
-    private static async Task<List<string>> ClickHouseAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel) => target.Kind switch
+    internal static async Task<List<string>> ClickHouseAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel) => target.Kind switch
     {
         DatabaseObjectKind.Table or DatabaseObjectKind.View => Texts(await Read(connection, $"SHOW CREATE TABLE {Named(DatabaseKind.ClickHouse, target)}", [], cancel)),
         DatabaseObjectKind.Routine => Texts(await Read(connection, $"SHOW CREATE FUNCTION {DatabaseClient.Quote(DatabaseKind.ClickHouse, target.Name)}", [], cancel)),
@@ -252,7 +211,7 @@ internal static class DatabaseDdl
     };
 
     /// <summary>Snowflake's own text of a table or view (GET_DDL).</summary>
-    private static async Task<List<string>> SnowflakeAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel) => target.Kind switch
+    internal static async Task<List<string>> SnowflakeAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel) => target.Kind switch
     {
         DatabaseObjectKind.Table or DatabaseObjectKind.View => Texts(await Read(connection, "SELECT GET_DDL(@type, @full)",
             [("@type", target.Kind == DatabaseObjectKind.View ? "VIEW" : "TABLE"), ("@full", Named(DatabaseKind.Snowflake, target))], cancel)),
@@ -261,7 +220,7 @@ internal static class DatabaseDdl
 
     /// <summary>A Redshift table's or view's definition as Redshift writes it (SHOW TABLE, SHOW VIEW), its distribution and
     /// sort keys with it; nothing else of Redshift's.</summary>
-    private static async Task<List<string>> RedshiftAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel) => target.Kind switch
+    internal static async Task<List<string>> RedshiftAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel) => target.Kind switch
     {
         DatabaseObjectKind.Table or DatabaseObjectKind.View => Texts(await Read(connection,
             $"SHOW {(target.Kind == DatabaseObjectKind.View ? "VIEW" : "TABLE")} {Named(DatabaseKind.Redshift, target)}", [], cancel)),
@@ -271,7 +230,7 @@ internal static class DatabaseDdl
     /// <summary>A Netezza table's definition made from its catalog (its columns with their formatted types and defaults,
     /// its constraints, and its distribution and organization), or a view's as its DEFINITION gives it; an external
     /// table's and a routine's stand elsewhere, so none is made here.</summary>
-    private static async Task<List<string>> NetezzaAsync(DbConnection connection, DatabaseObjectRef target, string database, CancellationToken cancel)
+    internal static async Task<List<string>> NetezzaAsync(DbConnection connection, DatabaseObjectRef target, string database, CancellationToken cancel)
     {
         (string, object?)[] named = [("@schema", target.Schema), ("@name", target.Name), ("@db", database)];
         if (target.Kind == DatabaseObjectKind.View)
@@ -322,7 +281,7 @@ internal static class DatabaseDdl
         return [$"CREATE TABLE {Named(DatabaseKind.Netezza, target)} (\n    {string.Join(",\n    ", lines)}\n){tail}"];
     }
 
-    private static async Task<List<string>> PostgresAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel)
+    internal static async Task<List<string>> PostgresAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel)
     {
         (string, object?)[] named = [("@schema", target.Schema), ("@name", target.Name), ("@table", target.Table)];
         const string Relation = "FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=@schema AND c.relname=@name";
@@ -395,7 +354,7 @@ internal static class DatabaseDdl
         return [.. rows.Rows.Select(r => (Text(r[0]) switch { "p" => "PROCEDURE", "a" => "AGGREGATE", _ => "FUNCTION" }, Text(r[1])))];
     }
 
-    private static async Task<List<string>> MySqlAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel)
+    internal static async Task<List<string>> MySqlAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel)
     {
         string name = Named(DatabaseKind.MySql, target);
         (string Sql, string Column) shown = target.Kind switch
@@ -429,7 +388,7 @@ internal static class DatabaseDdl
         return parts;
     }
 
-    private static async Task<List<string>> SqlServerAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel)
+    internal static async Task<List<string>> SqlServerAsync(DbConnection connection, DatabaseObjectRef target, CancellationToken cancel)
     {
         string table = target.Kind is DatabaseObjectKind.Trigger or DatabaseObjectKind.Index ? target.Table : target.Name;
         (string, object?)[] named = [("@full", $"{DatabaseClient.Quote(DatabaseKind.SqlServer, target.Schema)}.{DatabaseClient.Quote(DatabaseKind.SqlServer, table)}"),

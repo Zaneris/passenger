@@ -48,7 +48,7 @@ internal static class DatabaseReach
         switch (connection)
         {
             case DuckDBConnection duck:
-                await HoldAsync(duck, Of(source), DatabaseKinds.FileOf(DatabaseKind.DuckDb, duck.ConnectionString), cancel);
+                await HoldAsync(duck, Of(source), DatabaseKind.DuckDb.Engine.FileOf(duck.ConnectionString), cancel);
                 break;
             case SqliteConnection sqlite:
                 await HoldAsync(sqlite, Of(source), cancel);
