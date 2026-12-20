@@ -277,7 +277,8 @@ pointer's "never" is a rule.
   `CommandKey`, never `OperatingSystem.IsMacOS()` for it; a walk up parents `FoldersUp.From`/`Found`; a shell's kind
   `ShellKinds.Of` (`QuotedAsSh`), the login shell's environment `ShellEnvironment.OfAsync`; a name written in C#
   `CSharpNames.Written`; a text cut short `TextCuts` (PSG0021); requests answered by number `PendingRequests`; a
-  helper's memory bound `HelperMemory`; a library taken from a Linux system is listed in `tools/linux/libraries`.
+  helper's memory bound `HelperMemory` (all the machine gives but a reserve, an eighth and at least 1.5 GB, only against a
+  helper growing without end, `HelperMemory.BoundOf`); a library taken from a Linux system is listed in `tools/linux/libraries`.
 - `Passenger.Text`: the rope, `TextDocument`, editing commands as pure functions to an `EditPlan`, `FileText`; an XML
   value `XmlEntities`, never `SecurityElement.Escape`; a place held by an anchor (`AnchorAt`), never your own
   `TextEditing.Map*`; a line's ends and indent `TextNavigation`; `TextRange.Trimmed`; `BackslashEscapes.Read`;
@@ -571,7 +572,10 @@ Each names the class that handles it, whose own comments say more.
   its work (`LanguageServer.Working`): a busy server is waited for, never replaced. StreamJsonRpc drops a faulted answer
   (`LanguageServer.IsDroppedAnswer`); a request nobody waits on goes in a `LanguageServer.NobodyWaits` flow. It runs a
   project's whole analysis again for each NonLocal pull under way at once (#2975), and a type's every file for a code
-  action there (`CodeActions.ShowFixes`). `LanguageServer.Changes` moves only for what changes its answers
+  action there (`CodeActions.ShowFixes`). Each analysis's copy of a compilation stays alive through the library symbols
+  every copy shares, with all its semantic models in Roslyn's process-wide `CachingSemanticModelProvider`
+  (dotnet/roslyn#77220): `AsBuilt` lets go of its copy's models as each project's analysis ends, and `IdleCollection`
+  empties the cache and collects once the server falls quiet (`ServerNotes.Collected`), as an idle process never collects. `LanguageServer.Changes` moves only for what changes its answers
   (`AnswersMoved`); it refreshes colours, never diagnostics, as an open file changes
   (`CSharpService.OthersMayHaveMoved`); `lsp.log` is written up to 250 ms late. It keeps what it first read of a
   reference (`ReferencesOnDisk`, `CSharpService.Built`), passes over an option answered empty (send the default's value,
