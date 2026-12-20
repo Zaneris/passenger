@@ -26,14 +26,20 @@ public sealed partial class CellGrid
 
     private bool rowChosen;
 
+    /// <summary>Whether the keys came by Tab or the arrows, which a list shows by its ring round the row they stand on.</summary>
+    private bool keysShown;
+
     /// <summary>Each cell's words as laid out under the titles, kept while the columns stay as they are.</summary>
     private readonly Dictionary<long, TextLayout?> rowTexts = [];
 
     /// <summary>A tool window's table: rows under <paramref name="titles"/>, in the columns they lay.</summary>
     public static CellGrid Under(ColumnTitles titles)
     {
-        CellGrid grid = new() { titled = titles };
+        // The ring round the row with the keys is the grid's own, drawn standing out of the grid as a list row's does.
+        CellGrid grid = new() { titled = titles, FocusAdorner = null, ClipToBounds = false };
         grid.gutter = 0;
+        // The rows' chosen mark and ground stand inside the titles' inset, so each row's first words keep clear of the mark.
+        titles.HoldInset(ColumnTitles.OverList);
         titles.Laid += (_, _) => grid.InvalidateVisual();
         // Its rows' words are said in the language in force, which may change while it shows them.
         grid.AttachedToVisualTree += (_, _) => UiLanguage.Changed += grid.SayAgain;
@@ -71,6 +77,9 @@ public sealed partial class CellGrid
             return [.. Enumerable.Range(top, bottom - top + 1)];
         }
     }
+
+    /// <summary>How wide a number's column is to hold <paramref name="number"/> in the code's face and its cells' room.</summary>
+    public double NumberRoom(string number) => Math.Ceiling(number.Length * charWidth) + (2 * (titled?.CellInset ?? Pad));
 
     /// <summary>Whether the grid draws a tool window's rows under its titles, rather than a sheet of its own.</summary>
     private bool Lists => titled is not null;
@@ -198,8 +207,8 @@ public sealed partial class CellGrid
         InvalidateVisual();
     }
 
-    /// <summary>Up, Down, the Page keys, Home and End choose a row (Shift a run to it), the first key the first row where
-    /// none is chosen; Enter acts on it; Copy and Select All as the menu's.</summary>
+    /// <summary>Up, Down, the Page keys, Home and End choose a row (Shift a run to it), from the row the keys stand on, or the
+    /// first where none is chosen and no ring shows the keys; Enter acts on it; Copy and Select All as the menu's.</summary>
     private void ListKey(KeyEventArgs e)
     {
         if (table is not { RowCount: > 0 } shown)
@@ -237,7 +246,8 @@ public sealed partial class CellGrid
         {
             return;
         }
-        row = rowChosen ? Math.Clamp(row, 0, last) : e.Key == Key.End ? last : 0;
+        // A key moves on from the row the keys stand on where its ring shows it, as a list's does.
+        row = rowChosen || keysShown ? Math.Clamp(row, 0, last) : e.Key == Key.End ? last : 0;
         ChooseRows(e.KeyModifiers.HasFlag(KeyModifiers.Shift) && rowChosen ? anchor.Row : row, row);
         e.Handled = true;
     }
@@ -297,6 +307,10 @@ public sealed partial class CellGrid
                 {
                     context.DrawRectangle(colours.Hover, null, new RoundedRect(ground, colours.Corners));
                 }
+                if (!rowChosen && keysShown && IsFocused && row == caret.Row)
+                {
+                    FocusRing.Draw(context, ground, colours.Corners.TopLeft, Tokens.Brush(this, TokenKeys.Focus));
+                }
                 for (int column = 0; column < shown.ColumnCount && column + 1 < edges.Length; column++)
                 {
                     DrawListCell(context, shown, row, column, edges[column], edges[column + 1], y, colours);
@@ -319,7 +333,7 @@ public sealed partial class CellGrid
             string words = Shown(shown.Cell(row, column));
             IBrush brush = shown.IsMuted(row, column) || shown.IsAbsent(row, column) ? colours.Muted : colours.RowText;
             text = words.Length == 0 ? null : number
-                ? new TextLayout(words, plain, TypeRamp.Code, brush, textTrimming: TextTrimming.CharacterEllipsis, maxWidth: Math.Max(1, right - left - (2 * inset)), maxLines: 1)
+                ? new TextLayout(words, shown.IsStrong(row, column) ? bold : plain, TypeRamp.Code, brush, textTrimming: TextTrimming.CharacterEllipsis, maxWidth: Math.Max(1, right - left - (2 * inset)), maxLines: 1)
                 : new TextLayout(words, shown.IsStrong(row, column) ? colours.StrongFace : colours.WordsFace, TypeRamp.Body, brush, textTrimming: TextTrimming.CharacterEllipsis, maxWidth: Math.Max(1, right - left - (2 * inset)),
                     maxLines: 1, letterSpacing: WindowTracking.At(TypeRamp.Body));
             rowTexts[key] = text;

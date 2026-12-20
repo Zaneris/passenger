@@ -299,6 +299,8 @@ public sealed partial class CellGrid : Control, IOwnKeys
             // The same rows in another order keep the columns as they were sized.
             bool resorted = value is not null && table is not null && ReferenceEquals(value.Unsorted, table.Unsorted);
             object? kept = rowChosen && table is { RowCount: > 0 } was && caret.Row < was.RowCount ? was.StandsFor(caret.Row) : null;
+            object? under = hovered >= 0 && table is not null && hovered < table.RowCount ? table.StandsFor(hovered) : null;
+            int keptAt = caret.Row;
             table = value;
             texts.Clear();
             ForgetRowTexts();
@@ -309,9 +311,15 @@ public sealed partial class CellGrid : Control, IOwnKeys
             if (Lists)
             {
                 KeepChosenRow(kept);
+                hovered = RowStandingFor(under);
             }
             SetCaret(Clamp(caret));
             anchor = Clamp(anchor);
+            if (Lists && rowChosen && caret.Row != keptAt)
+            {
+                // A chosen row the table moved (its titles ordered it anew) is brought into sight, as a list brings its own.
+                Reveal((caret.Row, 0));
+            }
             scroll = ClampScroll(scroll);
             InvalidateArrange();
             InvalidateVisual();
@@ -323,18 +331,26 @@ public sealed partial class CellGrid : Control, IOwnKeys
     /// <summary>The row standing for <paramref name="kept"/> chosen in the table now shown, else none.</summary>
     private void KeepChosenRow(object? kept)
     {
-        int found = -1;
-        for (int row = 0; kept is not null && table is not null && row < table.RowCount && found < 0; row++)
-        {
-            found = Equals(table.StandsFor(row), kept) ? row : -1;
-        }
+        int found = RowStandingFor(kept);
         rowChosen = found >= 0;
-        hovered = -1;
         if (rowChosen)
         {
             anchor = (found, 0);
             caret = (found, Math.Max(0, table!.ColumnCount - 1));
         }
+    }
+
+    /// <summary>The row of the table shown standing for <paramref name="kept"/>, -1 for none.</summary>
+    private int RowStandingFor(object? kept)
+    {
+        for (int row = 0; kept is not null && table is not null && row < table.RowCount; row++)
+        {
+            if (Equals(table.StandsFor(row), kept))
+            {
+                return row;
+            }
+        }
+        return -1;
     }
 
     /// <summary>Raised when the table shown is replaced (read again, another sheet, none).</summary>
@@ -897,12 +913,14 @@ public sealed partial class CellGrid : Control, IOwnKeys
     protected override void OnGotFocus(FocusChangedEventArgs e)
     {
         base.OnGotFocus(e);
+        keysShown = Lists && e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional;
         InvalidateVisual();
     }
 
     protected override void OnLostFocus(FocusChangedEventArgs e)
     {
         base.OnLostFocus(e);
+        keysShown = false;
         InvalidateVisual();
     }
 
@@ -941,6 +959,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         tall |= HeaderHeight + ContentHeight > finalSize.Height - (wide ? barHeight : 0);
         vertical.IsVisible = tall;
         horizontal.IsVisible = wide;
+        titled?.KeepBarRoom(tall ? barWidth : 0);
         vertical.Arrange(new Rect(finalSize.Width - barWidth, HeaderHeight, barWidth, Math.Max(0, finalSize.Height - HeaderHeight - (wide ? barHeight : 0))));
         horizontal.Arrange(new Rect(gutter, finalSize.Height - barHeight, Math.Max(0, finalSize.Width - gutter - (tall ? barWidth : 0)), barHeight));
         scroll = ClampScroll(scroll);

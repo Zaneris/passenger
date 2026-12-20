@@ -187,6 +187,32 @@ public sealed class ColumnTitles : Border
     private double LeastWidth(double firstLeast) =>
         firstLeast + grid.Margin.Left + grid.Margin.Right + barRoom + grid.ColumnDefinitions.Skip(1).Sum(c => c.Width.IsAbsolute ? c.Width.Value : 0);
 
+    /// <summary>A column of a fixed width laid at least <paramref name="width"/> wide beside its title's own least, as its
+    /// widest cell asks, while the titles fit their columns (<see cref="Fitting"/>).</summary>
+    public void Fit(int column, double width)
+    {
+        if (least is null || column >= least.Length || least[column] == width)
+        {
+            return;
+        }
+        least[column] = width;
+        InvalidateMeasure();
+    }
+
+    /// <summary>Keeps room at the table's right edge for its rows' upright bar while it shows (<paramref name="barWidth"/>,
+    /// none while hidden), past what the titles' own inset leaves it, as a grid of the rows asks.</summary>
+    public void KeepBarRoom(double barWidth) => KeepRoom(Math.Max(0, barWidth - grid.Margin.Right));
+
+    /// <summary>The titles stood at least <paramref name="least"/> in from each side, where rows' chosen mark and ground
+    /// need it; as given where that is more.</summary>
+    public void HoldInset(double least)
+    {
+        if (grid.Margin.Left < least)
+        {
+            grid.Margin = new Thickness(least, 0);
+        }
+    }
+
     /// <summary>Keeps <paramref name="room"/> clear at the table's right edge, the titles and every row laid again within the rest.</summary>
     private void KeepRoom(double room)
     {

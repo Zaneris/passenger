@@ -78,6 +78,13 @@ public sealed class FocusRing : Control
             return;
         }
         (Rect edge, double radius) = Surrounds();
+        Draw(context, edge, radius, brush);
+    }
+
+    /// <summary>The ring round an edge of <paramref name="radius"/>, as every control's is drawn: by its adorner, or by a
+    /// control drawing what has the keys inside it itself (a grid's row).</summary>
+    public static void Draw(DrawingContext context, Rect edge, double radius, IBrush brush)
+    {
         // The stroke's middle a half ring out, so its inner side meets the edge.
         Rect ring = edge.Inflate(RingWidth / 2);
         double round = radius + (RingWidth / 2);
