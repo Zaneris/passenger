@@ -1064,6 +1064,18 @@
     <value>In C#, the ';' that ends a statement lays the statement out, the '''}''' that closes a block lays out the block, and {enter} between a '''{''' and its '''}''' puts the '''{''' where the block's layout has it, as Reformat Code does; one Undo takes the key and its layout back together. A ';' in a for loop's header, a string or a comment stays as typed.</value>
     <comment>Settings row note: FormatOnType; {enter} is the key; a brace is quoted as '''{''' to stand for itself between quotes.</comment>
   </data>
+  <data name="WheelLinesLabel" xml:space="preserve">
+    <value>Lines a wheel notch scrolls</value>
+    <comment>Settings row label: WheelLines, how many lines one notch of the mouse wheel scrolls.</comment>
+  </data>
+  <data name="WheelLinesNote" xml:space="preserve">
+    <value>How far a notch scrolls the editor, the Terminal, consoles, tables, completion's list and the tabs: as the system's mouse settings say (3 lines where they say nothing), or the lines set here.</value>
+    <comment>Settings row note: WheelLines.</comment>
+  </data>
+  <data name="FromTheSystem" xml:space="preserve">
+    <value>From the system</value>
+    <comment>Settings: the choice of a value that follows the system's own setting (the lines a mouse wheel notch scrolls).</comment>
+  </data>
   <data name="WheelZoomLabel" xml:space="preserve">
     <value>Change font size with {keys}</value>
     <comment>Settings row label: WheelZoom; {keys} is the modifier held with the mouse wheel.</comment>
@@ -1455,6 +1467,10 @@
   <data name="ShowWhitespacesWords" xml:space="preserve">
     <value>whitespace spaces tabs dots arrows invisible characters appearance</value>
     <comment>Settings' search: the words that find the row “Show whitespaces”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="WheelLinesWords" xml:space="preserve">
+    <value>mouse wheel scroll lines notch speed system</value>
+    <comment>Settings' search: the words that find the row “Lines a wheel notch scrolls”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="WheelZoomWords" xml:space="preserve">
     <value>zoom font size mouse wheel scroll ctrl control command cmd</value>

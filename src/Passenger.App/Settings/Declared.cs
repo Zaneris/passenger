@@ -184,6 +184,10 @@ public static class Declared
 
     public static readonly ToggleSetting Ligatures = new(s => s.Ligatures, (s, v) => s with { Ligatures = v }, new(D.EditorPage, SettingsWords.LigaturesLabel, SettingsWords.LigaturesWords));
 
+    public static readonly NumberSetting WheelLines = new(s => s.WheelLines ?? SystemWheel.System.Lines, (s, v) => s with { WheelLines = (int)v },
+        1, SystemWheel.Most, 1, new(D.EditorPage, SettingsWords.WheelLinesLabel, SettingsWords.WheelLinesWords, SettingsWords.WheelLinesNote),
+        given: s => s.WheelLines is not null, same: (SettingsWords.FromTheSystem, s => s with { WheelLines = null }));
+
     public static readonly ToggleSetting WheelZoom = new(s => s.WheelZoom, (s, v) => s with { WheelZoom = v },
         new(D.EditorPage, SettingsWords.WheelZoomLabel(KeyWords.Held(Editor.Keystroke.Command, SettingsWords.MouseWheel)),
             SettingsWords.WheelZoomWords));

@@ -330,7 +330,8 @@ public sealed class SystemMotionTests
 
     /// <summary>A notch of the wheel moves the editor whole lines of its own, as many as the system says a notch moves, or
     /// a page less a line where it says a page; a change in the system's settings reaches the open editor as a window
-    /// comes in front, never before (#3251).</summary>
+    /// comes in front, never before. Settings' own lines stand in the system's place, shown before Apply, kept whatever the
+    /// system says next, and From the system gives them back (#3251).</summary>
     private void A_notch_of_the_wheel_moves_the_editor_the_lines_the_system_says_read_again_as_a_window_comes_in_front()
     {
         WheelAsked system = new(5, 3);
@@ -360,6 +361,29 @@ public sealed class SystemMotionTests
             double page = Math.Floor(editor.Bounds.Height / editor.LineHeight) - 1;
             double moved = Notch();
             Assert.True(Math.Abs(moved - page) <= 1, $"With the system asking a page a notch, a notch moved {moved} lines, not a page of about {page}");
+
+            SettingsDialog dialog = window.ShowSettings();
+            dialog.Page = SettingsDialog.EditorPage;
+            Ui.Settle();
+            string row = SettingsWords.WheelLinesLabel.Shown;
+            CheckBox fromSystem = SettingsTests.Editor<CheckBox>(dialog, row);
+            Assert.True(fromSystem.IsChecked == true && !SettingsTests.Editor<NumericUpDown>(dialog, row).IsEnabled,
+                "The wheel's lines, never set, are not From the system, their number greyed");
+            Ui.Click(fromSystem);
+            SettingsTests.Editor<NumericUpDown>(dialog, row).Value = 7;
+            Ui.Settle();
+            Assert.True(WheelSteps.InForce is { Lines: 7, ByPage: false }, $"Seven lines a notch, not yet applied, left {WheelSteps.InForce} in force: Settings shows no wheel before Apply");
+            dialog.Ok();
+            Ui.Settle();
+            window.Activate();
+            Ui.Settle();
+            double own = Notch();
+            Assert.True(window.Settings.WheelLines == 7 && Math.Abs(own - 7) < 0.01,
+                $"With Settings' seven lines a notch kept as {window.Settings.WheelLines}, a notch moved {own} lines after the system was read again");
+            window.ApplySettings(window.Settings with { WheelLines = null });
+            Ui.Settle();
+            double back = Notch();
+            Assert.True(Math.Abs(back - page) <= 1, $"From the system again, a notch moved {back} lines, not the system's page of about {page}");
             window.Close();
 
             double Notch()

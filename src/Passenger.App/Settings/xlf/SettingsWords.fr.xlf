@@ -1317,6 +1317,21 @@
         <target state="translated" state-qualifier="leveraged-mt">En C#, le ';' qui termine une instruction met en forme l’instruction, l’accolade '''}''' qui ferme un bloc met en forme le bloc, et {enter} entre une '''{''' et sa '''}''' place la '''{''' là où la mise en forme du bloc la met, comme Reformater le code ; une seule annulation reprend ensemble la touche et sa mise en forme. Un ';' dans l’en-tête d’une boucle for, une chaîne ou un commentaire reste tel que saisi.</target>
         <note>Settings row note: FormatOnType; {enter} is the key; a brace is quoted as '''{''' to stand for itself between quotes.</note>
       </trans-unit>
+      <trans-unit id="WheelLinesLabel">
+        <source>Lines a wheel notch scrolls</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lignes par cran de molette</target>
+        <note>Settings row label: WheelLines, how many lines one notch of the mouse wheel scrolls.</note>
+      </trans-unit>
+      <trans-unit id="WheelLinesNote">
+        <source>How far a notch scrolls the editor, the Terminal, consoles, tables, completion's list and the tabs: as the system's mouse settings say (3 lines where they say nothing), or the lines set here.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La distance qu’un cran de la molette fait défiler l’éditeur, le terminal, les consoles, les tableaux, la liste de saisie semi-automatique et les onglets : selon les paramètres de la souris du système (3 lignes là où ils ne disent rien), ou les lignes définies ici.</target>
+        <note>Settings row note: WheelLines.</note>
+      </trans-unit>
+      <trans-unit id="FromTheSystem">
+        <source>From the system</source>
+        <target state="translated" state-qualifier="leveraged-mt">Du système</target>
+        <note>Settings: the choice of a value that follows the system's own setting (the lines a mouse wheel notch scrolls).</note>
+      </trans-unit>
       <trans-unit id="WheelZoomLabel">
         <source>Change font size with {keys}</source>
         <target state="translated" state-qualifier="leveraged-mt">Modifier la taille de police avec {keys}</target>
@@ -1806,6 +1821,11 @@
         <source>whitespace spaces tabs dots arrows invisible characters appearance</source>
         <target state="translated" state-qualifier="leveraged-mt">espaces blancs espaces tabulations points flèches caractères invisibles apparence</target>
         <note>Settings' search: the words that find the row “Show whitespaces”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="WheelLinesWords">
+        <source>mouse wheel scroll lines notch speed system</source>
+        <target state="translated" state-qualifier="leveraged-mt">molette souris défiler lignes cran vitesse système</target>
+        <note>Settings' search: the words that find the row “Lines a wheel notch scrolls”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WheelZoomWords">
         <source>zoom font size mouse wheel scroll ctrl control command cmd</source>

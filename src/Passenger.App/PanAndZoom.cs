@@ -8,8 +8,9 @@ namespace Passenger.App;
 
 /// <summary>Where a picture drawn once in its own units on a layer stands in the control showing it (a schema's diagram, the
 /// dependency map): its zoom and its offset, the layer moved and scaled to them by its transform alone, so nothing is drawn
-/// again. Zoom In and Zoom Out step as <see cref="ZoomedPicture"/>'s do, about the control's middle; the wheel pans it,
-/// and with the command key zooms it about the pointer.</summary>
+/// again. Zoom In and Zoom Out step as <see cref="ZoomedPicture"/>'s do, about the control's middle; the wheel pans it by
+/// the window's rows as every view's notch moves (<see cref="WheelSteps"/>), and with the command key zooms it about the
+/// pointer.</summary>
 internal sealed class PanAndZoom(Control host, Visual layer, Action zoomed)
 {
     public double Zoom { get; set; } = 1;
@@ -47,7 +48,7 @@ internal sealed class PanAndZoom(Control host, Visual layer, Action zoomed)
         }
         else
         {
-            Offset += new Vector(e.Delta.X, e.Delta.Y) * 40;
+            Offset += WheelSteps.Rows(e, new Size(ListRow.Height, ListRow.Height), host.Bounds.Height / ListRow.Height) * ListRow.Height;
             Place();
         }
         e.Handled = true;

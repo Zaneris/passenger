@@ -5027,6 +5027,24 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"belongs to where there is one:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>No view scrolls by a wheel's turn a step of its own: each that moves with the wheel takes its rows from
+    /// WheelSteps.Rows, so a notch moves what the system or Settings says everywhere (#3251). A wheel's delta multiplied by a
+    /// number, or a step kept by name (a WheelStep), fails, naming its line.</summary>
+    [Fact]
+    public void No_view_scrolls_by_a_wheel_step_of_its_own()
+    {
+        Regex own = new(@"\bDelta\b(?:\.[XY])?\)?\s*\*\s*\d|\b\d+(?:\.\d+)?\s*\*\s*\(?\s*(?:\w+\.)*Delta\b|\b\w*WheelStep\w*\s*=");
+        string[] found = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/WheelSteps.cs", StringComparison.Ordinal))
+            .SelectMany(f => f.Text.Split('\n').Select((line, i) => (f.Path, Line: i + 1, Text: line)))
+            .Where(l => !l.Text.TrimStart().StartsWith("//", StringComparison.Ordinal) && own.IsMatch(l.Text)).Select(l => $"{l.Path}:{l.Line}: {l.Text.Trim()}")];
+        Assert.True(found.Length == 0, $"{found.Length} views move with the wheel by a step of their own, so a notch moves them otherwise than the system "
+            + $"or Settings says and otherwise than every other view: take the rows from WheelSteps.Rows:\n{string.Join("\n", found)}");
+        Assert.Matches(own, "            Offset += new Vector(e.Delta.X, e.Delta.Y) * 40;");
+        Assert.Matches(own, "        wheelLines += e.Delta.Y * 3;");
+        Assert.Matches(own, "    private const double WheelStep = 50;");
+        Assert.DoesNotMatch(own, "        Vector rows = WheelSteps.Rows(e, new Size(ListRow.Height, ListRow.Height), strip.Viewport.Width / ListRow.Height);");
+    }
+
     /// <summary>No word is given a size of its own outside the theme files: each takes a step of the one type ramp
     /// (TypeRamp) through the class that says its role (caption, code, badgeText, a heading's), or the body's, so like words
     /// stand alike in every window; Theme/'s styles write only the ramp's sizes, and the body's resource is its Body.</summary>

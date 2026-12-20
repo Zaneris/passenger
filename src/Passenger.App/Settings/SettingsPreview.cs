@@ -80,6 +80,7 @@ public sealed class SettingsPreview : IDisposable
         MarkdownFontSize = Shown(from.MarkdownFontSize, to.MarkdownFontSize, saved.MarkdownFontSize),
         EditorLineSpacing = Shown(from.EditorLineSpacing, to.EditorLineSpacing, saved.EditorLineSpacing),
         CaretWidth = Shown(from.CaretWidth, to.CaretWidth, saved.CaretWidth),
+        WheelLines = Shown(from.WheelLines, to.WheelLines, saved.WheelLines),
         Ligatures = Shown(from.Ligatures, to.Ligatures, saved.Ligatures),
         LineNumbers = Shown(from.LineNumbers, to.LineNumbers, saved.LineNumbers),
         ShowNavigationBar = Shown(from.ShowNavigationBar, to.ShowNavigationBar, saved.ShowNavigationBar),

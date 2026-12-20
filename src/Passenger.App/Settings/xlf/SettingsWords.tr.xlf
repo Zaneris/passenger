@@ -1317,6 +1317,21 @@
         <target state="translated" state-qualifier="leveraged-mt">C#’ta bir deyimi bitiren ';' deyimi, bir bloğu kapatan '''}''' bloğu düzenler; bir '''{''' ile onun '''}''' arasındaki {enter} ise '''{''' karakterini, Kodu Yeniden Biçimlendir’in yaptığı gibi bloğun düzeninin istediği yere koyar; tek bir Geri Al tuşu ve düzenini birlikte geri alır. Bir for döngüsünün başlığındaki, bir dizedeki veya bir açıklamadaki ';' yazıldığı gibi kalır.</target>
         <note>Settings row note: FormatOnType; {enter} is the key; a brace is quoted as '''{''' to stand for itself between quotes.</note>
       </trans-unit>
+      <trans-unit id="WheelLinesLabel">
+        <source>Lines a wheel notch scrolls</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tekerlek adımı başına satır</target>
+        <note>Settings row label: WheelLines, how many lines one notch of the mouse wheel scrolls.</note>
+      </trans-unit>
+      <trans-unit id="WheelLinesNote">
+        <source>How far a notch scrolls the editor, the Terminal, consoles, tables, completion's list and the tabs: as the system's mouse settings say (3 lines where they say nothing), or the lines set here.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Fare tekerleğinin bir adımının düzenleyiciyi, terminali, konsolları, tabloları, tamamlama listesini ve sekmeleri ne kadar kaydırdığı: sistemin fare ayarlarının söylediği kadar (bir şey söylemediği yerde 3 satır) ya da burada ayarlanan satırlar.</target>
+        <note>Settings row note: WheelLines.</note>
+      </trans-unit>
+      <trans-unit id="FromTheSystem">
+        <source>From the system</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sistemden</target>
+        <note>Settings: the choice of a value that follows the system's own setting (the lines a mouse wheel notch scrolls).</note>
+      </trans-unit>
       <trans-unit id="WheelZoomLabel">
         <source>Change font size with {keys}</source>
         <target state="translated" state-qualifier="leveraged-mt">{keys} ile yazı tipi boyutunu değiştir</target>
@@ -1806,6 +1821,11 @@
         <source>whitespace spaces tabs dots arrows invisible characters appearance</source>
         <target state="translated" state-qualifier="leveraged-mt">boşluk boşluklar sekmeler noktalar oklar görünmez karakterler görünüm</target>
         <note>Settings' search: the words that find the row “Show whitespaces”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="WheelLinesWords">
+        <source>mouse wheel scroll lines notch speed system</source>
+        <target state="translated" state-qualifier="leveraged-mt">fare tekerlek kaydır satır adım hız sistem</target>
+        <note>Settings' search: the words that find the row “Lines a wheel notch scrolls”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WheelZoomWords">
         <source>zoom font size mouse wheel scroll ctrl control command cmd</source>

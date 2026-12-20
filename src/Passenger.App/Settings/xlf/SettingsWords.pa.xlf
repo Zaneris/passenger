@@ -1317,6 +1317,21 @@
         <target state="translated" state-qualifier="leveraged-mt">C# ਵਿੱਚ, ਸਟੇਟਮੈਂਟ ਖਤਮ ਕਰਨ ਵਾਲਾ ';' ਸਟੇਟਮੈਂਟ ਨੂੰ ਤਰਤੀਬ ਦਿੰਦਾ ਹੈ, ਬਲਾਕ ਬੰਦ ਕਰਨ ਵਾਲਾ '''}''' ਬਲਾਕ ਨੂੰ ਤਰਤੀਬ ਦਿੰਦਾ ਹੈ, ਅਤੇ '''{''' ਤੇ ਉਸ ਦੇ '''}''' ਵਿਚਕਾਰ {enter} '''{''' ਨੂੰ ਉੱਥੇ ਰੱਖਦਾ ਹੈ ਜਿੱਥੇ ਬਲਾਕ ਦਾ ਲੇਆਉਟ ਉਸ ਨੂੰ ਰੱਖਦਾ ਹੈ, ਜਿਵੇਂ ਕੋਡ ਮੁੜ ਫਾਰਮੈਟ ਕਰੋ ਕਰਦਾ ਹੈ; ਇੱਕ ਵਾਰ ਅਣਕੀਤਾ ਕਰਨਾ ਕੁੰਜੀ ਅਤੇ ਉਸ ਦਾ ਲੇਆਉਟ ਇਕੱਠੇ ਵਾਪਸ ਲੈਂਦਾ ਹੈ। for ਲੂਪ ਦੇ ਹੈਡਰ, ਸਟ੍ਰਿੰਗ ਜਾਂ ਟਿੱਪਣੀ ਵਿੱਚ ';' ਜਿਵੇਂ ਟਾਈਪ ਕੀਤਾ ਉਵੇਂ ਰਹਿੰਦਾ ਹੈ।</target>
         <note>Settings row note: FormatOnType; {enter} is the key; a brace is quoted as '''{''' to stand for itself between quotes.</note>
       </trans-unit>
+      <trans-unit id="WheelLinesLabel">
+        <source>Lines a wheel notch scrolls</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਵ੍ਹੀਲ ਦੇ ਇੱਕ ਨੌਚ ਨਾਲ ਸਕ੍ਰੋਲ ਹੋਣ ਵਾਲੀਆਂ ਲਾਈਨਾਂ</target>
+        <note>Settings row label: WheelLines, how many lines one notch of the mouse wheel scrolls.</note>
+      </trans-unit>
+      <trans-unit id="WheelLinesNote">
+        <source>How far a notch scrolls the editor, the Terminal, consoles, tables, completion's list and the tabs: as the system's mouse settings say (3 lines where they say nothing), or the lines set here.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮਾਊਸ ਵ੍ਹੀਲ ਦਾ ਇੱਕ ਨੌਚ ਐਡੀਟਰ, ਟਰਮੀਨਲ, ਕੰਸੋਲ, ਟੇਬਲ, ਕੰਪਲੀਸ਼ਨ ਦੀ ਸੂਚੀ ਅਤੇ ਟੈਬਾਂ ਨੂੰ ਕਿੰਨਾ ਸਕ੍ਰੋਲ ਕਰਦਾ ਹੈ: ਜਿਵੇਂ ਸਿਸਟਮ ਦੀਆਂ ਮਾਊਸ ਸੈਟਿੰਗਾਂ ਕਹਿੰਦੀਆਂ ਹਨ (ਜਿੱਥੇ ਉਹ ਕੁਝ ਨਹੀਂ ਕਹਿੰਦੀਆਂ, ਉੱਥੇ 3 ਲਾਈਨਾਂ), ਜਾਂ ਇੱਥੇ ਸੈੱਟ ਕੀਤੀਆਂ ਲਾਈਨਾਂ।</target>
+        <note>Settings row note: WheelLines.</note>
+      </trans-unit>
+      <trans-unit id="FromTheSystem">
+        <source>From the system</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਸਟਮ ਤੋਂ</target>
+        <note>Settings: the choice of a value that follows the system's own setting (the lines a mouse wheel notch scrolls).</note>
+      </trans-unit>
       <trans-unit id="WheelZoomLabel">
         <source>Change font size with {keys}</source>
         <target state="translated" state-qualifier="leveraged-mt">{keys} ਨਾਲ ਫੌਂਟ ਆਕਾਰ ਬਦਲੋ</target>
@@ -1806,6 +1821,11 @@
         <source>whitespace spaces tabs dots arrows invisible characters appearance</source>
         <target state="translated" state-qualifier="leveraged-mt">ਵ੍ਹਾਈਟਸਪੇਸ ਸਪੇਸ ਟੈਬ ਬਿੰਦੂ ਅਦਿੱਖ ਅੱਖਰ</target>
         <note>Settings' search: the words that find the row “Show whitespaces”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="WheelLinesWords">
+        <source>mouse wheel scroll lines notch speed system</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮਾਊਸ ਵ੍ਹੀਲ ਸਕ੍ਰੋਲ ਲਾਈਨਾਂ ਨੌਚ ਗਤੀ ਸਿਸਟਮ</target>
+        <note>Settings' search: the words that find the row “Lines a wheel notch scrolls”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WheelZoomWords">
         <source>zoom font size mouse wheel scroll ctrl control command cmd</source>

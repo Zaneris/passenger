@@ -220,6 +220,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// scrolls.</summary>
     public bool WheelZoom { get; init; }
 
+    /// <summary>The lines a notch of the mouse wheel scrolls as the person set them, or null for the system's
+    /// (<see cref="SystemWheel"/>).</summary>
+    public int? WheelLines { get; init; }
+
     /// <summary>"Middle click": what a middle click on the editor's text does with no modifier held, the keymap's gesture at
     /// first (Go to Declaration, a column's drag), or autoscroll.</summary>
     public MiddleClick MiddleClick { get; init; }

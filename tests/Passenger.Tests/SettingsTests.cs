@@ -1129,7 +1129,7 @@ public sealed class SettingsTests : IDisposable
         Ui.Settle();
         dialog.Query = "mouse wheel";
         Ui.Settle();
-        Assert.Equal([OperatingSystem.IsMacOS() ? "Change font size with ⌘Mouse Wheel" : "Change font size with Ctrl+Mouse Wheel"], dialog.Shown);
+        Assert.Equal([SettingsWords.WheelLinesLabel.Shown, OperatingSystem.IsMacOS() ? "Change font size with ⌘Mouse Wheel" : "Change font size with Ctrl+Mouse Wheel"], dialog.Shown);
         dialog.Change(s => s with { WheelZoom = true });
         dialog.Ok();
         Ui.Settle();
