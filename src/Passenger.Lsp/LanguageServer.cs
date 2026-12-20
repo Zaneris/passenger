@@ -310,6 +310,11 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>Roslyn has finished loading the projects it was asked to open; raised on any thread.</summary>
     public event EventHandler? ProjectsLoaded;
 
+    /// <summary>How many times the server has said its projects loaded (<see cref="ProjectsLoaded"/>), counted before it is told.</summary>
+    public int ProjectLoads => Volatile.Read(ref projectLoads);
+
+    private int projectLoads;
+
     /// <summary>Where Passenger's project loader in the server gets the projects' design-time builds it asks for.</summary>
     public IProjectFeed? Feed { get; set; }
 
@@ -2018,6 +2023,10 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             Owner?.Note(LoadedNote);
             Owner?.Changing(LspMethods.ProjectInitializationComplete);
+            if (Owner is { } owner)
+            {
+                Interlocked.Increment(ref owner.projectLoads);
+            }
             Owner?.ProjectsLoaded?.Invoke(Owner, EventArgs.Empty);
         }
 

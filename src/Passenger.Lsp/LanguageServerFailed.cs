@@ -36,4 +36,9 @@ public sealed class LanguageServerFailed(Words reason, string? method = null, Ex
     /// <summary>Whether the server cancelled it itself, as a change it took in made it stale: asked again once its code rests,
     /// it may answer.</summary>
     public bool Cancelled { get; init; }
+
+    /// <summary>Whether the server holds the document in none of the workspaces Passenger's extension serves (a file in no
+    /// project it loaded, a library's code), so none of the extension's handlers of a document answers for it until the
+    /// server's projects load again.</summary>
+    public bool InNoProject { get; init; }
 }

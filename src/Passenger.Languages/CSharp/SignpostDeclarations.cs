@@ -45,6 +45,9 @@ public static class SignpostDeclarations
     /// <summary>How many places use a declaration, in words ("1 usage", "no usages").</summary>
     public static Words Usages(int count) => SignpostWords.Usages(count);
 
+    /// <summary>A declaration's usages in words where they could not be counted, in the place of their count.</summary>
+    public static Words Uncounted => SignpostWords.Uncounted;
+
     /// <summary>What implements, overrides or derives from a declaration, in words by what it is ("1 override").</summary>
     public static Words Inheriting(Heritage heritage, int count) => heritage switch
     {

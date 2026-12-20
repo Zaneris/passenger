@@ -1273,9 +1273,30 @@ public sealed class LspDocument : IDisposable
     }
 
     /// <summary>A message to Passenger's extension in the server about this document, and its answer
-    /// (<see cref="RoslynExtension"/>).</summary>
-    public Task<T> ExtensionAsync<T>(string handler, object message, CancellationToken cancel = default) =>
-        RoslynExtension.AskAsync<T>(Server, handler, message, Identifier, cancel);
+    /// (<see cref="RoslynExtension"/>); refused here, asking the server nothing, while the server holds the document where
+    /// the extension's handlers are not (<see cref="LanguageServerFailed.InNoProject"/>), as it said since its projects last loaded.</summary>
+    public async Task<T> ExtensionAsync<T>(string handler, object message, CancellationToken cancel = default)
+    {
+        int loads = Server.ProjectLoads;
+        if (Volatile.Read(ref refusedAt) == loads)
+        {
+            throw new LanguageServerFailed(LspWords.InNoProject, handler) { InNoProject = true };
+        }
+        try
+        {
+            return await RoslynExtension.AskAsync<T>(Server, handler, message, Identifier, cancel).ConfigureAwait(false);
+        }
+        catch (LanguageServerFailed failed) when (failed.InNoProject)
+        {
+            Volatile.Write(ref refusedAt, loads);
+            throw;
+        }
+    }
+
+    /// <summary>The server's count of project loads (<see cref="LanguageServer.ProjectLoads"/>) as it last refused the extension's
+    /// handlers the document, as in none of the workspaces they serve; asked again once its projects load again, which may
+    /// take the file in. -1 while it has not.</summary>
+    private int refusedAt = -1;
 
     /// <summary>The texts the document's server holds for files of its solution, by their fingerprints (null for one it
     /// has no document of), which an edit placed by its lines and columns needs the disk to match.</summary>

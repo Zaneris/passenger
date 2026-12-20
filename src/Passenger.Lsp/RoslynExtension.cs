@@ -87,7 +87,7 @@ public static class RoslynExtension
         catch (LanguageServerFailed failed) when (failed.Reason.Contains("No handler found", StringComparison.Ordinal))
         {
             // The handlers are the solution's: a file in no project the server loaded is in a workspace of its own.
-            throw new LanguageServerFailed(LspWords.InNoProject, handler, failed);
+            throw new LanguageServerFailed(LspWords.InNoProject, handler, failed) { InNoProject = true };
         }
         return Answer<T>(answer, handler);
     }

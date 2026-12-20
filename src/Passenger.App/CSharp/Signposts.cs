@@ -23,9 +23,9 @@ internal enum SignpostKind
 }
 
 /// <summary>A signpost's word as its row holds it: what it says, the declaration under it by its name and which of the
-/// declarations of that name it is (as its counts are kept), and for its authors the newest commit among them. It holds no
-/// place in the text, so a row an edit only moved is kept as it was.</summary>
-internal sealed record SignpostWord(SignpostKind Kind, string Name, int Nth, BlameLine? Commit = null);
+/// declarations of that name it is (as its counts are kept), for its authors the newest commit among them, and for usages
+/// that could not be counted why not. It holds no place in the text, so a row an edit only moved is kept as it was.</summary>
+internal sealed record SignpostWord(SignpostKind Kind, string Name, int Nth, BlameLine? Commit = null, Words? Uncounted = null);
 
 /// <summary>A complexity word: its function by name and which of the functions of that name it is, and its score.</summary>
 internal sealed record ComplexityWord(string Name, int Nth, int Score);
@@ -264,6 +264,7 @@ internal sealed class Signposts
         SignpostWord { Kind: SignpostKind.Authors, Commit: { IsCommitted: true } commit } =>
             Clauses.Below(Words.Verbatim($"{commit.Short} {commit.Summary}"), Clauses.Beside(Words.Verbatim(commit.Author), Moments.Words(commit.Time, MomentParts.Long))),
         ComplexityWord complexity => AssistWords.ComplexityTip(Words.Verbatim(complexity.Name), complexity.Score),
+        SignpostWord { Uncounted: { } why } uncounted => Refusals.UsagesUnread(uncounted.Name, why),
         _ => null,
     };
 
@@ -424,6 +425,11 @@ internal sealed class Signposts
         {
             return;
         }
+        // A library's code the server writes apart from the solution: nothing of the solution's is counted in it.
+        if (MetadataAsSource.HoldsDocument(lsp.Uri))
+        {
+            return;
+        }
         Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>? beside = settings.SignpostUsages && UsedBeside is { } used ? await used(document) : null;
         if (cancel.IsCancellationRequested || version != document.Text.Version || !kept.ContainsKey(document))
         {
@@ -431,7 +437,7 @@ internal sealed class Signposts
         }
         int asking = generation;
         // A request at a time, each for the declarations nearest a caret still to count, until none in sight is left.
-        while (asking == generation && NextToCount(document, known, asking) is { Count: > 0 } asked)
+        while (asking == generation && known.Refused?.Generation != asking && NextToCount(document, known, asking) is { Count: > 0 } asked)
         {
             IReadOnlyList<Passenger.Roslyn.Extension.SignpostCount> counts;
             LanguageServer.NobodyWaits();
@@ -451,12 +457,19 @@ internal sealed class Signposts
                 {
                     Soon();
                 }
+                else if (!failed.Cancelled && !failed.Outdated && !failed.Ended && !failed.PortTaken && kept.ContainsKey(document) && version == document.Text.Version)
+                {
+                    // Refused: the rows say so until a change is counted, never a count from elsewhere; a library's read where it lies says nothing.
+                    known.Refused = (lsp.IsLibraryCode ? null : failed.Why, asking);
+                    Set(document, known);
+                }
                 return;
             }
             if (cancel.IsCancellationRequested || version != document.Text.Version || !kept.ContainsKey(document) || counts.Count != asked.Count)
             {
                 return;
             }
+            known.Refused = null;
             for (int i = 0; i < asked.Count; i++)
             {
                 // Counted once the uses beside are in too, so a pause that drops those counts it again.
@@ -711,13 +724,21 @@ internal sealed class Signposts
         held.Stamp = stamp;
         int? usages = null;
         int? inheriting = null;
+        Words? uncounted = null;
         Heritage heritage = Heritage.None;
         if (declared is { } d)
         {
             known.Counts.TryGetValue(d.Key, out Counted counted);
             heritage = d.Declaration.Heritage;
-            usages = settings.SignpostUsages ? counted.Usages : null;
-            inheriting = settings.SignpostInheriting && heritage != Heritage.None ? counted.Inheriting : null;
+            if (known.Refused is { } refused)
+            {
+                uncounted = settings.SignpostUsages ? refused.Why : null;
+            }
+            else
+            {
+                usages = settings.SignpostUsages ? counted.Usages : null;
+                inheriting = settings.SignpostInheriting && heritage != Heritage.None ? counted.Inheriting : null;
+            }
         }
         int minimum = settings.SignpostComplexityMinimum;
         bool shared = functions.Count > 1;
@@ -725,7 +746,7 @@ internal sealed class Signposts
         if (held.IsRead)
         {
             StretchAuthors? authors = declared is { } named && blame is not null ? AuthorsOf(known, held, named.Declaration, blame, moved) : null;
-            if (held.Usages == usages && held.Inheriting == inheriting && held.Heritage == heritage && Equals(held.Authors, authors)
+            if (held.Usages == usages && Equals(held.Uncounted, uncounted) && held.Inheriting == inheriting && held.Heritage == heritage && Equals(held.Authors, authors)
                 && held.Said == said && held.Shared == shared && scored)
             {
                 return held.Says ? held : null;
@@ -740,6 +761,7 @@ internal sealed class Signposts
         }
         held.Declared = declared;
         held.Usages = usages;
+        held.Uncounted = uncounted;
         held.Inheriting = inheriting;
         held.Heritage = heritage;
         held.Said = said;
@@ -772,6 +794,10 @@ internal sealed class Signposts
             if (row.Usages is int used)
             {
                 (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Usages(used).Shown, new SignpostWord(SignpostKind.Usages, name, named.Nth)));
+            }
+            else if (row.Uncounted is { } why)
+            {
+                (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Uncounted.Shown, new SignpostWord(SignpostKind.Usages, name, named.Nth, Uncounted: why)));
             }
             if (row.Inheriting is int count)
             {
@@ -1000,6 +1026,9 @@ internal sealed class Signposts
         public bool IsRead => words is not null;
         public Declared? Declared { get; set; }
         public int? Usages { get; set; }
+
+        /// <summary>Why its declaration's usages could not be counted, which its words say in their place.</summary>
+        public Words? Uncounted { get; set; }
         public int? Inheriting { get; set; }
         public Heritage Heritage { get; set; }
         public bool Said { get; set; }
@@ -1016,8 +1045,8 @@ internal sealed class Signposts
         public int First { get; set; }
         public int Last { get; set; }
 
-        /// <summary>Whether the row has anything to say: a count, a score, or a declaration's row kept while its counts come.</summary>
-        public bool Says => Usages is not null || Inheriting is not null || Scores.Length > 0 || (Declared is not null && Said);
+        /// <summary>Whether the row has anything to say: a count or why none, a score, or a declaration's row kept while its counts come.</summary>
+        public bool Says => Usages is not null || Uncounted is not null || Inheriting is not null || Scores.Length > 0 || (Declared is not null && Said);
 
         public int Count => Made().Count;
 
@@ -1054,6 +1083,10 @@ internal sealed class Signposts
         public ParsedText? Parsed { get; set; }
         public int Version { get; set; } = -1;
         public Dictionary<(string, int), Counted> Counts { get; } = [];
+
+        /// <summary>Why the server refused to count the file's declarations (nothing to say, for a library's code), and the
+        /// <see cref="generation"/> it refused in, which is not asked again; null once it counts them.</summary>
+        public (Words? Why, int Generation)? Refused { get; set; }
         public Dictionary<RowKey, KeptRow> Rows { get; } = [];
 
         /// <summary>The file's blame as its rows were last set and which of its blames that was (<see cref="Blamed"/> then),

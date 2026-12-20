@@ -7,6 +7,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {使用箇所なし} other {使用箇所 # 件}}</target>
         <note>A C# declaration's signpost, the small words above a type or member in the editor: how many places use it; a press shows them. Short, in lower case as a label beside others ("1 usage / 2 implementations").</note>
       </trans-unit>
+      <trans-unit id="Uncounted">
+        <source>usages not counted</source>
+        <target state="translated" state-qualifier="leveraged-mt">使用箇所は未集計</target>
+        <note>A C# declaration's signpost, the small words above a type or member in the editor, in the place of how many places use it: the C# language server could not count them (the file is in no project it loaded); its tip says why. Short, in lower case as a label.</note>
+      </trans-unit>
       <trans-unit id="Implementations">
         <source>{count, plural, =0 {no implementations} one {# implementation} other {# implementations}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {実装なし} other {実装 # 件}}</target>

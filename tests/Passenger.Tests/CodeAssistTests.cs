@@ -159,6 +159,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("Inspect This offers what the caret's symbol has to inspect and follows where its value comes from and goes", () => new CodeAssistTests(project), t => t.Inspect_this_offers_what_the_carets_symbol_has_to_inspect_and_follows_where_its_value_comes_from_and_goes());
         Flow.StepApart("signposts above each type and member count what uses and implements it, a press shows them and Settings turns them off", () => new CodeAssistTests(project), t => t.Signposts_above_each_type_and_member_count_what_uses_and_implements_it_a_press_shows_them_and_settings_turns_them_off());
         Flow.StepApart("a symbol's usages count alike in its signpost, Show Usages and Highlight Usages in File, through its hierarchy too", () => new CodeAssistTests(project), t => t.A_symbols_usages_count_alike_in_its_signpost_show_usages_and_highlight_usages_in_file_through_its_hierarchy_too());
+        Flow.StepApart("a file in no project the server loaded says its usages are not counted, asking the server once, and an agent's usages there say why", () => new CodeAssistTests(project),
+            t => t.A_file_in_no_project_the_server_loaded_says_its_usages_are_not_counted_asking_the_server_once_and_an_agents_usages_there_say_why());
         Flow.StepApart("a function's cognitive complexity shows in its signpost in its colour, a press showing what each line adds", () => new CodeAssistTests(project), t => t.Complexity_signposts_toggle_the_increments_at_the_line_ends_and_follow_edits());
         Flow.StepApart("the dependency map opens at the caret and reads its nodes and edges as the compiler binds them", () => new CodeAssistTests(project), t => t.The_dependency_map_opens_at_the_caret_and_reads_its_nodes_and_edges_as_the_compiler_binds_them());
         Flow.StepApart("a class diagram in the map lists its types' members and lines, adds derived and held types, saves as a .cd and reopens as saved, keeps a Visual Studio .cd whole but for a move, and renames a member through Rename",
@@ -2494,6 +2496,59 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.Close();
     }
 
+    /// <summary>A C# file in no project the language server loaded, which the server holds where Passenger's extension never
+    /// answers and sees nothing but the file itself, counts no usages from there (#3375): each signpost says its usages are not
+    /// counted, a press saying why, the server refusing once and asked no more as the file is typed in; an agent asking its
+    /// usages is refused for the same reason, never answered with the file's own as if they were all.</summary>
+    private void A_file_in_no_project_the_server_loaded_says_its_usages_are_not_counted_asking_the_server_once_and_an_agents_usages_there_say_why()
+    {
+        string folder = TestFolders.Create("assist-loose-");
+        Directory.CreateDirectory(Path.Combine(folder, "App"));
+        Directory.CreateDirectory(Path.Combine(folder, "Loose"));
+        File.WriteAllText(Path.Combine(folder, "App", "App.csproj"), TestProjects.Console());
+        File.WriteAllText(Path.Combine(folder, "App", "Program.cs"), "class Program\n{\n    static void Main()\n    {\n    }\n}\n");
+        File.WriteAllText(Path.Combine(folder, "Loose.slnx"), "<Solution>\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n");
+        string loose = Path.Combine(folder, "Loose", "Outside.cs");
+        File.WriteAllText(loose, "namespace Loose;\n\npublic static class Outside\n{\n    public static int Thrice(int value) => value * 3;\n\n    public static int Nine() => Thrice(3);\n}\n");
+        Restore.Run(Path.Combine(folder, "App"));
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile(loose);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string Said(int line) => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text));
+            string uncounted = Passenger.Languages.CSharp.SignpostDeclarations.Uncounted.Shown;
+            Ui.WaitFor(() => Said(2) == uncounted && Said(4) == uncounted && Said(6) == uncounted,
+                () => $"the signposts of a file in no project to say '{uncounted}', where Outside's says '{Said(2)}', Thrice's (used in the file) '{Said(4)}' and Nine's '{Said(6)}' "
+                    + $"(C# {window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+            Ui.Settle();
+
+            // Typed in, the file is said not counted again with nothing more asked of the server, which refused it.
+            string uri = window.CSharpService!.For(window.EditorArea.Active!)!.Lsp!.Uri;
+            Task asked = window.CSharpService.Session!.Server.HoldNext(Passenger.Lsp.LspMethods.DispatchDocumentExtensionMessage,
+                parameters => parameters is Passenger.Lsp.RoslynExtension.DispatchExtensionMessageParams { MessageName: Passenger.Roslyn.Extension.Handlers.Signposts } message
+                    && message.TextDocument.Uri == uri, Task.CompletedTask);
+            Ui.PlaceAfter(editor, "=> Thrice(3);");
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("public static int Twelve() => Thrice(4);");
+            Ui.WaitFor(() => Said(7) == uncounted, () => $"the member typed into a file in no project to say '{uncounted}', where it says '{Said(7)}'");
+            Ui.Settle();
+            Assert.False(asked.IsCompleted, "Typed into a file in no project, whose counts the language server refused, the signposts asked the server for them again");
+
+            Ui.Click(editor, editor.RowAbovePoint(4, 0, 0) ?? throw new InvalidOperationException("Thrice's signpost is not drawn"));
+            string why = Refusals.UsagesUnread("Thrice", Passenger.Lsp.LspWords.InNoProject).Shown;
+            Ui.WaitFor(() => window.Status == why, () => $"a press on Thrice's '{uncounted}' to say '{why}', where the window says '{window.Status}'");
+
+            ModelContextProtocol.McpException refused = Assert.Throws<ModelContextProtocol.McpException>(() => Ui.Await(
+                new Passenger.App.Mcp.PassengerTools(window).Usages(Path.Combine("Loose", "Outside.cs"), 5, 23), "usages' answer on a method of a file in no project"));
+            Assert.Equal(new Passenger.Lsp.LanguageServerFailed(Passenger.Lsp.LspWords.InNoProject).Message, refused.Message);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private void Complexity_signposts_toggle_the_increments_at_the_line_ends_and_follow_edits()
     {
         MainWindow window = project.Open("Complexity.cs");
@@ -3529,12 +3584,18 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>A library type's decompiled source, which nobody can put right, is marked with no problem, and Problems lists
     /// none of it, in the File tab with it shown nor the Solution tab with solution-wide analysis on: held by the server that
     /// wrote it, and opened again in one that never did, as Restart C# Language Server or the next start's tabs open it,
-    /// where the server reads it as a file of no project and its own rules find much to suggest (#3049).</summary>
+    /// where the server reads it as a file of no project and its own rules find much to suggest (#3049). Its signposts ask
+    /// the server to count nothing (#3375).</summary>
     private void A_library_types_decompiled_source_is_marked_with_no_problem_and_problems_lists_none_of_it()
     {
         MainWindow window = project.Open("Program.cs");
         ProblemsTests.AnalyseSolution(window);
+        Task counted = window.CSharpService!.Session!.Server.HoldNext(Passenger.Lsp.LspMethods.DispatchDocumentExtensionMessage,
+            parameters => parameters is Passenger.Lsp.RoslynExtension.DispatchExtensionMessageParams { MessageName: Passenger.Roslyn.Extension.Handlers.Signposts } message
+                && Passenger.Lsp.MetadataAsSource.HoldsDocument(message.TextDocument.Uri), Task.CompletedTask);
         OpenDocument decompiled = Decompiled(window, "        in");
+        Ui.Settle();
+        Assert.False(counted.IsCompleted, $"The signposts of {decompiled.Name}, a library's code no project compiles, asked the language server for their counts, which it refuses");
         ProblemsModel problems = window.BottomPanel.Problems;
         foreach (string server in new[] { "the server that wrote it", "a server that never did" })
         {
