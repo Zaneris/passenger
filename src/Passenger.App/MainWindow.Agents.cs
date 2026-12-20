@@ -214,28 +214,36 @@ public partial class MainWindow
         return await AskForAgentAsync(dialog, () => Answered(dialog.Answered), McpWords.WaitsToOpen(agent, Words.Verbatim(name)), cancel);
     }
 
-    /// <summary>Asks the person whether an agent's call of a tool that changes something may go on, showing what it asked
-    /// with (<see cref="AgentToolDialog"/>): Allow Once, Allow until Close, Allow Always (never for input to Passenger's own
-    /// windows) or Deny, the window keeping an allowance beyond the call under <paramref name="key"/>; no answer within
-    /// <see cref="AgentAnswerLimit"/>, or <paramref name="cancel"/>, takes the question away.</summary>
-    internal Task<Admission> AllowAgentAsync(Words agent, string key, string tool, string title, bool ownWindows, IReadOnlyList<(string Name, string Value)> arguments,
+    /// <summary>Asks the person whether an agent's call of a tool that changes something may go on, showing what it would do
+    /// and what it asked with, in the person's words (<see cref="AgentToolDialog"/>, <see cref="Mcp.ToolsInWords"/>): Allow
+    /// Once, Allow until Close, Allow Always (never for input to Passenger's own windows) or Deny, the window keeping an
+    /// allowance beyond the call under <paramref name="key"/>; no answer within <see cref="AgentAnswerLimit"/>, or
+    /// <paramref name="cancel"/>, takes the question away.</summary>
+    internal Task<Admission> AllowAgentAsync(Words agent, string key, string tool, bool ownWindows, IReadOnlyList<(string Name, string Value)> arguments,
         CancellationToken cancel)
     {
         UiThread.Check();
-        string what = char.ToLowerInvariant(title[0]) + title[1..];
-        return AllowAgentAsync(agent, key, ownWindows ? $"{tool} in Passenger's windows" : tool,
-            ownWindows ? McpWords.WaitsToAllowInOwnWindows(agent, Words.Verbatim(tool)) : McpWords.WaitsToAllow(agent, Words.Verbatim(tool)),
-            new AgentToolDialog(agent, tool, what, ownWindows, arguments.Count == 0 ? null : AgentBlock(Mcp.AskedArguments.Of(arguments)), !ownWindows && KeepsAllowedTools), cancel);
+        Words does = Mcp.ToolsInWords.Does(tool) ?? Words.Verbatim(tool);
+        IReadOnlyList<AskedRow> asked = [.. arguments.Select(a => new AskedRow(Mcp.ToolsInWords.Argument(tool, a.Name) ?? Words.Verbatim(a.Name), ArgumentShown(a.Value)))];
+        return AllowAgentAsync(agent, key, ownWindows ? $"{tool} in Passenger's windows" : tool, McpWords.WaitsToAllow(agent, does),
+            new AgentToolDialog(agent, does, ownWindows, asked, !ownWindows && KeepsAllowedTools), cancel);
     }
 
+    /// <summary>An argument's value as an agent's question shows it (<see cref="Mcp.AskedArguments"/>), saying where it was
+    /// cut and how long it is.</summary>
+    private static Words ArgumentShown(string value) => Mcp.AskedArguments.Cut(value) is int cut && cut < value.Length
+        ? McpWords.ValueCut(Words.Verbatim(Mcp.AskedArguments.Shown(value)), cut, value.Length)
+        : Words.Verbatim(Mcp.AskedArguments.Shown(value));
+
     /// <summary>Asks the person whether an agent may use every tool that changes something, <paramref name="tools"/>, without
-    /// a question at each call (<see cref="AgentToolDialog"/>): Allow Once for the agent's connection, Allow until Close,
-    /// Allow Always or Deny, kept as a tool's are under <paramref name="key"/>; no answer within
+    /// a question at each call (<see cref="AgentToolDialog"/>), naming what each does: Allow Once for the agent's connection,
+    /// Allow until Close, Allow Always or Deny, kept as a tool's are under <paramref name="key"/>; no answer within
     /// <see cref="AgentAnswerLimit"/>, or <paramref name="cancel"/>, takes the question away.</summary>
     internal Task<Admission> AllowAgentEveryToolAsync(Words agent, string key, IEnumerable<string> tools, CancellationToken cancel)
     {
         UiThread.Check();
-        return AllowAgentAsync(agent, key, "every tool", McpWords.WaitsToAllowEveryTool(agent), new AgentToolDialog(agent, AgentBlock(string.Join(", ", tools)), KeepsAllowedTools), cancel);
+        Words listed = Plural.Listed([.. tools.Select(t => Mcp.ToolsInWords.Does(t) ?? Words.Verbatim(t)).OrderBy(t => t.Shown, Collation.Shown)]).Capitalized();
+        return AllowAgentAsync(agent, key, "every tool", McpWords.WaitsToAllowEveryTool(agent), new AgentToolDialog(agent, listed, KeepsAllowedTools), cancel);
     }
 
     /// <summary>Asks the person a question of an agent's use of tools, <paramref name="named"/> as the log names them in
@@ -420,15 +428,16 @@ public partial class MainWindow
         return true;
     }
 
-    internal void AgentWorkStarted(string title)
+    /// <summary>An agent's call of <paramref name="tool"/>, which changes something, began: the status bar says what it does.</summary>
+    internal void AgentWorkStarted(string tool)
     {
-        agentWork.Add(title);
+        agentWork.Add(tool);
         ShowAgents();
     }
 
-    internal void AgentWorkEnded(string title)
+    internal void AgentWorkEnded(string tool)
     {
-        agentWork.Remove(title);
+        agentWork.Remove(tool);
         ShowAgents();
     }
 
@@ -441,7 +450,7 @@ public partial class MainWindow
         AgentButton.Classes.Set(StyleClasses.Asking, asking);
         AgentIcon.IsVisible = asking;
         ShownWords.Set(AgentText, TextBlock.TextProperty, asking ? agentQuestions[^1]
-            : agentWork.Count > 0 ? McpWords.AgentWorking(Words.Verbatim(agentWork[^1]))
+            : agentWork.Count > 0 ? McpWords.AgentWorking(Mcp.ToolsInWords.Does(agentWork[^1])?.Capitalized() ?? Words.Verbatim(agentWork[^1]))
             : McpWords.AgentsConnected(agents));
         ShownWords.Set(AgentButton, ToolTip.TipProperty, asking ? McpWords.AgentAskingTip : McpWords.AgentUsingTip);
     }
@@ -453,17 +462,5 @@ public partial class MainWindow
         {
             dialog.Activate();
         }
-    }
-
-    /// <summary>What an agent's question shows in code's type (a call's arguments, the tools it would allow), scrolling
-    /// past a height.</summary>
-    private static Control AgentBlock(string text)
-    {
-        Border frame = ColouredCode.Plain(text);
-        frame.MaxHeight = 200;
-        Control shown = frame.Child!;
-        frame.Child = null;
-        frame.Child = new ScrollViewer { Content = shown, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
-        return frame;
     }
 }

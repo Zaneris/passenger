@@ -324,18 +324,19 @@ public abstract class McpRig : IDisposable
     protected static IEnumerable<Avalonia.Controls.Window> Questions(MainWindow window) =>
         window.OwnedWindows.Where(w => w is AgentToolDialog or ConfirmDialog);
 
-    /// <summary>An agent's call the window first asks the person about, its question naming the tool and what it would do;
-    /// allowed for the session, the call's answer.</summary>
-    protected JsonElement Asked(MainWindow window, McpClient client, [IdentifierOf(typeof(McpTools))] string tool, string what, Dictionary<string, object?>? arguments = null)
+    /// <summary>An agent's call the window first asks the person about, its question saying what the tool would do; allowed
+    /// until the window closes, the call's answer.</summary>
+    protected JsonElement Asked(MainWindow window, McpClient client, [IdentifierOf(typeof(McpTools))] string tool, Dictionary<string, object?>? arguments = null)
     {
         Task<JsonElement> calling = Waiting.Apart(() => Call(client, tool, arguments));
         Avalonia.Controls.Window asked = Question(window, $"the question for the agent's {tool}");
-        string[] said = Texts(asked);
-        Assert.True(said.Contains($"Allow {tool}?") && said.Any(t => t.Contains($"wants to {what} (its {tool} tool)", StringComparison.Ordinal)),
-            $"The question for the agent's {tool} said: {string.Join(" | ", said)}");
+        Assert.True(asked.Title == WantsTo(tool), $"The question for the agent's {tool} said: {string.Join(" | ", Texts(asked))}");
         Press(asked, McpWords.AllowUntilClose.English);
         return Await(calling, $"the agent's {tool}");
     }
+
+    /// <summary>The title of the question whether the rig's agent may use a tool: what the tool would do.</summary>
+    protected static string WantsTo([IdentifierOf(typeof(McpTools))] string tool) => McpWords.WantsTo(Words.Verbatim(Agent.Title!), ToolsInWords.Does(tool)!).English;
 
     /// <summary>An agent's call answered without a question to the person.</summary>
     protected JsonElement Unasked(MainWindow window, McpClient client, [IdentifierOf(typeof(McpTools))] string tool, Dictionary<string, object?>? arguments = null) =>
@@ -353,8 +354,10 @@ public abstract class McpRig : IDisposable
         return Await(calling, $"the agent's {tool}");
     }
 
+    /// <summary>The words a dialog shows, as read: a value broken between its parts (a file's name at its dot) whole.</summary>
     protected static string[] Texts(Avalonia.Controls.Window dialog) =>
-        [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(dialog).OfType<Avalonia.Controls.TextBlock>().Select(t => t.Text ?? string.Empty)];
+        [.. Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(dialog).OfType<Avalonia.Controls.TextBlock>()
+            .Select(t => (t.Text ?? string.Empty).Replace(TrimmedTip.PartBreak.ToString(), string.Empty, StringComparison.Ordinal))];
 
     protected static void Press(Avalonia.Controls.Window dialog, string button)
     {

@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppClick" xml:space="preserve">
+    <value>click in the app</value>
+    <comment>What an agent's tool app_click does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: clicks a control of an app it runs, or of Passenger's own windows.</comment>
+  </data>
+  <data name="AppKey" xml:space="preserve">
+    <value>press keys in the app</value>
+    <comment>What an agent's tool app_key does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: presses keys in an app it runs.</comment>
+  </data>
+  <data name="AppScroll" xml:space="preserve">
+    <value>scroll in the app</value>
+    <comment>What an agent's tool app_scroll does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: turns the mouse wheel over an app it runs.</comment>
+  </data>
+  <data name="AppType" xml:space="preserve">
+    <value>type into the app</value>
+    <comment>What an agent's tool app_type does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: types text into an app it runs.</comment>
+  </data>
+  <data name="ApplyCodeAction" xml:space="preserve">
+    <value>apply a fix or refactoring</value>
+    <comment>What an agent's tool apply_code_action does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: applies one of Show Fixes and Refactorings' fixes.</comment>
+  </data>
+  <data name="BreakpointSet" xml:space="preserve">
+    <value>set or remove a breakpoint</value>
+    <comment>What an agent's tool breakpoint_set does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: sets, changes or removes a breakpoint.</comment>
+  </data>
+  <data name="Build" xml:space="preserve">
+    <value>build or publish</value>
+    <comment>What an agent's tool build does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: builds the solution, or publishes a project or exports a Godot game.</comment>
+  </data>
+  <data name="ContainerAction" xml:space="preserve">
+    <value>manage a container</value>
+    <comment>What an agent's tool container_action does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: starts, stops, restarts or removes a container, as the Containers window's buttons do.</comment>
+  </data>
+  <data name="ContainerExec" xml:space="preserve">
+    <value>run a command in a container</value>
+    <comment>What an agent's tool container_exec does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs a shell command in a running container.</comment>
+  </data>
+  <data name="DebugAttach" xml:space="preserve">
+    <value>attach the debugger to a running program</value>
+    <comment>What an agent's tool debug_attach does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Attach to Process.</comment>
+  </data>
+  <data name="DebugContinue" xml:space="preserve">
+    <value>resume the debugged program</value>
+    <comment>What an agent's tool debug_continue does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: lets the paused program go on.</comment>
+  </data>
+  <data name="DebugEvaluate" xml:space="preserve">
+    <value>evaluate an expression in the debugged program</value>
+    <comment>What an agent's tool debug_evaluate does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs C# in the paused program.</comment>
+  </data>
+  <data name="DebugInput" xml:space="preserve">
+    <value>type into the debugged program</value>
+    <comment>What an agent's tool debug_input does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: sends a line to the debugged program's console.</comment>
+  </data>
+  <data name="DebugPause" xml:space="preserve">
+    <value>pause the debugged program</value>
+    <comment>What an agent's tool debug_pause does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Pause.</comment>
+  </data>
+  <data name="DebugSetNextStatement" xml:space="preserve">
+    <value>set the next statement to run</value>
+    <comment>What an agent's tool debug_set_next_statement does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Set Next Statement.</comment>
+  </data>
+  <data name="DebugStart" xml:space="preserve">
+    <value>debug a run configuration</value>
+    <comment>What an agent's tool debug_start does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: starts a run configuration under the debugger.</comment>
+  </data>
+  <data name="DebugStep" xml:space="preserve">
+    <value>step through the debugged program</value>
+    <comment>What an agent's tool debug_step does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Step Over, Into or Out.</comment>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>edit a file</value>
+    <comment>What an agent's tool edit does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: replaces text in a file.</comment>
+  </data>
+  <data name="Format" xml:space="preserve">
+    <value>reformat a file</value>
+    <comment>What an agent's tool format does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Reformat Code.</comment>
+  </data>
+  <data name="GodotEditor" xml:space="preserve">
+    <value>work in Godot's editor</value>
+    <comment>What an agent's tool godot_editor does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: changes or plays the scene open in the person's Godot editor.</comment>
+  </data>
+  <data name="HotReload" xml:space="preserve">
+    <value>apply Hot Reload changes</value>
+    <comment>What an agent's tool hot_reload does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Apply Hot Reload Changes.</comment>
+  </data>
+  <data name="IdeAction" xml:space="preserve">
+    <value>run one of Passenger's actions</value>
+    <comment>What an agent's tool ide_action does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs an action as its menu item or keys would.</comment>
+  </data>
+  <data name="LocalHistoryLabel" xml:space="preserve">
+    <value>put a Local History label</value>
+    <comment>What an agent's tool local_history_label does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Put Label.</comment>
+  </data>
+  <data name="LocalHistoryRevert" xml:space="preserve">
+    <value>revert to a Local History version</value>
+    <comment>What an agent's tool local_history_revert does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: puts a file or folder back as Local History kept it.</comment>
+  </data>
+  <data name="NugetInstall" xml:space="preserve">
+    <value>change a project's packages</value>
+    <comment>What an agent's tool nuget_install does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: installs, updates or removes a NuGet package of a project.</comment>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>open a folder, solution, project or file</value>
+    <comment>What an agent's tool open does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: opens it in the window.</comment>
+  </data>
+  <data name="Profile" xml:space="preserve">
+    <value>profile a run configuration</value>
+    <comment>What an agent's tool profile does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Profile.</comment>
+  </data>
+  <data name="Refactor" xml:space="preserve">
+    <value>refactor code across the solution</value>
+    <comment>What an agent's tool refactor does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: one of the IDE's refactorings.</comment>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>rename a symbol</value>
+    <comment>What an agent's tool rename does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: renames a symbol everywhere it is used.</comment>
+  </data>
+  <data name="ReplaceInFiles" xml:space="preserve">
+    <value>replace text in files</value>
+    <comment>What an agent's tool replace_in_files does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Replace in Files' Replace All.</comment>
+  </data>
+  <data name="RequestFullAccess" xml:space="preserve">
+    <value>ask for every tool</value>
+    <comment>What an agent's tool request_full_access does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: asks the person to allow every tool at once.</comment>
+  </data>
+  <data name="Run" xml:space="preserve">
+    <value>start a run configuration</value>
+    <comment>What an agent's tool run does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Run.</comment>
+  </data>
+  <data name="SaveAll" xml:space="preserve">
+    <value>save every file</value>
+    <comment>What an agent's tool save_all does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Save All.</comment>
+  </data>
+  <data name="SettingsSet" xml:space="preserve">
+    <value>change settings</value>
+    <comment>What an agent's tool settings_set does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: changes settings as the Settings dialog's OK does.</comment>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>stop what runs</value>
+    <comment>What an agent's tool stop does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Stop.</comment>
+  </data>
+  <data name="TerminalRun" xml:space="preserve">
+    <value>run a command in the terminal</value>
+    <comment>What an agent's tool terminal_run does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: types a command into the Terminal window's shell.</comment>
+  </data>
+  <data name="TestsRun" xml:space="preserve">
+    <value>run tests</value>
+    <comment>What an agent's tool tests_run does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: runs unit tests.</comment>
+  </data>
+  <data name="VcsCheckout" xml:space="preserve">
+    <value>check out a branch</value>
+    <comment>What an agent's tool vcs_checkout does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's checkout.</comment>
+  </data>
+  <data name="VcsCommit" xml:space="preserve">
+    <value>commit changes</value>
+    <comment>What an agent's tool vcs_commit does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's commit.</comment>
+  </data>
+  <data name="VcsResolve" xml:space="preserve">
+    <value>resolve a conflict</value>
+    <comment>What an agent's tool vcs_resolve does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: resolves a file Git has in conflict.</comment>
+  </data>
+  <data name="VcsStash" xml:space="preserve">
+    <value>stash or unstash changes</value>
+    <comment>What an agent's tool vcs_stash does, written to follow "wants to" as the question about its call says it ({agent} wants to …, McpWords.WantsTo), and shown with a capital as the status bar names the agent's work and Settings' Agents page lists the tools allowed: Git's stash.</comment>
+  </data>
+</root>

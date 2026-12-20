@@ -1748,9 +1748,8 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             Task<CallToolResult> denied = Waiting.Apart(() => Result(client, McpTools.Run, run));
             Avalonia.Controls.Window asked = Question(window, "the question for the agent's run");
             string[] said = Texts(asked);
-            Assert.Contains("Allow run?", said);
-            Assert.Contains(said, t => t.Contains("wants to run a configuration", StringComparison.Ordinal));
-            Assert.Contains("waitSeconds: 600", said);
+            Assert.Equal(WantsTo(McpTools.Run), asked.Title);
+            Assert.True(said.Contains(AgentArgumentWords.SecondsToWait.English) && said.Contains("600"), $"The question for the agent's run said: {string.Join(" | ", said)}");
             Press(asked, "Deny");
             CallToolResult no = Await(denied, "the denied run");
             Assert.True(no.IsError, "A run the person denied ran");
@@ -1760,7 +1759,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             using CancellationTokenSource giveUp = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
             Task<CallToolResult> allowed = Waiting.Apart(() => CallGivingUp(client, McpTools.Run, run, giveUp.Token));
             Press(Question(window, "the question asked again"), McpWords.AllowUntilClose.English);
-            WaitFor(() => window.Runner.IsRunning && window.AgentStatus == "Agent: Run a configuration", "the agent's run in the status bar");
+            WaitFor(() => window.Runner.IsRunning && window.AgentStatus == McpWords.AgentWorking(ToolsInWords.Does(McpTools.Run)!.Capitalized()).English, "the agent's run in the status bar");
 
             giveUp.Cancel();
             WaitFor(() => allowed.IsCompleted, "the call given up");
@@ -1772,7 +1771,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             Task<CallToolResult> again = Waiting.Apart(() => Result(client, McpTools.Run, run));
             WaitFor(() => window.Runner.IsRunning || Questions(window).Any(), "the run allowed before");
             Assert.Empty(Questions(window));
-            WaitFor(() => window.AgentStatus == "Agent: Run a configuration", "the second run in the status bar");
+            WaitFor(() => window.AgentStatus == McpWords.AgentWorking(ToolsInWords.Does(McpTools.Run)!.Capitalized()).English, "the second run in the status bar");
             Gone(client);
             WaitFor(() => window.AgentStatus is null, "the window to stop waiting on the run of the agent that went");
             WaitFor(() => again.IsCompleted, "the call of the agent that went");
@@ -2022,7 +2021,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
                 $"The agent's commands reached the person's program, which reads its input:\n{TerminalTests.Screen(persons.Session)}");
 
             // The agent's own run of the configuration, in place of the person's, takes the agent's line.
-            Asked(window, client, McpTools.Run, "run a configuration", new() { ["waitSeconds"] = 1 });
+            Asked(window, client, McpTools.Run, new() { ["waitSeconds"] = 1 });
             TerminalRun owns = Assert.IsType<TerminalRun>(window.RunInTerminal);
             Assert.True(owns != persons && owns.IsRunning, "The agent's run of the configuration did not start its own program");
             Assert.Contains("agent-own", Await(Waiting.Apart(() => Call(client, McpTools.TerminalRun, new() { ["command"] = "echo agent-own", ["waitSeconds"] = 2 })), "the agent's command to its own program").GetString()!,

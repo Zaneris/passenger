@@ -319,7 +319,7 @@ public sealed class ProjectTelemetryTests : McpRig
             Task<JsonElement> looked = Waiting.Apart(() => Call(client, McpTools.Workspace));
             Press(Admission(window, "the window to ask whether the agent may work there"), McpWords.Allow.English);
             Await(looked, "the agent's look at the workspace");
-            JsonElement ran = Asked(window, client, McpTools.Run, "run a configuration", new() { ["telemetry"] = true, ["waitSeconds"] = 120 });
+            JsonElement ran = Asked(window, client, McpTools.Run, new() { ["telemetry"] = true, ["waitSeconds"] = 120 });
             Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The agent's run with telemetry answered: {ran}");
             Assert.True(window.Configurations.Single(c => c.Name == Name).Telemetry,
                 "An agent's run with telemetry left its configuration collecting nothing, so its next run and telemetry have no logs");

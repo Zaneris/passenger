@@ -12,30 +12,31 @@ namespace Passenger.App.Mcp;
 /// no answer, and Escape and closing answer Deny.</summary>
 public sealed class AgentToolDialog : IdeWindow
 {
+    /// <param name="does">What the tool would do, in the person's words (<see cref="ToolsInWords.Does"/>).</param>
     /// <param name="ownWindows">Whether the call gives input to Passenger's own windows (an app_ tool's app ide), which the
     /// question names, as there the agent's input does what the person's would.</param>
+    /// <param name="arguments">The call's arguments, each named as the person reads it, its value as given.</param>
     /// <param name="always">Whether Allow Always is offered: the window keeps the folder's allowances.</param>
-    public AgentToolDialog(Words agent, string tool, string what, bool ownWindows, Control? arguments, bool always)
+    public AgentToolDialog(Words agent, Words does, bool ownWindows, IReadOnlyList<AskedRow> arguments, bool always)
     {
-        Words toolName = Words.Verbatim(tool);
-        DialogFooter.Question(this, ownWindows ? McpWords.AllowToolInOwnWindows(toolName) : McpWords.AllowTool(toolName),
+        DialogFooter.Question(this, McpWords.WantsTo(agent, does),
         [
-            DialogFooter.Paragraph(ownWindows ? McpWords.WantsToInOwnWindows(agent, Words.Verbatim(what), toolName) : McpWords.WantsTo(agent, Words.Verbatim(what), toolName)),
-            DialogFooter.Paragraph(ownWindows ? McpWords.AllowOnceSaysInOwnWindows(toolName) : always ? McpWords.AllowAlwaysSays(toolName) : McpWords.AllowOnceSays(toolName)),
-            .. arguments is null ? [] : new[] { arguments },
+            .. ownWindows ? new[] { DialogFooter.Paragraph(McpWords.InOwnWindows) } : [],
+            .. arguments.Count == 0 ? [] : new Control[] { FormRows.Asked(arguments) },
+            DialogFooter.Paragraph(ownWindows ? McpWords.AllowOnceSaysInOwnWindows : always ? McpWords.AllowAlwaysSays : McpWords.AllowOnceSays),
         ], Answers(always), width: QuestionWidth(always));
     }
 
     /// <summary>The question for every tool that changes something at once (the agent's request_full_access), naming what
-    /// they do in the person's words over <paramref name="tools"/>, the list of them, Allow Always offered as
+    /// they do in the person's words over <paramref name="tools"/>, what each does, Allow Always offered as
     /// <paramref name="always"/> says.</summary>
-    public AgentToolDialog(Words agent, Control tools, bool always)
+    public AgentToolDialog(Words agent, Words tools, bool always)
     {
         DialogFooter.Question(this, McpWords.AllowEveryTool,
         [
             DialogFooter.Paragraph(McpWords.AsksEveryTool(agent)),
             DialogFooter.Paragraph(always ? McpWords.EveryToolAlwaysSays : McpWords.EveryToolSays),
-            tools,
+            DialogFooter.Paragraph(tools),
         ], Answers(always), width: QuestionWidth(always));
     }
 

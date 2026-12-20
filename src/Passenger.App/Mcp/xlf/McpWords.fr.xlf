@@ -22,40 +22,35 @@
         <target state="translated" state-qualifier="leveraged-mt">Refuser</target>
         <note>The answer to an agent's tool question refusing it.</note>
       </trans-unit>
-      <trans-unit id="AllowTool">
-        <source>Allow {tool}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Autoriser {tool} ?</target>
-        <note>The title of the question whether an agent may use one of its tools; {tool} is the tool's name, as edit.</note>
-      </trans-unit>
-      <trans-unit id="AllowToolInOwnWindows">
-        <source>Allow {tool} in Passenger's windows?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Autoriser {tool} dans les fenêtres de Passenger ?</target>
-        <note>The title of the question whether an agent may give input to Passenger's own windows; {tool} is the tool's name, as app_click.</note>
-      </trans-unit>
       <trans-unit id="WantsTo">
-        <source>{agent}, connected through Passenger's MCP server, wants to {what} (its {tool} tool).</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent}, connecté via le serveur MCP de Passenger, veut effectuer ceci : {what} (avec son outil {tool}).</target>
-        <note>What an agent's call would do; {agent} is the agent's name, {what} what the tool does as its title says it in English (edit a file), {tool} the tool's name.</note>
+        <source>{agent} wants to {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} veut {what}</target>
+        <note>The title of the question whether an agent's call of a tool may go on; {agent} is the agent's name, {what} what the tool would do as AgentToolWords says it, written to follow "wants to" (edit a file). The call's arguments follow it as labelled rows.</note>
       </trans-unit>
-      <trans-unit id="WantsToInOwnWindows">
-        <source>{agent}, connected through Passenger's MCP server, wants to {what} (its {tool} tool), the app being Passenger's own windows, where its input does what yours would.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent}, connecté via le serveur MCP de Passenger, veut effectuer ceci : {what} (avec son outil {tool}). L’application est ici les fenêtres mêmes de Passenger, où ses saisies ont le même effet que les vôtres.</target>
-        <note>What an agent's call giving input to Passenger's own windows would do; {agent} is the agent's name, {what} what the tool does as its title says it in English, {tool} the tool's name.</note>
+      <trans-unit id="InOwnWindows">
+        <source>The app is Passenger's own windows, where its input does what yours would.</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’application, ce sont les fenêtres mêmes de Passenger, où ses saisies ont le même effet que les vôtres.</target>
+        <note>Under the title of the question whether an agent may give input (a click, keys, text) to Passenger's own windows, where the app the tool names is Passenger itself.</note>
+      </trans-unit>
+      <trans-unit id="ValueCut">
+        <source>{value}… (cut at {cut, number} of {length, number} characters)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value}… (coupé à {cut, number} sur {length, number} caractères)</target>
+        <note>An argument of an agent's call too long for the question to show whole; {value} is its first {cut} characters, as given, of the {length} it has.</note>
       </trans-unit>
       <trans-unit id="AllowOnceSays">
-        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use {tool} here unasked until this window closes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">« Autoriser une fois » laisse passer ce seul appel. « Autoriser jusqu’à la fermeture » permet à tout agent d’utiliser {tool} ici sans demander jusqu’à la fermeture de cette fenêtre.</target>
-        <note>What a tool question's answers do; {tool} is the tool's name.</note>
+        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use this tool here unasked until this window closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">« Autoriser une fois » laisse passer ce seul appel. « Autoriser jusqu’à la fermeture » permet à tout agent d’utiliser cet outil ici sans demander jusqu’à la fermeture de cette fenêtre.</target>
+        <note>What a tool question's answers do; this tool is the one the question's title says the agent wants to use.</note>
       </trans-unit>
       <trans-unit id="AllowOnceSaysInOwnWindows">
-        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use {tool} in Passenger's windows unasked until this window closes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">« Autoriser une fois » laisse passer ce seul appel. « Autoriser jusqu’à la fermeture » permet à tout agent d’utiliser {tool} dans les fenêtres de Passenger sans demander jusqu’à la fermeture de cette fenêtre.</target>
-        <note>What the answers of a question about input to Passenger's own windows do; {tool} is the tool's name.</note>
+        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use this tool in Passenger's windows unasked until this window closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">« Autoriser une fois » laisse passer ce seul appel. « Autoriser jusqu’à la fermeture » permet à tout agent d’utiliser cet outil dans les fenêtres de Passenger sans demander jusqu’à la fermeture de cette fenêtre.</target>
+        <note>What the answers of a question about input to Passenger's own windows do; this tool is the one the question's title says the agent wants to use.</note>
       </trans-unit>
       <trans-unit id="AllowAlwaysSays">
-        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use {tool} here unasked until this window closes, and Allow Always in this folder for good.</source>
-        <target state="translated" state-qualifier="leveraged-mt">« Autoriser une fois » laisse passer ce seul appel. « Autoriser jusqu’à la fermeture » permet à tout agent d’utiliser {tool} ici sans demander jusqu’à la fermeture de cette fenêtre, et « Toujours autoriser » dans ce dossier pour de bon.</target>
-        <note>What a tool question's answers do where it offers Allow Always; {tool} is the tool's name.</note>
+        <source>Allow Once lets this call alone go on. Allow until Close lets any agent use this tool here unasked until this window closes, and Allow Always in this folder for good.</source>
+        <target state="translated" state-qualifier="leveraged-mt">« Autoriser une fois » laisse passer ce seul appel. « Autoriser jusqu’à la fermeture » permet à tout agent d’utiliser cet outil ici sans demander jusqu’à la fermeture de cette fenêtre, et « Toujours autoriser » dans ce dossier pour de bon.</target>
+        <note>What a tool question's answers do where it offers Allow Always; this tool is the one the question's title says the agent wants to use.</note>
       </trans-unit>
       <trans-unit id="AllowEveryTool">
         <source>Allow every tool?</source>
@@ -133,14 +128,9 @@
         <note>The status bar while an agent's call waits on the person's answer whether it may open another folder or solution in the window.</note>
       </trans-unit>
       <trans-unit id="WaitsToAllow">
-        <source>{agent} waits for you: allow {tool}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} vous attend : autoriser {tool} ?</target>
-        <note>The status bar while an agent's call waits on the person's answer whether it may use a tool; {tool} is the tool's name.</note>
-      </trans-unit>
-      <trans-unit id="WaitsToAllowInOwnWindows">
-        <source>{agent} waits for you: allow {tool} in Passenger's windows?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} vous attend : autoriser {tool} dans les fenêtres de Passenger ?</target>
-        <note>The status bar while an agent's call giving input to Passenger's own windows waits on the person's answer; {tool} is the tool's name.</note>
+        <source>{agent} waits for you: allow it to {what}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} vous attend : l’autoriser à {what} ?</target>
+        <note>The status bar while an agent's call waits on the person's answer whether it may use a tool; {agent} is the agent's name, {what} what the tool would do as AgentToolWords says it, written to follow "wants to" (edit a file).</note>
       </trans-unit>
       <trans-unit id="WaitsToAllowEveryTool">
         <source>{agent} waits for you: allow every tool?</source>
@@ -150,7 +140,7 @@
       <trans-unit id="AgentWorking">
         <source>Agent: {work}</source>
         <target state="translated" state-qualifier="leveraged-mt">Agent : {work}</target>
-        <note>The status bar while an agent's call runs; {work} is what the tool does, as its title says it in English.</note>
+        <note>The status bar while an agent's call runs; {work} is what the tool does as AgentToolWords says it, with a capital (Edit a file).</note>
       </trans-unit>
       <trans-unit id="AgentsConnected">
         <source>{count, plural, one {Agent connected} other {# agents connected}}</source>

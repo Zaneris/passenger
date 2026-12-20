@@ -412,7 +412,7 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
         bool own = OnOwnWindows(arguments);
         string key = own ? $"{tool.Name} {PassengerTools.OwnWindows}" : tool.Name;
         string named = own ? $"{tool.Name} in Passenger's own windows (app {PassengerTools.OwnWindows})" : tool.Name;
-        (Admission said, string? folder) = await AnswerAsync(window, key, named, takenAway => window.AllowAgentAsync(Agent, key, tool.Name, tool.Title ?? tool.Name, own,
+        (Admission said, string? folder) = await AnswerAsync(window, key, named, takenAway => window.AllowAgentAsync(Agent, key, tool.Name, own,
             [.. (arguments ?? new Dictionary<string, JsonElement>()).Select(a => (a.Key, Shown(a.Value)))], takenAway), call, cancel);
         return said switch
         {
@@ -659,15 +659,14 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
         {
             return await base.InvokeAsync(request, cancel);
         }
-        string title = shown.Title ?? shown.Name;
-        UiThread.Post(() => window!.AgentWorkStarted(title));
+        UiThread.Post(() => window!.AgentWorkStarted(shown.Name));
         try
         {
             return await base.InvokeAsync(request, cancel);
         }
         finally
         {
-            UiThread.Post(() => window!.AgentWorkEnded(title));
+            UiThread.Post(() => window!.AgentWorkEnded(shown.Name));
         }
     }
 

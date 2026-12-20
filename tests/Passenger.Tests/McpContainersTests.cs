@@ -141,7 +141,7 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
             Task<JsonElement> running = Waiting.Apart(() => Call(client, McpTools.ContainerExec, new() { ["container"] = name, ["command"] = "echo $((6*7)) > /tmp/answer; cat /tmp/answer" }));
             Press(Admission(window, "the window to ask whether the agent may work there"), McpWords.Allow.English);
             Avalonia.Controls.Window asked = Question(window, "the question for the agent's command in the container");
-            Assert.Contains("Allow container_exec?", Texts(asked));
+            Assert.Equal(WantsTo(McpTools.ContainerExec), asked.Title);
             Assert.False(Docker.Run("exec", name, "sh", "-c", "test -e /tmp/answer && echo there || echo absent") == "there", "The command ran before the person allowed it");
             Press(asked, McpWords.AllowUntilClose.English);
             JsonElement ran = Await(running, "the command in the container");

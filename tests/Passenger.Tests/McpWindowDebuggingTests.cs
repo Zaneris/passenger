@@ -127,19 +127,19 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
         try
         {
             Assert.Equal("Nothing to save", Unasked(window, client, McpTools.SaveAll).GetString());
-            JsonElement ran = Asked(window, client, McpTools.Run, "run a configuration", new() { ["waitSeconds"] = 5 });
+            JsonElement ran = Asked(window, client, McpTools.Run, new() { ["waitSeconds"] = 5 });
             string output = ran.GetProperty("output").GetString()!;
             Assert.True(ran.GetProperty("stillRunning").GetBoolean() && output.Contains("red at the third row's fifth column", StringComparison.Ordinal),
                 $"The run in the terminal was answered without the program waiting for its key in its tab: {ran}");
             Assert.Equal("Stopped", Unasked(window, client, McpTools.Stop).GetString());
             WaitFor(() => window.RunInTerminal is { IsRunning: false }, "the program in the terminal to end");
 
-            Asked(window, client, McpTools.BreakpointSet, "set a breakpoint", new() { ["path"] = "Program.cs", ["line"] = 1 });
+            Asked(window, client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 1 });
             Unasked(window, client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 24 });
-            JsonElement stop = Asked(window, client, McpTools.DebugStart, "debug a configuration");
+            JsonElement stop = Asked(window, client, McpTools.DebugStart);
             Assert.True(stop.GetProperty("state").GetString() == "paused" && stop.GetProperty("location").GetString()!.StartsWith("Program.cs:1:", StringComparison.Ordinal),
                 $"Debugged in the terminal, the program did not stop on Main's first line: {stop}");
-            Assert.Equal("42", Asked(window, client, McpTools.DebugEvaluate, "evaluate an expression", new() { ["expression"] = "6 * 7" }).GetProperty("value").GetString());
+            Assert.Equal("42", Asked(window, client, McpTools.DebugEvaluate, new() { ["expression"] = "6 * 7" }).GetProperty("value").GetString());
             Assert.Equal("0", Unasked(window, client, McpTools.DebugEvaluate, new() { ["expression"] = "args.Length" }).GetProperty("value").GetString());
             string set = Unasked(window, client, McpTools.DebugEvaluate, new() { ["expression"] = "line", ["value"] = "\"forty\"" }).GetProperty("value").GetString()!;
             Assert.Contains("forty", set, StringComparison.Ordinal);
@@ -151,7 +151,7 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
             Await(Waiting.Apart(() => Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 24, ["remove"] = true })), "the other breakpoint's removal");
             Await(Waiting.Apart(() => Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 1 })), "the program let go");
             WaitFor(() => window.Debugger.Session?.Terminal?.Session.Screen.Lines.Any(l => l.Text() == "key?") == true, "the program to ask for a key in its tab");
-            Asked(window, client, McpTools.DebugInput, "type into the program's console", new() { ["text"] = "q", ["newline"] = false });
+            Asked(window, client, McpTools.DebugInput, new() { ["text"] = "q", ["newline"] = false });
             // The program ends in the pseudo-locale: its tab says so in the person's language, an agent's output in English.
             UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
             try

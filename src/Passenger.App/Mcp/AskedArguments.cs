@@ -4,11 +4,11 @@ using System.Text;
 
 namespace Passenger.App.Mcp;
 
-/// <summary>A call's arguments as the person's question shows them, each on a line of its own: a value's line breaks, tabs,
-/// backslashes and the characters that move, join or hide text (controls, direction marks, zero widths, tags, variation
-/// selectors, halves of a pair alone) written as escapes, read a character as Unicode counts them, so no value reads as
-/// another argument or shows other than it is, and one longer than <see cref="Longest"/> characters cut there, saying how
-/// many it had. Pure.</summary>
+/// <summary>A call's arguments as the person's question shows them, each a row of its own beside its name: a value's line
+/// breaks, tabs, backslashes and the characters that move, join or hide text (controls, direction marks, zero widths, tags,
+/// variation selectors, halves of a pair alone) written as escapes, read a character as Unicode counts them, so no value
+/// reads as another argument or shows other than it is, and one longer than <see cref="Longest"/> characters cut there.
+/// Pure.</summary>
 public static class AskedArguments
 {
     /// <summary>How many characters of a value the question shows.</summary>
@@ -18,21 +18,12 @@ public static class AskedArguments
     private static readonly SearchValues<char> Plain = SearchValues.Create(
         [.. Enumerable.Range(' ', '~' - ' ' + 1).Select(c => (char)c).Where(c => c != '\\')]);
 
-    /// <summary>The arguments, one per line, as name: value.</summary>
-    public static string Of(IReadOnlyList<(string Name, string Value)> arguments) =>
-        string.Join('\n', arguments.Select(a => $"{Escaped(a.Name)}: {Shown(a.Value)}"));
+    /// <summary>How many of a value's characters the question shows: all of them, or its first <see cref="Longest"/> where
+    /// it has more, never cutting between a character's two halves.</summary>
+    public static int Cut(string value) => value.Length <= Longest ? value.Length : char.IsHighSurrogate(value[Longest - 1]) ? Longest - 1 : Longest;
 
-    /// <summary>A value on one line, escaped, its first <see cref="Longest"/> characters where it has more, saying so.</summary>
-    public static string Shown(string value)
-    {
-        if (value.Length <= Longest)
-        {
-            return Escaped(value);
-        }
-        // Never cut between a character's two halves.
-        int cut = char.IsHighSurrogate(value[Longest - 1]) ? Longest - 1 : Longest;
-        return string.Create(CultureInfo.InvariantCulture, $"{Escaped(value[..cut])}… (cut at {cut:N0} of {value.Length:N0} characters)");
-    }
+    /// <summary>A value on one line, escaped, the characters <see cref="Cut"/> keeps.</summary>
+    public static string Shown(string value) => Escaped(value[..Cut(value)]);
 
     /// <summary>Text with each backslash doubled, so an escape is never the text's own, and each character that breaks a line
     /// or hides as an escape: \n, \r, \t, else \u and its code in four hex digits, \U and eight for one past the Basic

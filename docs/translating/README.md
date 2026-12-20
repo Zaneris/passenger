@@ -147,9 +147,10 @@ Every value is a message as ICU's MessageFormat writes it (`src/Passenger.Core/M
 - **Vim's error numbers** (`E486:`) stay first in each of Vim mode's errors, so a search for one finds Vim's help.
 - **Another program's own words**, quoted in a message (git's and the compiler's words, given as `{said}` or `{why}`),
   and a template's or a theme's own words, come from them, not from these files.
-- **Agents' English:** what an agent reads stays English (the MCP answers are not in these files), and a few messages
-  put an agent's English inside the person's words (`McpWords.resx`). Build such a sentence so the English slots in
-  whole, after a colon or in quotation marks (`{agent} möchte: {what}`), never inflected.
+- **Agents' English:** what an agent reads stays English (the MCP answers are not in these files). What its tools do
+  and their arguments' names, which the person's question about a call shows, are translated (`AgentToolWords.resx`,
+  `AgentArgumentWords.resx`): write each tool's words in the one form `McpWords`' sentences around them take in your
+  language (`{agent} möchte {what}`, `Darf er {what}?`).
 - **Gherkin's keywords** Given, When, Then where a message names them as keywords, and Gherkin's own words in a step.
 
 Everything else is translated, Passenger's own feature names included (Local History, Live Visual Tree, Step Library),

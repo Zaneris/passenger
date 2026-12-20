@@ -1,0 +1,435 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Action" xml:space="preserve">
+    <value>Action</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: what a tool is to do (a container's start or stop, a stash's push or pop, an action's id).</comment>
+  </data>
+  <data name="AllMatches" xml:space="preserve">
+    <value>Every match</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether an edit replaces each place its old text stands, not one alone.</comment>
+  </data>
+  <data name="App" xml:space="preserve">
+    <value>App</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the running app the input goes to.</comment>
+  </data>
+  <data name="Attach" xml:space="preserve">
+    <value>Attach to a running program</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the profiler attaches to what runs rather than starting it.</comment>
+  </data>
+  <data name="Attribute" xml:space="preserve">
+    <value>Attribute</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a XAML attribute a breakpoint is set on.</comment>
+  </data>
+  <data name="BindingErrors" xml:space="preserve">
+    <value>Binding errors</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the program stops at a failed XAML binding.</comment>
+  </data>
+  <data name="Capture" xml:space="preserve">
+    <value>Expressions to capture</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: what a snapshot breakpoint writes down at each hit.</comment>
+  </data>
+  <data name="Choice" xml:space="preserve">
+    <value>Choice</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: one of a fix's choices.</comment>
+  </data>
+  <data name="Clicks" xml:space="preserve">
+    <value>Clicks</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how many clicks (2 a double click).</comment>
+  </data>
+  <data name="Column" xml:space="preserve">
+    <value>Column</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a column of a line.</comment>
+  </data>
+  <data name="Commit" xml:space="preserve">
+    <value>Commit</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a Git commit.</comment>
+  </data>
+  <data name="Container" xml:space="preserve">
+    <value>Container</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a Docker container.</comment>
+  </data>
+  <data name="Coverage" xml:space="preserve">
+    <value>Measure coverage</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a test run measures which lines the tests ran.</comment>
+  </data>
+  <data name="Debug" xml:space="preserve">
+    <value>Debug</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether tests run under the debugger.</comment>
+  </data>
+  <data name="DebugExport" xml:space="preserve">
+    <value>Debug export</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a Godot export is a debug one.</comment>
+  </data>
+  <data name="DebugSession" xml:space="preserve">
+    <value>Debug session</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: which program being debugged.</comment>
+  </data>
+  <data name="DespiteConflicts" xml:space="preserve">
+    <value>Despite conflicts</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a rename goes on where it meets a name in use.</comment>
+  </data>
+  <data name="DescribeOnly" xml:space="preserve">
+    <value>Describe only</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a refactoring only says what it would do.</comment>
+  </data>
+  <data name="Element" xml:space="preserve">
+    <value>Element</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: an element of an app's window, as the Live Visual Tree lists them.</comment>
+  </data>
+  <data name="EndColumn" xml:space="preserve">
+    <value>End column</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the column a selection ends at.</comment>
+  </data>
+  <data name="EndLine" xml:space="preserve">
+    <value>End line</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the line a selection ends on.</comment>
+  </data>
+  <data name="Exception" xml:space="preserve">
+    <value>Exception</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: an exception's type.</comment>
+  </data>
+  <data name="ExportPath" xml:space="preserve">
+    <value>Export path</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: where a Godot export is written.</comment>
+  </data>
+  <data name="Expression" xml:space="preserve">
+    <value>Expression</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a C# expression.</comment>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>File</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a file.</comment>
+  </data>
+  <data name="FileOrFolder" xml:space="preserve">
+    <value>File or folder</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a file or folder put back as Local History kept it.</comment>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>Files</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the files a commit takes.</comment>
+  </data>
+  <data name="Filter" xml:space="preserve">
+    <value>Filter</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the tests whose names hold these words.</comment>
+  </data>
+  <data name="Find" xml:space="preserve">
+    <value>Find</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text Replace in Files looks for.</comment>
+  </data>
+  <data name="FixOrRefactoring" xml:space="preserve">
+    <value>Fix or refactoring</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the fix or refactoring applied, by its title.</comment>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Folder</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a folder searched.</comment>
+  </data>
+  <data name="Frame" xml:space="preserve">
+    <value>Frame</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a frame of the paused thread's stack.</comment>
+  </data>
+  <data name="Framework" xml:space="preserve">
+    <value>Framework</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a .NET framework a project builds for.</comment>
+  </data>
+  <data name="HistoryVersion" xml:space="preserve">
+    <value>Local History version</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the Local History version a file is put back to.</comment>
+  </data>
+  <data name="HotReload" xml:space="preserve">
+    <value>Hot Reload</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a run takes edits as it runs.</comment>
+  </data>
+  <data name="HotSpots" xml:space="preserve">
+    <value>Hot spots</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how many hot spots a profile lists.</comment>
+  </data>
+  <data name="InTerminal" xml:space="preserve">
+    <value>In the terminal</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the program runs in a Terminal tab.</comment>
+  </data>
+  <data name="Input" xml:space="preserve">
+    <value>Input</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: what an action is given to work with.</comment>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Keys</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the keys pressed.</comment>
+  </data>
+  <data name="KeysHeld" xml:space="preserve">
+    <value>Keys held</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the keys held down, as Ctrl or Shift.</comment>
+  </data>
+  <data name="LetThreadsRun" xml:space="preserve">
+    <value>Let every thread run</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether an evaluation lets the program's other threads run.</comment>
+  </data>
+  <data name="Line" xml:space="preserve">
+    <value>Line</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a line of a file.</comment>
+  </data>
+  <data name="Lines" xml:space="preserve">
+    <value>Lines</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the lines of a file a commit takes.</comment>
+  </data>
+  <data name="MarkObject" xml:space="preserve">
+    <value>Mark the object</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the value's object is marked, as Mark Object does.</comment>
+  </data>
+  <data name="MemorySnapshot" xml:space="preserve">
+    <value>Memory snapshot</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a profile takes a memory snapshot too.</comment>
+  </data>
+  <data name="MergedText" xml:space="preserve">
+    <value>Merged text</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text a file in conflict is resolved to.</comment>
+  </data>
+  <data name="Method" xml:space="preserve">
+    <value>Method</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a method, by its name.</comment>
+  </data>
+  <data name="MouseButton" xml:space="preserve">
+    <value>Mouse button</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: which mouse button clicks.</comment>
+  </data>
+  <data name="MovesMessage" xml:space="preserve">
+    <value>Moves' commit message</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the message of a commit of the moved files alone, made first.</comment>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a name given (a node's, a key's).</comment>
+  </data>
+  <data name="NewBranch" xml:space="preserve">
+    <value>New branch</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the branch is made new.</comment>
+  </data>
+  <data name="NewName" xml:space="preserve">
+    <value>New name</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a symbol's new name.</comment>
+  </data>
+  <data name="NewText" xml:space="preserve">
+    <value>New text</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text an edit writes.</comment>
+  </data>
+  <data name="NewValue" xml:space="preserve">
+    <value>New value</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the value an expression is set to.</comment>
+  </data>
+  <data name="Node" xml:space="preserve">
+    <value>Node</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a node of a Godot scene.</comment>
+  </data>
+  <data name="OldText" xml:space="preserve">
+    <value>Old text</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text an edit replaces.</comment>
+  </data>
+  <data name="Options" xml:space="preserve">
+    <value>Options</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a refactoring's options.</comment>
+  </data>
+  <data name="Package" xml:space="preserve">
+    <value>Package</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a NuGet package.</comment>
+  </data>
+  <data name="PackageVersion" xml:space="preserve">
+    <value>Version</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a package's version.</comment>
+  </data>
+  <data name="Position" xml:space="preserve">
+    <value>Position</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: where among its siblings a node goes.</comment>
+  </data>
+  <data name="PressEnter" xml:space="preserve">
+    <value>Press Enter</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether Enter follows the text typed.</comment>
+  </data>
+  <data name="Program" xml:space="preserve">
+    <value>Program</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a running program, by its name.</comment>
+  </data>
+  <data name="Properties" xml:space="preserve">
+    <value>Properties</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a node's properties and their values.</comment>
+  </data>
+  <data name="Property" xml:space="preserve">
+    <value>Property</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a control's property.</comment>
+  </data>
+  <data name="PublishProfile" xml:space="preserve">
+    <value>Publish profile</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the publish profile a project is published with.</comment>
+  </data>
+  <data name="ProjectToPublish" xml:space="preserve">
+    <value>Project to publish</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the project published.</comment>
+  </data>
+  <data name="PushAfter" xml:space="preserve">
+    <value>Push after</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the commit is pushed once made.</comment>
+  </data>
+  <data name="Refactoring" xml:space="preserve">
+    <value>Refactoring</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: which refactoring.</comment>
+  </data>
+  <data name="RegularExpression" xml:space="preserve">
+    <value>Regular expression</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the text found is a regular expression.</comment>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether it is taken away rather than added.</comment>
+  </data>
+  <data name="RenameFiles" xml:space="preserve">
+    <value>Rename files</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether files named after a type are renamed with it.</comment>
+  </data>
+  <data name="ReplaceItsText" xml:space="preserve">
+    <value>Replace its text</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether typing replaces what a text box holds.</comment>
+  </data>
+  <data name="ReplaceWith" xml:space="preserve">
+    <value>Replace with</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text Replace in Files writes.</comment>
+  </data>
+  <data name="Resource" xml:space="preserve">
+    <value>Resource</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: an Aspire resource or a service.</comment>
+  </data>
+  <data name="RestartWhenNeeded" xml:space="preserve">
+    <value>Restart when needed</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the program restarts where an edit needs it.</comment>
+  </data>
+  <data name="RunConfiguration" xml:space="preserve">
+    <value>Run configuration</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a run configuration.</comment>
+  </data>
+  <data name="Scene" xml:space="preserve">
+    <value>Scene</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a Godot scene.</comment>
+  </data>
+  <data name="Scenarios" xml:space="preserve">
+    <value>Stops when</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: when an exception breakpoint stops (thrown or handled, in which code).</comment>
+  </data>
+  <data name="ScriptErrors" xml:space="preserve">
+    <value>Script errors</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a Godot game stops at a script error.</comment>
+  </data>
+  <data name="SearchIn" xml:space="preserve">
+    <value>Search in</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: where Replace in Files looks.</comment>
+  </data>
+  <data name="SecondsToProfile" xml:space="preserve">
+    <value>Seconds to profile</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how long a profile records.</comment>
+  </data>
+  <data name="SecondsToWait" xml:space="preserve">
+    <value>Seconds to wait</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how long the call waits.</comment>
+  </data>
+  <data name="SettingsChanged" xml:space="preserve">
+    <value>Settings</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the settings changed and their new values.</comment>
+  </data>
+  <data name="Signal" xml:space="preserve">
+    <value>Signal</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a Godot signal.</comment>
+  </data>
+  <data name="Snapshot" xml:space="preserve">
+    <value>Snapshot</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a breakpoint takes a snapshot at each hit and goes on.</comment>
+  </data>
+  <data name="SnapshotLimit" xml:space="preserve">
+    <value>Snapshot limit</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how many snapshots a breakpoint takes at most.</comment>
+  </data>
+  <data name="ScrollDown" xml:space="preserve">
+    <value>Scroll down</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how far the mouse wheel turns down (up where negative).</comment>
+  </data>
+  <data name="ScrollRight" xml:space="preserve">
+    <value>Scroll right</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: how far the mouse wheel turns right (left where negative).</comment>
+  </data>
+  <data name="SideToTake" xml:space="preserve">
+    <value>Side to take</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: which side of a conflict a file takes whole (yours or theirs).</comment>
+  </data>
+  <data name="StageOnly" xml:space="preserve">
+    <value>Stage only</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the changes are staged rather than committed.</comment>
+  </data>
+  <data name="Stash" xml:space="preserve">
+    <value>Stash</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a stash, by its number.</comment>
+  </data>
+  <data name="StepBackDebugging" xml:space="preserve">
+    <value>Step back debugging</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the debugged program is recorded to step back through.</comment>
+  </data>
+  <data name="SubfoldersToo" xml:space="preserve">
+    <value>Subfolders too</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a folder's subfolders are searched too.</comment>
+  </data>
+  <data name="SuspendProgram" xml:space="preserve">
+    <value>Suspend the program</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a breakpoint stops the program.</comment>
+  </data>
+  <data name="Symbol" xml:space="preserve">
+    <value>Symbol</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a symbol of the code, by its name.</comment>
+  </data>
+  <data name="TargetNode" xml:space="preserve">
+    <value>Target node</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the node another is moved under or connected to.</comment>
+  </data>
+  <data name="Telemetry" xml:space="preserve">
+    <value>Telemetry</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a run's logs and traces are collected.</comment>
+  </data>
+  <data name="Temporary" xml:space="preserve">
+    <value>Temporary</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether a breakpoint is removed once hit.</comment>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>Text</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: the text typed.</comment>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Type</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a type (a node's class).</comment>
+  </data>
+  <data name="UncommittedChanges" xml:space="preserve">
+    <value>Uncommitted changes</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: what becomes of the changes not committed (brought along or stashed).</comment>
+  </data>
+  <data name="WholeWords" xml:space="preserve">
+    <value>Whole words</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: whether the text found matches whole words alone.</comment>
+  </data>
+  <data name="Window" xml:space="preserve">
+    <value>Window</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a window of the app.</comment>
+  </data>
+  <data name="X" xml:space="preserve">
+    <value>X</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a place's distance from the left, in the element or window.</comment>
+  </data>
+  <data name="Y" xml:space="preserve">
+    <value>Y</value>
+    <comment>The name of an argument an agent's tool call is given, as the question about the call shows it, a label beside the argument's value: a place's distance from the top, in the element or window.</comment>
+  </data>
+</root>

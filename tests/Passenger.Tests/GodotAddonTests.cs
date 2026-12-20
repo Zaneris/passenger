@@ -823,7 +823,7 @@ public sealed class GodotAddonTests : IDisposable
             Assert.Equal("res://main.tscn", opened.GetProperty("scene").GetString());
             Assert.Equal("\"Press\"", Stored(agent.Unasked(window, client, McpTools.GodotEditor, new() { ["action"] = "read" }), "Ui/Press", "text"));
 
-            agent.Asked(window, client, McpTools.GodotEditor, "act in Godot's editor",
+            agent.Asked(window, client, McpTools.GodotEditor,
                 new() { ["action"] = "set", ["node"] = "Ui/Press", ["properties"] = new Dictionary<string, object?> { ["text"] = "Go" } });
             JsonElement added = agent.Unasked(window, client, McpTools.GodotEditor,
                 new() { ["action"] = "add", ["node"] = "Ui", ["type"] = "Label", ["name"] = "Score", ["properties"] = new Dictionary<string, object?> { ["text"] = "0" } });
@@ -879,8 +879,8 @@ public sealed class GodotAddonTests : IDisposable
 
         public string Words(CallToolResult result) => Text(result);
 
-        public new JsonElement Asked(MainWindow window, McpClient client, [IdentifierOf(typeof(McpTools))] string tool, string what, Dictionary<string, object?>? arguments = null) =>
-            base.Asked(window, client, tool, what, arguments);
+        public new JsonElement Asked(MainWindow window, McpClient client, [IdentifierOf(typeof(McpTools))] string tool, Dictionary<string, object?>? arguments = null) =>
+            base.Asked(window, client, tool, arguments);
 
         public new JsonElement Unasked(MainWindow window, McpClient client, [IdentifierOf(typeof(McpTools))] string tool, Dictionary<string, object?>? arguments = null) =>
             base.Unasked(window, client, tool, arguments);

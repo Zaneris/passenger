@@ -368,7 +368,7 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
 
             Task<JsonElement> clicking = Waiting.Apart(() => Call(agent, McpTools.AppClick, new() { ["control"] = "#Count" }));
             Window asked = Question(window, "the question for the agent's click");
-            Assert.Contains("Allow app_click?", Texts(asked));
+            Assert.Equal(WantsTo(McpTools.AppClick), asked.Title);
             Press(asked, McpWords.AllowUntilClose.English);
             Assert.StartsWith("Clicked Button#Count", Text(Await(clicking, "the click")), StringComparison.Ordinal);
             Assert.Contains("\"Clicked once\"", Text(Await(Waiting.Apart(() => Call(agent, McpTools.AppTree, new() { ["control"] = "#Counter" })), "the counter")), StringComparison.Ordinal);
@@ -380,7 +380,8 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
             // Input to Passenger's own windows is asked apart from the app's, which the session allows.
             Task<JsonElement> clickingOwn = Waiting.Apart(() => Call(agent, McpTools.AppClick, new() { ["app"] = "ide", ["control"] = "#RunConfigButton" }));
             Window own = Question(window, "the question for the agent's click in Passenger's windows");
-            Assert.Contains("Allow app_click in Passenger's windows?", Texts(own));
+            Assert.True(own.Title == WantsTo(McpTools.AppClick) && Texts(own).Contains(McpWords.InOwnWindows.English),
+                $"The question for the agent's click in Passenger's windows said: {string.Join(" | ", Texts(own))}");
             Press(own, McpWords.AllowUntilClose.English);
             Await(clickingOwn, "the click on Passenger's run configurations");
             Dictionary<string, object?> menu = new() { ["app"] = "ide", ["filter"] = "MenuItem \"AgentApp\"" };

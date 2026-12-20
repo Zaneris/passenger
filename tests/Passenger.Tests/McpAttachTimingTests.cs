@@ -310,9 +310,8 @@ public sealed class McpAttachTimingTests : McpRig, IClassFixture<RestoredFolders
             said = null;
             WaitFor(() => window.OwnedWindows.OfType<AgentToolDialog>().Any(d => d.IsVisible) && (said = window.AgentStatus) is not null,
                 "the window to ask whether the agent may build");
-            Assert.Equal("Test Agent waits for you: allow build?", said);
-            Assert.Contains(Texts(window.OwnedWindows.OfType<AgentToolDialog>().Single(d => d.IsVisible)),
-                t => t.StartsWith("Test Agent, connected through Passenger's MCP server, wants to build", StringComparison.Ordinal));
+            Assert.Equal(McpWords.WaitsToAllow(Words.Verbatim("Test Agent"), ToolsInWords.Does(McpTools.Build)!).English, said);
+            Assert.Equal(WantsTo(McpTools.Build), window.OwnedWindows.OfType<AgentToolDialog>().Single(d => d.IsVisible).Title);
             CallToolResult notAllowed = Await(unallowed, "the build nobody allowed");
             Assert.True(notAllowed.IsError == true && Text(notAllowed).Contains($"Nobody at {where} answered within {Durations.Said(limit)} whether Test Agent may use build. A later call asks again.", StringComparison.Ordinal),
                 $"The build nobody allowed was answered: {Text(notAllowed)}");

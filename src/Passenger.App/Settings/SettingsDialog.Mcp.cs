@@ -136,12 +136,13 @@ public sealed partial class SettingsDialog
         AgentSetups = setups;
     }
 
-    /// <summary>The tools allowed always as last applied, by their names, every tool at once by the words its question uses.</summary>
+    /// <summary>The tools allowed always as last applied, each by what it does in the person's words, every tool at once by
+    /// the words its question uses.</summary>
     private void ListAllowedTools() =>
-        AllowedTools.Set([], [.. allowedApplied.Allowed.OrderBy(ToolShown, Collation.Shown)], key => key == McpTools.RequestFullAccess ? SettingsWords.EveryTool : null);
+        AllowedTools.Set([], [.. allowedApplied.Allowed.OrderBy(key => ToolShown(key)?.Shown ?? key, Collation.Shown)], ToolShown);
 
-    /// <summary>A tool's row as the person reads it, which the rows sort by.</summary>
-    private static string ToolShown(string key) => key == McpTools.RequestFullAccess ? SettingsWords.EveryTool.Shown : key;
+    /// <summary>A tool's row as the person reads it, which the rows sort by; null for a tool Passenger no longer has.</summary>
+    private static Words? ToolShown(string key) => key == McpTools.RequestFullAccess ? SettingsWords.EveryTool : ToolsInWords.Does(key)?.Capitalized();
 
     /// <summary>The tools taken off the table taken back, the table then listing what the folder keeps.</summary>
     private void ApplyAllowedTools()
