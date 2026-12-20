@@ -13,7 +13,7 @@ namespace Passenger.App.Charts;
 /// <summary>A chart drawn on a <see cref="ValueScale"/>: the reading under the pointer named in its tip, which opens at the
 /// pointer as every such tip does (<see cref="PointerTips"/>), and what the chart says of itself (its latest, least and most
 /// values) read to a screen reader by its <see cref="ChartPeer"/>, told again as it changes; drawn again as the theme or
-/// the language in force changes, its axis's words with them.</summary>
+/// the language in force changes, its axis's words measured again with them.</summary>
 public abstract class ValueChart : Control
 {
     /// <summary>The reading the tip names, or none (-1); <see cref="int.MinValue"/> once forgotten, so the next move names it.</summary>
@@ -127,7 +127,11 @@ public abstract class ValueChart : Control
 
     protected override AutomationPeer OnCreateAutomationPeer() => HeardAs is null ? (Peer = new ChartPeer(this, this)) : base.OnCreateAutomationPeer();
 
-    private void LanguageChanged(object? sender, EventArgs e) => FollowLanguage();
+    private void LanguageChanged(object? sender, EventArgs e)
+    {
+        Scale.Remeasure();
+        FollowLanguage();
+    }
 
     /// <summary>The tip names the reading, as words made only as the reading named changes (or the one named moved).</summary>
     private void TipReading(int reading, bool again)

@@ -82,6 +82,10 @@ public sealed class ValueScale
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Forgets how wide its words have been, so the next measure takes their width now (the language in force
+    /// changed them).</summary>
+    public void Remeasure() => widest = 0;
+
     /// <summary>Lets go of its range and of how wide its words have been.</summary>
     public void Clear()
     {
