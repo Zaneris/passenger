@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -102,7 +103,8 @@ public sealed class NewItemDialog : IdeWindow
             }
         };
         TypedText.Hear(search, Filter);
-        ListKeys.Search(search, list, choosable: i => rows[i].Heading is null);
+        ListKeys.Search(search, list, ToName, choosable: i => rows[i].Heading is null);
+        ListKeys.Act(list, new ListActs { Open = ToName });
         Border left = TemplateList.Pane(search, list, loading);
 
         (typeChooser, typeRow) = TemplateList.TypeRow(t => ItemKinds.WhyNot(target, t), _ => null);
@@ -412,6 +414,21 @@ public sealed class NewItemDialog : IdeWindow
             || WordsMatch.Finds(template.Titled.Shown, w) || template.ShortNames.Any(s => Has(s, w)) || template.Classifications.Any(c => Has(c, w)));
 
         static bool Has(string text, string word) => text.Contains(word, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Enter in the search or the list, and a double click on a row: on to the name, chosen whole so what is typed
+    /// replaces it, for a template that takes one; Create for one that takes none (.gitignore).</summary>
+    private void ToName()
+    {
+        if (template is { TakesName: true })
+        {
+            itemName.Focus(NavigationMethod.Tab);
+            itemName.SelectAll();
+        }
+        else
+        {
+            IdeErrors.Observe(CreateAsync());
+        }
     }
 
     /// <summary>Whether two templates are one as the list holds them, whichever read listed them.</summary>

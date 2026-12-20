@@ -39,6 +39,37 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("an Avalonia item stays listed in a console apps New Item greyed saying why dotnet new refuses it there with no Create", t => t.An_Avalonia_item_stays_listed_in_a_console_apps_New_Item_greyed_saying_why_dotnet_new_refuses_it_there_with_no_Create());
         Flow.StepApart<NewItemTests>("a Windows Forms projects New Item lists its own kind first then Code Files and MSBuild then every other kind under its heading", t => t.A_Windows_Forms_projects_New_Item_lists_its_own_kind_first_then_Code_Files_and_MSBuild_then_every_other_kind_under_its_heading());
         Flow.StepApart<NewItemTests>("one row holds Passengers C# types its end naming its forms a search for one choosing it and dotnet news twin under More options", t => t.One_row_holds_Passengers_C_sharp_types_its_end_naming_its_forms_a_search_for_one_choosing_it_and_dotnet_news_twin_under_More_options());
+        Flow.StepApart<NewItemTests>("Enter in New Items search goes on to the name chosen whole and Enter there makes the item", t => t.Enter_in_New_Items_search_goes_on_to_the_name_chosen_whole_and_Enter_there_makes_the_item());
+    }
+
+    /// <summary>New Item opens with the keys in its search: rec, then Enter, chooses Record and goes on to the name, chosen whole,
+    /// making nothing; Order typed over it, then Enter, makes the record Order.</summary>
+    private void Enter_in_New_Items_search_goes_on_to_the_name_chosen_whole_and_Enter_there_makes_the_item()
+    {
+        string project = TestFolders.Write(PathNames.Canonical(place), "Shop.Tool/Shop.Tool.csproj", TestProjects.Console());
+        TestFolders.Write(place, "Shop.Tool/Program.cs", "System.Console.WriteLine();\n");
+        MainWindow window = Ui.OpenFolder(Path.GetDirectoryName(project)!, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Projects is [{ Evaluated: not null }], "the console app evaluated", TimeSpan.FromMinutes(3));
+            Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Tool"));
+            Ui.Run(window, AppActions.NewItem);
+            NewItemDialog dialog = Opened(window);
+            dialog.KeyTextInput("rec");
+            Ui.Press(dialog, "ENTER");
+            Assert.True(dialog.IsVisible && dialog.Chosen is { Own: not null, Name: "Record" }
+                && dialog.FocusManager?.GetFocusedElement() is TextBox { Text: { } named } box && named == dialog.ItemName && box.SelectedText == named,
+                $"rec and Enter in New Item's search left {(dialog.IsVisible ? "it open" : "it closed")} on {dialog.Chosen?.Name}, the keys in {dialog.FocusManager?.GetFocusedElement()}, not on Record's name chosen whole");
+            dialog.KeyTextInput("Order");
+            Ui.Press(dialog, "ENTER");
+            string order = Path.Combine(Path.GetDirectoryName(project)!, "Order.cs");
+            Ui.WaitFor(() => File.Exists(order) && window.ItemAdded is { IsCompleted: true }, () => $"Enter in the name to make Order.cs: {window.Status}");
+            Assert.Contains("record Order", File.ReadAllText(order), StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A Windows Forms project's New Item stands its templates under headings: its own kind's first (its form and user
