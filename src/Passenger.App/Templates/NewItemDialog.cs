@@ -551,8 +551,8 @@ public sealed class NewItemDialog : IdeWindow
         ShowCommand();
     }
 
-    /// <summary>A name no file in the folder has before its extension: the template's own, else with the first number
-    /// that makes it one.</summary>
+    /// <summary>A name no file in the folder has before its extension: the template's own, else the next number its own
+    /// counts to (Form2 after Form1, Class1 after Class), as a person's next one is numbered.</summary>
     private string Free(string name)
     {
         HashSet<string> taken;
@@ -568,12 +568,13 @@ public sealed class NewItemDialog : IdeWindow
         {
             return name;
         }
-        int n = 1;
-        while (taken.Contains(string.Create(CultureInfo.InvariantCulture, $"{name}{n}")))
+        string stem = name.TrimEnd("0123456789".ToCharArray());
+        int n = stem.Length < name.Length && int.TryParse(name.AsSpan(stem.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int own) ? own + 1 : 1;
+        while (taken.Contains(string.Create(CultureInfo.InvariantCulture, $"{stem}{n}")))
         {
             n++;
         }
-        return string.Create(CultureInfo.InvariantCulture, $"{name}{n}");
+        return string.Create(CultureInfo.InvariantCulture, $"{stem}{n}");
     }
 
     /// <summary>Says what Create makes: of Passenger's own its files, a tab each where there are several, and the code of

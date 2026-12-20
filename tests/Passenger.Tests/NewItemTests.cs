@@ -164,10 +164,14 @@ public sealed class NewItemTests : IDisposable
 
     /// <summary>New Item says what Create will make before it is pressed: a class Order its file and code as the folder's
     /// style writes it, a form its two files as tabs, and dotnet new's API controller the file its dry run names, under
-    /// its command line.</summary>
+    /// its command line. A form beside Form1.cs is offered Form2.</summary>
     private void New_Item_says_the_files_Create_makes_by_path_before_it_is_pressed_and_the_code_of_Passengers_own() =>
-        InFormsNewItem((_, dialog) =>
+        InFormsNewItem((window, dialog) =>
         {
+            File.WriteAllText(Path.Combine(window.Folder!, "Form1.cs"), "namespace Shop.Forms;\n\npublic partial class Form1\n{\n}\n");
+            Ui.Click(dialog.Row("class")!);
+            Ui.Click(dialog.Row("winforms-form")!);
+            Assert.True(dialog.ItemName == "Form2", $"New Item offers a form the name {dialog.ItemName} beside Form1.cs, not the next number, Form2");
             Ui.Click(dialog.Row("class")!);
             dialog.ItemName = "Order";
             Ui.Settle();
