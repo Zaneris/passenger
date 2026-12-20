@@ -11,9 +11,10 @@ using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>The axis the Timeline's overview and plot share: a run's kept moments, oldest at the left, each moment's place
-/// the middle of its share of the width, and the live stop past the newest in a slot of its own at the right edge, which a
-/// click reaches however many moments there are; the lanes' marks beside it.</summary>
+/// <summary>The axis the Timeline's overview and plot share, a run's kept moments on the time axis's places across
+/// (<see cref="TimeAxis"/>): oldest at the left, each moment's place the middle of its share of the width, and the live stop
+/// past the newest in a slot of its own at the right edge, which a click reaches however many moments there are; the
+/// lanes' marks beside it.</summary>
 public static class TimelineAxis
 {
     /// <summary>How wide the column before each chart is (its lanes' swatches, its values' range), so the two charts' moments line up.</summary>
@@ -28,20 +29,19 @@ public static class TimelineAxis
     /// <summary>Where a place among <paramref name="moments"/> stands across <paramref name="width"/>, the live stop's at
     /// <paramref name="moments"/> the middle of its slot.</summary>
     public static double X(int at, int moments, double width) =>
-        at >= moments ? width - LiveSlot / 2 : (at + 0.5) * Spread(width) / Math.Max(1, moments);
+        at >= moments ? width - LiveSlot / 2 : TimeAxis.Across(at + 0.5, 0, Math.Max(1, moments), Spread(width));
 
     /// <summary>The place among <paramref name="moments"/> at a point across <paramref name="width"/>, the live stop's
     /// (<paramref name="moments"/>) in its slot.</summary>
     public static int At(double x, int moments, double width) =>
-        x >= Spread(width) ? moments : Math.Clamp((int)(x / Spread(width) * moments), 0, Math.Max(0, moments - 1));
+        x >= Spread(width) ? moments : Math.Clamp((int)TimeAxis.Back(x, 0, moments, Spread(width)), 0, Math.Max(0, moments - 1));
 
     /// <summary>Where a stretch of <paramref name="bins"/> begins and ends across <paramref name="width"/>.</summary>
     public static (double Left, double Right) Stretch(int bin, int bins, int moments, double width)
     {
         int first = (int)Math.Ceiling((double)bin * moments / bins);
         int last = Math.Max(first, (int)Math.Ceiling((double)(bin + 1) * moments / bins) - 1);
-        double each = Spread(width) / Math.Max(1, moments);
-        return (first * each, (last + 1) * each);
+        return (TimeAxis.Across(first, 0, Math.Max(1, moments), Spread(width)), TimeAxis.Across(last + 1, 0, Math.Max(1, moments), Spread(width)));
     }
 
     /// <summary>How wide the moments' part of a chart is, the live stop's slot past it.</summary>
@@ -49,8 +49,8 @@ public static class TimelineAxis
 }
 
 /// <summary>A chart on the Timeline's axis, the overview or the plot: the column of its labels, then the chart drawn across
-/// the rest (<see cref="Axis"/>). It takes the keys, Left, Right, Home and End stepping along the calls from the one chosen,
-/// and a press on it gives it them.</summary>
+/// the rest (<see cref="Axis"/>). It takes the keys as every timeline reads them (<see cref="TimeAxis.KeyOf"/>), Left,
+/// Right, Home and End stepping along the calls from the one chosen, and a press on it gives it them.</summary>
 public abstract class TimelineChart : Grid
 {
     protected TimelineChart()
@@ -70,17 +70,15 @@ public abstract class TimelineChart : Grid
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        int? step = e.Key switch
+        if (TimeAxis.KeyOf(e) is { Extends: false } key)
         {
-            Key.Left => -1,
-            Key.Right => 1,
-            Key.Home => int.MinValue,
-            Key.End => int.MaxValue,
-            _ => null,
-        };
-        if (step is int by && e.KeyModifiers == KeyModifiers.None)
-        {
-            Stepped?.Invoke(this, by);
+            Stepped?.Invoke(this, key.Step switch
+            {
+                TimeStep.Back => -1,
+                TimeStep.On => 1,
+                TimeStep.First => int.MinValue,
+                _ => int.MaxValue,
+            });
             e.Handled = true;
         }
     }
@@ -92,11 +90,12 @@ public abstract class TimelineChart : Grid
     }
 }
 
-/// <summary>The Timeline's overview of a run: a lane of its method's calls (every call's while every moment is listed) as
-/// bars as tall as the stretch is dense, one of the breakpoints passed, one of the exceptions thrown or caught in the error's
-/// colour, each after its mark as the Timeline's rows mark them; the live stop's line at the right and the chosen moment's.
-/// Drawn again only as what it shows changes; a click picks the place it is at, and Left, Right, Home and End step along
-/// the method's calls from the one chosen.</summary>
+/// <summary>The Timeline's overview of a run, its lanes a timeline's (<see cref="TimeLanes"/>): its method's calls (every
+/// call's while every moment is listed) as bars as tall as the stretch is dense, the breakpoints passed, the exceptions
+/// thrown or caught in the error's colour, each after its mark as the Timeline's rows mark them, each named in its swatch's
+/// tip and in the tip at the pointer; the live stop's line at the right and the chosen moment's. Drawn again only as what
+/// it shows changes; a click picks the place it is at, and Left, Right, Home and End step along the method's calls from
+/// the one chosen.</summary>
 public sealed class TimelineOverview : TimelineChart
 {
     /// <summary>How tall a lane is: the three with the gaps between them about a list row's height.</summary>
@@ -112,20 +111,25 @@ public sealed class TimelineOverview : TimelineChart
     private readonly Chart chart;
 
     /// <summary>The lanes' swatches, calls, breakpoints passed and exceptions, each named by its tip.</summary>
-    private readonly List<Border> lanes = [];
+    private readonly List<Border> swatches = [];
+
+    /// <summary>The lanes, calls, breakpoints passed and exceptions, top to bottom, named once <see cref="NameLanes"/> names them.</summary>
+    private readonly TimeLanes lanes = new();
+    private bool named;
 
     public TimelineOverview()
     {
-        Height = 3 * LaneHeight + 2 * LaneGap;
         StackPanel marks = new() { Spacing = LaneGap, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
         foreach (string colour in new[] { TokenKeys.Accent, PassedColour, ErrorsColour })
         {
             // Each lane's swatch, in its colour, names it in its tip.
             Border swatch = new() { Width = 2 * LaneHeight, Height = LaneHeight, Margin = new Thickness(0, 0, Gaps.Small, 0) };
             swatch.Bind(Border.BackgroundProperty, swatch.GetResourceObservable(colour));
-            lanes.Add(swatch);
+            swatches.Add(swatch);
             marks.Children.Add(swatch);
+            lanes.Add(Words.Verbatim(string.Empty), LaneHeight, LaneGap);
         }
+        Height = lanes.Bottom;
         chart = new Chart(this) { [ColumnProperty] = 1 };
         Children.Add(marks);
         Children.Add(chart);
@@ -136,6 +140,9 @@ public sealed class TimelineOverview : TimelineChart
 
     public override Control Axis => chart;
 
+    /// <summary>Its lanes, calls, breakpoints passed and exceptions, top to bottom.</summary>
+    public TimeLanes Lanes => lanes;
+
     /// <summary>The overview's width changed: how many stretches it has room for, one each two pixels.</summary>
     public event EventHandler<int>? Widened;
 
@@ -143,12 +150,15 @@ public sealed class TimelineOverview : TimelineChart
     /// breakpoints passed and exceptions thrown or caught, each with how many the run holds.</summary>
     public void NameLanes(Words calls, Words passed, Words errors)
     {
-        Words[] named = [calls, passed, errors];
-        for (int i = 0; i < lanes.Count; i++)
+        Words[] names = [calls, passed, errors];
+        for (int i = 0; i < swatches.Count; i++)
         {
-            ShownWords.Set(lanes[i], ToolTip.TipProperty, named[i]);
-            ShownWords.Set(lanes[i], Avalonia.Automation.AutomationProperties.NameProperty, named[i]);
+            ShownWords.Set(swatches[i], ToolTip.TipProperty, names[i]);
+            ShownWords.Set(swatches[i], Avalonia.Automation.AutomationProperties.NameProperty, names[i]);
+            lanes.Rename(i, names[i]);
         }
+        named = true;
+        chart.TipAgain();
     }
 
     /// <summary>What it draws: the run counted by stretch, and where the chosen moment stands (null for the live stop).</summary>
@@ -175,10 +185,14 @@ public sealed class TimelineOverview : TimelineChart
         }
     }
 
-    /// <summary>The lanes and the marks, drawn on the theme's tokens.</summary>
+    /// <summary>The lanes and the marks, drawn on the theme's tokens; its tip names the lane at the pointer.</summary>
     private sealed class Chart : Control
     {
         private readonly TimelineOverview owner;
+
+        /// <summary>The lane the tip names, -1 for none, and where the pointer rests while it does.</summary>
+        private int tipped = -1;
+        private Point? pointer;
 
         public Chart(TimelineOverview owner)
         {
@@ -191,6 +205,40 @@ public sealed class TimelineOverview : TimelineChart
         public int? ChosenAt { get; set; }
 
         private double widthTold;
+
+        /// <summary>The lanes were named anew: the tip names the one under a resting pointer in its new words.</summary>
+        public void TipAgain()
+        {
+            if (pointer is Point at)
+            {
+                Tip(at, again: true);
+            }
+        }
+
+        protected override void OnPointerMoved(PointerEventArgs e)
+        {
+            base.OnPointerMoved(e);
+            pointer = e.GetPosition(this);
+            Tip(pointer.Value, again: false);
+        }
+
+        protected override void OnPointerExited(PointerEventArgs e)
+        {
+            base.OnPointerExited(e);
+            pointer = null;
+            tipped = -1;
+            ShownWords.Set(this, ToolTip.TipProperty, null);
+        }
+
+        private void Tip(Point at, bool again)
+        {
+            int lane = owner.named && Read is { Moments: > 0 } ? owner.lanes.At(at.Y) : -1;
+            if (lane != tipped || again)
+            {
+                tipped = lane;
+                ShownWords.Set(this, ToolTip.TipProperty, lane < 0 ? null : owner.lanes.NameOf(lane));
+            }
+        }
 
         protected override void OnSizeChanged(SizeChangedEventArgs e)
         {
@@ -212,7 +260,11 @@ public sealed class TimelineOverview : TimelineChart
                 return;
             }
             int bins = read.Calls.Count;
-            int most = Math.Max(1, read.Calls.Max());
+            int most = 1;
+            for (int bin = 0; bin < bins; bin++)
+            {
+                most = Math.Max(most, read.Calls[bin]);
+            }
             IBrush calls = Tokens.Brush(this, TokenKeys.Accent);
             IBrush passed = Tokens.Brush(this, PassedColour);
             IBrush errors = Tokens.Brush(this, ErrorsColour);
@@ -227,16 +279,16 @@ public sealed class TimelineOverview : TimelineChart
                 if (read.Calls[bin] > 0)
                 {
                     // At least a third of the lane, so a lone call stands out among dense stretches.
-                    double tall = LaneHeight * Math.Max(1 / 3d, (double)read.Calls[bin] / most);
-                    context.FillRectangle(calls, new Rect(left, LaneHeight - tall, wide, tall));
+                    double tall = owner.lanes.HeightOf(0) * Math.Max(1 / 3d, (double)read.Calls[bin] / most);
+                    context.FillRectangle(calls, new Rect(left, owner.lanes.TopOf(0) + owner.lanes.HeightOf(0) - tall, wide, tall));
                 }
                 if (read.Passed[bin] > 0)
                 {
-                    context.FillRectangle(passed, new Rect(left, LaneGap + LaneHeight, wide, LaneHeight));
+                    context.FillRectangle(passed, new Rect(left, owner.lanes.TopOf(1), wide, owner.lanes.HeightOf(1)));
                 }
                 if (read.Errors[bin] > 0)
                 {
-                    context.FillRectangle(errors, new Rect(left, 2 * (LaneGap + LaneHeight), wide, LaneHeight));
+                    context.FillRectangle(errors, new Rect(left, owner.lanes.TopOf(2), wide, owner.lanes.HeightOf(2)));
                 }
             }
             double live = TimelineAxis.X(read.Moments, read.Moments, width);

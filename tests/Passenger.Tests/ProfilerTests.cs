@@ -1,4 +1,7 @@
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -327,7 +330,67 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
         view.Timeline.ClearSelection();
         Ui.Settle();
         Assert.Same(snapshot, view.Snapshot);
+        The_timeline_takes_keys_zooms_names_the_pointers_lane_and_is_heard(window, view, snapshot);
         window.Close();
+    }
+
+    /// <summary>The profiler's timeline by its keys, its zoom, its tip and a screen reader (#3363): Right moves where the keys
+    /// stand and Shift+Right twice chooses the stretch they crossed, which the views then show alone and a reader is told;
+    /// Escape goes back to the whole run; Zoom In's keys narrow the stretch shown about the keys, the wheel pans it and
+    /// Actual Size's keys show the whole again; the pointer on a thread's lane names the lane and the moment there, on its
+    /// label the lane's whole name. Words are compared with the resources the timeline says them by.</summary>
+    private static void The_timeline_takes_keys_zooms_names_the_pointers_lane_and_is_heard(MainWindow window, Passenger.App.Profiling.ProfilerView view, Snapshot snapshot)
+    {
+        Passenger.App.Profiling.Timeline line = view.Timeline;
+        Passenger.App.Charts.TimeAxis axis = line.TimeAxis;
+        AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(line);
+        IValueProvider said = peer.GetProvider<IValueProvider>() ?? throw new Xunit.Sdk.XunitException("The timeline's peer gives a reader no value");
+        Assert.Equal(Passenger.App.Profiling.ProfilingWords.TimelineSaid(Durations.Words(snapshot.Duration), snapshot.Timeline.Count, snapshot.Collections.Count).Shown, peer.GetName());
+        Assert.Equal(Passenger.App.Profiling.ProfilingWords.TimelineWhole.Shown, said.Value);
+        List<object?> told = [];
+        peer.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ValuePatternIdentifiers.ValueProperty)
+            {
+                told.Add(e.NewValue);
+            }
+        };
+
+        line.Focus();
+        double step = (axis.To - axis.From) / 50;
+        double began = axis.From;
+        Ui.Press(window, "right");
+        Ui.Press(window, "shift+right");
+        Ui.Press(window, "shift+right");
+        (double From, double To) chosen = line.Selection ?? throw new Xunit.Sdk.XunitException($"Shift+Right chose no stretch, the keys at {axis.KeysAt}");
+        Assert.True(Math.Abs(chosen.From - (began + step)) < 1e-6 && Math.Abs(chosen.To - (began + (3 * step))) < 1e-6,
+            $"Right then Shift+Right twice chose {chosen.From:F1} to {chosen.To:F1} ms, where it was to choose {began + step:F1} to {began + (3 * step):F1}, a fiftieth of the run a step");
+        Ui.WaitFor(() => view.Snapshot is { } shown && !ReferenceEquals(shown, snapshot) && Math.Abs(shown.StartMs - chosen.From) < 1e-6,
+            () => $"the stretch the keys chose to narrow the views, where they show {view.Snapshot?.StartMs:F1} to {view.Snapshot?.EndMs:F1} ms");
+        string chosenSaid = Passenger.App.Profiling.ProfilingWords.TimelineChosen(Durations.Words(TimeSpan.FromMilliseconds(chosen.From - snapshot.StartMs)),
+            Durations.Words(TimeSpan.FromMilliseconds(chosen.To - snapshot.StartMs))).Shown;
+        Assert.Equal(chosenSaid, said.Value);
+        Assert.True(told.Count > 0 && Equals(told[^1], chosenSaid), $"A reader was told [{string.Join(", ", told)}] as the keys chose a stretch, where it was to hear '{chosenSaid}'");
+        Ui.Press(window, "escape");
+        Ui.WaitFor(() => ReferenceEquals(view.Snapshot, snapshot) && line.Selection is null, "Escape on the timeline to show the whole run again");
+        Assert.Equal(Passenger.App.Profiling.ProfilingWords.TimelineWhole.Shown, said.Value);
+
+        Ui.Press(window, Ui.Command("="));
+        Assert.True(axis.Zoom > 1.2 && axis.KeysAt >= axis.From && axis.KeysAt <= axis.To,
+            $"Zoom In's keys left the timeline at {axis.Zoom:F2} times, showing {axis.From:F1} to {axis.To:F1} ms, the keys at {axis.KeysAt:F1}, where it was to narrow about the keys");
+        double shownFrom = axis.From;
+        Point over = line.TranslatePoint(new Point(line.XOf((axis.From + axis.To) / 2), line.Lanes.TopOf(1) + 4), window) ?? throw new Xunit.Sdk.XunitException("The timeline is not shown");
+        window.MouseWheel(over, new Vector(0, -1));
+        Ui.Settle();
+        Assert.True(axis.From > shownFrom, $"A turn of the wheel down over the zoomed timeline left it showing from {axis.From:F1} ms, where it showed from {shownFrom:F1} and was to pan on");
+        Ui.Press(window, Ui.Command("/"));
+        Assert.True(axis.Zoom == 1 && axis.From == snapshot.StartMs && axis.To == snapshot.EndMs, $"Actual Size's keys left the timeline at {axis.Zoom:F2} times, where it was to show the whole run");
+
+        double x = line.XOf(snapshot.StartMs + ((snapshot.EndMs - snapshot.StartMs) / 3));
+        Ui.Hover(line, new Point(x, line.Lanes.TopOf(1) + (line.Lanes.HeightOf(1) / 2)));
+        Assert.Equal(Passenger.App.Profiling.ProfilingWords.TimelineAt(line.Lanes.NameOf(1), Durations.Words(TimeSpan.FromMilliseconds(line.MsAt(x) - snapshot.StartMs))).Shown, line.Tip);
+        Ui.Hover(line, new Point(20, line.Lanes.TopOf(1) + (line.Lanes.HeightOf(1) / 2)));
+        Assert.Equal(line.Lanes.NameOf(1).Shown, line.Tip);
     }
 
     /// <summary>Go to Source on a hot spot opens its method where its PDB says it is, at its first statement's line, in a

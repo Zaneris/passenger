@@ -5045,6 +5045,30 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.DoesNotMatch(own, "        Vector rows = WheelSteps.Rows(e, new Size(ListRow.Height, ListRow.Height), strip.Viewport.Width / ListRow.Height);");
     }
 
+    /// <summary>Every timeline's time is TimeAxis's (Passenger.App.Charts): where a time stands across, the stretch shown and
+    /// chosen, the ticks' round steps and words, the wheel's zoom and pan and the keys' meaning, so the profiler's timeline and
+    /// the Debug window's overview and plot place time alike. A drawn control laying round steps of its own (Math.Log10), or
+    /// placing a time across a run's span or a slot's spread by hand, fails here, naming its line; each timeline holds the axis.</summary>
+    [Fact]
+    public void Every_timelines_time_axis_is_TimeAxis()
+    {
+        Regex byHand = new(@"Math\.Log10\(|/\s*\(\s*[\w.]*EndMs\s*-\s*[\w.]*StartMs\s*\)|\bSpread\(\w+\)\s*/|/\s*Spread\(");
+        List<(string Path, string Text)> drawn = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && f.Path.EndsWith(".cs", StringComparison.Ordinal)
+            && f.Text.Contains("override void Render(DrawingContext", StringComparison.Ordinal))];
+        string[] found = [.. drawn.SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {m.Value}"))];
+        string[] apart = [.. drawn.Where(f => Path.GetFileName(f.Path).Contains("Timeline", StringComparison.Ordinal) && !f.Text.Contains("TimeAxis.", StringComparison.Ordinal)).Select(f => f.Path)];
+        Assert.True(drawn.Count >= 10, $"Only {drawn.Count} sources draw themselves: the search no longer finds the drawn controls");
+        Assert.True(found.Length == 0, $"{found.Length} drawn controls place time or lay its ticks by hand, so one timeline's axis differs from another's: "
+            + $"place each on a TimeAxis (X, TimeAt, Across, DrawTicks):\n{string.Join("\n", found)}");
+        Assert.True(apart.Length == 0, $"These timelines draw time without a TimeAxis: {string.Join(", ", apart)}");
+        Assert.Matches(byHand, "    private double X(double ms, double width) => Label + ((ms - whole.StartMs) / (whole.EndMs - whole.StartMs) * width);");
+        Assert.Matches(byHand, "        double power = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(rough, 0.001))));");
+        Assert.Matches(byHand, "        at >= moments ? width - LiveSlot / 2 : (at + 0.5) * Spread(width) / Math.Max(1, moments);");
+        Assert.DoesNotMatch(byHand, "        at >= moments ? width - LiveSlot / 2 : TimeAxis.Across(at + 0.5, 0, Math.Max(1, moments), Spread(width));");
+        Assert.True(typeof(Passenger.App.Profiling.Timeline).GetProperty(nameof(Passenger.App.Profiling.Timeline.TimeAxis))?.PropertyType == typeof(Passenger.App.Charts.TimeAxis),
+            "The profiler's timeline holds no TimeAxis");
+    }
+
     /// <summary>No word is given a size of its own outside the theme files: each takes a step of the one type ramp
     /// (TypeRamp) through the class that says its role (caption, code, badgeText, a heading's), or the body's, so like words
     /// stand alike in every window; Theme/'s styles write only the ramp's sizes, and the body's resource is its Body.</summary>
@@ -5790,14 +5814,14 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// <summary>A chart's scale is ValueScale's (its range, a value's place, its axis's words), every chart a ValueChart (its
     /// tip, its peer) and a pane's charts share one AxisColumn: a drawn control fitting a value to its room by hand, (value -
     /// low) / (high - low), or drawing a value's words outside the charts' files, a chart of the four kinds that is no
-    /// ValueChart, or one of several a source makes sharing no column fails here, naming its line. The Profiler's time axis
-    /// is the timelines' own.</summary>
+    /// ValueChart, or one of several a source makes sharing no column fails here, naming its line. A timeline's time is
+    /// TimeAxis's (Every_timelines_time_axis_is_TimeAxis).</summary>
     [Fact]
     public void Every_charts_scale_is_ValueScales_and_every_chart_a_ValueChart()
     {
         Regex fitted = new(@"\(\s*[A-Za-z_][\w.]*\s*-\s*[A-Za-z_][\w.]*\s*\)\s*/\s*\(\s*[A-Za-z_][\w.]*\s*-\s*[A-Za-z_][\w.]*\s*\)");
         Regex labelled = new(@"\b(?:Numbers\.(?:Words|Column|Percent)|Durations\.Words|Sizes\.Words|ProfilingWords\.Milliseconds)\([^;]*\)\.Shown");
-        string[] apart = ["/Charts/ValueScale.cs", "/Profiling/Timeline.cs"];
+        string[] apart = ["/Charts/ValueScale.cs"];
         List<(string Path, string Text)> drawn = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && f.Path.EndsWith(".cs", StringComparison.Ordinal)
             && f.Text.Contains("override void Render(DrawingContext", StringComparison.Ordinal) && !apart.Any(a => f.Path.EndsWith(a, StringComparison.Ordinal)))];
         string[] found = [.. drawn.SelectMany(f => fitted.Matches(f.Text).Concat(labelled.Matches(f.Text)).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: {m.Value}"))];

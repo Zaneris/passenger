@@ -81,10 +81,7 @@ public abstract class ValueChart : Control
     /// <summary>Tells a reader what the chart says changed, while one was given its peer.</summary>
     protected void SaidChanged()
     {
-        if (Peer is { } peer)
-        {
-            PeerChanges.Tell(peer, ValuePatternIdentifiers.ValueProperty, null, peer.Value);
-        }
+        Peer?.Changed();
     }
 
     /// <summary>The readings moved under a resting pointer: the tip names the one under it now.</summary>
@@ -165,22 +162,25 @@ public abstract class ValueChart : Control
     }
 }
 
-/// <summary>What a screen reader meets of a chart: an image named as its host names it (the control in the chart's place,
-/// <see cref="ValueChart.HeardAs"/>), whose read-only value is what the chart says of itself, its latest, least and most
-/// values (<see cref="ValueChart.Said"/>), raised as changed as the chart's readings change.</summary>
+/// <summary>What a screen reader meets of a chart or a timeline: an image named as its host names it (the control in the
+/// chart's place, <see cref="ValueChart.HeardAs"/>), whose read-only value is what it says of itself (a chart its latest,
+/// least and most values, <see cref="ValueChart.Said"/>; a timeline what it spans and what is chosen), raised as changed as
+/// that changes (<see cref="Changed"/>).</summary>
 public sealed class ChartPeer : ControlAutomationPeer, IValueProvider
 {
-    private readonly ValueChart chart;
+    private readonly Func<Words?> said;
 
-    public ChartPeer(Control owner, ValueChart chart) : base(owner)
-    {
-        this.chart = chart;
-        chart.Peer = this;
-    }
+    public ChartPeer(Control owner, ValueChart chart) : this(owner, () => chart.Said) => chart.Peer = this;
+
+    /// <summary>The peer of a drawn control that says itself by <paramref name="said"/>, as a timeline does.</summary>
+    public ChartPeer(Control owner, Func<Words?> said) : base(owner) => this.said = said;
 
     public bool IsReadOnly => true;
 
-    public string? Value => chart.Said?.Shown;
+    public string? Value => said()?.Shown;
+
+    /// <summary>Tells a reader what it says changed.</summary>
+    public void Changed() => PeerChanges.Tell(this, ValuePatternIdentifiers.ValueProperty, null, Value);
 
     /// <summary>Refused: a chart's words are what it draws.</summary>
     [VerbatimWords("a screen reader's call refused, which UI Automation or AppKit carries to the reader as an error code, never as words")]

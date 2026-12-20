@@ -764,6 +764,31 @@
         <target state="translated" state-qualifier="leveraged-mt">GC</target>
         <note>The profiler timeline's row of garbage collections, named short beside the threads' rows (GC is short for garbage collection).</note>
       </trans-unit>
+      <trans-unit id="TimelineSaid">
+        <source>Timeline of {duration}: {threads, plural, one {{threads, number} thread} other {{threads, number} threads}} and {collections, plural, one {{collections, number} garbage collection} other {{collections, number} garbage collections}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{duration} की टाइमलाइन: {threads, plural, one {{threads, number} थ्रेड} other {{threads, number} थ्रेड}} और {collections, plural, one {{collections, number} कलेक्शन} other {{collections, number} कलेक्शन}}</target>
+        <note>What a screen reader hears the Profiler's timeline called: how long the run is (a while, 2.4 s), how many threads it shows and how many garbage collections ran.</note>
+      </trans-unit>
+      <trans-unit id="TimelineWhole">
+        <source>The whole run</source>
+        <target state="translated" state-qualifier="leveraged-mt">पूरा रन</target>
+        <note>What a screen reader hears the Profiler's timeline stand at while no stretch of the run is chosen.</note>
+      </trans-unit>
+      <trans-unit id="TimelineChosen">
+        <source>{from} to {to} chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">{from} से {to} चुना गया</target>
+        <note>What a screen reader hears the Profiler's timeline stand at: the stretch chosen, each end a while from the run's start (1.2 s).</note>
+      </trans-unit>
+      <trans-unit id="TimelineAt">
+        <source>{lane} at {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{time} पर {lane}</target>
+        <note>The Profiler timeline's tip: the row under the pointer (a thread's name, or GC for the garbage collections) and the moment there, a while from the run's start (1.2 s).</note>
+      </trans-unit>
+      <trans-unit id="TimelineCollection">
+        <source>Garbage collection {collection, number} of generation {generation, number}: the program paused {pause}</source>
+        <target state="translated" state-qualifier="leveraged-mt">जनरेशन {generation, number} का कलेक्शन {collection, number}: प्रोग्राम {pause} रुका</target>
+        <note>The Profiler timeline's tip over a garbage collection: its number in the run, its generation (0, 1 or 2) and how long it paused the program (a while, 12 ms).</note>
+      </trans-unit>
       <trans-unit id="MoreBy">
         <source>+{amount}</source>
         <target state="translated" state-qualifier="leveraged-mt">+{amount}</target>

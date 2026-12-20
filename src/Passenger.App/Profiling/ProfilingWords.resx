@@ -621,6 +621,26 @@
     <value>GC</value>
     <comment>The profiler timeline's row of garbage collections, named short beside the threads' rows (GC is short for garbage collection).</comment>
   </data>
+  <data name="TimelineSaid" xml:space="preserve">
+    <value>Timeline of {duration}: {threads, plural, one {{threads, number} thread} other {{threads, number} threads}} and {collections, plural, one {{collections, number} garbage collection} other {{collections, number} garbage collections}}</value>
+    <comment>What a screen reader hears the Profiler's timeline called: how long the run is (a while, 2.4 s), how many threads it shows and how many garbage collections ran.</comment>
+  </data>
+  <data name="TimelineWhole" xml:space="preserve">
+    <value>The whole run</value>
+    <comment>What a screen reader hears the Profiler's timeline stand at while no stretch of the run is chosen.</comment>
+  </data>
+  <data name="TimelineChosen" xml:space="preserve">
+    <value>{from} to {to} chosen</value>
+    <comment>What a screen reader hears the Profiler's timeline stand at: the stretch chosen, each end a while from the run's start (1.2 s).</comment>
+  </data>
+  <data name="TimelineAt" xml:space="preserve">
+    <value>{lane} at {time}</value>
+    <comment>The Profiler timeline's tip: the row under the pointer (a thread's name, or GC for the garbage collections) and the moment there, a while from the run's start (1.2 s).</comment>
+  </data>
+  <data name="TimelineCollection" xml:space="preserve">
+    <value>Garbage collection {collection, number} of generation {generation, number}: the program paused {pause}</value>
+    <comment>The Profiler timeline's tip over a garbage collection: its number in the run, its generation (0, 1 or 2) and how long it paused the program (a while, 12 ms).</comment>
+  </data>
   <data name="MoreBy" xml:space="preserve">
     <value>+{amount}</value>
     <comment>A number in a memory snapshot comparison's table that grew: by how many objects or bytes (+1,234, +1.5 MB).</comment>
