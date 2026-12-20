@@ -687,6 +687,16 @@
         <target state="translated" state-qualifier="leveraged-mt">एक ख़ाली टेक्स्ट फ़ाइल</target>
         <note>Passenger's own item template's description.</note>
       </trans-unit>
+      <trans-unit id="DesktopItemName">
+        <source>{kind, select, Form {Form} FormsUserControl {User Control} Window {Window} Page {Page} WpfUserControl {User Control} ResourceDictionary {Resource Dictionary} other {Form}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {फ़ॉर्म} FormsUserControl {यूज़र कंट्रोल} Window {विंडो} Page {पेज} WpfUserControl {यूज़र कंट्रोल} ResourceDictionary {रिसोर्स डिक्शनरी} other {फ़ॉर्म}}</target>
+        <note>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add | New's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</note>
+      </trans-unit>
+      <trans-unit id="DesktopItemDescription">
+        <source>{kind, select, Form {A Windows Forms form: its code and its designer's file, in the namespace of its folder} FormsUserControl {A Windows Forms user control: its code and its designer's file, in the namespace of its folder} Window {A WPF window: its XAML and its code-behind, in the namespace of its folder} Page {A WPF page: its XAML and its code-behind, in the namespace of its folder} WpfUserControl {A WPF user control: its XAML and its code-behind, in the namespace of its folder} other {A WPF resource dictionary in a XAML file of its own}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {एक Windows Forms फ़ॉर्म: उसका कोड और उसके डिज़ाइनर की फ़ाइल, उसके फ़ोल्डर के नेमस्पेस में} FormsUserControl {एक Windows Forms यूज़र कंट्रोल: उसका कोड और उसके डिज़ाइनर की फ़ाइल, उसके फ़ोल्डर के नेमस्पेस में} Window {एक WPF विंडो: उसका XAML और उसका कोड-बिहाइंड, उसके फ़ोल्डर के नेमस्पेस में} Page {एक WPF पेज: उसका XAML और उसका कोड-बिहाइंड, उसके फ़ोल्डर के नेमस्पेस में} WpfUserControl {एक WPF यूज़र कंट्रोल: उसका XAML और उसका कोड-बिहाइंड, उसके फ़ोल्डर के नेमस्पेस में} other {अपनी अलग XAML फ़ाइल में एक WPF रिसोर्स डिक्शनरी}}</target>
+        <note>New Item's description of one of Passenger's own item templates of a Windows Forms or WPF project, by its kind as DesktopItemName names it.</note>
+      </trans-unit>
       <trans-unit id="OwnItemName">
         <source>{kind, select, Interface {Interface} Record {Record} Struct {Struct} Enum {Enum} TextFile {Text File} other {Class}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, Interface {इंटरफ़ेस} Record {रिकॉर्ड} Struct {struct} Enum {एनम} TextFile {टेक्स्ट फ़ाइल} other {क्लास}}</target>

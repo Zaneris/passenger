@@ -201,7 +201,7 @@ public partial class MainWindow
             return problem;
         }
         into = Path.Combine([into, .. parts[..^1].Where(p => p.Length > 0)]);
-        return CreateFile(into, bare + own.Extension, own.Text(bare, NamespaceFor(into)));
+        return CreateFile(into, bare + own.Extension, own.Text(bare, OwnStyleFor(into)));
     }
 
     /// <summary>The namespace a folder's code takes: its project's evaluated RootNamespace (until it is evaluated, its

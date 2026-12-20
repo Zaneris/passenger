@@ -687,6 +687,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Boş bir metin dosyası</target>
         <note>Passenger's own item template's description.</note>
       </trans-unit>
+      <trans-unit id="DesktopItemName">
+        <source>{kind, select, Form {Form} FormsUserControl {User Control} Window {Window} Page {Page} WpfUserControl {User Control} ResourceDictionary {Resource Dictionary} other {Form}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Form} FormsUserControl {Kullanıcı Denetimi} Window {Pencere} Page {Sayfa} WpfUserControl {Kullanıcı Denetimi} ResourceDictionary {Kaynak Sözlüğü} other {Form}}</target>
+        <note>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add | New's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</note>
+      </trans-unit>
+      <trans-unit id="DesktopItemDescription">
+        <source>{kind, select, Form {A Windows Forms form: its code and its designer's file, in the namespace of its folder} FormsUserControl {A Windows Forms user control: its code and its designer's file, in the namespace of its folder} Window {A WPF window: its XAML and its code-behind, in the namespace of its folder} Page {A WPF page: its XAML and its code-behind, in the namespace of its folder} WpfUserControl {A WPF user control: its XAML and its code-behind, in the namespace of its folder} other {A WPF resource dictionary in a XAML file of its own}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Bir Windows Forms formu: kodu ve tasarımcı dosyası, klasörünün ad alanında} FormsUserControl {Bir Windows Forms kullanıcı denetimi: kodu ve tasarımcı dosyası, klasörünün ad alanında} Window {Bir WPF penceresi: XAML’i ve arka plan kodu, klasörünün ad alanında} Page {Bir WPF sayfası: XAML’i ve arka plan kodu, klasörünün ad alanında} WpfUserControl {Bir WPF kullanıcı denetimi: XAML’i ve arka plan kodu, klasörünün ad alanında} other {Kendi XAML dosyasında bir WPF kaynak sözlüğü}}</target>
+        <note>New Item's description of one of Passenger's own item templates of a Windows Forms or WPF project, by its kind as DesktopItemName names it.</note>
+      </trans-unit>
       <trans-unit id="OwnItemName">
         <source>{kind, select, Interface {Interface} Record {Record} Struct {Struct} Enum {Enum} TextFile {Text File} other {Class}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, Interface {Arabirim} Record {Kayıt} Struct {Yapı} Enum {Sabit Listesi} TextFile {Metin Dosyası} other {Sınıf}}</target>

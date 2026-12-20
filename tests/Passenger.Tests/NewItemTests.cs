@@ -34,6 +34,7 @@ public sealed class NewItemTests : IDisposable
         Flow.StepApart<NewItemTests>("a gitignore goes into the solutions folder from its New Item and one Undo takes it away", t => t.A_gitignore_goes_into_the_solutions_folder_from_its_New_Item_and_one_Undo_takes_it_away());
         Flow.StepApart<NewItemTests>("the Add menu makes a gitignore and a gitattributes in the folder and opens the editorconfig already there", t => t.The_Add_menu_makes_a_gitignore_and_a_gitattributes_in_the_folder_and_opens_the_editorconfig_already_there());
         Flow.StepApart<NewItemTests>("a project listing its files one by one is given an item for what New Item Adds New and a pasted copy make one Undo taking both back and a project taking its files by wildcard none", t => t.A_project_listing_its_files_one_by_one_is_given_an_item_for_what_New_Item_Adds_New_and_a_pasted_copy_make_one_Undo_taking_both_back_and_a_project_taking_its_files_by_wildcard_none());
+        Flow.StepApart<NewItemTests>("a Windows Forms projects form and a WPF projects window come first in their own projects alone build as made and one Undo takes each away", t => t.A_Windows_Forms_projects_form_and_a_WPF_projects_window_come_first_in_their_own_projects_alone_build_as_made_and_one_Undo_takes_each_away());
     }
 
     /// <summary>A project naming each of its C# files (<c>EnableDefaultCompileItems</c> off) is given an item, after those
@@ -151,8 +152,8 @@ public sealed class NewItemTests : IDisposable
             string[] kinds = [.. add.Items.OfType<MenuItem>().First().Items.OfType<Control>().Select(i => i is MenuItem named ? (string)named.Header! : "—")];
             menu.Close();
             Ui.Settle();
-            Assert.True(kinds.SequenceEqual(["Class", "Interface", "Record", "Struct", "Enum", "—", "Text File", "—", "API Controller", "MVC Controller"]),
-                $"A web project's folder's Add | New offers [{string.Join(", ", kinds)}], not the C# kinds, a text file, then its controllers");
+            Assert.True(kinds.SequenceEqual(["API Controller", "MVC Controller", "—", "Class", "Interface", "Record", "Struct", "Enum", "—", "Text File"]),
+                $"A web project's folder's Add | New offers [{string.Join(", ", kinds)}], not its controllers, then the C# kinds, then a text file");
             Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Folder, "Controllers"), "Add", "New", "API Controller");
             NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
             window.KeyTextInput("InvoicesController");
@@ -294,6 +295,96 @@ public sealed class NewItemTests : IDisposable
         {
             window.Close();
         }
+    }
+
+    /// <summary>A Windows Forms project's New Item and Add | New lead with its form and user control, no WPF item, a WPF
+    /// project's with its window, page, user control and resource dictionary, no form. A form made writes its code and
+    /// designer file in the folder's namespace, opens the form, builds, and one Undo takes both away; a window in the WPF
+    /// project (braces asked, implicit usings and nullable off) is braced with its usings, and builds. The solution's Add |
+    /// New ends greyed, saying a project's items come from its row.</summary>
+    private void A_Windows_Forms_projects_form_and_a_WPF_projects_window_come_first_in_their_own_projects_alone_build_as_made_and_one_Undo_takes_each_away()
+    {
+        string root = PathNames.Canonical(place);
+        string forms = Path.Combine(root, "Shop.Forms");
+        string wpf = Path.Combine(root, "Shop.Wpf");
+        Directory.CreateDirectory(forms);
+        Directory.CreateDirectory(wpf);
+        WpfApp.Project(forms, "Shop.Forms", forms: true, "<EnableWindowsTargeting>true</EnableWindowsTargeting>");
+        WpfApp.Project(wpf, "Shop.Wpf", forms: false, "<EnableWindowsTargeting>true</EnableWindowsTargeting>", "<ImplicitUsings>disable</ImplicitUsings>", "<Nullable>disable</Nullable>");
+        TestFolders.Write(forms, "Program.cs", "namespace Shop.Forms;\n\ninternal static class Program\n{\n    [STAThread]\n    private static void Main() => Application.Run(new Form());\n}\n");
+        TestFolders.Write(wpf, "Program.cs", "using System;\n\nnamespace Shop.Wpf\n{\n    internal static class Program\n    {\n        [STAThread]\n        private static void Main()\n        {\n        }\n    }\n}\n");
+        TestFolders.Write(wpf, ".editorconfig", "[*.cs]\ncsharp_style_namespace_declarations = block_scoped\n");
+        TestFolders.Write(root, "Shop.slnx", "<Solution>\n  <Project Path=\"Shop.Forms/Shop.Forms.csproj\" />\n  <Project Path=\"Shop.Wpf/Shop.Wpf.csproj\" />\n</Solution>\n");
+        MainWindow window = Ui.OpenFolder(place, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.Projects.Count == 2 && window.Projects.All(p => p.Evaluated is not null), "the two projects evaluated", TimeSpan.FromMinutes(3));
+            string[] wpfItems = [.. OwnTemplates.WpfItems];
+            string[] formsItems = [.. OwnTemplates.WindowsFormsItems];
+
+            Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Forms"));
+            Ui.Run(window, AppActions.NewItem);
+            NewItemDialog dialog = Opened(window);
+            Assert.True(dialog.Listed.Take(2).Select(t => t.ShortName).SequenceEqual(formsItems) && !dialog.Listed.Any(t => wpfItems.Contains(t.ShortName))
+                && dialog.Listed[0].Titled.Shown == TemplateWords.DesktopItemName("Form").Shown,
+                $"A Windows Forms project's New Item lists [{string.Join(", ", dialog.Listed.Take(6).Select(t => $"{t.ShortName} {t.Titled.Shown}"))}], not its form and user control first and no WPF item");
+            dialog.ItemName = "OrderForm";
+            Ui.Settle();
+            Created(window, dialog, "the form");
+            string code = Path.Combine(forms, "OrderForm.cs");
+            string design = Path.Combine(forms, "OrderForm.Designer.cs");
+            Assert.True(File.ReadAllText(code).Contains("namespace Shop.Forms;\n\npublic partial class OrderForm : Form", StringComparison.Ordinal)
+                && File.ReadAllText(design).Contains("partial class OrderForm", StringComparison.Ordinal) && File.ReadAllText(design).Contains("Text = \"OrderForm\";", StringComparison.Ordinal),
+                $"The form made is not the folder's form with its designer file:\n{File.ReadAllText(code)}\n{(File.Exists(design) ? File.ReadAllText(design) : "(no designer file)")}");
+            Assert.Equal(code, window.EditorArea.Active?.Path);
+            Built(Path.Combine(forms, "Shop.Forms.csproj"));
+            Undone(window, code);
+            Assert.False(File.Exists(design), "One Undo left the form's designer file behind");
+
+            Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, NodeKind.Project, "Shop.Forms")));
+            string[] kinds = [.. NewKinds(window)];
+            Assert.True(kinds.Take(2).SequenceEqual([TemplateWords.DesktopItemName("Form").Shown, TemplateWords.DesktopItemName("FormsUserControl").Shown]),
+                $"A Windows Forms project's Add | New offers [{string.Join(", ", kinds)}], not its form and user control first");
+
+            Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Wpf"));
+            Ui.Run(window, AppActions.NewItem);
+            dialog = Opened(window);
+            Assert.True(dialog.Listed.Take(4).Select(t => t.ShortName).SequenceEqual(wpfItems) && !dialog.Listed.Any(t => formsItems.Contains(t.ShortName)),
+                $"A WPF project's New Item lists [{string.Join(", ", dialog.Listed.Take(6).Select(t => t.ShortName))}], not its window, page, user control and resource dictionary first and no form");
+            dialog.ItemName = "OrderWindow";
+            Ui.Settle();
+            Created(window, dialog, "the window");
+            string xaml = Path.Combine(wpf, "OrderWindow.xaml");
+            string behind = Path.Combine(wpf, "OrderWindow.xaml.cs");
+            Assert.True(File.ReadAllText(xaml).Contains("x:Class=\"Shop.Wpf.OrderWindow\"", StringComparison.Ordinal)
+                && File.ReadAllText(behind).Contains("using System.Windows;\n\nnamespace Shop.Wpf\n{\n    public partial class OrderWindow : Window", StringComparison.Ordinal),
+                $"The window made is not the folder's window with its code-behind in braces:\n{File.ReadAllText(xaml)}\n{(File.Exists(behind) ? File.ReadAllText(behind) : "(no code-behind)")}");
+            Assert.Equal(xaml, window.EditorArea.Active?.Path);
+            Built(Path.Combine(wpf, "Shop.Wpf.csproj"));
+
+            Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, NodeKind.Solution, "Shop")));
+            MenuItem? last = NewKindItems(window).LastOrDefault();
+            Assert.True(last is { IsEnabled: false } && (string?)last.Header == WindowWords.ProjectItemsInMenu.Shown && Ui.WordsOf(last, ToolTip.TipProperty) == WindowWords.ProjectItemsFromRow.Shown,
+                $"The solution's Add | New ends with {last?.Header} ({(last?.IsEnabled == false ? "greyed" : "offered")}), not greyed Project Items saying a project's items come from its row");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The words of Add | New's items on the row whose menu is open, its menu closed after.</summary>
+    private static IEnumerable<string> NewKinds(MainWindow window) => NewKindItems(window).Select(i => (string)i.Header!);
+
+    /// <summary>The menu items of Add | New on the row whose menu is open, its menu closed after.</summary>
+    private static List<MenuItem> NewKindItems(MainWindow window)
+    {
+        ContextMenu menu = window.ExplorerView.OpenMenu ?? throw new Xunit.Sdk.XunitException("A right-click opened no menu");
+        MenuItem add = menu.Items.OfType<MenuItem>().Single(i => (string?)i.Header == "Add");
+        List<MenuItem> kinds = [.. add.Items.OfType<MenuItem>().First(i => (string?)i.Header == "New").Items.OfType<MenuItem>()];
+        menu.Close();
+        Ui.Settle();
+        return kinds;
     }
 
     /// <summary>A solution of one web project, Shop.Api, with a controller in Controllers or a Blazor page in Components;

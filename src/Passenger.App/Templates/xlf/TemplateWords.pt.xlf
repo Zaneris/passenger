@@ -687,6 +687,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Um arquivo de texto vazio</target>
         <note>Passenger's own item template's description.</note>
       </trans-unit>
+      <trans-unit id="DesktopItemName">
+        <source>{kind, select, Form {Form} FormsUserControl {User Control} Window {Window} Page {Page} WpfUserControl {User Control} ResourceDictionary {Resource Dictionary} other {Form}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Formulário} FormsUserControl {Controle de Usuário} Window {Janela} Page {Página} WpfUserControl {Controle de Usuário} ResourceDictionary {Dicionário de Recursos} other {Formulário}}</target>
+        <note>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add | New's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</note>
+      </trans-unit>
+      <trans-unit id="DesktopItemDescription">
+        <source>{kind, select, Form {A Windows Forms form: its code and its designer's file, in the namespace of its folder} FormsUserControl {A Windows Forms user control: its code and its designer's file, in the namespace of its folder} Window {A WPF window: its XAML and its code-behind, in the namespace of its folder} Page {A WPF page: its XAML and its code-behind, in the namespace of its folder} WpfUserControl {A WPF user control: its XAML and its code-behind, in the namespace of its folder} other {A WPF resource dictionary in a XAML file of its own}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Um formulário do Windows Forms: seu código e seu arquivo do designer, no namespace da pasta dele} FormsUserControl {Um controle de usuário do Windows Forms: seu código e seu arquivo do designer, no namespace da pasta dele} Window {Uma janela do WPF: seu XAML e seu code-behind, no namespace da pasta dela} Page {Uma página do WPF: seu XAML e seu code-behind, no namespace da pasta dela} WpfUserControl {Um controle de usuário do WPF: seu XAML e seu code-behind, no namespace da pasta dele} other {Um dicionário de recursos do WPF em um arquivo XAML próprio}}</target>
+        <note>New Item's description of one of Passenger's own item templates of a Windows Forms or WPF project, by its kind as DesktopItemName names it.</note>
+      </trans-unit>
       <trans-unit id="OwnItemName">
         <source>{kind, select, Interface {Interface} Record {Record} Struct {Struct} Enum {Enum} TextFile {Text File} other {Class}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, Interface {Interface} Record {Registro} Struct {Struct} Enum {Enumeração} TextFile {Arquivo de Texto} other {Classe}}</target>

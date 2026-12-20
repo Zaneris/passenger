@@ -1607,6 +1607,16 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">No se puede cambiar el nombre de {name}</target>
         <note>Why Rename is greyed on an Explorer row nothing renames.</note>
       </trans-unit>
+      <trans-unit id="ProjectItemsInMenu">
+        <source>Project Items</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elementos de proyecto</target>
+        <note>The greyed last item of Add | New on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</note>
+      </trans-unit>
+      <trans-unit id="ProjectItemsFromRow">
+        <source>A class, a form or a window goes into a project: choose the project's row</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una clase, un formulario o una ventana va en un proyecto: elija la fila del proyecto</target>
+        <note>Why Project Items is greyed on the solution's row: Add | New on a project's row (or a folder in it) offers what that project takes.</note>
+      </trans-unit>
       <trans-unit id="NothingNewGoesIn">
         <source>Nothing new goes in {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">No se puede agregar nada nuevo en {name}</target>

@@ -687,6 +687,16 @@
         <target state="translated" state-qualifier="leveraged-mt">空のテキスト ファイル</target>
         <note>Passenger's own item template's description.</note>
       </trans-unit>
+      <trans-unit id="DesktopItemName">
+        <source>{kind, select, Form {Form} FormsUserControl {User Control} Window {Window} Page {Page} WpfUserControl {User Control} ResourceDictionary {Resource Dictionary} other {Form}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {フォーム} FormsUserControl {ユーザー コントロール} Window {ウィンドウ} Page {ページ} WpfUserControl {ユーザー コントロール} ResourceDictionary {リソース ディクショナリ} other {フォーム}}</target>
+        <note>The name of one of Passenger's own item templates of a Windows Forms project (Form, FormsUserControl) or a WPF one (Window, Page, WpfUserControl, ResourceDictionary), a title: in New Item's list and heading and Add | New's menu. Form, User Control, Window, Page and Resource Dictionary are the frameworks' own kinds of element.</note>
+      </trans-unit>
+      <trans-unit id="DesktopItemDescription">
+        <source>{kind, select, Form {A Windows Forms form: its code and its designer's file, in the namespace of its folder} FormsUserControl {A Windows Forms user control: its code and its designer's file, in the namespace of its folder} Window {A WPF window: its XAML and its code-behind, in the namespace of its folder} Page {A WPF page: its XAML and its code-behind, in the namespace of its folder} WpfUserControl {A WPF user control: its XAML and its code-behind, in the namespace of its folder} other {A WPF resource dictionary in a XAML file of its own}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, Form {Windows Forms フォーム: コードとデザイナーのファイル、フォルダーの名前空間に作成} FormsUserControl {Windows Forms ユーザー コントロール: コードとデザイナーのファイル、フォルダーの名前空間に作成} Window {WPF ウィンドウ: XAML と分離コード、フォルダーの名前空間に作成} Page {WPF ページ: XAML と分離コード、フォルダーの名前空間に作成} WpfUserControl {WPF ユーザー コントロール: XAML と分離コード、フォルダーの名前空間に作成} other {専用の XAML ファイルの WPF リソース ディクショナリ}}</target>
+        <note>New Item's description of one of Passenger's own item templates of a Windows Forms or WPF project, by its kind as DesktopItemName names it.</note>
+      </trans-unit>
       <trans-unit id="OwnItemName">
         <source>{kind, select, Interface {Interface} Record {Record} Struct {Struct} Enum {Enum} TextFile {Text File} other {Class}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{kind, select, Interface {インターフェイス} Record {レコード} Struct {構造体} Enum {列挙型} TextFile {テキスト ファイル} other {クラス}}</target>

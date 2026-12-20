@@ -1290,6 +1290,14 @@ Make them writable?</value>
     <value>{name} cannot be renamed</value>
     <comment>Why Rename is greyed on an Explorer row nothing renames.</comment>
   </data>
+  <data name="ProjectItemsInMenu" xml:space="preserve">
+    <value>Project Items</value>
+    <comment>The greyed last item of Add | New on the solution's row (or a solution folder's): what a project takes, which is made from the project's own row.</comment>
+  </data>
+  <data name="ProjectItemsFromRow" xml:space="preserve">
+    <value>A class, a form or a window goes into a project: choose the project's row</value>
+    <comment>Why Project Items is greyed on the solution's row: Add | New on a project's row (or a folder in it) offers what that project takes.</comment>
+  </data>
   <data name="NothingNewGoesIn" xml:space="preserve">
     <value>Nothing new goes in {name}</value>
     <comment>Why New File, New Folder and their kin are greyed on a row nothing goes in.</comment>

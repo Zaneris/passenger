@@ -4,9 +4,10 @@ using Passenger.Workspace;
 namespace Passenger.App.Templates;
 
 /// <summary>The kinds of item a folder takes, one rule for New Item and Add's New: the item templates of its project's
-/// language and those of none, dotnet new's beside Passenger's own; those its project's kind puts first (<see
-/// cref="FirstOf"/>) and Passenger's own are the common ones Add's New offers, New Item listing them first and the rest
-/// after. What makes one from dotnet new's templates is here too, so both make it alike (<see cref="RunAsync"/>).</summary>
+/// language and those of none, dotnet new's beside Passenger's own, a kind's own of Passenger's only in a project of that
+/// kind; those its project's kind puts first (<see cref="FirstOf"/>) lead, and with Passenger's own they are the common ones
+/// Add's New offers, New Item listing the rest after. What makes one from dotnet new's templates is here too, so both make
+/// it alike (<see cref="RunAsync"/>).</summary>
 public static class ItemKinds
 {
     /// <summary>An option New Item and Add's New give a template themselves rather than show among its options.</summary>
@@ -14,8 +15,9 @@ public static class ItemKinds
 
     /// <summary>The short names of the item templates a project's kind puts first, in their order: a Blazor project's
     /// Razor component and page (one whose code runs in the browser, or holding a component), another web project's
-    /// controllers, a MAUI project's XAML page and view, an Avalonia project's window and user control, a test project's
-    /// MSTest or NUnit test class; none for any other, or outside a project.</summary>
+    /// controllers, a MAUI project's XAML page and view, an Avalonia project's window and user control, a WPF project's
+    /// window, page, user control and resource dictionary, a Windows Forms project's form and user control (both for one of
+    /// both), a test project's MSTest or NUnit test class; none for any other, or outside a project.</summary>
     public static IReadOnlyList<string> FirstOf(ProjectModel? project) => project switch
     {
         null => [],
@@ -25,6 +27,8 @@ public static class ItemKinds
         _ when Takes(project, "Microsoft.Maui.Controls") || string.Equals(project.Property(MSBuildNames.UseMaui), "true", StringComparison.OrdinalIgnoreCase) =>
             ["maui-page-xaml", "maui-view-xaml"],
         _ when Takes(project, "Avalonia") => ["avalonia.window", "avalonia.usercontrol"],
+        _ when Desktop(project) is ({ } wpf, { } forms) && (wpf || forms) =>
+            [.. wpf ? OwnTemplates.WpfItems : [], .. forms ? OwnTemplates.WindowsFormsItems : []],
         _ when project.Packages.Any(p => p.Name.StartsWith("MSTest", StringComparison.OrdinalIgnoreCase)) => ["mstest-class"],
         _ when Takes(project, "NUnit") => ["nunit-test"],
         _ => [],
@@ -40,23 +44,29 @@ public static class ItemKinds
     public static IReadOnlyList<ProjectTemplate> Listed(ItemTarget target, TemplateCatalog? read)
     {
         List<ProjectTemplate> theirs = [.. (read?.Items ?? []).Where(t => Fits(t, target.Language))];
-        return [.. FirstAmong(target, theirs), .. OwnTemplates.All.Where(t => Fits(t, target.Language)),
+        List<ProjectTemplate> own = Own(target);
+        return [.. FirstAmong(target, [.. theirs, .. own]), .. own.Where(t => FirstPlace(target, t) == int.MaxValue),
             .. theirs.Where(t => FirstPlace(target, t) == int.MaxValue).OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
-    /// <summary>The common kinds Add's New offers a folder, in groups: Passenger's own C# types where the folder's code is
-    /// C#, its text file, then its project kind's own of a read of dotnet new's (none until one is read).</summary>
+    /// <summary>The common kinds Add's New offers a folder, in groups: its project kind's own (of Passenger's, and of a read
+    /// of dotnet new's once one is read), then Passenger's own C# types where the folder's code is C#, then its text file.</summary>
     public static IReadOnlyList<IReadOnlyList<ProjectTemplate>> Common(ItemTarget target, TemplateCatalog? read)
     {
-        ProjectTemplate[] own = [.. OwnTemplates.All.Where(t => Fits(t, target.Language))];
+        List<ProjectTemplate> own = Own(target);
         IReadOnlyList<ProjectTemplate>[] groups =
         [
-            [.. own.Where(t => t.Own!.DeclaresType)],
-            [.. own.Where(t => !t.Own!.DeclaresType)],
-            FirstAmong(target, [.. (read?.Items ?? []).Where(t => Fits(t, target.Language))]),
+            FirstAmong(target, [.. (read?.Items ?? []).Where(t => Fits(t, target.Language)), .. own]),
+            [.. own.Where(t => t.Own!.DeclaresType && FirstPlace(target, t) == int.MaxValue)],
+            [.. own.Where(t => !t.Own!.DeclaresType && FirstPlace(target, t) == int.MaxValue)],
         ];
         return [.. groups.Where(g => g.Count > 0)];
     }
+
+    /// <summary>Passenger's own templates a folder takes: those of its language, and a kind's own only where its project's
+    /// kind puts it first.</summary>
+    private static List<ProjectTemplate> Own(ItemTarget target) =>
+        [.. OwnTemplates.All.Where(t => Fits(t, target.Language) && (!t.Own!.OfKind || FirstPlace(target, t) < int.MaxValue))];
 
     /// <summary>Whether dotnet new is given the folder's namespace for a template: it takes one.</summary>
     public static bool TakesNamespace(TemplateVariant variant) =>
@@ -104,7 +114,7 @@ public static class ItemKinds
                 await BackgroundWork.Run(() => TakeAway(files, folders));
                 return (null, made.Succeeded ? TemplateWords.MadeNothing(template.ShortName, folder) : TemplateWords.NotCreated(name, made.Worded));
             }
-            return (new MadeItem(name, template.Titled, files, folders, null), null);
+            return (new MadeItem(name, template.Titled, files, folders, []), null);
         }
         catch (OperationCanceledException)
         {
@@ -123,6 +133,13 @@ public static class ItemKinds
 
     private static bool Takes(ProjectModel project, string package) =>
         project.Packages.Any(p => p.Name.Equals(package, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether a project draws with WPF and with Windows Forms, by the shared frameworks its evaluation references.</summary>
+    private static (bool Wpf, bool Forms) Desktop(ProjectModel project)
+    {
+        IReadOnlyList<string> references = [.. project.Evaluated?.Dependencies.SelectMany(d => d.FrameworkReferences) ?? []];
+        return (FrameworkNames.UsesWpf(references), FrameworkNames.UsesWindowsForms(references));
+    }
 
     /// <summary>Every file and folder under a folder, walking only into those a project's wildcards enter (bin, obj,
     /// node_modules and hidden folders listed, not entered).</summary>
