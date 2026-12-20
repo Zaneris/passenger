@@ -59,8 +59,8 @@ public sealed record VimResult(bool Taken, SelectionSet? Selections = null, IRea
     /// insert, as Vim's autoindent takes it; the rest a step of their own.</summary>
     public bool Amends { get; init; }
 
-    /// <summary>Whether insert mode resumes after the command insert mode's CTRL-O ran: <see cref="Edits"/> the command's
-    /// own step of undo, the insert's a step after them.</summary>
+    /// <summary>Whether insert or replace mode resumes after the command CTRL-O ran: <see cref="Edits"/> the command's own
+    /// step of undo, the session's a step after them.</summary>
     public bool ResumesInsert { get; init; }
 
     /// <summary>The last of <see cref="Edits"/>, or null with none.</summary>
@@ -274,6 +274,12 @@ public sealed partial class Vim(VimRegisters registers)
     /// <summary>Insert mode's CTRL-O: 1 as the key that pressed it is done, 2 while its one command is under way, 0 else.</summary>
     private int oneCommand;
 
+    /// <summary>Whether CTRL-O was pressed in replace mode, which its one command resumes.</summary>
+    private bool oneCommandOver;
+
+    /// <summary>How many keys a macro or mapping CTRL-O's command pressed has still to press, after which insert mode resumes.</summary>
+    private int replayAhead;
+
     /// <summary>Whether the insert CTRL-O's command resumed begins at the next key, once the host has done its action.</summary>
     private bool resumesAtNextKey;
 
@@ -281,9 +287,9 @@ public sealed partial class Vim(VimRegisters registers)
     /// character if the command leaves the caret on it.</summary>
     private bool oneCommandAtEnd;
 
-    /// <summary>Insert mode resumed where CTRL-O's one command is done: normal mode with nothing typed toward another, the
-    /// command's own insert (a, o) not nesting, Escape cancelling it; the resumed insert one a move began, so typing
-    /// nothing leaves . to the one before.</summary>
+    /// <summary>Insert or replace mode resumed where CTRL-O's one command is done: normal mode with nothing typed toward
+    /// another, a macro's or mapping's keys all pressed, the command's own insert (a, o) not nesting, Escape cancelling it;
+    /// the resumed session one a move began, so typing nothing leaves . to the one before.</summary>
     private VimResult AfterOneCommand([IdentifierOf(typeof(VimKeys))] string key, VimResult result, TextSnapshot text, SelectionSet selections)
     {
         if (oneCommand == 1 || replaying)
@@ -291,13 +297,24 @@ public sealed partial class Vim(VimRegisters registers)
             oneCommand = oneCommand == 1 ? 2 : oneCommand;
             return result;
         }
-        if (oneCommand == 0 || Mode != VimMode.Normal || pending.Count > 0 || commandLine is not null || typedAhead.Count > 0 || result.Replay is not null)
+        int pressed = result.Replay is { } more ? result.Played > 0 ? result.Played : more.Count : 0;
+        if (oneCommand == 2 && (replayAhead > 0 || pressed > 0))
+        {
+            // A macro or mapping is one command: its keys, those it presses in turn too, are pressed before the session resumes.
+            replayAhead = Math.Max(0, replayAhead - (replayAhead > 0 ? 1 : 0)) + pressed;
+            if (replayAhead > 0)
+            {
+                return result;
+            }
+        }
+        if (oneCommand == 0 || Mode != VimMode.Normal || pending.Count > 0 || commandLine is not null || typedAhead.Count > 0)
         {
             oneCommand = Mode is VimMode.Insert or VimMode.Replace ? 0 : oneCommand;
+            replayAhead = oneCommand == 0 ? 0 : replayAhead;
             return result;
         }
         oneCommand = 0;
-        Mode = VimMode.Insert;
+        Mode = oneCommandOver ? VimMode.Replace : VimMode.Insert;
         result = key == VimKeys.Escape ? result with { Taken = true } : result;
         if (result.Action is not null)
         {
@@ -316,25 +333,42 @@ public sealed partial class Vim(VimRegisters registers)
         {
             carets = carets.With(c => VimMotions.LineOf(after, c.Caret) is { Length: > 0 } line && c.Caret == VimMotions.StepBack(after, line.End) ? Selection.At(line.End) : c);
         }
-        Begin(new Command(["i"], 0, null, null, "i", null), "i", carets, after.Length, moved: true);
+        Resume(after, carets);
         return result.Edits is { Count: > 0 } edits
             ? result with { ResumesInsert = true, Edits = [.. edits.Take(edits.Count - 1), edits[^1] with { Selections = carets }] }
             : result with { ResumesInsert = true, Selections = carets };
     }
 
-    /// <summary>Insert mode's CTRL-O: the insert ends as Escape ends it, its count dropped and the caret kept where it is
-    /// (on the line's last character where it stood past it), and normal mode runs one command before it resumes.</summary>
+    /// <summary>Insert and replace mode's CTRL-O: the session ends as Escape ends it, its count dropped and the caret kept
+    /// where it is (on the line's last character where it stood past it), and normal mode runs one command before it resumes.</summary>
     private VimResult OneCommand(TextSnapshot text, SelectionSet selections, IVimView view)
     {
         LineSpan line = VimMotions.LineOf(text, selections.Primary.Caret);
         oneCommandAtEnd = line.Length > 0 && selections.Primary.Caret == line.End;
+        oneCommandOver = Mode == VimMode.Replace;
         if (inserting is { } session)
         {
             inserting = session with { Count = 0 };
         }
-        VimResult left = LeaveInsert(text, selections, view, stepBack: false);
-        oneCommand = 1;
+        if (replacing is { } over)
+        {
+            replacing = over with { Command = over.Command with { Count = 0 } };
+        }
+        VimResult left = oneCommandOver ? LeaveReplace(text, selections, view, stepBack: false) : LeaveInsert(text, selections, view, stepBack: false);
+        (oneCommand, replayAhead) = (1, 0);
         return left;
+    }
+
+    /// <summary>The insert or replace session CTRL-O's command resumes, begun at the carets as a move begins one.</summary>
+    private void Resume(TextSnapshot text, SelectionSet carets)
+    {
+        Command again = new(["i"], 0, null, null, "i", null);
+        if (Mode == VimMode.Replace)
+        {
+            BeginOver(again, text, carets, moved: true);
+            return;
+        }
+        Begin(again, "i", carets, text.Length, moved: true);
     }
 
     /// <summary>A result marked as a step of undo where the command it ends ran as a change (<see cref="stepTaken"/>);
@@ -394,7 +428,7 @@ public sealed partial class Vim(VimRegisters registers)
             if (resumesAtNextKey)
             {
                 resumesAtNextKey = false;
-                Begin(new Command(["i"], 0, null, null, "i", null), "i", selections, text.Length, moved: true);
+                Resume(text, selections);
             }
             OpenAtCarets(text, selections, view);
             if (FollowMoved(text, selections, view) is not { } leftBlank)

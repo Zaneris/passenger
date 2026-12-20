@@ -567,6 +567,19 @@ public sealed partial class VimTests
         Pressing(["abc"], 1, 1, "Ax<C-o><Esc>y<Esc>"),
         Pressing(["ab", "cd"], 1, 1, "ix<C-o>v<Esc>y<Esc>u"),
         Pressing(["abc"], 1, 1, "Ax<C-o>:s/a/A/<CR>y<Esc>"),
+        // CTRL-O in replace mode, which it resumes, what follows kept for . as an insert, and before a macro, run whole first.
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>lzw<Esc>"),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>lzw<Esc>j0."),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>lzw<Esc>u"),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>lzw<Esc>uu"),
+        Pressing(["abcdef", "ghijkl"], 1, 5, "Rxy<C-o><Esc>zw<Esc>"),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>jz<BS><BS><Esc>"),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "Rxy<C-o>j<Esc>j0."),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "3Rxy<C-o>lz<Esc>"),
+        Pressing(["ab"], 1, 1, "Rxy<C-o>lzw<Esc>"),
+        Pressing(["abcdef"], 1, 1, "qa0xqAX<C-o>@aY<Esc>"),
+        Pressing(["abcdef", "ghijkl"], 1, 1, "qa0xqAX<C-o>@aY<Esc>j."),
+        Pressing(["abcdefgh"], 1, 1, "qa0xllqAX<C-o>2@aY<Esc>"),
         // Insert mode's CTRL-T and CTRL-D, the indent rounded to a shiftwidth and the caret kept on its text.
         Pressing(["  one", "      two", "    three"], 1, 3, "i<C-t>x<Esc>jA<C-d>y<Esc>jA<C-d><C-d>z<Esc>"),
         // The command line's Ctrl-W takes back the word before it by its kind, a word's characters or punctuation, not all back to a blank.
