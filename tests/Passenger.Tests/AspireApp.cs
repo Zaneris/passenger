@@ -359,10 +359,10 @@ public sealed class AspireApp : SharedProject
         return hive;
     }
 
-    /// <summary>An AppHost of Aspire 13's SDK as its template writes one, but taking its dashboard and orchestrator from
-    /// its packages, adding a web service with <c>AddProject</c> (<see cref="Service13"/>, which says it has started and
-    /// answers a request at its root through <c>string answer</c>), its HTTP launch profile kept to the run, restored: the
-    /// AppHost's project.</summary>
+    /// <summary>An AppHost of Aspire 13's SDK as its template writes one, but keeping no user secrets (no UserSecretsId), so
+    /// its dashboard's first key is one it makes, and taking its dashboard and orchestrator from its packages, adding a web
+    /// service with <c>AddProject</c> (<see cref="Service13"/>, which says it has started and answers a request at its root
+    /// through <c>string answer</c>, logging it over OTLP), its HTTP launch profile kept to the run, restored: its project.</summary>
     public static async Task<string> Make13Async(string folder)
     {
         string host = Path.Combine(folder, $"{Host13}/{Host13}.csproj");
@@ -395,14 +395,22 @@ public sealed class AspireApp : SharedProject
                 <ImplicitUsings>enable</ImplicitUsings>
                 <Nullable>enable</Nullable>
               </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="{AvaloniaApp.Metadata("OpenTelemetryVersion")}" />
+                <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="{AvaloniaApp.Metadata("OpenTelemetryVersion")}" />
+              </ItemGroup>
             </Project>
             """);
         TestFolders.Write(folder, $"{Service13}/Program.cs", $$"""
+            using OpenTelemetry;
+
             var builder = WebApplication.CreateBuilder(args);
+            builder.Services.AddOpenTelemetry().WithLogging().UseOtlpExporter();
             var app = builder.Build();
-            app.MapGet("/", () =>
+            app.MapGet("/", (ILogger<Program> log) =>
             {
                 string answer = "{{Answer13}}";
+                log.LogInformation("{{Logged13}}");
                 return answer;
             });
             Console.WriteLine("{{Started13}}");
@@ -428,6 +436,9 @@ public sealed class AspireApp : SharedProject
     public const string Answer13 = "Passenger on Aspire 13";
 
     public const string Started13 = "Passenger's Aspire 13 service started";
+
+    /// <summary>What the service logs as it answers, which its dashboard collects: no character JSON writes escaped.</summary>
+    public const string Logged13 = "The Aspire 13 service answered Passenger";
 
     private static Task<ChildResult> Run(IReadOnlyList<string> arguments, string? folder) =>
         ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(arguments, folder), limit: TimeSpan.FromMinutes(3).Scaled());

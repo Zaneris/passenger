@@ -674,7 +674,8 @@ public sealed partial class AspireController(ProjectSession workspace, string st
     /// <summary>Where the AppHost's dashboard is called, and its key: the first HTTP address its environment gives, else one
     /// Passenger adds. Where its orchestrator <paramref name="places"/> it, that is port 0, the orchestrator's to choose,
     /// read back from the dashboard's resource (<see cref="Follow"/>); else a port free now, which the dashboard binds only
-    /// as it starts.</summary>
+    /// as it starts. Its key is the dashboard's first and its second (<see cref="AspireVariables.DashboardApiKey"/>, <see
+    /// cref="AspireVariables.DashboardSecondApiKey"/>), so it holds whether or not the AppHost keeps user secrets.</summary>
     private static void ConfigureDashboard(AspireAppRun app, IDictionary<string, string> environment, bool places)
     {
         string urls = environment.TryGetValue(AspNetCoreVariables.Urls, out string? configured) ? configured
@@ -692,7 +693,8 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             added = app.DashboardEndpoint.AbsoluteUri;
         }
         app.DashboardApiKey = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        environment["AppHost__DashboardApiKey"] = app.DashboardApiKey;
+        environment[AspireVariables.DashboardApiKey] = app.DashboardApiKey;
+        environment[AspireVariables.DashboardSecondApiKey] = app.DashboardApiKey;
         if (added is not null)
         {
             environment[AspNetCoreVariables.Urls] = string.IsNullOrWhiteSpace(urls) ? added : $"{urls.TrimEnd(';')};{added}";

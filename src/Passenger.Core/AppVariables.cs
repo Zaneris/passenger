@@ -162,6 +162,14 @@ public static class AspireVariables
 
     public const string DotnetDashboardBrowserToken = "DOTNET_DASHBOARD_FRONTEND_BROWSERTOKEN";
 
+    /// <summary>The first key an AppHost gives its dashboard's telemetry API, which it may put aside: one keeping no user
+    /// secrets (no UserSecretsId) makes a key of its own, and one Aspire's CLI runs takes a key its secrets already hold.</summary>
+    public const string DashboardApiKey = "AppHost__DashboardApiKey";
+
+    /// <summary>The second key the dashboard's telemetry API takes, which the dashboard inherits from its AppHost's
+    /// environment, as the orchestrator starts it in that environment and the AppHost gives it no second key itself.</summary>
+    public const string DashboardSecondApiKey = "DASHBOARD__API__SECONDARYAPIKEY";
+
     /// <summary>"true" opens the dashboard, its telemetry and resource service to anyone, with no token or key.</summary>
     public const string DashboardAllowsAnonymous = "ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS";
 

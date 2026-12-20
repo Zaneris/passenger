@@ -81,7 +81,8 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
 
     /// <summary>An AppHost of Aspire 13's SDK, kept while people use 13 (#2345, dropped once 17 overtakes it), its dashboard
     /// and orchestrator from its packages, never the CLI's bundle, and its web service added with AddProject: Run lists the
-    /// service running with its console and its answer; Debug stops at a breakpoint in the service as a request reaches it.</summary>
+    /// service running with its console and its answer, and Telemetry reads its dashboard though it keeps no user secrets;
+    /// Debug stops at a breakpoint in the service as a request reaches it.</summary>
     [AvaloniaFact(Skip = AspireApp.AppHostSkipped, SkipType = typeof(AspireApp), SkipWhen = nameof(AspireApp.IsUnavailable))]
     public void An_Aspire_13_AppHost_of_its_SDK_runs_and_debugs_the_service_it_adds_with_AddProject()
     {
@@ -91,8 +92,8 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
             string host = Ui.AwaitPumped(Waiting.Apart(() => AspireApp.Make13Async(folder)), $"Aspire {AspireApp.Version13}'s AppHost and its service, restored",
                 TimeSpan.FromMinutes(5));
             string service = PathNames.Canonical(Path.Combine(folder, AspireApp.Service13, "Program.cs"));
-            Flow.Step("Run lists an Aspire 13 AppHost's AddProject service running, with its console and its answer",
-                () => Aspire_13_run_lists_its_service_running_with_its_console_and_its_answer(folder, host));
+            Flow.Step("Run lists an Aspire 13 AppHost's AddProject service running, with its console and its answer, and Telemetry reads its dashboard",
+                () => Aspire_13_run_lists_its_service_running_with_its_console_and_its_answer_and_Telemetry_reads_its_dashboard(folder, host));
             Flow.Step("Debug of an Aspire 13 AppHost stops at a breakpoint in its AddProject service as a request reaches it",
                 () => Aspire_13_debug_stops_at_a_breakpoint_in_its_service_as_a_request_reaches_it(folder, host, service));
         }
@@ -102,7 +103,7 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
         }
     }
 
-    private static void Aspire_13_run_lists_its_service_running_with_its_console_and_its_answer(string folder, string host)
+    private static void Aspire_13_run_lists_its_service_running_with_its_console_and_its_answer_and_Telemetry_reads_its_dashboard(string folder, string host)
     {
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         int[] owned = [];
@@ -117,7 +118,17 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
                 && said.Contains(AspireApp.Started13, StringComparison.Ordinal), () => $"the service's console in the Aspire window:\n{window.AspireWindow.Console.Document.Snapshot}");
             using HttpClient http = Client();
             Assert.Equal(AspireApp.Answer13, Ui.Await(http.GetStringAsync(HttpUrl(api)), "the service's answer at its endpoint"));
+            Roomy(window, AspireApp.Resource13);
+            FindAction(window, "Show Aspire Structured logs");
+            Assert.Equal(AspireApp.Answer13, Ui.Await(http.GetStringAsync(HttpUrl(api)), "the service's answer, logged as Telemetry reads its logs"));
+            Ui.WaitFor(() => window.AspireWindow.Telemetry.Logs.Any(log => log.Data.GetRawText().Contains(AspireApp.Logged13, StringComparison.Ordinal)),
+                () => $"the service's log read from the dashboard of an AppHost keeping no user secrets, which takes Passenger's key only as its second; the page says {window.AspireWindow.Telemetry.LogsStatus}",
+                TimeSpan.FromMinutes(1));
             owned = OwnedPids(window);
+        }
+        catch (TimeoutException error)
+        {
+            throw new TimeoutException($"{error.Message}\n{TelemetryDiagnostics(window)}", error);
         }
         finally
         {
@@ -1338,15 +1349,15 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
         Ui.Settle();
     }
 
-    /// <summary>What a failed wait names of the window: the Aspire window's visible words about telemetry, and what the
-    /// AppHost's console said, its secrets masked.</summary>
+    /// <summary>What a failed wait names of the window: the Aspire window's visible words about telemetry, its logs page's
+    /// state, and what the AppHost's console said, its secrets masked.</summary>
     private static string TelemetryDiagnostics(MainWindow window)
     {
         string labels = string.Join("\n", window.AspireWindow.GetVisualDescendants().OfType<TextBlock>()
             .Where(label => label.IsEffectivelyVisible).Select(label => label.Text)
             .Where(text => text is not null && (text.Contains("telemetry", StringComparison.OrdinalIgnoreCase)
                 || text.StartsWith("Live ·", StringComparison.Ordinal))));
-        string diagnostic = Redacted($"Visible Aspire labels:\n{labels}\nAppHost output:\n{AppHostSaid(window)}");
+        string diagnostic = Redacted($"Visible Aspire labels:\n{labels}\nStructured logs: {window.AspireWindow.Telemetry.LogsStatus}\nAppHost output:\n{AppHostSaid(window)}");
         return diagnostic.Length > 16384 ? diagnostic[..2048] + "\n[output truncated]\n" + diagnostic[^14336..] : diagnostic;
     }
 
@@ -1426,9 +1437,9 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
 
     /// <summary>The Aspire window given the room its lists need, as a person makes it: a resource chosen in it, and the window
     /// maximized (Maximize Tool Window), since its lists share a short bottom panel with their details.</summary>
-    private static void Roomy(MainWindow window)
+    private static void Roomy(MainWindow window, string resource = "apiservice")
     {
-        ChooseResource(window, "apiservice");
+        ChooseResource(window, resource);
         Ui.Run(window, AppActions.MaximizeToolWindow);
         Ui.WaitFor(() => window.AspireWindow.Bounds.Height > 400, "the Aspire window maximized");
     }

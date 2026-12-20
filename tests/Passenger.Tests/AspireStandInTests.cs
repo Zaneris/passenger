@@ -4043,7 +4043,8 @@ public sealed class StandInAppHost : SharedProject
             }
             string keyFile = Environment.GetEnvironmentVariable("PASSENGER_STAND_IN_KEY")!;
             File.WriteAllText(keyFile + ".urls", $"{Environment.GetEnvironmentVariable("ASPNETCORE_URLS")}\n{Environment.GetEnvironmentVariable("ASPIRE_ALLOW_UNSECURED_TRANSPORT")}");
-            File.WriteAllText(keyFile + ".dashboard", Environment.GetEnvironmentVariable("AppHost__DashboardApiKey"));
+            // The IDE's key as the dashboard of an AppHost keeping no user secrets takes it: its second, which it inherits.
+            File.WriteAllText(keyFile + ".dashboard", Environment.GetEnvironmentVariable("DASHBOARD__API__SECONDARYAPIKEY"));
             File.WriteAllText(keyFile + ".browser", Environment.GetEnvironmentVariable("ASPIRE_DASHBOARD_FRONTEND_BROWSERTOKEN"));
             File.WriteAllText(keyFile + ".openssl", Environment.GetEnvironmentVariable("SSL_CERT_DIR"));
             File.WriteAllText(keyFile + ".session", $"{Environment.GetEnvironmentVariable("DEBUG_SESSION_PORT")}\n{Environment.GetEnvironmentVariable("DEBUG_SESSION_TOKEN")}\n{Environment.GetEnvironmentVariable("DEBUG_SESSION_INFO")}");
@@ -4443,8 +4444,9 @@ public sealed class StandInAppHost : SharedProject
     /// whether it may serve them unsecured (ASPIRE_ALLOW_UNSECURED_TRANSPORT), a line each, before its key.</summary>
     public string UrlsFile => KeyFile + ".urls";
 
-    /// <summary>Where the stand-in AppHost writes, before its key, the dashboard key the IDE gave it, which the IDE's telemetry
-    /// requests carry.</summary>
+    /// <summary>Where the stand-in AppHost writes, before its key, the dashboard key the IDE gave it that its dashboard takes
+    /// as one of an AppHost keeping no user secrets (<see cref="AspireVariables.DashboardSecondApiKey"/>), which the IDE's
+    /// telemetry requests carry.</summary>
     public string DashboardKeyFile => KeyFile + ".dashboard";
 
     /// <summary>Where the stand-in AppHost writes, before its key, the token its dashboard's pages are opened with.</summary>
