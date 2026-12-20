@@ -43,7 +43,7 @@ public sealed class DiffTabsTests : IDisposable
     }
 
     /// <summary>Diff tabs as one flow, each step one test's check in an instance of its own: a tab from the Commit
-    /// window titled as its window, following the file chosen until kept, its edits saved, Rollback Lines at its caret,
+    /// window titled as its window, following the file chosen until kept, opening at its first change and keeping its place, its edits saved, Rollback Lines at its caret,
     /// its strip dragged and the merge's, split, moved to a window and left out of the kept tabs, moved by Settings' Open
     /// Diffs In, searched by Find, brought back by Back and Reopen, and let go once closed.</summary>
     [AvaloniaFact]
@@ -52,6 +52,7 @@ public sealed class DiffTabsTests : IDisposable
         Flow.StepApart<DiffTabsTests>("show Diff from the Commit window opens a tab of the editors titled as its window and no window", t => t.Show_Diff_from_the_Commit_window_opens_a_tab_of_the_editors_titled_as_its_window_and_no_window());
         Flow.StepApart<DiffTabsTests>("the Commit windows diff tab follows the file chosen there until it is kept", t => t.The_Commit_windows_diff_tab_follows_the_file_chosen_there_until_it_is_kept());
         Flow.StepApart<DiffTabsTests>("a step past the Commit windows diffs last change goes on into the next changed file there", t => t.A_step_past_the_Commit_windows_diffs_last_change_goes_on_into_the_next_changed_file_there());
+        Flow.StepApart<DiffTabsTests>("a diff opens at its first change far down keeps its place as its tab comes back and a step arrives at the other files change", t => t.A_diff_opens_at_its_first_change_far_down_keeps_its_place_as_its_tab_comes_back_and_a_step_arrives_at_the_other_files_change());
         Flow.StepApart<DiffTabsTests>("an edit in a diff tab is saved to the file from the tab and closing the files tab closes the diff", t => t.An_edit_in_a_diff_tab_is_saved_to_the_file_from_the_tab_and_closing_the_files_tab_closes_the_diff());
         Flow.StepApart<DiffTabsTests>("rollback lines in the commit windows diff puts back the change at the caret and the arrows tip names its keys", t => t.Rollback_lines_in_the_commit_windows_diff_puts_back_the_change_at_the_caret_and_the_arrows_tip_names_its_keys());
         Flow.StepApart<DiffTabsTests>("a drag on the strip between a diffs sides or a merges panes moves the two it divides and its arrows still take a press", t => t.A_drag_on_the_strip_between_a_diffs_sides_or_a_merges_panes_moves_the_two_it_divides_and_its_arrows_still_take_a_press());
@@ -198,6 +199,75 @@ public sealed class DiffTabsTests : IDisposable
         Ui.Landed(() => tab.Shown.Path.EndsWith("Notes.txt", StringComparison.Ordinal), "Notes.txt's diff taken by the step past Shop.cs's last change");
         Ui.Landed(() => tab.View is { Hunks.Count: > 0 } now && now.Right.CaretPosition.Line == now.Hunks[0].NewStart, "the caret at Notes.txt's change");
         window.Close();
+    }
+
+    /// <summary>A diff opens with the caret on its first change, line 121 of 200, in sight on both sides and the sides level,
+    /// and Shop.cs's, whose first change stands in sight at its top, opens unscrolled; a diff's window opens as its tab does.
+    /// The tab shown again after another stands where it was left, caret and scroll. Next Difference past its last change
+    /// comes into the next changed file at that file's first change, line 90, Previous Difference back at this one's last.</summary>
+    private void A_diff_opens_at_its_first_change_far_down_keeps_its_place_as_its_tab_comes_back_and_a_step_arrives_at_the_other_files_change()
+    {
+        static string Lines(params int[] changed) => string.Concat(Enumerable.Range(1, 200).Select(i => changed.Contains(i) ? $"line {i}, changed\n" : $"line {i}\n"));
+        File.WriteAllText(Path.Combine(folder, "Long.txt"), Lines());
+        File.WriteAllText(Path.Combine(folder, "Longer.txt"), Lines());
+        TestGit.Run(folder, "add", "Long.txt", "Longer.txt");
+        TestGit.Run(folder, "commit", "-q", "-m", "Long files", "--", "Long.txt", "Longer.txt");
+        File.WriteAllText(Path.Combine(folder, "Long.txt"), Lines(121, 170));
+        File.WriteAllText(Path.Combine(folder, "Longer.txt"), Lines(90, 150));
+        MainWindow window = Open();
+        OpenDocument shop = window.EditorArea.Active!;
+        window.Perform(AppActions.ShowCommit);
+        Ui.Landed(() => window.CommitView.Rows.OfType<CommitRow>().Count() == 3, "Long.txt, Longer.txt and Shop.cs listed as changed");
+        Ui.Click(CommitRowOf(window, "Long.txt"));
+        Ui.Press(window, "ENTER");
+        DiffTab tab = Assert.IsType<DiffTab>(OpenDiffs.Landed(window, "Long.txt's diff"));
+        DiffView view = OpenDiffs.ViewOf(tab);
+        Ui.WaitFor(() => view.Right.CaretPosition.Line == 120 && InSight(view.Right, 120) && InSight(view.Left, 120),
+            () => $"Long.txt's diff to open at its first change on line 121, in sight on both sides, where its caret is on line {view.Right.CaretPosition.Line + 1} and its sides' tops at lines {Top(view.Left)} and {Top(view.Right)}");
+        Assert.True(Math.Abs(DiffLines.Top(view.Left) - DiffLines.Top(view.Right)) < 0.5, $"Long.txt's diff opened with its sides' tops at lines {Top(view.Left)} and {Top(view.Right)}, not level");
+
+        // Moved to its last change, the tab shown again after Shop.cs's stands where it was left.
+        view.Right.Focus();
+        Ui.Press(window, "F7");
+        Ui.Landed(() => view.Right.CaretPosition.Line == 169 && InSight(view.Right, 169), "F7 at Long.txt's second change, line 170");
+        (int caret, Vector scroll) = (view.Right.Selections.Primary.Caret, view.Right.ScrollOffset);
+        window.EditorArea.Activate(shop);
+        Ui.Settle();
+        window.EditorArea.Activate(tab.Document);
+        Ui.Settle();
+        DiffView again = OpenDiffs.ViewOf(tab);
+        Assert.True(again.Right.Selections.Primary.Caret == caret && again.Right.ScrollOffset == scroll,
+            $"Long.txt's diff tab shown again stands with its caret on line {again.Right.CaretPosition.Line + 1}, scrolled {again.Right.ScrollOffset.Y:0}, where it was left on line 170, scrolled {scroll.Y:0}");
+
+        // Past its last change, the step comes into Longer.txt at its first, and back into Long.txt at its last.
+        again.Right.Focus();
+        Ui.Press(window, "F7");
+        Ui.Landed(() => tab.Shown.Path.EndsWith("Longer.txt", StringComparison.Ordinal), "Longer.txt's diff taken by the step past Long.txt's last change");
+        Ui.WaitFor(() => tab.View is { } next && next.Right.CaretPosition.Line == 89 && InSight(next.Right, 89),
+            () => $"Longer.txt's diff to come in at its first change on line 90, where its caret is on line {tab.View?.Right.CaretPosition.Line + 1}");
+        tab.View!.Right.Focus();
+        Ui.Press(window, "shift F7");
+        Ui.Landed(() => tab.Shown.Path.EndsWith("Long.txt", StringComparison.Ordinal), "Long.txt's diff taken again by the step before Longer.txt's first change");
+        Ui.WaitFor(() => tab.View is { } back && back.Right.CaretPosition.Line == 169 && InSight(back.Right, 169),
+            () => $"Long.txt's diff to come in at its last change on line 170, where its caret is on line {tab.View?.Right.CaretPosition.Line + 1}");
+
+        // Shop.cs's first change stands in sight at its top: its diff opens unscrolled.
+        Ui.Click(CommitRowOf(window, "Shop.cs"));
+        Ui.Landed(() => tab.Shown.Path == shop.Path, "Shop.cs's diff taken as its row is chosen");
+        Ui.WaitFor(() => tab.View is { } top && top.Right.CaretPosition.Line == 2 && top.Right.ScrollOffset.Y == 0 && top.Left.ScrollOffset.Y == 0,
+            () => $"Shop.cs's diff to open at its first change on line 3 unscrolled, where its caret is on line {tab.View?.Right.CaretPosition.Line + 1}, scrolled {tab.View?.Right.ScrollOffset.Y:0}");
+
+        // In a window of its own, a diff opens as its tab does.
+        window.ApplySettings(window.Settings with { OpenDiffsIn = DiffPlace.Window });
+        DiffWindow own = Assert.IsType<DiffWindow>(Ui.Landed(window.ShowDiffAsync(PathNames.Canonical(Path.Combine(folder, "Longer.txt"))), "Longer.txt's diff in a window"));
+        Ui.WaitFor(() => own.View.Right.CaretPosition.Line == 89 && InSight(own.View.Right, 89) && InSight(own.View.Left, 89),
+            () => $"Longer.txt's diff window to open at its first change on line 90, where its caret is on line {own.View.Right.CaretPosition.Line + 1}");
+        own.Close();
+        window.Close();
+
+        static bool InSight(CodeEditor side, int line) => side.HeightOf(line) - side.ScrollOffset.Y is double top && top >= 0 && top + side.LineHeight <= side.Bounds.Height;
+
+        static string Top(CodeEditor side) => (DiffLines.Top(side) + 1).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>The diff tab the Commit window opens follows the file chosen there: Show Diff on another file's row shows

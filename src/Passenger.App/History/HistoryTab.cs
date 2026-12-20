@@ -359,10 +359,6 @@ public sealed class HistoryTab : DockPanel
             version is null ? MergeSide.Left : document is null ? MergeSide.Right : null);
         diffHost.Content = view;
         shownDiff = (set, path, version);
-        if (diff.Hunks.Count > 0)
-        {
-            view.Right.GoTo(new TextPosition(Math.Min(diff.Hunks[0].NewStart, text.LineCount - 1), 0));
-        }
         if (lent is { } taken)
         {
             Forget();

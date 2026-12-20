@@ -9,16 +9,19 @@ using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
 
+/// <summary>Where a diff's two sides stood: each side's carets and scroll.</summary>
+public readonly record struct SidesAt(SelectionSet Left, Vector LeftScroll, SelectionSet Right, Vector RightScroll);
+
 /// <summary>The side-by-side diff: the last commit's text on the left (read-only), the file as it is on the right (the
-/// open file's own text, so an edit there is an edit to it), each change tinted on both sides and joined by a band on
-/// the strip between them, which a drag moves, the words that changed inside its lines marked stronger, the two kept
-/// level as either scrolls. A band's arrow puts that change back in the open file's text, or writes it to a file not
-/// open, as Rollback Lines does to the change at the caret (<see cref="RollBackAtCaretAsync"/>); F7 and Shift+F7 (F8
-/// and Shift+F8 too off the Mac) go to the next and previous one; F4 asks for its file at the caret's line (Jump to
-/// Source); Settings (its keys <see cref="AppActions.DiffSettings"/>'s) chooses how differences are highlighted, by
-/// words at first, and whether the lines wrap (<see cref="SoftWrap"/>); Find searches the side with the caret
-/// (<see cref="ShowFind"/>). A side whose version has no such file (a file new since it, or gone) shows a pane saying
-/// so in place of its lines (<see cref="NoFile"/>). Made by <see cref="DiffPanes"/>.</summary>
+/// open file's own text, so an edit there is an edit to it), each change tinted on both sides and joined by a band on the
+/// strip between them, which a drag moves, the words changed inside its lines marked stronger, the two kept level as either
+/// scrolls; it opens at its first change (<see cref="Arrive"/>). A band's arrow puts that change back in the open file's
+/// text, or writes it to a file not open, as Rollback Lines does at the caret (<see cref="RollBackAtCaretAsync"/>); F7 and
+/// Shift+F7 (F8 and Shift+F8 too off the Mac) go to the next and previous one; F4 asks for its file at the caret's line;
+/// Settings (<see cref="AppActions.DiffSettings"/>) chooses how differences are highlighted and whether lines wrap
+/// (<see cref="SoftWrap"/>); Find searches the side with the caret (<see cref="ShowFind"/>). A side whose version has no
+/// such file (new since it, or gone) shows a pane saying so in place of its lines (<see cref="NoFile"/>). Made by
+/// <see cref="DiffPanes"/>.</summary>
 public sealed class DiffView : DockPanel, IOwnKeys
 {
     /// <summary>How long editing pauses before the differences are worked out again.</summary>
@@ -63,7 +66,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private readonly (Words Left, Words Right) named;
 
     /// <summary>Each side's carets and scroll as the view left its window, until it is put back in one.</summary>
-    private (SelectionSet Left, Vector LeftScroll, SelectionSet Right, Vector RightScroll)? away;
+    private SidesAt? away;
 
     /// <param name="diff">The last commit's text (empty for a file it does not have) compared with the file's.</param>
     /// <param name="mine">The file's text now: the open file's document, or a copy when it is not open.</param>
@@ -145,7 +148,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
             mine.Changed -= OnMineChanged;
             comparing++;
             wording++;
-            away = (Left.Selections, Left.ScrollOffset, Right.Selections, Right.ScrollOffset);
+            away = new SidesAt(Left.Selections, Left.ScrollOffset, Right.Selections, Right.ScrollOffset);
             Left.Detach();
             Right.Detach();
         };
@@ -177,7 +180,20 @@ public sealed class DiffView : DockPanel, IOwnKeys
             }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         Show(diff);
+        Arrive(1);
         IdeErrors.Observe(CompareAsync());
+    }
+
+    /// <summary>Where the two sides stand now, or stood as the view left its window.</summary>
+    public SidesAt Stood => away ?? new SidesAt(Left.Selections, Left.ScrollOffset, Right.Selections, Right.ScrollOffset);
+
+    /// <summary>Both sides shown at the carets and scroll they stood at in an earlier view of the same diff, as a tab shown
+    /// again shows its text where it was left.</summary>
+    public void StandAt(SidesAt at)
+    {
+        Left.Show(head, at.Left, at.LeftScroll, softWrap);
+        Right.Show(Right.Document, at.Right, at.RightScroll, softWrap);
+        Show(shown);
     }
 
     /// <summary>A box beside each change for whether it goes into the next commit: <paramref name="chosen"/> asked once for
@@ -669,8 +685,18 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// went to another file's (the Commit window's next or previous changed file); null, or false, to go round.</summary>
     public Func<int, bool>? CrossesFiles { get; set; }
 
-    /// <summary>Where the caret goes once the differences are first found: to the first (1) or the last (-1); 0 for neither.</summary>
-    public int ArriveAt { get; set; }
+    /// <summary>The caret at the first change (1) or the last (-1) of the differences shown, 0 for neither, the view left
+    /// still where it shows that change already (<see cref="CodeEditor.GoTo(TextPosition)"/>), the other side level with it:
+    /// where a diff opens, and where a step from another file's diff comes in.</summary>
+    public void Arrive(int end)
+    {
+        if (end != 0 && Hunks.Count > 0)
+        {
+            DiffHunk hunk = end > 0 ? Hunks[0] : Hunks[^1];
+            Right.GoTo(new TextPosition(Math.Min(hunk.NewStart, Right.Document.Snapshot.LineCount - 1), 0));
+        }
+    }
+
 
     /// <summary>The next or previous difference from the right side's caret, shown on both sides; past the last or before
     /// the first, another file's where <see cref="CrossesFiles"/> takes the step, else round to the other end.</summary>
@@ -736,12 +762,6 @@ public sealed class DiffView : DockPanel, IOwnKeys
         bands.Refresh();
         IdeErrors.Observe(ShowWordsAsync(diff));
         IdeErrors.Observe(ShowSeparatorsAsync(diff));
-        if (ArriveAt != 0 && Hunks.Count > 0)
-        {
-            DiffHunk end = ArriveAt > 0 ? Hunks[0] : Hunks[^1];
-            ArriveAt = 0;
-            Right.GoTo(new TextPosition(Math.Min(end.NewStart, Right.Document.Snapshot.LineCount - 1), 0));
-        }
     }
 
     /// <summary>What else differs than the lines, which the count says after theirs: the file's encoding or byte order

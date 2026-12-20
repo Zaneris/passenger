@@ -1322,7 +1322,9 @@ public sealed partial class VcsTests : IDisposable
         TopLevel keys = OpenDiffs.KeysOf(diff);
         Ui.Landed(() => view.Right.IsFocused, "the diff's side of the file to have the keys");
         Assert.Equal([2, 4], view.Hunks.Select(h => h.NewStart));
+        Assert.Equal(2, view.Right.CaretPosition.Line);
 
+        view.Right.GoTo(new TextPosition(0, 0));
         Ui.Press(keys, "F7");
         Assert.Equal(2, view.Right.CaretPosition.Line);
         Ui.Press(keys, "F8");
