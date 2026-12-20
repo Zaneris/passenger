@@ -2380,8 +2380,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Click(editor, editor.RowAbovePoint(2, 0, 1) ?? throw new InvalidOperationException("Sides' signpost is not drawn"));
         Ui.WaitFor(() => editor.CaretPosition.Line == 7, () => $"Go to Implementation from Sides' signpost: the caret is on line {editor.CaretPosition.Line + 1}");
         Ui.Click(editor, editor.RowAbovePoint(0, 0, 0) ?? throw new InvalidOperationException("IShape's signpost is not drawn"));
-        Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages' popup from IShape's signpost ({window.Status})");
-        Assert.True(((UsagesPopup)window.Popup!).Rows is [{ Line: 5 }], $"Show Usages from IShape's signpost lists {((UsagesPopup)window.Popup!).Rows.Count} places, where its signpost counts Square's 1 use");
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"Show Usages' popup from IShape's signpost ({window.Status})");
+        Assert.True(((UsagesPopup)window.Assist.AtLine!).Rows is [{ Line: 5 }], $"Show Usages from IShape's signpost lists {((UsagesPopup)window.Assist.AtLine!).Rows.Count} places, where its signpost counts Square's 1 use");
         Ui.Press(window, "ESCAPE");
 
         // A use another program writes into a closed file is counted with nothing typed, and so is its going (#3124).
@@ -2415,8 +2415,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(editor.ScrollOffset.Y == 0 && editor.CaretPosition == new TextPosition(12, 4),
             $"Going to line 13 of Gauges.cs, which fits the view, left it scrolled {editor.ScrollOffset.Y / editor.LineHeight:0.#} rows down once its signposts landed, the caret at {editor.CaretPosition}");
         Ui.Click(editor, editor.RowAbovePoint(2, 0, 0) ?? throw new InvalidOperationException("IGauge.Read's signpost is not drawn"));
-        Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages' popup from IGauge.Read's signpost ({window.Status})");
-        IReadOnlyList<Usage> read = ((UsagesPopup)window.Popup!).Rows;
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"Show Usages' popup from IGauge.Read's signpost ({window.Status})");
+        IReadOnlyList<Usage> read = ((UsagesPopup)window.Assist.AtLine!).Rows;
         Assert.True(read is [{ Line: 12, Marked.Count: 2 } only] && only.LineText.Contains("any.Read()", StringComparison.Ordinal),
             $"Show Usages from IGauge.Read's signpost, which counts 2 uses on one line, lists {string.Join("; ", read.Select(u => $"line {u.Line + 1}: {u.LineText.Trim()}"))}");
         Ui.Press(window, "ESCAPE");
@@ -2480,8 +2480,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.WaitFor(() => Counted(line) == said, () => $"the signpost over {at}… saying '{said}', where it says '{Counted(line)}'");
             Ui.PlaceAfter(editor, at);
             Ui.Run(window, AppActions.ShowUsages);
-            Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages of {at}… ({window.Status})");
-            string title = ((UsagesPopup)window.Popup!).Title.English;
+            Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"Show Usages of {at}… ({window.Status})");
+            string title = ((UsagesPopup)window.Assist.AtLine!).Title.English;
             Ui.Press(window, "ESCAPE");
             Ui.PlaceAfter(editor, at);
             Ui.Run(window, AppActions.HighlightUsages);
@@ -2524,7 +2524,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             ClickScore(3);
             Assert.Equal([(5, "+6"), (6, "+2")], Increments());
             Assert.Contains(debuggerValue, editor.LineAnnotations);
-            Assert.Null(window.Popup);
+            Assert.True(window.Popup is null && window.Assist.AtLine is null, "A complexity score's click opened a popup, where it shows the increments alone");
 
             // The chosen function keeps its show state as the contributing lines move.
             editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.GetLineStart(5), 0, "\n")]);
@@ -2564,8 +2564,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.PlaceAfter(editor, "int tot");
         Point caret = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value;
         Ui.Press(window, window.Actions.Keymap.ShortcutsFor(AppActions.ShowUsages)[0].Notation());
-        Ui.WaitFor(() => window.Popup is UsagesPopup { Rows.Count: 3 }, () => $"the usages of total in Show Usages' popup ({window.Status})");
-        UsagesPopup usages = (UsagesPopup)window.Popup!;
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup { Rows.Count: 3 }, () => $"the usages of total in Show Usages' popup ({window.Status})");
+        UsagesPopup usages = (UsagesPopup)window.Assist.AtLine!;
         Assert.Equal("Usages of total  2 usages", usages.Title.English);
         Assert.Equal([(4, "int total = 0;"), (7, "total += i * 2;"), (9, "return total;")], usages.Rows.Select(u => (u.Line, u.LineText.Trim())));
         Assert.Equal(Languages.CSharp.UsageKind.Declaration, usages.Rows[0].Kind);
@@ -2579,15 +2579,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "DOWN");
         Ui.Press(window, "DOWN");
         Ui.Press(window, "ENTER");
-        Assert.True(window.Popup is null, "Show Usages' popup stayed open once a usage was chosen");
+        Assert.True(window.Assist.AtLine is null, "Show Usages' popup stayed open once a usage was chosen");
         Assert.Equal(new TextPosition(9, 15), editor.CaretPosition);
 
         Ui.PlaceAfter(editor, "int tot");
         Ui.Run(window, AppActions.ShowUsages);
-        Ui.WaitFor(() => window.Popup is UsagesPopup { Rows.Count: 3 }, "Show Usages' popup again");
-        Ui.Click(((UsagesPopup)window.Popup!).FindWindow);
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup { Rows.Count: 3 }, "Show Usages' popup again");
+        Ui.Click(((UsagesPopup)window.Assist.AtLine!).FindWindow);
         Ui.WaitFor(() => window.Find.Shown == "Usages of total", "Open in Find Window to list the usages there");
-        Assert.True(window.Popup is null, "Show Usages' popup stayed open once its usages went to the Find window");
+        Assert.True(window.Assist.AtLine is null, "Show Usages' popup stayed open once its usages went to the Find window");
         Assert.Equal(3, window.Find.Rows.Count(r => r.Usage is not null));
 
         // A type's usages: where it is named or a new() makes one, a line one row, its declaration none, as its signpost counts (#2956).
@@ -2601,15 +2601,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(editor.ScrollOffset.Y == 0 && editor.RowAbovePoint(0, 0, 0) is not null,
             $"Greeter's signpost, over the file's first line, landed out of view: the view scrolled {editor.ScrollOffset.Y} px down from the top");
         Ui.Click(editor, editor.RowAbovePoint(0, 0, 0)!.Value);
-        Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages' popup from Greeter's signpost ({window.Status})");
-        UsagesPopup pressed = (UsagesPopup)window.Popup!;
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"Show Usages' popup from Greeter's signpost ({window.Status})");
+        UsagesPopup pressed = (UsagesPopup)window.Assist.AtLine!;
         Assert.True(pressed.Title.English == "Usages of Greeter  3 usages" && Marked(pressed.Rows).SequenceEqual(["7: Greeter", "9: Greeter new"]),
             $"Greeter's signpost, which counts 3 usages, shows '{pressed.Title.English}': {string.Join("; ", Marked(pressed.Rows))}");
         Ui.Press(window, "ESCAPE");
         Ui.PlaceAfter(editor, "class Gree");
         Ui.Run(window, AppActions.ShowUsages);
-        Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages of Greeter ({window.Status})");
-        UsagesPopup shown = (UsagesPopup)window.Popup!;
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"Show Usages of Greeter ({window.Status})");
+        UsagesPopup shown = (UsagesPopup)window.Assist.AtLine!;
         Assert.True(shown.Title.English == "Usages of Greeter  3 usages" && Marked(shown.Rows).SequenceEqual(["1: Greeter", "7: Greeter", "9: Greeter new"]) && shown.Rows[0].Uses == 0,
             $"Show Usages of Greeter, whose signpost counts 3 usages, shows '{shown.Title.English}': {string.Join("; ", Marked(shown.Rows))}");
         Ui.Click(shown.FindWindow);
@@ -2617,6 +2617,25 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal([("Declaration", "1 declaration"), ("Usage", "3 usages")], window.Find.Rows.Where(r => r.Depth == 0).Select(r => (r.Label, r.Detail)));
         Assert.Equal(["1: Greeter", "7: Greeter", "9: Greeter new"], Marked(window.Find.Rows.Select(r => r.Usage).OfType<Usage>()));
         window.Close();
+
+        // In the narrowest window it is held to the editor as every popup at a line is, clear of the right stripe (#3097).
+        MainWindow narrow = project.Open("Loop.cs", width: MainWindow.SmallestWidth, height: MainWindow.SmallestHeight);
+        CodeEditor narrowEditor = narrow.EditorArea.CodeEditor;
+        Ui.PlaceAfter(narrowEditor, "return tot");
+        Ui.Run(narrow, AppActions.ShowUsages);
+        Ui.WaitFor(() => narrow.Assist.AtLine is UsagesPopup { Rows.Count: 3 }, () => $"Show Usages' popup {MainWindow.SmallestWidth} wide ({narrow.Status})");
+        Ui.Settle();
+        Rect held = new(narrowEditor.TranslatePoint(default, narrow)!.Value, narrowEditor.Bounds.Size);
+        Border narrowFrame = PopupFrame.FrameOf(narrow.Assist.AtLine!)!;
+        Rect framed = new(narrowFrame.TranslatePoint(default, narrow)!.Value, narrowFrame.Bounds.Size);
+        double stripe = narrow.DockHost.Children.First(c => Grid.GetColumn(c) == 6).TranslatePoint(default, narrow)!.Value.X;
+        Assert.True(framed.Left >= held.Left - 0.5 && framed.Right <= held.Right + 0.5 && framed.Right <= stripe,
+            $"Show Usages' popup {MainWindow.SmallestWidth} wide stands at {framed}, out of the editor at {held} or over the right stripe from {stripe:0.#}");
+        List<string> faults = LayoutFaults.Of(narrow, narrowFrame, "Show Usages, narrowed");
+        Assert.True(faults.Count == 0, string.Join("\n", faults));
+        Ui.Press(narrow, "ESCAPE");
+        Assert.True(narrow.Assist.AtLine is null && narrowEditor.IsFocused, "Escape left Show Usages' popup open, or the keys out of the editor");
+        narrow.Close();
 
         // Each row's line and the usages it marks in bold.
         static IEnumerable<string> Marked(IEnumerable<Usage> rows) =>

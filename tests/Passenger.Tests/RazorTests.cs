@@ -288,8 +288,8 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         editor = window.EditorArea.CodeEditor;
         Ui.WaitFor(() => editor.RowAbovePoint(11, 0, 0) is not null, "AddClick's usage count");
         Ui.Click(editor, editor.RowAbovePoint(11, 0, 0)!.Value);
-        Ui.WaitFor(() => window.Popup is UsagesPopup, "the uses of AddClick from its signpost");
-        Usage usage = Assert.Single(((UsagesPopup)window.Popup!).Rows);
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, "the uses of AddClick from its signpost");
+        Usage usage = Assert.Single(((UsagesPopup)window.Assist.AtLine!).Rows);
         Assert.Equal(app.Named("Components/Pages/Tally.razor"), usage.Path);
         Assert.False(usage.Generated);
         Ui.Press(window, "ENTER");
@@ -347,12 +347,12 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "public int Sta");
         Ui.Run(window, AppActions.ShowUsages);
-        Ui.WaitFor(() => window.Popup is UsagesPopup popup && popup.Rows.Count == 4, () => $"Show Usages of Start, the tag's among them ({window.Status})");
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup popup && popup.Rows.Count == 4, () => $"Show Usages of Start, the tag's among them ({window.Status})");
         string[] shown = [.. Listed().Where(place => place != "Tally.razor.cs:8")];
         Ui.Press(window, "ESCAPE");
         Ui.WaitFor(() => editor.RowAbovePoint(6, 0, 0) is not null, "Start's usage count");
         Ui.Click(editor, editor.RowAbovePoint(6, 0, 0)!.Value);
-        Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"the uses of Start from its count ({window.Status})");
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"the uses of Start from its count ({window.Status})");
         string[] counted = Listed();
         Assert.True(counted.SequenceEqual(shown), $"Start's count lists [{string.Join(", ", counted)}], where Show Usages lists [{string.Join(", ", shown)}]");
         Ui.Press(window, "ESCAPE");
@@ -368,13 +368,13 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         editor = window.EditorArea.CodeEditor;
         Ui.WaitFor(() => Said(4) == "2 usages", () => $"Tally's count once its tag was typed in Styled too, where it says '{Said(4)}'");
         Ui.Click(editor, editor.RowAbovePoint(4, 0, 0)!.Value);
-        Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"the uses of Tally from its count ({window.Status})");
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup, () => $"the uses of Tally from its count ({window.Status})");
         counted = Listed();
         Assert.True(counted.Select(place => place.Split(':')[0]).Order(StringComparer.Ordinal).SequenceEqual(["Home.razor", "Styled.razor"]),
             $"Tally's count lists [{string.Join(", ", counted)}], where its tags in Home and Styled use it");
         window.Close();
 
-        string[] Listed() => [.. ((UsagesPopup)window.Popup!).Rows.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}{(r.Generated ? " generated" : "")}")];
+        string[] Listed() => [.. ((UsagesPopup)window.Assist.AtLine!).Rows.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}{(r.Generated ? " generated" : "")}")];
 
         string Said(int line) => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text));
     }

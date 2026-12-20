@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -14,8 +15,9 @@ namespace Passenger.App.Navigation;
 /// its line of code (each usage on it in bold) and what it does there, counted in the title as every count of usages counts
 /// them (<see cref="Usage.Uses"/>), narrowed as a file's name or code is typed, with what the search went without above
 /// them; Up and Down move, Enter or a double-click goes to one, Escape leaves, and Open in Find Window (or Find Usages'
-/// keys) lists them in the Find window instead.</summary>
-public sealed class UsagesPopup : SearchPopup<Usage>
+/// keys) lists them in the Find window instead. Placed at its line as every popup at a line is, it is held to the editor's
+/// width (<see cref="Within"/>) and, short of room under and over its line, to the room there (<see cref="WithinHeight"/>).</summary>
+public sealed class UsagesPopup : SearchPopup<Usage>, CSharp.IGivesWayInHeight, CSharp.IHeardPopup
 {
     private readonly IReadOnlyList<Usage> all;
     private readonly string? note;
@@ -42,6 +44,16 @@ public sealed class UsagesPopup : SearchPopup<Usage>
 
     /// <summary>The usages asked for in the Find window, by the link or Find Usages' keys.</summary>
     public event EventHandler? FindWindowRequested;
+
+    AutomationControlType CSharp.IHeardPopup.Role => AutomationControlType.Group;
+
+    Words CSharp.IHeardPopup.Called => Title;
+
+    /// <summary>Held to a room narrower than its width, its rows' code giving way.</summary>
+    public void Within(double room) => MaxWidth = Math.Max(0, room);
+
+    /// <summary>Held to a room lower than it is, its list scrolling in what is left under its query.</summary>
+    public void WithinHeight(double room) => MaxHeight = Math.Max(0, room);
 
     protected override void QueryChanged()
     {

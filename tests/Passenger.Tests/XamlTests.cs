@@ -79,14 +79,14 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Assert.True(window.Status != reading, $"Once Greeting's signpost counted its binding the status bar still says \"{window.Status}\", of a read nobody asked for");
         Ui.PlaceAfter(editor, "string Gree");
         Ui.Run(window, AppActions.ShowUsages);
-        Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages of Greeting ({window.Status})");
-        Passenger.App.Navigation.UsagesPopup shown = (Passenger.App.Navigation.UsagesPopup)window.Popup!;
+        Ui.WaitFor(() => window.Assist.AtLine is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages of Greeting ({window.Status})");
+        Passenger.App.Navigation.UsagesPopup shown = (Passenger.App.Navigation.UsagesPopup)window.Assist.AtLine!;
         Assert.True(shown.Title.English == "Usages of Greeting  1 usage" && shown.Rows.Any(r => Path.GetFileName(r.Path) == "MainWindow.axaml"),
             $"Show Usages of Greeting, whose signpost counts 1 usage, says '{shown.Title.English}': {string.Join("; ", shown.Rows.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}"))}");
         Ui.Press(window, "ESCAPE");
         Ui.Click(editor, editor.RowAbovePoint(line, 0, 0)!.Value);
-        Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages' popup from Greeting's signpost ({window.Status})");
-        IReadOnlyList<Passenger.App.ToolWindows.Usage> pressed = ((Passenger.App.Navigation.UsagesPopup)window.Popup!).Rows;
+        Ui.WaitFor(() => window.Assist.AtLine is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages' popup from Greeting's signpost ({window.Status})");
+        IReadOnlyList<Passenger.App.ToolWindows.Usage> pressed = ((Passenger.App.Navigation.UsagesPopup)window.Assist.AtLine!).Rows;
         Assert.True(pressed is [{ } bound] && Path.GetFileName(bound.Path) == "MainWindow.axaml",
             $"Greeting's signpost, which counts its binding, lists {string.Join("; ", pressed.Select(r => $"{Path.GetFileName(r.Path)}:{r.Line + 1}"))}");
         Ui.Press(window, "ESCAPE");

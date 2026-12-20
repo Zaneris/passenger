@@ -14,11 +14,11 @@ using Passenger.Lsp;
 namespace Passenger.App.CSharp;
 
 /// <summary>Where the code assistance's popups sit: on the layer over the active editor's window, placed at a line of
-/// the editor and kept inside it however their size changes after (<see cref="Follow"/>), and the one list of choices or
-/// rename box open at a time, which a press in its window outside it dismisses and whose answer is carried out as
-/// background work. Each is what a screen reader meets it as (<see cref="IHeardPopup"/>), keeps the keys it has (<see
-/// cref="PopupFrame.HoldKeys"/>), and what it says reaches the reader through the window's <see cref="Announcer"/>
-/// (<see cref="Tell"/>).</summary>
+/// the editor and kept inside it however their size changes after (<see cref="Follow"/>), and the one list of choices,
+/// search of places (Show Usages') or rename box open at a time, which a press in its window outside it dismisses and
+/// whose answer is carried out as background work. Each is what a screen reader meets it as (<see cref="IHeardPopup"/>),
+/// keeps the keys it has (<see cref="PopupFrame.HoldKeys"/>), and what it says reaches the reader through the window's
+/// <see cref="Announcer"/> (<see cref="Tell"/>).</summary>
 internal sealed class PopupPlacement
 {
     private readonly AssistContext context;
@@ -912,6 +912,23 @@ internal sealed class PopupPlacement
 
     private static string ChoiceSaid(ChoicePopup popup) =>
         Chosen(Words.Verbatim(popup.Titles[popup.ChosenAt]), Words.Verbatim(popup.Details[popup.ChosenAt]), popup.ChosenAt, popup.Titles.Count).Shown;
+
+    /// <summary>A search popup of places opened under the line whose top is at a point of the editor (Show Usages'), as a
+    /// list of choices opens there: the row chosen handed on, or null where it was given up.</summary>
+    public void ShowModal<T>(SearchPopup<T> popup, Point at, Words what, Action<T?> done) where T : class
+    {
+        if (!OpenedModal<T>(popup, at, above: false, what, Answered))
+        {
+            return;
+        }
+        popup.Done += (_, chosen) => IdeErrors.Observe(Carried(what, () => Answered(chosen)));
+
+        Task Answered(T? chosen)
+        {
+            done(chosen);
+            return Task.CompletedTask;
+        }
+    }
 
     public void ShowModal(RenameBox box, int offset, Func<string?, Task> done)
     {

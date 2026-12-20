@@ -499,6 +499,23 @@ public sealed class CodeAssist
     public void OfferAtCaret(Words title, IReadOnlyList<Choice> choices, Func<Choice?, Task> done) =>
         popups.ShowModal(new ChoicePopup(title, choices), context.Caret, title, done);
 
+    /// <summary>A search popup of places under the line at <paramref name="offset"/> of the active editor (Show Usages'),
+    /// placed, held to the editor and dismissed as a list of choices is: the row chosen handed on, or null where it was given up.</summary>
+    public void ShowAtLine<T>(SearchPopup<T> popup, int offset, Words what, Action<T?> done) where T : class =>
+        popups.ShowModal(popup, context.Editor.PointOf(Math.Min(offset, context.Editor.Document.Snapshot.Length)), what, done);
+
+    /// <summary>The list of choices, search popup or rename box open at a line; null with none.</summary>
+    public Control? AtLine => popups.Modal;
+
+    /// <summary>Closes a list or box open at a line while it is the one open, answering nothing.</summary>
+    public void Close(Control atLine)
+    {
+        if (popups.Modal == atLine)
+        {
+            popups.CloseModal();
+        }
+    }
+
     /// <summary>While the debugger is paused, the value of what the pointer rests on, which the hover card shows
     /// instead of the symbol's description; in a debugged app's .axaml file, a binding's.</summary>
     public Func<int, CancellationToken, Task<DebuggerHover?>>? DebuggerValue
@@ -945,8 +962,8 @@ public sealed class CodeAssist
         : action == AppActions.KeysIn(AppActions.PreviousOverload) ? -1
         : null;
 
-    /// <summary>Closes the list of choices or rename box open in a window, as Escape there does wherever the keys are,
-    /// saying whether one was.</summary>
+    /// <summary>Closes the list of choices, search of places or rename box open in a window, as Escape there does wherever
+    /// the keys are, saying whether one was.</summary>
     public bool Dismiss(Avalonia.Controls.TopLevel window) => popups.Dismiss(window);
 
     /// <summary>A refactoring a GDScript script has of Passenger's own, over its reading of the project's scripts
