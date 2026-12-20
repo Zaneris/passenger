@@ -61,8 +61,9 @@ public sealed class AspireView : DockPanel, IDisposable
     private Func<string, bool>? requestAction;
     private Func<string, MenuItem>? actionItem;
 
-    /// <summary>The Graph tab's page, the graph scrolled, whose menu copies it as Mermaid once the window's actions are bound.</summary>
-    private readonly ScrollViewer graphPage;
+    /// <summary>The Graph tab's page, the graph under its zoom bar, whose menu copies it as Mermaid once the window's actions
+    /// are bound.</summary>
+    private readonly Control graphPage;
 
     public AspireView(AspireModel model)
     {
@@ -139,7 +140,7 @@ public sealed class AspireView : DockPanel, IDisposable
             [LogTab] = Log,
             [StatsTab] = Metrics,
             [AspireModel.DetailsTab] = Details,
-            [AspireModel.GraphTab] = graphPage = new ScrollViewer { Content = Graph, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto },
+            [AspireModel.GraphTab] = graphPage = Zoomable(Graph),
             [TelemetryTab] = Telemetry.Both,
             [AspireModel.AppHostTab] = WithHeader(readiness, appHostConsole),
         };
@@ -668,6 +669,14 @@ public sealed class AspireView : DockPanel, IDisposable
     }
 
     private static TextBlock Said() => new() { Classes = { StyleClasses.Muted }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+
+    /// <summary>The graph under its zoom bar, at the bar's end as every zoomed view's is.</summary>
+    private static DockPanel Zoomable(AspireGraph graph)
+    {
+        ToolFlow bar = new() { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Spacing = Gaps.Hair };
+        bar.Children.AddRange([ToolFlow.Spring(), .. ZoomBar.Parts(graph)]);
+        return WithHeader(ToolBars.Top(bar), graph);
+    }
 
     private static DockPanel WithHeader(Control header, Control body)
     {

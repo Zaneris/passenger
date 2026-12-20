@@ -2599,6 +2599,14 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
         Ui.Click(graph.Nodes["db"]);
         Ui.WaitFor(() => window.Aspire.SelectedResource?.Name == "db", "the db node to choose db's row");
+        // Its arrows step to the nearest node that way and Enter chooses its row, its zoom's keys zoom it, as every graph's.
+        Ui.Press(window, "UP");
+        Assert.Equal("cache", graph.Chosen);
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.Aspire.SelectedResource?.Name == "cache", "Enter on the cache node to choose cache's row");
+        double fitted = graph.Zoom;
+        Ui.Press(window, Ui.Command("EQUALS"));
+        Assert.True(graph.Zoom > fitted, $"Zoomed in by its keys from {fitted:P0}, the graph stands at {graph.Zoom:P0}");
 
         // Copied as Mermaid, it is the graph as drawn: a node a resource, an arrow a wait, a dashed line a reference.
         FindAction(window, "Copy Aspire Graph as Mermaid");

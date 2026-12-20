@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Passenger.Core;
 using Passenger.Editor;
@@ -12,11 +13,12 @@ namespace Passenger.App.Aspire;
 /// gives them, and the kind (WaitFor, Reference).</summary>
 public sealed record AspireEdge(string From, string To, string Type);
 
-/// <summary>The AppHost as a whole: its resources as nodes in columns by their waits and references (each right of all it
-/// waits for or references), an arrow for each wait and a dashed line for each reference, from the snapshot's relationships
-/// alone; each node a button choosing its resource's row. Laid out again only as the resources or their relationships
-/// change.</summary>
-public sealed class AspireGraph : Canvas
+/// <summary>The AppHost as a whole, a graph's picture as every graph is (<see cref="GraphPicture{TNode}"/>: it pans and
+/// zooms, its arrows choose a resource, its edges run the one router): its resources as nodes in columns by their waits and
+/// references (each right of all it waits for or references), an arrow for each wait and a dashed line for each
+/// reference, from the snapshot's relationships alone; each node a button choosing its resource's row, as Enter does on
+/// the node chosen. Laid out again only as the resources or their relationships change, fitted whole in view then.</summary>
+public sealed class AspireGraph : GraphPicture<string>
 {
     private const double NodeWidth = 170;
 
@@ -28,6 +30,8 @@ public sealed class AspireGraph : Canvas
 
     private readonly Action<string> choose;
     private readonly Dictionary<string, Button> nodes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Words> tips = new(StringComparer.Ordinal);
+    private readonly Canvas canvas = new();
     private readonly Lines lines;
     private string? shown;
 
@@ -35,8 +39,29 @@ public sealed class AspireGraph : Canvas
     {
         this.choose = choose;
         lines = new Lines(this);
-        ClipToBounds = true;
+        View.Offset = new Vector(Gaps.Wide, Gaps.Wide);
+        Layer.Children.Add(canvas);
     }
+
+    protected override IEnumerable<(string Node, Rect Box)> Placed =>
+        nodes.Select(node => (node.Key, new Rect(Canvas.GetLeft(node.Value), Canvas.GetTop(node.Value), NodeWidth, NodeHeight)));
+
+    protected override Rect Drawn => new(0, 0, canvas.Width is double width && double.IsFinite(width) ? width : 0, canvas.Height is double height && double.IsFinite(height) ? height : 0);
+
+    protected override Words NameOf(string node) => Words.Verbatim(drawn.FirstOrDefault(r => r.Name == node).Shown ?? node);
+
+    protected override Words? TipOf(string node) => tips.GetValueOrDefault(node);
+
+    /// <summary>The node chosen by the keys takes them, so Enter presses it as a click does.</summary>
+    protected override void OnChosen()
+    {
+        if (Chosen is { } name && nodes.TryGetValue(name, out Button? node))
+        {
+            node.Focus(NavigationMethod.Directional);
+        }
+    }
+
+    protected override void Open(string node) => choose(node);
 
     /// <summary>Its edges as laid out, each between two resources it shows.</summary>
     public IReadOnlyList<AspireEdge> Edges { get; private set; } = [];
@@ -50,7 +75,7 @@ public sealed class AspireGraph : Canvas
     /// <summary>The graph as it is drawn, as a Mermaid flowchart to put in a document (<see cref="Passenger.App.Mermaid"/>):
     /// each resource a node by the name it shows, those it waits for or references to its left, a solid arrow for each wait
     /// and a dashed line for each reference; none where it shows no resource.</summary>
-    public string? Mermaid()
+    public override string? Mermaid()
     {
         if (drawn.Count == 0)
         {
@@ -102,9 +127,10 @@ public sealed class AspireGraph : Canvas
     /// comes round), its row its place in the column in the AppHost's order.</summary>
     private void Lay(AspireResource[] listed, List<AspireEdge> edges)
     {
-        Children.Clear();
+        canvas.Children.Clear();
         nodes.Clear();
-        Children.Add(lines);
+        tips.Clear();
+        canvas.Children.Add(lines);
         Dictionary<string, int> columns = new(StringComparer.Ordinal);
         foreach (AspireResource resource in listed)
         {
@@ -118,20 +144,27 @@ public sealed class AspireGraph : Canvas
             rows[column] = row + 1;
             Button node = new() { Content = resource.DisplayName, Width = NodeWidth, Height = NodeHeight, Name = "aspireGraphNode" };
             AutomationProperties.SetName(node, resource.DisplayName);
-            ShownWords.Set(node, ToolTip.TipProperty, resource.State is { } state ? AspireWords.GraphNodeTip(resource.DisplayName, state) : AspireWords.GraphNodeTipUnknown(resource.DisplayName));
+            Words tip = resource.State is { } state ? AspireWords.GraphNodeTip(resource.DisplayName, state) : AspireWords.GraphNodeTipUnknown(resource.DisplayName);
+            ShownWords.Set(node, ToolTip.TipProperty, tip);
             string name = resource.Name;
-            node.Click += (_, _) => choose(name);
-            SetLeft(node, Inset + (column * (NodeWidth + ColumnGap)));
-            SetTop(node, Inset + (row * (NodeHeight + RowGap)));
-            Children.Add(node);
+            node.Click += (_, _) =>
+            {
+                Chosen = name;
+                choose(name);
+            };
+            Canvas.SetLeft(node, Inset + (column * (NodeWidth + ColumnGap)));
+            Canvas.SetTop(node, Inset + (row * (NodeHeight + RowGap)));
+            canvas.Children.Add(node);
             nodes[resource.Name] = node;
+            tips[resource.Name] = tip;
         }
-        Width = Inset * 2 + (rows.Count == 0 ? 0 : ((rows.Keys.Max() + 1) * (NodeWidth + ColumnGap)) - ColumnGap);
-        // Room below the rows for the edges that dip under the columns they pass.
-        Height = (Inset * 3) + ((rows.Count == 0 ? 0 : rows.Values.Max()) * (NodeHeight + RowGap));
-        lines.Width = Width;
-        lines.Height = Height;
+        canvas.Width = (Inset * 2) + (rows.Count == 0 ? 0 : ((rows.Keys.Max() + 1) * (NodeWidth + ColumnGap)) - ColumnGap);
+        canvas.Height = (Inset * 2) + (rows.Count == 0 ? 0 : (rows.Values.Max() * (NodeHeight + RowGap)) - RowGap);
+        lines.Width = canvas.Width;
+        lines.Height = canvas.Height;
         lines.InvalidateVisual();
+        InvalidateMeasure();
+        FitWhenArranged();
 
         int Column(string name, HashSet<string> under)
         {
@@ -150,8 +183,9 @@ public sealed class AspireGraph : Canvas
         }
     }
 
-    /// <summary>The edges under the nodes: from a resource's left side to the right side of the one it waits for (an arrow)
-    /// or references (dashed), in the theme's link and muted colours, one past a column between dipping below the rows.</summary>
+    /// <summary>The edges under the nodes, each the way every graph's runs (<see cref="GraphEdges.WayOf"/>): from a resource
+    /// to the one it waits for (an arrow) or references (dashed), in the theme's link and muted colours, past the nodes in its
+    /// way.</summary>
     private sealed class Lines : Control
     {
         private readonly AspireGraph graph;
@@ -166,22 +200,17 @@ public sealed class AspireGraph : Canvas
         {
             IBrush? waits = Tokens.Find(this, TokenKeys.Link);
             IBrush? references = Tokens.Find(this, TokenKeys.TextMuted);
+            Dictionary<string, Rect> boxes = graph.Placed.ToDictionary(placed => placed.Node, placed => placed.Box, StringComparer.Ordinal);
             foreach (AspireEdge edge in graph.Edges)
             {
-                if (!graph.nodes.TryGetValue(edge.From, out Button? from) || !graph.nodes.TryGetValue(edge.To, out Button? to))
+                if (!boxes.TryGetValue(edge.From, out Rect from) || !boxes.TryGetValue(edge.To, out Rect to))
                 {
                     continue;
                 }
                 bool wait = edge.Type == "WaitFor";
                 Pen pen = new(wait ? waits : references, 1.5, wait ? null : new DashStyle([4, 3], 0));
-                Point start = new(GetLeft(from), GetTop(from) + (NodeHeight / 2) + (wait ? -3 : 3));
-                Point end = new(GetLeft(to) + NodeWidth, GetTop(to) + (NodeHeight / 2) + (wait ? -3 : 3));
-                // An edge past a column between dips below the rows, so the nodes it passes never hide it.
-                bool skips = start.X - end.X > ColumnGap + (NodeWidth / 2);
-                double half = (start.X - end.X) / 2;
-                double below = graph.Bounds.Height - (Inset / 2);
-                Point first = skips ? new Point(start.X - half / 3, below) : new Point(start.X - half, start.Y);
-                Point second = skips ? new Point(end.X + half / 3, below) : new Point(end.X + half, end.Y);
+                (Point start, Point first, Point second, Point end) = GraphEdges.WayOf(from, to, from.Center.Y, to.Center.Y, fromRow: true, roundSides: false,
+                    boxes.Where(box => box.Key != edge.From && box.Key != edge.To).Select(box => box.Value));
                 GraphEdges.Curve(context, pen, start, first, second, end);
                 if (wait)
                 {

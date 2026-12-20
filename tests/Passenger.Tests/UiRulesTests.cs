@@ -8063,6 +8063,21 @@ public sealed class UiRulesTestsSource
             + $"make each with ToolBars.Top, ToolBars.Rule or Banner (Banner.Wrapping for words read whole):\n{string.Join("\n", found)}");
     }
 
+    /// <summary>A graph is one picture, GraphPicture, so every graph pans, zooms, routes its edges, steps between its nodes,
+    /// tips, is heard and copies as Mermaid one way: a PanAndZoom made outside it, or a graph's edge drawn or routed
+    /// (GraphEdges) in a file whose picture is not one, fails here, naming its line.</summary>
+    [Fact]
+    public void Every_graph_is_drawn_on_GraphPicture()
+    {
+        Regex apart = new(@"\bnew\s+PanAndZoom\s*\(|\bGraphEdges\.\w+\s*\(");
+        List<string> found = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/GraphPicture.cs", StringComparison.Ordinal)
+                && !f.Path.EndsWith("/GraphEdges.cs", StringComparison.Ordinal))
+            .SelectMany(f => apart.Matches(f.Text).Where(match => match.Value.StartsWith("new", StringComparison.Ordinal) || !f.Text.Contains(": GraphPicture<", StringComparison.Ordinal))
+                .Select(match => $"{f.Path}:{LineOf(f.Text, match.Index)}"))];
+        Assert.True(found.Count == 0, $"{found.Count} graphs are drawn apart from GraphPicture, so they pan, zoom, route and key their own way: "
+            + $"draw each on a GraphPicture:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A commit's words are one piece, ShownCommit, so every list of commits shows its hash, subject, author and date
     /// one way: a row setting a text to a commit's subject or short hash itself fails here, naming its line.</summary>
     [Fact]
