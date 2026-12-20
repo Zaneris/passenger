@@ -859,7 +859,8 @@ stop's evaluations, so stop once it has run a round (#599); `SelfDebuggingTests`
   by side, never a horizontal StackPanel; a part's least `ShrinkingRow.Least`, never `MinWidth`; `KeptLeast`,
   `Readable`), `ReusedRows`, `RowIcon` and `RowGlyphs` (never `PathIcon`), `ChangedFileRow`, `ChangedFileList`,
   `RunRows`, `MarkedCode`, `FilePlace.Of`, `SymbolBadge`, `Tags`, `FilterChip`, `ChosenMark`; lists `ListKeys` (`Move`,
-  `Act`, `Removes`), `ListFilter.Over`, `ColumnTitles`, `EditableTable`, `ListTable`, `DetailsTables`, `MeasuredTree`,
+  `Act`, `Removes`), `ListFilter.Over`, `ColumnTitles`, a tool window's table `CellGrid.Under` its titles over a
+  `ListedTable` of `TableColumn`s, never a ListBox under titles (`ListsKeptUnderTitles` says why one keeps its own), `EditableTable`, `ListTable`, `DetailsTables`, `MeasuredTree`,
   `TablePage` in a `GridPlace`, `ToolWindow.ExpandAll`/`CollapseAll`; buttons and bars `ToolButtons` (`Of`, `Toggle`,
   `Tip`, `Grey`), `ToolBars`, `ToolFlow`, `ToolColumn`, `CopyButton`, `Banner`, `GroupByButton`; fields `SearchBox`,
   `DropDown` (`FormDropDown`, `ToolDropDown`, `CellDropDown`, `DropDownSearch`), `BrowseRow`; words `TypeRamp` (every
