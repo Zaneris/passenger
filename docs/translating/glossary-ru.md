@@ -3,8 +3,7 @@
 Use this glossary with the [translator's guide](README.md) and the [shared decisions](decisions.md).
 The Russian translation uses the neutral tag `ru`, which also covers `ru-RU` and other regional variants.
 
-This proposal builds on the machine-generated draft. Some terms have been tried in a local Russian build.
-The two naming choices for DB Deck and Hot Reload are open for review.
+This glossary builds on the machine-generated draft. Some terms have been tried in a local Russian build.
 
 ## Tone and conventions
 
@@ -156,7 +155,7 @@ Keep names such as `C#` outside the plural when possible.
 | resume | продолжить |  | Resume Program |
 | stop | остановить |  |  |
 | restart | перезапустить |  |  |
-| Hot Reload | Hot Reload | keep | Proposed for review under decision 8. Keep the .NET feature name in English in place of горячая перезагрузка. |
+| Hot Reload | горячая перезагрузка |  | Microsoft's Russian name for the .NET feature (decision 8). Use Горячая перезагрузка in a heading and при горячей перезагрузке in prose. |
 | Step Back | Шаг назад |  | goes back to a recorded moment |
 | Step Forward | Шаг вперёд |  |  |
 | Record Calls | Записывать вызовы |  | turns step back debugging's recording on |
@@ -427,7 +426,7 @@ Keep names such as `C#` outside the plural when possible.
 | English | Русский | Keep | Note |
 |---|---|---|---|
 | database | база данных |  |  |
-| DB Deck | Панель БД |  | Proposed exception to decision 5. Палуба suggests a ship in Russian. Use в окне «Панель БД» in prose. |
+| DB Deck | Панель БД |  | Russian follows the same exception to decision 5 as Chinese. Палуба suggests a ship in Russian. Use в окне «Панель БД» in prose. |
 | connection | подключение |  | a database connection |
 | connection string | строка подключения |  | Microsoft's Russian |
 | table, row | таблица, строка |  |  |
