@@ -24,7 +24,7 @@ internal static class HoverLinks
         TokenSemanticInfo info = await SymbolFinder.GetSemanticInfoAtPositionAsync(model, position, document.Project.Solution.Services, cancel)
             .ConfigureAwait(false);
         ISymbol? symbol = info.AliasSymbol?.Target ?? (info.ReferencedSymbols is [var referenced] ? referenced : info.DeclaredSymbol);
-        return (model, ((symbol as IMethodSymbol)?.ReducedFrom ?? symbol)?.OriginalDefinition);
+        return (model, symbol is null ? null : SymbolNames.Unreduced(symbol).OriginalDefinition);
     }
 
     /// <summary>Whether a section is what a documentation comment says: its summary, remarks, returns, value or exceptions.</summary>

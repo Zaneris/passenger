@@ -1090,8 +1090,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.Close();
     }
 
-    /// <summary>Copy Reference on Dial's Read puts Dial.Read on the clipboard, as C# names it whole; on a blank line, where
-    /// no symbol stands, the file's path in the folder and the line.</summary>
+    /// <summary>Copy Reference on Dial's Read puts Dial.Read on the clipboard, as C# names it whole, and on an extension method
+    /// called on its receiver the class declaring it (#3380); on a blank line, where no symbol stands, the file's path in the
+    /// folder and the line.</summary>
     private void Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place()
     {
         MainWindow window = project.Open("Gauges.cs");
@@ -1103,6 +1104,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         editor.Selections = SelectionSet.Single(editor.Document.Snapshot.ToString().IndexOf("\n\nclass Dial", StringComparison.Ordinal) + 1);
         Ui.Press(window, Ui.Shortcut(AppActions.CopyReference));
         Ui.WaitFor(() => window.Copied.FirstOrDefault().Text == "Gauges.cs:5", () => $"Gauges.cs:5 copied, where the history starts [{window.Copied.FirstOrDefault().Text}] ({window.Status})");
+        window.Close();
+
+        window = project.Open("AttributeUses.cs");
+        editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        Ui.PlaceAfter(editor, "cache.Ext");
+        Ui.Press(window, Ui.Shortcut(AppActions.CopyReference));
+        Ui.WaitFor(() => window.Copied.FirstOrDefault().Text == "CacheExtensions.Extend",
+            () => $"CacheExtensions.Extend copied, the class declaring the extension method cache.Extend calls, where the history starts [{window.Copied.FirstOrDefault().Text}] ({window.Status})");
         window.Close();
     }
 

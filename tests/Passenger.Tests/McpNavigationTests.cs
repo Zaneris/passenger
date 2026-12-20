@@ -1227,6 +1227,9 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             && both.Contains("int Words.Count(string text, int from)", StringComparison.Ordinal), $"symbol_info of Words.Count answered:\n{both}");
         Assert.EndsWith("Documentation id: T:System.Text.RegularExpressions.Regex",
             (await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Words.cs", ["line"] = 6, ["column"] = 28 })).GetString(), StringComparison.Ordinal);
+        // An extension method called on its receiver is the method its class declares, its receiver its first parameter (#3380).
+        Assert.EndsWith("Documentation id: M:System.Linq.Enumerable.Sum``1(System.Collections.Generic.IEnumerable{``0},System.Func{``0,System.Int32})",
+            (await Call(client, McpTools.SymbolInfo, new() { ["path"] = "Aaa.cs", ["line"] = 5, ["column"] = 57 })).GetString(), StringComparison.Ordinal);
 
         Assert.Equal(["Aaa.cs:3:68", "Words.cs:10:23"], Used(await Call(client, McpTools.Usages, new() { ["symbol"] = "Words.Count(string, int)" }))
             .Select(u => $"{u.Path}:{u.Line}:{u.Column}"));
