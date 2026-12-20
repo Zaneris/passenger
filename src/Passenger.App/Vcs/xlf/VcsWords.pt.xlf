@@ -1174,12 +1174,12 @@ Desfazer o traz de volta enquanto o git mantém o commit dele.</target>
       <trans-unit id="NewFile">
         <source>New file</source>
         <target state="translated" state-qualifier="leveraged-mt">Arquivo novo</target>
-        <note>A diff's side where its version has no such file: it is new.</note>
+        <note>The tag in a diff's title over the file's side, shown alone across the diff while the other version has no such file: the file is new.</note>
       </trans-unit>
       <trans-unit id="DeletedFile">
         <source>Deleted file</source>
         <target state="translated" state-qualifier="leveraged-mt">Arquivo excluído</target>
-        <note>A diff's side where its version has no such file: it was deleted.</note>
+        <note>The tag in a diff's title over the last version's side, shown alone across the diff while the file has gone: it was deleted.</note>
       </trans-unit>
       <trans-unit id="OnlyWorkingTreeStages">
         <source>Only a diff of the working tree against the last commit stages its changes</source>

@@ -2893,15 +2893,19 @@ public static class OpenDiffs
     };
 
     /// <summary>Fails unless the diff shows a file one side's version has none of (<paramref name="noFile"/>: the left for a
-    /// new file, the right for one deleted): that side shows no line, only a pane saying so, and every line of the other is
-    /// marked added (or deleted), so the person reads at a glance what became of the file.</summary>
+    /// new file, the right for one deleted): that side shows nothing and takes no room, the other stands alone across the
+    /// diff's whole width under a title tagged new (or deleted), and every line of it is marked added (or deleted), so the
+    /// person reads at a glance what became of the file.</summary>
     public static void ShowsNoFile(Passenger.App.Vcs.DiffView view, Passenger.Vcs.MergeSide noFile)
     {
         bool made = noFile == Passenger.Vcs.MergeSide.Left;
         (CodeEditor none, CodeEditor whole, string which) = made ? (view.Left, view.Right, "new") : (view.Right, view.Left, "deleted");
-        string[] said = [.. view.GetVisualDescendants().OfType<Passenger.App.ToolWindows.EmptyState>().Where(e => e.IsEffectivelyVisible).Select(e => e.Text ?? string.Empty)];
-        Assert.True(!none.IsEffectivelyVisible && said.SequenceEqual([made ? "New file" : "Deleted file"]),
-            $"The {which} file's diff shows the side with no file {(none.IsEffectivelyVisible ? $"as {none.Document.Snapshot.LineCount} line(s) of text" : "hidden")}, saying [{string.Join("; ", said)}], so nothing tells the file is {which}");
+        string[] tags = [Passenger.App.Vcs.VcsWords.NewFile.Shown, Passenger.App.Vcs.VcsWords.DeletedFile.Shown];
+        string[] said = [.. view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && tags.Contains(t.Text)).Select(t => t.Text ?? string.Empty)];
+        Assert.True(!none.IsEffectivelyVisible && said.SequenceEqual([made ? tags[0] : tags[1]]),
+            $"The {which} file's diff shows the side with no file {(none.IsEffectivelyVisible ? $"as {none.Document.Snapshot.LineCount} line(s) of text" : "hidden")}, tagged [{string.Join("; ", said)}], so nothing tells the file is {which}");
+        Assert.True(whole.Bounds.Width >= view.Bounds.Width - 1 && !view.GetVisualDescendants().OfType<Passenger.App.ToolWindows.EmptyState>().Any(e => e.IsEffectivelyVisible),
+            $"The {which} file's diff gives its one side {whole.Bounds.Width:0} of its {view.Bounds.Width:0} wide, the rest to a side with no file");
         TextSnapshot text = whole.Document.Snapshot;
         int lines = text.LineCount - (text.Length > 0 && text.GetLine(text.LineCount - 1).Length == 0 ? 1 : 0);
         ChangeMark every = new(0, lines, made ? ChangeMarkKind.Added : ChangeMarkKind.Deleted);

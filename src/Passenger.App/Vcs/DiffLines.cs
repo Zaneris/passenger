@@ -22,8 +22,9 @@ public static class DiffLines
 
     /// <summary>Puts what stands between two panes (a strip of changes) in its column of <paramref name="panes"/>, under the
     /// titles' row, over a divider as wide as it: a drag on it anywhere that takes no press of its own moves the panes
-    /// either side, each kept to <see cref="LeastPane"/>, its own width as it was.</summary>
-    public static void Divide(Grid panes, Control between, int column)
+    /// either side, each kept to <see cref="LeastPane"/>, its own width as it was. The divider, for a pane that stands
+    /// alone to hide.</summary>
+    public static Control Divide(Grid panes, Control between, int column)
     {
         HairlineDivider divider = HairlineDivider.Under(GridResizeDirection.Columns);
         Grid.SetColumn(divider, column);
@@ -34,6 +35,7 @@ public static class DiffLines
         panes.Children.Add(between);
         panes.ColumnDefinitions[column - 1].MinWidth = LeastPane;
         panes.ColumnDefinitions[column + 1].MinWidth = LeastPane;
+        return divider;
     }
 
     /// <summary>Where a line (fractional, from zero) stands on the other side, through the changes above it, given in

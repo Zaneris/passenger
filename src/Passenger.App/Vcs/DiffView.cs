@@ -19,9 +19,9 @@ public readonly record struct SidesAt(SelectionSet Left, Vector LeftScroll, Sele
 /// text, or writes it to a file not open, as Rollback Lines does at the caret (<see cref="RollBackAtCaretAsync"/>); F7 and
 /// Shift+F7 (F8 and Shift+F8 too off the Mac) go to the next and previous one; F4 asks for its file at the caret's line;
 /// Settings (<see cref="AppActions.DiffSettings"/>) chooses how differences are highlighted and whether lines wrap
-/// (<see cref="SoftWrap"/>); Find searches the side with the caret (<see cref="ShowFind"/>). A side whose version has no
-/// such file (new since it, or gone) shows a pane saying so in place of its lines (<see cref="NoFile"/>). Made by
-/// <see cref="DiffPanes"/>.</summary>
+/// (<see cref="SoftWrap"/>); Find searches the side with the caret (<see cref="ShowFind"/>). Where one side's version has
+/// no such file (new since it, or gone), the other stands alone across the whole width, its title tagged so
+/// (<see cref="NoFile"/>). Made by <see cref="DiffPanes"/>.</summary>
 public sealed class DiffView : DockPanel, IOwnKeys
 {
     /// <summary>How long editing pauses before the differences are worked out again.</summary>
@@ -105,11 +105,13 @@ public sealed class DiffView : DockPanel, IOwnKeys
                 }
             }, AppActions.RollbackLines, band => HeldAt(band.Index), AppActions.Stage) { Width = 36 };
 
-        Grid sides = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto,*"), RowDefinitions = new RowDefinitions("Auto,*") };
+        sides = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,*"), RowDefinitions = new RowDefinitions("Auto,*") };
         Left.ReadOnlyWhy = Refusals.ReadOnly(named.Left);
         Right.ReadOnlyWhy = editable ? null : Refusals.ReadOnly(named.Right);
-        sides.Children.Add(DiffLines.Title(named.Left, 0));
-        sides.Children.Add(DiffLines.Title(named.Right, 2));
+        (leftTitle, leftAlone) = SideTitle(named.Left, VcsWords.DeletedFile, TokenKeys.Vcs_File_Deleted, 0);
+        (rightTitle, rightAlone) = SideTitle(named.Right, VcsWords.NewFile, TokenKeys.Vcs_File_Added, 2);
+        sides.Children.Add(leftTitle);
+        sides.Children.Add(rightTitle);
         Grid.SetRow(Left, 1);
         Grid.SetRow(Right, 1);
         Grid.SetColumn(Right, 2);
@@ -117,11 +119,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
         hunkBoxes.SizeChanged += (_, _) => PlaceHunkBoxes();
         sides.Children.Add(Left);
         sides.Children.Add(Right);
-        DiffLines.Divide(sides, new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto"), Children = { bands, hunkBoxes } }, 1);
-        leftNone = NoFilePane(Left, VcsWords.NewFile);
-        rightNone = NoFilePane(Right, VcsWords.DeletedFile);
-        sides.Children.Add(leftNone);
-        sides.Children.Add(rightNone);
+        between = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto"), Children = { bands, hunkBoxes } };
+        divider = DiffLines.Divide(sides, between, 1);
 
         count = new TextBlock();
         settings = DiffLines.SettingsButton(ShowSettings);
@@ -423,32 +422,63 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// version, the right's for one gone (while its text is empty, so a file come back on disk shows).</summary>
     public MergeSide? NoFile { get; }
 
-    /// <summary>What shows in each side's place while its version has no such file.</summary>
-    private readonly Border leftNone;
-    private readonly Border rightNone;
+    /// <summary>The sides, their titles, and the strip between them over its divider.</summary>
+    private readonly Grid sides;
+    private readonly Control leftTitle;
+    private readonly Control rightTitle;
+    private readonly Grid between;
+    private readonly Control divider;
+
+    /// <summary>The tag in each side's title saying its file is the only one there is: deleted (the left's), new (the right's).</summary>
+    private readonly Border leftAlone;
+    private readonly Border rightAlone;
+
+    /// <summary>Each side's column width as last laid out side by side, which it takes again once both sides have a file.</summary>
+    private readonly GridLength[] widths = [GridLength.Star, GridLength.Auto, GridLength.Star];
 
     /// <summary>The side the keys go to as the diff opens or is shown again: the file's, unless it has no such file.</summary>
     public CodeEditor Keyed => Right.IsVisible ? Right : Left;
 
-    /// <summary>A side's pane where its version has no such file: the side's ground, saying so, no line taken for its text.</summary>
-    private static Border NoFilePane(CodeEditor side, Words words)
+    /// <summary>A side's title over it in its column, with a tag in a change's colour after it saying its file is the
+    /// only one of the two, shown while it is (<see cref="ShowFiles"/>).</summary>
+    private static (Control Title, Border Alone) SideTitle(Words text, Words alone, string colour, int column)
     {
-        Border pane = new() { Child = new ToolWindows.EmptyState(words), IsVisible = false };
-        pane.Bind(Border.BackgroundProperty, side.GetResourceObservable(TokenKeys.Editor_Background));
-        Grid.SetRow(pane, 1);
-        Grid.SetColumn(pane, Grid.GetColumn(side));
-        return pane;
+        Border tag = Tags.Said(alone, colour);
+        tag.IsVisible = false;
+        tag.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        ShrinkingRow.SetKeepsWidth(tag, true);
+        ShrinkingRow title = new() { Children = { DiffLines.Title(text, column), tag } };
+        Grid.SetColumn(title, column);
+        return (title, tag);
     }
 
-    /// <summary>Each side's lines, or in their place the pane saying its version has no such file.</summary>
+    /// <summary>Both sides side by side, or where one side's version has no such file the other alone across the whole
+    /// width, its title tagged new or deleted, with no strip of changes: its every line is one.</summary>
     private void ShowFiles()
     {
         bool leftNew = NoFile == MergeSide.Left;
         bool rightGone = NoFile == MergeSide.Right && Right.Document.Snapshot.Length == 0;
         Left.IsVisible = !leftNew;
-        leftNone.IsVisible = leftNew;
+        leftTitle.IsVisible = !leftNew;
         Right.IsVisible = !rightGone;
-        rightNone.IsVisible = rightGone;
+        rightTitle.IsVisible = !rightGone;
+        leftAlone.IsVisible = rightGone;
+        rightAlone.IsVisible = leftNew;
+        divider.IsVisible = !leftNew && !rightGone;
+        between.IsVisible = divider.IsVisible;
+        Room(0, !leftNew);
+        Room(2, !rightGone);
+
+        void Room(int column, bool shown)
+        {
+            ColumnDefinition side = sides.ColumnDefinitions[column];
+            if (!shown && side.Width.Value > 0)
+            {
+                widths[column] = side.Width;
+            }
+            side.Width = shown ? widths[column] : new GridLength(0);
+            side.MinWidth = shown && divider.IsVisible ? DiffLines.LeastPane : 0;
+        }
     }
 
     /// <summary>Next and Previous Difference's keys, ahead of what the IDE binds them to elsewhere (Smart Step Into's
@@ -696,7 +726,6 @@ public sealed class DiffView : DockPanel, IOwnKeys
             Right.GoTo(new TextPosition(Math.Min(hunk.NewStart, Right.Document.Snapshot.LineCount - 1), 0));
         }
     }
-
 
     /// <summary>The next or previous difference from the right side's caret, shown on both sides; past the last or before
     /// the first, another file's where <see cref="CrossesFiles"/> takes the step, else round to the other end.</summary>

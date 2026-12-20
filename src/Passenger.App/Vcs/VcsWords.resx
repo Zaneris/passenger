@@ -948,11 +948,11 @@ Undo brings it back while git keeps its commit.</value>
   </data>
   <data name="NewFile" xml:space="preserve">
     <value>New file</value>
-    <comment>A diff's side where its version has no such file: it is new.</comment>
+    <comment>The tag in a diff's title over the file's side, shown alone across the diff while the other version has no such file: the file is new.</comment>
   </data>
   <data name="DeletedFile" xml:space="preserve">
     <value>Deleted file</value>
-    <comment>A diff's side where its version has no such file: it was deleted.</comment>
+    <comment>The tag in a diff's title over the last version's side, shown alone across the diff while the file has gone: it was deleted.</comment>
   </data>
   <data name="OnlyWorkingTreeStages" xml:space="preserve">
     <value>Only a diff of the working tree against the last commit stages its changes</value>
