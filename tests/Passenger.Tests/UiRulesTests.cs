@@ -5960,22 +5960,6 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(mutedThenStep, "        TextBlock detail = MutedText.Of(string.Empty);\n        detail.Margin = new Thickness(Gaps.Normal, 0, 0, 0);");
     }
 
-    /// <summary>Every tree of code measured by project, namespace, type and member (its rows badged by their kind, its number
-    /// columns sorted by their titles) lists through MeasuredTree, so its filter, order and open rows read the same in Coverage
-    /// as in Code Metrics: such a tree listing its rows itself fails here, naming its file.</summary>
-    [Fact]
-    public void Every_tree_of_measured_code_lists_through_the_measured_tree()
-    {
-        (string Path, string Text)[] measured = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal)
-            && f.Text.Contains("KindBadges.Of(", StringComparison.Ordinal) && f.Text.Contains("ColumnTitles.OfNumbers(", StringComparison.Ordinal)
-            && f.Text.Contains(".Sorting(", StringComparison.Ordinal))];
-        string[] own = [.. measured.Where(f => !f.Text.Contains("new MeasuredTree<", StringComparison.Ordinal)).Select(f => f.Path)];
-        Assert.True(own.Length == 0, $"{own.Length} trees of measured code list their rows themselves, so their filter, order and open rows may read "
-            + $"otherwise than Coverage's and Code Metrics': list each through MeasuredTree:\n{string.Join("\n", own)}");
-        Assert.Contains(measured, f => f.Path.EndsWith("/ToolWindows/CoverageView.cs", StringComparison.Ordinal));
-        Assert.Contains(measured, f => f.Path.EndsWith("/ToolWindows/CodeMetricsView.cs", StringComparison.Ordinal));
-    }
-
     /// <summary>Every list of code symbols marks each with its kind's badge one way (SymbolBadge shown by KindBadges, or the
     /// symbol popups' own row Structure lists by), so a type reads as a type in Coverage, Code Metrics, the dependency map
     /// and Hierarchy as it does in Structure and Go to Symbol: such a list without it fails here, naming the list.</summary>
@@ -5984,8 +5968,12 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     {
         string[] lists = ["/ToolWindows/CoverageView.cs", "/ToolWindows/CodeMetricsView.cs", "/DependencyMap/DependencyMapView.cs", "/ToolWindows/HierarchyView.cs"];
         Regex badged = new(@"\bSymbolBadge\s+(\w+)\s*=\s*SymbolBadge\.Of\(\);[\s\S]*\b\1\.Show\([^;]*\bKindBadges\.Of\(");
+        // A MeasuredTree shows its rows' badges from its look's Badge, which such a list gives from KindBadges.
+        Regex looked = new(@"\bnew\s+MeasuredTree<[\s\S]*\bBadge\s*=[^;]*?\bKindBadges\.Of\(");
         (string Path, string Text)[] files = [.. UiFiles()];
-        string[] found = [.. lists.Where(list => !files.Any(f => f.Path.EndsWith(list, StringComparison.Ordinal) && badged.IsMatch(f.Text)))
+        Assert.Contains(files, f => f.Path.EndsWith("/ToolWindows/MeasuredTree.cs", StringComparison.Ordinal)
+            && Regex.IsMatch(f.Text, @"\bSymbolBadge\?\s+(\w+)\s*=[^;]*SymbolBadge\.Of\(\);[\s\S]*\b\1\?\.Show\(look\.Badge"));
+        string[] found = [.. lists.Where(list => !files.Any(f => f.Path.EndsWith(list, StringComparison.Ordinal) && (badged.IsMatch(f.Text) || looked.IsMatch(f.Text))))
             .Select(list => $"{list} lists code symbols with no SymbolBadge shown by KindBadges")];
         Assert.True(found.Length == 0, $"{found.Length} lists of code symbols mark their kinds otherwise than Structure and Go to Symbol, or not at all: "
             + $"give each row a SymbolBadge shown by KindBadges:\n{string.Join("\n", found)}");
@@ -8315,6 +8303,51 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"is read its own way: show each in CellGrid.Under(titles), or say in ListsKeptUnderTitles why it keeps its own:\n{string.Join("\n", found)}");
         string[] stale = [.. ListsKeptUnderTitles.Keys.Where(k => !met.Contains(k)).Select(k => $"{k.File}: {k.List}")];
         Assert.True(stale.Length == 0, $"ListsKeptUnderTitles names lists no source makes under column titles any more: take them out:\n{string.Join("\n", stale)}");
+    }
+
+    /// <summary>The trees with columns not yet moved onto MeasuredTree, each with why it keeps its own.</summary>
+    private static readonly Dictionary<(string File, string Tree), string> TreesKeptApart = new()
+    {
+        [("/Profiling/AsyncView.cs", "table")] = "moves onto MeasuredTree in #3359's next step",
+        [("/Profiling/FramesView.cs", "table")] = "moves onto MeasuredTree in #3359's next step",
+        [("/Profiling/GameFramesView.cs", "table")] = "moves onto MeasuredTree in #3359's next step",
+        [("/Profiling/MemoryView.cs", "paths")] = "moves onto MeasuredTree in #3359's next step",
+        [("/Profiling/ProfilerView.cs", "tree")] = "moves onto MeasuredTree in #3359's next step",
+        [("/Profiling/ProfilerView.cs", "backTraces")] = "moves onto MeasuredTree in #3359's next step",
+    };
+
+    /// <summary>A tree with columns is MeasuredTree, so every such tree sorts by any column, copies its rows, takes a filter
+    /// and opens or closes every row one way: a tree made where column titles are made fails here, naming its line, unless
+    /// TreesKeptApart says why it keeps its own; one kept that no source makes any more fails too, so the list only shrinks.</summary>
+    [Fact]
+    public void Every_tree_with_columns_is_the_measured_tree()
+    {
+        Regex titled = new(@"\bColumnTitles\.(?:Of|OfNumbers)\(");
+        Regex made = new(@"(\w+)\s*=\s*(?:new\s+TreeList\b|List<TreeList>\(|FramesTable\.Table\()");
+        List<string> found = [];
+        HashSet<(string File, string Tree)> met = [];
+        foreach ((string path, string text) in UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal) && !f.Path.EndsWith("/MeasuredTree.cs", StringComparison.Ordinal)
+            && titled.IsMatch(f.Text)))
+        {
+            foreach (Match tree in made.Matches(text))
+            {
+                (string File, string Tree)? kept = TreesKeptApart.Keys.FirstOrDefault(k => path.EndsWith(k.File, StringComparison.Ordinal) && k.Tree == tree.Groups[1].Value);
+                if (kept is { File: not null } known)
+                {
+                    met.Add(known);
+                }
+                else
+                {
+                    found.Add($"{path}:{LineOf(text, tree.Index)}: {tree.Groups[1].Value}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} trees lay their rows in columns of their own, so each sorts, copies and filters its own way, or not at all: "
+            + $"make each a MeasuredTree of its columns, or say in TreesKeptApart why it keeps its own:\n{string.Join("\n", found)}");
+        string[] stale = [.. TreesKeptApart.Keys.Where(k => !met.Contains(k)).Select(k => $"{k.File}: {k.Tree}")];
+        Assert.True(stale.Length == 0, $"TreesKeptApart names trees no source makes any more, which would let a new one in unseen: take them out:\n{string.Join("\n", stale)}");
+        string[] moved = ["/ToolWindows/CoverageView.cs", "/ToolWindows/CodeMetricsView.cs"];
+        Assert.All(moved, view => Assert.Contains(UiFiles(), f => f.Path.EndsWith(view, StringComparison.Ordinal) && f.Text.Contains("new MeasuredTree<", StringComparison.Ordinal)));
     }
 
     /// <summary>A table's rows edited in place are ColumnTitles' ruled rows, so every such table's rows are one height over

@@ -172,6 +172,10 @@ public sealed partial class LanguageServerProjectsTests
         Ui.Click(Ui.Row(list, member));
         Ui.ChooseFromMenu(list, "Copy Name");
         Assert.Equal("Format(bool)", Ui.Clipboard(window));
+        // Copy writes the row's cells, its name and each metric, between tabs.
+        Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Copy));
+        string[] copied = (Ui.Clipboard(window) ?? string.Empty).Split('\t');
+        Assert.True(copied.Length == 11 && copied[0] == "Format(bool)", $"Copy on the Format(bool) row wrote \"{Ui.Clipboard(window)}\", where it writes its name and its ten metrics between tabs");
         Ui.Click(ToolPaneButton(view, AppActions.CollapseAll));
         Assert.Equal(["Solution summary", "App"], MetricRows(view).Select(RowName));
         Assert.DoesNotContain(list.Items.OfType<ITreeRow>(), row => row.IsExpanded);
@@ -246,12 +250,12 @@ public sealed partial class LanguageServerProjectsTests
     }
 
     private static Grid ListedRow(Control container) =>
-        container.GetVisualDescendants().OfType<Grid>().First(grid => grid.DataContext is ITreeRow && grid.Children is [DockPanel, ..] && grid.Children.Count == 11);
+        container.GetVisualDescendants().OfType<Grid>().First(grid => grid.DataContext is ITreeRow && grid.Children is [ShrinkingRow, ..] && grid.Children.Count == 11);
 
     private static IEnumerable<Grid> MetricRows(Control view) => view.GetVisualDescendants().OfType<Grid>()
-        .Where(grid => grid.IsEffectivelyVisible && grid.DataContext is ITreeRow && grid.Children is [DockPanel, ..] && grid.Children.Count == 11);
+        .Where(grid => grid.IsEffectivelyVisible && grid.DataContext is ITreeRow && grid.Children is [ShrinkingRow, ..] && grid.Children.Count == 11);
 
-    private static string RowName(Grid row) => ((DockPanel)row.Children[0]).Children.OfType<TextBlock>().Single().Text!;
+    private static string RowName(Grid row) => string.Concat(((ShrinkingRow)row.Children[0]).Children.OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text));
     private static Grid MetricRow(Control view, string name, int depth) =>
         Assert.Single(MetricRows(view), row => RowName(row) == name && ((ITreeRow)row.DataContext!).Depth == depth);
     private static int[] MetricValues(Control view, string name, int depth) =>

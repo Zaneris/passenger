@@ -2,11 +2,13 @@ using Passenger.Core;
 
 namespace Passenger.App.Tables;
 
-/// <summary>A column of a <see cref="ListedTable{T}"/>: its title, a row's words in it, whether they are a number (drawn in
-/// the code's face at the column's right), when they are muted, when they are strong, and how many of their first
-/// characters are muted before the rest (a method's type and namespace before its own name).</summary>
+/// <summary>A column of a <see cref="ListedTable{T}"/> or a tree's (<see cref="ToolWindows.MeasuredTree{TNode}"/>): its title, a
+/// row's words in it, whether they are a number (drawn in the code's face at the column's right), when they are muted,
+/// when they are strong, how many of their first characters are muted before the rest (a method's type and namespace
+/// before its own name), the width a tree's number column is laid at, the number it sorts by (its words where none), and
+/// what its title's tip says of it.</summary>
 public sealed record TableColumn<T>(Words Title, Func<T, string> Text, bool Number = false, Func<T, bool>? Muted = null, Func<T, bool>? Strong = null,
-    Func<T, int>? MutedBefore = null);
+    Func<T, int>? MutedBefore = null, double Width = 0, Func<T, double?>? Value = null, Words? Tip = null);
 
 /// <summary>A tool window's rows as a table a grid shows under its titles (<see cref="CellGrid.Under"/>): an item a row, its
 /// cells its columns' words read as they are drawn, its tip, what it stands for, so the row chosen stays chosen as the

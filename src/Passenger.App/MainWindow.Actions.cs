@@ -531,6 +531,9 @@ public partial class MainWindow
                 return;
             case Tables.CellGrid table when table.Execute(action):
                 return;
+            case Visual inTree when action == E.Copy && ToolWindows.MeasuredTrees.CopiedFrom(inTree) is { } copied:
+                IdeErrors.Observe(ClipboardText.CopyAsync(this, copied));
+                return;
             case Visual inDesign when inDesign.FindAncestorOfType<WinForms.FormDesignPane>(includeSelf: true) is { } design && DesignTakes(design, action):
                 return;
             case CodeEditor editor when editor != Editors.CodeEditor:

@@ -530,8 +530,11 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Assert.Equal(["Shapes", "Shapes", "Measure", "Twice"], view.Rows.Select(r => r.Node.Name));
         view.Filter = string.Empty;
         Ui.Settle();
-        // A member's row goes to its first line as the editor counts it.
+        // Copy writes a row's cells between tabs; a member's row goes to its first line as the editor counts it.
         MeasuredRow<CoverageNode> never = view.Rows.Single(r => r.Node.Name == "Never");
+        Ui.Click(Ui.Row(view.GetVisualDescendants().OfType<TreeList>().Single(), never));
+        Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Copy));
+        Assert.Equal($"Never\t{CoverageCounts.Shown(0).Shown}\t{CoverageCounts.Shown(null).Shown}", Ui.Clipboard(window));
         Ui.DoubleClick(Ui.Row(view.GetVisualDescendants().OfType<TreeList>().Single(), never));
         Ui.WaitFor(() => editor.CaretPosition.Line == 16, () => $"Never's first line, its brace on line 17, gone to from its row: the caret stood on line {editor.CaretPosition.Line + 1}");
 
