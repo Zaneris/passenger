@@ -270,7 +270,7 @@ public sealed class TimelineTrend : TimelineChart
     {
         Height = Tall;
         chart = new Chart { [ColumnProperty] = 1, Margin = new Thickness(0, Gaps.Tight), HeardAs = this };
-        Children.Add(new ValueAxis(chart, Dot) { Margin = chart.Margin });
+        Children.Add(new ValueAxis(chart));
         Children.Add(chart);
     }
 
@@ -363,8 +363,10 @@ public sealed class TimelineTrend : TimelineChart
         public double XOf(TrendResponse read, DapTrendBin bin) =>
             (TimelineAxis.X(bin.LowPosition, read.Moments, Bounds.Width) + TimelineAxis.X(bin.HighPosition, read.Moments, Bounds.Width)) / 2;
 
+        public override (double Top, double Foot) PlotEnds => (Dot, Bounds.Height - Dot);
+
         /// <summary>Where a value stands up the chart on its scale, the greatest at its top, a column of one value across its middle.</summary>
-        public double YOf(double value) => Scale.At(value, Bounds.Height - Dot, Dot);
+        public double YOf(double value) => Scale.At(value, PlotEnds.Foot, PlotEnds.Top);
 
         public override void Render(DrawingContext context)
         {

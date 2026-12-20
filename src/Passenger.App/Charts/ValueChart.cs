@@ -39,6 +39,9 @@ public abstract class ValueChart : Control
     /// column of its own.</summary>
     public AxisColumn? Column { get; init; }
 
+    /// <summary>Where its plot's top and foot stand in it, which its axis's words stand level with.</summary>
+    public virtual (double Top, double Foot) PlotEnds => (0, Bounds.Height);
+
     /// <summary>The control a screen reader meets in the chart's place, which gives its peer (<see cref="ChartPeer"/>); null
     /// for the chart itself.</summary>
     public Control? HeardAs { get; init; }
