@@ -645,8 +645,14 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Assert.Contains(TelemetryWords.ExceptionTitle.Shown, Shown(telemetry.LogDetails));
             Ui.WaitFor(() => telemetry.LogDetails.GetVisualDescendants().OfType<Button>().Any(link => link.Name == "telemetryCode" && link.IsEffectivelyVisible),
                 "the log's code place a link once the console finds its file");
+            // The file named from the open folder, as the frames name it, the link's words whole.
+            string named = Path.Combine(StandInAppHost.Name, "Program.cs");
+            Button place = telemetry.LogDetails.GetVisualDescendants().OfType<Button>().Single(link => link.Name == "telemetryCode");
+            Assert.Equal($"{named}:3", place.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+            Assert.False(TrimmedTip.IsCutShort(place.GetVisualDescendants().OfType<TextBlock>().Single()), "The log's code place is cut short where every value wraps");
             StackLines frames = telemetry.LogDetails.GetVisualDescendants().OfType<StackLines>().Single();
             Ui.WaitFor(() => frames.FrameLinks.Count == 1, () => $"the exception's frame a link to its file ({frames.Text})");
+            Assert.StartsWith(named, frames.FrameLinks[0].GetVisualDescendants().OfType<TextBlock>().Single().Text, StringComparison.Ordinal);
             Ui.Click(frames.FrameLinks[0]);
             Ui.WaitFor(() => window.EditorArea.ActiveFile?.Path is { } open && PathNames.Same(open, project.Program), "the frame's file opened from its link");
 
@@ -2749,7 +2755,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     private static (string Says, string Resource)[] RelatedLinks(AspireDetailsPane details) =>
         [.. details.GetVisualDescendants().OfType<Button>().Where(button => button.Name == "aspireRelated").Select(button =>
             (button.GetVisualAncestors().OfType<Grid>().First().Children.OfType<TextBlock>()
-                .FirstOrDefault(name => Grid.GetColumn(name) == 0 && Grid.GetRow(name) == Grid.GetRow(button))?.Text ?? "?", button.Content as string ?? "?"))];
+                .FirstOrDefault(name => Grid.GetColumn(name) == 0 && Grid.GetRow(name) == Grid.GetRow(button))?.Text ?? "?", (button.Content as TextBlock)?.Text ?? "?"))];
 
     /// <summary>A resource's row's menu, opened by a right click on its name once a click has chosen it.</summary>
     private static ContextMenu RowMenu(MainWindow window, string name)

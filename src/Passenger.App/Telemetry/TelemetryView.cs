@@ -76,7 +76,6 @@ public sealed class TelemetryView : IDisposable
         spanLogs = PageTool(IconKeys.DocumentText, TelemetryWords.ShowSpanLogs, showLogs, "telemetryShowLogs", ShowRelatedLogs, request);
         ToolButtons.Grey(logTrace, Refusals.NoRowChosen, TelemetryWords.ShowLogTrace);
         ToolButtons.Grey(spanLogs, Refusals.NoRowChosen, TelemetryWords.ShowSpanLogs);
-        links.Folders = () => Folders?.Invoke() ?? [];
         // A code place found on disk becomes a link: the tables shown again, kept where nothing they show changed.
         links.Changed += (_, _) =>
         {
@@ -132,8 +131,10 @@ public sealed class TelemetryView : IDisposable
     /// <summary>What the traces page says.</summary>
     public string TracesStatus => tracesStatus.Text ?? string.Empty;
 
-    /// <summary>The folders a path in a record's details is a link from.</summary>
-    public Func<IReadOnlyList<string>>? Folders { get; set; }
+    /// <summary>Has a record's details find the files a code place and a stack frame name as a program's console does, from
+    /// the folder <paramref name="session"/> has open, <paramref name="project"/>'s folder first, each named from the open
+    /// folder (<see cref="ConsoleLinks.Follow"/>).</summary>
+    public void FollowLinks(Func<ProjectSession> session, Func<string?> project) => links.Follow(session, project);
 
     /// <summary>A link in a record's details clicked.</summary>
     public event EventHandler<LinkTarget>? LinkClicked;
@@ -651,7 +652,7 @@ public sealed class TelemetryView : IDisposable
         {
             return DetailsTables.Words(Words.Verbatim(written), code: true);
         }
-        string shown = string.Create(CultureInfo.InvariantCulture, $"{PathNames.Shown(file.Path, Folders?.Invoke().FirstOrDefault())}:{number}");
+        string shown = string.Create(CultureInfo.InvariantCulture, $"{PathNames.Shown(file.Path, links.NamedFrom())}:{number}");
         return DetailsTables.Link(Words.Verbatim(shown), Words.Verbatim(written), () => LinkClicked?.Invoke(this, file), "telemetryCode");
     }
 
@@ -709,7 +710,7 @@ public sealed class TelemetryView : IDisposable
         StackPanel shown = new() { Spacing = Gaps.Small, Children = { DetailsTables.Words(Words.Verbatim(head), code: true, brush: TokenKeys.Error) } };
         if (first >= 0)
         {
-            StackLines stack = new(links, () => Folders?.Invoke().FirstOrDefault());
+            StackLines stack = new(links, () => links.NamedFrom());
             stack.LinkClicked += (_, link) => LinkClicked?.Invoke(this, link);
             stack.Show(string.Join('\n', lines[first..]));
             shown.Children.Add(stack);

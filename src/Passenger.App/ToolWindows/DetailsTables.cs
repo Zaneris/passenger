@@ -172,13 +172,14 @@ public class DetailsTables : DockPanel
         return words;
     }
 
-    /// <summary>A value that opens something (an address in the browser, a file in the editor), as a named link.</summary>
+    /// <summary>A value that opens something (an address in the browser, a file in the editor), as a named link, wrapping as
+    /// every value does rather than cut.</summary>
     public static Button Link(Words words, Words tip, Action open, string name)
     {
         Button link = new()
         {
-            Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = words, [ShownWords.TipProperty] = tip, Name = name, HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Center, MinHeight = ListRow.Height,
+            Classes = { StyleClasses.Link }, Content = new WrappingWords { [ShownWords.TextProperty] = words }, [ShownWords.NameProperty] = words, [ShownWords.TipProperty] = tip,
+            Name = name, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, MinHeight = ListRow.Height,
         };
         link.Click += (_, _) => open();
         return link;
