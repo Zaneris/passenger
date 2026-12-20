@@ -230,10 +230,13 @@ public sealed partial class CellGrid : Control, IOwnKeys
     /// <summary>A cell's text as its box is given it: a field the row lacks as nothing at all.</summary>
     private static string Shown(Table table, int row, int column) => table.IsAbsent(row, column) ? string.Empty : table.Cell(row, column);
 
-    /// <summary>While a cell is written its box takes Enter, Tab and Escape; else Enter and F2 open a cell for writing.</summary>
+    /// <summary>While a cell is written its box takes Enter, Tab and Escape; else Enter and F2 open a cell for writing, and
+    /// a tool window's table takes Enter and F4 on its chosen row where its window acts on them.</summary>
     public bool TakesKey(KeyEventArgs e) => box is not null
         ? e.Key is Key.Enter or Key.Tab or Key.Escape
-        : e.Key is Key.Enter or Key.F2 && e.KeyModifiers == KeyModifiers.None && table is { RowCount: > 0 } shown && shown.IsEditable(caret.Row, caret.Column);
+        : e.KeyModifiers == KeyModifiers.None && table is { RowCount: > 0 } shown && (Lists
+            ? rowChosen && ((e.Key == Key.Enter && RowActed is not null) || (e.Key == ListKeys.SourceKey && RowSourced is not null))
+            : e.Key is Key.Enter or Key.F2 && shown.IsEditable(caret.Row, caret.Column));
 
     /// <summary>The cells' menu, Copy and Select All with their keys, at the pointer, or from the keys (the menu key,
     /// Shift+F10) under the caret's cell; first the sorts of the column it opened on (the pointer's, or the caret's from the
@@ -358,7 +361,8 @@ public sealed partial class CellGrid : Control, IOwnKeys
     /// <summary>Raised when the table shown is replaced (read again, another sheet, none).</summary>
     public event EventHandler? TableChanged;
 
-    /// <summary>Raised when the cell chosen moves to another, by the keys, a click or a choice made in code.</summary>
+    /// <summary>Raised when the cell chosen moves to another, by the keys, a click or a choice made in code, and when a
+    /// tool window's table first has a row chosen.</summary>
     public event EventHandler? CaretMoved;
 
     private void SetCaret((int Row, int Column) to)

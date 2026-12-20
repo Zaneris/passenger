@@ -78,8 +78,12 @@ public abstract class Table
     /// <summary>Whether a cell's words are drawn muted, as a list's row draws what says least.</summary>
     public virtual bool IsMuted(int row, int column) => false;
 
-    /// <summary>Whether a cell's words are drawn strong, as a list's row draws what sums the others.</summary>
+    /// <summary>Whether a cell's words are drawn strong, as a list's row draws what sums the others or a method's own name.</summary>
     public virtual bool IsStrong(int row, int column) => false;
+
+    /// <summary>How many of a cell's first characters are drawn muted and plain whatever the rest is, as a list's row draws
+    /// a method's type and namespace before its own name.</summary>
+    public virtual int MutedBefore(int row, int column) => 0;
 
     /// <summary>What a row's tip says, its words whole; null for none.</summary>
     public virtual Words? RowTip(int row) => null;

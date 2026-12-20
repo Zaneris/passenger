@@ -3,8 +3,10 @@ using Passenger.Core;
 namespace Passenger.App.Tables;
 
 /// <summary>A column of a <see cref="ListedTable{T}"/>: its title, a row's words in it, whether they are a number (drawn in
-/// the code's face at the column's right), and when they are muted.</summary>
-public sealed record TableColumn<T>(Words Title, Func<T, string> Text, bool Number = false, Func<T, bool>? Muted = null);
+/// the code's face at the column's right), when they are muted, when they are strong, and how many of their first
+/// characters are muted before the rest (a method's type and namespace before its own name).</summary>
+public sealed record TableColumn<T>(Words Title, Func<T, string> Text, bool Number = false, Func<T, bool>? Muted = null, Func<T, bool>? Strong = null,
+    Func<T, int>? MutedBefore = null);
 
 /// <summary>A tool window's rows as a table a grid shows under its titles (<see cref="CellGrid.Under"/>): an item a row, its
 /// cells its columns' words read as they are drawn, its tip, what it stands for, so the row chosen stays chosen as the
@@ -29,7 +31,9 @@ public sealed class ListedTable<T>(IReadOnlyList<TableColumn<T>> columns, IReadO
 
     public override bool IsMuted(int row, int column) => columns[column].Muted?.Invoke(items[row]) == true;
 
-    public override bool IsStrong(int row, int column) => strong?.Invoke(items[row]) == true;
+    public override bool IsStrong(int row, int column) => strong?.Invoke(items[row]) == true || columns[column].Strong?.Invoke(items[row]) == true;
+
+    public override int MutedBefore(int row, int column) => columns[column].MutedBefore?.Invoke(items[row]) ?? 0;
 
     public override Words? RowTip(int row) => tip?.Invoke(items[row]);
 

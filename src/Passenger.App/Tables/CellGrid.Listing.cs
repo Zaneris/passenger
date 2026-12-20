@@ -1,9 +1,11 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Avalonia.Utilities;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -11,11 +13,12 @@ using Passenger.Editor;
 namespace Passenger.App.Tables;
 
 /// <summary>The grid as a tool window's table (<see cref="Under"/>): its rows under the window's column titles, drawn as
-/// every list draws its rows (the window's words, a number in the code's face at its column's right, a muted cell muted,
-/// the row under the pointer lit, the chosen ones on their ground beside the chosen mark), each row the thing chosen and
-/// acted on: a click chooses one, Shift or a drag a run of them, Enter or a double-click acts on it
-/// (<see cref="RowActed"/>), and its menu holds the window's items for it (<see cref="RowMenu"/>) before Copy and Copy As,
-/// which write the chosen rows whole. None is chosen until a click, a key or the window chooses one.</summary>
+/// every list draws its rows (the window's words, a number in the code's face at its column's right, a muted cell or a
+/// method's owner muted, the row under the pointer lit, the chosen ones on their ground beside the chosen mark), each row
+/// the thing chosen and acted on: a click chooses one, Shift or a drag a run of them, Enter or a double-click acts on it
+/// (<see cref="RowActed"/>), F4 goes to its source (<see cref="RowSourced"/>), and its menu holds the window's items for
+/// it (<see cref="RowMenu"/>) before Copy and Copy As, which write the chosen rows whole. None is chosen until a click, a
+/// key or the window chooses one.</summary>
 public sealed partial class CellGrid
 {
     /// <summary>The titles the rows stand under, null for a sheet with a header of its own.</summary>
@@ -64,6 +67,10 @@ public sealed partial class CellGrid
 
     /// <summary>A row acted on by Enter or a double-click, by its place in the table shown.</summary>
     public event EventHandler<int>? RowActed;
+
+    /// <summary>A row whose source is asked for by its key (<see cref="ListKeys.SourceKey"/>), as a list's row is, by its
+    /// place in the table shown.</summary>
+    public event EventHandler<int>? RowSourced;
 
     /// <summary>The window's items for the chosen rows, at the head of their menu.</summary>
     public Func<IReadOnlyList<Control>>? RowMenu { get; set; }
@@ -185,9 +192,16 @@ public sealed partial class CellGrid
     /// <summary>The rows from <paramref name="from"/> to <paramref name="to"/> chosen whole, the last scrolled into view.</summary>
     private void ChooseRows(int from, int to)
     {
+        bool first = !rowChosen;
+        (int Row, int Column) was = caret;
         rowChosen = true;
         anchor = Clamp((from, 0));
         SetCaret(Clamp((to, Math.Max(0, (table?.ColumnCount ?? 1) - 1))));
+        if (first && caret == was)
+        {
+            // A first row chosen where the cell chosen stood is a choice made all the same.
+            CaretMoved?.Invoke(this, EventArgs.Empty);
+        }
         Reveal((caret.Row, 0));
         InvalidateVisual();
         RingMoved();
@@ -279,10 +293,26 @@ public sealed partial class CellGrid
             return;
         }
         hovered = row;
-        ShownWords.Set(this, ToolTip.TipProperty, row >= 0 ? table?.RowTip(row) : null);
+        ShownWords.Set(this, ToolTip.TipProperty, row >= 0 ? table?.RowTip(row) ?? CutWords(row) : null);
         // Its tip stands clear of the row, as a list's row's does.
         SetValue(PointerTips.OverProperty, row >= 0 ? new Rect(0, Body.Y + (row * RowHeight) - scroll.Y, Bounds.Width, RowHeight) : null);
         InvalidateVisual();
+    }
+
+    /// <summary>The whole words of a row's cells its columns cut short, a line each, as a label cut short gives its own
+    /// (<see cref="TrimmedTip"/>); null where none is.</summary>
+    private Words? CutWords(int row)
+    {
+        Words? cut = null;
+        for (int column = 0; table is not null && column < table.ColumnCount; column++)
+        {
+            if (rowTexts.TryGetValue(((long)row << 16) | (uint)column, out TextLayout? text) && text?.TextLines.Any(line => line.HasCollapsed) == true)
+            {
+                Words whole = Words.Verbatim(table.Cell(row, column));
+                cut = cut is null ? whole : ToolWindowWords.LinesApart(cut, whole);
+            }
+        }
+        return cut;
     }
 
     /// <summary>Up, Down, the Page keys, Home and End choose a row (Shift a run to it), from the row the keys stand on, or the
@@ -302,6 +332,15 @@ public sealed partial class CellGrid
         if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
         {
             e.Handled = ActOnChosen();
+            return;
+        }
+        if (e.Key == ListKeys.SourceKey && e.KeyModifiers == KeyModifiers.None)
+        {
+            if (rowChosen && RowSourced is { } sourced)
+            {
+                sourced(this, caret.Row);
+                e.Handled = true;
+            }
             return;
         }
         if ((e.KeyModifiers & ~(KeyModifiers.Shift | command)) != KeyModifiers.None)
@@ -406,10 +445,13 @@ public sealed partial class CellGrid
             }
             string words = Shown(shown.Cell(row, column));
             IBrush brush = shown.IsMuted(row, column) || shown.IsAbsent(row, column) ? colours.Muted : colours.RowText;
+            int muted = Math.Min(words.Length, shown.MutedBefore(row, column));
             text = words.Length == 0 ? null : number
                 ? new TextLayout(words, shown.IsStrong(row, column) ? bold : plain, TypeRamp.Code, brush, textTrimming: TextTrimming.CharacterEllipsis, maxWidth: Math.Max(1, right - left - inset - end), maxLines: 1)
                 : new TextLayout(words, shown.IsStrong(row, column) ? colours.StrongFace : colours.WordsFace, TypeRamp.Body, brush, textTrimming: TextTrimming.CharacterEllipsis, maxWidth: Math.Max(1, right - left - inset - end),
-                    maxLines: 1, letterSpacing: WindowTracking.At(TypeRamp.Body));
+                    maxLines: 1, letterSpacing: WindowTracking.At(TypeRamp.Body),
+                    textStyleOverrides: muted > 0 ? [new ValueSpan<TextRunProperties>(0, muted, new GenericTextRunProperties(colours.WordsFace, TypeRamp.Body, foregroundBrush: colours.Muted,
+                        cultureInfo: CultureInfo.CurrentCulture))] : null);
             rowTexts[key] = text;
         }
         if (text is null)
