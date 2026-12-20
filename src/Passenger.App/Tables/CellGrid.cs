@@ -875,6 +875,13 @@ public sealed partial class CellGrid : Control, IOwnKeys
         }
     }
 
+    /// <summary>A reader's rows follow the grid's new size, which its arrange has not set yet.</summary>
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        ReaderFollows();
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -938,7 +945,6 @@ public sealed partial class CellGrid : Control, IOwnKeys
         horizontal.Arrange(new Rect(gutter, finalSize.Height - barHeight, Math.Max(0, finalSize.Width - gutter - (tall ? barWidth : 0)), barHeight));
         scroll = ClampScroll(scroll);
         UpdateScrollBars();
-        ReaderFollows();
         if (boxFrame is not null && written.Column < widths.Length)
         {
             double width = Math.Max(charWidth * 8, widths[written.Column] - 1);
