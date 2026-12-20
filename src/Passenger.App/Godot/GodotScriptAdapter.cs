@@ -211,6 +211,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         start.RedirectStandardInput = true;
+        ChildEncoding.ForTyping(start);
         if (arguments.Unseen == true)
         {
             ChildProcesses.OnDesktopOfItsOwn(start, $"{game.Name} is an agent's game, drawn where no one sees it for its frames");

@@ -62,6 +62,9 @@ public sealed partial class SuspendedLaunch : IDisposable
     /// <summary>The program's standard error, read as <see cref="Output"/> is.</summary>
     public Stream Error { get; }
 
+    /// <summary>What the program's output and errors are read in and what is typed into it written in.</summary>
+    public Encoding Text { get; } = ChildEncoding.ForTyping();
+
     /// <summary>Why the program's exit code is not known, once it has ended without one, where it was this process's to
     /// learn; null otherwise.</summary>
     public string? CodeLost { get; private set; }

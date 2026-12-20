@@ -321,6 +321,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         if (takesInput)
         {
             ConsoleSink.TellColours(start.Environment);
+            ChildEncoding.ForTyping(start);
         }
         if (ownNodes is not null && start.Environment.TryGetValue(MSBuildNames.NodeHandshakeSalt, out string? salt) && salt is not null)
         {

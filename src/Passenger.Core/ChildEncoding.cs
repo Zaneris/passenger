@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Unicode;
@@ -10,7 +11,8 @@ namespace Passenger.Core;
 /// system's ANSI code page, as a program that writes its own way writes there whatever its console's code page (Python,
 /// Java, a C program's narrow text, a .NET program that set its console's code page itself). A line ends at a line feed, a
 /// carriage return or a NUL, which no character of a code page holds; what a line showed as UTF-8 before a byte of it read
-/// otherwise stays as shown, the rest of the line read in the code page.</summary>
+/// otherwise stays as shown, the rest of the line read in the code page. A program a person types into has one of its own
+/// (<see cref="ForTyping()"/>), which writes what is typed as the program last wrote beyond ASCII.</summary>
 public sealed class ChildEncoding : Encoding
 {
     private static readonly UTF8Encoding Utf8Text = new(encoderShouldEmitUTF8Identifier: false);
@@ -25,9 +27,16 @@ public sealed class ChildEncoding : Encoding
 
     private readonly bool hasLeads;
 
-    internal ChildEncoding(Encoding codePage)
+    /// <summary>Whether what is typed follows the program's output (<see cref="ForTyping()"/>), else always UTF-8.</summary>
+    private readonly bool follows;
+
+    /// <summary>Whether the program's last output beyond ASCII came in the code page, as typed text then goes.</summary>
+    private volatile bool lastInCodePage;
+
+    internal ChildEncoding(Encoding codePage, bool follows = false)
     {
         this.codePage = codePage;
+        this.follows = follows;
         Span<byte> pair = stackalloc byte[2];
         for (int first = 0x80; first <= 0xFF; first++)
         {
@@ -56,13 +65,36 @@ public sealed class ChildEncoding : Encoding
         return ansi is null || ansi.CodePage == Utf8Text.CodePage ? Utf8Text : new ChildEncoding(ansi);
     }
 
-    public override int GetByteCount(char[] chars, int index, int count) => Utf8Text.GetByteCount(chars, index, count);
+    /// <summary>An encoding of its own for a program a person types into, its output and errors read as
+    /// <see cref="OfSystem"/> reads them: what is typed goes in the encoding the program's last output beyond ASCII came
+    /// in, UTF-8 until it wrote any, as a program reads its input as it writes (a .NET program in its console's UTF-8, a
+    /// C program's narrow reads in the code page). UTF-8 alone where <see cref="OfSystem"/> is.</summary>
+    public static Encoding ForTyping() => OfSystem is ChildEncoding reading ? new ChildEncoding(reading.codePage, follows: true) : Utf8Text;
 
-    public override int GetBytes(char[] chars, int charIndex, int charCount, byte[] bytes, int byteIndex) => Utf8Text.GetBytes(chars, charIndex, charCount, bytes, byteIndex);
+    /// <summary>Gives a start whose input a person types one encoding <see cref="ForTyping()"/> for its input, output and errors.</summary>
+    public static void ForTyping(ProcessStartInfo start)
+    {
+        Encoding typed = ForTyping();
+        start.StandardInputEncoding = typed;
+        start.StandardOutputEncoding = typed;
+        start.StandardErrorEncoding = typed;
+    }
 
-    public override int GetMaxByteCount(int charCount) => Utf8Text.GetMaxByteCount(charCount);
+    /// <summary>What typed text is written in now.</summary>
+    private Encoding Writing => lastInCodePage ? codePage : Utf8Text;
 
-    public override Encoder GetEncoder() => Utf8Text.GetEncoder();
+    public override int GetByteCount(char[] chars, int index, int count) => Writing.GetByteCount(chars, index, count);
+
+    public override int GetBytes(char[] chars, int charIndex, int charCount, byte[] bytes, int byteIndex) => Writing.GetBytes(chars, charIndex, charCount, bytes, byteIndex);
+
+    /// <summary>The bytes of a text in one encoding, though the program's output may change it between counting and writing.</summary>
+    public override byte[] GetBytes(string s) => Writing.GetBytes(s);
+
+    public override byte[] GetBytes(char[] chars, int index, int count) => Writing.GetBytes(chars, index, count);
+
+    public override int GetMaxByteCount(int charCount) => Math.Max(Utf8Text.GetMaxByteCount(charCount), codePage.GetMaxByteCount(charCount));
+
+    public override Encoder GetEncoder() => follows ? new TypedEncoder(this) : Utf8Text.GetEncoder();
 
     /// <summary>A byte reads as at most one character, but four of UTF-8 as two, a read's held bytes before them.</summary>
     public override int GetMaxCharCount(int byteCount) => Math.Max(byteCount + MostHeld, codePage.GetMaxCharCount(byteCount + MostHeld));
@@ -160,12 +192,14 @@ public sealed class ChildEncoding : Encoding
             return InCodePage(ref line, part, chars, ends);
         }
         Hold(ref line, part[whole..]);
+        Heard(part[..whole], inCodePage: false);
         return Utf8Text.GetChars(part[..whole], chars);
     }
 
     private int InCodePage(ref Line line, ReadOnlySpan<byte> part, Span<char> chars, bool ends)
     {
         ReadOnlySpan<byte> body = ends ? part[..^1] : part;
+        Heard(body, inCodePage: true);
         int whole = WholeInCodePage(body);
         int written = codePage.GetChars(body[..whole], chars);
         if (!ends)
@@ -228,6 +262,15 @@ public sealed class ChildEncoding : Encoding
         return body.Length;
     }
 
+    /// <summary>Notes the encoding output beyond ASCII came in, where typed text follows it.</summary>
+    private void Heard(ReadOnlySpan<byte> read, bool inCodePage)
+    {
+        if (follows && read.IndexOfAnyExceptInRange((byte)0, (byte)0x7F) >= 0)
+        {
+            lastInCodePage = inCodePage;
+        }
+    }
+
     private static void Hold(ref Line line, ReadOnlySpan<byte> rest)
     {
         rest.CopyTo(line.Bytes);
@@ -268,5 +311,29 @@ public sealed class ChildEncoding : Encoding
         public override int GetChars(ReadOnlySpan<byte> bytes, Span<char> chars, bool flush) => encoding.Read(ref line, bytes, chars, flush);
 
         public override void Reset() => line = default;
+    }
+
+    /// <summary>What is typed into the program, each write in the encoding its output last came in.</summary>
+    private sealed class TypedEncoder(ChildEncoding encoding) : Encoder
+    {
+        private readonly Encoder utf8 = Utf8Text.GetEncoder();
+        private readonly Encoder inCodePage = encoding.codePage.GetEncoder();
+
+        private Encoder Now => encoding.lastInCodePage ? inCodePage : utf8;
+
+        public override int GetByteCount(char[] chars, int index, int count, bool flush) => Now.GetByteCount(chars, index, count, flush);
+
+        public override int GetByteCount(ReadOnlySpan<char> chars, bool flush) => Now.GetByteCount(chars, flush);
+
+        public override int GetBytes(char[] chars, int charIndex, int charCount, byte[] bytes, int byteIndex, bool flush) =>
+            Now.GetBytes(chars, charIndex, charCount, bytes, byteIndex, flush);
+
+        public override int GetBytes(ReadOnlySpan<char> chars, Span<byte> bytes, bool flush) => Now.GetBytes(chars, bytes, flush);
+
+        public override void Reset()
+        {
+            utf8.Reset();
+            inCodePage.Reset();
+        }
     }
 }

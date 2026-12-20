@@ -83,7 +83,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         Flow.StepApart("asked before a rerun cancel leaves the program running stop ends it and stop and rerun starts it again", () => new BuildRunTests(folders), t => t.Asked_before_a_rerun_cancel_leaves_the_program_running_stop_ends_it_and_stop_and_rerun_starts_it_again());
         Flow.StepApart("a programs output and errors written into each others lines are heard a whole line of each stream at a time", () => new BuildRunTests(folders), t => t.A_programs_output_and_errors_written_into_each_others_lines_are_heard_a_whole_line_of_each_stream_at_a_time());
         Flow.StepApart("the run window shows each streams line whole whatever the other writes into it and a prompt as written", () => new BuildRunTests(folders), t => t.The_run_window_shows_each_streams_line_whole_whatever_the_other_writes_into_it_and_a_prompt_as_written());
-        Flow.StepApart("a programs characters outside the systems code page reach the run window as written and the program as typed", () => new BuildRunTests(folders), t => t.A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed());
+        Flow.StepApart("a programs characters outside the systems code page reach the run window as written and the program as typed in the encoding it last wrote", () => new BuildRunTests(folders), t => t.A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed_in_the_encoding_it_last_wrote());
         Flow.StepApart("Run starts the projects apphost on the dotnet passenger builds with", () => new BuildRunTests(folders), t => t.Run_starts_the_projects_apphost_on_the_dotnet_passenger_builds_with());
         Flow.StepApart("a web project whose only launch profile cannot run here says so as it runs and the environment it runs in", () => new BuildRunTests(folders), t => t.A_web_project_whose_only_launch_profile_cannot_run_here_says_so_as_it_runs_and_the_environment_it_runs_in());
         Flow.StepApart("a builds command line turns the terminal logger off only where the folders SDK takes the switch", () => new BuildRunTests(folders), t => t.A_builds_command_line_turns_the_terminal_logger_off_only_where_the_folders_SDK_takes_the_switch());
@@ -1521,19 +1521,29 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
 
     /// <summary>A program run writes characters outside an English Windows' code page (an é, the narrow no-break space
     /// French groups digits with, a CJK letter), then a line in the system's own code page, as a program that writes its
-    /// own way does there (Python, a C program), and reads a line typed with them: the Run window shows each as the program
-    /// wrote it, and the program reads each as it was typed, on every system.</summary>
-    private void A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed()
+    /// own way does there (Python, a C program), and reads a line typed in that code page, then one in UTF-8 after a line
+    /// of UTF-8: the Run window shows each line as the program wrote it, and the program reads each as typed, on every
+    /// system and in whatever code page this process has (a Chinese Windows' GBK too).</summary>
+    private void A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed_in_the_encoding_it_last_wrote()
     {
+        // The system's code page as this process has it, which Passenger reads and writes in: elsewhere than Windows, UTF-8.
+        System.Text.Encoding system = System.Text.CodePagesEncodingProvider.Instance.GetEncoding(0) ?? System.Text.Encoding.UTF8;
         Write("src/Hello/Program.cs",
             "Console.WriteLine(\"caf\\u00e9 1\\u202f234,5 \\u6f22\");\n"
             + "System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);\n"
-            + "Console.OpenStandardOutput().Write(System.Text.Encoding.GetEncoding(0).GetBytes(\"code page caf\\u00e9 \\u4e2d\\u6587\\n\"));\n"
-            + "string typed = Console.ReadLine() ?? string.Empty;\n"
-            + "Console.WriteLine($\"read {typed} as {string.Join(' ', typed.Select(c => ((int)c).ToString(\"x4\")))}\");\n");
-        // What the system's code page holds of the line, as the program writes it: elsewhere than Windows, all of it in UTF-8.
-        System.Text.Encoding system = System.Text.CodePagesEncodingProvider.Instance.GetEncoding(0) ?? System.Text.Encoding.UTF8;
-        string inCodePage = system.GetString(system.GetBytes("code page caf\u00e9 \u4e2d\u6587\n"));
+            + $"System.Text.Encoding system = System.Text.Encoding.GetEncoding({system.CodePage});\n"
+            + "Stream input = Console.OpenStandardInput();\n"
+            + "string Typed(System.Text.Encoding encoding)\n{\n    List<byte> line = [];\n"
+            + "    for (int b = input.ReadByte(); b is not (-1 or '\\n'); b = input.ReadByte())\n    {\n        line.Add((byte)b);\n    }\n"
+            + "    string typed = encoding.GetString([.. line]).TrimEnd('\\r');\n"
+            + "    return $\"read {typed} as {string.Join(' ', typed.Select(c => ((int)c).ToString(\"x4\")))}\";\n}\n"
+            + "Console.OpenStandardOutput().Write(system.GetBytes(\"code page caf\\u00e9 \\u4e2d\\u6587\\n\"));\n"
+            + "Console.WriteLine(Typed(system));\n"
+            + "Console.WriteLine(\"UTF-8 caf\\u00e9 \\u6f22\");\n"
+            + "Console.WriteLine(Typed(System.Text.Encoding.UTF8));\n");
+        // What the code page holds of each line, as the program writes or reads it there.
+        string Held(string text) => system.GetString(system.GetBytes(text));
+        static string Codes(string text) => string.Join(' ', text.Select(c => ((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture)));
         MainWindow window = Open();
         try
         {
@@ -1541,14 +1551,22 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Ui.WaitFor(() => Output(window).Contains("code page", StringComparison.Ordinal), "the program to write its lines", TimeSpan.FromMinutes(2));
             Assert.True(Output(window).Contains("caf\u00e9 1\u202f234,5 \u6f22\n", StringComparison.Ordinal),
                 $"The program wrote caf\u00e9 1\u202f234,5 \u6f22 but the Run window shows something else:\n{Output(window)}");
+            string inCodePage = Held("code page caf\u00e9 \u4e2d\u6587\n");
             Assert.True(Output(window).Contains(inCodePage, StringComparison.Ordinal),
                 $"The program wrote {inCodePage.TrimEnd()} in the system's code page ({system.WebName}) but the Run window shows something else:\n{Output(window)}");
             Ui.Click(window.BottomPanel.Run.Editor, settle: false);
             window.KeyTextInput("na\u00efve \u6f22");
             Ui.Press(window, "ENTER");
-            Ui.WaitFor(() => Output(window).Contains("Process finished", StringComparison.Ordinal), "the program to read the line typed and end");
+            string typed = Held("na\u00efve \u6f22");
+            Ui.WaitFor(() => Output(window).Contains("read ", StringComparison.Ordinal), "the program to read the line typed in its code page");
+            Assert.True(Output(window).Contains($"read {typed} as {Codes(typed)}\n", StringComparison.Ordinal),
+                $"na\u00efve \u6f22 was typed after the program wrote in {system.WebName}, which it reads in, but it read something else:\n{Output(window)}");
+            Ui.WaitFor(() => Output(window).Contains("UTF-8 caf\u00e9 \u6f22\n", StringComparison.Ordinal), "the program to write a line in UTF-8");
+            window.KeyTextInput("na\u00efve \u6f22");
+            Ui.Press(window, "ENTER");
+            Ui.WaitFor(() => Output(window).Contains("Process finished", StringComparison.Ordinal), "the program to read the line typed in UTF-8 and end");
             Assert.True(Output(window).Contains("read na\u00efve \u6f22 as 006e 0061 00ef 0076 0065 0020 6f22\n", StringComparison.Ordinal),
-                $"na\u00efve \u6f22 was typed but the program read something else:\n{Output(window)}");
+                $"na\u00efve \u6f22 was typed after the program wrote in UTF-8, which it reads in, but it read something else:\n{Output(window)}");
         }
         finally
         {

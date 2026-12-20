@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Core;
 using Passenger.Dap;
@@ -198,7 +197,7 @@ public partial class ManagedDebugger
         {
             try
             {
-                using StreamReader reader = new(stream, Core.ChildEncoding.OfSystem);
+                using StreamReader reader = new(stream, launch.Text);
                 char[] buffer = new char[4096];
                 int read;
                 while ((read = await reader.ReadAsync(buffer)) > 0)
@@ -1619,7 +1618,7 @@ public partial class ManagedDebugger
         {
             try
             {
-                launch.Input.Write(Encoding.UTF8.GetBytes(text));
+                launch.Input.Write(launch.Text.GetBytes(text));
                 launch.Input.Flush();
                 if (close)
                 {
