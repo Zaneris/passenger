@@ -76,6 +76,7 @@
     <Project Path="tests/GodotGraphs/GoDotTest/GodotGraphs.GoDotTest.csproj" />
   </Folder>
   <Folder Name="/tests/UnitTestGraphs/">
+    <Project Path="tests/UnitTestGraphs/Fixie/UnitTestGraphs.Fixie.csproj" />
     <Project Path="tests/UnitTestGraphs/MSTest/UnitTestGraphs.MSTest.csproj" />
     <Project Path="tests/UnitTestGraphs/NUnit/UnitTestGraphs.NUnit.csproj" />
     <Project Path="tests/UnitTestGraphs/Reqnroll/UnitTestGraphs.Reqnroll.csproj" />

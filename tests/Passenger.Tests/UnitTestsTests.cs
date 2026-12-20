@@ -324,9 +324,9 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
             t.Test_actions_are_offered_only_where_tests_are_and_the_solution_row_runs_its_tests();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<UnitTestsTests>("a test project whose framework finds its tests by convention says they are listed once they run and offers Run All Tests", () => new UnitTestsTests(restored), t =>
+        Flow.StepApart<UnitTestsTests>("a test project whose framework finds its tests by convention says why none is listed until built, then lists them as its runner finds them, for an agent too", () => new UnitTestsTests(restored), t =>
         {
-            t.A_test_project_whose_framework_finds_its_tests_by_convention_says_they_are_listed_once_they_run_and_offers_run_all_tests();
+            t.A_test_project_whose_framework_finds_its_tests_by_convention_says_why_none_is_listed_until_built_then_lists_them_as_its_runner_finds_them_for_an_agent_too();
             OpenWindows.CloseAll();
         });
         Flow.StepApart<UnitTestsTests>("a fake made of a dependency from show fixes and refactorings stands in for it in a test that runs green", () => new UnitTestsTests(restored), t =>
@@ -1262,21 +1262,53 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         window.Close();
     }
 
-    /// <summary>A test project whose framework finds its tests by convention (Fixie's), whose code names none: the Unit Tests
-    /// window says they are listed once they run and offers Run All Tests, where it said only that there were no tests (#3190).</summary>
-    private void A_test_project_whose_framework_finds_its_tests_by_convention_says_they_are_listed_once_they_run_and_offers_run_all_tests()
+    /// <summary>A Fixie test project, whose framework finds its tests by convention and whose code names none: not built, the
+    /// Unit Tests window says why none is listed and offers Run All Tests; built, its tests are listed as its runner finds
+    /// them with none run, a test added listed after the next build, and again as the folder opens, for an agent too (#3190).</summary>
+    private void A_test_project_whose_framework_finds_its_tests_by_convention_says_why_none_is_listed_until_built_then_lists_them_as_its_runner_finds_them_for_an_agent_too()
     {
         string folder = NewFolder();
-        Write(folder, "Shop.Tests/Shop.Tests.csproj", TestProjects.Library("<IsTestProject>true</IsTestProject>"));
-        Write(folder, "Shop.Tests/CalculatorTests.cs", "namespace Shop.Tests;\n\npublic class CalculatorTests\n{\n    public void ShouldAdd()\n    {\n    }\n}\n");
+        string project = Write(folder, "Shop.Tests/Shop.Tests.csproj",
+            $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n" +
+            $"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n    <PackageReference Include=\"Fixie\" Version=\"{TestPackages.Fixie}\" />\n" +
+            $"    <PackageReference Include=\"Fixie.TestAdapter\" Version=\"{TestPackages.Fixie}\" />\n  </ItemGroup>\n</Project>\n");
+        string tests = Write(folder, "Shop.Tests/CalculatorTests.cs",
+            "namespace Shop.Tests;\n\npublic class CalculatorTests\n{\n    public void ShouldAdd()\n    {\n        if (1 + 1 != 2)\n        {\n            throw new InvalidOperationException();\n        }\n    }\n}\n");
+        Restore.Run(project);
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        const string Said = "The tests of Shop.Tests are listed once they run: their framework finds them by convention, and their code names none";
-        Ui.WaitFor(() => window.Tests.Tree.EmptyText.English == Said, () => $"the Unit Tests window to say why it lists no test, not \"{window.Tests.Tree.EmptyText.English}\"");
+        Ui.WaitFor(() => !window.Tests.IsLooking && window.Tests.ListedOnceRun() is { } why && window.Tests.Tree.EmptyText.English == why.English,
+            () => $"the Unit Tests window over the project not built to say why it lists no test, not \"{window.Tests.Tree.EmptyText.English}\"");
         window.ShowToolWindow(ToolWindowIds.Tests);
         Ui.Settle();
         // The link names the action with its keys after its title.
         Assert.True(window.BottomPanel.Tests.Offered?.StartsWith(window.Actions[AppActions.RunAllTests]!.Title.Shown, StringComparison.Ordinal) == true,
             $"The Unit Tests window over a project whose tests only its runner finds offers {window.BottomPanel.Tests.Offered ?? "nothing"}, not Run All Tests, which lists them");
+
+        Built(window);
+        Ui.WaitFor(() => Method(window, "ShouldAdd") is not null, () => $"ShouldAdd listed once its project was built: {string.Join(", ", Shown(window))}", TimeSpan.FromSeconds(180));
+        Assert.True(Method(window, "ShouldAdd") is { State: TestState.NotRun, FullName: "Shop.Tests.CalculatorTests.ShouldAdd" } && window.Tests.RunMethods.Count == 0,
+            $"Fixie's test listed once built is {Method(window, "ShouldAdd")?.FullName} {Method(window, "ShouldAdd")?.State}, after {window.Tests.RunMethods.Count} tests run, where it was found with none run");
+        string listed = ((ModelContextProtocol.Protocol.TextContentBlock)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).TestsList(), "an agent's tests_list").Content[0]).Text;
+        Assert.True(listed.Contains("Shop.Tests.CalculatorTests.ShouldAdd", StringComparison.Ordinal), $"An agent's tests_list over the built project answered {listed}");
+
+        File.WriteAllText(tests, File.ReadAllText(tests).Replace("    }\n}\n", "    }\n\n    public void ShouldSubtract()\n    {\n    }\n}\n", StringComparison.Ordinal));
+        Built(window);
+        Ui.WaitFor(() => Method(window, "ShouldSubtract") is not null, () => $"ShouldSubtract listed once added and built: {string.Join(", ", Shown(window))}", TimeSpan.FromSeconds(180));
+        Ui.Await(new Passenger.App.Mcp.PassengerTools(window).TestsRun(filter: "ShouldSubtract"), "an agent's tests_run of ShouldSubtract by name", TimeSpan.FromSeconds(180));
+        Assert.True(Method(window, "ShouldSubtract")?.State == TestState.Passed && Method(window, "ShouldAdd")?.State == TestState.NotRun,
+            $"An agent's tests_run by name left ShouldSubtract {Method(window, "ShouldSubtract")?.State} and ShouldAdd {Method(window, "ShouldAdd")?.State}");
+        window.Close();
+
+        MainWindow again = Ui.OpenFolder(folder, languageServer: false);
+        Ui.WaitFor(() => Method(again, "ShouldAdd") is not null && Method(again, "ShouldSubtract") is not null,
+            () => $"the built project's tests listed as the folder opened again: {string.Join(", ", Shown(again))}", TimeSpan.FromSeconds(180));
+        again.Close();
+
+        static void Built(MainWindow window)
+        {
+            Assert.True(window.Perform(AppActions.Build));
+            Ui.WaitFor(() => !window.IsBuilding, "the build", TimeSpan.FromMinutes(2));
+        }
     }
 
     /// <summary>Run Unit Tests is offered only where there is a test: never on a console's Main, on a test method and on a

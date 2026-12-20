@@ -3087,6 +3087,9 @@ public static class TestPackages
 
     /// <summary>Reqnroll on xunit v3 (Reqnroll.xunit.v3), beside the tests' own xunit v3, adapter and test SDK.</summary>
     public static string Reqnroll { get; } = AvaloniaApp.Metadata("ReqnrollVersion");
+
+    /// <summary>Fixie and its VSTest adapter, which find a test project's tests by convention.</summary>
+    public static string Fixie { get; } = AvaloniaApp.Metadata("FixieVersion");
 }
 
 public static class ExplorerRows

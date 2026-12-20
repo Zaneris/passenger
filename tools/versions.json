@@ -84,6 +84,15 @@
       "below": "12.0.0"
     },
     {
+      "pin": "nuget:Mono.Cecil (FixieMonoCecilVersion)",
+      "why": "the least Mono.Cecil Fixie's adapter at 4.2.0 names, which a restore of the tests' Fixie project resolves",
+      "reasoned": "2026-12-20",
+      "while": {
+        "pin": "nuget:Fixie (FixieVersion)",
+        "newest": "4.2.0"
+      }
+    },
+    {
       "pin": "nuget:xunit.analyzers (XunitTwoAnalyzersVersion)",
       "why": "the analyzers xunit 2.9.3 names, for the tests' xunit v2 projects",
       "reasoned": "2026-12-12",

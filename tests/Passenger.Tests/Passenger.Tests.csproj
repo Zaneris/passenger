@@ -182,6 +182,7 @@
     <AssemblyMetadata Include="MSTestRunnerVersion" Value="$(MSTestRunnerVersion)" />
     <AssemblyMetadata Include="XunitAppVersion" Value="$(XunitAppVersion)" />
     <AssemblyMetadata Include="ReqnrollVersion" Value="$(ReqnrollVersion)" />
+    <AssemblyMetadata Include="FixieVersion" Value="$(FixieVersion)" />
   </ItemGroup>
 
   <!-- WPF's reference pack, likewise, for the WPF app WpfXamlTests make (WpfApp.Feed), with the target they make it for

@@ -250,7 +250,7 @@ public sealed class TestController : IAsyncDisposable
     public void Open(string? workspace, bool projectsRead = true)
     {
         UiThread.Check();
-        if (workspace != folder && !IsBusy)
+        if (workspace != folder && !IsBusy && !listing)
         {
             Forget(workspace);
         }
@@ -264,13 +264,91 @@ public sealed class TestController : IAsyncDisposable
         }
         awaitingProjects = !projectsRead;
         Load();
+        if (projectsRead)
+        {
+            ListByRunner();
+        }
     }
 
     private bool awaitingProjects;
 
-    /// <summary>Whether the tests are still being found from code, as the window's "Looking for tests…" says: the folder's
-    /// projects not yet walked, or its test projects' files still being read.</summary>
-    public bool IsLooking => awaitingProjects || Finder.IsLooking;
+    /// <summary>Whether the tests are still being found, as the window's "Looking for tests…" says: the folder's projects
+    /// not yet walked, its test projects' files still being read, or the built assemblies of those whose runner alone finds
+    /// their tests still being looked through (<see cref="ListByRunner"/>).</summary>
+    public bool IsLooking => awaitingProjects || Finder.IsLooking || listing;
+
+    /// <summary>Whether the tests of the projects whose runner alone finds them are being looked for in their built
+    /// assemblies (<see cref="ListByRunner"/>).</summary>
+    private bool listing;
+
+    /// <summary>The last such look, which a run waits out.</summary>
+    private Task listed = Task.CompletedTask;
+
+    /// <summary>Whether a look for those tests was asked for while one was under way, to begin as it ends.</summary>
+    private bool listAgain;
+
+    /// <summary>Cancelled as the folder's session ends: a look for tests begun by itself stops.</summary>
+    private readonly CancellationTokenSource ending = new();
+
+    /// <summary>Lists the tests of the test projects whose runner alone finds them (<see cref="TestFinder.FoundByRunnerAlone"/>)
+    /// as their runner finds them in their assemblies as last built, building nothing and saying nothing: as the folder's
+    /// projects are read, and after a build. A project not built keeps saying why its tests are not listed. Nothing is
+    /// asked while a run or another look is under way, in a folder not trusted, or where every test project's code names
+    /// its tests.</summary>
+    public void ListByRunner()
+    {
+        UiThread.Check();
+        // A build landing while a look is under way may have written what that look has passed: one more looks once it ends.
+        listAgain |= listing;
+        if (folder is not { } workspace || IsBusy || listing || Refused() is not null)
+        {
+            return;
+        }
+        HashSet<string> alone = new(Finder.Projects.Where(p => p.IsTestProject && TestFinder.FoundByRunnerAlone(p)).Select(p => p.Path), PathNames.Comparer);
+        if (alone.Count == 0)
+        {
+            return;
+        }
+        listing = true;
+        Load();
+        listed = ListAsync(workspace, alone);
+        IdeErrors.Observe(listed);
+    }
+
+    /// <summary>The look <see cref="ListByRunner"/> begins, held as background work until its tests are listed; one the
+    /// folder's projects or their runner could not answer leaves them unlisted, saying why as before.</summary>
+    private async Task ListAsync(string workspace, IReadOnlySet<string> scope)
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        try
+        {
+            await DiscoverCore(workspace, build: false, ending.Token, scope, quiet: true);
+        }
+        catch (OperationCanceledException) when (ending.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception unanswered) when (unanswered is IOException or InvalidOperationException)
+        {
+            IdeLog.Write(IdeLog.Tests, $"The tests their runner alone finds were not listed: {RefusedException.Of(unanswered).English}");
+        }
+        finally
+        {
+            listing = false;
+            LetGoOfStuck();
+        }
+        Load();
+        Changed?.Invoke(this, EventArgs.Empty);
+        if (listAgain)
+        {
+            listAgain = false;
+            ListByRunner();
+        }
+    }
+
+    /// <summary>Waits out a look for the tests their runner alone finds while one is under way, as a run or a person's look
+    /// takes its runner and what it found; with none, goes on at once, so a run's build begins as it is asked.</summary>
+    private Task ListedAsync(CancellationToken cancel) => listed.IsCompleted ? Task.CompletedTask : listed.Ended().WaitAsync(cancel);
 
     /// <summary>Whether a run builds before it starts: the folder has .NET projects, which a game of GDScript alone does not.</summary>
     public bool Builds => projects().Any(p => p.Exists && !p.IsScriptGame);
@@ -289,6 +367,7 @@ public sealed class TestController : IAsyncDisposable
         Devices?.Begin(projects(), _ => { });
         try
         {
+            await ListedAsync(stop.Token);
             return await DiscoverCore(workspace, build: true, stop.Token);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
@@ -412,6 +491,7 @@ public sealed class TestController : IAsyncDisposable
         }
         try
         {
+            await ListedAsync(stop.Token);
             if ((build || runner is null) && await DiscoverCore(workspace, build, stop.Token, ProjectsOf(choice)) is { } problem)
             {
                 return Came(problem);
@@ -780,10 +860,11 @@ public sealed class TestController : IAsyncDisposable
     public ValueTask DisposeAsync()
     {
         UiThread.Check();
-        ITestRunner? ending = runner;
+        ending.Cancel();
+        ITestRunner? closing = runner;
         runner = null;
         // Not held: the window's end waits for it with no UI thread to come back to (MainWindow.Ended).
-        return ending is null ? ValueTask.CompletedTask : new ValueTask(BackgroundWork.Unheld(ending.Dispose));
+        return closing is null ? ValueTask.CompletedTask : new ValueTask(BackgroundWork.Unheld(closing.Dispose));
     }
 
     /// <summary>The tests these rows run: a method's or a group's tests as a runner found them, a data row's own (its
@@ -861,10 +942,10 @@ public sealed class TestController : IAsyncDisposable
         {
             DeclaredFramework = p.TargetFrameworks is [{ } only] && !only.Contains('$', StringComparison.Ordinal) ? only : null,
         })]);
-        Words? unlisted = folder is null || awaitingProjects || Finder.IsLooking || tests.Count == 0 ? null : ListedOnceRun();
+        Words? unlisted = folder is null || IsLooking || tests.Count == 0 ? null : ListedOnceRun();
         Tree.EmptyOffer = unlisted is null ? null : (AppActions.RunAllTests, ActionTitles.RunAllTests);
         Tree.EmptyText = folder is null ? TestingWords.OpenForTests
-            : awaitingProjects || Finder.IsLooking ? TestingWords.LookingForTests
+            : IsLooking ? TestingWords.LookingForTests
             : tests.Count == 0 ? Refused() ?? TestingWords.NoTestProjectsYet
             : unlisted ?? TestingWords.NoTestsYet;
     }
@@ -925,9 +1006,10 @@ public sealed class TestController : IAsyncDisposable
 
     /// <summary>Builds the test projects of <paramref name="scope"/> (every one for null) and what they reference, where
     /// <paramref name="build"/> asks, then finds their tests, those of the rest kept as last found. Null once found, or what
-    /// stopped it.</summary>
-    private async Task<Words?> DiscoverCore(string workspace, bool build, CancellationToken cancel, IReadOnlySet<string>? scope = null)
+    /// stopped it. A <paramref name="quiet"/> look, nobody's asking, says nothing and starts no runner where nothing is built.</summary>
+    private async Task<Words?> DiscoverCore(string workspace, bool build, CancellationToken cancel, IReadOnlySet<string>? scope = null, bool quiet = false)
     {
+        Action<Words> said = quiet ? _ => { } : log;
         bool Within(ProjectModel project) => scope is null || scope.Contains(project.Path);
         (IReadOnlyList<ProjectModel> every, List<(ProjectModel Project, string Framework)> declaring) = Testing();
         // A game of GDScript alone has nothing to build for GUT's tests.
@@ -955,7 +1037,7 @@ public sealed class TestController : IAsyncDisposable
         }
         IReadOnlyList<ProjectModel> tests = [.. every.Where(Within)];
         declaring = [.. declaring.Where(d => Within(d.Project))];
-        IReadOnlyList<TestAssembly> assemblies = tests.Count == 0 ? [] : await Assemblies(tests, workspace, cancel);
+        IReadOnlyList<TestAssembly> assemblies = tests.Count == 0 ? [] : await Assemblies(tests, workspace, said, cancel);
         List<TestAssembly> built = [];
         foreach (TestAssembly assembly in assemblies)
         {
@@ -965,8 +1047,12 @@ public sealed class TestController : IAsyncDisposable
             }
             else
             {
-                log(TestingWords.NotBuilt(Words.Verbatim(assembly.Project.Name), Words.Verbatim(Path.GetFileName(assembly.Path)), Words.Verbatim(assembly.Framework)));
+                said(TestingWords.NotBuilt(Words.Verbatim(assembly.Project.Name), Words.Verbatim(Path.GetFileName(assembly.Path)), Words.Verbatim(assembly.Framework)));
             }
+        }
+        if (quiet && built.Count == 0)
+        {
+            return null;
         }
         runner ??= await startRunner(workspace, cancel);
         // The build may have taken in files the folder's watcher has yet to tell of: their tests are read as built.
@@ -979,7 +1065,7 @@ public sealed class TestController : IAsyncDisposable
         if (stale.Count > 0)
         {
             FoundTests found = await runner.DiscoverAsync(
-                [.. stale.Select(a => a with { Declared = new DeclaredLines(code.GetValueOrDefault(a.Project.Path) ?? CodeTests.None) })], UiThread.Marshal(log), cancel);
+                [.. stale.Select(a => a with { Declared = new DeclaredLines(code.GetValueOrDefault(a.Project.Path) ?? CodeTests.None) })], UiThread.Marshal(said), cancel);
             Dictionary<string, UnfoundTests> notFound = found.Unfound.ToDictionary(u => u.Assembly.Path, StringComparer.Ordinal);
             Dictionary<(string, string?), List<TestItem>> byAssembly = [];
             foreach (TestItem test in found.Tests)
@@ -1018,7 +1104,10 @@ public sealed class TestController : IAsyncDisposable
         Load();
         int count = built.Sum(a => discovered[a.Path].Tests.Count) + declaring.Sum(d => next[d.Project.Path][0].Tests.Count);
         int projectCount = built.Where(a => discovered[a.Path].Unfound is null).Select(a => a.Project).Distinct().Count() + declaring.Count;
-        Message?.Invoke(this, UnfoundIn(null) is { } missed ? Clauses.Then(TestingWords.Found(count, projectCount), missed) : TestingWords.Found(count, projectCount));
+        if (!quiet)
+        {
+            Message?.Invoke(this, UnfoundIn(null) is { } missed ? Clauses.Then(TestingWords.Found(count, projectCount), missed) : TestingWords.Found(count, projectCount));
+        }
         return null;
     }
 
@@ -1081,7 +1170,7 @@ public sealed class TestController : IAsyncDisposable
 
     /// <summary>These test projects' assemblies, from MSBuild once for each project as the folder last read it and the build
     /// configuration chosen, where a build of it alone puts them.</summary>
-    private async Task<IReadOnlyList<TestAssembly>> Assemblies(IReadOnlyList<ProjectModel> tests, string workspace, CancellationToken cancel)
+    private async Task<IReadOnlyList<TestAssembly>> Assemblies(IReadOnlyList<ProjectModel> tests, string workspace, Action<Words> said, CancellationToken cancel)
     {
         WorkspaceModel? model = workspaceModel();
         HashSet<ProjectModel> current = new(projects(), ReferenceEqualityComparer.Instance);
@@ -1092,7 +1181,7 @@ public sealed class TestController : IAsyncDisposable
         List<ProjectModel> asked = [.. tests.Where(p => !resolved.TryGetValue(p, out (BuildChoice? Build, IReadOnlyList<TestAssembly> Assemblies) known) || !Equals(known.Build, model?.Build))];
         if (asked.Count > 0)
         {
-            IReadOnlyList<TestAssembly> found = await TestAssemblies.ResolveAsync(asked, workspace, model, UiThread.Marshal(log), cancel);
+            IReadOnlyList<TestAssembly> found = await TestAssemblies.ResolveAsync(asked, workspace, model, UiThread.Marshal(said), cancel);
             foreach (ProjectModel project in asked)
             {
                 resolved[project] = (model?.Build, [.. found.Where(a => ReferenceEquals(a.Project, project))]);
