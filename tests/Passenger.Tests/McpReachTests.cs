@@ -278,6 +278,9 @@ public sealed class McpReachTests : McpRig
         }
         Assert.True(answered.Count == 0, $"A file outside the open folder was not refused in the one sentence:\n{string.Join('\n', answered)}");
         Assert.Equal(Key, File.ReadAllText(secret));
+        // Asked whether those lie in the language servers' library code, it made their folder for none to start (#3377).
+        Assert.True(Passenger.Lsp.RoslynServerFolder.TemporariesNamed(Path.Combine(OwnState, "cache")) is not { } servers || !Directory.Exists(servers),
+            "An agent's reads outside the folder made the language servers' temporary folder in a Passenger that started none");
         JsonElement workspace = await Call(client, McpTools.Workspace);
         Assert.True(!workspace.TryGetProperty("openFiles", out JsonElement open) || !open.GetRawText().Contains("id_stand_in", StringComparison.Ordinal),
             $"A file outside the folder was opened: {workspace}");

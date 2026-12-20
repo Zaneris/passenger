@@ -187,33 +187,23 @@ public static class AgentReach
 
     /// <summary>Whether a file or folder (a canonical path) is what a C# language server wrote for Go to Declaration of a
     /// library's symbol (its metadata as code, decompiled, or its source from its PDB or Source Link): under its MetadataAsSource
-    /// in its own temporary folder (<see cref="RoslynServerFolder.TemporaryOf"/>), else in Passenger's own, made the person's
-    /// own (<see cref="UserTemporary.Own"/>); never where that is not theirs (a link, another user's folder on a shared /tmp).</summary>
-    public static bool IsServerStub(string path) => Stubs.Value switch
+    /// in its own temporary folder (<see cref="RoslynServerFolder.TemporaryOf"/>), else in Passenger's own, once a server made
+    /// it the person's own (<see cref="UserTemporary.Found"/>); never where that is not theirs (a link, another user's folder).</summary>
+    public static bool IsServerStub(string path)
     {
-        (string temporaries, true) => PathNames.Relative(path, temporaries)?.Split('/') is [_, ServerStubs, _, ..],
-        (string stubs, false) => PathNames.IsUnder(path, stubs),
-        _ => false,
-    };
+        (string folder, bool eachServer) = Stubs.Value;
+        bool under = eachServer ? PathNames.Relative(path, folder)?.Split('/') is [_, ServerStubs, _, ..] : PathNames.IsUnder(path, folder);
+        return under && UserTemporary.Found(folder) is not null;
+    }
 
     /// <summary>The folder a server writes its library code in, in its temporary folder.</summary>
     private const string ServerStubs = MetadataAsSource.Folder;
 
-    /// <summary>The folder of the servers' own temporary folders, or where there is none, Passenger's own temporary folder's
-    /// MetadataAsSource; null where it is not the person's own.</summary>
-    private static readonly Lazy<(string Folder, bool EachServer)?> Stubs = new(() =>
-    {
-        try
-        {
-            return RoslynServerFolder.Temporaries(CSharpService.ServerCache) is { } temporaries
-                ? (PathNames.Canonical(temporaries), true)
-                : (PathNames.Canonical(UserTemporary.Own(Path.Combine(Path.GetTempPath(), ServerStubs))), false);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    });
+    /// <summary>Where the servers' own temporary folders are, or where there are none, Passenger's own temporary folder's
+    /// MetadataAsSource, by name: none is made to be asked about, a server making its own as it starts.</summary>
+    private static readonly Lazy<(string Folder, bool EachServer)> Stubs = new(() => RoslynServerFolder.TemporariesNamed(CSharpService.ServerCache) is { } temporaries
+        ? (PathNames.Canonical(temporaries), true)
+        : (PathNames.Canonical(Path.Combine(Path.GetTempPath(), ServerStubs)), false));
 
     /// <summary>Whether an agent may change a file or folder (a canonical path): only the open folder's, and those of the
     /// folders its trusted solution and AppHosts reach (<paramref name="reached"/>), but one read-only by where it lies (a

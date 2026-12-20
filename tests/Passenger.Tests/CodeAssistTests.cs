@@ -3487,7 +3487,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Passenger.App.Workspace.OpenDocument decompiled = Decompiled(window, "        in");
         Assert.Equal("Int32.cs", decompiled.Name);
         // Off Windows, in the server's own temporary folder, among those of the person's own.
-        if (Passenger.Lsp.RoslynServerFolder.Temporaries(Passenger.App.CSharp.CSharpService.ServerCache) is { } own)
+        if (Passenger.Lsp.RoslynServerFolder.TemporariesNamed(Passenger.App.CSharp.CSharpService.ServerCache) is { } own)
         {
             Assert.True(PathNames.IsUnder(decompiled.Path, PathNames.Canonical(own)), $"The language server wrote {decompiled.Path}, outside the temporary folders of the person's own its servers are given, {own}");
         }
@@ -3603,7 +3603,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Settle();
         Assert.False(counted.IsCompleted, $"The signposts of {decompiled.Name}, a library's code no project compiles, asked the language server for their counts, which it refuses");
         // Off Windows each server has a temporary folder of its own, where it wrote the code.
-        string? written = Passenger.Lsp.RoslynServerFolder.Temporaries(Passenger.App.CSharp.CSharpService.ServerCache) is { } own
+        string? written = Passenger.Lsp.RoslynServerFolder.TemporariesNamed(Passenger.App.CSharp.CSharpService.ServerCache) is { } own
             && PathNames.Relative(decompiled.Path, PathNames.Canonical(own))?.Split('/') is [var first, _, ..] ? Path.Combine(PathNames.Canonical(own), first) : null;
         ProblemsModel problems = window.BottomPanel.Problems;
         foreach (string server in new[] { "the server that wrote it", "a server that never did" })

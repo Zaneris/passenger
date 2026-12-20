@@ -112,35 +112,58 @@ public class UserTemporaryTests
         }
     }
 
-    /// <summary>As a Passenger starts, what Passengers no longer running left of every state's folders of a kind goes, states no
-    /// Passenger opens again included (a test's, a screenshot's): each one's own, then each state's folder of the kind left
-    /// empty; one a running process's folder is in stays, as do another kind's and a folder not named as a state's (#3376).</summary>
+    /// <summary>As a Passenger starts, what Passengers no longer running left of every state's folders goes, states no Passenger
+    /// opens again included (a test's, a screenshot's): in the kinds made a process's own at a time (the language servers',
+    /// the SDK's, dotnet's, a state's own sockets), each gone process's, then each folder left empty, a state's own only once
+    /// untouched an hour, and an older Passenger's dotnet link only where no process of its state runs; what a running
+    /// process holds stays, as do another kind's folders and one not named as a state's (#3376, #3377).</summary>
     private void Every_states_folders_of_a_kind_that_passengers_gone_left_go_and_those_a_running_one_holds_stay()
     {
         // Past any system's largest process id, so no process runs by it.
         const string Gone = "2000000000";
+        string own = Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture);
         string within = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
         try
         {
-            string empty = Path.Combine(within, "passenger-0123456789-roslyn");
-            string left = Path.Combine(within, "passenger-1123456789-roslyn");
-            string held = Path.Combine(within, "passenger-2123456789-roslyn");
-            string goneHeld = Path.Combine(held, $"{Gone}-2");
-            Directory.CreateDirectory(empty);
-            Directory.CreateDirectory(Path.Combine(left, $"{Gone}-1", "MetadataAsSource"));
-            Directory.CreateDirectory(goneHeld);
-            string[] staying = [Path.Combine(held, $"{Environment.ProcessId}-1"), Path.Combine(within, "passenger-3123456789-sdk"),
-                Path.Combine(within, "passenger-4123456789"), Path.Combine(within, "passenger-unnamed-roslyn")];
-            foreach (string folder in staying)
+            string Made(string name, params string[] entries)
             {
-                Directory.CreateDirectory(folder);
+                string folder = Directory.CreateDirectory(Path.Combine(within, name)).FullName;
+                foreach (string entry in entries)
+                {
+                    if (entry.EndsWith('/'))
+                    {
+                        Directory.CreateDirectory(Path.Combine(folder, entry.TrimEnd('/'), "MetadataAsSource"));
+                    }
+                    else
+                    {
+                        File.WriteAllText(Path.Combine(folder, entry), string.Empty);
+                    }
+                }
+                return folder;
             }
-            UserTemporary.LetGoOfLeft(within, "roslyn");
-            string[] going = [empty, left, goneHeld];
-            Assert.True(going.All(folder => !Directory.Exists(folder)),
-                $"Passengers no longer running left {string.Join(", ", going.Where(Directory.Exists))} in the user's temporary folder as another started, which nothing would take now");
-            Assert.True(staying.All(Directory.Exists),
-                $"A Passenger's start took {string.Join(", ", staying.Where(folder => !Directory.Exists(folder)))}, which a running process holds or is no state's folder of the kind");
+            string held = Made("passenger-2123456789-roslyn", $"{own}-1/", $"{Gone}-2/");
+            string[] going =
+            [
+                Made("passenger-0123456789-roslyn"), Made("passenger-1123456789-roslyn", $"{Gone}-1/"), Path.Combine(held, $"{Gone}-2"),
+                Made("passenger-3123456789-sdk", $"{Gone}/"), Made("passenger-4123456789", $"{Gone}-1.sock", $"{Gone}.open"),
+                Made("passenger-7123456789-dotnet-abcdef0123", $"{Gone}/"), Made("passenger-8123456789-dotnet-abcdef0123", Passenger.Core.Dotnet.HostName),
+            ];
+            string[] staying =
+            [
+                Path.Combine(held, $"{own}-1"), Made("passenger-5123456789"), Made("passenger-6123456789", $"{own}-1.sock"),
+                Path.Combine(Made("passenger-9123456789-dotnet-abcdef0123", Passenger.Core.Dotnet.HostName), Passenger.Core.Dotnet.HostName),
+                Made("passenger-9123456789-roslyn", $"{own}-1/"), Made("passenger-a123456789-templates"), Made("passenger-unnamed-roslyn"),
+            ];
+            // The states' own folders, sockets' and all, untouched for two hours but one just made.
+            foreach (string state in new[] { "passenger-4123456789", "passenger-6123456789" })
+            {
+                Directory.SetLastWriteTimeUtc(Path.Combine(within, state), DateTime.UtcNow - TimeSpan.FromHours(2));
+            }
+            UserTemporary.LetGoOfLeft(within);
+            Assert.True(going.All(entry => !Path.Exists(entry)),
+                $"Passengers no longer running left {string.Join(", ", going.Where(Path.Exists))} in the user's temporary folder as another started, which nothing would take now");
+            Assert.True(staying.All(Path.Exists),
+                $"A Passenger's start took {string.Join(", ", staying.Where(entry => !Path.Exists(entry)))}, which a running process holds, one may use or is no state's folder it sweeps");
         }
         finally
         {

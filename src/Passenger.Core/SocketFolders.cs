@@ -20,19 +20,5 @@ public static partial class SocketFolders
     public static string Own(string state) => UserTemporary.Own(For(state));
 
     /// <summary>A state folder's socket folder when it is there and the user's own, else null.</summary>
-    public static string? Found(string state)
-    {
-        if (!Directory.Exists(For(state)))
-        {
-            return null;
-        }
-        try
-        {
-            return Own(state);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
+    public static string? Found(string state) => UserTemporary.Found(For(state));
 }

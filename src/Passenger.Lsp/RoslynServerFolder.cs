@@ -93,7 +93,10 @@ public static class RoslynServerFolder
     }
 
     /// <summary>The kind of a state's own temporary folder (<see cref="UserTemporary.Of"/>) that holds its servers'.</summary>
-    public const string TemporariesKind = "roslyn";
+    public const string TemporariesKind = UserTemporary.LanguageServers;
+
+    /// <summary>Where <see cref="Temporaries"/> is, made or not: what is asked whether it lies there makes nothing.</summary>
+    public static string? TemporariesNamed(string stateCache) => OperatingSystem.IsWindows() ? null : UserTemporary.Of(stateCache, TemporariesKind);
 
     /// <summary>The folder the server writes its caches to, under the one it runs from: never part of a copy or its stamp.</summary>
     private const string Written = "cache";
