@@ -277,6 +277,12 @@ def unity_key(version):
     return tuple(int(n) for n in match.group(1, 2, 3)) + ("abfp".index(match.group(4)), int(match.group(5))) if match else (0,)
 
 
+def order_of(pin):
+    """The order pin's source releases its versions in: Unity's editor by its own (an alpha, a beta, the release), the rest
+    as versions."""
+    return unity_key if pin.ask and pin.ask[0] == "unity-editor" else version_key
+
+
 def prerelease(version):
     return "-" in version.lstrip("v").split("+")[0]
 
@@ -605,7 +611,7 @@ def held(pin, best, holds, today, newest_of):
         age = (today - datetime.date.fromisoformat(hold["reasoned"])).days
         if age > HOLD_DAYS:
             return None, f"held, but last reasoned {hold['reasoned']}, {age} days ago: reason it again"
-        if "below" in hold and version_key(best) >= version_key(hold["below"]):
+        if "below" in hold and order_of(pin)(best) >= order_of(pin)(hold["below"]):
             return None, f"held below {hold['below']}, which is out: {hold['why']}"
         if "while" in hold and newest_of.get(hold["while"]["pin"]) != hold["while"]["newest"]:
             return None, f"held while {hold['while']['pin']}'s newest is {hold['while']['newest']}, now {newest_of.get(hold['while']['pin'])}: {hold['why']}"
@@ -648,7 +654,7 @@ def main(arguments):
         if failure is not None:
             state = f"unread: {failure}"
             failing.append(pin)
-        elif best is None or best == pin.pinned or (version_key(best) <= version_key(pin.pinned) and not word.startswith("its line")):
+        elif best is None or best == pin.pinned or (order_of(pin)(best) <= order_of(pin)(pin.pinned) and not word.startswith("its line")):
             state = word or "newest"
         elif pin.kind == "minimum":
             state = f"the least a feature needs; {word or 'newest'} {best}"
