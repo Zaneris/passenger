@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.VisualTree;
 
 namespace Passenger.App;
@@ -25,6 +26,13 @@ public sealed class ShrinkingRow : Panel
 
     /// <summary>In a row of tabs short of room, the place of the one cut at its end against its lister, -1 for none.</summary>
     private int cut = -1;
+
+    /// <summary>The widths, the children gone and the one cut as the row was last arranged: a measure finding others lays it
+    /// and its holder out again, as one in other room (its holder's height moved as words changed) is otherwise never
+    /// arranged where its holder's place for it stays, its parts' new words drawn in their old widths, cut short.</summary>
+    private double[] laid = [];
+    private ulong laidGone;
+    private int laidCut = -1;
 
     /// <summary>In a row of tabs, which stood whole as it was last laid out, so they stay as the open one changes.</summary>
     private readonly TabsInSight sight = new();
@@ -300,6 +308,12 @@ public sealed class ShrinkingRow : Panel
         {
             cut = -1;
         }
+        // Avalonia arranges no row measured again in other room while its place stays: its parts would keep their old widths.
+        if (!widths.AsSpan().SequenceEqual(laid) || gone != laidGone || cut != laidCut)
+        {
+            InvalidateArrange();
+            (this.GetVisualParent() as Layoutable)?.InvalidateArrange();
+        }
         return new Size(cut >= 0 ? availableSize.Width : widths.Sum() + gaps + listed, height);
     }
 
@@ -485,6 +499,7 @@ public sealed class ShrinkingRow : Panel
 
     protected override Size ArrangeOverride(Size finalSize)
     {
+        (laid, laidGone, laidCut) = (widths, gone, cut);
         double x = 0;
         for (int i = 0; i < Children.Count && i < widths.Length; i++)
         {

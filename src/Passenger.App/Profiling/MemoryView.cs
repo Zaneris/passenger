@@ -282,6 +282,9 @@ public sealed class MemoryView : DockPanel
     /// <summary>Which of the object set's views is shown: its objects (0), Shortest Paths to Roots (1), Key Retention Paths (2).</summary>
     public int SetTab => setTabs.HasChoice ? setTabs.Choice : -1;
 
+    /// <summary>The tabs over a chosen set: its objects, their shortest paths to the roots, their key retention paths.</summary>
+    public ToolTabs.Strip<int> SetTabs => setTabs;
+
     /// <summary>A snapshot taken: listed and shown, the rows of those it had the run let go of saying so. The first of a run
     /// puts the earlier run's away, which it cannot be compared with.</summary>
     public void Add(MemorySnapshot snapshot)

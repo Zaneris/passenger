@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Docking;
 using Passenger.App.Profiling;
+using Passenger.App.Settings;
 using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -429,6 +430,20 @@ public sealed class MemorySnapshotsTests : IDisposable
 
         Ui.ClickButton(memory, "Shortest Paths to Roots");
         Assert.Equal(1, memory.SetTab);
+        // Named anew in a language of other words and line heights, every tab stands whole, as a window opened in it shows it.
+        try
+        {
+            UiLanguage.Put(UiLanguage.Of("ja", LanguageSetting.Carried)!);
+            Ui.Settle();
+            TextBlock[] named = [.. memory.SetTabs.Toggles.Where(tab => tab.IsEffectivelyVisible).Select(tab => tab.GetVisualDescendants().OfType<TextBlock>().First())];
+            Assert.True(named.Length == 3 && !named.Any(TrimmedTip.IsCutShort),
+                $"Named anew in Japanese the set's tabs read [{string.Join(" | ", named.Select(words => $"{words.Text} {words.Bounds.Width:0}/{words.DesiredSize.Width:0} tab {words.FindAncestorOfType<ToggleButton>()?.Bounds.Width:0}/{words.FindAncestorOfType<ToggleButton>()?.DesiredSize.Width:0}"))}] in a row {memory.SetTabs.Bounds.Width:0} wide, one cut short where a window opened in Japanese shows each whole");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+            Ui.Settle();
+        }
         string[] shown = [.. memory.PathRows.Select(r => $"{new string(' ', r.Depth)}{r.Node.Text} {r.Node.Objects}")];
         Assert.Equal(
             [
