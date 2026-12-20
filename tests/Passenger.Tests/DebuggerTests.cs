@@ -9,6 +9,7 @@ using Passenger.App.Editors;
 using Passenger.App;
 using Passenger.App.Debugging;
 using Passenger.App.Settings;
+using Passenger.App.Tables;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Dap;
@@ -194,7 +195,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>At a stop the Modules window lists the program's modules in the order they loaded, CoreLib first: the program's
     /// own with its version, its symbols loaded from its PDB and Just My Code's verdict that it is user code, compiled
     /// unoptimized, CoreLib not user code and compiled optimized; its filter narrows them, its Name title sorts them and its
-    /// Version title sorts them by their versions' numbers.</summary>
+    /// Version title sorts them by their versions' numbers. Its rows are the table grid's: a click chooses one, Copy writes
+    /// its cells, and it stays chosen as the titles order them anew.</summary>
     private void The_Modules_window_lists_the_stopped_programs_modules_with_their_symbols_and_Just_My_Codes_verdict()
     {
         MainWindow window = Open();
@@ -223,6 +225,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // A version sorts by its numbers, so 9.0 comes before 10.0, never as text.
         modules.Sort(1);
         Assert.Equal([.. modules.Rows.Select(m => m.Version ?? string.Empty).Order(VersionOrder.Instance)], modules.Rows.Select(m => m.Version ?? string.Empty));
+        CellGrid grid = modules.Grid;
+        Ui.Click(grid, new Point(40, ListRow.Height * 0.5));
+        DapModule chosen = modules.Rows[0];
+        Assert.Equal([0], grid.ChosenRows);
+        Ui.Press(window, Ui.Shortcut(EditorActions.Copy));
+        Table table = grid.Table!;
+        Assert.Equal(string.Join('\t', Enumerable.Range(0, table.ColumnCount).Select(c => table.Cell(0, c))) + Environment.NewLine, Ui.Clipboard(window));
+        modules.Sort(1);
+        int now = modules.Rows.ToList().FindIndex(m => m.Id == chosen.Id);
+        Assert.True(grid.ChosenRows.SequenceEqual([now]), $"Rows {string.Join(", ", grid.ChosenRows)} are chosen once the Version title ordered the modules the other way, not {chosen.Name}'s row {now}");
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();

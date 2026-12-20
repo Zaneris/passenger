@@ -35,16 +35,7 @@ public static class ListFilter
                     Narrowed(shown(), e, e.Key == Key.Enter);
                     break;
                 case Key.Escape when filter.Text is { Length: > 0 }:
-                    e.Handled = true;
-                    filter.Text = string.Empty;
-                    // Once the list has followed the emptied filter, which it hears a moment after: on its chosen row, else its first.
-                    UiThread.Post(() =>
-                    {
-                        if (filter.IsKeyboardFocusWithin)
-                        {
-                            ListKeys.Hold(shown(), chooseFirst: true);
-                        }
-                    });
+                    Emptied(filter, e, () => ListKeys.Hold(shown(), chooseFirst: true));
                     break;
             }
         }, RoutingStrategies.Tunnel);
@@ -69,12 +60,9 @@ public static class ListFilter
         {
             list.AddHandler(InputElement.TextInputEvent, (_, e) =>
             {
-                if (Typed(list, filter, e))
+                if (ReferenceEquals(e.Source, list) || (e.Source is Control row && ItemsControl.ItemsControlFromItemContainer(row) == list))
                 {
-                    filter.Focus();
-                    filter.Text = (filter.Text ?? string.Empty) + e.Text;
-                    filter.CaretIndex = filter.Text.Length;
-                    e.Handled = true;
+                    GoesOnIn(filter, e);
                 }
             }, RoutingStrategies.Tunnel);
         }
@@ -102,37 +90,40 @@ public static class ListFilter
                     }
                     break;
                 case Key.Escape when filter.Text is { Length: > 0 }:
-                    e.Handled = true;
-                    filter.Text = string.Empty;
-                    // Once the grid has followed the emptied filter, which it hears a moment after.
-                    UiThread.Post(() =>
-                    {
-                        if (filter.IsKeyboardFocusWithin)
-                        {
-                            grid.HoldKeys();
-                        }
-                    });
+                    Emptied(filter, e, grid.HoldKeys);
                     break;
             }
         }, RoutingStrategies.Tunnel);
-        grid.AddHandler(InputElement.TextInputEvent, (_, e) =>
-        {
-            if (e.Text is { Length: > 0 } text && !char.IsWhiteSpace(text[0]) && !text.Any(char.IsControl) && filter.IsEffectivelyVisible && filter.IsEffectivelyEnabled)
-            {
-                filter.Focus();
-                filter.Text = (filter.Text ?? string.Empty) + e.Text;
-                filter.CaretIndex = filter.Text.Length;
-                e.Handled = true;
-            }
-        }, RoutingStrategies.Tunnel);
+        grid.AddHandler(InputElement.TextInputEvent, (_, e) => GoesOnIn(filter, e), RoutingStrategies.Tunnel);
     }
 
-    /// <summary>Whether text typed on the list is the filter's: words, not a Space that chooses a row, typed on the list or
-    /// a row of it rather than a field of a row's own, while the filter is there to take them.</summary>
-    private static bool Typed(ListBox list, TextBox filter, TextInputEventArgs e) =>
-        e.Text is { Length: > 0 } text && !char.IsWhiteSpace(text[0]) && !text.Any(char.IsControl)
-        && (ReferenceEquals(e.Source, list) || (e.Source is Control row && ItemsControl.ItemsControlFromItemContainer(row) == list))
-        && filter.IsEffectivelyVisible && filter.IsEffectivelyEnabled;
+    /// <summary>Escape's emptied filter, the keys handed to its rows (<paramref name="hold"/>) once they have followed it,
+    /// which they hear a moment after: on their chosen row, else their first.</summary>
+    private static void Emptied(TextBox filter, KeyEventArgs e, Action hold)
+    {
+        e.Handled = true;
+        filter.Text = string.Empty;
+        UiThread.Post(() =>
+        {
+            if (filter.IsKeyboardFocusWithin)
+            {
+                hold();
+            }
+        });
+    }
+
+    /// <summary>Words typed on the rows go on in the filter, which takes the keys: words, not a Space that chooses a row,
+    /// while the filter is there to take them.</summary>
+    private static void GoesOnIn(TextBox filter, TextInputEventArgs e)
+    {
+        if (e.Text is { Length: > 0 } text && !char.IsWhiteSpace(text[0]) && !text.Any(char.IsControl) && filter.IsEffectivelyVisible && filter.IsEffectivelyEnabled)
+        {
+            filter.Focus();
+            filter.Text = (filter.Text ?? string.Empty) + e.Text;
+            filter.CaretIndex = filter.Text.Length;
+            e.Handled = true;
+        }
+    }
 
     /// <summary>The list's chosen row, else <paramref name="first"/>'s, else its first, given the keys; and with
     /// <paramref name="acts"/>, what the list's Enter does done on it.</summary>

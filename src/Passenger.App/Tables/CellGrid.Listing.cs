@@ -193,6 +193,8 @@ public sealed partial class CellGrid
         }
         hovered = row;
         ShownWords.Set(this, ToolTip.TipProperty, row >= 0 ? table?.RowTip(row) : null);
+        // Its tip stands clear of the row, as a list's row's does.
+        SetValue(PointerTips.OverProperty, row >= 0 ? new Rect(0, Body.Y + (row * RowHeight) - scroll.Y, Bounds.Width, RowHeight) : null);
         InvalidateVisual();
     }
 

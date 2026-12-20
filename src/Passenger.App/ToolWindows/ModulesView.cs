@@ -1,8 +1,7 @@
-using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Layout;
-using Avalonia.Media;
 using Passenger.App.Debugging;
+using Passenger.App.Tables;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Editor;
@@ -11,14 +10,15 @@ namespace Passenger.App.ToolWindows;
 
 /// <summary>The Modules window: the modules the chosen debug session's program has loaded, in the order they loaded, each
 /// with its version, whether its symbols are loaded (its own, or decompiled), Just My Code's verdict and its file, its tip
-/// saying where its symbols came from, whether the runtime compiles it optimized and where its image lies. Its titles sort,
-/// its filter narrows (Find's keys); a session whose debugger tells of no modules says why in their place.</summary>
+/// saying where its symbols came from, whether the runtime compiles it optimized and where its image lies, its rows the
+/// table grid's (<see cref="CellGrid.Under"/>). Its titles sort, its filter narrows (Find's keys); a session whose debugger
+/// tells of no modules says why in their place.</summary>
 public sealed class ModulesView : DockPanel
 {
     /// <summary>The columns' widths: the name's and the path's share what the version's, symbols' and verdict's leave.</summary>
     private const string Columns = "2*,96,96,80,3*";
 
-    private readonly ListBox list;
+    private readonly CellGrid grid;
     private readonly EmptyState placeholder;
     private readonly TextBox filter = SearchBox.Finding(ToolWindowWords.FilterModules);
     private readonly ColumnTitles titles;
@@ -35,22 +35,28 @@ public sealed class ModulesView : DockPanel
         Children.Add(ToolBars.Filter(filter));
         titles = ColumnTitles.Of(Columns, [ToolWindowWords.NameColumn, ToolWindowWords.VersionColumn, ToolWindowWords.SymbolsColumn, ToolWindowWords.UserCodeColumn,
             ToolWindowWords.PathColumn], ColumnTitles.OverList).Sorting(Sort);
-        list = new ListBox { Classes = { StyleClasses.Tree } };
-        ListFilter.Over(filter, list);
-        ReusedRows.Use(list, Row);
-        ListMenus.Attach(list, () => list.SelectedItem is not DapModule chosen ? [] :
+        grid = CellGrid.Under(titles);
+        ShownWords.Set(grid, AutomationProperties.NameProperty, ToolWindowTitles.Modules);
+        ListFilter.Over(filter, grid);
+        grid.RowMenu = () => Chosen is not { } chosen ? [] :
         [
             ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Name))),
             ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path!)), chosen.Path is null ? Refusals.ModuleUnplaced : null),
-        ]);
+        ];
         placeholder = new EmptyState();
-        table = new DockPanel { Children = { titles, list } };
+        table = new DockPanel { Children = { titles, grid } };
         Children.Add(new Panel { Children = { table, placeholder } });
         List();
     }
 
     /// <summary>The rows listed, as the filter and the order leave them.</summary>
-    public IReadOnlyList<DapModule> Rows => list.ItemsSource as IReadOnlyList<DapModule> ?? [];
+    public IReadOnlyList<DapModule> Rows => (grid.Table as ListedTable<DapModule>)?.Items ?? [];
+
+    /// <summary>The grid the rows are drawn in.</summary>
+    public CellGrid Grid => grid;
+
+    /// <summary>The module of the row chosen, null while none is.</summary>
+    private DapModule? Chosen => grid.ChosenRows is [int row, ..] && row < Rows.Count ? Rows[row] : null;
 
     /// <summary>What the window says in place of rows; null while it lists some.</summary>
     public string? Said => placeholder.IsVisible ? placeholder.Text : null;
@@ -111,9 +117,8 @@ public sealed class ModulesView : DockPanel
         IEnumerable<DapModule> fitting = all.Where(m => words.All(w => m.Name.Contains(w, StringComparison.OrdinalIgnoreCase)
             || m.Path?.Contains(w, StringComparison.OrdinalIgnoreCase) == true));
         List<DapModule> rows = [.. order.Column is int column ? Ordered(fitting, column) : order.Descending ? fitting.Reverse() : fitting];
-        string? chosen = (list.SelectedItem as DapModule)?.Id;
-        list.ItemsSource = rows;
-        list.SelectedItem = rows.FirstOrDefault(m => m.Id == chosen);
+        // The row chosen stays chosen by its module's id.
+        grid.Table = new ListedTable<DapModule>(Cells, rows, Tip, module => module.Id);
         placeholder.Say(session is null ? ToolWindowWords.ModulesShownHere
             : session.ModulesUnlisted ?? (all.Count == 0 ? ToolWindowWords.NoModuleYet : ToolWindowWords.NoModuleFits));
         placeholder.IsVisible = rows.Count == 0;
@@ -172,33 +177,14 @@ public sealed class ModulesView : DockPanel
         return lines.OfType<Words>().Aggregate(ToolWindowWords.LinesApart);
     }
 
-    /// <summary>A module's row: its name, version, symbols, verdict and path, each cut short where the window is narrow.</summary>
-    private Control Row()
-    {
-        TextBlock name = Cell();
-        TextBlock version = Cell();
-        TextBlock symbols = Cell();
-        TextBlock user = Cell();
-        TextBlock path = Cell();
-        path.Classes.Add(StyleClasses.Muted);
-        Grid row = titles.Row(name, version, symbols, user, path);
-        return row.Showing<DapModule>(module =>
-        {
-            name.Text = module.Name;
-            version.Text = module.Version ?? string.Empty;
-            ShownWords.Set(symbols, TextBlock.TextProperty, SymbolsWords(module));
-            symbols.Classes.Set(StyleClasses.Muted, module.SymbolStatus == DapSymbolStatus.None);
-            ShownWords.Set(user, TextBlock.TextProperty, UserCodeWords(module));
-            user.Classes.Set(StyleClasses.Muted, module.IsUserCode != true);
-            path.Text = module.Path ?? string.Empty;
-            ShownWords.Set(row, ToolTip.TipProperty, Tip(module));
-        });
-
-        static TextBlock Cell() => new()
-        {
-            Margin = new Thickness(Gaps.Normal, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-        };
-    }
+    /// <summary>A module's cells: its name, version, symbols, verdict and path, each cut short where the window is narrow, its
+    /// path muted, its symbols where none are loaded and its verdict where it is no user code.</summary>
+    private static readonly TableColumn<DapModule>[] Cells =
+    [
+        new(ToolWindowWords.NameColumn, module => module.Name),
+        new(ToolWindowWords.VersionColumn, module => module.Version ?? string.Empty),
+        new(ToolWindowWords.SymbolsColumn, module => SymbolsWords(module)?.Shown ?? string.Empty, Muted: module => module.SymbolStatus == DapSymbolStatus.None),
+        new(ToolWindowWords.UserCodeColumn, module => UserCodeWords(module).Shown, Muted: module => module.IsUserCode != true),
+        new(ToolWindowWords.PathColumn, module => module.Path ?? string.Empty, Muted: _ => true),
+    ];
 }
