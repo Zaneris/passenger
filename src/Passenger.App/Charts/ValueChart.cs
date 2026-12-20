@@ -13,8 +13,8 @@ namespace Passenger.App.Charts;
 /// <summary>A chart drawn on a <see cref="ValueScale"/>: the reading under the pointer named in its tip, which opens at the
 /// pointer as every such tip does (<see cref="PointerTips"/>), and what the chart says of itself (its latest, least and most
 /// values) read to a screen reader by its <see cref="ChartPeer"/>, told again as it changes; drawn again as the theme or
-/// the language in force changes, its axis's words measured again with them. Charts of one pane share one <see
-/// cref="AxisColumn"/>.</summary>
+/// the language in force changes, its axis's words measured again with them. A tip following the pointer from reading to
+/// reading opens again where the pointer is. Charts of one pane share one <see cref="AxisColumn"/>.</summary>
 public abstract class ValueChart : Control
 {
     /// <summary>The reading the tip names, or none (-1); <see cref="int.MinValue"/> once forgotten, so the next move names it.</summary>
@@ -153,7 +153,15 @@ public abstract class ValueChart : Control
             return;
         }
         tipped = reading;
-        ShownWords.Set(this, ToolTip.TipProperty, reading < 0 ? null : TipOf(reading));
+        bool open = ToolTip.GetIsOpen(this);
+        Words? words = reading < 0 ? null : TipOf(reading);
+        ShownWords.Set(this, ToolTip.TipProperty, words);
+        if (open && words is not null && !again)
+        {
+            // Opened again, so it stands at the pointer as it does for the reading it first named.
+            ToolTip.SetIsOpen(this, false);
+            ToolTip.SetIsOpen(this, true);
+        }
     }
 }
 
