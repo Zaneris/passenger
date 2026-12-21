@@ -134,6 +134,12 @@ internal sealed class PopupPlacement
     /// (<paramref name="about"/>: a list's choice) in place of those it told before and not yet heard.</summary>
     public void Tell(string words, Urgency urgency, object about) => Announcer.Of(TopLevel.GetTopLevel(layer))?.Tell(words, urgency, about);
 
+    /// <summary>Whether what a popup last said is yet to be heard (<see cref="Announcer.Gathers"/>).</summary>
+    public bool Telling(object about) => Announcer.Of(TopLevel.GetTopLevel(layer))?.Gathers(about) == true;
+
+    /// <summary>Tells a screen reader what changed by itself in a popup, once it has stood (<see cref="Announcer.TellOnceStood"/>).</summary>
+    public void TellOnceStood(Func<string?> words, object about) => Announcer.Of(TopLevel.GetTopLevel(layer))?.TellOnceStood(words, about);
+
     /// <summary>A list's choice as it is said: its words, its kind where it has one, and where it stands in the list.</summary>
     public static Words Chosen(Words words, Words? kind, int at, int count) =>
         kind is null || kind.IsEmpty ? AssistWords.ChosenItem(words, at + 1, count) : AssistWords.ChosenItemOfKind(words, kind, at + 1, count);
@@ -866,19 +872,22 @@ internal sealed class PopupPlacement
         }
         popup.Done += (_, choice) => IdeErrors.Observe(Carried(what, () => done(choice)));
         // Its choice is said as completion's is: by its title as it opens, and at once as the keys move it.
+        ListHearing own = hearing = new ListHearing(this, popup, () => modal == popup ? popup.Titles.Count : 0);
         TellTitled(popup);
         popup.Moved += (_, _) =>
         {
             if (popup.ChosenAt >= 0)
             {
-                Tell(ChoiceSaid(popup), Urgency.Assertive, popup);
+                own.Tell(() => ChoiceSaid(popup), Urgency.Assertive);
             }
         };
     }
 
+    /// <summary>What a screen reader hears of the list of choices last opened.</summary>
+    private ListHearing? hearing;
+
     /// <summary>More choices added at the end of a list while it is the modal open, where it stands: under its line it grows
-    /// down as far as the editor's rows go, over its line it keeps its height. The choice selected is said again under the
-    /// list's title, as it is now one of more.</summary>
+    /// down as far as the editor's rows go, over its line it keeps its height.</summary>
     public void Join(ChoicePopup popup, IReadOnlyList<Choice> more)
     {
         if (modal != popup || popup.Parent is not Visual onto || !lines.TryGetValue(popup, out StrongBox<(double Y, Rect Room)>? placed))
@@ -886,18 +895,32 @@ internal sealed class PopupPlacement
             return;
         }
         (Rect stands, double lineTop, _) = StandsAt(popup, onto);
+        Choice? chosen = popup.Chosen;
         popup.Add(more, stands.Y < lineTop ? stands.Height : placed.Value.Room.Bottom - stands.Y);
-        TellTitled(popup);
+        TellChanged(popup, chosen);
     }
 
-    /// <summary>Choices taken out of a list while it is the modal open, the choice selected said again where any is.</summary>
+    /// <summary>Choices taken out of a list while it is the modal open.</summary>
     public void TakeOut(ChoicePopup popup, IReadOnlyCollection<object> gone)
     {
         if (modal != popup)
         {
             return;
         }
+        Choice? chosen = popup.Chosen;
         popup.Remove(gone);
+        TellChanged(popup, chosen);
+    }
+
+    /// <summary>A list whose rows came or went by themselves: another choice than <paramref name="before"/> is said under its
+    /// title as it opens is, the same one left as heard (<see cref="ListHearing.Changed"/>).</summary>
+    private void TellChanged(ChoicePopup popup, Choice? before)
+    {
+        if (before is not null && ReferenceEquals(popup.Chosen, before))
+        {
+            hearing?.Changed();
+            return;
+        }
         TellTitled(popup);
     }
 
@@ -906,7 +929,7 @@ internal sealed class PopupPlacement
     {
         if (popup.ChosenAt >= 0)
         {
-            Tell($"{popup.Title.Shown}, {ChoiceSaid(popup)}", Urgency.Polite, popup);
+            hearing?.Tell(() => $"{popup.Title.Shown}, {ChoiceSaid(popup)}", Urgency.Polite);
         }
     }
 

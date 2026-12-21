@@ -18,6 +18,7 @@ internal sealed partial class CodeCompletion
     private readonly AssistContext context;
     private readonly PopupPlacement popups;
     private readonly CompletionPopup completion = new();
+    private readonly ListHearing hearing;
     private readonly InfoCard itemCard;
     private readonly Dictionary<CompletionItem, LiveTemplate> templatesOffered = [];
     private readonly Dictionary<CompletionItem, (PostfixTemplate Template, PostfixTarget Target)> postfixOffered = [];
@@ -40,6 +41,7 @@ internal sealed partial class CodeCompletion
     {
         this.context = context;
         this.popups = popups;
+        hearing = new ListHearing(popups, completion, () => completion.IsVisible ? completion.Rows.Count : 0);
         itemCard = new InfoCard(AssistWords.Documentation, context.Browse);
         popups.Add(completion);
         popups.Add(itemCard, Close);
@@ -199,12 +201,20 @@ internal sealed partial class CodeCompletion
     /// late they come (a list the server is asked again for as the name is typed, its items new).</summary>
     private void TellChosen(bool opening)
     {
-        if (completion.Selected is not { } row)
+        if (completion.Selected is not null)
         {
-            return;
+            hearing.Tell(Said, moving ? Urgency.Assertive : Urgency.Polite);
         }
-        Words said = PopupPlacement.Chosen(Words.Verbatim(row.Item.Label), KindWords(row.Item), completion.ChosenAt, completion.Rows.Count);
-        popups.Tell((opening ? AssistWords.CompletionTold(said) : said).Shown, moving ? Urgency.Assertive : Urgency.Polite, completion);
+
+        string Said()
+        {
+            if (completion.Selected is not { } row)
+            {
+                return string.Empty;
+            }
+            Words said = PopupPlacement.Chosen(Words.Verbatim(row.Item.Label), KindWords(row.Item), completion.ChosenAt, completion.Rows.Count);
+            return (opening ? AssistWords.CompletionTold(said) : said).Shown;
+        }
     }
 
     /// <summary>Tells a screen reader the chosen item's documentation, the words of the card beside the list, as Quick
@@ -839,7 +849,16 @@ internal sealed partial class CodeCompletion
         }
         // The rows of the name as shown, the list grown, answered again or filtered, keep the item chosen and the place scrolled to.
         bool sameList = filtered is { } shown && ReferenceEquals(shown.List, narrowing.List);
-        completion.Show(rows, sameName: !opening && filtered is { } before && before.Typed == narrowing.Typed && before.List.Start == narrowing.List.Start);
+        bool sameName = !opening && filtered is { } before && before.Typed == narrowing.Typed && before.List.Start == narrowing.List.Start;
+        completion.Show(rows, sameName);
+        if (sameName)
+        {
+            hearing.Changed();
+        }
+        else
+        {
+            hearing.Typed();
+        }
         if (opening || !sameList)
         {
             completion.Filters.Offer(AfterDot(narrowing.List) ? narrowing.Ranked.Kinds : MemberKinds.None, fresh: opening);

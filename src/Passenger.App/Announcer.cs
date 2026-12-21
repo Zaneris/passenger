@@ -47,6 +47,10 @@ public sealed class Announcer
     /// heard once.</summary>
     private static readonly TimeSpan Gathering = TimeSpan.FromMilliseconds(150);
 
+    /// <summary>How long what changes by itself stands before it is told (<see cref="TellOnceStood"/>): a change soon after
+    /// another is heard with it, and never over what the person is still hearing of it.</summary>
+    private static readonly TimeSpan Standing = TimeSpan.FromSeconds(1);
+
     private static readonly ConditionalWeakTable<TopLevel, Announcer> windows = [];
 
     private readonly LiveText region = new()
@@ -61,6 +65,10 @@ public sealed class Announcer
 
     private readonly List<(string Words, Urgency Urgency, object? About)> told = [];
     private readonly Debounce later;
+
+    /// <summary>What changed by itself and has yet to stand, and what asks its words once it has.</summary>
+    private (Func<string?> Words, object About)? changed;
+    private readonly Debounce stood;
 
     /// <summary>The last stage heard with its numbers left out, which a tick of it is not heard against.</summary>
     private string? stageHeard;
@@ -79,6 +87,13 @@ public sealed class Announcer
         later = new Debounce(Gathering, () =>
         {
             Hear();
+            return Task.CompletedTask;
+        }, unheld: "what a screen reader is told draws nothing");
+        stood = new Debounce(Standing, () =>
+        {
+            (Func<string?> Words, object About)? now = changed;
+            changed = null;
+            Tell(now?.Words(), Urgency.Polite, now?.About);
             return Task.CompletedTask;
         }, unheld: "what a screen reader is told draws nothing");
     }
@@ -103,9 +118,12 @@ public sealed class Announcer
     /// <summary>The window's announcing region, as a screen reader meets it: its name the words heard last.</summary>
     public Control Region => region;
 
-    /// <summary>Whether words told are being gathered, not yet heard: the gathering draws nothing, so it holds no
-    /// screenshot or test, and what hears the region waits for it.</summary>
-    public bool IsGathering => later.IsWaiting;
+    /// <summary>Whether words told are being gathered, or wait for what they are of to stand, not yet heard: the wait draws
+    /// nothing, so it holds no screenshot or test, and what hears the region waits for it.</summary>
+    public bool IsGathering => later.IsWaiting || stood.IsWaiting;
+
+    /// <summary>Whether words told <paramref name="about"/> one thing are being gathered, not yet heard.</summary>
+    public bool Gathers(object about) => told.Any(t => ReferenceEquals(t.About, about));
 
     /// <summary>Tells the person <paramref name="words"/>, heard within a moment unless said already then. Words
     /// <paramref name="about"/> one thing that changes (a list's choice) stand in place of those told of it and not yet
@@ -116,6 +134,11 @@ public sealed class Announcer
         if (string.IsNullOrWhiteSpace(words))
         {
             return;
+        }
+        if (about is not null && ReferenceEquals(changed?.About, about))
+        {
+            changed = null;
+            stood.Stop();
         }
         for (int i = told.Count - 1; about is not null && i >= 0; i--)
         {
@@ -129,6 +152,16 @@ public sealed class Announcer
         {
             later.Restart();
         }
+    }
+
+    /// <summary>Tells what changed by itself <paramref name="about"/> one thing (rows that joined an open list) once it has
+    /// stood a moment, by its <paramref name="words"/> then, null for nothing to tell any more; words told of it meanwhile
+    /// (the person moved in the list) stand in its place.</summary>
+    public void TellOnceStood(Func<string?> words, object about)
+    {
+        UiThread.Check();
+        changed = (words, about);
+        stood.Restart();
     }
 
     /// <summary>Tells a work's stage, unless it is the stage heard last with only its numbers changed.</summary>
@@ -154,6 +187,8 @@ public sealed class Announcer
     private void Forget(object? sender, EventArgs e)
     {
         told.Clear();
+        changed = null;
+        stood.Stop();
         region.Text = null;
     }
 

@@ -1379,6 +1379,9 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     /// <summary>Where the choice selected stands among <see cref="Titles"/>; -1 with none.</summary>
     public int ChosenAt => list.SelectedIndex;
 
+    /// <summary>The choice selected; null with none.</summary>
+    public Choice? Chosen => list.SelectedItem as Choice;
+
     /// <summary>The choice made.</summary>
     public event EventHandler<Choice>? Done;
 

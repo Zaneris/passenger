@@ -3177,6 +3177,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">{words}, {count, number} में से आइटम {at, number}</target>
         <note>A list's chosen item as a screen reader is told it; {words} the item, {at} its place from one, {count} how many there are.</note>
       </trans-unit>
+      <trans-unit id="ListCounted">
+        <source>{count, plural, one {# item} other {# items}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# आइटम} other {# आइटम}}</target>
+        <note>What a screen reader is told of an open list once more rows have joined it by themselves, its chosen item told before: how many it has now.</note>
+      </trans-unit>
       <trans-unit id="ChosenItemOfKind">
         <source>{words}, {kind}, item {at, number} of {count, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">{words}, {kind}, {count, number} में से आइटम {at, number}</target>
