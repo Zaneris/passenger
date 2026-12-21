@@ -388,7 +388,9 @@ pointer's "never" is a rule.
   `CloseTab`; tabs of one name told apart only through `EditorArea.ToldApart`, files of one name `NamesApart`; the file
   shown `EditorArea.ActiveFile`, a tab of no file `OpenDocument.OfNoFile` (a diff only through `MainWindow.ShowDiff`, its
   sides' places only through `DiffPanes.ForFile`'s `places`, every place with lines written by `LinePlaces`; a tool window only through `DockHost.EditorTabs`; neither in `Documents`); editor settings taken through
-  `MainWindow.TakeEditorSettings` (`EditorSettingsTaken`); a pause after a key only in `TypingPauses`; code shown to
+  `MainWindow.TakeEditorSettings` (`EditorSettingsTaken`); a pause after a key only in `TypingPauses`; a colour's swatch is an inline hint of its own (`InlayHintKind.Swatch`, `DocumentDecorations.Swatches`, from
+  `ColourSwatches`), opened through `CodeEditor.SwatchClicked` or Choose Color… (`EditorFix.Opens`, never offered to
+  agents), a web colour written in its server's form (`textDocument/colorPresentation`); code shown to
   read a `ColouredCode`; a file's own pane by `EditorArea.LayoutOf`/`SetLayout` over `PaneKind`, resting through
   `RestingViews`. An SVG preview is a `ZoomedPicture`, never a bitmap; an HTML preview is never made in a window nobody
   sees, its page never leaves itself (`HtmlPreview.Leaving`), its white the web view's own (`DrawGround`), never CSS; a
