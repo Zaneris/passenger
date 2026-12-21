@@ -25,17 +25,18 @@ public sealed class WordsCheckTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "release.yml checks the words on Linux, and just words runs them with python3, which Windows names otherwise");
         Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the words' check");
-        await Cases.EachAsync<(string Holds, Dictionary<string, string?> Changed, string? Committed, bool Refused, string[] Named, string[] Unnamed)>(
+        await Cases.EachAsync<(string Holds, Dictionary<string, string?> Changed, string? Committed, bool Refused, string[] Named, string[] Unnamed,
+            (Dictionary<string, string?> Changed, string Message)? Before)>(
         [
             ("every word translated in each language passes, one read as its English told", [], null, false,
                 ["  src/Lib/LibWords.resx: Product in de, fr: Passenger", "every word of Passenger's is translated in each language it carries (de, fr)",
                     "no git history here tells whose review a unit marked a person's is, so 14 units marked so are not judged"],
-                ["TestWords", "unfinished"]),
+                ["TestWords", "unfinished"], null),
             ("a unit new in one language is refused, naming it, its file and its language",
                 new() { ["src/Lib/xlf/LibWords.de.xlf"] = Translation("de", "LibWords", ("Greeting", "Hello", "translated", "Hallo"), ("Product", "Passenger", "translated", "Passenger"),
                     ("Farewell", "Goodbye {name}", "new", "Goodbye {name}")) }, null, true,
                 ["  de: src/Lib/xlf/LibWords.de.xlf: Farewell is untranslated", "1 unit unfinished, 0 units marked a person's review by an agent and 0 files missing"],
-                ["fr: src/Lib", "TestWords"]),
+                ["fr: src/Lib", "TestWords"], null),
             ("a unit translated as its English where that English is a sentence's words is refused, naming it and its language, one German writes as English does told",
                 new()
                 {
@@ -47,29 +48,33 @@ public sealed class WordsCheckTests
                 }, null, true,
                 ["  de: src/Other/xlf/OtherWords.de.xlf: Found is left as its English, words a person reads in their own language: found in {place}",
                     "  src/Lib/LibWords.resx: Product in de, fr: Passenger", "  src/Other/OtherWords.resx: Kept in de: {name} in .env", "1 unit unfinished"],
-                ["fr: src/Other", "Kept is left"]),
+                ["fr: src/Other", "Kept is left"], null),
             ("a unit translated as nothing and one older than its English are refused, each named",
                 new() { ["src/Lib/xlf/LibWords.fr.xlf"] = Translation("fr", "LibWords", ("Greeting", "Hello", "translated", " "), ("Product", "Passenger", "translated", "Passenger"),
                     ("Farewell", "Goodbye", "translated", "Au revoir {name}")) }, null, true,
-                ["  fr: src/Lib/xlf/LibWords.fr.xlf: Greeting is untranslated", "  fr: src/Lib/xlf/LibWords.fr.xlf: Farewell is older than its English"], ["de: src/Lib"]),
+                ["  fr: src/Lib/xlf/LibWords.fr.xlf: Greeting is untranslated", "  fr: src/Lib/xlf/LibWords.fr.xlf: Farewell is older than its English"], ["de: src/Lib"], null),
             ("a .resx without a language another file under src/ carries is refused, naming the file and its language",
                 new() { ["src/Other/xlf/OtherWords.de.xlf"] = null }, null, true,
                 ["  de: src/Other/xlf/OtherWords.de.xlf is missing, so OtherWords.resx is untranslated", "0 units unfinished, 0 units marked a person's review by an agent and 1 file missing"],
-                ["fr: src/Other"]),
+                ["fr: src/Other"], null),
             ("a desktop entry and a bundle's language written before their translation changed are refused, each named",
                 new() { [DesktopGerman] = Translation("de", "DesktopWords", ("GenericName", "Integrated Development Environment", "translated", "Entwicklungsumgebung"),
                     ("Comment", "An IDE for C# and .NET", "translated", "Eine IDE für C# und .NET"), ("SolutionKind", "Solution File", "translated", "Projektmappe")) }, null, true,
                 ["2 files of the desktop's and the carried themes' words not as just words writes them", "  tools/linux/io.github.zaneris.passenger.desktop", "  tools/mac/de.lproj/InfoPlist.strings"],
-                ["tools/mac/fr.lproj", "tools/mac/en.lproj"]),
+                ["tools/mac/fr.lproj", "tools/mac/en.lproj"], null),
             ("a unit a commit an agent made marked a person's review is refused, naming it and its language, the units a person's commit marked passing",
                 ReviewedGreeting, "Greeting reviewed\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>", true,
                 ["  de: src/Lib/xlf/LibWords.de.xlf: Greeting is marked a person's review by a commit an agent made", "0 units unfinished, 1 unit marked a person's review by an agent"],
-                ["Farewell is marked", "Product is marked", "fr: src/Lib"]),
+                ["Farewell is marked", "Product is marked", "fr: src/Lib"], null),
             ("a unit a person's commit marked a person's review passes", ReviewedGreeting, "Greeting reviewed", false,
-                ["every word of Passenger's is translated in each language it carries (de, fr)"], ["marked a person's review"]),
+                ["every word of Passenger's is translated in each language it carries (de, fr)"], ["marked a person's review"], null),
             ("a unit marked a person's review that no commit wrote yet passes, told as judged once committed", ReviewedGreeting, "", false,
                 ["1 unit marked a person's review that no commit tells of yet", "  src/Lib/xlf/LibWords.de.xlf: Greeting", "every word of Passenger's is translated"],
-                ["Farewell", "a commit an agent made"]),
+                ["Farewell", "a commit an agent made"], null),
+            ("a unit whose target of two paragraphs a person's commit reviewed passes, its empty line an agent's commit wrote before",
+                ReviewedParagraphs("Guten Tag.", "Schön, dass Sie da sind."), "Greeting reviewed", false,
+                ["every word of Passenger's is translated in each language it carries (de, fr)"], ["marked a person's review"],
+                (ReviewedParagraphs("Hallo.", "Schön, dass du da bist."), "Greeting translated\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")),
         ], async row =>
         {
             string root = TestFolders.Create("words-check-");
@@ -91,28 +96,11 @@ public sealed class WordsCheckTests
             {
                 await TestGit.InitAsync(root);
             }
-            foreach ((string path, string? text) in row.Changed)
+            if (row.Before is { } before)
             {
-                if (text is null)
-                {
-                    File.Delete(Path.Combine(root, path));
-                }
-                else
-                {
-                    TestFolders.Write(root, path, text);
-                }
+                await CommitAsync(before.Changed, before.Message);
             }
-            if (row.Committed is { } message)
-            {
-                // Written again as just words writes it, so the commit changes the unit's lines alone, as a translator's does.
-                ChildResult again = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", script], root),
-                    limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
-                Assert.True(again.Succeeded, $"just words did not write the row's translation (exit {again.ExitCode}):\n{again.Output}{again.Error}");
-                if (message.Length > 0)
-                {
-                    await TestGit.RunAsync(root, "commit", "-q", "-am", message);
-                }
-            }
+            await CommitAsync(row.Changed, row.Committed);
             ChildResult checkedWords = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", script, "--check"], root),
                 limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
             string said = checkedWords.Output + checkedWords.Error;
@@ -122,6 +110,33 @@ public sealed class WordsCheckTests
             Assert.True(unnamed.Length == 0, $"The words' check said nothing of {string.Join("; ", unnamed)}, so whoever releases can't tell what to translate:\n{said}");
             string[] named = [.. row.Unnamed.Where(line => said.Contains(line, StringComparison.Ordinal))];
             Assert.True(named.Length == 0, $"The words' check named {string.Join("; ", named)}, words it holds nothing against:\n{said}");
+
+            // Writes the files changed, then, given a message, has just words write them again and commits them with it.
+            async Task CommitAsync(Dictionary<string, string?> changed, string? committed)
+            {
+                foreach ((string path, string? text) in changed)
+                {
+                    if (text is null)
+                    {
+                        File.Delete(Path.Combine(root, path));
+                    }
+                    else
+                    {
+                        TestFolders.Write(root, path, text);
+                    }
+                }
+                if (committed is { } message)
+                {
+                    // Written again as just words writes it, so the commit changes the unit's lines alone, as a translator's does.
+                    ChildResult again = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", script], root),
+                        limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+                    Assert.True(again.Succeeded, $"just words did not write the row's translation (exit {again.ExitCode}):\n{again.Output}{again.Error}");
+                    if (message.Length > 0)
+                    {
+                        await TestGit.RunAsync(root, "commit", "-q", "-am", message);
+                    }
+                }
+            }
         }, row => row.Holds);
     }
 
@@ -492,6 +507,13 @@ public sealed class WordsCheckTests
     private static Dictionary<string, string?> ReviewedGreeting => new()
     {
         ["src/Lib/xlf/LibWords.de.xlf"] = Translation("de", "LibWords", ("Greeting", "Hello", "translated", "Guten Tag"), ("Product", "Passenger", "translated", "Passenger"),
+            ("Farewell", "Goodbye {name}", "translated", "Auf Wiedersehen {name}")),
+    };
+
+    /// <summary>German's Greeting translated as two paragraphs, an empty line between them, marked a person's review.</summary>
+    private static Dictionary<string, string?> ReviewedParagraphs(string first, string second) => new()
+    {
+        ["src/Lib/xlf/LibWords.de.xlf"] = Translation("de", "LibWords", ("Greeting", "Hello", "translated", $"{first}\n\n{second}"), ("Product", "Passenger", "translated", "Passenger"),
             ("Farewell", "Goodbye {name}", "translated", "Auf Wiedersehen {name}")),
     };
 

@@ -191,6 +191,15 @@ def target_lines(text):
     return spans
 
 
+def worded_lines(text, span):
+    """The numbers of a target's lines (its span, as target_lines gives it) that hold more than white space: an empty line
+    between its paragraphs stays blamed on whichever commit first wrote it, which says nothing of who wrote the words; all
+    of them where none does."""
+    rows = text.split("\n")
+    every = range(span[0], span[1] + 1)
+    return [number for number in every if rows[number - 1].strip()] or list(every)
+
+
 def blamed(path):
     """The commit that last wrote each line of a file (by its number, from 1) as git blame tells it: None for a line not
     committed yet or at a shallow history's edge (a root commit is one only there); None for the whole file where git
@@ -233,13 +242,13 @@ def marked_by(path, keys):
     """How each of the keys' units in an XLIFF file came to be marked a person's review (translated, no qualifier):
     BY_AGENT where a commit an agent made wrote a line of its target, BY_PERSON where commits no agent made wrote them all,
     UNTOLD where history cannot tell yet (a line not committed, a shallow history's edge), NO_HISTORY where there is none
-    (no repository, no git)."""
+    (no repository, no git). A line of white space alone between a target's paragraphs is passed over (worded_lines)."""
     lines = blamed(path) if keys else None
     if lines is None:
         return {key: NO_HISTORY for key in keys}
-    spans = target_lines(open(path, encoding="utf-8").read())
-    commits = {key: [lines.get(number) for number in range(spans[key][0], spans[key][1] + 1)] if key in spans else [None]
-               for key in keys}
+    text = open(path, encoding="utf-8").read()
+    spans = target_lines(text)
+    commits = {key: [lines.get(number) for number in worded_lines(text, spans[key])] if key in spans else [None] for key in keys}
     made = agents({commit for written in commits.values() for commit in written if commit})
     return {key: BY_AGENT if any(commit in made for commit in written) else UNTOLD if None in written else BY_PERSON
             for key, written in commits.items()}
