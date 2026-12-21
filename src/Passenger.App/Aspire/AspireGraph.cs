@@ -2,7 +2,6 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Media;
 using Passenger.Core;
 using Passenger.Editor;
@@ -37,6 +36,7 @@ public sealed class AspireGraph : GraphPicture<string>
     private readonly Dictionary<string, AspireResource> told = new(StringComparer.Ordinal);
     private readonly Canvas canvas = new();
     private readonly Lines lines;
+    private readonly Ring ring;
     private string? shown;
 
     /// <summary>Each edge's way as the nodes stand, laid with them.</summary>
@@ -46,6 +46,7 @@ public sealed class AspireGraph : GraphPicture<string>
     {
         this.choose = choose;
         lines = new Lines(this);
+        ring = new Ring(this);
         View.Offset = new Vector(Gaps.Wide, Gaps.Wide);
         Layer.Children.Add(canvas);
     }
@@ -69,14 +70,9 @@ public sealed class AspireGraph : GraphPicture<string>
     /// (<see cref="Settings.Declared.LeastDisplayScale"/>, the smallest the person may make them), its first node in view.</summary>
     protected override double FitsNoSmallerThan => Settings.Declared.LeastDisplayScale;
 
-    /// <summary>The node chosen by the keys takes them, so Enter presses it as a click does.</summary>
-    protected override void OnChosen()
-    {
-        if (Chosen is { } name && nodes.TryGetValue(name, out Button? node))
-        {
-            node.Focus(NavigationMethod.Directional);
-        }
-    }
+    /// <summary>The node chosen is ringed on the layer, so the picture's own bounds clip it; the picture keeps the keys, its
+    /// Enter choosing the node's row as a click on it does.</summary>
+    protected override void OnChosen() => ring.InvalidateVisual();
 
     protected override void Open(string node) => choose(node);
 
@@ -164,11 +160,13 @@ public sealed class AspireGraph : GraphPicture<string>
             int column = columns[resource.Name];
             int row = rows.GetValueOrDefault(column);
             rows[column] = row + 1;
-            Button node = new() { Content = resource.DisplayName, Width = NodeWidth, Height = NodeHeight, Name = "aspireGraphNode" };
+            // The picture takes the keys for its nodes, so a node draws no focus of its own outside the picture.
+            Button node = new() { Content = resource.DisplayName, Width = NodeWidth, Height = NodeHeight, Name = "aspireGraphNode", Focusable = false };
             AutomationProperties.SetName(node, resource.DisplayName);
             string name = resource.Name;
             node.Click += (_, _) =>
             {
+                Focus();
                 Chosen = name;
                 choose(name);
             };
@@ -177,10 +175,11 @@ public sealed class AspireGraph : GraphPicture<string>
             canvas.Children.Add(node);
             nodes[resource.Name] = node;
         }
+        canvas.Children.Add(ring);
         canvas.Width = (Inset * 2) + (rows.Count == 0 ? 0 : ((rows.Keys.Max() + 1) * (NodeWidth + ColumnGap)) - ColumnGap);
         canvas.Height = (Inset * 2) + (rows.Count == 0 ? 0 : (rows.Values.Max() * (NodeHeight + RowGap)) - RowGap);
-        lines.Width = canvas.Width;
-        lines.Height = canvas.Height;
+        lines.Width = ring.Width = canvas.Width;
+        lines.Height = ring.Height = canvas.Height;
         ways = Ways(edges);
         lines.InvalidateVisual();
         InvalidateMeasure();
@@ -221,6 +220,28 @@ public sealed class AspireGraph : GraphPicture<string>
             }
         }
         return [.. drawn.Zip(GraphEdges.Spread(laid), (edge, way) => (edge, GraphEdges.Beside(way, edge.Type == "WaitFor" ? -Apart : Apart)))];
+    }
+
+    /// <summary>The chosen node's ring over the nodes, as the map rings its own, in the theme's focus colour.</summary>
+    private sealed class Ring : Control
+    {
+        private readonly AspireGraph graph;
+
+        public Ring(AspireGraph graph)
+        {
+            this.graph = graph;
+            IsHitTestVisible = false;
+            Tokens.Follow(this, InvalidateVisual);
+        }
+
+        public override void Render(DrawingContext context)
+        {
+            if (graph.Chosen is { } name && graph.Placed.FirstOrDefault(placed => placed.Node == name) is { Node: not null } chosen)
+            {
+                double radius = this.TryFindResource(TokenKeys.ControlRadius, ActualThemeVariant, out object? found) && found is CornerRadius corner ? corner.TopLeft : 0;
+                context.DrawRectangle(null, new Pen(Tokens.Brush(this, TokenKeys.Focus), 2), chosen.Box.Inflate(1), radius, radius);
+            }
+        }
     }
 
     /// <summary>The edges under the nodes along their ways: an arrow for a wait and a dashed line for a reference, in the

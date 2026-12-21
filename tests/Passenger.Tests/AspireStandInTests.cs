@@ -2599,6 +2599,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
         Ui.Click(graph.Nodes["db"]);
         Ui.WaitFor(() => window.Aspire.SelectedResource?.Name == "db", "the db node to choose db's row");
+        Assert.True(window.FocusManager?.GetFocusedElement() == graph,
+            $"A node clicked left the keys with {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}, not the graph, so a focus ring may stand outside its pane");
         // Its arrows step to the nearest node that way and Enter chooses its row, its zoom's keys zoom it, as every graph's.
         Ui.Press(window, "UP");
         Assert.Equal("cache", graph.Chosen);
