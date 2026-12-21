@@ -518,6 +518,7 @@ public sealed partial class VimTests
         Pressing(["1", "1-"], 1, 1, "A!<Esc>.dis"),
         Pressing(["007 [ "], 1, 6, ":><CR>Y"),
         Pressing(["42ifa1"], 1, 6, ":><CR>gg"),
+        Pressing(["  abcd", "x"], 2, 1, "$V\"ap"),
         Pressing(["", "", " }"], 1, 1, "A!<Esc>.2gg<C-a>j"),
         Pressing(["rfooon", "ed;Zed"], 1, 6, ":><CR><C-x>j."),
         Pressing(["one two three", "  four five", "six", "    seven eight", "nine ten eleven"], 4, 3, "d/ni<CR>"),

@@ -771,7 +771,8 @@ public sealed partial class Vim
         if ((command.Register == '_' ? new VimRegister([string.Empty], false) : Registers.Get(command.Register)) is not { } value)
         {
             char? into = keep ? '_' : null;
-            return Act(command with { Keys = into is { } none ? ["\"", none.ToString(), "d"] : ["d"], Register = into }, "d", stretches, text, carets, view, block, over);
+            // Over lines it leaves the caret at the line's start, as Vim's, whatever column j and k aim at.
+            return Act(command with { Keys = into is { } none ? ["\"", none.ToString(), "d"] : ["d"], Register = into }, "d", [.. stretches.Select(s => s with { Aim = 0 })], text, carets, view, block, over);
         }
         Remember(command with { Keys = keep ? ["\"", "_", "d"] : ["d"], Count = 0 });
         stretches.Sort((a, b) => a.Start.CompareTo(b.Start));
