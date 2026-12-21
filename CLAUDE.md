@@ -538,8 +538,9 @@ pointer's "never" is a rule.
   come from the extension's `StepBindings` with no build, never reflection; a run's step outcomes only from `StepTrace`.
 - **Tests window.** Whatever differs by .NET test framework is its record in `TestFrameworks` (Passenger.Workspace),
   never a framework's name or package written elsewhere (TestFrameworkRulesTests). `TestFinder` (`TestFinder.FoundByRunnerAlone` for a framework that lists none before it runs, its tests listed from their
-  built assemblies only through `TestController.ListByRunner`, never by a run); tests
-  are keyed by themselves (`TestItem.ById`); `VsTestRunner` is the only file that knows VSTest's object model; run
+  built assemblies only through `TestController.ListByRunner`, never by a run); a Razor
+  component's from the C# Razor's generator makes of it in the server (`TestFinder.Components`), never a Razor reader of
+  Passenger's own; tests are keyed by themselves (`TestItem.ById`); `VsTestRunner` is the only file that knows VSTest's object model; run
   settings reach a Testing Platform host through `PlatformRunSettings`, never `--settings`; the person's `GODOT_BIN`
   wins; GUT's tests chosen by `GutRuns.Hook`; a stack shown through `ShownStack`, a tally `RunSummary.Tally`; an
   explicit test runs only where named (`TestController.Choice.Named`).
