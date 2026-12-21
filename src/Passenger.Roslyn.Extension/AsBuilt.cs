@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
@@ -15,7 +16,8 @@ namespace Passenger.Roslyn.Extension;
 /// project's analyzers and the server's own run by the compiler's driver with the build's severity filter, so each analyzer
 /// a project's options leave below a warning skips its work as it does on a build (a code-style suggestion, whose every
 /// check of a large method's functions could hold a core for minutes, #3005). An open file's own pull keeps every severity.
-/// Each project is analysed once as the server holds it, every source of the pull sharing it. Any thread.</summary>
+/// Each project is analysed once for what it is made of, every source of every pull sharing it until that changes. Any
+/// thread.</summary>
 internal static class AsBuilt
 {
     /// <summary>What a build would report under no file filter: hidden diagnostics and messages left out.</summary>
@@ -23,6 +25,31 @@ internal static class AsBuilt
 
     /// <summary>Each project's errors and warnings, by the analyzers asked for, worked out once as the server holds it.</summary>
     private static readonly ConditionalWeakTable<Project, Analyses> Kept = new();
+
+    /// <summary>Each project's last two analyses done, by the analyzers asked for, kept for its workspace with a checksum of
+    /// what each was worked out from (<see cref="InputsOfAsync"/>). The server's refresh after each load and generators' run
+    /// has every pull ask again, over a solution whose projects are new objects; a project made of what it was, or of what it
+    /// was before that (a branch checked out and back, a restore after a clean), is taken as done, so a solution loaded again
+    /// as it stood is not analysed whole again, one project at a time, minutes on a large one (#3173).</summary>
+    private static readonly SolutionKept<(ProjectId Project, AnalyzerFilter Filter), Pair> Done =
+        new(static (solution, key) => solution.ContainsProject(key.Project));
+
+    /// <summary>A project's latest analysis and the one before, each with the checksum of what it was worked out from.</summary>
+    private sealed record Pair((Checksum Inputs, Analysis Found) Latest, (Checksum Inputs, Analysis Found)? Before);
+
+    /// <summary>What every project's analysis of a workspace was worked out under beside its own checksum: the solution's
+    /// fallback options (code style the client sets) and its own analyzers. Held weakly; either changed lets go of
+    /// <see cref="Done"/>.</summary>
+    private static readonly ConditionalWeakTable<Microsoft.CodeAnalysis.Workspace, Under> Analysed = new();
+
+    /// <summary>Each project's checksum of what its analysis is worked out from, made once as the server holds it.</summary>
+    private static readonly ConditionalWeakTable<Project, AsyncLazy<Checksum>> Inputs = new();
+
+    private sealed class Under
+    {
+        public WeakReference<object>? Options;
+        public WeakReference<object>? Analyzers;
+    }
 
     /// <summary>The instance of each analyzer that only this analysis starts: an analyzer keeps the severity it was started
     /// with (a code-style analyzer's least reported severity), and the server's own instance must keep reporting suggestions
@@ -35,9 +62,73 @@ internal static class AsBuilt
     /// <summary>A project's own source of solution-wide analysis: what its analysis reports in no document.</summary>
     public static IDiagnosticSource ForProject(Project project, AnalyzerFilter filter) => new ProjectSource(project, filter);
 
-    /// <summary>The project's errors and warnings as a build reports them, by document, those in none under null.</summary>
-    internal static Task<Analysis> AnalyseAsync(Project project, AnalyzerFilter filter, CancellationToken cancel) =>
-        Kept.GetValue(project, static _ => new Analyses()).Of(project, filter).GetValueAsync(cancel);
+    /// <summary>The project's errors and warnings as a build reports them, by document, those in none under null: as done
+    /// before where the project is made of what it was (<see cref="Done"/>).</summary>
+    internal static async Task<Analysis> AnalyseAsync(Project project, AnalyzerFilter filter, CancellationToken cancel)
+    {
+        Checksum inputs = await InputsOfAsync(project, cancel).ConfigureAwait(false);
+        ConcurrentDictionary<(ProjectId, AnalyzerFilter), Pair> done = DoneUnder(project.Solution);
+        done.TryGetValue((project.Id, filter), out Pair? kept);
+        if (kept?.Latest is { } latest && latest.Inputs == inputs)
+        {
+            return latest.Found;
+        }
+        if (kept?.Before is { } before && before.Inputs == inputs)
+        {
+            done[(project.Id, filter)] = new Pair(before, kept.Latest);
+            return before.Found;
+        }
+        Analysis found = await Kept.GetValue(project, static _ => new Analyses()).Of(project, filter).GetValueAsync(cancel).ConfigureAwait(false);
+        done[(project.Id, filter)] = new Pair((inputs, found), kept?.Latest);
+        return found;
+    }
+
+    /// <summary>The analyses done in the solution's workspace, let go of where its fallback options or own analyzers are no
+    /// longer those they were worked out under.</summary>
+    private static ConcurrentDictionary<(ProjectId, AnalyzerFilter), Pair> DoneUnder(Solution solution)
+    {
+        ConcurrentDictionary<(ProjectId, AnalyzerFilter), Pair> done = Done.Of(solution);
+        Under under = Analysed.GetValue(solution.Workspace, static _ => new Under());
+        lock (under)
+        {
+            if (!Is(under.Options, solution.FallbackAnalyzerOptions) || !Is(under.Analyzers, solution.AnalyzerReferences))
+            {
+                done.Clear();
+                under.Options = new WeakReference<object>(solution.FallbackAnalyzerOptions);
+                under.Analyzers = new WeakReference<object>(solution.AnalyzerReferences);
+            }
+        }
+        return done;
+
+        static bool Is(WeakReference<object>? held, object now) => held is not null && held.TryGetTarget(out object? then) && ReferenceEquals(then, now);
+    }
+
+    /// <summary>A checksum of what a project's analysis is worked out from: the project as it stands (its files, options,
+    /// references and analyzers), the code its generators made, and the same of every project it references. Not Roslyn's
+    /// diagnostic checksum, which moves with each run of the generators the server asks after every load, whatever they
+    /// made.</summary>
+    private static Task<Checksum> InputsOfAsync(Project project, CancellationToken cancel) =>
+        Inputs.GetValue(project, static held => AsyncLazy.Create(static (held, cancel) => MadeOfAsync(held, cancel), held)).GetValueAsync(cancel);
+
+    private static async Task<Checksum> MadeOfAsync(Project project, CancellationToken cancel)
+    {
+        List<Checksum> parts = [await project.State.GetChecksumAsync(cancel).ConfigureAwait(false)];
+        foreach (SourceGeneratedDocument made in (await project.GetSourceGeneratedDocumentsAsync(cancel).ConfigureAwait(false)).OrderBy(d => d.Id.Id))
+        {
+            parts.Add(await made.State.GetChecksumAsync(cancel).ConfigureAwait(false));
+        }
+        foreach (ProjectReference reference in project.ProjectReferences.OrderBy(r => r.ProjectId.Id))
+        {
+            if (project.Solution.GetProject(reference.ProjectId) is { } referenced)
+            {
+                parts.Add(await InputsOfAsync(referenced, cancel).ConfigureAwait(false));
+            }
+        }
+        return Checksum.Create(parts.ToImmutableArray());
+    }
+
+    /// <summary>Lets go of the analyses done of projects the solution no longer has, as a pull begins.</summary>
+    public static void LetGoOfGone(Solution solution) => Done.LetGoOfGone(solution);
 
     /// <summary>A project's analysis: its errors and warnings by document, those in no document apart.</summary>
     internal sealed record Analysis(ImmutableDictionary<DocumentId, ImmutableArray<DiagnosticData>> InDocuments, ImmutableArray<DiagnosticData> InNone);

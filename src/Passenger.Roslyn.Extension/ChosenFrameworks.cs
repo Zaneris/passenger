@@ -102,6 +102,7 @@ internal sealed class ChosenFrameworksHandler(LspWorkspaceManager workspaces, Ls
     private async Task<ImmutableArray<IDiagnosticSource>> AnalysedAsync(RequestContext context, Dictionary<string, string> frameworks, CancellationToken cancel)
     {
         Solution solution = await context.GetRequiredSolutionAsync(cancel).ConfigureAwait(false);
+        AsBuilt.LetGoOfGone(solution);
         ICodeAnalysisDiagnosticAnalyzerService codeAnalysis = solution.Services.GetRequiredService<ICodeAnalysisDiagnosticAnalyzerService>();
         HashSet<ProjectId> unchosen = Unchosen(solution, frameworks);
         HashSet<ProjectId> open = [.. context.GetRequiredLspService<LspWorkspaceManager>().GetTrackedLspText().Keys

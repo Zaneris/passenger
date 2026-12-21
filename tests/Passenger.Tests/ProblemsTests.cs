@@ -125,7 +125,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     [AvaloniaFact]
     public void Closed_files_elsewhere_analyzers_and_csharp15_report_diagnostics_as_built()
     {
-        project.Ensure(Project.AsBuiltKind, Project.ElsewhereKind, Project.CSharp15Kind);
+        project.Ensure(Project.AsBuiltKind, Project.ElsewhereKind, Project.CSharp15Kind, Project.KeptKind);
         MainWindow standalone = Ui.OpenFolder(project.AsBuilt);
         AppSettings standaloneDefaults = standalone.Settings;
         try
@@ -138,6 +138,9 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             SwitchStandalone(standalone, standaloneDefaults, project.CSharp15);
             Flow.Step("a net11 project's collection expression arguments at LangVersion latest list no error",
                 () => A_net11_projects_collection_expression_arguments_at_lang_version_latest_list_no_error(standalone));
+            SwitchStandalone(standalone, standaloneDefaults, project.Kept);
+            Flow.Step("a project made of what it was is not analysed again as the server loads it again, and an error written outside goes once a terminal's build follows its fix",
+                () => A_project_made_of_what_it_was_is_not_analysed_again_and_an_error_written_outside_goes_once_a_terminals_build_follows_its_fix(standalone));
         }
         finally
         {
@@ -580,6 +583,99 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             $"Open.cs is marked [{Marked()}], where an analyzer's reports from the compilation's end and from a partial type's end in other files are "
             + "suggestions, the unused field fades, and an analyzer of another file's tree is not run for the open file's project-wide diagnostics");
     }
+
+    /// <summary>Solution-wide analysis analyses each project once for what it is made of (an analyzer counts each project's
+    /// analyses as it stands), where the server's refresh after each load had every project analysed again, one at a time,
+    /// keeping a terminal build's old errors listed for minutes on a large solution (#3173): through the app's project file
+    /// changed outside, then an error written into it outside, listed, and gone with nothing asked once its fix is written
+    /// and a terminal's build follows.</summary>
+    private static void A_project_made_of_what_it_was_is_not_analysed_again_and_an_error_written_outside_goes_once_a_terminals_build_follows_its_fix(MainWindow window)
+    {
+        ProblemsModel problems = window.BottomPanel.Problems;
+        AnalyseSolution(window);
+        Passenger.App.CSharp.CSharpService service = window.CSharpService!;
+        string? Counted(string project) => problems.SolutionProblems?.FirstOrDefault(p => p.Code == "PSGR1" && p.Message.StartsWith(project + " ", StringComparison.Ordinal))?.Message;
+        string Listed() => string.Join("; ", problems.SolutionProblems?.Select(p => $"{p.Code} {p.Message}") ?? []);
+        void Settled(string after) => Ui.WaitFor(() => !service.IsAnalysing && !service.IsChecking && Counted("Lib") is not null && Counted("App") is not null
+            && problems.SolutionProblems!.All(p => p.Severity != ProblemSeverity.Error),
+            () => $"both projects' analyses counted {after}, with no error; the list holds [{Listed()}]", TimeSpan.FromMinutes(2));
+        void AnalysedOnce(string after) => Assert.True(Counted("Lib") is { } lib && lib.EndsWith(" 1 times as it stands", StringComparison.Ordinal)
+            && Counted("App") is { } app && app.EndsWith(" 1 times as it stands", StringComparison.Ordinal),
+            $"{after}, a project was analysed again made of what it was: the analyzer counting each project's analyses says [{Counted("Lib")}; {Counted("App")}]");
+        Settled("as the folder opened");
+        AnalysedOnce("As the folder opened");
+
+        string project = Path.Combine(window.Folder!, "App", "App.csproj");
+        long written = System.Diagnostics.Stopwatch.GetTimestamp();
+        File.WriteAllText(project, File.ReadAllText(project).Replace("</PropertyGroup>", "  <Description>Changed outside</Description>\n  </PropertyGroup>", StringComparison.Ordinal));
+        bool RoundAfterRefresh()
+        {
+            IReadOnlyList<Passenger.App.CSharp.AnalysisStep> steps = service.AnalysisSteps();
+            return steps.FirstOrDefault(s => s.At > written && s.Kind == Passenger.App.CSharp.AnalysisStepKind.Refreshed) is { At: > 0 } refreshed
+                && steps.Any(s => s.At > refreshed.At && s.Kind == Passenger.App.CSharp.AnalysisStepKind.Analysed) && !service.IsChecking;
+        }
+        Ui.WaitFor(RoundAfterRefresh, () => $"the server's refresh as it loads the app again, and a round after it; the analysis's steps: {string.Join("; ", service.AnalysisSteps())}",
+            TimeSpan.FromMinutes(2));
+        Settled("once the app's project file changed outside");
+        AnalysedOnce("Once the app's project file changed outside");
+
+        string app = Path.Combine(window.Folder!, "App", "Counted.cs");
+        string mended = File.ReadAllText(app);
+        File.WriteAllText(app, mended.Replace("Shared.Two()", "Shared.Three()", StringComparison.Ordinal));
+        Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0117" && p.Path is { } path && PathNames.Same(path, app)) == true,
+            () => $"the error written into the app outside Passenger, the list holding [{Listed()}]", TimeSpan.FromMinutes(2));
+        File.WriteAllText(app, mended);
+        ChildResult built = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", Path.Combine(window.Folder!, "Kept.slnx")]), limit: Restore.Limit)),
+            "the terminal's dotnet build", Restore.Limit + TestFolders.Spare);
+        Assert.True(built.Succeeded, $"The terminal's dotnet build of the solution failed:\n{built.Output}{built.Error}");
+        Settled("once the app's fix was written and a terminal's build followed, with nothing asked");
+        AnalysedOnce("Made again of what it was by its fix and a terminal's build");
+    }
+
+    /// <summary>An analyzer saying at each compilation's end how many times that project has been analysed in this process as
+    /// it stands (its files, references and build options), counted where every load context of it sees the one count.</summary>
+    private const string CountingAnalyzer = """
+        using System;
+        using System.Collections.Immutable;
+        using System.Linq;
+        using Microsoft.CodeAnalysis;
+        using Microsoft.CodeAnalysis.Diagnostics;
+        using Microsoft.CodeAnalysis.Text;
+
+        [DiagnosticAnalyzer(LanguageNames.CSharp)]
+        public sealed class Counted : DiagnosticAnalyzer
+        {
+            private static readonly DiagnosticDescriptor Rule = new("PSGR1", "Counted", "{0} analysed {1} times as it stands", "Test", DiagnosticSeverity.Warning, true);
+
+            public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+
+            public override void Initialize(AnalysisContext context)
+            {
+                context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+                context.EnableConcurrentExecution();
+                context.RegisterCompilationStartAction(start => start.RegisterCompilationEndAction(end =>
+                {
+                    string name = end.Compilation.AssemblyName ?? "";
+                    AnalyzerConfigOptions options = end.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
+                    string stands = name
+                        + "\n" + string.Join("\n", end.Compilation.References.Select(r => r.Display).OrderBy(d => d, StringComparer.Ordinal))
+                        + "\n" + string.Join("\n", end.Compilation.SyntaxTrees.Select(t => t.FilePath + "\n" + t.GetText().ToString()).OrderBy(t => t, StringComparer.Ordinal))
+                        + "\n" + string.Join("\n", options.Keys.OrderBy(k => k, StringComparer.Ordinal).Select(k => options.TryGetValue(k, out string? value) ? k + "=" + value : k));
+                    int runs;
+                    lock (AppDomain.CurrentDomain)
+                    {
+                        runs = (AppDomain.CurrentDomain.GetData("PSGR1 " + stands) as int? ?? 0) + 1;
+                        AppDomain.CurrentDomain.SetData("PSGR1 " + stands, runs);
+                    }
+                    SyntaxTree? counted = end.Compilation.SyntaxTrees.FirstOrDefault(t => t.FilePath.EndsWith("Counted.cs", StringComparison.Ordinal));
+                    if (counted != null)
+                    {
+                        end.ReportDiagnostic(Diagnostic.Create(Rule, Location.Create(counted, new TextSpan(0, 5)), name, runs));
+                    }
+                }));
+            }
+        }
+        """;
 
     /// <summary>A project's analyzers reporting into Open.cs: PSGE1 at its compilation's end, PSGE2 from its analysis of
     /// Other.cs's tree, PSGE3 at the end of Halves, a partial type of two other files; all three suggestions.</summary>
@@ -2117,6 +2213,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         public const string CSharp15Kind = "csharp15";
         public const string UnloadedKind = "unloaded";
         public const string ToolsetKind = "toolset";
+        public const string KeptKind = "kept";
 
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<Task>> prepared = new(StringComparer.Ordinal);
         private readonly List<string> auxiliary = [];
@@ -2128,6 +2225,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         private string? unloadedPlan;
         private string? unloadedProject;
         private string? toolset;
+        private string? kept;
         private string? toolsetBrokenProject;
         private ChildResult? toolsetRestore;
 
@@ -2144,6 +2242,8 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         public string UnloadedProject => Ready(UnloadedKind, () => unloadedProject!);
 
         public string Toolset => Ready(ToolsetKind, () => toolset!);
+
+        public string Kept => Ready(KeptKind, () => kept!);
 
         public string ToolsetBrokenProject => Ready(ToolsetKind, () => toolsetBrokenProject!);
 
@@ -2248,6 +2348,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             CSharp15Kind => PrepareCSharp15Async(),
             UnloadedKind => PrepareUnloadedAsync(),
             ToolsetKind => PrepareToolsetAsync(),
+            KeptKind => PrepareKeptAsync(),
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown problems fixture folder"),
         };
 
@@ -2292,6 +2393,28 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
                 TestFolders.Write(folder, "Halves/Two.cs", "partial class Halves\n{\n    public int Two() => 2;\n}\n");
                 await Restore.RunAsync(folder);
                 elsewhere = folder;
+                Track(folder);
+            }, folder);
+        }
+
+        /// <summary>A library and an app over it, each given the analyzer counting its analyses through Directory.Build.props,
+        /// restored and built.</summary>
+        private Task PrepareKeptAsync()
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned("kept-"));
+            return TestFolders.PrepareAsync(async () =>
+            {
+                TestProjects.CompileLibrary(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Analyzers")).FullName, "Counted.dll"), CountingAnalyzer,
+                    "the analyzer counting each project's analyses", typeof(Microsoft.CodeAnalysis.Diagnostics.DiagnosticAnalyzer).Assembly.Location);
+                TestFolders.Write(folder, "Directory.Build.props",
+                    "<Project>\n  <ItemGroup>\n    <Analyzer Include=\"$(MSBuildThisFileDirectory)Analyzers/Counted.dll\" />\n  </ItemGroup>\n</Project>\n");
+                TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+                TestFolders.Write(folder, "Lib/Counted.cs", "public static class Shared\n{\n    public static int Two() => 2;\n}\n");
+                TestFolders.Write(folder, "App/App.csproj", TestProjects.Console().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
+                TestFolders.Write(folder, "App/Counted.cs", "class Program\n{\n    static void Main() => System.Console.WriteLine(Shared.Two());\n}\n");
+                TestFolders.Write(folder, "Kept.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"App/App.csproj\" />\n</Solution>\n");
+                await Restore.RunAsync(folder);
+                kept = folder;
                 Track(folder);
             }, folder);
         }
