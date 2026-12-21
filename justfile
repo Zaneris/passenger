@@ -20,8 +20,9 @@ build:
     dotnet build -nodeReuse:false
 
 # The suite dealt to several test processes at once (ProcessAlone and unit tests too), then Alone in one
-# (tools/test-run.py; artifacts/test-results/local). PROCESSES is PASSENGER_TEST_PROCESSES, else 5/8 of processors
-# (at most 24, 1 per 2.5 GB; 1 runs one dotnet test). --gate or --report picks a lane; --no-build skips build; --plan shows.
+# (tools/test-run.py; artifacts/test-results/local). PROCESSES is PASSENGER_TEST_PROCESSES, else half the processors
+# (at most 20, 1 per 3 GB, 1 per 2 GB free past 2 GB; 1 runs one dotnet test). --gate or --report picks a lane; --no-build
+# skips the build; --plan shows the deal.
 # Every test, headless: just test [FILTER] [PROCESSES] [--gate | --report] [--no-build] [--plan]
 test filter="" processes="" *args:
     python3 -I tools/test-run.py {{ quote(filter) }} {{ quote(processes) }} {{args}}
