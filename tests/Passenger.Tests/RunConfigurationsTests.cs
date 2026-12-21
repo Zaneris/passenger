@@ -958,14 +958,14 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
     }
 
     /// <summary>What the configurations are read from reaches them where the solution's projects stay as they were, each model
-    /// keeping what it made: a compose file Passenger adds to the solution, its watcher silent; a launch profile another
-    /// program writes at once with the solution and an import of its projects, as a checkout does; and one among changes the
-    /// watcher lost.</summary>
+    /// keeping what it made: a compose file Passenger adds to the solution, its watcher silent; a launch profile among
+    /// changes the watcher lost; and one another program writes at once with the solution, or with an import no project
+    /// reads, so none is evaluated again.</summary>
     private void A_compose_file_and_a_launch_profile_that_come_while_the_solutions_projects_stay_as_they_were_reach_the_configurations()
     {
         const string Project = "  <Project Path=\"Hello/Hello.csproj\" />\n";
         Write("Hello.slnx", $"<Solution>\n{Project}</Solution>\n");
-        Write("Directory.Build.props", "<Project>\n</Project>\n");
+        Write("Unread.props", "<Project>\n</Project>\n");
         Write("Hello/Properties/launchSettings.json", Greet("Hi"));
         MainWindow window = Keeping();
         try
@@ -985,9 +985,12 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
             }
             Ui.Settle();
             Write("Hello/Properties/launchSettings.json", Greet("Hello"));
-            Write("Directory.Build.props", "<Project>\n  <PropertyGroup>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n");
             Write("Hello.slnx", $"<Solution>\n{Project}</Solution>\n");
-            Ui.WaitFor(() => Greeted("Hello"), () => $"the launch profile written with the solution and an import to reach its configuration: {Listed()}");
+            Ui.WaitFor(() => Greeted("Hello"), () => $"the launch profile written with the solution to reach its configuration: {Listed()}");
+            Ui.Settle();
+            Write("Hello/Properties/launchSettings.json", Greet("Hey"));
+            Write("Unread.props", "<Project>\n  <PropertyGroup>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n");
+            Ui.WaitFor(() => Greeted("Hey"), () => $"the launch profile written with an import no project reads to reach its configuration: {Listed()}");
         }
         finally
         {
