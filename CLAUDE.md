@@ -360,7 +360,8 @@ pointer's "never" is a rule.
 - `Passenger.UpdateHandlers`; `Passenger.Inspector` (+`.Wpf`, `.Maui`; `Protocol.cs` in every end; a MAUI app read only
   through `IVisualTreeElement`, `AndroidViews`, `AppleViews`); `Passenger.WpfPreview`, `Passenger.MauiPreview` (their
   wire Core's `PreviewWire`; a previewer's or designer's process spoken to only through `PreviewerProcess`,
-  DesignRulesTests; a design's edit worked out only by `DesignChanges`); `Passenger.TestFrames`; `Passenger.Analyzers`
+  DesignRulesTests; a design's edit worked out only by `DesignChanges`; a MAUI page's preview draws the views it includes
+  from their text only where edited since the build, `MauiPreviewView.Edited`, redrawn as one is edited, `XamlService.Edited`); `Passenger.TestFrames`; `Passenger.Analyzers`
   (`Rules.cs`; a rule goes on only where nothing it flags is left); `tools/`.
 - `Passenger.Terminal` (Porta.Pty): Find through `FindBar.Attach(TerminalView)`, matches drawn only through `FindMarks`
   (EditorRulesTests); command marks `ShellMarks`, this machine's prompt told only by its own mark (`ShellMarks.IsOwn`),
@@ -643,7 +644,8 @@ Each names the class that handles it, whose own comments say more.
 - **The inspector** never touches `Dispatcher.UIThread` before the app makes it, never waits on Passenger, and readies
   its wire's types before the app's Main; MAUI's reads a head's own member by name (else `MissingMethodException`) and
   guards every MAUI callback. An app the previewer loads needs `BuildAvaloniaApp()`; nothing is sent HostApp before its
-  `StartDesignerSessionMessage`.
+  `StartDesignerSessionMessage`. MAUI's runtime loader makes an element by its constructor (the build's
+  InitializeComponent), and 11.0.20's Debug build writes no `ResourceProvider2` fallback into it.
 - **MCP's tool list** is paid for by every agent session (held under 60.5 KB by McpDebuggingTests): say each thing once
   (`McpHost.Instructions`), add no tool another covers (`McpTools.Covered`, `AttachedOnly`); a refusal reaches the agent
   in Passenger's words alone (`PassengerTools.RefusalWords`); a long answer goes through `AgentAnswers`, saying what it
