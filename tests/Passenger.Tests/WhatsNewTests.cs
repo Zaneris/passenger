@@ -22,6 +22,7 @@ namespace Passenger.Tests;
 /// is carried in it, else in English. Each window keeps its state in the test's own folder, as the person's keeps theirs,
 /// and is a version whose notes the build carries (docs/release-notes/0.3.0.md, 0.5.1.md in every language), so each
 /// reads that real file, but where a test gives a folder of notes of its own.</summary>
+[AboutMacOS]
 public sealed class WhatsNewTests : IDisposable
 {
     private const string Version = "0.3.0";
