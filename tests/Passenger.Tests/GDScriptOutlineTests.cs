@@ -14,8 +14,8 @@ namespace Passenger.Tests;
 /// <summary>A GDScript's outline from Passenger's own parse of it, Godot's server held at its start where a Godot is found
 /// (never started where none is): Structure lists its signals, an enum with its values under it, constants, variables and
 /// functions with their parameters and the types written, an inner class's members under it; it follows a function typed,
-/// and a row chosen goes to its declaration. A Godot editor of its own each where one is found, so run alone.</summary>
-[Collection(Alone.Name)]
+/// and a row chosen goes to its declaration. A Godot editor of its own each where one is found, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptOutlineTests
 {
     private const string Script = "class_name Player\nextends Node\n\nsignal hurt(amount: int)\nenum State { IDLE, RUN }\nconst LIMIT: int = 3\n"

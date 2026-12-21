@@ -22,49 +22,145 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
     public AspireOrchestrationTests(Project project)
     {
         this.project = project;
-        project.Reset();
+        project.ResetIfReady();
     }
 
-    /// <summary>Adding orchestration as one flow, each step one test's check in an instance of its own: the missing
-    /// projects made under one Undo, loaded and restored as written, backing services added by their connection
-    /// strings' names, a hosting package beside a commented one, no resource added twice, each project's code read as
-    /// it compiles, a conflict refused before anything is written, and an open solution filter taking the projects
-    /// made.</summary>
+    /// <summary>Adding orchestration creates the missing projects and backing services with undo, and loads them in the
+    /// language server as soon as they are written.</summary>
     [AvaloniaFact]
-    public void Orchestration_adds_its_projects_services_and_packages_as_one_undoable_change_refusing_a_conflict_before_writing()
+    public void Orchestration_adds_projects_and_backing_services_with_undo_and_language_server()
     {
-        Flow.StepApart("adding orchestration creates the missing projects and one global undo and redo restores every file", () => new AspireOrchestrationTests(project), t => t.Adding_orchestration_creates_the_missing_projects_and_one_global_undo_and_redo_restores_every_file());
-        Flow.StepApart("the language server loads and restores the projects orchestration makes as soon as they are written", () => new AspireOrchestrationTests(project), t => t.The_language_server_loads_and_restores_the_projects_orchestration_makes_as_soon_as_they_are_written());
-        Flow.StepApart("orchestration adds the backing services a service reads and references them by its connection strings names", () => new AspireOrchestrationTests(project), t => t.Orchestration_adds_the_backing_services_a_service_reads_and_references_them_by_its_connection_strings_names());
-        Flow.StepApart("a hosting package is added beside one the AppHost has commented out and the comment is left as it was", () => new AspireOrchestrationTests(project), t => t.A_hosting_package_is_added_beside_one_the_AppHost_has_commented_out_and_the_comment_is_left_as_it_was());
-        Flow.StepApart("reordered named AddProject arguments do not add the same resource twice", () => new AspireOrchestrationTests(project), t => t.Reordered_named_AddProject_arguments_do_not_add_the_same_resource_twice());
-        Flow.StepApart("orchestration reads each projects code as it compiles taking extensions under its frameworks symbols and passing over a builder it never compiles", () => new AspireOrchestrationTests(project), t => t.Orchestration_reads_each_projects_code_as_it_compiles_taking_extensions_under_its_frameworks_symbols_and_passing_over_a_builder_it_never_compiles());
-        Flow.StepApart("a conflicting folder or resource is refused before any solution file is written (false)", () => new AspireOrchestrationTests(project), t => t.A_conflicting_folder_or_resource_is_refused_before_any_solution_file_is_written(false));
-        Flow.StepApart("a conflicting folder or resource is refused before any solution file is written (true)", () => new AspireOrchestrationTests(project), t => t.A_conflicting_folder_or_resource_is_refused_before_any_solution_file_is_written(true));
-        Flow.StepApart("windows ServiceDefaults cannot be referenced by a plain service and refusal writes nothing", () => new AspireOrchestrationTests(project), t => t.Windows_ServiceDefaults_cannot_be_referenced_by_a_plain_service_and_refusal_writes_nothing());
-        Flow.StepApart("orchestration added under an open solution filter puts the projects it makes in the filter so the filter opened again loads them", () => new AspireOrchestrationTests(project), t => t.Orchestration_added_under_an_open_solution_filter_puts_the_projects_it_makes_in_the_filter_so_the_filter_opened_again_loads_them());
+        project.EnsureShop();
+        using SharedWindow shared = new(this);
+        shared.Step("adding orchestration creates the missing projects and one global undo and redo restores every file",
+            null, Adding_orchestration_creates_the_missing_projects_and_one_global_undo_and_redo_restores_every_file);
+        shared.Step("orchestration adds the backing services a service reads and references them by its connection strings names",
+            PrepareBackingServices, Orchestration_adds_the_backing_services_a_service_reads_and_references_them_by_its_connection_strings_names);
+        shared.Step("a hosting package is added beside one the AppHost has commented out and the comment is left as it was",
+            PrepareCommentedHostingPackage, A_hosting_package_is_added_beside_one_the_AppHost_has_commented_out_and_the_comment_is_left_as_it_was);
+        shared.Close();
+        Flow.StepApart("the language server loads and restores the projects orchestration makes as soon as they are written",
+            () => new AspireOrchestrationTests(project),
+            t => t.The_language_server_loads_and_restores_the_projects_orchestration_makes_as_soon_as_they_are_written());
     }
 
-    /// <summary>New projects and solutions with Aspire as one flow, each step one test's check in an instance of its
-    /// own: New Project joining the solution's AppHost with its ServiceDefaults, New Solution with an AppHost chosen,
-    /// one whose set-up fails saying why once its build ends, and orchestration and a hosting package under central
-    /// package management pinning their versions in Directory.Packages.props, wherever the build's props name
-    /// it.</summary>
+    /// <summary>Orchestration handles existing resources, conditional compilation, conflicts, incompatible frameworks,
+    /// and New Project joining the solution's AppHost.</summary>
     [AvaloniaFact]
-    public void New_projects_and_solutions_with_Aspire_join_its_AppHost_and_central_versions_saying_why_a_set_up_failed()
+    public void Orchestration_handles_existing_resources_conditionals_conflicts_and_new_projects()
     {
-        Flow.StepApart("new Project with Aspire joins the solutions AppHost with its ServiceDefaults and the AppHost is chosen", () => new AspireOrchestrationTests(project), t => t.New_Project_with_Aspire_joins_the_solutions_AppHost_with_its_ServiceDefaults_and_the_AppHost_is_chosen());
-        Flow.StepApart("new Solution with Aspire has an AppHost and ServiceDefaults and the AppHost is chosen", () => new AspireOrchestrationTests(project), t => t.New_Solution_with_Aspire_has_an_AppHost_and_ServiceDefaults_and_the_AppHost_is_chosen());
-        Flow.StepApart("new Solution whose set up fails says why once its build ends", () => new AspireOrchestrationTests(project), t => t.New_Solution_whose_set_up_fails_says_why_once_its_build_ends());
-        Flow.StepApart("orchestration where packages are managed centrally puts the versions in Directory Packages props and the solution restores (true)", () => new AspireOrchestrationTests(project), t => t.Orchestration_where_packages_are_managed_centrally_puts_the_versions_in_Directory_Packages_props_and_the_solution_restores(true));
-        Flow.StepApart("orchestration where packages are managed centrally puts the versions in Directory Packages props and the solution restores (false)", () => new AspireOrchestrationTests(project), t => t.Orchestration_where_packages_are_managed_centrally_puts_the_versions_in_Directory_Packages_props_and_the_solution_restores(false));
-        Flow.StepApart("a hosting package added where packages are managed centrally is pinned in Directory Packages props (true)", () => new AspireOrchestrationTests(project), t => t.A_hosting_package_added_where_packages_are_managed_centrally_is_pinned_in_Directory_Packages_props(true));
-        Flow.StepApart("a hosting package added where packages are managed centrally is pinned in Directory Packages props (false)", () => new AspireOrchestrationTests(project), t => t.A_hosting_package_added_where_packages_are_managed_centrally_is_pinned_in_Directory_Packages_props(false));
+        project.EnsureShop();
+        using SharedWindow shared = new(this);
+        shared.Step("reordered named AddProject arguments do not add the same resource twice",
+            null, Reordered_named_AddProject_arguments_do_not_add_the_same_resource_twice);
+        shared.Step("orchestration reads each projects code as it compiles taking extensions under its frameworks symbols and passing over a builder it never compiles",
+            PrepareConditionalCompilation, Orchestration_reads_each_projects_code_as_it_compiles_taking_extensions_under_its_frameworks_symbols_and_passing_over_a_builder_it_never_compiles);
+        shared.Step("a conflicting folder or resource is refused before any solution file is written (false)",
+            () => PrepareConflict(false), window => A_conflicting_folder_or_resource_is_refused_before_any_solution_file_is_written(window, false));
+        shared.Step("a conflicting folder or resource is refused before any solution file is written (true)",
+            () => PrepareConflict(true), window => A_conflicting_folder_or_resource_is_refused_before_any_solution_file_is_written(window, true));
+        shared.Step("windows ServiceDefaults cannot be referenced by a plain service and refusal writes nothing",
+            null, Windows_ServiceDefaults_cannot_be_referenced_by_a_plain_service_and_refusal_writes_nothing);
+        shared.Step("new Project with Aspire joins the solutions AppHost with its ServiceDefaults and the AppHost is chosen",
+            null, New_Project_with_Aspire_joins_the_solutions_AppHost_with_its_ServiceDefaults_and_the_AppHost_is_chosen);
     }
 
-    private void Adding_orchestration_creates_the_missing_projects_and_one_global_undo_and_redo_restores_every_file()
+    /// <summary>New Solution with Aspire succeeds or reports setup failure after build, and solution filters record
+    /// projects added by orchestration.</summary>
+    [AvaloniaFact]
+    public void New_solutions_with_Aspire_and_solution_filters_track_orchestration_projects()
     {
-        MainWindow window = Open();
+        project.EnsureTemplates();
+        project.EnsureCli();
+        Flow.StepApart("new Solution with Aspire has an AppHost and ServiceDefaults and the AppHost is chosen",
+            () => new AspireOrchestrationTests(project),
+            t => t.New_Solution_with_Aspire_has_an_AppHost_and_ServiceDefaults_and_the_AppHost_is_chosen());
+        Flow.StepApart("new Solution whose set up fails says why once its build ends",
+            () => new AspireOrchestrationTests(project),
+            t => t.New_Solution_whose_set_up_fails_says_why_once_its_build_ends());
+        Flow.StepApart("orchestration added under an open solution filter puts the projects it makes in the filter so the filter opened again loads them",
+            () => new AspireOrchestrationTests(project),
+            t => t.Orchestration_added_under_an_open_solution_filter_puts_the_projects_it_makes_in_the_filter_so_the_filter_opened_again_loads_them());
+    }
+
+    /// <summary>Orchestration and hosting packages under central package management pin versions in
+    /// Directory.Packages.props whether enabled in Directory.Build.props or Directory.Packages.props.</summary>
+    [AvaloniaFact]
+    public void Orchestration_and_hosting_packages_under_central_package_management_pin_versions()
+    {
+        project.EnsureTemplates();
+        Flow.StepApart("orchestration where packages are managed centrally puts the versions in Directory Packages props and the solution restores (true)",
+            () => new AspireOrchestrationTests(project),
+            t => t.Orchestration_where_packages_are_managed_centrally_puts_the_versions_in_Directory_Packages_props_and_the_solution_restores(true));
+        Flow.StepApart("orchestration where packages are managed centrally puts the versions in Directory Packages props and the solution restores (false)",
+            () => new AspireOrchestrationTests(project),
+            t => t.Orchestration_where_packages_are_managed_centrally_puts_the_versions_in_Directory_Packages_props_and_the_solution_restores(false));
+        Flow.StepApart("a hosting package added where packages are managed centrally is pinned in Directory Packages props (true)",
+            () => new AspireOrchestrationTests(project),
+            t => t.A_hosting_package_added_where_packages_are_managed_centrally_is_pinned_in_Directory_Packages_props(true));
+        Flow.StepApart("a hosting package added where packages are managed centrally is pinned in Directory Packages props (false)",
+            () => new AspireOrchestrationTests(project),
+            t => t.A_hosting_package_added_where_packages_are_managed_centrally_is_pinned_in_Directory_Packages_props(false));
+    }
+
+    /// <summary>Reuses one non-LS window across steps on the shared Shop solution, switching through an empty scratch
+    /// folder so each step starts with a freshly reset solution, undo stack and project evaluation.</summary>
+    private sealed class SharedWindow(AspireOrchestrationTests host) : IDisposable
+    {
+        private readonly string scratch = TestFolders.Create("aspire-empty-");
+        private MainWindow? window;
+
+        public void Step(string name, Action? prepare, Action<MainWindow> run) => Flow.Step(name, () =>
+        {
+            if (window is null)
+            {
+                host.project.Reset();
+                prepare?.Invoke();
+                window = host.Open();
+            }
+            else
+            {
+                foreach (Window owned in window.OwnedWindows.ToList())
+                {
+                    owned.Close();
+                }
+                if (window.IsPopupOpen)
+                {
+                    Ui.Press(window, "ESCAPE");
+                }
+                Ui.ResetPrompts(window);
+                foreach (Passenger.App.Workspace.OpenDocument open in window.EditorArea.Documents.ToList())
+                {
+                    window.EditorArea.CloseDeleted(open);
+                }
+                window.EditorArea.CloseAll();
+                Ui.SwitchFolder(window, scratch, "the scratch folder to clear orchestration state");
+                host.project.Reset();
+                prepare?.Invoke();
+                Ui.SwitchFolder(window, host.project.Folder, "the orchestration solution to reopen");
+                window.OpenFile(host.project.PathOf("Api/Program.cs"));
+                Ui.Settle();
+                Ui.WaitFor(() => window.WorkspaceModel!.Projects.Where(p => p.Exists).All(p => p.TargetFrameworks.Count > 0),
+                    "the orchestration candidates to finish evaluation");
+            }
+            run(window);
+        });
+
+        public void Close()
+        {
+            window?.Close();
+            window = null;
+        }
+
+        public void Dispose()
+        {
+            Close();
+            TestFolders.Delete(scratch);
+        }
+    }
+
+    private void Adding_orchestration_creates_the_missing_projects_and_one_global_undo_and_redo_restores_every_file(MainWindow window)
+    {
         Dictionary<string, byte[]> before = Snapshot();
         string beforeProgram = window.EditorArea.CodeEditor.Document.Snapshot.ToString();
         Assert.Equal("Added Aspire orchestration", Add(window, "Api", existing: false));
@@ -105,7 +201,6 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
         Ui.Run(window, AppActions.SaveAll);
         AssertSnapshot(after);
         Assert.Contains("AddServiceDefaults()", window.EditorArea.CodeEditor.Document.Snapshot.ToString(), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>The AppHost and ServiceDefaults orchestration makes join the solution's language server as soon as they are
@@ -113,7 +208,7 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
     /// known there.</summary>
     private void The_language_server_loads_and_restores_the_projects_orchestration_makes_as_soon_as_they_are_written()
     {
-        MainWindow window = Open();
+        MainWindow window = Open(languageServer: true);
         Assert.Equal("Added Aspire orchestration", Add(window, "Api", existing: false));
         string host = Assert.Single(Directory.EnumerateFiles(project.PathOf("Shop.AppHost"), "*.cs"),
             path => File.ReadAllText(path).Contains("AddDotnetProject", StringComparison.Ordinal));
@@ -123,16 +218,19 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
         window.Close();
     }
 
-    /// <summary>The backing services a service's packages point to join the AppHost with it: a Postgres server and the
-    /// database its connection string names, a Redis by its connection string's name, each referenced and waited for by
-    /// the service under the name it reads, Aspire's hosting integrations referenced at the AppHost's own version; one
-    /// undo takes it all back.</summary>
-    private void Orchestration_adds_the_backing_services_a_service_reads_and_references_them_by_its_connection_strings_names()
+    private void PrepareBackingServices()
     {
         project.Write("Plain/Plain.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk.Web\"><PropertyGroup><TargetFramework>{TestProjects.Framework}</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>"
             + "<ItemGroup><PackageReference Include=\"Npgsql\" Version=\"9.0.3\" /><PackageReference Include=\"StackExchange.Redis\" Version=\"2.8.16\" /></ItemGroup></Project>");
         project.Write("Plain/appsettings.json", "{\n  \"ConnectionStrings\": {\n    \"shopdb\": \"Host=localhost;Database=shop;Username=app;Password=app\",\n    \"cache\": \"localhost:6379\"\n  }\n}\n");
-        MainWindow window = Open();
+    }
+
+    /// <summary>The backing services a service's packages point to join the AppHost with it: a Postgres server and the
+    /// database its connection string names, a Redis by its connection string's name, each referenced and waited for by
+    /// the service under the name it reads, Aspire's hosting integrations referenced at the AppHost's own version; one
+    /// undo takes it all back.</summary>
+    private void Orchestration_adds_the_backing_services_a_service_reads_and_references_them_by_its_connection_strings_names(MainWindow window)
+    {
         window.Confirm = (_, _, _) => Task.FromResult(true);
         Ui.WaitFor(() => window.WorkspaceModel!.Projects.Any(p => p.Name == "Plain" && p.Packages.Any(q => q.Name == "Npgsql")), "Plain's packages to be evaluated");
         Dictionary<string, byte[]> before = Snapshot();
@@ -158,10 +256,9 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
         Ui.Run(window, EditorActions.Undo);
         Ui.Run(window, AppActions.SaveAll);
         AssertSnapshot(before);
-        window.Close();
     }
 
-    private void A_hosting_package_is_added_beside_one_the_AppHost_has_commented_out_and_the_comment_is_left_as_it_was()
+    private void PrepareCommentedHostingPackage()
     {
         string commented = $"    <!-- <PackageReference Include=\"Aspire.Hosting.PostgreSQL\" Version=\"{AspireApp.TemplatesVersion}\" /> -->\n";
         project.Write("Host/Host.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <Sdk Name=\"Aspire.AppHost.Sdk\" Version=\"{AspireApp.TemplatesVersion}\" />\n"
@@ -171,7 +268,11 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
         project.Write("Plain/Plain.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk.Web\"><PropertyGroup><TargetFramework>{TestProjects.Framework}</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>"
             + "<ItemGroup><PackageReference Include=\"Npgsql\" Version=\"9.0.3\" /></ItemGroup></Project>");
         project.Write("Plain/appsettings.json", "{\n  \"ConnectionStrings\": {\n    \"shopdb\": \"Host=localhost;Database=shop;Username=app;Password=app\"\n  }\n}\n");
-        MainWindow window = Open();
+    }
+
+    private void A_hosting_package_is_added_beside_one_the_AppHost_has_commented_out_and_the_comment_is_left_as_it_was(MainWindow window)
+    {
+        string commented = $"    <!-- <PackageReference Include=\"Aspire.Hosting.PostgreSQL\" Version=\"{AspireApp.TemplatesVersion}\" /> -->\n";
         window.Confirm = (_, _, _) => Task.FromResult(true);
         Ui.WaitFor(() => window.WorkspaceModel!.Projects.Any(p => p.Name == "Plain" && p.Packages.Any(q => q.Name == "Npgsql")), "Plain's packages to be evaluated");
         Assert.Equal("Added Aspire orchestration", Add(window, "Plain", existing: true));
@@ -181,12 +282,10 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
             + $"    <PackageReference Include=\"Aspire.Hosting.PostgreSQL\" Version=\"{AspireApp.TemplatesVersion}\" />\n{commented}";
         Assert.True(hostProject.Contains(expected, StringComparison.Ordinal),
             $"The AppHost was not given Aspire.Hosting.Dotnet and Aspire.Hosting.PostgreSQL each on a line of its own after its last reference, beside the one commented out:\n{hostProject}");
-        window.Close();
     }
 
-    private void Reordered_named_AddProject_arguments_do_not_add_the_same_resource_twice()
+    private void Reordered_named_AddProject_arguments_do_not_add_the_same_resource_twice(MainWindow window)
     {
-        MainWindow window = Open();
         Assert.Equal("Added Aspire orchestration", Add(window, "Api", existing: true));
         string host = File.ReadAllText(project.PathOf("Host/Program.cs"));
         Assert.Contains("AddProject(projectPath: \"../Api/Api.csproj\", name: \"api\")", host, StringComparison.Ordinal);
@@ -196,25 +295,26 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
         Dictionary<string, byte[]> configured = Snapshot();
         Assert.Equal("Aspire orchestration is already configured", Add(window, "Api", existing: true));
         AssertSnapshot(configured);
-        window.Close();
+    }
+
+    private void PrepareConditionalCompilation()
+    {
+        string extensions = File.ReadAllText(project.PathOf("Defaults/Extensions.cs"));
+        project.Rewrite("Defaults/Extensions.cs", "#if NET8_0_OR_GREATER\n" + extensions + "\n#endif\n");
+        project.Write("Host/Legacy.cs", "#if !NET8_0_OR_GREATER\nusing Aspire.Hosting;\nvar legacy = DistributedApplication.CreateBuilder(args);\nlegacy.Build().Run();\n#endif\n");
     }
 
     /// <summary>Each project's code is read as it compiles: a ServiceDefaults whose extensions are declared under
     /// #if NET8_0_OR_GREATER is taken for one, and an AppHost's second builder, in a file under #if !NET8_0_OR_GREATER that
     /// its project never compiles, leaves its one builder's file the one the resource is added to.</summary>
-    private void Orchestration_reads_each_projects_code_as_it_compiles_taking_extensions_under_its_frameworks_symbols_and_passing_over_a_builder_it_never_compiles()
+    private void Orchestration_reads_each_projects_code_as_it_compiles_taking_extensions_under_its_frameworks_symbols_and_passing_over_a_builder_it_never_compiles(MainWindow window)
     {
-        string extensions = File.ReadAllText(project.PathOf("Defaults/Extensions.cs"));
-        project.Rewrite("Defaults/Extensions.cs", "#if NET8_0_OR_GREATER\n" + extensions + "\n#endif\n");
-        project.Write("Host/Legacy.cs", "#if !NET8_0_OR_GREATER\nusing Aspire.Hosting;\nvar legacy = DistributedApplication.CreateBuilder(args);\nlegacy.Build().Run();\n#endif\n");
-        MainWindow window = Open();
         Assert.Equal("Added Aspire orchestration", Add(window, "Api", existing: true));
         Assert.Contains("AddServiceDefaults()", File.ReadAllText(project.PathOf("Api/Program.cs")), StringComparison.Ordinal);
         Assert.Contains("Defaults", File.ReadAllText(project.PathOf("Api/Api.csproj")), StringComparison.Ordinal);
-        window.Close();
     }
 
-    private void A_conflicting_folder_or_resource_is_refused_before_any_solution_file_is_written(bool resource)
+    private void PrepareConflict(bool resource)
     {
         if (resource)
         {
@@ -225,18 +325,19 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
             Directory.CreateDirectory(project.PathOf("Shop.AppHost"));
             project.Write("Shop.AppHost/keep.txt", "This folder belongs to the user.\n");
         }
-        MainWindow window = Open();
+    }
+
+    private void A_conflicting_folder_or_resource_is_refused_before_any_solution_file_is_written(MainWindow window, bool resource)
+    {
         Dictionary<string, byte[]> before = Snapshot();
         string result = Add(window, "Api", existing: resource);
         Assert.StartsWith("Could not add Aspire orchestration:", result, StringComparison.Ordinal);
         Assert.Contains(resource ? "resource name" : "already exists", result, StringComparison.Ordinal);
         AssertSnapshot(before);
-        window.Close();
     }
 
-    private void Windows_ServiceDefaults_cannot_be_referenced_by_a_plain_service_and_refusal_writes_nothing()
+    private void Windows_ServiceDefaults_cannot_be_referenced_by_a_plain_service_and_refusal_writes_nothing(MainWindow window)
     {
-        MainWindow window = Open();
         Ui.WaitFor(() => window.WorkspaceModel!.Projects.Any(p => p.Name == "Plain" && p.TargetFrameworks.Contains(TestProjects.Framework)),
             "the plain service target framework to be evaluated");
         Dictionary<string, byte[]> before = Snapshot();
@@ -249,15 +350,13 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
         Assert.Contains("ServiceDefaults target framework", result, StringComparison.Ordinal);
         Assert.Contains("not compatible", result, StringComparison.Ordinal);
         AssertSnapshot(before);
-        window.Close();
     }
 
     /// <summary>New Project into a solution with an AppHost, with Aspire: the new web project joins that AppHost as a
     /// resource, with the ServiceDefaults of its framework the solution has, nothing else made, and the AppHost's
     /// configuration is chosen.</summary>
-    private void New_Project_with_Aspire_joins_the_solutions_AppHost_with_its_ServiceDefaults_and_the_AppHost_is_chosen()
+    private void New_Project_with_Aspire_joins_the_solutions_AppHost_with_its_ServiceDefaults_and_the_AppHost_is_chosen(MainWindow window)
     {
-        MainWindow window = Open();
         try
         {
             Ui.Run(window, AppActions.NewProject);
@@ -283,7 +382,6 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
         finally
         {
             NewProjectDialog.Remembered = ProjectSetup.None;
-            window.Close();
         }
     }
 
@@ -518,9 +616,9 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
         return folder;
     }
 
-    private MainWindow Open()
+    private MainWindow Open(bool languageServer = false)
     {
-        MainWindow window = project.Open(project.PathOf("Api/Program.cs"));
+        MainWindow window = project.Open(project.PathOf("Api/Program.cs"), languageServer: languageServer);
         Ui.WaitFor(() => window.WorkspaceModel!.Projects.Where(p => p.Exists).All(p => p.TargetFrameworks.Count > 0),
             "the orchestration candidates to finish evaluation");
         return window;
@@ -646,7 +744,57 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
 
     public sealed class Project : SharedProject
     {
+        private readonly Lazy<Task> templates;
+        private readonly Lazy<Task> cli;
+        private readonly Lazy<Task> shop;
+        private bool shopReady;
+
         public Project() : base("aspire-orchestration-")
+        {
+            templates = new Lazy<Task>(InstallTemplatesAsync, LazyThreadSafetyMode.ExecutionAndPublication);
+            cli = new Lazy<Task>(AspireCli.SetUpAsync, LazyThreadSafetyMode.ExecutionAndPublication);
+            shop = new Lazy<Task>(PrepareShopAsync, LazyThreadSafetyMode.ExecutionAndPublication);
+        }
+
+        public override ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+        public void EnsureTemplates() =>
+            Ui.AwaitPumped(Waiting.Apart(() => templates.Value), "the pinned Aspire templates installed", TimeSpan.FromMinutes(4));
+
+        public void EnsureCli() =>
+            Ui.AwaitPumped(Waiting.Apart(() => cli.Value), "the run's Aspire CLI set up", TimeSpan.FromMinutes(4));
+
+        public void EnsureShop() =>
+            Ui.AwaitPumped(Waiting.Apart(() => shop.Value), "the Aspire orchestration Shop solution prepared", (Restore.Limit * 2) + TestFolders.Spare);
+
+        public void ResetIfReady()
+        {
+            if (shopReady)
+            {
+                Reset();
+            }
+        }
+
+        public new MainWindow Open(string? file, Action<MainWindow>? before = null, string? state = null, bool languageServer = true, bool keepsLayout = false,
+            IReadOnlyDictionary<string, string>? godot = null, double width = 1200, double height = 800, bool seen = false)
+        {
+            EnsureShop();
+            return base.Open(file, before, state, languageServer, keepsLayout, godot, width, height, seen);
+        }
+
+        public new string Write(string name, string text)
+        {
+            EnsureShop();
+            return base.Write(name, text);
+        }
+
+        public new string Rewrite(string name, string text)
+        {
+            EnsureShop();
+            return base.Rewrite(name, text);
+        }
+
+        private async Task PrepareShopAsync()
         {
             Put("Shop.slnx", "<Solution><Project Path=\"Api/Api.csproj\" /><Project Path=\"Plain/Plain.csproj\" /><Project Path=\"Host/Host.csproj\" /><Project Path=\"Defaults/Defaults.csproj\" /><Project Path=\"WindowsDefaults/WindowsDefaults.csproj\" /></Solution>");
             foreach (string name in (string[])["Api", "Plain"])
@@ -662,29 +810,27 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
                 </Project>
                 """);
             Put("Host/Program.cs", "using Aspire.Hosting;\nvar builder = DistributedApplication.CreateBuilder(args);\nvar api = builder.AddProject(projectPath: \"../Api/Api.csproj\", name: \"api\");\nbuilder.Build().Run();\n");
-        }
-
-        /// <summary>The pinned Aspire templates installed, the ServiceDefaults projects made by them, and the solution restored.</summary>
-        public override async ValueTask InitializeAsync()
-        {
-            await InstallTemplates();
-            foreach ((string name, string framework) in new[] { ("Defaults", TestProjects.Framework), ("WindowsDefaults", TestProjects.Framework + "-windows") })
-            {
-                ChildResult made = await ChildProcesses.RunAsync(ProjectTemplates.NewCommand(
-                    ["aspire-servicedefaults", "--name", name, "--output", PathOf(name), "--framework", TestProjects.Framework, "--no-restore", "--no-update-check"], Folder),
-                    limit: TimeSpan.FromMinutes(3));
-                Assert.True(made.Succeeded, $"Could not create real ServiceDefaults fixture: {made.Output}{made.Error}");
-                string path = PathOf($"{name}/{name}.csproj");
-                string text = File.ReadAllText(path);
-                File.WriteAllText(path, text.Replace($">{TestProjects.Framework}<", $">{framework}<", StringComparison.Ordinal));
-            }
+            await templates.Value;
+            await Task.WhenAll(
+                CreateServiceDefaultsAsync("Defaults", TestProjects.Framework),
+                CreateServiceDefaultsAsync("WindowsDefaults", TestProjects.Framework + "-windows"));
             AspireApp.UseFeed(Folder);
-            // New Solution's set-up builds the AppHost it makes, which takes the bundle from the run's Aspire home.
-            await AspireCli.SetUpAsync();
             await PrepareAsync(byRealPath: true);
+            shopReady = true;
         }
 
-        private async Task InstallTemplates()
+        private async Task CreateServiceDefaultsAsync(string name, string framework)
+        {
+            ChildResult made = await ChildProcesses.RunAsync(ProjectTemplates.NewCommand(
+                ["aspire-servicedefaults", "--name", name, "--output", PathOf(name), "--framework", TestProjects.Framework, "--no-restore", "--no-update-check"], Folder),
+                limit: TimeSpan.FromMinutes(3));
+            Assert.True(made.Succeeded, $"Could not create real ServiceDefaults fixture: {made.Output}{made.Error}");
+            string path = PathOf($"{name}/{name}.csproj");
+            string text = File.ReadAllText(path);
+            File.WriteAllText(path, text.Replace($">{TestProjects.Framework}<", $">{framework}<", StringComparison.Ordinal));
+        }
+
+        private async Task InstallTemplatesAsync()
         {
             string version = AvaloniaApp.Metadata("AspireTemplatesVersion").ToLowerInvariant();
             string package = Path.Combine(AvaloniaApp.Metadata("NuGetPackageRoot"), "aspire.projecttemplates", version, $"aspire.projecttemplates.{version}.nupkg");

@@ -43,130 +43,170 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         ("using", "        using (resource)\n        {\n            total += 1;\n            total += 2;\n        }\n", "resource"),
     ];
 
-    /// <summary>The gate's code edits and safe deletes, as one flow.</summary>
+    /// <summary>Opens a file in the project with its warm language server, runs the steps resetting the window between
+    /// them, and closes it.</summary>
+    private void RunServed(string firstFile, params (string Name, Action<MainWindow> Step)[] steps)
+    {
+        MainWindow window = project.Open(firstFile);
+        try
+        {
+            bool reset = false;
+            foreach ((string name, Action<MainWindow> step) in steps)
+            {
+                if (reset)
+                {
+                    ResetWindow(window);
+                }
+                reset = true;
+                Flow.Step(name, () => step(window));
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>The gate's Optimize Imports, Introduce, Encapsulate Field, and Inline edits, as one flow.</summary>
     [Gate]
     [AvaloniaFact]
-    public void The_gates_code_edits_and_safe_deletes_hold_as_one_flow()
-    {
-        Flow.StepApart("Surround With and Complete Current Statement write their code around and after what is chosen or typed", () => new CodeEditsTests(project), t => t.Surround_with_and_complete_current_statement_write_their_code_around_and_after_what_is_chosen_or_typed());
-        Flow.StepApart("Optimize Imports, Introduce Field and Parameter and Encapsulate Field make their edits", () => new CodeEditsTests(project), t => t.Optimize_imports_introduce_field_and_parameter_and_encapsulate_field_make_their_edits());
-        Flow.StepApart("Introduce Variable offers one occurrence or all and makes a local in the place of each", () => new CodeEditsTests(project), t => t.Introduce_variable_offers_one_occurrence_or_all_and_makes_a_local_in_the_place_of_each());
-        Flow.StepApart("Inline puts a local's value in its use and a method's body in its call", () => new CodeEditsTests(project), t => t.Inline_puts_a_locals_value_in_its_use_and_a_methods_body_in_its_call());
-        Flow.StepApart("Safe Delete deletes an unused method at once and lists a used one's usages before deleting it when told to", () => new CodeEditsTests(project), t => t.Safe_delete_deletes_an_unused_method_at_once_and_lists_a_used_ones_usages_before_deleting_it_when_told_to());
-        Flow.StepApart("Safe Delete from a usage of a method declared in a file not open is undone from the solution view", () => new CodeEditsTests(project), t => t.Safe_delete_from_a_usage_of_a_method_declared_in_a_file_not_open_is_undone_from_the_solution_view());
-        Flow.StepApart("a rename reaching a file not open that changed on disk as the server worked is refused, and once the server has it lands right", () => new CodeEditsTests(project), t => t.A_rename_reaching_a_file_not_open_that_changed_on_disk_as_the_server_worked_is_refused_and_once_the_server_has_it_lands_right());
-        Flow.StepApart("Safe Delete in a file not open whose lines end in carriage returns keeps them", () => new CodeEditsTests(project), t => t.Safe_delete_in_a_file_not_open_whose_lines_end_in_carriage_returns_keeps_them());
-    }
+    public void The_gates_code_edits_hold_as_one_flow() => RunServed("Usings.cs",
+        ("Optimize Imports, Introduce Field and Parameter and Encapsulate Field make their edits", Optimize_imports_introduce_field_and_parameter_and_encapsulate_field_make_their_edits),
+        ("Introduce Variable offers one occurrence or all and makes a local in the place of each", Introduce_variable_offers_one_occurrence_or_all_and_makes_a_local_in_the_place_of_each),
+        ("Inline puts a local's value in its use and a method's body in its call", Inline_puts_a_locals_value_in_its_use_and_a_methods_body_in_its_call));
+
+    /// <summary>The gate's Safe Deletes and closed-file renames, as one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_safe_deletes_and_closed_file_renames_hold_as_one_flow() => RunServed("Calc.cs",
+        ("Safe Delete deletes an unused method at once and lists a used one's usages before deleting it when told to", Safe_delete_deletes_an_unused_method_at_once_and_lists_a_used_ones_usages_before_deleting_it_when_told_to),
+        ("Safe Delete from a usage of a method declared in a file not open is undone from the solution view", Safe_delete_from_a_usage_of_a_method_declared_in_a_file_not_open_is_undone_from_the_solution_view),
+        ("a rename reaching a file not open that changed on disk as the server worked is refused, and once the server has it lands right", window =>
+        {
+            WaitHeld(window, project.PathOf("Calc.cs"), File.ReadAllText(project.PathOf("Calc.cs")));
+            A_rename_reaching_a_file_not_open_that_changed_on_disk_as_the_server_worked_is_refused_and_once_the_server_has_it_lands_right(window);
+        }),
+        ("Safe Delete in a file not open whose lines end in carriage returns keeps them", Safe_delete_in_a_file_not_open_whose_lines_end_in_carriage_returns_keeps_them));
 
     /// <summary>Surround With indents the code it wraps but never the lines inside a string; and a rename right after
     /// undoing one is made in the file not open the Undo wrote.</summary>
     [AvaloniaFact]
     public void Surround_with_keeps_a_strings_lines_and_a_rename_after_an_undo_reaches_the_file_the_undo_wrote()
     {
-        Flow.StepApart("Surround With indents the code it wraps but never the lines inside a string", () => new CodeEditsTests(project), t => t.Surround_with_indents_the_code_it_wraps_but_never_the_lines_inside_a_string());
-        Flow.StepApart("a rename right after undoing one is made in the file not open the Undo wrote", () => new CodeEditsTests(project), t => t.A_rename_right_after_undoing_one_is_made_in_the_file_not_open_the_undo_wrote());
+        Flow.Step("Surround With indents the code it wraps but never the lines inside a string",
+            Surround_with_indents_the_code_it_wraps_but_never_the_lines_inside_a_string);
+        Flow.Step("a rename right after undoing one is made in the file not open the Undo wrote",
+            A_rename_right_after_undoing_one_is_made_in_the_file_not_open_the_undo_wrote);
     }
 
     /// <summary>Surround With wraps the statements chosen in each of its templates and leaves the caret at the
     /// template's end, each taken back by one Undo; Complete Current Statement closes what is typed (an if, a call, a
     /// declaration, a method) and puts the caret where the next code goes; and around an expression Surround With
     /// offers a cast and parentheses, around types a namespace.</summary>
-    private void Surround_with_and_complete_current_statement_write_their_code_around_and_after_what_is_chosen_or_typed()
+    [Gate]
+    [AvaloniaFact]
+    public void Surround_with_and_complete_current_statement_write_their_code_around_and_after_what_is_chosen_or_typed()
     {
         MainWindow window = project.Open("Sum.cs", languageServer: false);
-        CodeEditor editor = window.EditorArea.CodeEditor;
-        string before = editor.Document.Snapshot.ToString();
-        foreach ((string template, string written, string first) in StatementTemplates)
+        try
         {
-            Choose(editor, TwoLines);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string before = editor.Document.Snapshot.ToString();
+            foreach ((string template, string written, string first) in StatementTemplates)
+            {
+                Choose(editor, TwoLines);
+                editor.Focus();
+                Ui.Run(window, AppActions.SurroundWith);
+                Assert.Equal(["if", "while", "for", "do", "lock", "()", "{}", "try", "tryf", "#if", "#region", "foreach", "using"], window.Assist.Offered);
+                Pick(window, template);
+                string text = editor.Document.Snapshot.ToString();
+                Assert.True(text.Contains("        int total = 0;\n" + written + "        return total;\n", StringComparison.Ordinal),
+                    $"Surround With {template} did not wrap the two statements as Rider writes it:\n{text}");
+                Assert.True(first == Selected(editor), $"Surround With {template} chose '{Selected(editor)}' to type over first, not '{first}'");
+
+                for (int field = 0; field < 3 && editor.IsInSnippet; field++)
+                {
+                    Ui.Press(window, "TAB");
+                }
+                Assert.False(editor.IsInSnippet, $"{template} was still being filled in after three Tabs");
+                Assert.Equal(template == "try" ? "Console.WriteLine(e);\n            throw;" : string.Empty, Selected(editor));
+                int expected = template switch
+                {
+                    "try" => text.IndexOf("throw;", StringComparison.Ordinal) + "throw;".Length,
+                    "tryf" => text.IndexOf("finally\n        {\n            ", StringComparison.Ordinal) + "finally\n        {\n            ".Length,
+                    _ => text.IndexOf("total += 2;", StringComparison.Ordinal) + "total += 2;".Length,
+                };
+                Assert.True(expected == editor.Selections.Primary.Caret,
+                    $"After {template} the caret is at {editor.CaretPosition}, not where Rider leaves it:\n{text.Insert(editor.Selections.Primary.Caret, "|")}");
+
+                Ui.Run(window, EditorActions.Undo);
+                Assert.True(before == editor.Document.Snapshot.ToString(), $"Undo after {template} left:\n{editor.Document.Snapshot}");
+            }
+
+            string Text() => editor.Document.Snapshot.ToString();
+            int After(string code) => Text().IndexOf(code, StringComparison.Ordinal) + code.Length;
+            Ui.PlaceAfter(editor, "int total = 0;");
+            editor.Focus();
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("if (total > 0");
+            Ui.Run(window, AppActions.CompleteStatement);
+            Assert.Contains("        int total = 0;\n        if (total > 0)\n        {\n            \n        }\n        total += 1;\n", Text(), StringComparison.Ordinal);
+            Assert.Equal(After("if (total > 0)\n        {\n            "), editor.Selections.Primary.Caret);
+
+            window.KeyTextInput("Report(total");
+            Ui.Run(window, AppActions.CompleteStatement);
+            Assert.Contains("        {\n            Report(total);\n            \n        }\n", Text(), StringComparison.Ordinal);
+            Assert.Equal(After("Report(total);\n            "), editor.Selections.Primary.Caret);
+
+            window.KeyTextInput("int doubled = total * 2");
+            Ui.Run(window, AppActions.CompleteStatement);
+            Assert.Contains("            Report(total);\n            int doubled = total * 2;\n            \n        }\n", Text(), StringComparison.Ordinal);
+            Assert.Equal(After("int doubled = total * 2;\n            "), editor.Selections.Primary.Caret);
+
+            Ui.PlaceAfter(editor, "        return total;\n    }");
+            Ui.Press(window, "ENTER");
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("static void Report(int value");
+            Ui.Run(window, AppActions.CompleteStatement);
+            Assert.True(Text().EndsWith("\n    static void Report(int value)\n    {\n        \n    }\n}\n", StringComparison.Ordinal),
+                $"The method's signature was not completed as Rider completes it:\n{Text().Insert(editor.Selections.Primary.Caret, "|")}");
+            Assert.Equal(After("static void Report(int value)\n    {\n        "), editor.Selections.Primary.Caret);
+
+            Choose(editor, "return total", skip: "return ".Length);
             editor.Focus();
             Ui.Run(window, AppActions.SurroundWith);
-            Assert.Equal(["if", "while", "for", "do", "lock", "()", "{}", "try", "tryf", "#if", "#region", "foreach", "using"], window.Assist.Offered);
-            Pick(window, template);
-            string text = editor.Document.Snapshot.ToString();
-            Assert.True(text.Contains("        int total = 0;\n" + written + "        return total;\n", StringComparison.Ordinal),
-                $"Surround With {template} did not wrap the two statements as Rider writes it:\n{text}");
-            Assert.True(first == Selected(editor), $"Surround With {template} chose '{Selected(editor)}' to type over first, not '{first}'");
+            Assert.Equal(["()", "{}", "cast"], window.Assist.Offered);
+            // Its digit chooses it: 0 is the cast, its type to be typed first.
+            Ui.Press(window, "0");
+            Assert.Contains("        return (()total);\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+            window.KeyTextInput("long");
+            Ui.Press(window, "TAB");
+            string wrapped = editor.Document.Snapshot.ToString();
+            Assert.Contains("        return ((long)total);\n", wrapped, StringComparison.Ordinal);
+            Assert.Equal(wrapped.IndexOf("((long)total)", StringComparison.Ordinal) + "((long)total)".Length, editor.Selections.Primary.Caret);
 
-            for (int field = 0; field < 3 && editor.IsInSnippet; field++)
-            {
-                Ui.Press(window, "TAB");
-            }
-            Assert.False(editor.IsInSnippet, $"{template} was still being filled in after three Tabs");
-            Assert.Equal(template == "try" ? "Console.WriteLine(e);\n            throw;" : string.Empty, Selected(editor));
-            int expected = template switch
-            {
-                "try" => text.IndexOf("throw;", StringComparison.Ordinal) + "throw;".Length,
-                "tryf" => text.IndexOf("finally\n        {\n            ", StringComparison.Ordinal) + "finally\n        {\n            ".Length,
-                _ => text.IndexOf("total += 2;", StringComparison.Ordinal) + "total += 2;".Length,
-            };
-            Assert.True(expected == editor.Selections.Primary.Caret,
-                $"After {template} the caret is at {editor.CaretPosition}, not where Rider leaves it:\n{text.Insert(editor.Selections.Primary.Caret, "|")}");
+            // 6 is parentheses, the caret after what they wrap.
+            Choose(editor, "total += 1", skip: 0);
+            Ui.Run(window, AppActions.SurroundWith);
+            Ui.Press(window, "6");
+            wrapped = editor.Document.Snapshot.ToString();
+            Assert.Contains("        (total += 1);\n", wrapped, StringComparison.Ordinal);
+            Assert.Equal(wrapped.IndexOf("(total += 1)", StringComparison.Ordinal) + "(total += 1".Length, editor.Selections.Primary.Caret);
 
-            Ui.Run(window, EditorActions.Undo);
-            Assert.True(before == editor.Document.Snapshot.ToString(), $"Undo after {template} left:\n{editor.Document.Snapshot}");
+            window.OpenFile(project.PathOf("Two.cs"));
+            Ui.Settle();
+            editor.Selections = SelectionSet.Single(new Selection(0, editor.Document.Snapshot.Length));
+            editor.Focus();
+            Ui.Run(window, AppActions.SurroundWith);
+            Assert.Contains("namespace", window.Assist.Offered);
+            Pick(window, "namespace");
+            Assert.Equal("namespace MyNamespace\n{\n    class First\n    {\n    }\n\n    class Second\n    {\n    }\n}\n", editor.Document.Snapshot.ToString());
+            Assert.Equal("MyNamespace", Selected(editor));
         }
-
-        string Text() => editor.Document.Snapshot.ToString();
-        int After(string code) => Text().IndexOf(code, StringComparison.Ordinal) + code.Length;
-        Ui.PlaceAfter(editor, "int total = 0;");
-        editor.Focus();
-        Ui.Press(window, "ENTER");
-        window.KeyTextInput("if (total > 0");
-        Ui.Run(window, AppActions.CompleteStatement);
-        Assert.Contains("        int total = 0;\n        if (total > 0)\n        {\n            \n        }\n        total += 1;\n", Text(), StringComparison.Ordinal);
-        Assert.Equal(After("if (total > 0)\n        {\n            "), editor.Selections.Primary.Caret);
-
-        window.KeyTextInput("Report(total");
-        Ui.Run(window, AppActions.CompleteStatement);
-        Assert.Contains("        {\n            Report(total);\n            \n        }\n", Text(), StringComparison.Ordinal);
-        Assert.Equal(After("Report(total);\n            "), editor.Selections.Primary.Caret);
-
-        window.KeyTextInput("int doubled = total * 2");
-        Ui.Run(window, AppActions.CompleteStatement);
-        Assert.Contains("            Report(total);\n            int doubled = total * 2;\n            \n        }\n", Text(), StringComparison.Ordinal);
-        Assert.Equal(After("int doubled = total * 2;\n            "), editor.Selections.Primary.Caret);
-
-        Ui.PlaceAfter(editor, "        return total;\n    }");
-        Ui.Press(window, "ENTER");
-        Ui.Press(window, "ENTER");
-        window.KeyTextInput("static void Report(int value");
-        Ui.Run(window, AppActions.CompleteStatement);
-        Assert.True(Text().EndsWith("\n    static void Report(int value)\n    {\n        \n    }\n}\n", StringComparison.Ordinal),
-            $"The method's signature was not completed as Rider completes it:\n{Text().Insert(editor.Selections.Primary.Caret, "|")}");
-        Assert.Equal(After("static void Report(int value)\n    {\n        "), editor.Selections.Primary.Caret);
-
-        Choose(editor, "return total", skip: "return ".Length);
-        editor.Focus();
-        Ui.Run(window, AppActions.SurroundWith);
-        Assert.Equal(["()", "{}", "cast"], window.Assist.Offered);
-        // Its digit chooses it: 0 is the cast, its type to be typed first.
-        Ui.Press(window, "0");
-        Assert.Contains("        return (()total);\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
-        window.KeyTextInput("long");
-        Ui.Press(window, "TAB");
-        string wrapped = editor.Document.Snapshot.ToString();
-        Assert.Contains("        return ((long)total);\n", wrapped, StringComparison.Ordinal);
-        Assert.Equal(wrapped.IndexOf("((long)total)", StringComparison.Ordinal) + "((long)total)".Length, editor.Selections.Primary.Caret);
-
-        // 6 is parentheses, the caret after what they wrap.
-        Choose(editor, "total += 1", skip: 0);
-        Ui.Run(window, AppActions.SurroundWith);
-        Ui.Press(window, "6");
-        wrapped = editor.Document.Snapshot.ToString();
-        Assert.Contains("        (total += 1);\n", wrapped, StringComparison.Ordinal);
-        Assert.Equal(wrapped.IndexOf("(total += 1)", StringComparison.Ordinal) + "(total += 1".Length, editor.Selections.Primary.Caret);
-
-        window.OpenFile(project.PathOf("Two.cs"));
-        Ui.Settle();
-        editor.Selections = SelectionSet.Single(new Selection(0, editor.Document.Snapshot.Length));
-        editor.Focus();
-        Ui.Run(window, AppActions.SurroundWith);
-        Assert.Contains("namespace", window.Assist.Offered);
-        Pick(window, "namespace");
-        Assert.Equal("namespace MyNamespace\n{\n    class First\n    {\n    }\n\n    class Second\n    {\n    }\n}\n", editor.Document.Snapshot.ToString());
-        Assert.Equal("MyNamespace", Selected(editor));
-        window.Close();
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>Surround With around statements holding a verbatim string and an interpolated one, each over two lines,
@@ -189,9 +229,8 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
     /// the rest; Introduce Field makes a constant a field of the type and says why not for anything else, one Undo
     /// taking it back; Introduce Parameter makes an expression a parameter and passes it at every call; and Encapsulate
     /// Field offers the choice of using the property and makes it.</summary>
-    private void Optimize_imports_introduce_field_and_parameter_and_encapsulate_field_make_their_edits()
+    private void Optimize_imports_introduce_field_and_parameter_and_encapsulate_field_make_their_edits(MainWindow window)
     {
-        MainWindow window = project.Open("Usings.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Text() => editor.Document.Snapshot.ToString();
         editor.Focus();
@@ -244,14 +283,13 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         Ui.WaitFor(() => Text().Contains("public int Count", StringComparison.Ordinal), "the property to be made");
         Assert.Contains("private int count;", Text(), StringComparison.Ordinal);
         Assert.Contains("public void Add() => Count++;", Text(), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>Introduce Variable over an expression the method uses twice offers the server's two choices, and the one
     /// for every occurrence makes a local of it in the place of each, one Undo taking it back.</summary>
-    private void Introduce_variable_offers_one_occurrence_or_all_and_makes_a_local_in_the_place_of_each()
+    private void Introduce_variable_offers_one_occurrence_or_all_and_makes_a_local_in_the_place_of_each(MainWindow window)
     {
-        MainWindow window = project.Open("Prices.cs");
+        Open(window, "Prices.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Text() => editor.Document.Snapshot.ToString();
         string prices = Text();
@@ -266,14 +304,13 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         Assert.Equal("Introduce Variable done", window.Status);
         Ui.Run(window, EditorActions.Undo);
         Assert.True(Text() == prices, $"One Undo did not take the local back:\n{Text()}");
-        window.Close();
     }
 
     /// <summary>Inline on a local puts its value in its one use at once; on the call of a method called once it offers
     /// to inline the method or to keep it too, and inlining puts its body in the call's place and deletes it.</summary>
-    private void Inline_puts_a_locals_value_in_its_use_and_a_methods_body_in_its_call()
+    private void Inline_puts_a_locals_value_in_its_use_and_a_methods_body_in_its_call(MainWindow window)
     {
-        MainWindow window = project.Open("Inlined.cs");
+        Open(window, "Inlined.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Text() => editor.Document.Snapshot.ToString();
         Ui.PlaceAfter(editor, "int are");
@@ -290,15 +327,14 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         PickTitled(window, "Inline 'Half(int value)'");
         Ui.WaitFor(() => Text().Contains("Quarter(int value) => value / 2 + 1;", StringComparison.Ordinal), () => $"the method's body to take the call's place:\n{Text()}");
         Assert.DoesNotContain("Half", Text(), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>A method nothing uses goes at once, its doc comment and the blank line before it with it; one that is
     /// called has its calls listed and is deleted only when told to, from a usage too, the call left to fix; and Undo
     /// in the Solution view puts the declaration back.</summary>
-    private void Safe_delete_deletes_an_unused_method_at_once_and_lists_a_used_ones_usages_before_deleting_it_when_told_to()
+    private void Safe_delete_deletes_an_unused_method_at_once_and_lists_a_used_ones_usages_before_deleting_it_when_told_to(MainWindow window)
     {
-        MainWindow window = project.Open("Calc.cs");
+        Open(window, "Calc.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Text() => editor.Document.Snapshot.ToString();
 
@@ -328,14 +364,13 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         Ui.WaitFor(() => !Text().Contains("Twice(int", StringComparison.Ordinal), "the used method to be deleted anyway");
         Assert.Equal("static class Calc\n{\n    public static int Four() => Twice(2);\n}\n", Text());
         Assert.Equal("Deleted the method 'Twice', leaving 2 usages to fix", window.Status);
-        window.Close();
     }
 
-    private void Safe_delete_from_a_usage_of_a_method_declared_in_a_file_not_open_is_undone_from_the_solution_view()
+    private void Safe_delete_from_a_usage_of_a_method_declared_in_a_file_not_open_is_undone_from_the_solution_view(MainWindow window)
     {
         string calc = project.PathOf("Calc.cs");
         string before = File.ReadAllText(calc);
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         List<string> asked = [];
         Ui.PlaceAfter(editor, "Calc.Twi");
@@ -358,13 +393,12 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         Assert.Equal(["Undo"], asked);
         string after = File.ReadAllText(calc);
         Assert.True(after == before, $"Undo did not put back what Safe Delete took out of Calc.cs, which was not open, so only Local History has it:\n{after}");
-        window.Close();
     }
 
-    private void A_rename_reaching_a_file_not_open_that_changed_on_disk_as_the_server_worked_is_refused_and_once_the_server_has_it_lands_right()
+    private void A_rename_reaching_a_file_not_open_that_changed_on_disk_as_the_server_worked_is_refused_and_once_the_server_has_it_lands_right(MainWindow window)
     {
         string calc = project.PathOf("Calc.cs");
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string program = editor.Document.Snapshot.ToString();
 
@@ -392,21 +426,7 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         Assert.Equal(program, editor.Document.Snapshot.ToString());
 
         // Asked again once the server holds the file as written, it lands where the name is now.
-        string held = Passenger.Roslyn.Extension.TextHash.Of(written);
-        string served = Passenger.Core.PathNames.Canonical(calc);
-        Task<IReadOnlyList<Passenger.Roslyn.Extension.TextHeld>>? asking = null;
-        Ui.WaitFor(() =>
-        {
-            if (asking is { IsCompletedSuccessfully: true } done && done.Result is [{ Hash: { } hash }] && hash == held)
-            {
-                return true;
-            }
-            if (asking is null || asking.IsCompleted)
-            {
-                asking = window.CSharpService!.Session!.HeldTextsAsync([served]);
-            }
-            return false;
-        }, "the language server to hold Calc.cs as it was written");
+        WaitHeld(window, calc, written);
         editor.Selections = SelectionSet.Single(editor.Document.Snapshot.ToString().IndexOf("Calc.Twi", StringComparison.Ordinal) + "Calc.Twi".Length);
         Ui.Run(window, AppActions.Rename);
         Ui.Settle();
@@ -416,7 +436,6 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         Assert.True(File.ReadAllText(calc) != written, $"Asked again once the server held Calc.cs, the rename was not applied: {window.Status}");
         Assert.Equal(written.Replace("Twice", "Double", StringComparison.Ordinal), File.ReadAllText(calc));
         Assert.Contains("Calc.Double(2)", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>Undo of a rename writes back the file not open it changed, and a rename at once after it, through that file,
@@ -462,11 +481,10 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         Ui.Settle();
     }
 
-    private void Safe_delete_in_a_file_not_open_whose_lines_end_in_carriage_returns_keeps_them()
+    private void Safe_delete_in_a_file_not_open_whose_lines_end_in_carriage_returns_keeps_them(MainWindow window)
     {
-        string halve = project.Write("Halve.cs", "static class Halve\r{\r    public static int Of(int value) => value / 2;\r\r    public static int Two() => 1;\r}\r");
-        project.Write("Halves.cs", "static class Halves\n{\n    public static int Four() => Halve.Of(8);\n}\n");
-        MainWindow window = project.Open("Halves.cs");
+        string halve = project.PathOf("Halve.cs");
+        Open(window, "Halves.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "Halve.O");
         editor.Focus();
@@ -476,7 +494,64 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         string after = File.ReadAllText(halve);
         Assert.True(!after.Contains('\n', StringComparison.Ordinal) && after.StartsWith("static class Halve\r{\r", StringComparison.Ordinal) && after.EndsWith("    public static int Two() => 1;\r}\r", StringComparison.Ordinal),
             $"Safe Delete wrote Halve.cs, whose lines end in carriage returns, with other line breaks: {after.Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}");
-        window.Close();
+    }
+
+    /// <summary>Opens a project file in the shared window and gives its editor the keys.</summary>
+    private void Open(MainWindow window, string file)
+    {
+        window.OpenFile(project.PathOf(file));
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Settle();
+    }
+
+    /// <summary>Closes any open popup and every open tab without saving edits, ready for the next step.</summary>
+    private void ResetWindow(MainWindow window)
+    {
+        window.Confirm = null!;
+        window.Assist.Dismiss(window);
+        if (window.IsPopupOpen || window.Assist.IsCompletionOpen || window.Assist.HoverText is not null)
+        {
+            Ui.Press(window, "ESCAPE");
+        }
+        List<(string Path, string Text)> dirty = [];
+        foreach (Passenger.App.Workspace.OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            if (open.Text.IsModified && open.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+                && Passenger.Core.PathNames.IsUnder(open.Path, project.Folder) && File.Exists(open.Path))
+            {
+                dirty.Add((open.Path, File.ReadAllText(open.Path)));
+            }
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        Ui.Settle();
+        if (dirty.Count > 0 && window.CSharpService is { IsReady: true, Session: not null })
+        {
+            foreach ((string path, string text) in dirty)
+            {
+                WaitHeld(window, path, text);
+            }
+        }
+    }
+
+    /// <summary>Waits until the language server holds <paramref name="path"/> as <paramref name="text"/>.</summary>
+    private static void WaitHeld(MainWindow window, string path, string text)
+    {
+        string held = Passenger.Roslyn.Extension.TextHash.Of(text);
+        string served = Passenger.Core.PathNames.Canonical(path);
+        Task<IReadOnlyList<Passenger.Roslyn.Extension.TextHeld>>? asking = null;
+        Ui.WaitFor(() =>
+        {
+            if (asking is { IsCompletedSuccessfully: true } done && done.Result is [{ Hash: { } hash }] && hash == held)
+            {
+                return true;
+            }
+            if (asking is null || asking.IsCompleted)
+            {
+                asking = window.CSharpService!.Session!.HeldTextsAsync([served]);
+            }
+            return false;
+        }, $"the language server to hold {Path.GetFileName(path)} as it was written");
     }
 
     /// <summary>Chooses code in the editor: <paramref name="length"/> characters (all of <paramref name="code"/> when not
@@ -535,13 +610,17 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
         return DialogButtonsTests.Check(window.OwnedWindows.OfType<ConfirmDialog>().Single());
     }
 
-    /// <summary>A small console project on disk, restored once for every test, and the warm server they share on it; a
-    /// window never saves what its test typed.</summary>
+    /// <summary>A small console project on disk, restored lazily on the first opening that starts the language server,
+    /// and the warm server they share on it; a window never saves what its test typed.</summary>
     public sealed class Project : SharedProject
     {
+        private bool restored;
+
         public Project()
             : base("edits-")
         {
+            Directory.CreateDirectory(PathOf("bin"));
+            Directory.CreateDirectory(PathOf("obj"));
             File.WriteAllText(PathOf("Edits.csproj"),
                 TestProjects.Console());
             File.WriteAllText(PathOf("Program.cs"), "class Program\n{\n    static void Main()\n    {\n        int four = Calc.Twice(2) + Calc.Four() + Sum.Of() + Scale.Two();\n    }\n}\n");
@@ -558,6 +637,21 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
             File.WriteAllText(PathOf("Prices.cs"), "static class Prices\n{\n    public static int Total(int price, int count)\n    {\n        return price * count + price * count / 10;\n    }\n}\n");
             File.WriteAllText(PathOf("Inlined.cs"), "static class Inlined\n{\n    public static int Area(int width, int height)\n    {\n        int area = width * height;\n"
                 + "        return area + 1;\n    }\n\n    private static int Half(int value) => value / 2;\n\n    public static int Quarter(int value) => Half(value) + 1;\n}\n");
+            File.WriteAllText(PathOf("Halve.cs"), "static class Halve\r{\r    public static int Of(int value) => value / 2;\r\r    public static int Two() => 1;\r}\r");
+            File.WriteAllText(PathOf("Halves.cs"), "static class Halves\n{\n    public static int Four() => Halve.Of(8);\n}\n");
+        }
+
+        public override ValueTask InitializeAsync() => new(PrepareAsync(restore: false));
+
+        /// <summary>Opens <paramref name="file"/> on the project, restoring once when the language server is requested.</summary>
+        public MainWindow Open(string file, bool languageServer = true)
+        {
+            if (languageServer && !restored)
+            {
+                Restore.Run(Folder);
+                restored = true;
+            }
+            return base.Open(file, languageServer: languageServer);
         }
     }
 }

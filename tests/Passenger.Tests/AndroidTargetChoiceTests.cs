@@ -16,7 +16,7 @@ namespace Passenger.Tests;
 /// ANDROID_AVD_HOME names, and none is booted. Skips, saying why, without the Android workload, its SDK and a JDK, with a
 /// device connected, or with no system image for this machine's processor. It sets the process's ANDROID_AVD_HOME, so it
 /// runs alone. A run on an Android target leaves the other platforms' targets listed.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class AndroidTargetChoiceTests : IDisposable
 {

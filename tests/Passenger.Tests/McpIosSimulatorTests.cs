@@ -16,7 +16,7 @@ namespace Passenger.Tests;
 /// simulator it booted shuts down. Skips, saying why, off a Mac, without the iOS workload, Xcode or an iPhone simulator
 /// shut down, or nuget.org's Avalonia iOS packages. Alone, the simulator shared with AvaloniaSimulatorTests; a simulator
 /// the run booted is shut down at its end.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class McpIosSimulatorTests : McpRig
 {

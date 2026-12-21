@@ -17,7 +17,7 @@ namespace Passenger.Tests;
 /// was, its name scope too; a resource dictionary App.xaml merges, saved, reaching what uses it; what the app added in code
 /// kept through both; two files of one name told apart; and a control in a folder named C#. WPF's window shows on the
 /// screen, and WPF runs on Windows alone, so elsewhere the tests skip; run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class WpfXamlHotReloadTests : IClassFixture<RestoredFolders>, IDisposable
 {
     private const string OnlyOnWindows = "WPF runs on Windows alone";

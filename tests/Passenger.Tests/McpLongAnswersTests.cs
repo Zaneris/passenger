@@ -16,6 +16,7 @@ namespace Passenger.Tests;
 /// a build of them, a file's text before a change, a long history read on past each answer, a commit of a thousand files, a
 /// thousand tests, the IDE's actions, and a solution of hundreds of programs, their run configurations and thousands of
 /// routes.</summary>
+[Collection(Beside.Name)]
 public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
 {
     /// <summary>The fixture each step of a flow takes for an instance of its own.</summary>
@@ -42,20 +43,24 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>The binary operators a twin method's statement goes on with, by its number's other digits.</summary>
     private static readonly string[] Operators = ["+", "-", "*", "/", "%", "&", "|", "^", "<<", ">>"];
 
-    /// <summary>Answers held to their limit as one flow, each step one test's check in an instance of its own: every
-    /// answer that grows with the code saying how many it left out and how to read them, a line longer than an answer
-    /// cut with its pieces joining whole, and a workspace of hundreds of projects and thousands of routes and a
-    /// solution of hundreds of programs held to the limit, each listing a folder's within.</summary>
+    /// <summary>Answers held to their limit run concurrently, each check in an instance of its own: code symbols,
+    /// usages, callers, finds and clones, a large file's diagnostics, outline, text, build and local history, a long
+    /// history, large commit, many tests and IDE actions, a line longer than an answer cut and rejoined, and wide
+    /// solutions of hundreds of projects, routes and run configurations.</summary>
     [Fact]
     public async Task An_agents_answers_hold_to_their_limit_however_large_the_code_saying_what_they_left_out_and_how_to_read_on()
     {
-        await Flow.StepApartAsync("every answer that grows with the code holds to the limit saying how many it left out and how to read them", () => new McpLongAnswersTests(restored), t => t.Every_answer_that_grows_with_the_code_holds_to_the_limit_saying_how_many_it_left_out_and_how_to_read_them());
-        await Flow.StepApartAsync("a line longer than an answer is cut saying how to read on and its pieces join whole", () => new McpLongAnswersTests(restored), t => t.A_line_longer_than_an_answer_is_cut_saying_how_to_read_on_and_its_pieces_join_whole());
-        await Flow.StepApartAsync("a workspace of hundreds of projects and thousands of routes holds to the limit and within lists those of a folder or file whole", () => new McpLongAnswersTests(restored), t => t.A_workspace_of_hundreds_of_projects_and_thousands_of_routes_holds_to_the_limit_and_within_lists_those_of_a_folder_or_file_whole());
-        await Flow.StepApartAsync("a solution of hundreds of programs holds its run configurations and open files to the limit and within lists those of a folder or file whole", () => new McpLongAnswersTests(restored), t => t.A_solution_of_hundreds_of_programs_holds_its_run_configurations_and_open_files_to_the_limit_and_within_lists_those_of_a_folder_or_file_whole());
+        restored.Expect(2);
+        await Flow.ApartAllAsync(3, () => new McpLongAnswersTests(restored),
+            ("usages callers finds symbols and clones hold to the limit saying how many they left out and how to read them", t => t.Usages_callers_finds_symbols_and_clones_hold_to_the_limit()),
+            ("a large files diagnostics outline text build and local history hold to the limit saying how to read on", t => t.A_large_files_diagnostics_outline_text_build_and_local_history_hold_to_the_limit()),
+            ("a workspace of hundreds of projects and thousands of routes holds to the limit and within lists those of a folder or file whole", t => t.A_workspace_of_hundreds_of_projects_and_thousands_of_routes_holds_to_the_limit_and_within_lists_those_of_a_folder_or_file_whole()),
+            ("a long history a large commit many tests and the IDEs actions hold to the limit", t => t.A_long_history_a_large_commit_many_tests_and_the_IDEs_actions_hold_to_the_limit()),
+            ("a solution of hundreds of programs holds its run configurations and open files to the limit and within lists those of a folder or file whole", t => t.A_solution_of_hundreds_of_programs_holds_its_run_configurations_and_open_files_to_the_limit_and_within_lists_those_of_a_folder_or_file_whole()),
+            ("a line longer than an answer is cut saying how to read on and its pieces join whole", t => t.A_line_longer_than_an_answer_is_cut_saying_how_to_read_on_and_its_pieces_join_whole()));
     }
 
-    private async Task Every_answer_that_grows_with_the_code_holds_to_the_limit_saying_how_many_it_left_out_and_how_to_read_them()
+    private async Task Usages_callers_finds_symbols_and_clones_hold_to_the_limit()
     {
         await TakeFolderAsync();
         Write("Much.cs", "static class Much\n{\n    public static int Used(int value) => value;\n}\n");
@@ -63,7 +68,6 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         {
             Write($"Calls/C{file}.cs", $"static class C{file}\n{{\n{string.Concat(Enumerable.Range(0, CallsEach).Select(m => $"    public static int M{m}() => Much.Used({m});\n"))}}}\n");
         }
-        Write("Big.cs", $"static class Big\n{{\n{string.Concat(Enumerable.Range(0, BigMembers).Select(i => $"    static void B{i}()\n    {{\n        int unused{i} = {i};\n    }}\n"))}}}\n");
         string[] methods = [.. Enumerable.Range(0, TwinMethods).Select(m => $"M{m:0000}")];
         for (int copy = 0; copy < TwinCopies; copy++)
         {
@@ -123,6 +127,13 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         }
         Assert.True(turns > 2 && twins.Order(StringComparer.Ordinal).SequenceEqual(methods),
             $"clones read in {turns} turns listed {twins.Count} groups of the {methods.Length} methods written in each of {TwinCopies} twins: {string.Join("; ", twins.Take(20))}");
+    }
+
+    private async Task A_large_files_diagnostics_outline_text_build_and_local_history_hold_to_the_limit()
+    {
+        await TakeFolderAsync();
+        Write("Big.cs", $"static class Big\n{{\n{string.Concat(Enumerable.Range(0, BigMembers).Select(i => $"    static void B{i}()\n    {{\n        int unused{i} = {i};\n    }}\n"))}}}\n");
+        await using McpClient client = await Start(["--mcp", Folder]);
 
         // A file of thousands of members and warnings: its findings, its outline and its text, each read on from where it stopped.
         CallToolResult findings = await Held(client, McpTools.Diagnostics, new() { ["path"] = "Big.cs" });
@@ -158,7 +169,10 @@ public sealed class McpLongAnswersTests : McpRig, IClassFixture<RestoredFolders>
         int from = int.Parse(beforeMore.Groups[2].Value, CultureInfo.InvariantCulture);
         JsonElement rest = Json(await Held(client, McpTools.LocalHistory, new() { ["path"] = "Big.cs", ["set"] = set, ["from"] = from }));
         Assert.StartsWith(File.ReadAllLines(Path.Combine(Folder, "Big.cs"))[from - 1], rest.GetProperty("text").GetString()!, StringComparison.Ordinal);
+    }
 
+    private async Task A_long_history_a_large_commit_many_tests_and_the_IDEs_actions_hold_to_the_limit()
+    {
         // A long history, a commit of a thousand files, and a thousand tests, in a folder of their own.
         string tests = await ManyTestsAsync();
         await using McpClient other = await Start(["--mcp", tests], languageServer: false);

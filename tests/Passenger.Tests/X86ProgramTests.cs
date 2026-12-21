@@ -24,7 +24,7 @@ namespace Passenger.Tests;
 /// what the program runs on is named before it starts; and off Windows it is refused, as .NET runs x86 programs on Windows
 /// alone. A release, which carries no 32-bit debugger, downloads its own the first time it debugs a 32-bit program. Profile records it as Run starts it, and Run with Hot Reload runs it under dotnet watch. Its packs come from
 /// nuget.org, which the test folder names. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class X86ProgramTests
 {
     /// <summary>The program: where it was started from and the processor it runs as, each on a line of its own.</summary>

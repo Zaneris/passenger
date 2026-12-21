@@ -13,7 +13,7 @@ namespace Passenger.Tests;
 /// node's script lacks, Structure lists its tree and follows a scene it instances written on disk, and a connection leads to
 /// the function its node's script declares. No Godot is needed; the script opened starts GDScript's server where one is
 /// found, so the class runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotScriptScenesTests
 {
     private const string Script = "extends Node2D\n\nsignal scored(points: int)\n\n\nfunc _on_start_pressed() -> void:\n\tscored.emit(1)\n";

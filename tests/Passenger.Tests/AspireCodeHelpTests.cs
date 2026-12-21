@@ -1,15 +1,18 @@
-using Avalonia.Headless.XUnit;
-using Avalonia.Headless;
-using Avalonia.Input.Platform;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.VisualTree;
-using Passenger.App.Editors;
 using Passenger.App;
+using Passenger.App.Editors;
+using Passenger.App.Run;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
-using Passenger.Text;
 using Passenger.Roslyn.Extension;
-using Passenger.App.Run;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.Tests;
@@ -24,7 +27,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         project.Reset();
     }
 
-    /// <summary>Code help over an AppHost's resources as one flow, each step one test's check in an instance of its own:
+    /// <summary>Code help over an AppHost's resources as one flow sharing a single warm window:
     /// AddProject and an identifier going to their declarations, a connection string to its AppHost line, a resource renamed
     /// everywhere under one Undo, parameters with no value marked and set where the AppHost reads them, a C# AppHost's names
     /// checked by the rule every AppHost's language takes, a TypeScript AppHost's resource names completed, checked and
@@ -32,21 +35,68 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     [AvaloniaFact]
     public void An_AppHosts_resources_are_navigated_renamed_and_their_parameters_set_where_the_AppHost_reads_them_undoably()
     {
-        Flow.StepApart("addProject navigates to the real project but a resource identifier to its declaration", () => new AspireCodeHelpTests(project), t => t.AddProject_navigates_to_the_real_project_but_a_resource_identifier_to_its_declaration());
-        Flow.StepApart("a service s connection string or discovered service goes to the AppHost line declaring it", () => new AspireCodeHelpTests(project), t => t.A_service_s_connection_string_or_discovered_service_goes_to_the_AppHost_line_declaring_it());
-        Flow.StepApart("renaming a resource renames it in the AppHost and the services that read it and one undo takes it back", () => new AspireCodeHelpTests(project), t => t.Renaming_a_resource_renames_it_in_the_AppHost_and_the_services_that_read_it_and_one_undo_takes_it_back());
-        Flow.StepApart("a parameter with no value is marked and its fix sets it in user secrets or appsettings and undo takes it back", () => new AspireCodeHelpTests(project), t => t.A_parameter_with_no_value_is_marked_and_its_fix_sets_it_in_user_secrets_or_appsettings_and_undo_takes_it_back());
-        Flow.StepApart("a secret parameters fix gives an AppHost with no UserSecretsId one and keeps the value in its secrets", () => new AspireCodeHelpTests(project), t => t.A_secret_parameters_fix_gives_an_AppHost_with_no_UserSecretsId_one_and_keeps_the_value_in_its_secrets());
-        Flow.StepApart("a parameter set where its key is there with no value is written in its place and read as one key", () => new AspireCodeHelpTests(project), t => t.A_parameter_set_where_its_key_is_there_with_no_value_is_written_in_its_place_and_read_as_one_key());
-        Flow.StepApart("a parameter s value typed in appsettings and not saved takes its mark away", () => new AspireCodeHelpTests(project), t => t.A_parameter_s_value_typed_in_appsettings_and_not_saved_takes_its_mark_away());
-        Flow.StepApart("a parameter only settings files the AppHost never reads give is marked", () => new AspireCodeHelpTests(project), t => t.A_parameter_only_settings_files_the_AppHost_never_reads_give_is_marked());
-        Flow.StepApart("a parameter made optional or given by Aspire s secrets of its environment is not marked", () => new AspireCodeHelpTests(project), t => t.A_parameter_made_optional_or_given_by_Aspire_s_secrets_of_its_environment_is_not_marked());
-        Flow.StepApart("a C# AppHost warns of a name added twice where both run once and leaves a name Aspire refuses to Aspire s analyzer", () => new AspireCodeHelpTests(project), t => t.A_CSharp_AppHost_warns_of_a_name_added_twice_where_both_run_once_and_leaves_a_name_Aspire_refuses_to_Aspire_s_analyzer());
-        Flow.StepApart("a TypeScript AppHosts resource names are completed checked changed and followed", () => new AspireCodeHelpTests(project), t => t.A_TypeScript_AppHosts_resource_names_are_completed_checked_changed_and_followed());
-        Flow.StepApart("a TypeScript AppHosts parameter is set in its Aspire secrets and a resource renamed with its services reads under one undo", () => new AspireCodeHelpTests(project), t => t.A_TypeScript_AppHosts_parameter_is_set_in_its_Aspire_secrets_and_a_resource_renamed_with_its_services_reads_under_one_undo());
+        Flow.Step("a parameter set where its key is there with no value is written in its place and read as one key",
+            A_parameter_set_where_its_key_is_there_with_no_value_is_written_in_its_place_and_read_as_one_key);
+        MainWindow window = project.Open(project.PathOf("Host/Program.cs"));
+        try
+        {
+            Flow.Step("addProject navigates to the real project but a resource identifier to its declaration", () =>
+            {
+                AddProject_navigates_to_the_real_project_but_a_resource_identifier_to_its_declaration(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a service s connection string or discovered service goes to the AppHost line declaring it", () =>
+            {
+                A_service_s_connection_string_or_discovered_service_goes_to_the_AppHost_line_declaring_it(window);
+                ResetWindow(window);
+            });
+            Flow.Step("renaming a resource renames it in the AppHost and the services that read it and one undo takes it back", () =>
+            {
+                Renaming_a_resource_renames_it_in_the_AppHost_and_the_services_that_read_it_and_one_undo_takes_it_back(window);
+                RewriteInWindow(window, ("Host/Program.cs", Project.Host), ("Api/Program.cs", Project.Service), ("Worker/Program.cs", Project.Worker));
+            });
+            Flow.Step("a parameter with no value is marked and its fix sets it in user secrets or appsettings and undo takes it back", () =>
+            {
+                A_parameter_with_no_value_is_marked_and_its_fix_sets_it_in_user_secrets_or_appsettings_and_undo_takes_it_back(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a parameter s value typed in appsettings and not saved takes its mark away", () =>
+            {
+                A_parameter_s_value_typed_in_appsettings_and_not_saved_takes_its_mark_away(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a parameter only settings files the AppHost never reads give is marked", () =>
+            {
+                A_parameter_only_settings_files_the_AppHost_never_reads_give_is_marked(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a parameter made optional or given by Aspire s secrets of its environment is not marked", () =>
+            {
+                A_parameter_made_optional_or_given_by_Aspire_s_secrets_of_its_environment_is_not_marked(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a C# AppHost warns of a name added twice where both run once and leaves a name Aspire refuses to Aspire s analyzer", () =>
+            {
+                A_CSharp_AppHost_warns_of_a_name_added_twice_where_both_run_once_and_leaves_a_name_Aspire_refuses_to_Aspire_s_analyzer(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a secret parameters fix gives an AppHost with no UserSecretsId one and keeps the value in its secrets", () =>
+            {
+                A_secret_parameters_fix_gives_an_AppHost_with_no_UserSecretsId_one_and_keeps_the_value_in_its_secrets(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a TypeScript AppHosts parameter is set in its Aspire secrets and a resource renamed with its services reads under one undo", () =>
+                A_TypeScript_AppHosts_parameter_is_set_in_its_Aspire_secrets_and_a_resource_renamed_with_its_services_reads_under_one_undo(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+        Flow.Step("a TypeScript AppHosts resource names are completed checked changed and followed",
+            A_TypeScript_AppHosts_resource_names_are_completed_checked_changed_and_followed);
     }
 
-    /// <summary>Connections as one flow, each step one test's check in an instance of its own: completion offering only
+    /// <summary>Connections as one flow sharing a single warm window: completion offering only
     /// connected resources and a warning's reference fix undone whole, in a C# AppHost and in TypeScript, a connection string
     /// no resource names warned of unless settings give it, a direct HttpClient address warned of with a stale fix writing
     /// nothing, an ambiguous AppHost or an unknown mutation accusing no service, generic and reordered AddProject calls sharing
@@ -54,19 +104,55 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     [AvaloniaFact]
     public void A_services_connections_are_completed_and_warned_of_by_the_AppHosts_graph_never_accusing_a_service_it_cannot_read()
     {
-        Flow.StepApart("connection completion offers only connected resources and a connection warning offers a native reference fix undo takes back", () => new AspireCodeHelpTests(project), t => t.Connection_completion_offers_only_connected_resources_and_a_connection_warning_offers_a_native_reference_fix_undo_takes_back());
-        Flow.StepApart("a C# service of a TypeScript AppHost has its connections completed warned of and its reference written in TypeScript", () => new AspireCodeHelpTests(project), t => t.A_CSharp_service_of_a_TypeScript_AppHost_has_its_connections_completed_warned_of_and_its_reference_written_in_TypeScript());
-        Flow.StepApart("a connection string no resource names is warned of unless settings give it and changed to the declared name near it", () => new AspireCodeHelpTests(project), t => t.A_connection_string_no_resource_names_is_warned_of_unless_settings_give_it_and_changed_to_the_declared_name_near_it());
-        Flow.StepApart("a direct HttpClient address has a warning but a stale fix does not overwrite the AppHost", () => new AspireCodeHelpTests(project), t => t.A_direct_HttpClient_address_has_a_warning_but_a_stale_fix_does_not_overwrite_the_AppHost());
-        Flow.StepApart("an ambiguous AppHost or unknown graph mutation does not accuse the service (false)", () => new AspireCodeHelpTests(project), t => t.An_ambiguous_AppHost_or_unknown_graph_mutation_does_not_accuse_the_service(false));
-        Flow.StepApart("an ambiguous AppHost or unknown graph mutation does not accuse the service (true)", () => new AspireCodeHelpTests(project), t => t.An_ambiguous_AppHost_or_unknown_graph_mutation_does_not_accuse_the_service(true));
-        Flow.StepApart("configuration resources share the semantic graph for generic and reordered named constant AddProject calls", () => new AspireCodeHelpTests(project), t => t.Configuration_resources_share_the_semantic_graph_for_generic_and_reordered_named_constant_AddProject_calls());
-        Flow.StepApart("a typing pause in a file no AppHost involves costs nothing of Aspire", () => new AspireCodeHelpTests(project), t => t.A_typing_pause_in_a_file_no_AppHost_involves_costs_nothing_of_Aspire());
+        MainWindow window = project.Open(project.PathOf("Api/Program.cs"));
+        try
+        {
+            Flow.Step("connection completion offers only connected resources and a connection warning offers a native reference fix undo takes back", () =>
+            {
+                Connection_completion_offers_only_connected_resources_and_a_connection_warning_offers_a_native_reference_fix_undo_takes_back(window);
+                RewriteInWindow(window, ("OtherHost/Program.cs", Project.OtherHost));
+            });
+            Flow.Step("a C# service of a TypeScript AppHost has its connections completed warned of and its reference written in TypeScript", () =>
+            {
+                A_CSharp_service_of_a_TypeScript_AppHost_has_its_connections_completed_warned_of_and_its_reference_written_in_TypeScript(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a connection string no resource names is warned of unless settings give it and changed to the declared name near it", () =>
+            {
+                A_connection_string_no_resource_names_is_warned_of_unless_settings_give_it_and_changed_to_the_declared_name_near_it(window);
+                RewriteInWindow(window, ("Api/Program.cs", Project.Service));
+            });
+            Flow.Step("a direct HttpClient address has a warning but a stale fix does not overwrite the AppHost", () =>
+            {
+                A_direct_HttpClient_address_has_a_warning_but_a_stale_fix_does_not_overwrite_the_AppHost(window);
+                RewriteInWindow(window, ("Host/Program.cs", Project.Host));
+            });
+            Flow.Step("an ambiguous AppHost or unknown graph mutation does not accuse the service (false)", () =>
+            {
+                An_ambiguous_AppHost_or_unknown_graph_mutation_does_not_accuse_the_service(window, false);
+                RewriteInWindow(window, ("OtherHost/Program.cs", Project.OtherHost));
+            });
+            Flow.Step("an ambiguous AppHost or unknown graph mutation does not accuse the service (true)", () =>
+            {
+                An_ambiguous_AppHost_or_unknown_graph_mutation_does_not_accuse_the_service(window, true);
+                RewriteInWindow(window, ("Host/Program.cs", Project.Host));
+            });
+            Flow.Step("configuration resources share the semantic graph for generic and reordered named constant AddProject calls", () =>
+            {
+                Configuration_resources_share_the_semantic_graph_for_generic_and_reordered_named_constant_AddProject_calls(window);
+                RewriteInWindow(window, ("Host/Program.cs", Project.Host));
+            });
+            Flow.Step("a typing pause in a file no AppHost involves costs nothing of Aspire", () =>
+                A_typing_pause_in_a_file_no_AppHost_involves_costs_nothing_of_Aspire(window));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
-    private void AddProject_navigates_to_the_real_project_but_a_resource_identifier_to_its_declaration()
+    private void AddProject_navigates_to_the_real_project_but_a_resource_identifier_to_its_declaration(MainWindow window)
     {
-        MainWindow window = project.Open(project.PathOf("Host/Program.cs"));
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "AddProject<Projects.Ap");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "Api.csproj", "AddProject to open Api.csproj, not generated metadata");
@@ -80,30 +166,21 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         Assert.Equal("Program.cs", window.EditorArea.Active!.Name);
         CodeEditor editor = window.EditorArea.CodeEditor;
         Assert.Contains("var connected =", editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>A connection string a service reads, by GetConnectionString or a ConnectionStrings: key, and a service
     /// it discovers, by an https+http:// address or a services: key, go to the AppHost line that declares the resource,
     /// at its name.</summary>
-    private void A_service_s_connection_string_or_discovered_service_goes_to_the_AppHost_line_declaring_it()
+    private void A_service_s_connection_string_or_discovered_service_goes_to_the_AppHost_line_declaring_it(MainWindow window)
     {
-        project.Rewrite("Api/Program.cs", Project.Service.Replace("builder.Build().Run();",
+        OpenEdited(window, "Api/Program.cs", Project.Service.Replace("builder.Build().Run();",
             "var keyed = builder.Configuration[\"ConnectionStrings:connected\"];\nvar section = builder.Configuration.GetSection(\"services:worker:http:0\");\nbuilder.Build().Run();", StringComparison.Ordinal));
-        MainWindow window = project.Open(project.PathOf("Api/Program.cs"));
-        try
-        {
-            GoesTo(window, "GetConnectionString(\"conn", "var connected = builder.AddConnectionString(\"", "connected");
-            GoesTo(window, "ConnectionStrings:conn", "var connected = builder.AddConnectionString(\"", "connected");
-            GoesTo(window, "services:wor", "var worker = builder.AddProject<Projects.Worker>(\"", "worker");
-            window.OpenFile(project.PathOf("Worker/Program.cs"));
-            Ui.Settle();
-            GoesTo(window, "https+http://ap", "var api = builder.AddProject<Projects.Api>(\"", "api");
-        }
-        finally
-        {
-            window.Close();
-        }
+        GoesTo(window, "GetConnectionString(\"conn", "var connected = builder.AddConnectionString(\"", "connected");
+        GoesTo(window, "ConnectionStrings:conn", "var connected = builder.AddConnectionString(\"", "connected");
+        GoesTo(window, "services:wor", "var worker = builder.AddProject<Projects.Worker>(\"", "worker");
+        window.OpenFile(project.PathOf("Worker/Program.cs"));
+        Ui.Settle();
+        GoesTo(window, "https+http://ap", "var api = builder.AddProject<Projects.Api>(\"", "api");
 
         void GoesTo(MainWindow window, string after, string declaring, string name)
         {
@@ -125,46 +202,39 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// <summary>Rename on a resource's name, where a service reads it or where the AppHost declares it, renames it in the
     /// AppHost and in every service that reads it (a connection string's name, a ConnectionStrings: key, a discovered
     /// service's address), and global undo takes the whole rename back; another resource's names stay as they were.</summary>
-    private void Renaming_a_resource_renames_it_in_the_AppHost_and_the_services_that_read_it_and_one_undo_takes_it_back()
+    private void Renaming_a_resource_renames_it_in_the_AppHost_and_the_services_that_read_it_and_one_undo_takes_it_back(MainWindow window)
     {
-        project.Rewrite("Worker/Program.cs", Project.Worker.Replace("builder.Build().Run();",
-            "var store = builder.Configuration[\"ConnectionStrings:connected\"];\nbuilder.Build().Run();", StringComparison.Ordinal));
+        RewriteInWindow(window, ("Worker/Program.cs", Project.Worker.Replace("builder.Build().Run();",
+            "var store = builder.Configuration[\"ConnectionStrings:connected\"];\nbuilder.Build().Run();", StringComparison.Ordinal)));
         string[] files = ["Host/Program.cs", "Api/Program.cs", "Worker/Program.cs"];
         Dictionary<string, string> before = files.ToDictionary(f => f, f => File.ReadAllText(project.PathOf(f)));
-        MainWindow window = project.Open(project.PathOf("Host/Program.cs"));
         window.Confirm = (_, _, _) => Task.FromResult(true);
-        try
-        {
-            // Open, as a person works on them, so the server reads each edit as it is made rather than from the disk.
-            window.OpenFile(project.PathOf("Worker/Program.cs"));
-            window.OpenFile(project.PathOf("Api/Program.cs"));
-            Ui.Settle();
-            Rename(window, "GetConnectionString(\"conn", "connected", "store");
-            Ui.Run(window, AppActions.SaveAll);
-            Assert.Contains("builder.AddConnectionString(\"store\")", File.ReadAllText(project.PathOf("Host/Program.cs")), StringComparison.Ordinal);
-            Assert.Contains("GetConnectionString(\"store\")", File.ReadAllText(project.PathOf("Api/Program.cs")), StringComparison.Ordinal);
-            Assert.Contains("GetConnectionString(\"db\")", File.ReadAllText(project.PathOf("Api/Program.cs")), StringComparison.Ordinal);
-            Assert.Contains("[\"ConnectionStrings:store\"]", File.ReadAllText(project.PathOf("Worker/Program.cs")), StringComparison.Ordinal);
+        // Open, as a person works on them, so the server reads each edit as it is made rather than from the disk.
+        window.OpenFile(project.PathOf("Host/Program.cs"));
+        window.OpenFile(project.PathOf("Worker/Program.cs"));
+        window.OpenFile(project.PathOf("Api/Program.cs"));
+        Ui.Settle();
+        Rename(window, "GetConnectionString(\"conn", "connected", "store");
+        Ui.Run(window, AppActions.SaveAll);
+        Assert.Contains("builder.AddConnectionString(\"store\")", File.ReadAllText(project.PathOf("Host/Program.cs")), StringComparison.Ordinal);
+        Assert.Contains("GetConnectionString(\"store\")", File.ReadAllText(project.PathOf("Api/Program.cs")), StringComparison.Ordinal);
+        Assert.Contains("GetConnectionString(\"db\")", File.ReadAllText(project.PathOf("Api/Program.cs")), StringComparison.Ordinal);
+        Assert.Contains("[\"ConnectionStrings:store\"]", File.ReadAllText(project.PathOf("Worker/Program.cs")), StringComparison.Ordinal);
 
-            Ui.Run(window, AppActions.FocusExplorer);
-            Ui.Run(window, EditorActions.Undo);
-            Ui.Run(window, AppActions.SaveAll);
-            foreach (string file in files)
-            {
-                Assert.True(File.ReadAllText(project.PathOf(file)) == before[file], $"Undo of the rename left {file} changed:\n{File.ReadAllText(project.PathOf(file))}");
-            }
-
-            window.OpenFile(project.PathOf("Host/Program.cs"));
-            Ui.Settle();
-            Rename(window, "AddProject<Projects.Api>(\"a", "api", "backend");
-            Ui.Run(window, AppActions.SaveAll);
-            Assert.Contains("AddProject<Projects.Api>(\"backend\")", File.ReadAllText(project.PathOf("Host/Program.cs")), StringComparison.Ordinal);
-            Assert.Contains("\"https+http://backend\"", File.ReadAllText(project.PathOf("Worker/Program.cs")), StringComparison.Ordinal);
-        }
-        finally
+        Ui.Run(window, AppActions.FocusExplorer);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.Run(window, AppActions.SaveAll);
+        foreach (string file in files)
         {
-            window.Close();
+            Assert.True(File.ReadAllText(project.PathOf(file)) == before[file], $"Undo of the rename left {file} changed:\n{File.ReadAllText(project.PathOf(file))}");
         }
+
+        window.OpenFile(project.PathOf("Host/Program.cs"));
+        Ui.Settle();
+        Rename(window, "AddProject<Projects.Api>(\"a", "api", "backend");
+        Ui.Run(window, AppActions.SaveAll);
+        Assert.Contains("AddProject<Projects.Api>(\"backend\")", File.ReadAllText(project.PathOf("Host/Program.cs")), StringComparison.Ordinal);
+        Assert.Contains("\"https+http://backend\"", File.ReadAllText(project.PathOf("Worker/Program.cs")), StringComparison.Ordinal);
     }
 
     /// <summary>Rename at the caret placed after some text, from the resource <paramref name="old"/> to <paramref name="name"/>,
@@ -191,30 +261,34 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// appsettings.json, other values kept, the mark going, the value never said; global undo takes each back, and dotnet
     /// user-secrets in a terminal takes the mark away again. A parameter appsettings.json gives a value, or one with a value
     /// of its own, is not marked.</summary>
-    private void A_parameter_with_no_value_is_marked_and_its_fix_sets_it_in_user_secrets_or_appsettings_and_undo_takes_it_back()
+    private void A_parameter_with_no_value_is_marked_and_its_fix_sets_it_in_user_secrets_or_appsettings_and_undo_takes_it_back(MainWindow window)
     {
         string secrets = Path.Combine(TestRun.UserSecrets, Project.SecretsId, "secrets.json");
         string settings = project.PathOf("Host/appsettings.json");
         Directory.CreateDirectory(Path.GetDirectoryName(secrets)!);
         File.Delete(secrets);
-        project.Write("Host/Program.cs", Project.Host.Replace("builder.Build().Run();",
-            "var password = builder.AddParameter(\"password\", secret: true);\nvar mode = builder.AddParameter(\"mode\");\n"
-            + "var given = builder.AddParameter(\"given\");\nvar valued = builder.AddParameter(\"valued\", \"own\");\nbuilder.Build().Run();", StringComparison.Ordinal));
         string written = "{\n  \"Logging\": { \"LogLevel\": { \"Default\": \"Information\" } },\n  \"Parameters\": {\n    \"given\": \"set\"\n  }\n}\n";
-        project.Write("Host/appsettings.json", written);
-        MainWindow window = project.Open(project.PathOf("Host/Program.cs"));
+        File.WriteAllText(settings, written);
         window.Confirm = (_, _, _) => Task.FromResult(true);
         try
         {
+            OpenEdited(window, "Host/Program.cs", Project.Host.Replace("builder.Build().Run();",
+                "var password = builder.AddParameter(\"password\", secret: true);\nvar mode = builder.AddParameter(\"mode\");\n"
+                + "var given = builder.AddParameter(\"given\");\nvar valued = builder.AddParameter(\"valued\", \"own\");\nbuilder.Build().Run();", StringComparison.Ordinal));
             Ui.WaitFor(() => UnsetParameters(window).SetEquals(["password", "mode"]), "the parameters with no value, and only those, to be marked");
 
-            SetParameter(window, "AddParameter(\"pass", "Set password in the AppHost's user secrets…", secret: true, "s3cret-value");
-            Ui.WaitFor(() => File.Exists(secrets) && File.ReadAllText(secrets).Contains("\"Parameters:password\": \"s3cret-value\"", StringComparison.Ordinal),
-                "the secret to be set in the AppHost's user secrets");
-            // Made in a folder others may enter, as dotnet user-secrets leaves its own, the file is still the person's alone.
-            TestRun.OnlyThePersons(secrets, folderToo: false);
-            Ui.WaitFor(() => UnsetParameters(window).SetEquals(["mode"]), "the secret's mark to go once it has a value");
-            Assert.True(window.Status == "Set password in the AppHost's user secrets", $"Setting the secret said: {window.Status}");
+            List<string> said = [];
+            using (Ui.FollowStatus(window, said))
+            {
+                SetParameter(window, "AddParameter(\"pass", "Set password in the AppHost's user secrets…", secret: true, "s3cret-value");
+                Ui.WaitFor(() => File.Exists(secrets) && File.ReadAllText(secrets).Contains("\"Parameters:password\": \"s3cret-value\"", StringComparison.Ordinal),
+                    "the secret to be set in the AppHost's user secrets");
+                // Made in a folder others may enter, as dotnet user-secrets leaves its own, the file is still the person's alone.
+                TestRun.OnlyThePersons(secrets, folderToo: false);
+                Ui.WaitFor(() => UnsetParameters(window).SetEquals(["mode"]), "the secret's mark to go once it has a value");
+            }
+            // A project the class's shared server reloads may say its load warning over the status bar after the secret is set.
+            Assert.True(said.Contains("Set password in the AppHost's user secrets"), $"Setting the secret said: {string.Join(" | ", said)}");
 
             SetParameter(window, "AddParameter(\"mo", "Set mode in the AppHost's appsettings.json…", secret: false, "fast");
             Ui.WaitFor(() => File.ReadAllText(settings).Contains("\"mode\": \"fast\"", StringComparison.Ordinal), "the value to be set in appsettings.json");
@@ -237,26 +311,25 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         }
         finally
         {
-            window.Close();
             File.Delete(secrets);
+            File.Delete(settings);
         }
     }
 
     /// <summary>A secret parameter of an AppHost with no UserSecretsId: its fix gives the AppHost one (a GUID in its project
     /// file) and keeps the value in those user secrets, the run's own, in one command, the mark going once they give it;
     /// undo takes back both.</summary>
-    private void A_secret_parameters_fix_gives_an_AppHost_with_no_UserSecretsId_one_and_keeps_the_value_in_its_secrets()
+    private void A_secret_parameters_fix_gives_an_AppHost_with_no_UserSecretsId_one_and_keeps_the_value_in_its_secrets(MainWindow window)
     {
         string projectFile = project.PathOf("OtherHost/OtherHost.csproj");
         string writtenProject = File.ReadAllText(projectFile);
         Assert.Null(ProjectEdits.PropertyIn(writtenProject, "UserSecretsId"));
-        project.Rewrite("OtherHost/Program.cs", "using Aspire.Hosting;\nvar builder = DistributedApplication.CreateBuilder(args);\n"
-            + "var token = builder.AddParameter(\"token\", secret: true);\nbuilder.Build().Run();\n");
-        MainWindow window = project.Open(project.PathOf("OtherHost/Program.cs"));
         window.Confirm = (_, _, _) => Task.FromResult(true);
         string? id = null;
         try
         {
+            OpenEdited(window, "OtherHost/Program.cs", "using Aspire.Hosting;\nvar builder = DistributedApplication.CreateBuilder(args);\n"
+                + "var token = builder.AddParameter(\"token\", secret: true);\nbuilder.Build().Run();\n");
             Ui.WaitFor(() => UnsetParameters(window).SetEquals(["token"]), "the secret parameter with no value to be marked");
             List<string> said = [];
             using IDisposable following = Ui.FollowStatus(window, said);
@@ -278,7 +351,6 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         }
         finally
         {
-            window.Close();
             if (id is not null && Directory.Exists(Path.Combine(TestRun.UserSecrets, id)))
             {
                 Directory.Delete(Path.Combine(TestRun.UserSecrets, id), recursive: true);
@@ -320,16 +392,15 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// <summary>A parameter's value typed into the AppHost's appsettings.json is its value before it is saved: the mark on the
     /// parameter goes once typing pauses, read from the text the editor has, as its fix reads it, and the file on disk stays
     /// as it was.</summary>
-    private void A_parameter_s_value_typed_in_appsettings_and_not_saved_takes_its_mark_away()
+    private void A_parameter_s_value_typed_in_appsettings_and_not_saved_takes_its_mark_away(MainWindow window)
     {
         string program = PathNames.Canonical(project.PathOf("Host/Program.cs"));
         string settings = PathNames.Canonical(project.PathOf("Host/appsettings.json"));
-        project.Write("Host/Program.cs", Project.Host.Replace("builder.Build().Run();", "var mode = builder.AddParameter(\"mode\");\nbuilder.Build().Run();", StringComparison.Ordinal));
         string written = "{\n  \"Parameters\": {\n    \"given\": \"set\"\n  }\n}\n";
-        project.Write("Host/appsettings.json", written);
-        MainWindow window = project.Open(program);
+        File.WriteAllText(settings, written);
         try
         {
+            OpenEdited(window, "Host/Program.cs", Project.Host.Replace("builder.Build().Run();", "var mode = builder.AddParameter(\"mode\");\nbuilder.Build().Run();", StringComparison.Ordinal));
             Ui.WaitFor(() => Unset().SetEquals(["mode"]), "the parameter with no value to be marked");
             window.OpenFile(settings);
             Ui.Settle();
@@ -340,7 +411,11 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         }
         finally
         {
-            window.Close();
+            if (window.EditorArea.Find(settings) is { } open)
+            {
+                window.EditorArea.CloseDeleted(open);
+            }
+            File.Delete(settings);
         }
 
         HashSet<string> Unset() => [.. window.EditorArea.Find(program)!.Markers
@@ -351,24 +426,27 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// environment its launch profiles run it in (Development, where none says): a value in appsettings.Development.json
     /// is one, where appsettings.Production.json, of an environment it never runs in, and appsettings-old.json, no settings
     /// file at all, give none, so those parameters are marked.</summary>
-    private void A_parameter_only_settings_files_the_AppHost_never_reads_give_is_marked()
+    private void A_parameter_only_settings_files_the_AppHost_never_reads_give_is_marked(MainWindow window)
     {
-        string program = PathNames.Canonical(project.PathOf("Host/Program.cs"));
-        project.Write("Host/Program.cs", Project.Host.Replace("builder.Build().Run();",
-            "var developed = builder.AddParameter(\"developed\");\nvar staged = builder.AddParameter(\"staged\");\nvar old = builder.AddParameter(\"old\");\nbuilder.Build().Run();",
-            StringComparison.Ordinal));
-        project.Write("Host/appsettings.Development.json", "{\n  \"Parameters\": {\n    \"developed\": \"yes\"\n  }\n}\n");
-        project.Write("Host/appsettings.Production.json", "{\n  \"Parameters\": {\n    \"staged\": \"yes\"\n  }\n}\n");
-        project.Write("Host/appsettings-old.json", "{\n  \"Parameters\": {\n    \"old\": \"yes\"\n  }\n}\n");
-        MainWindow window = project.Open(program);
+        string development = project.PathOf("Host/appsettings.Development.json");
+        string production = project.PathOf("Host/appsettings.Production.json");
+        string old = project.PathOf("Host/appsettings-old.json");
+        File.WriteAllText(development, "{\n  \"Parameters\": {\n    \"developed\": \"yes\"\n  }\n}\n");
+        File.WriteAllText(production, "{\n  \"Parameters\": {\n    \"staged\": \"yes\"\n  }\n}\n");
+        File.WriteAllText(old, "{\n  \"Parameters\": {\n    \"old\": \"yes\"\n  }\n}\n");
         try
         {
+            OpenEdited(window, "Host/Program.cs", Project.Host.Replace("builder.Build().Run();",
+                "var developed = builder.AddParameter(\"developed\");\nvar staged = builder.AddParameter(\"staged\");\nvar old = builder.AddParameter(\"old\");\nbuilder.Build().Run();",
+                StringComparison.Ordinal));
             Ui.WaitFor(() => UnsetParameters(window).SetEquals(["staged", "old"]),
                 () => $"the parameters only files the AppHost never reads give, and only those, to be marked: {string.Join(", ", UnsetParameters(window))}");
         }
         finally
         {
-            window.Close();
+            File.Delete(development);
+            File.Delete(production);
+            File.Delete(old);
         }
     }
 
@@ -376,26 +454,23 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// not marked, as its AppHost asks for none, where one made required again is; nor is one Aspire's secrets of the
     /// environment the AppHost runs in give (what aspire secret set writes, its file named in any letter case), where one
     /// only another environment's secrets give is marked.</summary>
-    private void A_parameter_made_optional_or_given_by_Aspire_s_secrets_of_its_environment_is_not_marked()
+    private void A_parameter_made_optional_or_given_by_Aspire_s_secrets_of_its_environment_is_not_marked(MainWindow window)
     {
-        string program = PathNames.Canonical(project.PathOf("Host/Program.cs"));
         string secrets = Path.Combine(TestRun.AspireSecrets, Project.SecretsId);
-        project.Write("Host/Program.cs", Project.Host.Replace("builder.Build().Run();",
-            "var maybe = builder.AddParameter(\"maybe\").AsOptional();\nvar later = builder.AddParameter(\"later\");\nlater.AsOptional();\n"
-            + "var again = builder.AddParameter(\"again\").AsOptional().AsRequired();\nvar kept = builder.AddParameter(\"kept\", secret: true);\n"
-            + "var shipped = builder.AddParameter(\"shipped\", secret: true);\nbuilder.Build().Run();", StringComparison.Ordinal));
         Directory.CreateDirectory(secrets);
         File.WriteAllText(Path.Combine(secrets, "development.json"), "{\n  \"Parameters:kept\": \"k3pt\"\n}\n");
         File.WriteAllText(Path.Combine(secrets, "Production.json"), "{\n  \"Parameters:shipped\": \"sh1pped\"\n}\n");
-        MainWindow window = project.Open(program);
         try
         {
+            OpenEdited(window, "Host/Program.cs", Project.Host.Replace("builder.Build().Run();",
+                "var maybe = builder.AddParameter(\"maybe\").AsOptional();\nvar later = builder.AddParameter(\"later\");\nlater.AsOptional();\n"
+                + "var again = builder.AddParameter(\"again\").AsOptional().AsRequired();\nvar kept = builder.AddParameter(\"kept\", secret: true);\n"
+                + "var shipped = builder.AddParameter(\"shipped\", secret: true);\nbuilder.Build().Run();", StringComparison.Ordinal));
             Ui.WaitFor(() => UnsetParameters(window).SetEquals(["again", "shipped"]),
                 () => $"the parameter made required again and the one only Production's secrets give, and only those, to be marked: {string.Join(", ", UnsetParameters(window))}");
         }
         finally
         {
-            window.Close();
             Directory.Delete(secrets, recursive: true);
         }
     }
@@ -403,25 +478,16 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// <summary>A C# AppHost's names checked by the rule a TypeScript AppHost's are: a name added again, letter case aside,
     /// where both run once is warned of in Aspire's words, one added again inside a branch is not, and a name Aspire's rule
     /// refuses is marked once, by Aspire's own analyzer (ASPIRE006), which the AppHost's package carries.</summary>
-    private void A_CSharp_AppHost_warns_of_a_name_added_twice_where_both_run_once_and_leaves_a_name_Aspire_refuses_to_Aspire_s_analyzer()
+    private void A_CSharp_AppHost_warns_of_a_name_added_twice_where_both_run_once_and_leaves_a_name_Aspire_refuses_to_Aspire_s_analyzer(MainWindow window)
     {
-        string program = PathNames.Canonical(project.PathOf("Host/Program.cs"));
-        project.Write("Host/Program.cs", Project.Host.Replace("builder.Build().Run();",
+        OpenEdited(window, "Host/Program.cs", Project.Host.Replace("builder.Build().Run();",
             "builder.AddConnectionString(\"API\");\nbuilder.AddConnectionString(\"my_db\");\nif (args.Length > 0)\n{\n    builder.AddConnectionString(\"db\");\n}\nbuilder.Build().Run();",
             StringComparison.Ordinal));
-        MainWindow window = project.Open(program);
-        try
-        {
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            Ui.WaitFor(() => Marked(editor, "ASPIRE006").Length == 1 && Marked(editor, null).Length == 1,
-                () => $"the name added twice and the one Aspire refuses, each marked once: {string.Join("; ", editor.Markers.Select(m => $"{m.Code}: {m.Message}"))}");
-            Assert.Equal(("API", "The AppHost has a resource named API already"), Marked(editor, null)[0]);
-            Assert.Equal("\"my_db\"", Marked(editor, "ASPIRE006")[0].Name);
-        }
-        finally
-        {
-            window.Close();
-        }
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.WaitFor(() => Marked(editor, "ASPIRE006").Length == 1 && Marked(editor, null).Length == 1,
+            () => $"the name added twice and the one Aspire refuses, each marked once: {string.Join("; ", editor.Markers.Select(m => $"{m.Code}: {m.Message}"))}");
+        Assert.Equal(("API", "The AppHost has a resource named API already"), Marked(editor, null)[0]);
+        Assert.Equal("\"my_db\"", Marked(editor, "ASPIRE006")[0].Name);
 
         static (string Name, string Message)[] Marked(CodeEditor editor, string? code) =>
             [.. editor.Markers.Where(m => m.Code == code && m.Kind is MarkerKind.Warning or MarkerKind.Error)
@@ -512,26 +578,31 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// Undo and Redo taking it back, folder too, and making it again, the mark following; in a file the CLI left, even where its
     /// watcher's word that Undo took the folder away came late, it keeps their other secrets and form, Undo putting it back byte
     /// for byte and its mark, and aspire secret set takes the mark away. A resource renamed is renamed in its service, one Undo.</summary>
-    private void A_TypeScript_AppHosts_parameter_is_set_in_its_Aspire_secrets_and_a_resource_renamed_with_its_services_reads_under_one_undo()
+    private void A_TypeScript_AppHosts_parameter_is_set_in_its_Aspire_secrets_and_a_resource_renamed_with_its_services_reads_under_one_undo(MainWindow window)
     {
         string appHost = PathNames.Canonical(project.PathOf("TsHost/apphost.mts"));
         string host = Project.TypeScriptHost.Replace("const shop", "const key = await builder.addParameter(\"key\", { secret: true });\n"
             + "const mode = await builder.addParameter(\"mode\");\nawait builder.addParameter(\"given\", { value: \"set\" });\nconst shop", StringComparison.Ordinal);
-        project.Write("TsHost/apphost.mts", host);
         string secrets = Path.Combine(TestRun.AspireSecrets, Passenger.App.Aspire.AspireSecrets.IdOf(appHost), "Development.json");
         string service = File.ReadAllText(project.PathOf("Orders/Program.cs"));
-        MainWindow window = project.Open(appHost);
         window.Confirm = (_, _, _) => Task.FromResult(true);
         try
         {
+            OpenEdited(window, "TsHost/apphost.mts", host);
+            Ui.Run(window, AppActions.SaveAll);
+            Ui.Settle();
             Ui.WaitFor(() => UnsetParameters(window).SetEquals(["key", "mode"]), () => $"the parameters with no value, and only those, to be marked: {string.Join(", ", UnsetParameters(window))}");
-            SetParameter(window, "addParameter(\"ke", "Set key in the AppHost's Aspire secrets…", secret: true, "s3cret-value");
+            List<string> said = [];
             const string Made = "{\n  \"Parameters:key\": \"s3cret-value\"\n}";
-            Ui.WaitFor(() => File.Exists(secrets) && File.ReadAllText(secrets) == Made, () => $"the secret to be kept where the aspire CLI keeps the AppHost's secrets, "
-                + $"as it writes a new file: {(File.Exists(secrets) ? File.ReadAllText(secrets) : "none")}");
-            TestRun.OnlyThePersons(secrets, folderToo: true);
-            Ui.WaitFor(() => UnsetParameters(window).SetEquals(["mode"]), "the secret's mark to go once it has a value");
-            Assert.True(window.Status == "Set key in the AppHost's Aspire secrets (Development)", $"Setting the secret said: {window.Status}");
+            using (Ui.FollowStatus(window, said))
+            {
+                SetParameter(window, "addParameter(\"ke", "Set key in the AppHost's Aspire secrets…", secret: true, "s3cret-value");
+                Ui.WaitFor(() => File.Exists(secrets) && File.ReadAllText(secrets) == Made, () => $"the secret to be kept where the aspire CLI keeps the AppHost's secrets, "
+                    + $"as it writes a new file: {(File.Exists(secrets) ? File.ReadAllText(secrets) : "none")}");
+                TestRun.OnlyThePersons(secrets, folderToo: true);
+                Ui.WaitFor(() => UnsetParameters(window).SetEquals(["mode"]), "the secret's mark to go once it has a value");
+            }
+            Assert.True(said.Contains("Set key in the AppHost's Aspire secrets (Development)"), $"Setting the secret said: {string.Join(" | ", said)}");
             Ui.Run(window, AppActions.FocusExplorer);
             Ui.Run(window, EditorActions.Undo);
             Ui.Settle();
@@ -604,7 +675,6 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         }
         finally
         {
-            window.Close();
             File.Delete(secrets);
         }
     }
@@ -650,11 +720,10 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     internal static HashSet<string> UnsetParameters(MainWindow window) => [.. window.EditorArea.Active!.Markers
         .Where(m => m.Message.StartsWith("Parameter '", StringComparison.Ordinal)).Select(m => m.Message.Split('\'')[1])];
 
-    private void Connection_completion_offers_only_connected_resources_and_a_connection_warning_offers_a_native_reference_fix_undo_takes_back()
+    private void Connection_completion_offers_only_connected_resources_and_a_connection_warning_offers_a_native_reference_fix_undo_takes_back(MainWindow window)
     {
         string host = File.ReadAllText(project.PathOf("Host/Program.cs"));
         string service = File.ReadAllText(project.PathOf("Api/Program.cs"));
-        MainWindow window = project.Open(project.PathOf("Api/Program.cs"));
         window.Confirm = (_, _, _) => Task.FromResult(true);
         WaitForMissing(window, "api", "db");
 
@@ -695,7 +764,6 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         Ui.Settle();
         Assert.Equal(service, window.EditorArea.CodeEditor.Document.Snapshot.ToString());
         WaitForMissing(window, "api", "db");
-        window.Close();
     }
 
     /// <summary>A C# service only a TypeScript AppHost runs (its addProject's path) gets the help a C# AppHost's service gets,
@@ -703,46 +771,40 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// its AppHost references for it, a connection string it reads that it is not given is warned of, and the warning's fix
     /// writes the reference in TypeScript into the AppHost, closed, as one command Undo takes back whole; Go to Declaration
     /// goes from the name it reads to the line of the AppHost that adds it.</summary>
-    private void A_CSharp_service_of_a_TypeScript_AppHost_has_its_connections_completed_warned_of_and_its_reference_written_in_TypeScript()
+    private void A_CSharp_service_of_a_TypeScript_AppHost_has_its_connections_completed_warned_of_and_its_reference_written_in_TypeScript(MainWindow window)
     {
         string appHost = project.PathOf("TsHost/apphost.mts");
-        MainWindow window = project.Open(project.PathOf("Orders/Program.cs"));
-        try
-        {
-            window.Confirm = (_, _, _) => Task.FromResult(true);
-            WaitForMissing(window, "shop", "db");
-            Assert.Contains(window.EditorArea.Active!.Markers, m => m.Message == "AppHost resource 'shop' does not reference 'db'. Add withReference(db) to 'shop'."
-                && m.Worded?.In(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!) is { } german && german != m.Message);
+        window.OpenFile(project.PathOf("Orders/Program.cs"));
+        Ui.Settle();
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        WaitForMissing(window, "shop", "db");
+        Assert.Contains(window.EditorArea.Active!.Markers, m => m.Message == "AppHost resource 'shop' does not reference 'db'. Add withReference(db) to 'shop'."
+            && m.Worded?.In(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!) is { } german && german != m.Message);
 
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            Ui.PlaceAfter(editor, "GetConnectionString(\"or");
-            Ui.Run(window, AppActions.Complete);
-            Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("orders"), "the connection string the TypeScript AppHost gives the service, offered");
-            Assert.DoesNotContain("db", window.Assist.CompletionLabels);
-            Ui.Press(window, "ESCAPE");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "GetConnectionString(\"or");
+        Ui.Run(window, AppActions.Complete);
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("orders"), "the connection string the TypeScript AppHost gives the service, offered");
+        Assert.DoesNotContain("db", window.Assist.CompletionLabels);
+        Ui.Press(window, "ESCAPE");
 
-            Ui.PlaceAfter(editor, "GetConnectionString(\"d");
-            Ui.Run(window, AppActions.QuickFix);
-            Choose(window, "Add withReference(db) to shop");
-            Ui.WaitFor(() => File.ReadAllText(appHost).Contains(".withReference(store);\nawait shop.withReference(db);\n", StringComparison.Ordinal),
-                () => $"the reference written in TypeScript after the service's statement: {window.Status}\n{File.ReadAllText(appHost)}");
-            Ui.WaitFor(() => !HasMissing(window), "the service's warning to go once its AppHost gives the reference");
-            Ui.Run(window, AppActions.FocusExplorer);
-            Ui.Run(window, EditorActions.Undo);
-            Ui.WaitFor(() => File.ReadAllText(appHost) == Project.TypeScriptHost, "global undo to put the AppHost back");
-            window.OpenFile(project.PathOf("Orders/Program.cs"));
-            WaitForMissing(window, "shop", "db");
+        Ui.PlaceAfter(editor, "GetConnectionString(\"d");
+        Ui.Run(window, AppActions.QuickFix);
+        Choose(window, "Add withReference(db) to shop");
+        Ui.WaitFor(() => File.ReadAllText(appHost).Contains(".withReference(store);\nawait shop.withReference(db);\n", StringComparison.Ordinal),
+            () => $"the reference written in TypeScript after the service's statement: {window.Status}\n{File.ReadAllText(appHost)}");
+        Ui.WaitFor(() => !HasMissing(window), "the service's warning to go once its AppHost gives the reference");
+        Ui.Run(window, AppActions.FocusExplorer);
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => File.ReadAllText(appHost) == Project.TypeScriptHost, "global undo to put the AppHost back");
+        window.OpenFile(project.PathOf("Orders/Program.cs"));
+        WaitForMissing(window, "shop", "db");
 
-            Ui.PlaceAfter(window.EditorArea.CodeEditor, "GetConnectionString(\"or");
-            Ui.Run(window, AppActions.GoToDeclaration);
-            Ui.WaitFor(() => window.EditorArea.Active?.Name == "apphost.mts", "Go to Declaration to go from the name the service reads to the AppHost that adds it");
-            int declared = window.EditorArea.CodeEditor.Document.Snapshot.ToString().IndexOf("\"orders\"", StringComparison.Ordinal) + 1;
-            Ui.WaitFor(() => window.EditorArea.CodeEditor.Selections.Primary.Caret == declared, "the caret on the name the AppHost adds the connection string by");
-        }
-        finally
-        {
-            window.Close();
-        }
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "GetConnectionString(\"or");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => window.EditorArea.Active?.Name == "apphost.mts", "Go to Declaration to go from the name the service reads to the AppHost that adds it");
+        int declared = window.EditorArea.CodeEditor.Document.Snapshot.ToString().IndexOf("\"orders\"", StringComparison.Ordinal) + 1;
+        Ui.WaitFor(() => window.EditorArea.CodeEditor.Selections.Primary.Caret == declared, "the caret on the name the AppHost adds the connection string by");
     }
 
     /// <summary>A connection string a service reads by a name no resource of its AppHost has, by GetConnectionString or a
@@ -750,20 +812,23 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     /// configuration key's warning reads it (its appsettings, its launch profile); Show Fixes and Refactorings there offers
     /// Passenger's own Change to the declared name near it first, one edit Undo takes back, and its warning goes once the name
     /// is a resource's. An agent's code_actions lists the same fix first and apply_code_action makes it, saved.</summary>
-    private void A_connection_string_no_resource_names_is_warned_of_unless_settings_give_it_and_changed_to_the_declared_name_near_it()
+    private void A_connection_string_no_resource_names_is_warned_of_unless_settings_give_it_and_changed_to_the_declared_name_near_it(MainWindow window)
     {
         string service = Project.Service.Replace("builder.Build().Run();", "var typo = builder.Configuration.GetConnectionString(\"conected\");\n"
             + "var keyed = builder.Configuration[\"ConnectionStrings:connectd\"];\nvar given = builder.Configuration.GetConnectionString(\"settled\");\n"
             + "var profiled = builder.Configuration.GetConnectionString(\"profiled\");\nbuilder.Build().Run();",
             StringComparison.Ordinal);
-        Directory.CreateDirectory(project.PathOf("Api/Properties"));
-        project.Write([("Api/Program.cs", service),
-            ("Api/appsettings.json", "{\n  \"ConnectionStrings\": {\n    \"settled\": \"Host=localhost;Database=settled\"\n  }\n}\n"),
-            ("Api/Properties/launchSettings.json",
-                "{\"profiles\":{\"Api\":{\"commandName\":\"Project\",\"environmentVariables\":{\"ConnectionStrings__profiled\":\"Host=localhost;Database=profiled\"}}}}\n")]);
-        MainWindow window = project.Open(project.PathOf("Api/Program.cs"));
+        string settings = project.PathOf("Api/appsettings.json");
+        string properties = project.PathOf("Api/Properties");
+        Directory.CreateDirectory(properties);
+        File.WriteAllText(settings, "{\n  \"ConnectionStrings\": {\n    \"settled\": \"Host=localhost;Database=settled\"\n  }\n}\n");
+        File.WriteAllText(Path.Combine(properties, "launchSettings.json"),
+            "{\"profiles\":{\"Api\":{\"commandName\":\"Project\",\"environmentVariables\":{\"ConnectionStrings__profiled\":\"Host=localhost;Database=profiled\"}}}}\n");
         try
         {
+            RewriteInWindow(window, ("Api/Program.cs", service));
+            window.OpenFile(project.PathOf("Api/Program.cs"));
+            Ui.Settle();
             CodeEditor editor = window.EditorArea.CodeEditor;
             Ui.WaitFor(() => Unknown(window).SetEquals(["conected", "connectd"]), $"the names no resource has, and only those, to be warned of: {string.Join(", ", Unknown(window))}");
             Assert.Contains(window.EditorArea.Active!.Markers, m => m.Kind == MarkerKind.Warning && m.Message
@@ -791,16 +856,21 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         }
         finally
         {
-            window.Close();
+            File.Delete(settings);
+            if (Directory.Exists(properties))
+            {
+                TestFolders.Delete(properties);
+            }
         }
 
         static HashSet<string> Unknown(MainWindow window) => [.. window.EditorArea.Active!.Markers
             .Where(m => m.Message.StartsWith("No resource of the AppHost is named '", StringComparison.Ordinal)).Select(m => m.Message.Split('\'')[1])];
     }
 
-    private void A_direct_HttpClient_address_has_a_warning_but_a_stale_fix_does_not_overwrite_the_AppHost()
+    private void A_direct_HttpClient_address_has_a_warning_but_a_stale_fix_does_not_overwrite_the_AppHost(MainWindow window)
     {
-        MainWindow window = project.Open(project.PathOf("Worker/Program.cs"));
+        window.OpenFile(project.PathOf("Worker/Program.cs"));
+        Ui.Settle();
         WaitForMissing(window, "worker", "api");
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "https+http://ap");
         Ui.Run(window, AppActions.QuickFix);
@@ -813,129 +883,115 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         Ui.Settle();
         Assert.Equal(changed, File.ReadAllText(project.PathOf("Host/Program.cs")));
         Assert.Contains("changed", window.Status!, StringComparison.OrdinalIgnoreCase);
-        window.Close();
     }
 
-    private void An_ambiguous_AppHost_or_unknown_graph_mutation_does_not_accuse_the_service(bool mutation)
+    private void An_ambiguous_AppHost_or_unknown_graph_mutation_does_not_accuse_the_service(MainWindow window, bool mutation)
     {
         if (mutation)
         {
-            project.Rewrite("Host/Program.cs", Project.Host.Replace("builder.Build().Run();", "builder.Services.Clear();\nbuilder.Build().Run();", StringComparison.Ordinal));
+            RewriteInWindow(window, ("Host/Program.cs", Project.Host.Replace("builder.Build().Run();", "builder.Services.Clear();\nbuilder.Build().Run();", StringComparison.Ordinal)));
         }
         else
         {
-            project.Rewrite("OtherHost/Program.cs", Project.Host);
+            RewriteInWindow(window, ("OtherHost/Program.cs", Project.Host));
         }
-        MainWindow window = project.Open(project.PathOf("Api/Program.cs"));
+        window.OpenFile(project.PathOf("Api/Program.cs"));
         Ui.Settle();
         Assert.False(HasMissing(window), "An unproven graph must not produce a missing-reference warning");
         Assert.DoesNotContain(window.EditorArea.Active!.Markers, m => m.Message.Contains("does not reference", StringComparison.Ordinal));
-        window.Close();
     }
 
-    private void Configuration_resources_share_the_semantic_graph_for_generic_and_reordered_named_constant_AddProject_calls()
+    private void Configuration_resources_share_the_semantic_graph_for_generic_and_reordered_named_constant_AddProject_calls(MainWindow window)
     {
-        project.Rewrite("Host/Program.cs", Project.Host.Replace("var worker = builder.AddProject<Projects.Worker>(\"worker\");", """
+        RewriteInWindow(window, ("Host/Program.cs", Project.Host.Replace("var worker = builder.AddProject<Projects.Worker>(\"worker\");", """
             const string WorkerName = "worker";
             const string WorkerProject = "../Worker/Worker.csproj";
             builder.AddProject(projectPath: WorkerProject, name: WorkerName).WithReference(api);
-            """, StringComparison.Ordinal));
-        MainWindow window = project.Open(project.PathOf("Host/Program.cs"));
-        try
-        {
-            Ui.WaitFor(() => window.Configurations.Any(configuration => PathNames.Same(configuration.Project, PathNames.Canonical(project.PathOf("Host/Host.csproj")))),
-                "the semantic AppHost configuration");
-            RunConfiguration host = window.Configurations.First(configuration => PathNames.Same(configuration.Project, PathNames.Canonical(project.PathOf("Host/Host.csproj"))));
-            Assert.True(window.SelectConfiguration(host.Name));
-            Ui.Run(window, AppActions.FindAction);
-            window.KeyTextInput("Edit Configurations");
-            Ui.Press(window, "ENTER");
-            RunConfigurationsDialog dialog = Assert.IsType<RunConfigurationsDialog>(window.RunConfigurationsDialog);
-            Ui.WaitFor(() => dialog.AspireTable.Rows.Count == 2, "generic and unassigned named-argument project resources");
-            Assert.Equal(["api", "worker"], dialog.AspireTable.Rows.Select(row => row.Service).Order(StringComparer.Ordinal));
-            Assert.Contains(dialog.AspireTable.Rows, row => Equals(row.Project.SelectedItem, "Api"));
-            Assert.Contains(dialog.AspireTable.Rows, row => Equals(row.Project.SelectedItem, "Worker"));
-            DialogButtonsTests.Check(dialog);
-            Assert.True(dialog.AspireTable.Classes.Contains(StyleClasses.Framed), "The Aspire resources are not the framed services table Compose's are");
-            ComboBox worker = dialog.AspireTable.Rows.Single(row => row.Service == "worker").Action;
-            Assert.Equal(["Run", "Debug", "Don't start"], Assert.IsType<ComposeServicesTable.Choice[]>(worker.ItemsSource).Select(c => c.Said.English));
-            Assert.False(dialog.AspireTable.Rows.Single(row => row.Service == "worker").Project.IsEnabled, "A resource's project was offered as a choice, where its AppHost names it");
-            Ui.Click(worker);
-            Ui.Press(dialog, "END");
-            Ui.Press(dialog, "ENTER");
-            Ui.Click(dialog.OkButton);
-            RunConfiguration kept = window.Configurations.First(configuration => configuration.Name == host.Name);
-            Assert.Equal(ServiceStart.DontStart, kept.ServiceActions["worker"]);
-            Assert.Equal(ServiceStart.Run, kept.ServiceActions["api"]);
-            Assert.True(PathNames.Same(PathNames.Canonical(project.PathOf("Worker/Worker.csproj")), kept.ServiceProjects["worker"]),
-                $"The worker's project was kept as {kept.ServiceProjects.GetValueOrDefault("worker")}");
-        }
-        finally
-        {
-            window.Close();
-        }
+            """, StringComparison.Ordinal)));
+        window.OpenFile(project.PathOf("Host/Program.cs"));
+        Ui.Settle();
+        Ui.WaitFor(() => window.Configurations.Any(configuration => PathNames.Same(configuration.Project, PathNames.Canonical(project.PathOf("Host/Host.csproj")))),
+            "the semantic AppHost configuration");
+        RunConfiguration host = window.Configurations.First(configuration => PathNames.Same(configuration.Project, PathNames.Canonical(project.PathOf("Host/Host.csproj"))));
+        Assert.True(window.SelectConfiguration(host.Name));
+        Ui.Run(window, AppActions.FindAction);
+        window.KeyTextInput("Edit Configurations");
+        Ui.Press(window, "ENTER");
+        RunConfigurationsDialog dialog = Assert.IsType<RunConfigurationsDialog>(window.RunConfigurationsDialog);
+        Ui.WaitFor(() => dialog.AspireTable.Rows.Count == 2, "generic and unassigned named-argument project resources");
+        Assert.Equal(["api", "worker"], dialog.AspireTable.Rows.Select(row => row.Service).Order(StringComparer.Ordinal));
+        Assert.Contains(dialog.AspireTable.Rows, row => Equals(row.Project.SelectedItem, "Api"));
+        Assert.Contains(dialog.AspireTable.Rows, row => Equals(row.Project.SelectedItem, "Worker"));
+        DialogButtonsTests.Check(dialog);
+        Assert.True(dialog.AspireTable.Classes.Contains(StyleClasses.Framed), "The Aspire resources are not the framed services table Compose's are");
+        ComboBox worker = dialog.AspireTable.Rows.Single(row => row.Service == "worker").Action;
+        Assert.Equal(["Run", "Debug", "Don't start"], Assert.IsType<ComposeServicesTable.Choice[]>(worker.ItemsSource).Select(c => c.Said.English));
+        Assert.False(dialog.AspireTable.Rows.Single(row => row.Service == "worker").Project.IsEnabled, "A resource's project was offered as a choice, where its AppHost names it");
+        Ui.Click(worker);
+        Ui.Press(dialog, "END");
+        Ui.Press(dialog, "ENTER");
+        Ui.Click(dialog.OkButton);
+        RunConfiguration kept = window.Configurations.First(configuration => configuration.Name == host.Name);
+        Assert.Equal(ServiceStart.DontStart, kept.ServiceActions["worker"]);
+        Assert.Equal(ServiceStart.Run, kept.ServiceActions["api"]);
+        Assert.True(PathNames.Same(PathNames.Canonical(project.PathOf("Worker/Worker.csproj")), kept.ServiceProjects["worker"]),
+            $"The worker's project was kept as {kept.ServiceProjects.GetValueOrDefault("worker")}");
     }
 
     /// <summary>A file no AppHost involves pays nothing for the AppHost in the folder: a key typed in it and its pause
     /// allocate on the UI thread under 8 bytes a line more with the open AppHost 5,000 lines longer; the AppHost's run
     /// icons stand through it, read again only as its own text changes; and the file's completion, context actions and
     /// declarations are the server's, Passenger's extension never asked.</summary>
-    private void A_typing_pause_in_a_file_no_AppHost_involves_costs_nothing_of_Aspire()
+    private void A_typing_pause_in_a_file_no_AppHost_involves_costs_nothing_of_Aspire(MainWindow window)
     {
         const int Notes = 5000;
-        MainWindow window = project.Open(project.PathOf("Host/Program.cs"));
-        try
-        {
-            Passenger.App.Workspace.OpenDocument host = window.EditorArea.Active!;
-            int[] declared = [.. host.Text.Snapshot.ToString().Split('\n').Select((text, line) => (text, line))
-                .Where(l => l.text.Contains("AddProject", StringComparison.Ordinal)).Select(l => l.line)];
-            Ui.WaitFor(() => host.RunMarks.Select(m => m.Line).SequenceEqual(declared), "the AppHost's run icons beside its AddProject lines");
-            window.OpenFile(project.PathOf("Plain/Notes.cs"));
-            Ui.Settle();
-            IReadOnlyList<RunMark> marks = host.RunMarks;
-            long few = UiBytesPerPause(window);
-            Assert.True(ReferenceEquals(marks, host.RunMarks), "Keys in a file no AppHost involves made the AppHost's run icons again");
+        window.OpenFile(project.PathOf("Host/Program.cs"));
+        Ui.Settle();
+        OpenDocument host = window.EditorArea.Active!;
+        int[] declared = [.. host.Text.Snapshot.ToString().Split('\n').Select((text, line) => (text, line))
+            .Where(l => l.text.Contains("AddProject", StringComparison.Ordinal)).Select(l => l.line)];
+        Ui.WaitFor(() => host.RunMarks.Select(m => m.Line).SequenceEqual(declared), "the AppHost's run icons beside its AddProject lines");
+        window.OpenFile(project.PathOf("Plain/Notes.cs"));
+        Ui.Settle();
+        IReadOnlyList<RunMark> marks = host.RunMarks;
+        long few = UiBytesPerPause(window);
+        Assert.True(ReferenceEquals(marks, host.RunMarks), "Keys in a file no AppHost involves made the AppHost's run icons again");
 
-            window.OpenFile(project.PathOf("Host/Program.cs"));
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            editor.Selections = SelectionSet.Single(editor.Document.Snapshot.Length);
-            Task copied = window.Clipboard!.SetTextAsync(string.Concat(Enumerable.Range(0, Notes).Select(i => $"\n// Note {i} of what the AppHost runs, which makes its text long.")));
-            Ui.WaitFor(() => copied.IsCompleted, "the clipboard to take the notes");
-            Ui.Press(window, Ui.Shortcut(EditorActions.Paste));
-            Ui.WaitFor(() => host.Text.Snapshot.LineCount > Notes && !ReferenceEquals(marks, host.RunMarks) && host.RunMarks.Select(m => m.Line).SequenceEqual(declared),
-                "the AppHost's run icons read again for its own text");
-            window.OpenFile(project.PathOf("Plain/Notes.cs"));
-            Ui.Settle();
-            marks = host.RunMarks;
-            long many = UiBytesPerPause(window);
-            Assert.True(ReferenceEquals(marks, host.RunMarks), "Keys in a file no AppHost involves made the long AppHost's run icons again");
-            long each = (many - few) / Notes;
-            TestContext.Current.TestOutputHelper?.WriteLine(
-                $"A typing pause in a plain file allocated {many:N0} bytes on the UI thread with the open AppHost {Notes:N0} lines longer, {few:N0} without: {each} bytes a line.");
-            Assert.True(each < 8, $"A typing pause in a file no AppHost involves allocated {many / 1024:N0} KB on the UI thread with the open AppHost {Notes:N0} lines longer, {few / 1024:N0} KB without: {each} bytes for each of its lines, which the pause read");
+        window.OpenFile(project.PathOf("Host/Program.cs"));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Selections = SelectionSet.Single(editor.Document.Snapshot.Length);
+        Task copied = window.Clipboard!.SetTextAsync(string.Concat(Enumerable.Range(0, Notes).Select(i => $"\n// Note {i} of what the AppHost runs, which makes its text long.")));
+        Ui.WaitFor(() => copied.IsCompleted, "the clipboard to take the notes");
+        Ui.Press(window, Ui.Shortcut(EditorActions.Paste));
+        Ui.WaitFor(() => host.Text.Snapshot.LineCount > Notes && !ReferenceEquals(marks, host.RunMarks) && host.RunMarks.Select(m => m.Line).SequenceEqual(declared),
+            "the AppHost's run icons read again for its own text");
+        window.OpenFile(project.PathOf("Plain/Notes.cs"));
+        Ui.Settle();
+        marks = host.RunMarks;
+        long many = UiBytesPerPause(window);
+        Assert.True(ReferenceEquals(marks, host.RunMarks), "Keys in a file no AppHost involves made the long AppHost's run icons again");
+        long each = (many - few) / Notes;
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"A typing pause in a plain file allocated {many:N0} bytes on the UI thread with the open AppHost {Notes:N0} lines longer, {few:N0} without: {each} bytes a line.");
+        Assert.True(each < 8, $"A typing pause in a file no AppHost involves allocated {many / 1024:N0} KB on the UI thread with the open AppHost {Notes:N0} lines longer, {few / 1024:N0} KB without: {each} bytes for each of its lines, which the pause read");
 
-            editor = window.EditorArea.CodeEditor;
-            Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
-            // Seen, never held: an ask of Aspire's handlers goes on as it would.
-            Task asked = server.HoldNext(ExtensionMessage, AsksAspire, Task.CompletedTask);
-            Ui.PlaceAfter(editor, "return ");
-            Ui.Run(window, AppActions.Complete);
-            Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("value"), "the server's completion in a file no AppHost involves");
-            Ui.Press(window, "ESCAPE");
-            Ui.PlaceAfter(editor, "Twi");
-            Ui.Run(window, AppActions.QuickFix);
-            Ui.WaitFor(() => window.Assist.Offered.Contains("Generate method 'Twice'"), "the server's fix in a file no AppHost involves");
-            Ui.Press(window, "ESCAPE");
-            Ui.PlaceAfter(editor, "Twice(val");
-            Ui.Run(window, AppActions.GoToDeclaration);
-            Ui.WaitFor(() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Contains("int value", StringComparison.Ordinal),
-                "Go to Declaration to reach the local in a file no AppHost involves");
-            Assert.False(asked.IsCompleted, "Completion, Show Fixes and Refactorings or Go to Declaration in a file no AppHost involves asked Passenger's extension for Aspire's help");
-        }
-        finally
-        {
-            window.Close();
-        }
+        editor = window.EditorArea.CodeEditor;
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        // Seen, never held: an ask of Aspire's handlers goes on as it would.
+        Task asked = server.HoldNext(ExtensionMessage, AsksAspire, Task.CompletedTask);
+        Ui.PlaceAfter(editor, "return ");
+        Ui.Run(window, AppActions.Complete);
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("value"), "the server's completion in a file no AppHost involves");
+        Ui.Press(window, "ESCAPE");
+        Ui.PlaceAfter(editor, "Twi");
+        Ui.Run(window, AppActions.QuickFix);
+        Ui.WaitFor(() => window.Assist.Offered.Contains("Generate method 'Twice'"), "the server's fix in a file no AppHost involves");
+        Ui.Press(window, "ESCAPE");
+        Ui.PlaceAfter(editor, "Twice(val");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line).Contains("int value", StringComparison.Ordinal),
+            "Go to Declaration to reach the local in a file no AppHost involves");
+        Assert.False(asked.IsCompleted, "Completion, Show Fixes and Refactorings or Go to Declaration in a file no AppHost involves asked Passenger's extension for Aspire's help");
     }
 
     /// <summary>How Passenger's extension is asked about a document.</summary>
@@ -1008,8 +1064,101 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         Ui.Press(window, "ENTER");
     }
 
+    /// <summary>Opens a project file and replaces its editor buffer in memory without saving to disk.</summary>
+    private void OpenEdited(MainWindow window, string relative, string text)
+    {
+        window.OpenFile(project.PathOf(relative));
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string current = editor.Document.Snapshot.ToString();
+        if (current != text)
+        {
+            editor.ApplyEdits([new TextEdit(0, current.Length, text)]);
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>Dismisses popups, clears Confirm, closes all open tabs without saving and waits for Roslyn to hold disk text.</summary>
+    private void ResetWindow(MainWindow window)
+    {
+        window.Confirm = null!;
+        window.MouseMove(new Point(1, 1), RawInputModifiers.None);
+        window.Assist.Dismiss(window);
+        for (int i = 0; i < 4 && (window.IsPopupOpen || window.Assist.IsCompletionOpen || window.Assist.HoverCard is not null
+            || window.Assist.SignatureCard is not null || window.Assist.Offered.Count > 0 || window.Assist.Renaming is not null); i++)
+        {
+            Ui.Press(window, "ESCAPE");
+        }
+        List<(string Path, string Text)> dirty = [];
+        foreach (OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            if (open.Text.IsModified && open.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+                && PathNames.IsUnder(open.Path, project.Folder) && File.Exists(open.Path))
+            {
+                dirty.Add((open.Path, File.ReadAllText(open.Path)));
+            }
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        Ui.Settle();
+        if (dirty.Count > 0 && window.CSharpService is { IsReady: true, Session: not null })
+        {
+            WaitHeld(window, dirty);
+        }
+    }
+
+    /// <summary>Rewrites C# files on disk through the shared window, closes tabs and waits for Roslyn to hold them.</summary>
+    private void RewriteInWindow(MainWindow window, params (string Relative, string Text)[] files)
+    {
+        ResetWindow(window);
+        foreach ((string relative, string text) in files)
+        {
+            OpenEdited(window, relative, text);
+        }
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+        foreach (OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        Ui.Settle();
+        if (window.CSharpService is { IsReady: true, Session: not null } service)
+        {
+            Ui.Await(service.TakeInWrittenAsync(TimeSpan.FromSeconds(30), null, TestContext.Current.CancellationToken),
+                "the language server to take in the rewritten files");
+            WaitHeld(window, [.. files.Select(f => (project.PathOf(f.Relative), f.Text))]);
+        }
+    }
+
+    /// <summary>Waits until Roslyn holds each given file at the exact text provided.</summary>
+    private static void WaitHeld(MainWindow window, IReadOnlyList<(string Path, string Text)> files)
+    {
+        Dictionary<string, string> hashes = files.ToDictionary(
+            f => PathNames.Canonical(f.Path),
+            f => TextHash.Of(f.Text),
+            PathNames.Comparer);
+        string[] served = [.. hashes.Keys];
+        Task<IReadOnlyList<TextHeld>>? asking = null;
+        Ui.WaitFor(() =>
+        {
+            if (asking is { IsCompletedSuccessfully: true } done
+                && hashes.All(want => done.Result.FirstOrDefault(h => PathNames.SameFile(h.Path, want.Key))?.Hash == want.Value))
+            {
+                return true;
+            }
+            if (asking is null || asking.IsCompleted)
+            {
+                asking = window.CSharpService!.Session!.HeldTextsAsync(served);
+            }
+            return false;
+        }, $"the language server to hold {string.Join(", ", files.Select(f => Path.GetFileName(f.Path)))} as written");
+    }
+
     public sealed class Project : SharedProject
     {
+        internal const string OtherHost = "System.Console.WriteLine(\"No graph\");\n";
+
         internal const string Host = """
             using Aspire.Hosting;
             var builder = DistributedApplication.CreateBuilder(args);
@@ -1096,7 +1245,7 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
                     """);
             }
             Put(folder, "Host/Program.cs", Host);
-            Put(folder, "OtherHost/Program.cs", "System.Console.WriteLine(\"No graph\");\n");
+            Put(folder, "OtherHost/Program.cs", OtherHost);
         }
 
         private static void Put(string folder, string name, string text) => TestFolders.Write(folder, name, text);

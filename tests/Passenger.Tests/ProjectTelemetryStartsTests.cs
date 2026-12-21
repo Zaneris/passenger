@@ -13,7 +13,7 @@ namespace Passenger.Tests;
 /// of its dashboard through the same plan Run does, its records beside the program's console (the Debug window's, the Run
 /// window's), and Stop takes the dashboard down with the program. Alone, as it
 /// debugs and profiles through the window; against a Linux engine that already holds the dashboard's image.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class ProjectTelemetryStartsTests
 {
     /// <summary>A project debugged, then profiled, as one flow, every step needing a container engine and the

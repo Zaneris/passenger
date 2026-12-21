@@ -4,8 +4,8 @@ using Passenger.Tests.Debugging.Helpers;
 
 namespace Passenger.Tests.Debugging;
 
-// Its stops read the exception's text by an evaluation the engine holds to 5 s, which a loaded machine can outrun.
-[Collection(Alone.Name)]
+// Its stops read the exception's text by an evaluation the engine holds to 5 s, which a loaded machine can outrun; CI runs it alone.
+[Collection(ProcessAlone.Name)]
 public class ExceptionTests(ITestOutputHelper testOutputHelper)
 {
     private static readonly int LoopHead = Debuggees.Line("DebuggableConsoleApp", "myLambdaClass.Test();");
@@ -21,13 +21,11 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
     /// exception filter and condition stops at the exceptions it names alone; with Just My Code off all exceptions
     /// stop at one handled within external code.</summary>
     [Fact]
-    public async Task An_exception_stops_where_its_breakpoint_and_Just_My_Code_say_and_is_listed_at_its_stop()
-    {
-        await Flow.StepApartAsync<ExceptionTests>("at an exception's stop the exception is listed with the locals and evaluates and the next statement is refused saying why", () => new ExceptionTests(testOutputHelper), t => t.At_an_exceptions_stop_the_exception_is_listed_with_the_locals_and_evaluates_and_the_next_statement_is_refused_saying_why(true));
-        await Flow.StepApartAsync<ExceptionTests>("an exception thrown in code not the program's own stops with no source under Just My Code", () => new ExceptionTests(testOutputHelper), t => t.An_exception_thrown_in_code_not_the_programs_own_stops_with_no_source_under_Just_My_Code());
-        await Flow.StepApartAsync<ExceptionTests>("each exception filter and condition stops at the exceptions it names and at no other", () => new ExceptionTests(testOutputHelper), t => t.Each_exception_filter_and_condition_stops_at_the_exceptions_it_names_and_at_no_other());
-        await Flow.StepApartAsync<ExceptionTests>("with just my code off all exceptions stop at one handled within external code", () => new ExceptionTests(testOutputHelper), t => t.With_just_my_code_off_all_exceptions_stop_at_one_handled_within_external_code());
-    }
+    public Task An_exception_stops_where_its_breakpoint_and_Just_My_Code_say_and_is_listed_at_its_stop() => Flow.ApartAllAsync(3, () => new ExceptionTests(testOutputHelper),
+        ("at an exception's stop the exception is listed with the locals and evaluates and the next statement is refused saying why", t => t.At_an_exceptions_stop_the_exception_is_listed_with_the_locals_and_evaluates_and_the_next_statement_is_refused_saying_why(true)),
+        ("an exception thrown in code not the program's own stops with no source under Just My Code", t => t.An_exception_thrown_in_code_not_the_programs_own_stops_with_no_source_under_Just_My_Code()),
+        ("each exception filter and condition stops at the exceptions it names and at no other", t => t.Each_exception_filter_and_condition_stops_at_the_exceptions_it_names_and_at_no_other()),
+        ("with just my code off all exceptions stop at one handled within external code", t => t.With_just_my_code_off_all_exceptions_stop_at_one_handled_within_external_code()));
 
     /// <summary>On the .NET the program targets and on the newest, whose runtime leaves its exception dispatch among the
     /// stop's frames: the stop is in the frame that threw, with its locals.</summary>

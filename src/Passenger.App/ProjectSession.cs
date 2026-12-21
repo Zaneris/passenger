@@ -1970,7 +1970,18 @@ public sealed class ProjectSession : IAsyncDisposable
         Deadline until = Deadline.In(TimeSpan.FromMinutes(2));
         while (Workspace?.Build is { MapsApart: true } && (!Models.Followed || !Models.Idle.IsCompleted) && !until.Passed && !IsEnded)
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(100));
+            if (Models.Followed && !Models.Idle.IsCompleted)
+            {
+                await WaitUpToAsync(Models.Idle, until.Left);
+            }
+            else if (!opensOn.IsCompleted)
+            {
+                await WaitUpToAsync(opensOn.Ended(), until.Left);
+            }
+            else
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(10));
+            }
         }
         return (first, [.. Projects.Where(p => p.Exists).Select(p => p.Path).Distinct(StringComparer.Ordinal)]);
     }
@@ -2087,9 +2098,51 @@ public sealed class ProjectSession : IAsyncDisposable
         Deadline until = Deadline.In(TimeSpan.FromSeconds(5));
         while ((!Models.Followed || !Models.Idle.IsCompleted) && !until.Passed && ActiveProjects(evaluated: true) is null)
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(100));
+            if (Models.Followed && !Models.Idle.IsCompleted)
+            {
+                TaskCompletionSource progressed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                EventHandler<EvaluatedProjects> arrived = (_, _) => progressed.TrySetResult();
+                ProjectsEvaluated += arrived;
+                try
+                {
+                    if (ActiveProjects(evaluated: true) is not null || Models.Idle.IsCompleted)
+                    {
+                        break;
+                    }
+                    await WaitUpToAsync(Task.WhenAny(progressed.Task, Models.Idle), until.Left);
+                }
+                finally
+                {
+                    ProjectsEvaluated -= arrived;
+                }
+            }
+            else if (!opensOn.IsCompleted)
+            {
+                await WaitUpToAsync(opensOn.Ended(), until.Left);
+            }
+            else
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(10));
+            }
         }
         return ActiveProjects() ?? [];
+    }
+
+    /// <summary>Awaits <paramref name="task"/> up to <paramref name="limit"/>, returning quietly if time runs out.</summary>
+    private static async Task WaitUpToAsync(Task task, TimeSpan limit)
+    {
+        if (limit <= TimeSpan.Zero)
+        {
+            return;
+        }
+        try
+        {
+            await task.WaitAsync(limit);
+        }
+        catch (TimeoutException)
+        {
+            // The caller rechecks its own deadline and state.
+        }
     }
 
     /// <summary>The project of the file shown and every project it references, through their references, as MSBuild

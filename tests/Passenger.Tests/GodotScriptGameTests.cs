@@ -18,7 +18,7 @@ namespace Passenger.Tests;
 /// and a tracepoint holding as Godot sets its tree up; input aimed at a control gone since it was found is refused; and
 /// Passenger's helper comes in only where Godot lets it. Godot runs headless, its user folders the run's. Without a
 /// Godot 4 each test skips saying why. Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotScriptGameTests : IClassFixture<GodotScriptGameTests.Game>
 {
     private readonly Game game;

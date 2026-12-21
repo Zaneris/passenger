@@ -23,14 +23,12 @@ public class PresentationsTests(ITestOutputHelper testOutputHelper)
     /// generic type reaching only their own; a display reads a member typed by a type parameter at the value's exact
     /// type; a view is made through its constructor that takes the value.</summary>
     [Fact]
-    public async Task A_value_is_presented_as_its_own_types_and_its_libraries_attributes_say()
-    {
-        await Flow.StepApartAsync<PresentationsTests>("a presented value reads from its fields and opens to its own type's members then its rows then Raw View", () => new PresentationsTests(testOutputHelper), t => t.A_presented_value_reads_from_its_fields_and_opens_to_its_own_types_members_then_its_rows_then_Raw_View());
-        await Flow.StepApartAsync<PresentationsTests>("an assembly's display and view for a type show its values as its own attributes would", () => new PresentationsTests(testOutputHelper), t => t.An_assemblys_display_and_view_for_a_type_show_its_values_as_its_own_attributes_would());
-        await Flow.StepApartAsync<PresentationsTests>("an assembly's displays and views for constructions of a generic type reach only their own", () => new PresentationsTests(testOutputHelper), t => t.An_assemblys_displays_and_views_for_constructions_of_a_generic_type_reach_only_their_own());
-        await Flow.StepApartAsync<PresentationsTests>("a display reads a member typed by a type parameter at the value's exact type", () => new PresentationsTests(testOutputHelper), t => t.A_display_reads_a_member_typed_by_a_type_parameter_at_the_values_exact_type());
-        await Flow.StepApartAsync<PresentationsTests>("a view with a constructor for each type it shows opens each through its own", () => new PresentationsTests(testOutputHelper), t => t.A_view_with_a_constructor_for_each_type_it_shows_opens_each_through_its_own());
-    }
+    public Task A_value_is_presented_as_its_own_types_and_its_libraries_attributes_say() => Flow.ApartAllAsync(4, () => new PresentationsTests(testOutputHelper),
+        ("a presented value reads from its fields and opens to its own type's members then its rows then Raw View", t => t.A_presented_value_reads_from_its_fields_and_opens_to_its_own_types_members_then_its_rows_then_Raw_View()),
+        ("an assembly's display and view for a type show its values as its own attributes would", t => t.An_assemblys_display_and_view_for_a_type_show_its_values_as_its_own_attributes_would()),
+        ("an assembly's displays and views for constructions of a generic type reach only their own", t => t.An_assemblys_displays_and_views_for_constructions_of_a_generic_type_reach_only_their_own()),
+        ("a display reads a member typed by a type parameter at the value's exact type", t => t.A_display_reads_a_member_typed_by_a_type_parameter_at_the_values_exact_type()),
+        ("a view with a constructor for each type it shows opens each through its own", t => t.A_view_with_a_constructor_for_each_type_it_shows_opens_each_through_its_own()));
 
     /// <summary>A value of a presented type reads as its presentation's format from its fields, its ToString never called; one
     /// of the program's type deriving from a presented type with rows opens to what its own type declares, the marked member

@@ -17,7 +17,7 @@ namespace Passenger.Tests;
 /// look, blanks adding none, no shaped buffer left to the finalizer, and the colours and hints of rows scrolled past let
 /// go while they are young, a long file keeping what a short one does. Counts, not times; collections forced and
 /// finalizers counted, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class FlingTests
 {
     /// <summary>A fling through lines of many colours leaves the finalizer next to nothing per line, blanks between

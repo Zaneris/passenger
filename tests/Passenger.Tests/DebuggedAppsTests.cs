@@ -19,7 +19,7 @@ namespace Passenger.Tests;
 /// and LiveTreeApp, written into a folder of their own with project files on the tests' own Avalonia and a solution over
 /// both, headless. Each keeps its Live Visual Tree, binding values and failed bindings for as long as its Debug tab is
 /// there, the window showing the chosen tab's. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class DebuggedAppsTests : IClassFixture<RestoredFolders>, IDisposable
 {
     private readonly string folder;

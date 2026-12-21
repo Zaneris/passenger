@@ -19,25 +19,39 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
     /// <summary>The user secrets of the Aspire test's AppHost, the run's own.</summary>
     private const string AspireSecretsId = "passenger-mcp-aspire-host";
 
-    /// <summary>An agent's languages beyond C# as one flow, each step one test's check in an instance of its own: a C#
-    /// file nested past what Passenger reads left out, Avalonia's and WPF's XAML read, navigated, renamed and
-    /// refactored, Aspire resources gone to, set and renamed, a project file's evaluated values, Git's and
-    /// EditorConfig's files as their cards say, a web app's routes, a Markdown outline, a configuration key's value and
-    /// a Razor component by symbol, a multi-targeted project's framework chosen and an escaped item's file.</summary>
+    /// <summary>Avalonia and WPF XAML, deeply nested C# files and escaped project items through Passenger's own readers.</summary>
     [Fact]
-    public async Task An_agent_reads_navigates_and_renames_XAML_Aspire_project_files_and_Razor_through_Passengers_own_readers()
+    public Task An_agent_reads_navigates_and_renames_Avalonia_and_WPF_XAML_and_handles_deep_CSharp_files()
     {
-        await Flow.StepApartAsync("an agent is told a cs file nested past what passenger reads is left out while the rest of its project answers", () => new McpLanguagesTests(restored), t => t.An_agent_is_told_a_cs_file_nested_past_what_passenger_reads_is_left_out_while_the_rest_of_its_project_answers());
-        await Flow.StepApartAsync("an agent reads navigates renames and refactors avalonia xaml through passengers own xaml and a library type decompiled once", () => new McpLanguagesTests(restored), t => t.An_agent_reads_navigates_renames_and_refactors_avalonia_xaml_through_passengers_own_xaml_and_a_library_type_decompiled_once());
-        await Flow.StepApartAsync("an agent goes to sets and renames aspire resources as the window does", () => new McpLanguagesTests(restored), t => t.An_agent_goes_to_sets_and_renames_aspire_resources_as_the_window_does());
-        await Flow.StepApartAsync("an agent reads navigates renames and refactors wpf xaml through passengers own xaml", () => new McpLanguagesTests(restored), t => t.An_agent_reads_navigates_renames_and_refactors_wpf_xaml_through_passengers_own_xaml());
-        await Flow.StepApartAsync("an agent reads a project files evaluated values and goes where each name is defined", () => new McpLanguagesTests(restored), t => t.An_agent_reads_a_project_files_evaluated_values_and_goes_where_each_name_is_defined());
-        await Flow.StepApartAsync("an agent reads an editorconfig a gitattributes and a gitignore as their hover cards say", () => new McpLanguagesTests(restored), t => t.An_agent_reads_an_editorconfig_a_gitattributes_and_a_gitignore_as_their_hover_cards_say());
-        await Flow.StepApartAsync("an agent lists a web apps routes read from its code", () => new McpLanguagesTests(restored), t => t.An_agent_lists_a_web_apps_routes_read_from_its_code());
-        await Flow.StepApartAsync("an agents outline of a markdown file is its headings nested by level", () => new McpLanguagesTests(restored), t => t.An_agents_outline_of_a_markdown_file_is_its_headings_nested_by_level());
-        await Flow.StepApartAsync("an agent goes to a configuration keys value and names a razor component and its members by symbol", () => new McpLanguagesTests(restored), t => t.An_agent_goes_to_a_configuration_keys_value_and_names_a_razor_component_and_its_members_by_symbol());
-        await Flow.StepApartAsync("an agent chooses a multi targeted projects framework and workspace the preview and its build follow", () => new McpLanguagesTests(restored), t => t.An_agent_chooses_a_multi_targeted_projects_framework_and_workspace_the_preview_and_its_build_follow());
-        await Flow.StepApartAsync("an item written escaped goes to the file it names", () => new McpLanguagesTests(restored), t => t.An_item_written_escaped_goes_to_the_file_it_names());
+        restored.Expect("mcpaxaml-", "mcpwxaml-");
+        return Flow.ApartAllAsync(4, () => new McpLanguagesTests(restored),
+            ("an agent is told a cs file nested past what passenger reads is left out while the rest of its project answers", t => t.An_agent_is_told_a_cs_file_nested_past_what_passenger_reads_is_left_out_while_the_rest_of_its_project_answers()),
+            ("an agent reads navigates renames and refactors avalonia xaml through passengers own xaml and a library type decompiled once", t => t.An_agent_reads_navigates_renames_and_refactors_avalonia_xaml_through_passengers_own_xaml_and_a_library_type_decompiled_once()),
+            ("an agent reads navigates renames and refactors wpf xaml through passengers own xaml", t => t.An_agent_reads_navigates_renames_and_refactors_wpf_xaml_through_passengers_own_xaml()),
+            ("an item written escaped goes to the file it names", t => t.An_item_written_escaped_goes_to_the_file_it_names()));
+    }
+
+    /// <summary>Aspire resources, multi-targeted project frameworks, evaluated MSBuild files and config/Git hover cards.</summary>
+    [Fact]
+    public Task An_agent_reads_Aspire_resources_multi_targeted_frameworks_and_project_files()
+    {
+        restored.Expect("mcpaspire-", "mcppair-");
+        return Flow.ApartAllAsync(4, () => new McpLanguagesTests(restored),
+            ("an agent goes to sets and renames aspire resources as the window does", t => t.An_agent_goes_to_sets_and_renames_aspire_resources_as_the_window_does()),
+            ("an agent chooses a multi targeted projects framework and workspace the preview and its build follow", t => t.An_agent_chooses_a_multi_targeted_projects_framework_and_workspace_the_preview_and_its_build_follow()),
+            ("an agent reads a project files evaluated values and goes where each name is defined", t => t.An_agent_reads_a_project_files_evaluated_values_and_goes_where_each_name_is_defined()),
+            ("an agent reads an editorconfig a gitattributes and a gitignore as their hover cards say", t => t.An_agent_reads_an_editorconfig_a_gitattributes_and_a_gitignore_as_their_hover_cards_say()));
+    }
+
+    /// <summary>Web routes, Razor components with configuration keys and Markdown outlines through Passenger's readers.</summary>
+    [Fact]
+    public Task An_agent_lists_routes_reads_Razor_and_configuration_keys_and_outlines_Markdown()
+    {
+        restored.Expect("mcproutes-", "mcp-blazor-");
+        return Flow.ApartAllAsync(4, () => new McpLanguagesTests(restored),
+            ("an agent lists a web apps routes read from its code", t => t.An_agent_lists_a_web_apps_routes_read_from_its_code()),
+            ("an agent goes to a configuration keys value and names a razor component and its members by symbol", t => t.An_agent_goes_to_a_configuration_keys_value_and_names_a_razor_component_and_its_members_by_symbol()),
+            ("an agents outline of a markdown file is its headings nested by level", t => t.An_agents_outline_of_a_markdown_file_is_its_headings_nested_by_level()));
     }
 
     /// <summary>An agent's web languages as one flow, every step needing Node.js and TypeScript's server, each in an
@@ -47,10 +61,12 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
     [Fact]
     public async Task An_agent_works_the_web_languages_through_their_servers_TypeScripts_refactorings_ESLint_and_Prettier()
     {
-        await Flow.StepApartAsync("an agent reads navigates renames fixes and formats the web languages through their servers eslint and prettier", () => new McpLanguagesTests(restored), t => t.An_agent_reads_navigates_renames_fixes_and_formats_the_web_languages_through_their_servers_eslint_and_prettier());
-        await Flow.StepApartAsync("an agent applies typescripts refactorings which its server makes by commands of its own", () => new McpLanguagesTests(restored), t => t.An_agent_applies_typescripts_refactorings_which_its_server_makes_by_commands_of_its_own());
-        await Flow.StepApartAsync("an agents typescript rename at an imported name renames it where it is declared and everywhere it is used", () => new McpLanguagesTests(restored), t => t.An_agents_typescript_rename_at_an_imported_name_renames_it_where_it_is_declared_and_everywhere_it_is_used());
-        await Flow.StepApartAsync("an agents diagnostics and eslint fixes wait for the checks of the text as it stands", () => new McpLanguagesTests(restored), t => t.An_agents_diagnostics_and_eslint_fixes_wait_for_the_checks_of_the_text_as_it_stands());
+        await WebLanguagesTests.SkipWithoutNodeAsync(typescript: true);
+        await Flow.ApartAllAsync(2, () => new McpLanguagesTests(restored),
+            ("an agent reads navigates renames fixes and formats the web languages through their servers eslint and prettier", t => t.An_agent_reads_navigates_renames_fixes_and_formats_the_web_languages_through_their_servers_eslint_and_prettier()),
+            ("an agent applies typescripts refactorings which its server makes by commands of its own", t => t.An_agent_applies_typescripts_refactorings_which_its_server_makes_by_commands_of_its_own()),
+            ("an agents typescript rename at an imported name renames it where it is declared and everywhere it is used", t => t.An_agents_typescript_rename_at_an_imported_name_renames_it_where_it_is_declared_and_everywhere_it_is_used()),
+            ("an agents diagnostics and eslint fixes wait for the checks of the text as it stands", t => t.An_agents_diagnostics_and_eslint_fixes_wait_for_the_checks_of_the_text_as_it_stands()));
     }
 
     /// <summary>A C# file nested past what Passenger reads would end the C# language server, whose parser recurses past its
@@ -379,7 +395,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
             Directory.CreateDirectory(Path.Combine(made, "styles"));
             File.WriteAllText(Path.Combine(made, "styles", "site.css"), ":root {\n  --accent: #3574f0;\n}\n\n.cart {\n  color: var(--accent);\n}\n");
         });
-        await using McpClient client = await Start(["--mcp", web]);
+        await using McpClient client = await Start(["--mcp", web], languageServer: false);
         string app = Path.Combine("src", "app.js");
         string script = File.ReadAllText(Path.Combine(web, app));
 
@@ -669,19 +685,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
     /// C# type and its members are.</summary>
     private async Task An_agent_goes_to_a_configuration_keys_value_and_names_a_razor_component_and_its_members_by_symbol()
     {
-        const string Salutation = "<button @onclick=\"Clicked\">Click</button>\n\n@code {\n    private int count;\n\n    private void Clicked() => count++;\n}\n";
-        string shop = PathNames.Canonical(TestFolders.Create("mcp-blazor-"));
-        DeleteAtEnd(shop);
-        await TestFolders.PrepareAsync(async () =>
-        {
-            await BlazorApp.CreateAsync(shop);
-            string start = File.ReadAllText(Path.Combine(shop, "Program.cs"));
-            File.WriteAllText(Path.Combine(shop, "Program.cs"), start.Replace("var builder = WebApplication.CreateBuilder(args);",
-                "var builder = WebApplication.CreateBuilder(args);\nstring? greeting = builder.Configuration[\"Greeting:Text\"];", StringComparison.Ordinal));
-            File.WriteAllText(Path.Combine(shop, "appsettings.json"), "{\n  \"AllowedHosts\": \"*\",\n  \"Greeting\": {\n    \"Text\": \"hi\"\n  }\n}\n");
-            File.WriteAllText(Path.Combine(shop, "Components", "Salutation.razor"), Salutation);
-            await Restore.RunAsync(shop);
-        }, shop);
+        string shop = await Taken("mcp-blazor-");
         await using McpClient client = await Start(["--mcp", shop]);
         string program = File.ReadAllText(Path.Combine(shop, "Program.cs"));
         Assert.Contains("[\"Greeting:Text\"]", program, StringComparison.Ordinal);
@@ -743,63 +747,90 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         return taken;
     }
 
-    /// <summary>The class's restored folders, Avalonia's and WPF's galleries, the Aspire AppHost and its service, the web
-    /// app of routes and Avalonia's app of two frameworks, each written as its test needs it: all are restored at once, begun as the class starts, so the
-    /// tests that take none run meanwhile, rather than each test's in its turn. Each test takes its own; those no test took
-    /// go with the class.</summary>
+    /// <summary>The class's restored folders, restored lazily per kind on demand or pre-warmed in parallel via
+    /// <see cref="Expect"/> so tests that use other languages never restore unused project kinds. Each test takes its
+    /// own; those no test took go with the class.</summary>
     public sealed class Restored : IAsyncLifetime
     {
-        private readonly Dictionary<string, string> folders = new(StringComparer.Ordinal);
-        private readonly HashSet<string> taken = new(StringComparer.Ordinal);
-        private Task restoring = Task.CompletedTask;
-
-        public ValueTask InitializeAsync()
+        private static readonly Dictionary<string, Func<string, Task>> Builders = new(StringComparer.Ordinal)
         {
-            restoring = Waiting.Apart(RestoreAsync);
-            return ValueTask.CompletedTask;
+            ["mcpaxaml-"] = Avalonia,
+            ["mcpaspire-"] = Aspire,
+            ["mcpwxaml-"] = Wpf,
+            ["mcproutes-"] = Routes,
+            ["mcppair-"] = Pair,
+            ["mcp-blazor-"] = Blazor,
+        };
+
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<Task<string>>> folders = new(StringComparer.Ordinal);
+        private readonly HashSet<string> taken = new(StringComparer.Ordinal);
+
+        public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+        /// <summary>Starts creating and restoring the named project kinds in parallel ahead of tests that will take them.</summary>
+        public void Expect(params string[] kinds)
+        {
+            foreach (string kind in kinds)
+            {
+                _ = Start(kind);
+            }
         }
 
-        private async Task RestoreAsync()
+        private Task<string> Start(string kind) =>
+            folders.GetOrAdd(kind, static name => new Lazy<Task<string>>(
+                () => Waiting.Apart(() => CreateAndRestoreAsync(name)),
+                LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+
+        private static async Task<string> CreateAndRestoreAsync(string kind)
         {
-            (string Name, Func<string, Task> Write)[] kinds = [("mcpaxaml-", Avalonia), ("mcpaspire-", Aspire), ("mcpwxaml-", Wpf), ("mcproutes-", Routes), ("mcppair-", Pair)];
+            string folder = PathNames.Canonical(TestFolders.Unowned(kind));
             try
             {
-                foreach ((string kind, Func<string, Task> write) in kinds)
-                {
-                    string folder = PathNames.Canonical(TestFolders.Unowned(kind));
-                    folders[kind] = folder;
-                    await write(folder);
-                }
-                await Task.WhenAll(folders.Values.Select(Restore.RunAsync));
+                await Builders[kind](folder);
+                await Restore.RunAsync(folder);
+                return folder;
             }
             catch
             {
-                foreach (string folder in folders.Values)
-                {
-                    TestFolders.Delete(folder);
-                }
-                folders.Clear();
+                TestFolders.Delete(folder);
                 throw;
             }
         }
 
         public async Task<string> Take(string name)
         {
-            await restoring;
-            taken.Add(name);
-            return folders[name];
+            string folder = await Start(name);
+            lock (taken)
+            {
+                taken.Add(name);
+            }
+            return folder;
         }
 
-        /// <summary>Once the restore has ended, the folders no test took go; one that failed took its folders with it, and
-        /// each test that took one failed saying why.</summary>
+        /// <summary>Once any started restores have ended, the folders no test took go; one that failed took its folder
+        /// with it, and each test that took one failed saying why.</summary>
         public async ValueTask DisposeAsync()
         {
-            await Task.WhenAny(restoring);
-            foreach ((string kind, string folder) in folders)
+            foreach ((string kind, Lazy<Task<string>> entry) in folders)
             {
-                if (!taken.Contains(kind))
+                if (!entry.IsValueCreated)
                 {
-                    TestFolders.Delete(folder);
+                    continue;
+                }
+                Task<string> task = entry.Value;
+                await Task.WhenAny(task);
+                if (task.IsCompletedSuccessfully)
+                {
+                    string folder = await task;
+                    bool wasTaken;
+                    lock (taken)
+                    {
+                        wasTaken = taken.Contains(kind);
+                    }
+                    if (!wasTaken)
+                    {
+                        TestFolders.Delete(folder);
+                    }
                 }
             }
         }
@@ -847,11 +878,23 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
             WebRoutesTests.WriteShop(made, 5557);
             return Task.CompletedTask;
         }
+
+        private static async Task Blazor(string made)
+        {
+            const string Salutation = "<button @onclick=\"Clicked\">Click</button>\n\n@code {\n    private int count;\n\n    private void Clicked() => count++;\n}\n";
+            await BlazorApp.CreateAsync(made);
+            string start = File.ReadAllText(Path.Combine(made, "Program.cs"));
+            File.WriteAllText(Path.Combine(made, "Program.cs"), start.Replace("var builder = WebApplication.CreateBuilder(args);",
+                "var builder = WebApplication.CreateBuilder(args);\nstring? greeting = builder.Configuration[\"Greeting:Text\"];", StringComparison.Ordinal));
+            File.WriteAllText(Path.Combine(made, "appsettings.json"), "{\n  \"AllowedHosts\": \"*\",\n  \"Greeting\": {\n    \"Text\": \"hi\"\n  }\n}\n");
+            File.WriteAllText(Path.Combine(made, "Components", "Salutation.razor"), Salutation);
+        }
     }
 
     private async Task An_item_written_escaped_goes_to_the_file_it_names()
     {
         string folder = TestFolders.Create("mcp-escaped-item-");
+        DeleteAtEnd(folder);
         TestFolders.Write(folder, "per%cent/notes.txt", "Notes\n");
         string project = $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n"
             + "  <ItemGroup>\n    <None Include=\"per%25cent/notes.txt\" />\n  </ItemGroup>\n</Project>\n";
@@ -915,7 +958,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
             File.WriteAllText(Path.Combine(made, "compose.yaml"), Compose);
             File.WriteAllText(Path.Combine(made, "Dockerfile"), "FROM alpine:3.20\nFROMM nothing\nENTRYPOINT [\"sh\"]\n");
         });
-        await using McpClient client = await Start(["--mcp", compose]);
+        await using McpClient client = await Start(["--mcp", compose], languageServer: false);
 
         JsonElement service = Assert.Single((await Call(client, McpTools.Definition, At(Compose, "compose.yaml", "[ap"))).EnumerateArray());
         Assert.Equal(("compose.yaml", 6, 3), (service.GetProperty("path").GetString(), service.GetProperty("line").GetInt32(), service.GetProperty("column").GetInt32()));

@@ -7,8 +7,8 @@ namespace Passenger.Tests;
 /// calling it on a node the scene runs the script on, and the scene's connection to it, beside what Godot's server finds;
 /// the card on that string is the function's.
 /// Its project restores from the packages the Godot found carries and the script starts GDScript's server in a headless
-/// Godot editor, so without a Godot 4 .NET build it skips saying why; a Godot editor of its own, so run alone.</summary>
-[Collection(Alone.Name)]
+/// Godot editor, so without a Godot 4 .NET build it skips saying why; a Godot editor of its own, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class McpGodotScriptTests : McpRig
 {
     [Fact]

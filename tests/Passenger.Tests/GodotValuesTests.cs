@@ -11,7 +11,7 @@ namespace Passenger.Tests;
 /// <summary>A Godot 4 game's C# values as a game developer reads them at a stop in its script, in Variables and in the
 /// debugger's hover card. Godot runs headless, its user folders the run's. Without a Godot 4 .NET build each test skips
 /// saying why. Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotValuesTests : IClassFixture<GodotValuesTests.Game>
 {
     private readonly Game game;

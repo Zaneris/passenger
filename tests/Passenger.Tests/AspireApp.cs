@@ -36,14 +36,12 @@ public sealed class AspireApp : SharedProject
             return;
         }
         AvaloniaApp.UseFeed(Folder);
-        await CreateAsync(PathOf("First"), Name);
-        await CreateAsync(PathOf("Second"), CompanionName);
+        await Task.WhenAll(CreateAsync(PathOf("First"), Name), CreateAsync(PathOf("Second"), CompanionName), AspireCli.SetUpAsync());
         AskedOfTheStarter();
         File.WriteAllText(PathOf("AspireTests.slnx"), "<Solution>\n" + string.Concat(
             new[] { ("First", Name), ("Second", CompanionName) }.SelectMany(app =>
                 new[] { "AppHost", "ApiService", "Web", "ServiceDefaults" }.Select(project =>
                     $"  <Project Path=\"{app.Item1}/{app.Item2}.{project}/{app.Item2}.{project}.csproj\" />\n"))) + "</Solution>\n");
-        await AspireCli.SetUpAsync();
         await PrepareAsync(byRealPath: true);
         using JsonDocument assets = JsonDocument.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(Host)!, "obj", "project.assets.json")));
         Assert.True(assets.RootElement.GetProperty("libraries").TryGetProperty("MessagePack/2.5.307", out _),
@@ -93,6 +91,12 @@ public sealed class AspireApp : SharedProject
                 File.WriteAllText(targets, own[..end] + NoBundle + own[end..]);
             }
         }
+        EnsureSdkInFeed();
+        AvaloniaApp.UseFeed(folder);
+    }
+
+    private static void EnsureSdkInFeed()
+    {
         foreach (string version in new[] { TemplatesVersion, Version13 }.Select(v => v.ToLowerInvariant()))
         {
             string sdk = Path.Combine(AvaloniaApp.Metadata("NuGetPackageRoot"), "aspire.apphost.sdk", version, $"aspire.apphost.sdk.{version}.nupkg");
@@ -103,7 +107,6 @@ public sealed class AspireApp : SharedProject
                 File.Copy(sdk, fed, overwrite: true);
             }
         }
-        AvaloniaApp.UseFeed(folder);
     }
 
     // By their real paths, as the IDE names them (macOS's temporary folder is reached through a link).
@@ -156,7 +159,7 @@ public sealed class AspireApp : SharedProject
     {
         string hive = await Hive.Value;
         ChildResult made = await Run(["new", template, "--output", folder, "--name", name, "--framework", TestProjects.Framework, .. options,
-            "--no-update-check", "--debug:custom-hive", hive], Path.GetDirectoryName(hive));
+            "--no-update-check", "--debug:custom-hive", hive], null);
         Assert.True(made.Succeeded, $"Aspire {TemplatesVersion}'s {template} did not generate:\n{made.Output}{made.Error}");
     }
 
@@ -178,6 +181,17 @@ public sealed class AspireApp : SharedProject
             string added = $"\"../{name}.{service}/{name}.{service}.csproj\")";
             Assert.Contains(added, hostText, StringComparison.Ordinal);
             hostText = hostText.Replace(added, added[..^1] + ", options => options.LaunchProfileName = \"http\")", StringComparison.Ordinal);
+            // Replace template-random 5000-5399 ports with ephemeral free ports so concurrent Aspire processes never collide.
+            string serviceSettings = Path.Combine(folder, name + "." + service, "Properties", "launchSettings.json");
+            if (File.Exists(serviceSettings))
+            {
+                JsonObject serviceLaunch = JsonNode.Parse(File.ReadAllText(serviceSettings))!.AsObject();
+                if (serviceLaunch["profiles"]?["http"] is JsonObject serviceHttp)
+                {
+                    serviceHttp["applicationUrl"] = $"http://localhost:{FreePort()}";
+                    File.WriteAllText(serviceSettings, serviceLaunch.ToJsonString());
+                }
+            }
         }
         File.WriteAllText(hostSource, hostText);
         KeepToTheRun(hostFolder);
@@ -341,22 +355,43 @@ public sealed class AspireApp : SharedProject
         File.WriteAllText(FileService, $"File.WriteAllText({JsonSerializer.Serialize(FileServiceRan)}, \"executed\");\n");
     }
 
-    /// <summary>A hive of the run's own holding Aspire's templates, its AppHost SDK put in the run's feed for the AppHosts the
-    /// tests write with it.</summary>
+    /// <summary>A hive of the run's own holding Aspire's templates, shared across processes when
+    /// <c>PASSENGER_TEST_RESTORE_CACHE</c> is set, with its AppHost SDK in the run's feed.</summary>
     private static async Task<string> InstallAsync()
     {
+        EnsureSdkInFeed();
+        string? shared = Environment.GetEnvironmentVariable("PASSENGER_TEST_RESTORE_CACHE");
+        if (shared is { Length: > 0 })
+        {
+            string parent = Path.Combine(shared, "aspire-templates", TemplatesVersion);
+            string cached = Path.Combine(parent, "hive");
+            return await AvaloniaApp.EnsureSharedHiveAsync(parent, cached, InstallIntoAsync);
+        }
         string folder = Directory.CreateDirectory(Path.Combine(TestRun.Root, "aspire-templates", TemplatesVersion)).FullName;
         string hive = Path.Combine(folder, "hive");
-        string lower = TemplatesVersion.ToLowerInvariant();
-        string package = Path.Combine(AvaloniaApp.Metadata("NuGetPackageRoot"), "aspire.projecttemplates", lower,
-            $"aspire.projecttemplates.{lower}.nupkg");
-        Assert.True(File.Exists(package), $"Aspire.ProjectTemplates {TemplatesVersion} is missing at {package}; restore the test project first");
-        string localPackage = Path.Combine(folder, Path.GetFileName(package));
-        File.Copy(package, localPackage, overwrite: true);
-        UseFeed(folder);
-        ChildResult installed = await Run(["new", "install", localPackage, "--debug:custom-hive", hive], folder);
-        Assert.True(installed.Succeeded, $"Aspire templates did not install into the private hive:\n{installed.Output}{installed.Error}");
+        await InstallIntoAsync(hive);
         return hive;
+    }
+
+    private static async Task InstallIntoAsync(string hive)
+    {
+        string scratch = Directory.CreateDirectory(Path.Combine(TestRun.Root, "aspire-install", Guid.NewGuid().ToString("N")[..8])).FullName;
+        try
+        {
+            string lower = TemplatesVersion.ToLowerInvariant();
+            string package = Path.Combine(AvaloniaApp.Metadata("NuGetPackageRoot"), "aspire.projecttemplates", lower,
+                $"aspire.projecttemplates.{lower}.nupkg");
+            Assert.True(File.Exists(package), $"Aspire.ProjectTemplates {TemplatesVersion} is missing at {package}; restore the test project first");
+            string localPackage = Path.Combine(scratch, Path.GetFileName(package));
+            File.Copy(package, localPackage, overwrite: true);
+            UseFeed(scratch);
+            ChildResult installed = await Run(["new", "install", localPackage, "--debug:custom-hive", hive], scratch);
+            Assert.True(installed.Succeeded, $"Aspire templates did not install into the private hive:\n{installed.Output}{installed.Error}");
+        }
+        finally
+        {
+            TestFolders.Delete(scratch);
+        }
     }
 
     /// <summary>An AppHost of Aspire 13's SDK as its template writes one, but keeping no user secrets (no UserSecretsId), so

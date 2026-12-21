@@ -28,19 +28,16 @@ public sealed class McpAttachTimingTests : McpRig, IClassFixture<RestoredFolders
     public McpAttachTimingTests(RestoredFolders folders)
         : base(folders) => restored = folders;
 
-    /// <summary>An attach under time as one flow, each step one test's check in an instance of its own: an attach
-    /// cancelled as it initializes closing its stream without a queued call losing its join, a diagnostic waiting on a
-    /// suspended server stopping when cancelled or shut out, a call nobody answers coming back at the window's limit
-    /// saying what it waits on, and a call ending while its word to a slow agent is written coming back after
-    /// it.</summary>
+    /// <summary>An attach under time as one flow: an attach cancelled as it initializes closing its stream without a
+    /// queued call losing its join, a diagnostic waiting on a suspended server stopping when cancelled or shut out, and
+    /// calls nobody answers coming back at the window's limit saying what they wait on, even while a word to a slow agent
+    /// is still written.</summary>
     [AvaloniaFact]
     public void An_attached_agents_calls_come_back_at_their_limit_or_when_cancelled_never_losing_a_join_or_a_word()
     {
         Flow.StepApart("cancelling an attach during initialization closes its stream and a queued call does not lose the join", () => new McpAttachTimingTests(restored), t => t.Cancelling_an_attach_during_initialization_closes_its_stream_and_a_queued_call_does_not_lose_the_join());
-        Flow.StepApart("an attached diagnostic stops waiting on a suspended server when cancelled or shut out (false)", () => new McpAttachTimingTests(restored), t => t.An_attached_diagnostic_stops_waiting_on_a_suspended_server_when_cancelled_or_shut_out(false));
-        Flow.StepApart("an attached diagnostic stops waiting on a suspended server when cancelled or shut out (true)", () => new McpAttachTimingTests(restored), t => t.An_attached_diagnostic_stops_waiting_on_a_suspended_server_when_cancelled_or_shut_out(true));
-        Flow.StepApart("an agents call nobody answers comes back at the windows limit and hears what it waits on meanwhile", () => new McpAttachTimingTests(restored), t => t.An_agents_call_nobody_answers_comes_back_at_the_windows_limit_and_hears_what_it_waits_on_meanwhile());
-        Flow.StepApart("a call that ends while its word to a slow agent is still written comes back after that word", () => new McpAttachTimingTests(restored), t => t.A_call_that_ends_while_its_word_to_a_slow_agent_is_still_written_comes_back_after_that_word());
+        Flow.StepApart("an attached diagnostic stops waiting on a suspended server when cancelled or shut out", () => new McpAttachTimingTests(restored), t => t.An_attached_diagnostic_stops_waiting_on_a_suspended_server_when_cancelled_or_shut_out());
+        Flow.StepApart("an agents unanswered calls come back at the windows limit even while a word is still written", () => new McpAttachTimingTests(restored), t => t.An_agents_unanswered_calls_come_back_at_the_windows_limit_even_while_a_word_is_still_written());
     }
 
     private void Cancelling_an_attach_during_initialization_closes_its_stream_and_a_queued_call_does_not_lose_the_join()
@@ -163,7 +160,7 @@ public sealed class McpAttachTimingTests : McpRig, IClassFixture<RestoredFolders
         }
     }
 
-    private void An_attached_diagnostic_stops_waiting_on_a_suspended_server_when_cancelled_or_shut_out(bool revokeConnection)
+    private void An_attached_diagnostic_stops_waiting_on_a_suspended_server_when_cancelled_or_shut_out()
     {
         MainWindow window = AgentsWindow(Folder);
         McpClient? client = null;
@@ -188,29 +185,29 @@ public sealed class McpAttachTimingTests : McpRig, IClassFixture<RestoredFolders
             suspended = OwnProcess.Of(server.ProcessId);
             suspended.Suspend("The test's language server");
 
-            // A file the server has not been asked of, so the call waits on it (Helper.cs's last pull would answer it).
-            diagnostic = Waiting.Apart(() => revokeConnection
-                ? Result(client, McpTools.Diagnostics, new() { ["path"] = "Program.cs" })
-                : CallGivingUp(client, McpTools.Diagnostics, new() { ["path"] = "Program.cs" }, giveUp.Token));
-            Ui.PumpUntil(() => InFlight.Now().Any(AsksTheServer), "the attached agent's diagnostic to wait on the suspended server", TimeSpan.FromSeconds(10));
-            if (revokeConnection)
+            Flow.Step("an attached diagnostic stops waiting on a suspended server when cancelled", () =>
             {
+                // A file the server has not been asked of, so the call waits on it (Helper.cs's last pull would answer it).
+                diagnostic = Waiting.Apart(() => CallGivingUp(client, McpTools.Diagnostics, new() { ["path"] = "Program.cs" }, giveUp.Token));
+                Ui.PumpUntil(() => InFlight.Now().Any(AsksTheServer), "the attached agent's diagnostic to wait on the suspended server", TimeSpan.FromSeconds(10));
+                giveUp.Cancel();
+                Ui.PumpUntil(() => diagnostic.IsCompleted, "the agent's diagnostic giving up", TimeSpan.FromSeconds(10));
+                Assert.ThrowsAny<OperationCanceledException>(() => Ui.AwaitPumped(diagnostic, "the agent's diagnostic giving up"));
+                AssertClearedWhileSuspended(suspended);
+            });
+
+            Flow.Step("an attached diagnostic stops waiting on a suspended server when shut out", () =>
+            {
+                diagnostic = Waiting.Apart(() => Result(client, McpTools.Diagnostics, new() { ["path"] = "Program.cs" }));
+                Ui.PumpUntil(() => InFlight.Now().Any(AsksTheServer), "the attached agent's diagnostic to wait on the suspended server", TimeSpan.FromSeconds(10));
                 window.ApplySettings(window.Settings with { McpServer = false });
                 CallToolResult refused = Ui.AwaitPumped(diagnostic, "the shut-out agent's diagnostic to return", TimeSpan.FromSeconds(10));
                 Assert.True(refused.IsError == true, Text(refused));
                 Assert.Contains("connection to the Passenger window ended", Text(refused), StringComparison.Ordinal);
                 Ui.PumpUntil(() => window.Agents == 0, "the still-open window to let the agent go", TimeSpan.FromSeconds(10));
                 Assert.True(window.IsVisible, "Shutting out an agent closed the person's window");
-            }
-            else
-            {
-                giveUp.Cancel();
-                Ui.PumpUntil(() => diagnostic.IsCompleted, "the agent's diagnostic giving up", TimeSpan.FromSeconds(10));
-                Assert.ThrowsAny<OperationCanceledException>(() => Ui.AwaitPumped(diagnostic, "the agent's diagnostic giving up"));
-            }
-            Assert.True(Ui.Pumped(() => !InFlight.Now().Any(AsksTheServer), TimeSpan.FromSeconds(10)),
-                $"The diagnostic's request never cleared while its server stayed suspended; in flight:\n{InFlight.Describe(InFlight.Now(), System.Diagnostics.Stopwatch.GetTimestamp())}");
-            Assert.True(Processes.IsRunning(suspended.Id), "The request cleared only because its language server ended");
+                AssertClearedWhileSuspended(suspended);
+            });
         }
         finally
         {
@@ -234,6 +231,13 @@ public sealed class McpAttachTimingTests : McpRig, IClassFixture<RestoredFolders
                 window.Close();
             }
         }
+    }
+
+    private static void AssertClearedWhileSuspended(OwnProcess suspended)
+    {
+        Assert.True(Ui.Pumped(() => !InFlight.Now().Any(AsksTheServer), TimeSpan.FromSeconds(10)),
+            $"The diagnostic's request never cleared while its server stayed suspended; in flight:\n{InFlight.Describe(InFlight.Now(), System.Diagnostics.Stopwatch.GetTimestamp())}");
+        Assert.True(Processes.IsRunning(suspended.Id), "The request cleared only because its language server ended");
     }
 
     /// <summary>A request an agent's C# question waits on the language server for: the take-in of what was written on disk,
@@ -273,11 +277,9 @@ public sealed class McpAttachTimingTests : McpRig, IClassFixture<RestoredFolders
         }
     }
 
-    /// <summary>Nobody at the window: an agent's call that waits for the person to let it in, and one that waits for their
-    /// leave to build, each come back once the window's limit is up, saying nobody answered, the question gone; meanwhile
-    /// the status bar says who waits on what and the agent hears, through --mcp-attach, what it waits on; a later call asks
-    /// again. With protocol traces on, mcp.log has each call's waits and ends with their times.</summary>
-    private void An_agents_call_nobody_answers_comes_back_at_the_windows_limit_and_hears_what_it_waits_on_meanwhile()
+    /// <summary>Shares one window with <see cref="MainWindow.AgentAnswerLimit"/> and one attached client across both
+    /// unanswered-limit checks: first while a progress line stalls, then for admission, tool approval and protocol tracing.</summary>
+    private void An_agents_unanswered_calls_come_back_at_the_windows_limit_even_while_a_word_is_still_written()
     {
         TimeSpan limit = TimeSpan.FromSeconds(5).Scaled();
         string unattended = Plain("mcp-unanswered-");
@@ -285,64 +287,16 @@ public sealed class McpAttachTimingTests : McpRig, IClassFixture<RestoredFolders
         window.Show();
         window.OpenFolder(unattended);
         Ui.Settle();
-        window.ApplySettings(window.Settings with { TraceProtocols = true });
         string where = $"the Passenger window on {window.Folder}";
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
         try
         {
-            Heard letIn = new();
-            Task<CallToolResult> unanswered = Waiting.Apart(() => Result(client, McpTools.Workspace, heard: letIn));
-            string? said = null;
-            WaitFor(() => window.OwnedWindows.OfType<AgentAdmissionDialog>().Any(d => d.IsVisible) && (said = window.AgentStatus) is not null,
-                "the window to ask whether the agent may work there");
-            Assert.Equal("Test Agent waits for you: let it in?", said);
-            CallToolResult notLetIn = Await(unanswered, "the call nobody let in");
-            Assert.True(notLetIn.IsError == true && Text(notLetIn).Contains($"Nobody at {where} answered within {Durations.Said(limit)} whether Test Agent may work there. A later call asks again.", StringComparison.Ordinal),
-                $"The call nobody answered was answered: {Text(notLetIn)}");
-            Assert.DoesNotContain(window.OwnedWindows.OfType<AgentAdmissionDialog>(), d => d.IsVisible);
-            Assert.Null(window.AgentStatus);
-            Assert.True(letIn.Told.Any(t => t.Message?.StartsWith($"Waiting for the person at {where} to let Test Agent in", StringComparison.Ordinal) == true),
-                $"The agent never heard what its call waited on: {letIn}");
-
-            window.ApplySettings(window.Settings with { McpServer = true });
-            Heard leave = new();
-            Task<CallToolResult> unallowed = Waiting.Apart(() => Result(client, McpTools.Build, heard: leave));
-            said = null;
-            WaitFor(() => window.OwnedWindows.OfType<AgentToolDialog>().Any(d => d.IsVisible) && (said = window.AgentStatus) is not null,
-                "the window to ask whether the agent may build");
-            Assert.Equal(McpWords.WaitsToAllow(Words.Verbatim("Test Agent"), ToolsInWords.Does(McpTools.Build)!).English, said);
-            Assert.Equal(WantsTo(McpTools.Build), window.OwnedWindows.OfType<AgentToolDialog>().Single(d => d.IsVisible).Title);
-            CallToolResult notAllowed = Await(unallowed, "the build nobody allowed");
-            Assert.True(notAllowed.IsError == true && Text(notAllowed).Contains($"Nobody at {where} answered within {Durations.Said(limit)} whether Test Agent may use build. A later call asks again.", StringComparison.Ordinal),
-                $"The build nobody allowed was answered: {Text(notAllowed)}");
-            WaitFor(() => !window.OwnedWindows.OfType<AgentToolDialog>().Any(d => d.IsVisible) && window.AgentStatus == "Agent connected",
-                "the question nobody answered to close and the status bar to stop saying the agent waits");
-            Assert.False(window.Builder.IsRunning, "A build nobody allowed ran");
-            IReadOnlyList<ModelContextProtocol.ProgressNotificationValue> told = leave.Told;
-            Assert.True(told.Any(t => t.Message?.StartsWith($"Waiting for the person at {where} to allow Test Agent to use build", StringComparison.Ordinal) == true),
-                $"The agent never heard its build waited for the person: {leave}");
-            // The SDK's client hands the progress over as it comes, not always in order.
-            Assert.True(told.Select(t => t.Progress).Distinct().Count() == told.Count, $"The progress told through --mcp-attach repeated a count: {leave}");
-            // The window's word passed on as it said it, never the proxy's own beat over it.
-            Assert.True(!told.Any(t => System.Text.RegularExpressions.Regex.IsMatch(t.Message ?? string.Empty, $@"\({SaidWhile.Pattern}\) \({SaidWhile.Pattern}\)$")),
-                $"--mcp-attach told its own beat over the window's words: {leave}");
-
-            Task<CallToolResult> again = Waiting.Apart(() => Result(client, McpTools.Build));
-            Press(Question(window, "the question asked again"), "Deny");
-            Assert.Contains("did not allow build", Text(Await(again, "the build the person denied")), StringComparison.Ordinal);
-
-            IdeLog.Flush();
-            string trace = Ui.Shared(IdeLog.PathOf(IdeLog.Mcp));
-            foreach (string line in (string[])[
-                "workspace] began, from Test Agent, told progress",
-                $"workspace] waiting: Waiting for the person at {where} to let Test Agent in",
-                "workspace] answered an error after ",
-                $"build] waiting: Waiting for the person at {where} to allow Test Agent to use build",
-                "build] answered an error after "])
-            {
-                Assert.True(trace.Contains(line, StringComparison.Ordinal), $"mcp.log does not have \"{line}\":\n{string.Join('\n', trace.Split('\n').TakeLast(30))}");
-            }
-            Assert.Matches($@"\[window call \d+ build\] waited {SaidWhile.Pattern} \(Waiting for the person .* to allow Test Agent to use build .*\): Unanswered", trace);
+            Flow.Step("a call that ends while its word to a slow agent is still written comes back after that word",
+                () => A_call_that_ends_while_its_word_to_a_slow_agent_is_still_written_comes_back_after_that_word(window, client, where, limit));
+            WaitFor(() => !window.OwnedWindows.OfType<AgentAdmissionDialog>().Any(d => d.IsVisible) && window.AgentStatus is null,
+                "the stalled question to clear");
+            Flow.Step("an agents call nobody answers comes back at the windows limit and hears what it waits on meanwhile",
+                () => An_agents_call_nobody_answers_comes_back_at_the_windows_limit_and_hears_what_it_waits_on_meanwhile(window, client, where, limit));
         }
         finally
         {
@@ -352,20 +306,76 @@ public sealed class McpAttachTimingTests : McpRig, IClassFixture<RestoredFolders
         }
     }
 
+    /// <summary>Nobody at the window: an agent's call that waits for the person to let it in, and one that waits for their
+    /// leave to build, each come back once the window's limit is up, saying nobody answered, the question gone; meanwhile
+    /// the status bar says who waits on what and the agent hears, through --mcp-attach, what it waits on; a later call asks
+    /// again. With protocol traces on, mcp.log has each call's waits and ends with their times.</summary>
+    private void An_agents_call_nobody_answers_comes_back_at_the_windows_limit_and_hears_what_it_waits_on_meanwhile(
+        MainWindow window, McpClient client, string where, TimeSpan limit)
+    {
+        window.ApplySettings(window.Settings with { TraceProtocols = true });
+        Heard letIn = new();
+        Task<CallToolResult> unanswered = Waiting.Apart(() => Result(client, McpTools.Workspace, heard: letIn));
+        string? said = null;
+        WaitFor(() => window.OwnedWindows.OfType<AgentAdmissionDialog>().Any(d => d.IsVisible) && (said = window.AgentStatus) is not null,
+            "the window to ask whether the agent may work there");
+        Assert.Equal("Test Agent waits for you: let it in?", said);
+        CallToolResult notLetIn = Await(unanswered, "the call nobody let in");
+        Assert.True(notLetIn.IsError == true && Text(notLetIn).Contains($"Nobody at {where} answered within {Durations.Said(limit)} whether Test Agent may work there. A later call asks again.", StringComparison.Ordinal),
+            $"The call nobody answered was answered: {Text(notLetIn)}");
+        Assert.DoesNotContain(window.OwnedWindows.OfType<AgentAdmissionDialog>(), d => d.IsVisible);
+        Assert.Null(window.AgentStatus);
+        Assert.True(letIn.Told.Any(t => t.Message?.StartsWith($"Waiting for the person at {where} to let Test Agent in", StringComparison.Ordinal) == true),
+            $"The agent never heard what its call waited on: {letIn}");
+
+        window.ApplySettings(window.Settings with { McpServer = true });
+        Heard leave = new();
+        Task<CallToolResult> unallowed = Waiting.Apart(() => Result(client, McpTools.Build, heard: leave));
+        said = null;
+        WaitFor(() => window.OwnedWindows.OfType<AgentToolDialog>().Any(d => d.IsVisible) && (said = window.AgentStatus) is not null,
+            "the window to ask whether the agent may build");
+        Assert.Equal(McpWords.WaitsToAllow(Words.Verbatim("Test Agent"), ToolsInWords.Does(McpTools.Build)!).English, said);
+        Assert.Equal(WantsTo(McpTools.Build), window.OwnedWindows.OfType<AgentToolDialog>().Single(d => d.IsVisible).Title);
+        CallToolResult notAllowed = Await(unallowed, "the build nobody allowed");
+        Assert.True(notAllowed.IsError == true && Text(notAllowed).Contains($"Nobody at {where} answered within {Durations.Said(limit)} whether Test Agent may use build. A later call asks again.", StringComparison.Ordinal),
+            $"The build nobody allowed was answered: {Text(notAllowed)}");
+        WaitFor(() => !window.OwnedWindows.OfType<AgentToolDialog>().Any(d => d.IsVisible) && window.AgentStatus == "Agent connected",
+            "the question nobody answered to close and the status bar to stop saying the agent waits");
+        Assert.False(window.Builder.IsRunning, "A build nobody allowed ran");
+        IReadOnlyList<ModelContextProtocol.ProgressNotificationValue> told = leave.Told;
+        Assert.True(told.Any(t => t.Message?.StartsWith($"Waiting for the person at {where} to allow Test Agent to use build", StringComparison.Ordinal) == true),
+            $"The agent never heard its build waited for the person: {leave}");
+        // The SDK's client hands the progress over as it comes, not always in order.
+        Assert.True(told.Select(t => t.Progress).Distinct().Count() == told.Count, $"The progress told through --mcp-attach repeated a count: {leave}");
+        // The window's word passed on as it said it, never the proxy's own beat over it.
+        Assert.True(!told.Any(t => System.Text.RegularExpressions.Regex.IsMatch(t.Message ?? string.Empty, $@"\({SaidWhile.Pattern}\) \({SaidWhile.Pattern}\)$")),
+            $"--mcp-attach told its own beat over the window's words: {leave}");
+
+        Task<CallToolResult> again = Waiting.Apart(() => Result(client, McpTools.Build));
+        Press(Question(window, "the question asked again"), "Deny");
+        Assert.Contains("did not allow build", Text(Await(again, "the build the person denied")), StringComparison.Ordinal);
+
+        IdeLog.Flush();
+        string trace = Ui.Shared(IdeLog.PathOf(IdeLog.Mcp));
+        foreach (string line in (string[])[
+            "workspace] began, from Test Agent, told progress",
+            $"workspace] waiting: Waiting for the person at {where} to let Test Agent in",
+            "workspace] answered an error after ",
+            $"build] waiting: Waiting for the person at {where} to allow Test Agent to use build",
+            "build] answered an error after "])
+        {
+            Assert.True(trace.Contains(line, StringComparison.Ordinal), $"mcp.log does not have \"{line}\":\n{string.Join('\n', trace.Split('\n').TakeLast(30))}");
+        }
+        Assert.Matches($@"\[window call \d+ build\] waited {SaidWhile.Pattern} \(Waiting for the person .* to allow Test Agent to use build .*\): Unanswered", trace);
+    }
+
     /// <summary>A slow agent: the window's word of what a call waits on is still being written to it when the call ends
     /// at the window's limit. The word goes whole first and the answer after it, on a line of its own, and --mcp-attach
     /// passes both on in that order, so the agent hears both; a word cut short as the call ended would have taken the
     /// answer with it, and the call would never come back.</summary>
-    private void A_call_that_ends_while_its_word_to_a_slow_agent_is_still_written_comes_back_after_that_word()
+    private void A_call_that_ends_while_its_word_to_a_slow_agent_is_still_written_comes_back_after_that_word(
+        MainWindow window, McpClient client, string where, TimeSpan limit)
     {
-        TimeSpan limit = TimeSpan.FromSeconds(5).Scaled();
-        string unattended = Plain("mcp-stalled-");
-        MainWindow window = new() { Width = 1200, Height = 800, AgentAnswerLimit = limit, StartsLanguageServer = false };
-        window.Show();
-        window.OpenFolder(unattended);
-        Ui.Settle();
-        string where = $"the Passenger window on {window.Folder}";
-        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
         Heard told = new();
         IAsyncDisposable hearing = Heard.All(client, told);
         try
@@ -384,15 +394,7 @@ public sealed class McpAttachTimingTests : McpRig, IClassFixture<RestoredFolders
         }
         finally
         {
-            try
-            {
-                Ui.Await(hearing.DisposeAsync().AsTask(), "the agent's session to stop keeping its progress");
-            }
-            finally
-            {
-                Gone(client);
-                window.Close();
-            }
+            Ui.Await(hearing.DisposeAsync().AsTask(), "the agent's session to stop keeping its progress");
         }
     }
 }

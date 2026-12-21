@@ -106,7 +106,7 @@ public sealed class GodotProfileGameFolder : IAsyncLifetime
 /// place: each runs the game as Passenger's own Godot configuration does, with no window and Passenger its remote debugger, its
 /// tree read through app_tree, GODOT given to the game, its own arguments kept and its --path given once; Debug stops it at
 /// a breakpoint in its script. Without a Godot 4 .NET build, each skips saying why.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class McpGodotProfileTests : McpRig, IClassFixture<GodotProfileGameFolder>
 {

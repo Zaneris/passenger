@@ -9,8 +9,8 @@ namespace Passenger.Tests;
 
 /// <summary>A GDScript's cards from Passenger's own reading, the hover's and a list's item's alike, Godot's server held
 /// at its start where a Godot is found (never started where none is): a script's member says its signature or type and
-/// its <c>##</c> doc comment. A Godot editor of its own each where one is found, so run alone.</summary>
-[Collection(Alone.Name)]
+/// its <c>##</c> doc comment. A Godot editor of its own each where one is found, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptCardsTests
 {
     private const string Script = "extends Node\n\n## How fast it spins, in turns a second.\n@export var speed: float = 2.5\n\n\n"

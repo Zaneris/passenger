@@ -17,17 +17,20 @@ public class InterpreterTests(ITestOutputHelper testOutputHelper)
     [Fact]
     public async Task An_expression_evaluates_as_the_language_says_and_one_that_loops_or_throws_is_stopped_or_named_as_the_program_would()
     {
-        await Flow.StepApartAsync<InterpreterTests>("integers enums conversions unboxing arrays and set value evaluate as the language says", () => new InterpreterTests(testOutputHelper), t => t.Integers_enums_conversions_unboxing_arrays_and_set_value_evaluate_as_the_language_says());
-        await Flow.StepApartAsync<InterpreterTests>("variables a pattern or an out argument declares evaluate", () => new InterpreterTests(testOutputHelper), t => t.Variables_a_pattern_or_an_out_argument_declares_evaluate());
-        await Flow.StepApartAsync<InterpreterTests>("with on a struct answers the changed copy and leaves the program's variable as it was", () => new InterpreterTests(testOutputHelper), t => t.With_on_a_struct_answers_the_changed_copy_and_leaves_the_programs_variable_as_it_was());
-        await Flow.StepApartAsync<InterpreterTests>("an array initializer of constants makes the array the program would", () => new InterpreterTests(testOutputHelper), t => t.An_array_initializer_of_constants_makes_the_array_the_program_would());
-        await Flow.StepApartAsync<InterpreterTests>("a multi dimensional array is made as the program would make it", () => new InterpreterTests(testOutputHelper), t => t.A_multi_dimensional_array_is_made_as_the_program_would_make_it());
-        await Flow.StepApartAsync<InterpreterTests>("a delegate given to a constructor is made in the program as one given to a method is", () => new InterpreterTests(testOutputHelper), t => t.A_delegate_given_to_a_constructor_is_made_in_the_program_as_one_given_to_a_method_is());
+        int concurrency = TestRun.TimeScale > 1 ? 1 : 4;
+        await Flow.ApartAllAsync(concurrency, () => new InterpreterTests(testOutputHelper),
+            ("integers enums conversions unboxing arrays and set value evaluate as the language says", t => t.Integers_enums_conversions_unboxing_arrays_and_set_value_evaluate_as_the_language_says()),
+            ("variables a pattern or an out argument declares evaluate", t => t.Variables_a_pattern_or_an_out_argument_declares_evaluate()),
+            ("with on a struct answers the changed copy and leaves the program's variable as it was", t => t.With_on_a_struct_answers_the_changed_copy_and_leaves_the_programs_variable_as_it_was()),
+            ("an array initializer of constants makes the array the program would", t => t.An_array_initializer_of_constants_makes_the_array_the_program_would()),
+            ("a multi dimensional array is made as the program would make it", t => t.A_multi_dimensional_array_is_made_as_the_program_would_make_it()),
+            ("a delegate given to a constructor is made in the program as one given to a method is", t => t.A_delegate_given_to_a_constructor_is_made_in_the_program_as_one_given_to_a_method_is()),
+            ("the making of a session's first lambda in the program is not counted in the expression's time", t => t.The_making_of_a_sessions_first_lambda_in_the_program_is_not_counted_in_the_expressions_time()),
+            ("a call that throws in the program is named with what its exception says", t => t.A_call_that_throws_in_the_program_is_named_with_what_its_exception_says()),
+            ("an index outside an array throws the IndexOutOfRangeException the program would", t => t.An_index_outside_an_array_throws_the_IndexOutOfRangeException_the_program_would()),
+            ("a null array or reference throws the NullReferenceException the program would", t => t.A_null_array_or_reference_throws_the_NullReferenceException_the_program_would()));
+        // Kept serial so its endless-loop expression does not contend with the other steps' evaluation limits.
         await Flow.StepApartAsync<InterpreterTests>("a large lambda evaluates as a small one does and an expression that loops without end is stopped", () => new InterpreterTests(testOutputHelper), t => t.A_large_lambda_evaluates_as_a_small_one_does_and_an_expression_that_loops_without_end_is_stopped());
-        await Flow.StepApartAsync<InterpreterTests>("the making of a session's first lambda in the program is not counted in the expression's time", () => new InterpreterTests(testOutputHelper), t => t.The_making_of_a_sessions_first_lambda_in_the_program_is_not_counted_in_the_expressions_time());
-        await Flow.StepApartAsync<InterpreterTests>("a call that throws in the program is named with what its exception says", () => new InterpreterTests(testOutputHelper), t => t.A_call_that_throws_in_the_program_is_named_with_what_its_exception_says());
-        await Flow.StepApartAsync<InterpreterTests>("an index outside an array throws the IndexOutOfRangeException the program would", () => new InterpreterTests(testOutputHelper), t => t.An_index_outside_an_array_throws_the_IndexOutOfRangeException_the_program_would());
-        await Flow.StepApartAsync<InterpreterTests>("a null array or reference throws the NullReferenceException the program would", () => new InterpreterTests(testOutputHelper), t => t.A_null_array_or_reference_throws_the_NullReferenceException_the_program_would());
     }
 
     /// <summary>In one program, at Bumper.Work and then at Interpreter.Run's end: a constrained call on a struct argument,

@@ -11,7 +11,7 @@ namespace Passenger.Tests;
 /// of a desktop of its own that nobody switches to, on Linux in a window of Xvfb's, so app_screenshot gives what the game
 /// draws. On Linux without Xvfb, or on macOS with a Godot before 4.5, it skips saying why. Run alone: it holds a game to its
 /// frames.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class McpGodotFramesTests : McpRig
 {

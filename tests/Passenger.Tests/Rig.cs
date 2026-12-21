@@ -318,6 +318,11 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.Text.TextSearch.ApartVariable, "1000");
         // The pauses every settle after a key waits out, still longer than keys a test types together take.
         Environment.SetEnvironmentVariable(Passenger.App.Editors.TypingPauses.Variable, "100");
+        // A headless test host with no TERM would otherwise run a login shell on every Passenger process it starts.
+        if (Environment.GetEnvironmentVariable("TERM") is null)
+        {
+            Environment.SetEnvironmentVariable("TERM", "dumb");
+        }
         // The IDE's own waits on what it started (an Aspire service's start, a restart's wait for it) as long as the run's.
         Environment.SetEnvironmentVariable(Passenger.Core.Waits.ScaleVariable, TimeScale.ToString(System.Globalization.CultureInfo.InvariantCulture));
         // A run stopped before its end (Ctrl+C) leaves nothing either, but what is held, which the next run's start removes.
@@ -680,45 +685,53 @@ public sealed class TestsLeaveNothingBehindAttribute : BeforeAfterTestAttribute
         }
         TestFolders.Begin(test.UniqueID);
         Docker.Begin(test);
+        TestGodotEditors.BeginTest(test.UniqueID);
     }
 
     public override void After(MethodInfo methodUnderTest, IXunitTest test)
     {
-        // Read before the windows close, said once they have.
-        string? unlike = IsWindowTest(methodUnderTest) ? SameOnEverySystemAttribute.Unlike(methodUnderTest, OpenWindows.RanUnlike) : null;
-        IReadOnlyList<string> containers;
         try
         {
-            if (IsWindowTest(methodUnderTest) && !OpenWindows.CloseAll())
+            // Read before the windows close, said once they have.
+            string? unlike = IsWindowTest(methodUnderTest) ? SameOnEverySystemAttribute.Unlike(methodUnderTest, OpenWindows.RanUnlike) : null;
+            IReadOnlyList<string> containers;
+            try
             {
-                TestContext.Current.SendDiagnosticMessage($"{test.TestDisplayName} left {BackgroundWork.Pending} pieces of background work held after its windows closed");
+                if (IsWindowTest(methodUnderTest) && !OpenWindows.CloseAll())
+                {
+                    TestContext.Current.SendDiagnosticMessage($"{test.TestDisplayName} left {BackgroundWork.Pending} pieces of background work held after its windows closed");
+                }
+            }
+            finally
+            {
+                TestFolders.End(test.UniqueID);
+                // Removed whatever else the test failed on: one left running slows every test after it.
+                containers = Docker.LeftBy(test);
+            }
+            if (containers.Count > 0)
+            {
+                throw new InvalidOperationException($"{test.TestDisplayName} left the run's containers running, removed now: {string.Join("; ", containers)}");
+            }
+            if (unlike is not null)
+            {
+                throw new InvalidOperationException(unlike);
+            }
+            if (PersonsGodot.Written($"as {test.TestDisplayName} ran") is { } written)
+            {
+                throw new InvalidOperationException(written);
+            }
+            if (TestGodotEditors.LeftGames(test.UniqueID) is [_, ..] leftGames)
+            {
+                throw new InvalidOperationException($"{test.TestDisplayName} left games of a Godot editor it ended running, ended now: {string.Join("; ", leftGames)}");
+            }
+            if (LeftRuntimeFiles.LeftBy(test.TestDisplayName) is { } runtimeFiles)
+            {
+                throw new InvalidOperationException(runtimeFiles);
             }
         }
         finally
         {
-            TestFolders.End(test.UniqueID);
-            // Removed whatever else the test failed on: one left running slows every test after it.
-            containers = Docker.LeftBy(test);
-        }
-        if (containers.Count > 0)
-        {
-            throw new InvalidOperationException($"{test.TestDisplayName} left the run's containers running, removed now: {string.Join("; ", containers)}");
-        }
-        if (unlike is not null)
-        {
-            throw new InvalidOperationException(unlike);
-        }
-        if (PersonsGodot.Written($"as {test.TestDisplayName} ran") is { } written)
-        {
-            throw new InvalidOperationException(written);
-        }
-        if (TestGodotEditors.LeftGames() is [_, ..] left)
-        {
-            throw new InvalidOperationException($"{test.TestDisplayName} left games of a Godot editor it ended running, ended now: {string.Join("; ", left)}");
-        }
-        if (LeftRuntimeFiles.LeftBy(test.TestDisplayName) is { } runtimeFiles)
-        {
-            throw new InvalidOperationException(runtimeFiles);
+            TestGodotEditors.EndTest(test.UniqueID);
         }
     }
 
@@ -871,7 +884,8 @@ public static class OpenWindows
         {
             return true;
         }
-        Ui.Pumped(() => ending.All(e => e.IsCompleted) && BackgroundWork.Pending == 0, Passenger.App.MainWindow.EndLimit + Landing.Scaled(), scaled: false);
+        Task? endingAll = ending.Count == 1 ? ending[0] : ending.Count > 1 ? Task.WhenAll(ending) : null;
+        Ui.Pumped(() => ending.All(e => e.IsCompleted) && BackgroundWork.Pending == 0, Passenger.App.MainWindow.EndLimit + Landing.Scaled(), scaled: false, wakeOn: endingAll);
         return BackgroundWork.Pending == 0;
     }
 }
@@ -880,14 +894,14 @@ public static class OpenWindows
 /// macOS keymap (so a test reads the same on every platform), typed text, and clicks.</summary>
 public sealed class EditorRig
 {
-    public EditorRig(string text)
+    public EditorRig(string text, double width = 900, double height = 700)
     {
         // The one document a test makes: the editor's, which the test then drives as a person does.
 #pragma warning disable RS0030
         Document = new TextDocument(text);
 #pragma warning restore RS0030
         Editor = new CodeEditor { Keymap = DefaultKeymaps.VisualStudioMac(), Document = Document };
-        Window = new Window { Width = 900, Height = 700, Content = Editor };
+        Window = new Window { Width = width, Height = height, Content = Editor };
         Window.Show();
         Editor.Focus();
         Ui.Settle();
@@ -932,7 +946,7 @@ public sealed class EditorRig
     {
         foreach (char c in text)
         {
-            Window.KeyTextInput(c.ToString());
+            Ui.RawTextInput(Window, c.ToString());
         }
         Ui.Settle();
     }
@@ -942,6 +956,34 @@ public sealed class EditorRig
 
     /// <summary>Adds a caret where an alt+shift click on that offset would, there being none there, as the primary.</summary>
     public void AddCaret(int offset) => Editor.Selections = Editor.Selections.Add(Selection.At(offset));
+}
+
+/// <summary>A reusable headless window hosting a brand-new <see cref="CodeEditor"/> and <see cref="TextDocument"/> for
+/// each fresh-editor comparison without creating and closing a new window every check.</summary>
+public sealed class FreshEditor : IDisposable
+{
+    public FreshEditor(double width = 900, double height = 700)
+    {
+        Editor = new CodeEditor { Keymap = DefaultKeymaps.VisualStudioMac() };
+        Window = new Window { Width = width, Height = height, Content = Editor, ShowActivated = false };
+        Window.Show();
+    }
+
+    public Window Window { get; }
+    public CodeEditor Editor { get; private set; }
+
+    /// <summary>Replaces the window's content with a fresh editor and document holding <paramref name="text"/>.</summary>
+    public CodeEditor Load(string text, bool softWrap = false)
+    {
+#pragma warning disable RS0030
+        TextDocument document = new(text);
+#pragma warning restore RS0030
+        Editor = new CodeEditor { Keymap = DefaultKeymaps.VisualStudioMac(), Document = document, SoftWrap = softWrap };
+        Window.Content = Editor;
+        return Editor;
+    }
+
+    public void Dispose() => Window.Close();
 }
 
 /// <summary>The folders the .NET SDK keeps a file-based program's own records in (its build's and run's, the compiler's
@@ -1185,7 +1227,10 @@ public static class TestFolders
     public static void Delete(string path, bool waiting)
     {
         // A settings folder's log lines still queued would make its logs folder again once it was gone.
-        Passenger.App.IdeErrors.Flush();
+        if (PathNames.SameFile(path, TestRun.Root) || PathNames.IsUnder(Passenger.App.IdeErrors.LogFolder, path) || Directory.Exists(Path.Combine(path, "logs")))
+        {
+            Passenger.App.IdeErrors.Flush();
+        }
         RunFiles.Forget(path);
         bool deleted = Waiting.Until(() =>
         {
@@ -1199,7 +1244,20 @@ public static class TestFolders
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                Writable(path);
+                if (Writable(path))
+                {
+                    try
+                    {
+                        if (Directory.Exists(path))
+                        {
+                            Directory.Delete(path, recursive: true);
+                        }
+                        return true;
+                    }
+                    catch (Exception held) when (held is IOException or UnauthorizedAccessException)
+                    {
+                    }
+                }
                 return false;
             }
         }, waiting ? TimeSpan.FromSeconds(30) : TimeSpan.Zero, every: TimeSpan.FromMilliseconds(100));
@@ -1283,8 +1341,9 @@ public static class TestFolders
         }
     }
 
-    private static void Writable(string path)
+    private static bool Writable(string path)
     {
+        bool cleared = false;
         try
         {
             foreach (string file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
@@ -1293,12 +1352,14 @@ public static class TestFolders
                 if (attributes.HasFlag(FileAttributes.ReadOnly))
                 {
                     File.SetAttributes(file, attributes & ~FileAttributes.ReadOnly);
+                    cleared = true;
                 }
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
         }
+        return cleared;
     }
 }
 
@@ -1329,11 +1390,11 @@ public static class Ui
     {
         RawInputModifiers modifiers = Raw(stroke.Modifiers);
         bool shown = window.IsVisible;
-        window.KeyPress(stroke.Key, modifiers, PhysicalKey.None, null);
+        RawKeyPress(window, stroke.Key, modifiers, PhysicalKey.None, null);
         // A press that closed its window (a dialog's Enter, done at once) leaves the release nowhere to go.
         if (!shown || window.IsVisible)
         {
-            window.KeyRelease(stroke.Key, modifiers, PhysicalKey.None, null);
+            RawKeyRelease(window, stroke.Key, modifiers, PhysicalKey.None, null);
         }
     }
 
@@ -1348,13 +1409,13 @@ public static class Ui
         bool taken = false;
         EventHandler<KeyEventArgs> watch = (_, e) => taken = e.Handled;
         window.AddHandler(InputElement.KeyDownEvent, watch, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
-        window.KeyPress(stroke.Key, modifiers, PhysicalKey.None, text);
+        RawKeyPress(window, stroke.Key, modifiers, PhysicalKey.None, text);
         window.RemoveHandler(InputElement.KeyDownEvent, watch);
         if (!taken)
         {
-            window.KeyTextInput(text);
+            RawTextInput(window, text);
         }
-        window.KeyRelease(stroke.Key, modifiers, PhysicalKey.None, text);
+        RawKeyRelease(window, stroke.Key, modifiers, PhysicalKey.None, text);
         if (settle)
         {
             Settle();
@@ -1382,10 +1443,128 @@ public static class Ui
         target.RaiseEvent(press);
         if (!press.Handled)
         {
-            window.KeyTextInput(text);
+            RawTextInput(window, text);
         }
-        window.KeyRelease(stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, text);
+        RawKeyRelease(window, stroke.Key, Raw(stroke.Modifiers), PhysicalKey.None, text);
         Settle();
+    }
+
+    internal static void RawKeyPress(TopLevel top, Key key, RawInputModifiers modifiers, PhysicalKey physicalKey, string? keySymbol)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.KeyPress is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, key, modifiers, physicalKey, keySymbol);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.KeyPress(key, modifiers, physicalKey, keySymbol);
+    }
+
+    internal static void RawKeyRelease(TopLevel top, Key key, RawInputModifiers modifiers, PhysicalKey physicalKey, string? keySymbol)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.KeyRelease is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, key, modifiers, physicalKey, keySymbol);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.KeyRelease(key, modifiers, physicalKey, keySymbol);
+    }
+
+    internal static void RawTextInput(TopLevel top, string text)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.TextInput is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, text);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.KeyTextInput(text);
+    }
+
+    internal static void RawMouseDown(TopLevel top, Point point, MouseButton button, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.MouseDown is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, point, button, modifiers);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.MouseDown(point, button, modifiers);
+    }
+
+    internal static void RawMouseMove(TopLevel top, Point point, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.MouseMove is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, point, modifiers);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.MouseMove(point, modifiers);
+    }
+
+    internal static void RawMouseUp(TopLevel top, Point point, MouseButton button, RawInputModifiers modifiers = RawInputModifiers.None)
+    {
+        if (RawHeadless.TryImpl(top) is { } impl && RawHeadless.MouseUp is { } send)
+        {
+            Dispatcher.UIThread.RunJobs();
+            send(impl, point, button, modifiers);
+            Dispatcher.UIThread.RunJobs();
+            return;
+        }
+        top.MouseUp(point, button, modifiers);
+    }
+
+    /// <summary>Cached delegates to Avalonia's internal headless window input methods so input helpers run jobs without
+    /// forcing two Skia renders per raw event before the caller settles.</summary>
+    private static class RawHeadless
+    {
+        private static readonly Type? InterfaceType = typeof(AvaloniaHeadlessPlatform).Assembly.GetType("Avalonia.Headless.IHeadlessWindow");
+
+        public static readonly Action<object, Key, RawInputModifiers, PhysicalKey, string?>? KeyPress =
+            Compile<Action<object, Key, RawInputModifiers, PhysicalKey, string?>>("KeyPress",
+                typeof(Key), typeof(RawInputModifiers), typeof(PhysicalKey), typeof(string));
+
+        public static readonly Action<object, Key, RawInputModifiers, PhysicalKey, string?>? KeyRelease =
+            Compile<Action<object, Key, RawInputModifiers, PhysicalKey, string?>>("KeyRelease",
+                typeof(Key), typeof(RawInputModifiers), typeof(PhysicalKey), typeof(string));
+
+        public static readonly Action<object, string>? TextInput =
+            Compile<Action<object, string>>("TextInput", typeof(string));
+
+        public static readonly Action<object, Point, MouseButton, RawInputModifiers>? MouseDown =
+            Compile<Action<object, Point, MouseButton, RawInputModifiers>>("MouseDown",
+                typeof(Point), typeof(MouseButton), typeof(RawInputModifiers));
+
+        public static readonly Action<object, Point, RawInputModifiers>? MouseMove =
+            Compile<Action<object, Point, RawInputModifiers>>("MouseMove",
+                typeof(Point), typeof(RawInputModifiers));
+
+        public static readonly Action<object, Point, MouseButton, RawInputModifiers>? MouseUp =
+            Compile<Action<object, Point, MouseButton, RawInputModifiers>>("MouseUp",
+                typeof(Point), typeof(MouseButton), typeof(RawInputModifiers));
+
+        public static object? TryImpl(TopLevel top) =>
+            top.PlatformImpl is { } impl && InterfaceType?.IsInstanceOfType(impl) == true ? impl : null;
+
+        private static TDelegate? Compile<TDelegate>(string name, params Type[] parameterTypes) where TDelegate : Delegate
+        {
+            if (InterfaceType?.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, parameterTypes) is not { } method)
+            {
+                return null;
+            }
+            System.Linq.Expressions.ParameterExpression target = System.Linq.Expressions.Expression.Parameter(typeof(object), "target");
+            System.Linq.Expressions.ParameterExpression[] parameters = [.. parameterTypes.Select((t, i) => System.Linq.Expressions.Expression.Parameter(t, $"p{i}"))];
+            System.Linq.Expressions.MethodCallExpression call = System.Linq.Expressions.Expression.Call(
+                System.Linq.Expressions.Expression.Convert(target, InterfaceType), method, parameters);
+            return System.Linq.Expressions.Expression.Lambda<TDelegate>(call, [target, .. parameters]).Compile();
+        }
     }
 
     /// <summary>Long enough for the language server to start and load a small project, on a developer's machine.</summary>
@@ -1442,6 +1621,8 @@ public static class Ui
     /// the object in a method of its own, not inlined.</summary>
     public static void Collected<T>(WeakReference<T> weak, string what, TimeSpan? limit = null) where T : class => WaitFor(() =>
     {
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+        Dispatcher.UIThread.RunJobs();
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
@@ -1469,19 +1650,51 @@ public static class Ui
         return least;
     }
 
-    private static bool Settled(Deadline limit, Func<bool>? also = null) => Waiting.Until(() =>
+    private static bool Settled(Deadline limit, Func<bool>? also = null)
     {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
-        PromoteTimers(Dispatcher.UIThread);
-        Dispatcher.UIThread.RunJobs();
-        if (BackgroundWork.Pending != 0 || Passenger.Core.InFlight.Count != 0)
+        bool quietTicked = false;
+        bool initialChecked = false;
+        long lastBusyTick = 0;
+        return Waiting.Until(() =>
         {
-            return false;
-        }
-        Draw();
-        return BackgroundWork.Pending == 0 && Passenger.Core.InFlight.Count == 0 && !Hearing() && (also is null || also());
-    }, limit.Left, every: TimeSpan.FromMilliseconds(2), scaled: false);
+            Dispatcher.UIThread.RunJobs();
+            PromoteTimers(Dispatcher.UIThread);
+            Dispatcher.UIThread.RunJobs();
+            if (BackgroundWork.Pending != 0 || Passenger.Core.InFlight.Count != 0)
+            {
+                quietTicked = false;
+                long now = Stopwatch.GetTimestamp();
+                if ((!initialChecked && !Drawn()) || (lastBusyTick != 0 && Stopwatch.GetElapsedTime(lastBusyTick, now) >= TimeSpan.FromMilliseconds(500)))
+                {
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                    PromoteTimers(Dispatcher.UIThread);
+                    Dispatcher.UIThread.RunJobs();
+                    lastBusyTick = now;
+                }
+                else if (lastBusyTick == 0)
+                {
+                    lastBusyTick = now;
+                }
+                initialChecked = true;
+                return false;
+            }
+            initialChecked = true;
+            if (!quietTicked)
+            {
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                PromoteTimers(Dispatcher.UIThread);
+                Dispatcher.UIThread.RunJobs();
+                quietTicked = true;
+                if (BackgroundWork.Pending != 0 || Passenger.Core.InFlight.Count != 0)
+                {
+                    quietTicked = false;
+                    return false;
+                }
+            }
+            Draw();
+            return BackgroundWork.Pending == 0 && Passenger.Core.InFlight.Count == 0 && !Hearing() && (also is null || also());
+        }, limit.Left, every: TimeSpan.FromMilliseconds(2), scaled: false);
+    }
 
     /// <summary>Runs what the window has queued (its layout among it) and draws until what that laid out is drawn
     /// (<see cref="Drawn"/>): at most three frames, since an animation always has a next one, and three always do.</summary>
@@ -1588,17 +1801,25 @@ public static class Ui
 
     /// <summary><see cref="WaitFor(Func{bool}, string, TimeSpan?)"/> whose words are made as it gives up, so what it says
     /// of the window (its status, a model's state) is what stood then, not how the wait began.</summary>
-    public static void WaitFor(Func<bool> condition, Func<string> what, TimeSpan? limit = null)
+    public static void WaitFor(Func<bool> condition, Func<string> what, TimeSpan? limit = null) =>
+        WaitFor(condition, what, limit, wakeOn: null);
+
+    private static void WaitFor(Func<bool> condition, Func<string> what, TimeSpan? limit, Task? wakeOn)
     {
         TimeSpan within = (limit ?? SettleLimit).Scaled();
         Deadline until = Deadline.In(within);
+        using WakeSignal? signal = wakeOn is { IsCompleted: false } ? new WakeSignal(wakeOn) : null;
         while (!condition())
         {
             if (until.Passed)
             {
                 throw new TimeoutException($"Waited {within.TotalSeconds} s{Limits.SpentSaid()} for {what()}{HostsAsked()}{Limits.WhereTheTimeWent()}");
             }
-            Frame();
+            Frame(signal);
+            if (wakeOn is not null && !wakeOn.IsCompleted)
+            {
+                continue;
+            }
             if (!Settled(Deadline.Later(Deadline.In(SettleLimit.Scaled()), until)))
             {
                 throw new TimeoutException($"The IDE was not quiet while waiting {within.TotalSeconds} s for {what()}. Still busy:\n{Busy()}{ServerConversations()}{HostsAsked()}{ProgramsRunning()}{IdeLogTail()}{ServerLogTail()}");
@@ -1613,14 +1834,14 @@ public static class Ui
     /// read only once it has ended, so the thread is never held on it.</summary>
     public static T Await<T>(Task<T> task, string what, TimeSpan? limit = null)
     {
-        WaitFor(() => task.IsCompleted, what, limit);
+        WaitFor(() => task.IsCompleted, () => what, limit, wakeOn: task);
         return task.IsCompleted ? task.GetAwaiter().GetResult() : throw NotEnded(what);
     }
 
     /// <inheritdoc cref="Await{T}(Task{T}, string, TimeSpan?)"/>
     public static void Await(Task task, string what, TimeSpan? limit = null)
     {
-        WaitFor(() => task.IsCompleted, what, limit);
+        WaitFor(() => task.IsCompleted, () => what, limit, wakeOn: task);
         if (!task.IsCompleted)
         {
             throw NotEnded(what);
@@ -1632,14 +1853,14 @@ public static class Ui
     /// start, a git made slow), the loop run as <see cref="PumpUntil"/> runs it, never waiting for that work to land.</summary>
     public static T AwaitPumped<T>(Task<T> task, string what, TimeSpan? limit = null)
     {
-        PumpUntil(() => task.IsCompleted, what, limit);
+        PumpUntil(() => task.IsCompleted, what, limit, wakeOn: task);
         return task.IsCompleted ? task.GetAwaiter().GetResult() : throw NotEnded(what);
     }
 
     /// <inheritdoc cref="AwaitPumped{T}(Task{T}, string, TimeSpan?)"/>
     public static void AwaitPumped(Task task, string what, TimeSpan? limit = null)
     {
-        PumpUntil(() => task.IsCompleted, what, limit);
+        PumpUntil(() => task.IsCompleted, what, limit, wakeOn: task);
         if (!task.IsCompleted)
         {
             throw NotEnded(what);
@@ -1719,7 +1940,7 @@ public static class Ui
         {
             return false;
         }
-        Pumped(() => ended.IsCompleted, Passenger.App.MainWindow.EndLimit + TimeSpan.FromSeconds(5), scaled: false);
+        Pumped(() => ended.IsCompleted, Passenger.App.MainWindow.EndLimit + TimeSpan.FromSeconds(5), scaled: false, wakeOn: ended);
         if (!ended.IsCompleted)
         {
             return false;
@@ -1756,7 +1977,7 @@ public static class Ui
     /// window last said of it, where it stood.</summary>
     private static T Started<T>(Passenger.App.MainWindow window, Task<T> launch, string what, TimeSpan? limit)
     {
-        WaitFor(() => launch.IsCompleted, () => $"{what}, the window last saying \"{window.Status}\"", limit);
+        WaitFor(() => launch.IsCompleted, () => $"{what}, the window last saying \"{window.Status}\"", limit, wakeOn: launch);
         return launch.IsCompleted ? launch.GetAwaiter().GetResult() : throw NotEnded(what);
     }
 
@@ -1814,10 +2035,13 @@ public static class Ui
 
     /// <summary>Waits for something to become true while background work is still under way (a git made slow, an answer
     /// held back), running the dispatcher's loop but never waiting for that work to land as <see cref="WaitFor"/> does.</summary>
-    public static void PumpUntil(Func<bool> condition, string what, TimeSpan? limit = null)
+    public static void PumpUntil(Func<bool> condition, string what, TimeSpan? limit = null) =>
+        PumpUntil(condition, what, limit, wakeOn: null);
+
+    private static void PumpUntil(Func<bool> condition, string what, TimeSpan? limit, Task? wakeOn)
     {
         TimeSpan within = (limit ?? TimeSpan.FromSeconds(90)).Scaled();
-        if (!Pumped(condition, within, scaled: false))
+        if (!Pumped(condition, within, scaled: false, wakeOn: wakeOn))
         {
             throw new TimeoutException($"Waited {within.TotalSeconds} s for {what}");
         }
@@ -1825,26 +2049,131 @@ public static class Ui
 
     /// <summary>Whether something became true within the limit (scaled unless said), the dispatcher's loop running as
     /// <see cref="PumpUntil"/> runs it, for a caller that goes on either way.</summary>
-    public static bool Pumped(Func<bool> condition, TimeSpan limit, bool scaled = true)
+    public static bool Pumped(Func<bool> condition, TimeSpan limit, bool scaled = true, Task? wakeOn = null)
     {
         Deadline until = Deadline.In(scaled ? limit.Scaled() : limit);
+        using WakeSignal? signal = wakeOn is { IsCompleted: false } ? new WakeSignal(wakeOn) : null;
         while (!condition())
         {
             if (until.Passed)
             {
                 return false;
             }
-            Frame();
+            Frame(signal);
         }
         return true;
     }
 
-    /// <summary>One frame of the dispatcher's loop, its timers firing, as a wait runs it between looks.</summary>
-    private static void Frame()
+    private static long lastPumpTick;
+
+    /// <summary>One frame of the dispatcher's loop, its timers firing, waking early when <paramref name="signal"/> ends.</summary>
+    private static void Frame(WakeSignal? signal = null)
     {
-#pragma warning disable RS0030 // The one frame between looks at a condition.
-        Passenger.App.Screenshot.Pump(TimeSpan.FromMilliseconds(20));
-#pragma warning restore RS0030
+        if (signal is not null && signal.TryPump(TimeSpan.FromMilliseconds(20)))
+        {
+            return;
+        }
+        PumpFrame(TimeSpan.FromMilliseconds(20));
+    }
+
+    /// <summary>Pumps Avalonia's dispatcher for <paramref name="span"/> without forcing full Skia renders while background work is busy.</summary>
+    private static void PumpFrame(TimeSpan span)
+    {
+        DispatcherFrame frame = new();
+        DispatcherTimer timer = new(span, DispatcherPriority.Send, (_, _) => frame.Continue = false);
+        timer.Start();
+        try
+        {
+            Dispatcher.UIThread.PushFrame(frame);
+        }
+        finally
+        {
+            timer.Stop();
+        }
+        Dispatcher.UIThread.RunJobs();
+        if (Drawn())
+        {
+            return;
+        }
+        bool busy = BackgroundWork.Pending != 0 || Passenger.Core.InFlight.Count != 0;
+        long now = Stopwatch.GetTimestamp();
+        if (!busy || lastPumpTick == 0 || Stopwatch.GetElapsedTime(lastPumpTick, now) >= TimeSpan.FromMilliseconds(250))
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+            Dispatcher.UIThread.RunJobs();
+            lastPumpTick = now;
+        }
+    }
+
+    /// <summary>Registers one continuation per wait so a completing task wakes the active dispatcher frame without leaking callbacks.</summary>
+    private sealed class WakeSignal : IDisposable
+    {
+        private readonly Dispatcher dispatcher = Dispatcher.UIThread;
+        private readonly Lock gate = new();
+        private readonly Task task;
+        private DispatcherFrame? active;
+        private bool disposed;
+
+        public WakeSignal(Task task)
+        {
+            this.task = task;
+            task.ConfigureAwait(false).GetAwaiter().UnsafeOnCompleted(OnCompleted);
+        }
+
+        public bool TryPump(TimeSpan span)
+        {
+            if (task.IsCompleted)
+            {
+                return false;
+            }
+            DispatcherFrame frame = new();
+            DispatcherTimer timer = new(span, DispatcherPriority.Send, (_, _) => frame.Continue = false);
+            timer.Start();
+            lock (gate)
+            {
+                if (disposed || task.IsCompleted)
+                {
+                    timer.Stop();
+                    return false;
+                }
+                active = frame;
+            }
+            try
+            {
+                Dispatcher.UIThread.PushFrame(frame);
+            }
+            finally
+            {
+                lock (gate)
+                {
+                    active = null;
+                }
+                timer.Stop();
+            }
+            Dispatcher.UIThread.RunJobs();
+            return true;
+        }
+
+        private void OnCompleted()
+        {
+            lock (gate)
+            {
+                if (disposed || active is not { } frame)
+                {
+                    return;
+                }
+                dispatcher.Post(() => frame.Continue = false, DispatcherPriority.Send);
+            }
+        }
+
+        public void Dispose()
+        {
+            lock (gate)
+            {
+                disposed = true;
+                active = null;
+            }
+        }
     }
 
     /// <summary>Time that must pass for what a test checks, the window running all along as on a desktop: a debounce it
@@ -1918,9 +2247,9 @@ public static class Ui
     {
         (TopLevel top, Point point) = Aim(control, null);
         (top, point) = Apart(control, null, top, point);
-        top.MouseDown(point, MouseButton.Left);
+        RawMouseDown(top, point, MouseButton.Left);
         meanwhile();
-        top.MouseUp(point, MouseButton.Left);
+        RawMouseUp(top, point, MouseButton.Left);
         Clicked(top, point);
         Settle();
     }
@@ -1931,7 +2260,7 @@ public static class Ui
     public static void Hover(Control control, Point? at = null, RawInputModifiers modifiers = RawInputModifiers.None)
     {
         (TopLevel top, Point point) = Aim(control, at);
-        top.MouseMove(point, modifiers);
+        RawMouseMove(top, point, modifiers);
         Settle();
     }
 
@@ -1948,7 +2277,7 @@ public static class Ui
             editor.ScrollTo(new Vector(editor.ScrollOffset.X, editor.ScrollOffset.Y + at - (editor.Bounds.Height / 3)));
         }
         (TopLevel top, Point point) = Aim(editor, editor.PointOf(offset) + new Point(1, editor.LineHeight / 2));
-        top.MouseMove(point, RawInputModifiers.None);
+        RawMouseMove(top, point, RawInputModifiers.None);
         return point;
     }
 
@@ -2038,13 +2367,13 @@ public static class Ui
         {
             if (afterClick)
             {
-                top.MouseDown(point, MouseButton.Left);
-                top.MouseUp(point, MouseButton.Left);
+                RawMouseDown(top, point, MouseButton.Left);
+                RawMouseUp(top, point, MouseButton.Left);
             }
             for (int i = 0; i < times; i++)
             {
-                top.MouseDown(point, side);
-                top.MouseUp(point, side);
+                RawMouseDown(top, point, side);
+                RawMouseUp(top, point, side);
             }
         }
         finally
@@ -2066,8 +2395,8 @@ public static class Ui
         (top, point) = Apart(control, at, top, point);
         for (int i = 0; i < 2; i++)
         {
-            top.MouseDown(point, MouseButton.Left);
-            top.MouseUp(point, MouseButton.Left);
+            RawMouseDown(top, point, MouseButton.Left);
+            RawMouseUp(top, point, MouseButton.Left);
         }
         Clicked(top, point);
         Settle();
@@ -2103,6 +2432,7 @@ public static class Ui
             MouseButton.Right => RawInputModifiers.RightMouseButton,
             _ => throw new ArgumentOutOfRangeException(nameof(button), button, "a drag is made with the left, middle or right button"),
         };
+        Draw();
         string? doubled = Pressed(window, from, button, modifiers) is > 1 and int count ? Doubled(window, from, count, "A drag's press") : null;
         for (int step = 1; step <= 10; step++)
         {
@@ -2110,13 +2440,13 @@ public static class Ui
             {
                 Draw();
             }
-            window.MouseMove(from + ((to - from) * (step / 10.0)), held);
+            RawMouseMove(window, from + ((to - from) * (step / 10.0)), held);
         }
         if (drawn)
         {
             Draw();
         }
-        window.MouseUp(to, button, modifiers);
+        RawMouseUp(window, to, button, modifiers);
         Clicked(window, from);
         if (doubled is not null)
         {
@@ -2134,7 +2464,7 @@ public static class Ui
         }
         (top, point) = Apart(control, at, top, point);
         string? doubled = Pressed(top, point, button, modifiers) is > 1 and int count ? Doubled(top, point, count, "A click") : null;
-        top.MouseUp(point, button, modifiers);
+        RawMouseUp(top, point, button, modifiers);
         Clicked(top, point);
         if (doubled is not null)
         {
@@ -2154,7 +2484,7 @@ public static class Ui
         top.AddHandler(InputElement.PointerPressedEvent, pressed, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         try
         {
-            top.MouseDown(point, button, modifiers);
+            RawMouseDown(top, point, button, modifiers);
         }
         finally
         {
@@ -2254,6 +2584,12 @@ public static class Ui
             ?? throw new Xunit.Sdk.XunitException($"{name} is not laid out in its window");
         Assert.True(new Rect(top.ClientSize).Contains(point), $"{name} is outside its window ({point} in {top.ClientSize}), so a click cannot reach it");
         IInputElement? found = top.InputHitTest(point);
+        if (found is null)
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+            Draw();
+            found = top.InputHitTest(point);
+        }
         if (found?.GetType().Name == "LightDismissOverlayLayer")
         {
             // An open menu's layer takes the click to close it, then passes it on to what is under it.
@@ -2312,6 +2648,25 @@ public static class Ui
         return window;
     }
 
+    /// <summary>Puts back a window's default confirm, file-picker and conflict handlers after a step replaced them.</summary>
+    public static void ResetPrompts(Passenger.App.MainWindow window)
+    {
+        window.Confirm = null!;
+        window.PickFiles = null!;
+        window.AskConflict = null!;
+    }
+
+    /// <summary>Opens <paramref name="folder"/> (or a solution or project file in it) in an already-shown window and waits
+    /// until its opening work has landed.</summary>
+    public static void SwitchFolder(Passenger.App.MainWindow window, string folder, string what = "the next folder to open")
+    {
+        string named = PathNames.Canonical(folder);
+        string expected = File.Exists(named) && Passenger.Workspace.WorkspaceModel.Opens(named) ? Path.GetDirectoryName(named)! : named;
+        Await(window.OpenFolder(folder), what);
+        WaitFor(() => window.Folder is { } open && PathNames.SameFile(open, expected), what);
+        Settle();
+    }
+
     /// <summary>A person's window keeping its state in <paramref name="settings"/>, as each window on a folder keeps it there,
     /// shown on a folder once its opening work has landed, without the C# language server.</summary>
     public static Passenger.App.MainWindow Keeping(string folder, string settings)
@@ -2364,7 +2719,7 @@ public static class Ui
     {
         Click(console.Editor, settle: false);
         TopLevel top = TopLevel.GetTopLevel(console)!;
-        top.KeyTextInput(line);
+        RawTextInput(top, line);
         Press(top, "ENTER");
     }
 
@@ -2403,7 +2758,7 @@ public static class Ui
         Settle();
         Point within = editor.PointOf(offset) + new Vector(2, editor.LineHeight / 2);
         TopLevel top = TopLevel.GetTopLevel(editor)!;
-        top.MouseMove(editor.TranslatePoint(within, top)!.Value);
+        RawMouseMove(top, editor.TranslatePoint(within, top)!.Value);
         Settle();
         Assert.True(editor.HoveredLink is { } hovered && Equals(hovered.Target, link.Target), $"The pointer rests on the line's place but nothing is underlined:\n{line}");
         Click(editor, within);
@@ -3330,10 +3685,30 @@ public sealed class RestoredFolders : IDisposable
     /// <summary>The most made and restored at once.</summary>
     private const int Batch = 4;
 
-    private readonly Queue<string> ready = new();
+    private readonly SemaphoreSlim gate = new(1, 1);
 
-    /// <summary>The tests that have taken a folder, by id.</summary>
-    private readonly HashSet<string> takers = new(StringComparer.Ordinal);
+    /// <summary>Folders restored ahead and not yet handed out, keyed by their name prefix.</summary>
+    private readonly Dictionary<string, Queue<string>> ready = new(StringComparer.Ordinal);
+
+    /// <summary>The tests that have taken a folder of each name prefix, by id.</summary>
+    private readonly Dictionary<string, HashSet<string>> takers = new(StringComparer.Ordinal);
+
+    /// <summary>Remaining folders a multi-step flow told the fixture it will take, so batches stay parallel.</summary>
+    private int expected;
+
+    /// <summary>Tells the fixture how many folders the current flow expects to take so they restore in parallel batches.</summary>
+    public void Expect(int count)
+    {
+        gate.Wait();
+        try
+        {
+            expected = Math.Max(expected, count);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
 
     /// <summary><see cref="TakeAsync"/> from the UI thread (a window test's constructor or body), waited for with the
     /// window's loop running (<see cref="Ui.AwaitPumped{T}"/>), never for its work to land.</summary>
@@ -3347,43 +3722,75 @@ public sealed class RestoredFolders : IDisposable
     /// three tests restores three.</summary>
     public async Task<string> TakeAsync(string name, Func<string, string> write)
     {
-        int left = StillToTake();
-        if (TestContext.Current.Test?.UniqueID is { } test)
+        await gate.WaitAsync();
+        try
         {
-            takers.Add(test);
+            if (!takers.TryGetValue(name, out HashSet<string>? kindTakers))
+            {
+                kindTakers = new HashSet<string>(StringComparer.Ordinal);
+                takers[name] = kindTakers;
+            }
+            if (!ready.TryGetValue(name, out Queue<string>? queue))
+            {
+                queue = new Queue<string>();
+                ready[name] = queue;
+            }
+            string? test = TestContext.Current.Test?.UniqueID;
+            bool repeated = test is not null && kindTakers.Contains(test);
+            int left = StillToTake(repeated, kindTakers);
+            if (test is not null)
+            {
+                kindTakers.Add(test);
+            }
+            if (expected > 0)
+            {
+                expected--;
+            }
+            if (queue.Count == 0)
+            {
+                List<string> made = [];
+                try
+                {
+                    List<string> targets = [];
+                    for (int i = 0; i < Math.Min(Batch, left); i++)
+                    {
+                        string folder = TestFolders.Unowned(name);
+                        made.Add(folder);
+                        targets.Add(write(folder));
+                    }
+                    await Waiting.Apart(() => Task.WhenAll(targets.Select(Restore.RunAsync)));
+                }
+                catch
+                {
+                    foreach (string folder in made)
+                    {
+                        TestFolders.Delete(folder);
+                    }
+                    throw;
+                }
+                made.ForEach(queue.Enqueue);
+            }
+            return queue.Dequeue();
         }
-        if (ready.Count == 0)
+        finally
         {
-            List<string> made = [];
-            try
-            {
-                List<string> targets = [];
-                for (int i = 0; i < Math.Min(Batch, left); i++)
-                {
-                    string folder = TestFolders.Unowned(name);
-                    made.Add(folder);
-                    targets.Add(write(folder));
-                }
-                await Waiting.Apart(() => Task.WhenAll(targets.Select(Restore.RunAsync)));
-            }
-            catch
-            {
-                foreach (string folder in made)
-                {
-                    TestFolders.Delete(folder);
-                }
-                throw;
-            }
-            made.ForEach(ready.Enqueue);
+            gate.Release();
         }
-        return ready.Dequeue();
     }
 
-    /// <summary>How many of the class's tests have yet to take a folder, this one among them: its tests (a theory's inline
-    /// rows each, its other data a batch's worth) less those that took one. At least one; an overcount restores a folder
-    /// no test takes, an undercount (a test taking two) only restores again later.</summary>
-    private int StillToTake()
+    /// <summary>How many folders of a kind the class has yet to take, this one among them: the count promised by
+    /// <see cref="Expect"/>, a full batch when the same test takes the same kind again, or the class's tests (each inline
+    /// row one, other data a batch) less those that already took that kind. At least one.</summary>
+    private int StillToTake(bool repeated, HashSet<string> kindTakers)
     {
+        if (expected > 0)
+        {
+            return expected;
+        }
+        if (repeated)
+        {
+            return Batch;
+        }
         if (TestContext.Current.TestClass is not Xunit.v3.IXunitTestClass { Class: { } type })
         {
             return Batch;
@@ -3392,14 +3799,26 @@ public sealed class RestoredFolders : IDisposable
             .Where(method => method.GetCustomAttributes().Any(attribute => attribute is Xunit.v3.IFactAttribute))
             .Sum(method => method.GetCustomAttributes().OfType<Xunit.v3.IDataAttribute>().Sum(data => data is InlineDataAttribute ? 1 : Batch) is var rows and > 0 ? rows : 1);
         string? test = TestContext.Current.Test?.UniqueID;
-        return Math.Max(1, tests - takers.Count(taker => taker != test));
+        return Math.Max(1, tests - kindTakers.Count(taker => taker != test));
     }
 
     public void Dispose()
     {
-        while (ready.TryDequeue(out string? folder))
+        gate.Wait();
+        try
         {
-            TestFolders.Delete(folder);
+            foreach (Queue<string> queue in ready.Values)
+            {
+                while (queue.TryDequeue(out string? folder))
+                {
+                    TestFolders.Delete(folder);
+                }
+            }
+        }
+        finally
+        {
+            gate.Release();
+            gate.Dispose();
         }
     }
 }
@@ -3517,8 +3936,8 @@ public static class TestGit
     public static async Task InitAsync(string folder)
     {
         await RunAsync(folder, "init", "-q", "-b", "main");
-        await AuthorAsync(folder);
-        await RunAsync(folder, "config", "core.autocrlf", "false");
+        // Write author and autocrlf into the fresh repo's config directly rather than spawning three git processes.
+        File.AppendAllText(Path.Combine(folder, ".git", "config"), "[user]\n\temail = tests@passenger.invalid\n\tname = Passenger Tests\n[core]\n\tautocrlf = false\n");
         await RunAsync(folder, "add", "-A");
         await RunAsync(folder, "commit", "-q", "-m", "First");
     }
@@ -3531,6 +3950,12 @@ public static class TestGit
     /// whose commits git refuses without one.</summary>
     public static async Task AuthorAsync(string folder)
     {
+        string config = Path.Combine(folder, ".git", "config");
+        if (File.Exists(config))
+        {
+            File.AppendAllText(config, "[user]\n\temail = tests@passenger.invalid\n\tname = Passenger Tests\n");
+            return;
+        }
         await RunAsync(folder, "config", Passenger.Vcs.GitConfigKeys.UserEmail, "tests@passenger.invalid");
         await RunAsync(folder, "config", "user.name", "Passenger Tests");
     }

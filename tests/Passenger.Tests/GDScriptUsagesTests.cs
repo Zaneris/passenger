@@ -12,8 +12,8 @@ namespace Passenger.Tests;
 /// Godot's server held at its start where a Godot is found (never started where none is): a function's calls in another
 /// script, by name and by a string, and the scene's connection to it are listed and renamed together as one command one
 /// Undo takes back, a local's only in its function; a rename a use Passenger can't see would leave wrong asks first saying
-/// where. A Godot editor of its own each where one is found, so run alone.</summary>
-[Collection(Alone.Name)]
+/// where. A Godot editor of its own each where one is found, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptUsagesTests
 {
     private const string Player = "class_name Player\nextends Node\n\n\nsignal hurt(amount)\n\n\nfunc hit(target, amount = 1):\n\tprint(target, amount)\n\n\n"

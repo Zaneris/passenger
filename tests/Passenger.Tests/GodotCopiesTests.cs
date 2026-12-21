@@ -20,7 +20,7 @@ namespace Passenger.Tests;
 /// in each, restarted and stopped alone, and Run Another Copy shows a game in the Run console as the first copy's tab. The
 /// game is GDScript alone, run headless with the run's user folders; without a Godot 4 each test skips saying why. It debugs
 /// through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotCopiesTests : IClassFixture<GodotCopiesTests.Game>
 {
     private const string Name = "Lobby on Godot";

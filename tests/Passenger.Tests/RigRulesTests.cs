@@ -1,5 +1,11 @@
+using System.Diagnostics;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Passenger.App;
 using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
 
@@ -196,6 +202,85 @@ public sealed class RigRulesTests
             {
                 yield return (relative, File.ReadAllText(file));
             }
+        }
+    }
+}
+
+/// <summary>Dispatcher pumping with wake tasks and hidden popup-layer sizing after window resize.</summary>
+public sealed class RigPumpTests
+{
+    /// <summary>Once <see cref="Ui.Pumped"/>'s wake task completes while its condition is still false, ordinary
+    /// dispatcher frames resume so a later dispatcher timer fires promptly without busy-spinning.</summary>
+    [AvaloniaFact]
+    public void Pumped_resumes_dispatcher_frames_for_timers_after_its_wake_task_completes()
+    {
+        TaskCompletionSource wake = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool ready = false;
+        int checks = 0;
+        DispatcherTimer first = new() { Interval = TimeSpan.FromMilliseconds(20) };
+        DispatcherTimer second = new() { Interval = TimeSpan.FromMilliseconds(100) };
+        first.Tick += (_, _) =>
+        {
+            first.Stop();
+            wake.TrySetResult();
+        };
+        second.Tick += (_, _) =>
+        {
+            second.Stop();
+            ready = true;
+        };
+        first.Start();
+        second.Start();
+        try
+        {
+            long began = Stopwatch.GetTimestamp();
+            bool met = Ui.Pumped(() =>
+            {
+                checks++;
+                return ready;
+            }, TimeSpan.FromSeconds(5), scaled: false, wakeOn: wake.Task);
+            TimeSpan took = Stopwatch.GetElapsedTime(began);
+            Assert.True(met, $"Ui.Pumped timed out after {took.TotalMilliseconds:0} ms and {checks} checks once wakeOn completed");
+            Assert.True(checks < 500, $"Ui.Pumped spun {checks} times in {took.TotalMilliseconds:0} ms instead of pumping dispatcher frames");
+        }
+        finally
+        {
+            first.Stop();
+            second.Stop();
+        }
+    }
+
+    /// <summary>A popup opened after its window narrows while the popup layer was hidden fits the window's new width
+    /// rather than the stale bounds cached on the hidden layer.</summary>
+    [AvaloniaFact]
+    public void Popup_opened_after_window_narrows_while_overlay_was_hidden_fits_inside_new_width()
+    {
+        double narrow = MainWindow.SmallestWidth;
+        MainWindow window = new() { Width = narrow + 400, Height = 800, StartsLanguageServer = false, Unseen = false };
+        window.Show();
+        try
+        {
+            Ui.Settle();
+            window.Popups.Show(new Border { Width = 300, Height = 120 }, new Point(narrow + 300, 100));
+            Ui.Settle();
+            window.Popups.Close();
+            Ui.Settle();
+
+            window.Width = narrow;
+            Ui.Settle();
+
+            Border popup = new() { Width = 300, Height = 120 };
+            window.Popups.Show(popup, new Point(narrow - 50, 100));
+            Ui.Settle();
+
+            Point? rightEdge = popup.TranslatePoint(new Point(popup.Bounds.Width, 0), window);
+            Assert.True(rightEdge is { } edge && edge.X > 0 && edge.X <= narrow + 0.5,
+                $"Popup right edge landed at {rightEdge?.X:0.0} outside the {narrow:0}-wide window");
+            window.Popups.Close();
+        }
+        finally
+        {
+            window.Close();
         }
     }
 }

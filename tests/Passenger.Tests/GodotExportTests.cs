@@ -17,7 +17,7 @@ namespace Passenger.Tests;
 /// project for the preset's runtimes, their packs from a feed of the test's own, never nuget.org, and one Godot would
 /// carry none of the C# of is refused first. Godot runs headless; without a Godot 4's .NET build, or without the archive,
 /// each step skips saying why. Godot runs, so alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class GodotExportTests
 {

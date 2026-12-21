@@ -20,7 +20,7 @@ namespace Passenger.Tests;
 /// there. Each start a test of its own, so each fits the run's limit on one, an app made and first built once, before any
 /// simulator boots, and built again by each start (<see cref="MadeApps"/>, <see cref="MauiApp.FirstBuilt"/>). Skips, saying why, where it cannot run (off a Mac, without MAUI's and iOS's workloads, Xcode,
 /// an iPhone simulator or its relay). Debugged, so alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
 {

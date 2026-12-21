@@ -168,31 +168,57 @@ public sealed class DesktopHeadAppFolder : IAsyncLifetime
     }
 }
 
+/// <summary>The six unseen desktop app folders restored together in parallel once for <see cref="McpUnseenAppTests"/>.</summary>
+public sealed class UnseenAppFolders : IAsyncLifetime
+{
+    public DesktopAgentAppFolder App { get; } = new();
+
+    public HeadlessCarryingAppFolder Carrying { get; } = new();
+
+    public PlatformChoosingAppFolder Choosing { get; } = new();
+
+    public NamedProgramAppFolder Named { get; } = new();
+
+    public DesktopHeadAppFolder Head { get; } = new();
+
+    public Avalonia120AppFolder Older { get; } = new();
+
+    public async ValueTask InitializeAsync()
+    {
+        IAsyncLifetime[] all = [App, Carrying, Choosing, Named, Head, Older];
+        try
+        {
+            await Task.WhenAll(all.Select(folder => folder.InitializeAsync().AsTask()));
+        }
+        catch
+        {
+            await DisposeAsync();
+            throw;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (IAsyncLifetime folder in (IAsyncLifetime[])[App, Carrying, Choosing, Named, Head, Older])
+        {
+            await folder.DisposeAsync();
+        }
+    }
+}
+
 /// <summary>An agent's own Passenger running a desktop app whose Main would open its window on the screen: the app's
 /// inspector starts it through its BuildAvaloniaApp() on Avalonia's headless platform in the Main's place, before the Main,
 /// so no window reaches a screen and the app tools see and use it as they do any app's.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
-public sealed class McpUnseenAppTests : McpRig, IClassFixture<DesktopAgentAppFolder>, IClassFixture<HeadlessCarryingAppFolder>, IClassFixture<PlatformChoosingAppFolder>,
-    IClassFixture<NamedProgramAppFolder>, IClassFixture<DesktopHeadAppFolder>, IClassFixture<Avalonia120AppFolder>
+public sealed class McpUnseenAppTests(UnseenAppFolders folders) : McpRig, IClassFixture<UnseenAppFolders>
 {
-    private readonly string appFolder;
-    private readonly string carryingFolder;
-    private readonly string choosingFolder;
-    private readonly string namedFolder;
-    private readonly string headFolder;
-    private readonly string olderFolder;
-
-    public McpUnseenAppTests(DesktopAgentAppFolder app, HeadlessCarryingAppFolder carrying, PlatformChoosingAppFolder choosing, NamedProgramAppFolder named, DesktopHeadAppFolder head,
-        Avalonia120AppFolder older)
-    {
-        appFolder = app.Folder;
-        carryingFolder = carrying.Folder;
-        choosingFolder = choosing.Folder;
-        namedFolder = named.Folder;
-        headFolder = head.Folder;
-        olderFolder = older.Folder;
-    }
+    private readonly string appFolder = folders.App.Folder;
+    private readonly string carryingFolder = folders.Carrying.Folder;
+    private readonly string choosingFolder = folders.Choosing.Folder;
+    private readonly string namedFolder = folders.Named.Folder;
+    private readonly string headFolder = folders.Head.Folder;
+    private readonly string olderFolder = folders.Older.Folder;
 
     /// <summary>Run with no window on any screen: its window and picture are the app's own, a click and a XAML edit Hot
     /// Reload applies reach it, its Main never runs; then debugged and profiled the same way, its arguments its Main's.</summary>
@@ -243,11 +269,27 @@ public sealed class McpUnseenAppTests : McpRig, IClassFixture<DesktopAgentAppFol
         Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.Output)), StringComparison.Ordinal);
     }
 
+    /// <summary>The six non-profiling unseen desktop app scenarios run concurrently across their own folders.</summary>
+    [Fact]
+    public Task Desktop_apps_of_each_shape_run_unseen_without_a_display_or_screen_platform() =>
+        Flow.ApartAllAsync(3, () => new McpUnseenAppTests(folders),
+            ("a desktop app on avalonia 12.0 runs on the headless platform built for its avalonia and its tools use it",
+                t => t.A_desktop_app_on_avalonia_12_0_runs_on_the_headless_platform_built_for_its_avalonia_and_its_tools_use_it()),
+            ("a desktop heads run with hot reload goes through its inspector and a xaml edit in its library reaches it",
+                t => t.A_desktop_heads_run_with_hot_reload_goes_through_its_inspector_and_a_xaml_edit_in_its_library_reaches_it()),
+            ("on linux nothing an agents own passenger starts has a display to reach",
+                t => t.On_Linux_nothing_an_agents_own_passenger_starts_has_a_display_to_reach()),
+            ("a desktop app that only carries the headless platform is started on it in its mains place",
+                t => t.A_desktop_app_that_only_carries_the_headless_platform_is_started_on_it_in_its_mains_place()),
+            ("a desktop app a launch profile names is started on the headless platform in its mains place",
+                t => t.A_desktop_app_a_launch_profile_names_is_started_on_the_headless_platform_in_its_mains_place()),
+            ("a main choosing its platform runs on the headless one and ends as it starts one of a screen",
+                t => t.A_main_choosing_its_platform_runs_on_the_headless_one_and_ends_as_it_starts_one_of_a_screen()));
+
     /// <summary>An app on an older Avalonia 12 than Passenger's is given the headless platform and XAML compiler built against
     /// its own Avalonia, whose platform's interfaces they implement and call as it declares them, and the inspector calls
     /// nothing it lacks: it runs where nobody sees it, its picture is taken, and a click and a XAML edit reach it.</summary>
-    [Fact]
-    public async Task A_desktop_app_on_avalonia_12_0_runs_on_the_headless_platform_built_for_its_avalonia_and_its_tools_use_it()
+    private async Task A_desktop_app_on_avalonia_12_0_runs_on_the_headless_platform_built_for_its_avalonia_and_its_tools_use_it()
     {
         await using McpClient client = await Start(["--mcp", olderFolder], languageServer: false);
         JsonElement built = await Call(client, McpTools.Build);
@@ -275,8 +317,7 @@ public sealed class McpUnseenAppTests : McpRig, IClassFixture<DesktopAgentAppFol
 
     /// <summary>A desktop head is an Avalonia app to Run with Hot Reload, however little it says so itself: its inspector goes
     /// in where dotnet watch's would not, and a XAML edit in the library holding its window reaches it.</summary>
-    [Fact]
-    public async Task A_desktop_heads_run_with_hot_reload_goes_through_its_inspector_and_a_xaml_edit_in_its_library_reaches_it()
+    private async Task A_desktop_heads_run_with_hot_reload_goes_through_its_inspector_and_a_xaml_edit_in_its_library_reaches_it()
     {
         await using McpClient client = await Start(["--mcp", headFolder], languageServer: false);
         JsonElement built = await Call(client, McpTools.Build);
@@ -295,8 +336,7 @@ public sealed class McpUnseenAppTests : McpRig, IClassFixture<DesktopAgentAppFol
 
     /// <summary>No start of an agent's own Passenger has a display to reach, whatever it runs and however it starts: here the
     /// Terminal's shell, forked from the process's own environment rather than .NET's copy.</summary>
-    [Fact]
-    public async Task On_Linux_nothing_an_agents_own_passenger_starts_has_a_display_to_reach()
+    private async Task On_Linux_nothing_an_agents_own_passenger_starts_has_a_display_to_reach()
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux finds its display in the environment");
         await using McpClient client = await Start(["--mcp", appFolder], environment: new() { [NoDisplay.X11] = ":77", [NoDisplay.Wayland] = "wayland-7" }, languageServer: false);
@@ -308,8 +348,7 @@ public sealed class McpUnseenAppTests : McpRig, IClassFixture<DesktopAgentAppFol
 
     /// <summary>Carrying the headless platform says nothing of the Main beside it: the app goes as it goes without the package,
     /// so its Main, which would draw on the screen, never runs.</summary>
-    [Fact]
-    public async Task A_desktop_app_that_only_carries_the_headless_platform_is_started_on_it_in_its_mains_place()
+    private async Task A_desktop_app_that_only_carries_the_headless_platform_is_started_on_it_in_its_mains_place()
     {
         await using McpClient client = await Start(["--mcp", carryingFolder], languageServer: false);
         JsonElement built = await Call(client, McpTools.Build);
@@ -323,8 +362,7 @@ public sealed class McpUnseenAppTests : McpRig, IClassFixture<DesktopAgentAppFol
 
     /// <summary>A launch profile naming the app's assembly under dotnet starts the same desktop app, so it goes the same way,
     /// though the project's build is not what the plan runs.</summary>
-    [Fact]
-    public async Task A_desktop_app_a_launch_profile_names_is_started_on_the_headless_platform_in_its_mains_place()
+    private async Task A_desktop_app_a_launch_profile_names_is_started_on_the_headless_platform_in_its_mains_place()
     {
         await using McpClient client = await Start(["--mcp", namedFolder], languageServer: false);
         JsonElement built = await Call(client, McpTools.Build);
@@ -340,8 +378,7 @@ public sealed class McpUnseenAppTests : McpRig, IClassFixture<DesktopAgentAppFol
     /// the headless one comes up with no Main left out, and one of a screen ends the app as it starts, before it has done
     /// anything there, answered as ended though a helper it started holds its output a moment longer, so its inspector's
     /// end is heard well before the run's. Windows puts the app on a desktop of its own instead.</summary>
-    [Fact]
-    public async Task A_main_choosing_its_platform_runs_on_the_headless_one_and_ends_as_it_starts_one_of_a_screen()
+    private async Task A_main_choosing_its_platform_runs_on_the_headless_one_and_ends_as_it_starts_one_of_a_screen()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows runs an app nobody is to see on a desktop of its own, where its Main needs no stopping");
         await using McpClient client = await Start(["--mcp", choosingFolder], languageServer: false);

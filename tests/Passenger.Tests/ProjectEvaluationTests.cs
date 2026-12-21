@@ -171,7 +171,7 @@ public sealed class ProjectEvaluationTests : IDisposable
         WaitForRestore(first);
         first.Close();
 
-        MainWindow second = new() { Width = 1200, Height = 800, StateFolder = settings };
+        MainWindow second = new() { Width = 1200, Height = 800, StateFolder = settings, StartsLanguageServer = false };
         second.Show();
         second.KeepLayout();
         second.OpenFolder(Path.Combine(folder, "Shop.slnx"));
@@ -185,7 +185,7 @@ public sealed class ProjectEvaluationTests : IDisposable
         // A file a project's wildcard takes in, made while it was closed, has that project evaluated again as it opens.
         second.Close();
         Write("Shared/Text/Letters.cs", "class Letters\n{\n}\n");
-        MainWindow third = new() { Width = 1200, Height = 800, StateFolder = settings };
+        MainWindow third = new() { Width = 1200, Height = 800, StateFolder = settings, StartsLanguageServer = false };
         third.Show();
         third.KeepLayout();
         third.OpenFolder(Path.Combine(folder, "Shop.slnx"));
@@ -262,7 +262,7 @@ public sealed class ProjectEvaluationTests : IDisposable
         WaitForRestore(first);
         first.Close();
 
-        MainWindow second = Keeping(settings);
+        MainWindow second = Keeping(settings, languageServer: false);
         Assert.True(second.Session.Models.Evaluations == 0,
             $"Opened again with nothing changed since its restore, the folder had {second.Session.Models.Evaluations} project(s) evaluated again rather than shown from the cache");
         second.Close();
@@ -511,7 +511,7 @@ public sealed class ProjectEvaluationTests : IDisposable
 }
 
 /// <summary>What a design-time build's reply costs the IDE to read, counted across the process, so the class runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class ProjectHostBytesTests(ITestOutputHelper testOutput) : IDisposable
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("host-bytes-"));

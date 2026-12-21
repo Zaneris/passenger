@@ -12,7 +12,7 @@ namespace Passenger.Tests;
 /// <summary>An agent on a window debugging two programs at once: debug_state lists both, a debugging tool that names
 /// neither is refused while it cannot tell which is meant, one that names a program acts on it alone, stop with a
 /// program's name ends that one, and stop with detach lets go of the one it names.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpSessionsTests : McpRig
 {
     /// <summary>Both launched, then one launched and one attached to, in one window over the pair: the agent steps and stops

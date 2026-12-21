@@ -13,7 +13,7 @@ namespace Passenger.Tests;
 /// a language server's is (ContiguousReader). No read waits on a thread of the pool, so the window's work and its language
 /// server's answers go on beside them. Alone, as it holds the process's pool to as many threads for the window's work as
 /// it has processors.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class ChildReadsPoolTests
 {
     /// <summary>The pool's threads a headless window test holds all the while it runs, where a person's window holds none:

@@ -176,7 +176,10 @@ public sealed class LongTextTests : IDisposable
         text.Append('\n').Append(string.Concat(Enumerable.Repeat("short\n", 60)));
         int plainLine = 62;
         text.Append(string.Concat(Enumerable.Range(0, 700).Select(i => $"w{i} "))).Append("\nlast\n");
-        EditorRig rig = new(text.ToString());
+        using FreshEditor fresh = new(900, 240);
+        EditorRig rig = new(text.ToString(), height: 240);
+        rig.Window.Activate();
+        rig.Editor.Focus();
         int[] lines = [1, plainLine];
         for (int step = 0; step < 240; step++)
         {
@@ -249,7 +252,7 @@ public sealed class LongTextTests : IDisposable
                 did = "Redo";
             }
             Ui.Settle();
-            AssertColumnsMatchAFreshEditor(rig, lines, random, $"step {step}: {did}");
+            AssertColumnsMatchAFreshEditor(rig, fresh, lines, random, $"step {step}: {did}");
         }
     }
 
@@ -278,9 +281,11 @@ public sealed class LongTextTests : IDisposable
             text.Append(Pieces(1));
         }
         text.Append('\n').Append(string.Concat(Enumerable.Range(0, 500).Select(i => $"w{i} "))).Append("\nlast\n");
-        EditorRig rig = new(text.ToString());
-        rig.Window.Width = 640;
+        using FreshEditor fresh = new(640, 240);
+        EditorRig rig = new(text.ToString(), width: 640, height: 240);
         rig.Editor.SoftWrap = true;
+        rig.Window.Activate();
+        rig.Editor.Focus();
         int[] lines = [1, 2, 3];
         List<InlayHint> hints = [];
         foreach (int number in lines[..2])
@@ -368,7 +373,7 @@ public sealed class LongTextTests : IDisposable
                 did = "Redo";
             }
             Ui.Settle();
-            AssertRowsMatchAFreshEditor(rig, lines, $"step {step}: {did}");
+            AssertRowsMatchAFreshEditor(rig, fresh, lines, $"step {step}: {did}");
         }
     }
 
@@ -728,78 +733,58 @@ public sealed class LongTextTests : IDisposable
 
     /// <summary>Every column of the long lines around the caret, their ends and others at random are drawn where a fresh
     /// editor of the same text, with the same carets and scrolled alike, draws them.</summary>
-    private static void AssertColumnsMatchAFreshEditor(EditorRig rig, int[] lines, Random random, string where)
+    private static void AssertColumnsMatchAFreshEditor(EditorRig rig, FreshEditor fresh, int[] lines, Random random, string where)
     {
-        EditorRig fresh = new(rig.Text);
-        try
+        CodeEditor editor = fresh.Load(rig.Text);
+        editor.Selections = rig.Editor.Selections;
+        editor.ScrollTo(rig.Editor.ScrollOffset);
+        Ui.Settle();
+        // A hop far away and back lays a long line's kept window out again for what is shown, as the fresh editor's is.
+        Vector shown = editor.ScrollOffset;
+        rig.Editor.ScrollTo(new Vector(shown.X > 20_000 ? 0 : 1e9, shown.Y));
+        Ui.Settle();
+        rig.Editor.ScrollTo(shown);
+        Ui.Settle();
+        Assert.Equal(shown, rig.Editor.ScrollOffset);
+        TextSnapshot text = rig.Document.Snapshot;
+        int caret = rig.Caret;
+        foreach (int number in lines)
         {
-            fresh.Editor.Selections = rig.Editor.Selections;
-            fresh.Editor.ScrollTo(rig.Editor.ScrollOffset);
-            Ui.Settle();
-            // A hop far away and back lays a long line's kept window out again for what is shown, as the fresh editor's is.
-            Vector shown = fresh.Editor.ScrollOffset;
-            rig.Editor.ScrollTo(new Vector(shown.X > 20_000 ? 0 : 1e9, shown.Y));
-            Ui.Settle();
-            rig.Editor.ScrollTo(shown);
-            Ui.Settle();
-            Assert.Equal(shown, rig.Editor.ScrollOffset);
-            TextSnapshot text = rig.Document.Snapshot;
-            int caret = rig.Caret;
-            foreach (int number in lines)
+            LineSpan line = text.GetLine(number);
+            List<int> offsets = [line.Start, line.End, .. Enumerable.Range(0, 40).Select(_ => line.Start + random.Next(line.Length + 1))];
+            for (int offset = Math.Max(line.Start, caret - 300); offset <= Math.Min(line.End, caret + 300); offset++)
             {
-                LineSpan line = text.GetLine(number);
-                List<int> offsets = [line.Start, line.End, .. Enumerable.Range(0, 40).Select(_ => line.Start + random.Next(line.Length + 1))];
-                for (int offset = Math.Max(line.Start, caret - 300); offset <= Math.Min(line.End, caret + 300); offset++)
-                {
-                    offsets.Add(offset);
-                }
-                foreach (int offset in offsets)
-                {
-                    Point mine = rig.Editor.PointOf(offset) + rig.Editor.ScrollOffset;
-                    Point theirs = fresh.Editor.PointOf(offset) + fresh.Editor.ScrollOffset;
-                    Assert.True(mine == theirs, $"Column {offset - line.Start} of line {number + 1} is drawn at {mine.X}, where a fresh editor draws it at {theirs.X} ({where}).");
-                }
+                offsets.Add(offset);
             }
-        }
-        finally
-        {
-            fresh.Window.Close();
-            rig.Editor.Focus();
-            Ui.Settle();
+            foreach (int offset in offsets)
+            {
+                Point mine = rig.Editor.PointOf(offset) + rig.Editor.ScrollOffset;
+                Point theirs = editor.PointOf(offset) + editor.ScrollOffset;
+                Assert.True(mine == theirs, $"Column {offset - line.Start} of line {number + 1} is drawn at {mine.X}, where a fresh editor draws it at {theirs.X} ({where}).");
+            }
         }
     }
 
     /// <summary>Every column of the long lines is drawn on the row, and at the place, where a fresh editor of the same text
     /// and hints, as wide and wrapping, draws it; the carets set aside first, as one standing where a row wraps leans.</summary>
-    private static void AssertRowsMatchAFreshEditor(EditorRig rig, int[] lines, string where)
+    private static void AssertRowsMatchAFreshEditor(EditorRig rig, FreshEditor fresh, int[] lines, string where)
     {
         rig.PlaceCaret(0);
-        EditorRig fresh = new(rig.Text);
-        try
+        CodeEditor editor = fresh.Load(rig.Text, softWrap: true);
+        editor.SetInlayHints(rig.Editor.InlayHints);
+        Ui.Settle();
+        Assert.True(editor.RowsShown == rig.Editor.RowsShown,
+            $"The edited editor shows {rig.Editor.RowsShown} rows, a fresh one {editor.RowsShown} for the same text ({where}).");
+        TextSnapshot text = rig.Document.Snapshot;
+        foreach (int number in lines)
         {
-            fresh.Window.Width = rig.Window.Width;
-            fresh.Editor.SoftWrap = true;
-            fresh.Editor.SetInlayHints(rig.Editor.InlayHints);
-            Ui.Settle();
-            Assert.True(fresh.Editor.RowsShown == rig.Editor.RowsShown,
-                $"The edited editor shows {rig.Editor.RowsShown} rows, a fresh one {fresh.Editor.RowsShown} for the same text ({where}).");
-            TextSnapshot text = rig.Document.Snapshot;
-            foreach (int number in lines)
+            LineSpan line = text.GetLine(number);
+            for (int offset = line.Start; offset <= line.End; offset++)
             {
-                LineSpan line = text.GetLine(number);
-                for (int offset = line.Start; offset <= line.End; offset++)
-                {
-                    Point mine = rig.Editor.PointOf(offset) + rig.Editor.ScrollOffset;
-                    Point theirs = fresh.Editor.PointOf(offset) + fresh.Editor.ScrollOffset;
-                    Assert.True(mine == theirs, $"Column {offset - line.Start} of line {number + 1} is drawn at {mine}, where a fresh editor draws it at {theirs} ({where}).");
-                }
+                Point mine = rig.Editor.PointOf(offset) + rig.Editor.ScrollOffset;
+                Point theirs = editor.PointOf(offset) + editor.ScrollOffset;
+                Assert.True(mine == theirs, $"Column {offset - line.Start} of line {number + 1} is drawn at {mine}, where a fresh editor draws it at {theirs} ({where}).");
             }
-        }
-        finally
-        {
-            fresh.Window.Close();
-            rig.Editor.Focus();
-            Ui.Settle();
         }
     }
 

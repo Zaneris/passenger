@@ -18,7 +18,7 @@ namespace Passenger.Tests;
 /// runtime says how Xcode installs one, one whose Xcode the workload refuses names it with no link, and its needs are asked with
 /// nothing of the window waiting, once for every window; New Project offers each mobile template a missing workload brings.
 /// It sets process-wide stand-ins (the .NET's too) and ANDROID_HOME, DEVELOPER_DIR, HOME, JAVA_HOME, TMPDIR: it runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class MobileNeedsWindowTests : IDisposable
 {

@@ -19,7 +19,7 @@ namespace Passenger.Tests;
 /// of its own, nor the app running, its watchdog ending them. Every adb call names the emulator, ANDROID_SERIAL's where several run. Skips, saying why,
 /// without the Android workload, its SDK and Java, or an emulator (and the relays, for the debugged app; Avalonia's
 /// Android packages, or MAUI's workload, for their apps). Alone, as AndroidDeviceTests is, the emulator one for both.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpAndroidDeviceTests : McpRig
 {
     private const string Package = "net.passengeride.tests.androidapp";

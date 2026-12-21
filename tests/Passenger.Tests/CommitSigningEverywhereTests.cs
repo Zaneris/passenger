@@ -11,7 +11,7 @@ namespace Passenger.Tests;
 
 /// <summary>Commit Signing… set for all the person's repositories, in a global git config and a config folder of this test's
 /// own for its length, alone so that no other test's git reads them.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class CommitSigningEverywhereTests : IDisposable
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("signing-everywhere-"));

@@ -26,46 +26,150 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
     public TestingPlatformTests(RestoredFolders restored)
         : base(restored) => this.restored = restored;
 
-    /// <summary>The gate's Testing Platform runs as one flow: a theory's rows found and made by a run landing under
-    /// their method, Stop ending a run and its test host keeping what ran, and a VSTest and a Testing Platform project
-    /// shown in one tree and run together.</summary>
+    /// <summary>Restores <c>Suite.slnx</c> in <paramref name="folder"/> off the UI thread while pumping window messages.</summary>
+    private static void RestoreSuite(string folder, string what) =>
+        Ui.AwaitPumped(Waiting.Apart(async () =>
+        {
+            await Restore.RunAsync(Path.Combine(folder, "Suite.slnx"));
+            return true;
+        }, TestContext.Current.CancellationToken), what, Restore.Limit + TestFolders.Spare);
+
+    /// <summary>The gate's Testing Platform runs: a theory's rows found and made by a run landing under their method,
+    /// and Stop ending a run and its test host keeping what ran.</summary>
     [Gate]
     [AvaloniaFact]
     public void The_gates_testing_platform_runs_hold_as_one_flow()
     {
-        Flow.StepApart("a theorys rows found by the platform and made by its run land under their method", () => new TestingPlatformTests(restored), t => t.A_theorys_rows_found_by_the_platform_and_made_by_its_run_land_under_their_method());
-        Flow.StepApart("Stop ends a run on the platform and its test host keeping what ran", () => new TestingPlatformTests(restored), t => t.Stop_ends_a_run_on_the_platform_and_its_test_host_keeping_what_ran());
-        Flow.StepApart("a solution of a vstest project and an mstest project on the platform shows both in one tree and run all runs both", () => new TestingPlatformTests(restored), t => t.A_solution_of_a_vstest_project_and_an_mstest_project_on_the_platform_shows_both_in_one_tree_and_run_all_runs_both());
+        restored.Expect(2);
+        string first = string.Empty;
+        string second = string.Empty;
+        Ui.AwaitPumped(Waiting.Apart(async () =>
+        {
+            Task<string> takeFirst = TakeDefaultAsync(restored);
+            Task<string> takeSecond = TakeDefaultAsync(restored);
+            await Task.WhenAll(takeFirst, takeSecond);
+            first = PathNames.Canonical(await takeFirst);
+            second = PathNames.Canonical(await takeSecond);
+            return true;
+        }, TestContext.Current.CancellationToken), "the gate Testing Platform projects to restore", Restore.Limit + TestFolders.Spare);
+        try
+        {
+            Flow.StepApart("a theorys rows found by the platform and made by its run land under their method", () => new TestingPlatformTests(restored),
+                t => t.A_theorys_rows_found_by_the_platform_and_made_by_its_run_land_under_their_method(first));
+            Flow.StepApart("Stop ends a run on the platform and its test host keeping what ran", () => new TestingPlatformTests(restored),
+                t => t.Stop_ends_a_run_on_the_platform_and_its_test_host_keeping_what_ran(second));
+        }
+        finally
+        {
+            TestFolders.Delete(first);
+            TestFolders.Delete(second);
+        }
+    }
+
+    /// <summary>The gate's mixed solution: a VSTest project and an MSTest project on the Testing Platform shown in one
+    /// tree and run together by Run All.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_mixed_vstest_and_testing_platform_solution_runs_both()
+    {
+        string mixed = PathNames.Canonical(TestFolders.Create("mtp-"));
+        WriteMixedSuite(mixed);
+        RestoreSuite(mixed, "the gate mixed Testing Platform solution to restore");
+        try
+        {
+            Flow.StepApart("a solution of a vstest project and an mstest project on the platform shows both in one tree and run all runs both", () => new TestingPlatformTests(restored),
+                t => t.A_solution_of_a_vstest_project_and_an_mstest_project_on_the_platform_shows_both_in_one_tree_and_run_all_runs_both(mixed));
+        }
+        finally
+        {
+            TestFolders.Delete(mixed);
+        }
     }
 
     /// <summary>A project on the platform alone shows its tests from code and Run All reports each outcome; a project's run
-    /// settings reach its tests on MSTest's runner and on one that reads none; a run with coverage measures a VSTest
-    /// project's and two platform projects' tests over one library as one, xUnit v3's among them; a run says why of each
-    /// test asked that gave no result.</summary>
+    /// settings reach its tests on MSTest's runner and on one that reads none; and a run says why of each test asked that
+    /// gave no result.</summary>
     [AvaloniaFact]
     public void A_project_on_the_platform_is_shown_from_code_run_whole_and_given_its_run_settings()
     {
-        Flow.StepApart("a run with coverage of a vstest project and an mstest and an xunit v3 project on the platform runs their tests marks the lines they ran in the gutter counts them in the coverage window and exports them",
-            () => new TestingPlatformCoverageTests(restored), t => t.A_run_with_coverage_of_a_vstest_and_two_platform_projects_runs_their_tests_marks_the_lines_they_ran_counts_them_and_exports_them());
-        Flow.StepApart("continuous testing asked once at the first run reruns only the tests that ran a line saved and marks each line with how they ended, and nothing once off",
-            () => new TestingPlatformCoverageTests(restored), t => t.Continuous_testing_asked_once_reruns_only_the_tests_that_ran_a_line_saved_and_nothing_once_off());
-        Flow.StepApart("an xUnit v3 project on the platform alone shows its tests from code and Run All reports pass, fail and skip with output and times",
-            () => new TestingPlatformTests(restored), t => t.An_xunit_v3_project_on_the_platform_alone_shows_its_tests_from_code_and_run_all_reports_pass_fail_and_skip_with_output_and_times());
-        Flow.StepApart("a project's run settings reach its tests on MSTest's runner and their variables those of a runner that reads none",
-            () => new TestingPlatformSettingsTests(restored), t => t.A_projects_run_settings_reach_its_tests_on_mstests_runner_and_their_variables_those_of_a_runner_that_reads_none());
-        Flow.StepApart("a run says not run and why of an explicit test a group's run left out and of the tests of a project that gave no result, and the explicit test chosen beside another runs with it",
-            () => new TestingPlatformTests(restored), t => t.A_run_says_not_run_and_why_of_an_explicit_test_a_groups_run_left_out_and_of_a_project_that_gave_no_result());
+        string settings = PathNames.Canonical(TestFolders.Create("mtp-"));
+        TestingPlatformSettingsTests.WriteSettingsSuite(settings);
+        string unanswered = PathNames.Canonical(TestFolders.Create("mtp-"));
+        WriteUnanswered(unanswered);
+        restored.Expect(1);
+        string xunit = string.Empty;
+        Ui.AwaitPumped(Waiting.Apart(async () =>
+        {
+            Task<string> takeXunit = TakeDefaultAsync(restored);
+            await Task.WhenAll(
+                Restore.RunAsync(Path.Combine(settings, "Suite.slnx")),
+                Restore.RunAsync(Path.Combine(unanswered, "Suite.slnx")),
+                takeXunit);
+            xunit = PathNames.Canonical(await takeXunit);
+            return true;
+        }, TestContext.Current.CancellationToken), "the report Testing Platform projects to restore", Restore.Limit + TestFolders.Spare);
+        try
+        {
+            Flow.StepApart("an xUnit v3 project on the platform alone shows its tests from code and Run All reports pass, fail and skip with output and times",
+                () => new TestingPlatformTests(restored), t => t.An_xunit_v3_project_on_the_platform_alone_shows_its_tests_from_code_and_run_all_reports_pass_fail_and_skip_with_output_and_times(xunit));
+            Flow.StepApart("a project's run settings reach its tests on MSTest's runner and their variables those of a runner that reads none",
+                () => new TestingPlatformSettingsTests(restored), t => t.A_projects_run_settings_reach_its_tests_on_mstests_runner_and_their_variables_those_of_a_runner_that_reads_none(settings));
+            Flow.StepApart("a run says not run and why of an explicit test a group's run left out and of the tests of a project that gave no result, and the explicit test chosen beside another runs with it",
+                () => new TestingPlatformTests(restored), t => t.A_run_says_not_run_and_why_of_an_explicit_test_a_groups_run_left_out_and_of_a_project_that_gave_no_result(unanswered));
+        }
+        finally
+        {
+            TestFolders.Delete(settings);
+            TestFolders.Delete(unanswered);
+            TestFolders.Delete(xunit);
+        }
+    }
+
+    /// <summary>A run with coverage measures a VSTest project's and two platform projects' tests over one library as one,
+    /// marks the lines they ran in the gutter, counts them in the Coverage window and exports them.</summary>
+    [AvaloniaFact]
+    public void A_run_with_coverage_over_vstest_and_platform_projects_marks_counts_and_exports_as_one()
+    {
+        string coverage = PathNames.Canonical(TestFolders.Create("mtp-"));
+        string shapes = TestingPlatformCoverageTests.WriteSuite(coverage, xunitV3: true);
+        RestoreSuite(coverage, "the coverage Testing Platform suite to restore");
+        try
+        {
+            Flow.StepApart("a run with coverage of a vstest project and an mstest and an xunit v3 project on the platform runs their tests marks the lines they ran in the gutter counts them in the coverage window and exports them",
+                () => new TestingPlatformCoverageTests(restored), t => t.A_run_with_coverage_of_a_vstest_and_two_platform_projects_runs_their_tests_marks_the_lines_they_ran_counts_them_and_exports_them(coverage, shapes));
+        }
+        finally
+        {
+            TestFolders.Delete(coverage);
+        }
+    }
+
+    /// <summary>Continuous testing asked once at the first run reruns only the tests that ran a line saved, marks each
+    /// line with how they ended, waits for manual runs and builds, and runs nothing once turned off.</summary>
+    [AvaloniaFact]
+    public void Continuous_testing_reruns_only_tests_covering_a_saved_line_and_stops_when_turned_off()
+    {
+        string continuous = PathNames.Canonical(TestFolders.Create("mtp-"));
+        // The VSTest project's run settings don't read, which VSTest's runner says as it reads them on a worker of its own.
+        string shapes = TestingPlatformCoverageTests.WriteSuite(continuous, xunitV3: false, unreadSettings: true);
+        RestoreSuite(continuous, "the continuous testing suite to restore");
+        try
+        {
+            Flow.StepApart("continuous testing asked once at the first run reruns only the tests that ran a line saved and marks each line with how they ended, and nothing once off",
+                () => new TestingPlatformCoverageTests(restored), t => t.Continuous_testing_asked_once_reruns_only_the_tests_that_ran_a_line_saved_and_nothing_once_off(continuous, shapes));
+        }
+        finally
+        {
+            TestFolders.Delete(continuous);
+        }
     }
 
     /// <summary>Run All over an xUnit v3 project holding an explicit test and one whose theory's rows are of the process that
     /// looks for them, so its run finds none of those found: the tally counts and says why of each test asked that gave no
     /// result, each such row says why; the explicit test chosen by name beside another runs with it, and its project's run
     /// leaves it out again, saying why, until the project's testconfig.json turns xUnit's explicit option on.</summary>
-    private void A_run_says_not_run_and_why_of_an_explicit_test_a_groups_run_left_out_and_of_a_project_that_gave_no_result()
+    private void A_run_says_not_run_and_why_of_an_explicit_test_a_groups_run_left_out_and_of_a_project_that_gave_no_result(string solution)
     {
-        string solution = NewFolder();
-        WriteUnanswered(solution);
-        Restore.Run(Path.Combine(solution, "Suite.slnx"));
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Tree(window);
         Ui.WaitFor(() => Method(window, "Adds") is not null && Method(window, "Rolls") is not null, "both projects' tests read from the code");
@@ -109,9 +213,9 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
         window.Close();
     }
 
-    private void An_xunit_v3_project_on_the_platform_alone_shows_its_tests_from_code_and_run_all_reports_pass_fail_and_skip_with_output_and_times()
+    private void An_xunit_v3_project_on_the_platform_alone_shows_its_tests_from_code_and_run_all_reports_pass_fail_and_skip_with_output_and_times(string folder)
     {
-        MainWindow window = Open();
+        MainWindow window = Open(folder);
         CodeEditor editor = window.EditorArea.CodeEditor;
         Assert.Equal(["Sums.Tests", "  Sums.Tests", "    SumTests", "      Doubles", "      Not_yet", "      Takes_a_while", "      Two_and_two_make_five", "      Two_and_two_make_four"],
             Shown(window));
@@ -144,14 +248,14 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
         window.Close();
     }
 
-    private void A_theorys_rows_found_by_the_platform_and_made_by_its_run_land_under_their_method()
+    private void A_theorys_rows_found_by_the_platform_and_made_by_its_run_land_under_their_method(string folder)
     {
         // xUnit cannot list a theory's rows of a record before it runs them: the run makes them.
         Write(folder, "ShapeTests.cs",
             "using Xunit;\n\nnamespace Sums.Tests;\n\npublic sealed record Shape(int Sides);\n\npublic class ShapeTests\n{\n" +
             "    public static IEnumerable<object[]> Shapes => [[new Shape(3)], [new Shape(4)]];\n\n" +
             "    [Theory]\n    [MemberData(nameof(Shapes))]\n    public void Has_sides(Shape shape) => Assert.True(shape.Sides > 2);\n}\n");
-        MainWindow window = Open();
+        MainWindow window = Open(folder);
         Tree(window);
         TestNode doubles = Method(window, "Doubles")!;
         TestNode sides = Method(window, "Has_sides")!;
@@ -173,14 +277,14 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
         window.Close();
     }
 
-    private void Stop_ends_a_run_on_the_platform_and_its_test_host_keeping_what_ran()
+    private void Stop_ends_a_run_on_the_platform_and_its_test_host_keeping_what_ran(string folder)
     {
         string host = Path.Combine(folder, "running.txt");
         Write(folder, "SlowTests.cs",
             "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class SlowTests\n{\n    [Fact]\n    public void Waits()\n    {\n" +
             $"        File.WriteAllText(@\"{host}\", Environment.ProcessId.ToString());\n" +
             "        Thread.Sleep(TimeSpan.FromMinutes(5));\n    }\n}\n");
-        MainWindow window = Open();
+        MainWindow window = Open(folder);
 
         Assert.True(window.Perform(AppActions.RunAllTests));
         int testHost = Processes.WrittenId(host, "the test host running the tests");
@@ -192,9 +296,8 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
         window.Close();
     }
 
-    private void A_solution_of_a_vstest_project_and_an_mstest_project_on_the_platform_shows_both_in_one_tree_and_run_all_runs_both()
+    private static void WriteMixedSuite(string solution)
     {
-        string solution = NewFolder();
         Write(solution, "Vs.Tests/Vs.Tests.csproj",
             $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n" +
             $"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n    <PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />\n" +
@@ -212,7 +315,10 @@ public sealed class TestingPlatformTests : TestingPlatformFolders, IClassFixture
             "    [TestMethod]\n    [DataRow(1, DisplayName = \"Repeats (same)\")]\n    [DataRow(2, DisplayName = \"Repeats (same)\")]\n" +
             "    [DataRow(3, DisplayName = \"Repeats (same)\")]\n    public void Repeats(int items) => Assert.IsTrue(items > 0);\n}\n");
         Write(solution, "Suite.slnx", "<Solution>\n  <Project Path=\"Vs.Tests/Vs.Tests.csproj\" />\n  <Project Path=\"Store.Tests/Store.Tests.csproj\" />\n</Solution>\n");
-        Restore.Run(Path.Combine(solution, "Suite.slnx"));
+    }
+
+    private void A_solution_of_a_vstest_project_and_an_mstest_project_on_the_platform_shows_both_in_one_tree_and_run_all_runs_both(string solution)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Tree(window);
         Ui.WaitFor(() => Method(window, "Keeps") is not null && Method(window, "Adds") is not null, "both projects' tests read from the code");
@@ -246,10 +352,9 @@ public sealed class TestingPlatformSettingsTests : TestingPlatformFolders
     {
     }
 
-    internal void A_projects_run_settings_reach_its_tests_on_mstests_runner_and_their_variables_those_of_a_runner_that_reads_none()
+    internal static void WriteSettingsSuite(string solution)
     {
         const string Named = "    <RunSettingsFilePath>$(MSBuildProjectDirectory)/../settled.runsettings</RunSettingsFilePath>\n  </PropertyGroup>";
-        string solution = NewFolder();
         Write(solution, "settled.runsettings", NUnitFolders.RunSettings);
         Write(solution, "Store.Tests/Store.Tests.csproj",
             $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <OutputType>Exe</OutputType>\n" +
@@ -263,7 +368,10 @@ public sealed class TestingPlatformSettingsTests : TestingPlatformFolders
         Write(solution, "Sums.Tests/SumTests.cs",
             "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class SumTests\n{\n    [Fact]\n    public void Reads_it_too() => Assert.Equal(\"the run settings\", Environment.GetEnvironmentVariable(\"SETTLED_BY\"));\n}\n");
         Write(solution, "Suite.slnx", "<Solution>\n  <Project Path=\"Store.Tests/Store.Tests.csproj\" />\n  <Project Path=\"Sums.Tests/Sums.Tests.csproj\" />\n</Solution>\n");
-        Restore.Run(Path.Combine(solution, "Suite.slnx"));
+    }
+
+    internal void A_projects_run_settings_reach_its_tests_on_mstests_runner_and_their_variables_those_of_a_runner_that_reads_none(string solution)
+    {
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         Tree(window);
         Ui.WaitFor(() => Method(window, "Reads_the_parameter") is not null && Method(window, "Reads_it_too") is not null, "both projects' tests read from the code");
@@ -298,12 +406,11 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
     {
     }
 
-    /// <summary>The solution of a VSTest project and a Testing Platform project over one library, restored, with an xUnit v3
-    /// project as its template makes it too where <paramref name="xunitV3"/>, and the VSTest project naming run settings that
-    /// don't read where <paramref name="unreadSettings"/>: its folder and the library's file.</summary>
-    private (string Solution, string Shapes) Suite(bool xunitV3 = false, bool unreadSettings = false)
+    /// <summary>Writes the coverage solution (VSTest + MSTest over Shapes, plus xUnit v3 when <paramref name="xunitV3"/>,
+    /// and malformed run settings on the VSTest project when <paramref name="unreadSettings"/>) into <paramref name="solution"/>,
+    /// returning the library's file path.</summary>
+    internal static string WriteSuite(string solution, bool xunitV3 = false, bool unreadSettings = false)
     {
-        string solution = NewFolder();
         string shapes = Write(solution, "Shapes/Measure.cs", Measured);
         Write(solution, "Shapes/Shapes.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
         const string Library = "  <ItemGroup>\n    <ProjectReference Include=\"../Shapes/Shapes.csproj\" />\n  </ItemGroup>\n</Project>";
@@ -341,14 +448,11 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         }
         Write(solution, "Suite.slnx", "<Solution>\n  <Project Path=\"Shapes/Shapes.csproj\" />\n  <Project Path=\"Vs.Tests/Vs.Tests.csproj\" />\n  <Project Path=\"Store.Tests/Store.Tests.csproj\" />\n" +
             (xunitV3 ? "  <Project Path=\"Sizes.Tests/Sizes.Tests.csproj\" />\n" : string.Empty) + "</Solution>\n");
-        Restore.Run(Path.Combine(solution, "Suite.slnx"));
-        return (solution, shapes);
+        return shapes;
     }
 
-    internal void Continuous_testing_asked_once_reruns_only_the_tests_that_ran_a_line_saved_and_nothing_once_off()
+    internal void Continuous_testing_asked_once_reruns_only_the_tests_that_ran_a_line_saved_and_nothing_once_off(string solution, string shapes)
     {
-        // The VSTest project's run settings don't read, which VSTest's runner says as it reads them on a worker of its own.
-        (string solution, string shapes) = Suite(unreadSettings: true);
         MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false, Unseen = false };
         window.Show();
         window.OpenFolder(solution);
@@ -470,9 +574,8 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         window.Close();
     }
 
-    internal void A_run_with_coverage_of_a_vstest_and_two_platform_projects_runs_their_tests_marks_the_lines_they_ran_counts_them_and_exports_them()
+    internal void A_run_with_coverage_of_a_vstest_and_two_platform_projects_runs_their_tests_marks_the_lines_they_ran_counts_them_and_exports_them(string solution, string shapes)
     {
-        (string solution, string shapes) = Suite(xunitV3: true);
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
         window.OpenFile(shapes);
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -598,37 +701,31 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
 /// <summary>Debug Tests on Microsoft.Testing.Platform: a breakpoint inside a test stops it, and Stop as the test host
 /// starts under the debugger ends the run saying why; and xUnit v3's newest line run and debugged on either runner.
 /// Debugged through the window, so the class runs alone.</summary>
-[Collection(Alone.Name)]
-public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, IClassFixture<RestoredFolders>
+[Collection(ProcessAlone.Name)]
+public sealed class TestingPlatformDebuggingTests(TestingPlatformDebugFixture fixture) : IClassFixture<TestingPlatformDebugFixture>
 {
-    /// <summary>Where each step of a flow takes its own projects from.</summary>
-    private readonly RestoredFolders restored;
-
-    public TestingPlatformDebuggingTests(RestoredFolders restored)
-        : base(restored) => this.restored = restored;
-
     /// <summary>Debug Tests at the caret stops at a breakpoint inside a test on the Testing Platform, a debugged run stops at a
     /// test's breakpoint and its own exception but never at a skip, Stop as a debugged run's test host starts leaves no test
     /// running and says why, and xUnit v3 4's projects are run, rerun and debugged on the platform and on VSTest.</summary>
     [AvaloniaFact]
     public void Debug_Tests_on_the_Testing_Platform_stops_inside_a_test_and_Stop_as_its_host_starts_leaves_none_running()
     {
-        Flow.StepApart<TestingPlatformDebuggingTests>("debug tests at the caret stops at a breakpoint inside a test on the platform", () => new TestingPlatformDebuggingTests(restored), t =>
+        Flow.StepApart("debug tests at the caret stops at a breakpoint inside a test on the platform", () => new TestingPlatformDebuggingTests(fixture), t =>
         {
             t.Debug_tests_at_the_caret_stops_at_a_breakpoint_inside_a_test_on_the_platform();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<TestingPlatformDebuggingTests>("a debugged run stops at a test's breakpoint and its own exception but never at a skip", () => new TestingPlatformDebuggingTests(restored), t =>
+        Flow.StepApart("a debugged run stops at a test's breakpoint and its own exception but never at a skip", () => new TestingPlatformDebuggingTests(fixture), t =>
         {
             t.A_debugged_run_stops_at_a_tests_breakpoint_and_its_own_exception_but_never_at_a_skip();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<TestingPlatformDebuggingTests>("stop as a debugged run's test host starts leaves no test running and says why", () => new TestingPlatformDebuggingTests(restored), t =>
+        Flow.StepApart("stop as a debugged run's test host starts leaves no test running and says why", () => new TestingPlatformDebuggingTests(fixture), t =>
         {
             t.Stop_as_a_debugged_runs_test_host_starts_leaves_no_test_running_and_says_why();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<TestingPlatformDebuggingTests>("xunit v3 4 projects as its template writes them on the platform and on vstest run rerun their failures run an explicit test chosen and stop at a breakpoint", () => new TestingPlatformDebuggingTests(restored), t =>
+        Flow.StepApart("xunit v3 4 projects as its template writes them on the platform and on vstest run rerun their failures run an explicit test chosen and stop at a breakpoint", () => new TestingPlatformDebuggingTests(fixture), t =>
         {
             t.Xunit_v3_four_projects_on_the_platform_and_on_vstest_run_rerun_their_failures_run_an_explicit_test_chosen_and_stop_at_a_breakpoint();
             OpenWindows.CloseAll();
@@ -641,38 +738,21 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
     /// Tests at a test's line stops at its breakpoint on either runner.</summary>
     private void Xunit_v3_four_projects_on_the_platform_and_on_vstest_run_rerun_their_failures_run_an_explicit_test_chosen_and_stop_at_a_breakpoint()
     {
-        string solution = NewFolder();
-        (string Name, string Packages)[] projects =
-        [
-            ("Platform", $"    <PackageReference Include=\"xunit.v3.mtp-v2\" Version=\"{TestPackages.XunitApp}\" />\n"),
-            ("Vstest", $"    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n"
-                + $"    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitRunner}\" />\n"
-                + $"    <PackageReference Include=\"xunit.v3.mtp-off\" Version=\"{TestPackages.XunitApp}\" />\n"),
-        ];
-        foreach ((string name, string packages) in projects)
-        {
-            Write(solution, $"{name}.Tests/{name}.Tests.csproj",
-                $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <OutputType>Exe</OutputType>\n"
-                + $"    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n  <ItemGroup>\n{packages}  </ItemGroup>\n</Project>\n");
-            Write(solution, $"{name}.Tests/{name}Tests.cs",
-                $"using Xunit;\n\nnamespace {name}.Tests;\n\npublic class {name}Tests\n{{\n    [Fact]\n    public void {name}_adds()\n    {{\n        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n    }}\n\n"
-                + $"    [Fact]\n    public void {name}_fails() => Assert.Equal(5, 2 + 2);\n\n    [Fact(Explicit = true)]\n    public void {name}_only_when_asked() => Assert.Equal(1, 1);\n}}\n");
-        }
-        Write(solution, "Suite.slnx", "<Solution>\n  <Project Path=\"Platform.Tests/Platform.Tests.csproj\" />\n  <Project Path=\"Vstest.Tests/Vstest.Tests.csproj\" />\n</Solution>\n");
-        Restore.Run(Path.Combine(solution, "Suite.slnx"));
+        string solution = fixture.SuiteFolder;
+        string[] projects = ["Platform", "Vstest"];
         MainWindow window = Ui.OpenFolder(solution, languageServer: false);
-        Tree(window);
-        Ui.WaitFor(() => projects.All(p => Method(window, $"{p.Name}_only_when_asked") is not null), "both projects' tests read from the code");
-        string States() => string.Join(", ", projects.SelectMany(p => (string[])[$"{p.Name}_adds", $"{p.Name}_fails", $"{p.Name}_only_when_asked"])
-            .Select(test => $"{test} {Method(window, test)?.State}"));
+        TestingPlatformFolders.Tree(window);
+        Ui.WaitFor(() => projects.All(name => TestingPlatformFolders.Method(window, $"{name}_only_when_asked") is not null), "both projects' tests read from the code");
+        string States() => string.Join(", ", projects.SelectMany(name => (string[])[$"{name}_adds", $"{name}_fails", $"{name}_only_when_asked"])
+            .Select(test => $"{test} {TestingPlatformFolders.Method(window, test)?.State}"));
 
         Assert.True(window.Perform(AppActions.RunAllTests));
-        Ui.WaitFor(() => !window.Tests.IsBusy && projects.All(p => Method(window, $"{p.Name}_fails")?.State is TestState.Passed or TestState.Failed), "the run of every test", TimeSpan.FromSeconds(240));
-        foreach ((string name, _) in projects)
+        Ui.WaitFor(() => !window.Tests.IsBusy && projects.All(name => TestingPlatformFolders.Method(window, $"{name}_fails")?.State is TestState.Passed or TestState.Failed), "the run of every test", TimeSpan.FromSeconds(240));
+        foreach (string name in projects)
         {
-            Assert.True(Method(window, $"{name}_adds")!.State == TestState.Passed && Method(window, $"{name}_fails")!.State == TestState.Failed,
-                $"Run All did not run {name}.Tests' tests on xUnit v3 4 ({States()}): {window.BottomPanel.Tests.Status}\n{Method(window, $"{name}_adds")!.Details}");
-            TestNode explicitly = Method(window, $"{name}_only_when_asked")!;
+            Assert.True(TestingPlatformFolders.Method(window, $"{name}_adds")!.State == TestState.Passed && TestingPlatformFolders.Method(window, $"{name}_fails")!.State == TestState.Failed,
+                $"Run All did not run {name}.Tests' tests on xUnit v3 4 ({States()}): {window.BottomPanel.Tests.Status}\n{TestingPlatformFolders.Method(window, $"{name}_adds")!.Details}");
+            TestNode explicitly = TestingPlatformFolders.Method(window, $"{name}_only_when_asked")!;
             Assert.True(explicitly.State == TestState.NotRun && explicitly.Details == "Not run\nThe test is explicit: it runs only when chosen by name",
                 $"Run All did not leave {name}.Tests' explicit test out saying why ({explicitly.State}):\n{explicitly.Details}");
         }
@@ -682,12 +762,12 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
         string rerun = System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern}$", string.Empty);
         Assert.True(rerun == "Tests passed: 0, failed: 2 of 2", $"Rerun Failed did not run the two failures alone ({States()}): {window.BottomPanel.Tests.Status}");
 
-        Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [.. projects.Select(p => Method(window, $"{p.Name}_only_when_asked")!)]),
+        Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [.. projects.Select(name => TestingPlatformFolders.Method(window, $"{name}_only_when_asked")!)]),
             "the run of the explicit tests chosen by name", TimeSpan.FromSeconds(240));
-        Assert.True(projects.All(p => Method(window, $"{p.Name}_only_when_asked")!.State == TestState.Passed),
+        Assert.True(projects.All(name => TestingPlatformFolders.Method(window, $"{name}_only_when_asked")!.State == TestState.Passed),
             $"The explicit tests chosen by name did not run ({States()}): {window.BottomPanel.Tests.Status}");
 
-        foreach ((string name, _) in projects)
+        foreach (string name in projects)
         {
             window.OpenFile(Path.Combine(solution, $"{name}.Tests", $"{name}Tests.cs"));
             Ui.Settle();
@@ -700,7 +780,7 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
             Assert.Contains($"{name}_adds", window.BottomPanel.Debug.Frames[0].Name, StringComparison.Ordinal);
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Tests.IsBusy, $"the debugged run of {name}_adds to end", TimeSpan.FromSeconds(60));
-            Assert.Equal(TestState.Passed, Method(window, $"{name}_adds")!.State);
+            Assert.Equal(TestState.Passed, TestingPlatformFolders.Method(window, $"{name}_adds")!.State);
             Ui.WaitFor(() => window.Debugger.Session is null || window.Debugger.Session.State == DebugState.Ended, $"{name}.Tests' test host to end once its run was done");
         }
         window.Close();
@@ -708,7 +788,8 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
 
     private void Debug_tests_at_the_caret_stops_at_a_breakpoint_inside_a_test_on_the_platform()
     {
-        MainWindow window = Open();
+        fixture.Reset();
+        MainWindow window = TestingPlatformFolders.Open(fixture.Folder);
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(10, 8));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -720,8 +801,8 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
 
         Ui.Run(window, AppActions.Resume);
         Ui.WaitFor(() => !window.Tests.IsBusy, "the debugged run to end", TimeSpan.FromSeconds(60));
-        Assert.Equal(TestState.Passed, Method(window, "Two_and_two_make_four")!.State);
-        Assert.Equal(TestState.NotRun, Method(window, "Two_and_two_make_five")!.State);
+        Assert.Equal(TestState.Passed, TestingPlatformFolders.Method(window, "Two_and_two_make_four")!.State);
+        Assert.Equal(TestState.NotRun, TestingPlatformFolders.Method(window, "Two_and_two_make_five")!.State);
         Ui.WaitFor(() => window.Debugger.Session is null || window.Debugger.Session.State == DebugState.Ended, "the test host to end once its run was done");
         window.Close();
     }
@@ -731,14 +812,11 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
     /// Assert.Skip, which xUnit catches to tell the test skipped (TestFrameworks.SkipExceptions); then the run ends, each test told.</summary>
     private void A_debugged_run_stops_at_a_tests_breakpoint_and_its_own_exception_but_never_at_a_skip()
     {
-        string tests = Write(folder, "OutcomeTests.cs", "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class OutcomeTests\n{\n" +
-            "    [Fact]\n    public void Skips_as_it_runs() => Assert.Skip(\"not on this machine\");\n\n" +
-            "    [Fact]\n    public void Throws_its_own() => throw new InvalidOperationException(\"its own\");\n\n" +
-            "    [Fact]\n    public void Stops_at_its_breakpoint()\n    {\n        int reached = 1;\n        Assert.Equal(1, reached);\n    }\n}\n");
-        MainWindow window = Open();
-        window.OpenFile(tests);
+        fixture.Reset();
+        MainWindow window = TestingPlatformFolders.Open(fixture.Folder);
+        window.OpenFile(fixture.OutcomeTests);
         Ui.Settle();
-        Ui.WaitFor(() => Method(window, "Skips_as_it_runs") is not null, "the outcome tests read from the code");
+        Ui.WaitFor(() => TestingPlatformFolders.Method(window, "Skips_as_it_runs") is not null, "the outcome tests read from the code");
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(15, 8));
         Ui.Run(window, AppActions.ToggleBreakpoint);
@@ -765,9 +843,9 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
         Assert.True(stops.Count == 2 && stops.Any(s => s.StartsWith("breakpoint in ", StringComparison.Ordinal) && s.Contains("Stops_at_its_breakpoint", StringComparison.Ordinal))
                 && stops.Any(s => s.Contains("InvalidOperationException", StringComparison.Ordinal) && s.Contains("Throws_its_own", StringComparison.Ordinal)),
             $"The debugged run stopped at {Plural.Listed(stops)}, not once at the breakpoint and once at the test's own exception");
-        Assert.True(Method(window, "Skips_as_it_runs")!.State == TestState.Skipped, $"The test that skips as it runs is {Method(window, "Skips_as_it_runs")!.State}, not skipped");
-        Assert.Equal(TestState.Failed, Method(window, "Throws_its_own")!.State);
-        Assert.Equal(TestState.Passed, Method(window, "Stops_at_its_breakpoint")!.State);
+        Assert.True(TestingPlatformFolders.Method(window, "Skips_as_it_runs")!.State == TestState.Skipped, $"The test that skips as it runs is {TestingPlatformFolders.Method(window, "Skips_as_it_runs")!.State}, not skipped");
+        Assert.Equal(TestState.Failed, TestingPlatformFolders.Method(window, "Throws_its_own")!.State);
+        Assert.Equal(TestState.Passed, TestingPlatformFolders.Method(window, "Stops_at_its_breakpoint")!.State);
         window.Close();
     }
 
@@ -776,10 +854,11 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
     /// running, and the Unit Tests window and the status bar say why the run ended.</summary>
     private void Stop_as_a_debugged_runs_test_host_starts_leaves_no_test_running_and_says_why()
     {
+        fixture.Reset();
         using Debugging.Helpers.StartHold hold = new();
-        Write(folder, "Properties/launchSettings.json",
+        TestFolders.Write(fixture.Folder, "Properties/launchSettings.json",
             $"{{ \"profiles\": {{ \"Sums\": {{ \"commandName\": \"Project\", \"environmentVariables\": {System.Text.Json.JsonSerializer.Serialize(hold.Environment)} }} }} }}");
-        MainWindow window = Open();
+        MainWindow window = TestingPlatformFolders.Open(fixture.Folder);
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(10, 8));
         Task<int> held = hold.Held(TimeSpan.FromMinutes(3));
@@ -789,7 +868,7 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
             // Not settled: the start holds the window's background work while the debugger waits for the test host.
             Assert.True(window.Perform(AppActions.DebugTests), $"Debug Tests did not start: {Ui.Said(window)}");
             host = OwnProcess.Of(Ui.AwaitPumped(held, "the build, then the test host's runtime to come to the hold", TimeSpan.FromMinutes(3)));
-            TestNode four = Method(window, "Two_and_two_make_four")!;
+            TestNode four = TestingPlatformFolders.Method(window, "Two_and_two_make_four")!;
             Assert.Equal(TestState.Running, four.State);
 
             Assert.True(window.Perform(AppActions.Stop), $"Stop did not run while the debugger started the test host: {Ui.Said(window)}");
@@ -811,10 +890,58 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
         finally
         {
             host.Kill();
+            window.Close();
         }
-        window.Close();
 
         static IEnumerable<TestNode> Every(IEnumerable<TestNode> nodes) => nodes.SelectMany(n => Every(n.Children).Prepend(n));
+    }
+}
+
+/// <summary>The shared Testing Platform <c>Sums.Tests</c> project (combining <c>SumTests.cs</c> and <c>OutcomeTests.cs</c>
+/// so <see cref="Passenger.App.Run.UpToDate"/> hits across debugging steps) restored in parallel with the xUnit v3 4
+/// <c>Suite.slnx</c> solution for <see cref="TestingPlatformDebuggingTests"/>.</summary>
+public sealed class TestingPlatformDebugFixture : SharedProject
+{
+    public string SuiteFolder { get; }
+
+    public string OutcomeTests => Path.Combine(PathNames.Canonical(Folder), "OutcomeTests.cs");
+
+    public TestingPlatformDebugFixture() : base("mtp-debug-")
+    {
+        TestingPlatformFolders.WriteDefaultProject(Folder);
+        TestFolders.Write(Folder, "OutcomeTests.cs", "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class OutcomeTests\n{\n" +
+            "    [Fact]\n    public void Skips_as_it_runs() => Assert.Skip(\"not on this machine\");\n\n" +
+            "    [Fact]\n    public void Throws_its_own() => throw new InvalidOperationException(\"its own\");\n\n" +
+            "    [Fact]\n    public void Stops_at_its_breakpoint()\n    {\n        int reached = 1;\n        Assert.Equal(1, reached);\n    }\n}\n");
+
+        SuiteFolder = PathNames.Canonical(TestFolders.Unowned("mtp-v4-"));
+        (string Name, string Packages)[] projects =
+        [
+            ("Platform", $"    <PackageReference Include=\"xunit.v3.mtp-v2\" Version=\"{TestPackages.XunitApp}\" />\n"),
+            ("Vstest", $"    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n"
+                + $"    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitRunner}\" />\n"
+                + $"    <PackageReference Include=\"xunit.v3.mtp-off\" Version=\"{TestPackages.XunitApp}\" />\n"),
+        ];
+        foreach ((string name, string packages) in projects)
+        {
+            TestFolders.Write(SuiteFolder, $"{name}.Tests/{name}.Tests.csproj",
+                $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <OutputType>Exe</OutputType>\n"
+                + $"    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n  <ItemGroup>\n{packages}  </ItemGroup>\n</Project>\n");
+            TestFolders.Write(SuiteFolder, $"{name}.Tests/{name}Tests.cs",
+                $"using Xunit;\n\nnamespace {name}.Tests;\n\npublic class {name}Tests\n{{\n    [Fact]\n    public void {name}_adds()\n    {{\n        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n    }}\n\n"
+                + $"    [Fact]\n    public void {name}_fails() => Assert.Equal(5, 2 + 2);\n\n    [Fact(Explicit = true)]\n    public void {name}_only_when_asked() => Assert.Equal(1, 1);\n}}\n");
+        }
+        TestFolders.Write(SuiteFolder, "Suite.slnx", "<Solution>\n  <Project Path=\"Platform.Tests/Platform.Tests.csproj\" />\n  <Project Path=\"Vstest.Tests/Vstest.Tests.csproj\" />\n</Solution>\n");
+    }
+
+    public override ValueTask InitializeAsync() => new(TestFolders.PrepareAsync(
+        () => Task.WhenAll(PrepareAsync(byRealPath: true), Restore.RunAsync(Path.Combine(SuiteFolder, "Suite.slnx"))),
+        Folder, SuiteFolder));
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        TestFolders.Delete(SuiteFolder);
     }
 }
 
@@ -827,31 +954,38 @@ public abstract class TestingPlatformFolders : IDisposable
         $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <OutputType>Exe</OutputType>\n" +
         $"    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include=\"xunit.v3\" Version=\"{TestPackages.XunitApp}\" />\n  </ItemGroup>\n</Project>\n";
 
-    protected readonly string folder;
-    protected readonly string source;
+    private readonly RestoredFolders restored;
+    private string? created;
     private readonly List<string> folders = [];
 
-    protected TestingPlatformFolders(RestoredFolders restored)
+    protected TestingPlatformFolders(RestoredFolders restored) => this.restored = restored;
+
+    protected string Folder => created ??= PathNames.Canonical(restored.Take("mtp-", WriteDefaultProject));
+
+    internal static Task<string> TakeDefaultAsync(RestoredFolders restored) => restored.TakeAsync("mtp-", WriteDefaultProject);
+
+    internal static string WriteDefaultProject(string made)
     {
-        folder = PathNames.Canonical(restored.Take("mtp-", made =>
-        {
-            string project = PathNames.Canonical(made);
-            Write(project, "Sums.Tests.csproj", XunitProject);
-            Write(project, "SumTests.cs",
-                "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class SumTests(ITestOutputHelper output)\n{\n" +
-                "    [Fact]\n    public void Two_and_two_make_four()\n    {\n        output.WriteLine(\"adding two and two\");\n        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n    }\n\n" +
-                "    [Fact]\n    public void Two_and_two_make_five()\n    {\n        Assert.Equal(5, 2 + 2);\n    }\n\n" +
-                "    [Theory]\n    [InlineData(1, 2)]\n    [InlineData(2, 4)]\n    public void Doubles(int value, int twice) => Assert.Equal(twice, value * 2);\n\n" +
-                "    [Fact(Skip = \"later\")]\n    public void Not_yet() { }\n\n" +
-                "    [Fact]\n    public void Takes_a_while() => Thread.Sleep(80);\n}\n");
-            return project;
-        }));
-        source = Path.Combine(folder, "SumTests.cs");
+        string project = PathNames.Canonical(made);
+        Write(project, "Sums.Tests.csproj", XunitProject);
+        Write(project, "SumTests.cs",
+            "using Xunit;\n\nnamespace Sums.Tests;\n\npublic class SumTests(ITestOutputHelper output)\n{\n" +
+            "    [Fact]\n    public void Two_and_two_make_four()\n    {\n        output.WriteLine(\"adding two and two\");\n        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n    }\n\n" +
+            "    [Fact]\n    public void Two_and_two_make_five()\n    {\n        Assert.Equal(5, 2 + 2);\n    }\n\n" +
+            "    [Theory]\n    [InlineData(1, 2)]\n    [InlineData(2, 4)]\n    public void Doubles(int value, int twice) => Assert.Equal(twice, value * 2);\n\n" +
+            "    [Fact(Skip = \"later\")]\n    public void Not_yet() { }\n\n" +
+            "    [Fact]\n    public void Takes_a_while() => Thread.Sleep(80);\n}\n");
+        return project;
     }
+
+    protected string Source => Path.Combine(Folder, "SumTests.cs");
 
     public void Dispose()
     {
-        TestFolders.Delete(folder);
+        if (created is not null)
+        {
+            TestFolders.Delete(created);
+        }
         foreach (string made in folders)
         {
             TestFolders.Delete(made);
@@ -860,10 +994,12 @@ public abstract class TestingPlatformFolders : IDisposable
 
     /// <summary>A window on the test's project with its tests' file open and shown in the Unit Tests window, with no C#
     /// language server, which finding, running and debugging tests ask nothing of.</summary>
-    protected MainWindow Open()
+    protected MainWindow Open() => Open(Folder);
+
+    internal static MainWindow Open(string folder)
     {
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        window.OpenFile(source);
+        window.OpenFile(Path.Combine(PathNames.Canonical(folder), "SumTests.cs"));
         Ui.Settle();
         Tree(window);
         Ui.WaitFor(() => Method(window, "Two_and_two_make_four") is not null, "the tests read from the code");
@@ -896,7 +1032,7 @@ public abstract class TestingPlatformFolders : IDisposable
     /// <summary>The Unit Tests window's rows as a person reads them, indented by depth.</summary>
     protected static List<string> Shown(MainWindow window) => [.. window.Tests.Tree.Rows.Select(r => new string(' ', r.Depth * 2) + r.Name)];
 
-    protected static ListBox Tree(MainWindow window)
+    protected internal static ListBox Tree(MainWindow window)
     {
         window.Perform(AppActions.ShowTests);
         Ui.Settle();
@@ -907,7 +1043,7 @@ public abstract class TestingPlatformFolders : IDisposable
     protected static CodeEditor Details(MainWindow window) =>
         window.BottomPanel.Tests.GetVisualDescendants().OfType<CodeEditor>().First(e => e.IsReadOnly);
 
-    protected static TestNode? Method(MainWindow window, string name) =>
+    protected internal static TestNode? Method(MainWindow window, string name) =>
         window.Tests.Tree.Roots.SelectMany(r => r.Methods).FirstOrDefault(m => m.Name == name);
 }
 

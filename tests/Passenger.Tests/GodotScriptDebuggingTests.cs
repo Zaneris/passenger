@@ -18,7 +18,7 @@ namespace Passenger.Tests;
 /// an evaluation answers in the frame, a script error stops it where it was raised; a saved script reaches the game Run
 /// runs with Hot Reload; and Run Current Scene starts the game in the scene open. Godot runs headless, its user folders
 /// the run's. Without a Godot 4 .NET build each test skips saying why. Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotScriptDebuggingTests : IClassFixture<GodotScriptDebuggingTests.Game>
 {
     private readonly Game game;

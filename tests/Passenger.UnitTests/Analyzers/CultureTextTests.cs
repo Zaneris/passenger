@@ -99,18 +99,22 @@ public class CultureTextTests
     private static string Within(string code) =>
         $"public static class Text {{ public static void Work(string s, string t, List<string> names) {{ {code} }} }}";
 
+    private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Latest);
+
+    private static readonly CSharpCompilation Base = CSharpCompilation.Create("Texts", [], PlatformReferences.System,
+        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+    private static readonly ImmutableArray<DiagnosticAnalyzer> Analyzers = [new CultureText(), new CultureReads()];
+
     /// <summary>The text of each place the rule flags; the code compiled with no error first.</summary>
     private static async Task<List<string>> FlaggedAsync(string code, string rule)
     {
         SyntaxTree tree = CSharpSyntaxTree.ParseText("using System;\nusing System.Collections.Generic;\nusing System.Globalization;\nusing System.Linq;\n"
-            + "using System.Text.RegularExpressions;\n" + code, new CSharpParseOptions(LanguageVersion.Latest));
-        IEnumerable<MetadataReference> references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
-            .Select(p => MetadataReference.CreateFromFile(p));
-        CSharpCompilation compilation = CSharpCompilation.Create("Texts", [tree], references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            + "using System.Text.RegularExpressions;\n" + code, ParseOptions);
+        CSharpCompilation compilation = Base.AddSyntaxTrees(tree);
         Diagnostic[] errors = [.. compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)];
         Assert.True(errors.Length == 0, $"The case does not compile:\n{code}\n{string.Join('\n', errors.Select(e => e.ToString()))}");
-        ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers([new CultureText(), new CultureReads()]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+        ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers(Analyzers).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
         return [.. found.Where(d => d.Id == rule).OrderBy(d => d.Location.SourceSpan.Start).Select(d => d.Location.SourceTree!.GetText().ToString(d.Location.SourceSpan))];
     }
 }

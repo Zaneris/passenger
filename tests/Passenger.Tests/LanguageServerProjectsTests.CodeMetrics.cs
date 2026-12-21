@@ -23,7 +23,7 @@ public sealed partial class LanguageServerProjectsTests
         window.Width = 1580;
         window.Height = 900;
         Choose(window, "Lib (net11.0)");
-        string program = Path.Combine(folder, "App", "Program.cs");
+        string program = Path.Combine(Folder, "App", "Program.cs");
         window.OpenFile(program);
         WaitForAbsent(window, program);
         ExplorerNode root = Assert.IsType<ExplorerNode>(window.ExplorerView.Tree.Root);
@@ -93,7 +93,7 @@ public sealed partial class LanguageServerProjectsTests
             $"Code Metrics of App alone listed [{string.Join(", ", scoped.Select(RowName))}], where its project stands open over its namespaces");
         Assert.Equal(app, MetricValues(view, "App", 0));
 
-        window.SetUnloaded(Path.Combine(folder, "Lib", "Lib.csproj"), true);
+        window.SetUnloaded(Path.Combine(Folder, "Lib", "Lib.csproj"), true);
         Ui.ChooseFromRowMenu(window, root, "Tools", "Calculate Code Metrics");
         Ui.WaitFor(() => view.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Every project measured but Lib"),
             "the solution report to name its unloaded project");

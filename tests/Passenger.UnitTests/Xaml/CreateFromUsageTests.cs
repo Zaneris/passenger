@@ -110,21 +110,19 @@ public class CreateFromUsageTests
     /// files' code when given.</summary>
     private static IReadOnlyList<Diagnostic> Errors(string code, string others = "")
     {
-        const string Converters = """
-            namespace Avalonia.Data.Converters;
-
-            public interface IValueConverter
-            {
-                object? Convert(object? value, System.Type targetType, object? parameter, System.Globalization.CultureInfo culture);
-
-                object? ConvertBack(object? value, System.Type targetType, object? parameter, System.Globalization.CultureInfo culture);
-            }
-            """;
-        IEnumerable<MetadataReference> references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
-            .Select(p => MetadataReference.CreateFromFile(p));
-        CSharpCompilation compilation = CSharpCompilation.Create("Made", [CSharpSyntaxTree.ParseText(code), CSharpSyntaxTree.ParseText(Converters), CSharpSyntaxTree.ParseText(others)], references,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        CSharpCompilation compilation = Base.AddSyntaxTrees(CSharpSyntaxTree.ParseText(code), CSharpSyntaxTree.ParseText(others));
         return [.. compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)];
     }
+
+    private static readonly CSharpCompilation Base = CSharpCompilation.Create("Made", [CSharpSyntaxTree.ParseText("""
+            namespace Avalonia.Data.Converters
+            {
+                public interface IValueConverter
+                {
+                    object? Convert(object? value, System.Type targetType, object? parameter, System.Globalization.CultureInfo culture);
+
+                    object? ConvertBack(object? value, System.Type targetType, object? parameter, System.Globalization.CultureInfo culture);
+                }
+            }
+            """)], PlatformReferences.System, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 }

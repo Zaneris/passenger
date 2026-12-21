@@ -540,10 +540,9 @@ public sealed class UnityTests : IDisposable
     /// <summary>The stand-in, compiled against the Roslyn this run loads and loaded once.</summary>
     private static readonly Lazy<DiagnosticAnalyzer> Unused = new(() =>
     {
-        IEnumerable<MetadataReference> references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
-            .Append(typeof(DiagnosticAnalyzer).Assembly.Location).Append(typeof(CSharpSyntaxTree).Assembly.Location)
-            .Select(p => MetadataReference.CreateFromFile(p));
+        ImmutableArray<MetadataReference> references = PlatformReferences.System
+            .Add(PlatformReferences.FromAssembly(typeof(DiagnosticAnalyzer).Assembly))
+            .Add(PlatformReferences.FromAssembly(typeof(CSharpSyntaxTree).Assembly));
         CSharpCompilation compilation = CSharpCompilation.Create("UnusedStandIn", [CSharpSyntaxTree.ParseText(StandIn)], references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         using MemoryStream image = new();

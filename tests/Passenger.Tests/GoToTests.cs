@@ -72,16 +72,33 @@ public sealed class GoToTests : IClassFixture<GoToTests.Project>
     }
 
     /// <summary>The gate's Go to Type Declaration, Base and Derived Symbols, Recent Locations and Last Edit Location, as
-    /// one flow.</summary>
+    /// one flow on a single warm window.</summary>
     [Gate]
     [AvaloniaFact]
     public void The_gates_go_to_type_base_derived_recent_and_last_edit_hold_as_one_flow()
     {
-        Flow.StepApart("Go to Type Declaration from a variable goes to the class it holds, not to where the variable is declared", () => new GoToTests(project), t => t.Type_declaration_from_a_variable_goes_to_the_class_it_holds_not_to_where_the_variable_is_declared());
-        Flow.StepApart("Base Symbols go from an override to what it overrides, from an implementation to the interface, and offer both when there are two", () => new GoToTests(project), t => t.Base_symbols_go_from_an_override_to_what_it_overrides_from_an_implementation_to_the_interface_and_offer_both_when_there_are_two());
-        Flow.StepApart("Derived Symbols from the editor's Go To menu offer what overrides or implements a member or derives from a type", () => new GoToTests(project), t => t.Derived_symbols_from_the_editors_go_to_menu_offer_what_overrides_or_implements_a_member_or_derives_from_a_type());
-        Flow.StepApart("Recent Locations lists the places left with their lines of code and goes to the one chosen", () => new GoToTests(project), t => t.Recent_locations_lists_the_places_left_with_their_lines_of_code_and_goes_to_the_one_chosen());
-        Flow.StepApart("Last Edit Location steps back through edits in two files, and the recent lists show only what was edited", () => new GoToTests(project), t => t.Last_edit_location_steps_back_through_edits_in_two_files_and_recent_lists_show_only_what_was_edited());
+        MainWindow window = project.Open("Program.cs");
+        try
+        {
+            Flow.Step("Recent Locations lists the places left with their lines of code and goes to the one chosen",
+                () => Recent_locations_lists_the_places_left_with_their_lines_of_code_and_goes_to_the_one_chosen(window));
+            Prepare(window, "Program.cs");
+            Flow.Step("Go to Type Declaration from a variable goes to the class it holds, not to where the variable is declared",
+                () => Type_declaration_from_a_variable_goes_to_the_class_it_holds_not_to_where_the_variable_is_declared(window));
+            Prepare(window, "Shapes.cs");
+            Flow.Step("Base Symbols go from an override to what it overrides, from an implementation to the interface, and offer both when there are two",
+                () => Base_symbols_go_from_an_override_to_what_it_overrides_from_an_implementation_to_the_interface_and_offer_both_when_there_are_two(window));
+            Prepare(window, "Shapes.cs");
+            Flow.Step("Derived Symbols from the editor's Go To menu offer what overrides or implements a member or derives from a type",
+                () => Derived_symbols_from_the_editors_go_to_menu_offer_what_overrides_or_implements_a_member_or_derives_from_a_type(window));
+            Prepare(window, "Program.cs");
+            Flow.Step("Last Edit Location steps back through edits in two files, and the recent lists show only what was edited",
+                () => Last_edit_location_steps_back_through_edits_in_two_files_and_recent_lists_show_only_what_was_edited(window));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>Back after Go to Declaration returns to the call, then to the file shown before, and Forward retraces
@@ -90,25 +107,48 @@ public sealed class GoToTests : IClassFixture<GoToTests.Project>
     [AvaloniaFact]
     public void Back_returns_from_a_declaration_and_the_keymaps_clicks_go_to_what_they_name()
     {
-        Flow.StepApart("Back after Go to Declaration returns to the call, then to the file shown before, and Forward retraces them", () => new GoToTests(project), t => t.Back_after_go_to_declaration_returns_to_the_call_then_to_the_file_shown_before_and_forward_retraces_them());
-        Flow.StepApart("the keymap's clicks go to the declaration, the type's declaration and, on macOS, the derived symbols where clicked", () => new GoToTests(project), t => t.The_keymaps_clicks_go_to_the_declaration_the_types_declaration_and_on_macOS_the_derived_symbols_where_clicked());
+        MainWindow window = project.Open("Shapes.cs");
+        try
+        {
+            Flow.Step("Back after Go to Declaration returns to the call, then to the file shown before, and Forward retraces them",
+                () => Back_after_go_to_declaration_returns_to_the_call_then_to_the_file_shown_before_and_forward_retraces_them(window));
+            Prepare(window, "Program.cs");
+            Flow.Step("the keymap's clicks go to the declaration, the type's declaration and, on macOS, the derived symbols where clicked",
+                () => The_keymaps_clicks_go_to_the_declaration_the_types_declaration_and_on_macOS_the_derived_symbols_where_clicked(window));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
-    private void Type_declaration_from_a_variable_goes_to_the_class_it_holds_not_to_where_the_variable_is_declared()
+    /// <summary>Dismisses any popup or assist list, closes prior tabs, and opens <paramref name="file"/> focused from its start.</summary>
+    private void Prepare(MainWindow window, string file)
     {
-        MainWindow window = project.Open("Program.cs");
+        window.Assist.Dismiss(window);
+        if (window.IsPopupOpen)
+        {
+            Ui.Press(window, "ESCAPE");
+        }
+        window.EditorArea.CloseAll();
+        window.OpenFile(project.PathOf(file));
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(0, 0));
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Settle();
+    }
+
+    private static void Type_declaration_from_a_variable_goes_to_the_class_it_holds_not_to_where_the_variable_is_declared(MainWindow window)
+    {
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "area = sha");
 
         Ui.Run(window, AppActions.GoToTypeDeclaration);
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "Shapes.cs", "Type Declaration to open Shapes.cs");
         Assert.True(editor.CaretPosition.Line == 12, $"Type Declaration of a var holding a Square went to line {editor.CaretPosition.Line + 1}, not to class Square on line 13");
-        window.Close();
     }
 
-    private void Base_symbols_go_from_an_override_to_what_it_overrides_from_an_implementation_to_the_interface_and_offer_both_when_there_are_two()
+    private static void Base_symbols_go_from_an_override_to_what_it_overrides_from_an_implementation_to_the_interface_and_offer_both_when_there_are_two(MainWindow window)
     {
-        MainWindow window = project.Open("Shapes.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
 
         PlaceIn(editor, 25, "Describe");
@@ -136,12 +176,10 @@ public sealed class GoToTests : IClassFixture<GoToTests.Project>
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the base types of Square to choose from");
         Assert.Equal(["Shape", "IShape"], window.Assist.Offered);
         Ui.Press(window, "ESCAPE");
-        window.Close();
     }
 
-    private void Derived_symbols_from_the_editors_go_to_menu_offer_what_overrides_or_implements_a_member_or_derives_from_a_type()
+    private static void Derived_symbols_from_the_editors_go_to_menu_offer_what_overrides_or_implements_a_member_or_derives_from_a_type(MainWindow window)
     {
-        MainWindow window = project.Open("Shapes.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
 
         int abstractArea = editor.Document.Snapshot.GetLineStart(7) + "    public abstract double Ar".Length;
@@ -177,12 +215,10 @@ public sealed class GoToTests : IClassFixture<GoToTests.Project>
         Ui.Run(window, AppActions.DerivedSymbols);
         Ui.WaitFor(() => editor.CaretPosition.Line != 9, "Derived Symbols to leave Shape's Describe");
         Assert.True(editor.CaretPosition.Line == 25, $"Derived Symbols of Shape's Describe went to line {editor.CaretPosition.Line + 1}, not to Circle's override on line 26");
-        window.Close();
     }
 
-    private void Recent_locations_lists_the_places_left_with_their_lines_of_code_and_goes_to_the_one_chosen()
+    private static void Recent_locations_lists_the_places_left_with_their_lines_of_code_and_goes_to_the_one_chosen(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "shape.Ar");
         Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
@@ -231,14 +267,12 @@ public sealed class GoToTests : IClassFixture<GoToTests.Project>
         RunAnyhow(window, AppActions.RecentLocations, "Recent Locations");
         Assert.DoesNotContain(forgotten, Assert.IsType<RecentLocationsPopup>(window.Popup).Rows.Select(r => $"{r.Name}:{r.Place.Line + 1}"));
         Ui.Press(window, "ESCAPE");
-        window.Close();
     }
 
     /// <summary>Back from a declaration returns to the call Go to Declaration left, and Back again to the file shown
     /// before the call's file opened; Forward goes the same way again.</summary>
-    private void Back_after_go_to_declaration_returns_to_the_call_then_to_the_file_shown_before_and_forward_retraces_them()
+    private void Back_after_go_to_declaration_returns_to_the_call_then_to_the_file_shown_before_and_forward_retraces_them(MainWindow window)
     {
-        MainWindow window = project.Open("Shapes.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         PlaceIn(editor, 28, "Label");
         window.OpenFile(project.PathOf("Program.cs"));
@@ -253,15 +287,13 @@ public sealed class GoToTests : IClassFixture<GoToTests.Project>
         Step(window, AppActions.Back, "Shapes.cs", new TextPosition(28, "class La".Length), "A second Back, to the file Program.cs was opened over,");
         Step(window, AppActions.Forward, "Program.cs", call, "Forward after two Backs");
         Step(window, AppActions.Forward, "Shapes.cs", declaration, "A second Forward");
-        window.Close();
     }
 
     /// <summary>The keymap's clicks run the Navigate actions its keys run, at the place clicked: Cmd+click (Ctrl+click off
     /// macOS) goes to the declaration, with Shift to the type's declaration, and on macOS Cmd+Option+click to the derived
     /// symbols, which Rider's Visual Studio OSX keymap binds as IntelliJ's Go to Implementation, Alt+End's action.</summary>
-    private void The_keymaps_clicks_go_to_the_declaration_the_types_declaration_and_on_macOS_the_derived_symbols_where_clicked()
+    private void The_keymaps_clicks_go_to_the_declaration_the_types_declaration_and_on_macOS_the_derived_symbols_where_clicked(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         RawInputModifiers command = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
 
@@ -281,12 +313,10 @@ public sealed class GoToTests : IClassFixture<GoToTests.Project>
             Ui.WaitFor(() => editor.CaretPosition.Line != 9, "a Cmd+Option+click to leave Shape's Describe");
             Assert.True(editor.CaretPosition.Line == 25, $"A Cmd+Option+click on Shape's Describe went to line {editor.CaretPosition.Line + 1}, not to Circle's override on line 26");
         }
-        window.Close();
     }
 
-    private void Last_edit_location_steps_back_through_edits_in_two_files_and_recent_lists_show_only_what_was_edited()
+    private void Last_edit_location_steps_back_through_edits_in_two_files_and_recent_lists_show_only_what_was_edited(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(7, editor.Document.Snapshot.GetLineText(7).Length));
         window.KeyTextInput(" // first");
@@ -327,7 +357,6 @@ public sealed class GoToTests : IClassFixture<GoToTests.Project>
         Assert.Equal("Recently Edited Locations", places.Title.English);
         Assert.Equal(["Shapes.cs:26", "Program.cs:8"], places.Rows.Select(r => $"{r.Name}:{r.Place.Line + 1}"));
         Ui.Press(window, "ESCAPE");
-        window.Close();
     }
 
     /// <summary>Runs an action by its keys, or through Find Action where the platform's keymap gives it none (Recent

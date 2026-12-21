@@ -13,31 +13,97 @@ using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
+/// <summary>Shared read-only stand-in NuGet feed for <see cref="NuGetTests"/> steps that do not mutate feed state.
+/// Disposed asynchronously so xUnit fixture teardown never pumps Avalonia's dispatcher outside a window test.</summary>
+public sealed class NuGetFeedFixture : IAsyncDisposable
+{
+    public const string Id = "Passenger.Vulnerable";
+    public const string Advisory = "https://github.com/advisories/GHSA-pass-nuget-test";
+
+    public StandInFeed Feed { get; }
+
+    public NuGetFeedFixture()
+    {
+        Feed = new StandInFeed();
+        Feed.Add(Id, "1.0.0");
+        Feed.Add(Id, "1.0.1");
+        Feed.Add(Id, "1.1.0");
+        Feed.Advise(Id, 1, Advisory, "[1.0.0, 1.0.1)");
+
+        Feed.Add("Passenger.Other", "1.0.0");
+        Feed.Add("Passenger.Other", "1.1.0");
+        Feed.Add("Passenger.Other", "1.2.0");
+        Feed.Add("Passenger.Third", "1.0.0");
+        Feed.Add("Passenger.Third", "1.5.0");
+        Feed.Add("Passenger.Charts", "1.0.0", (Id, "1.0.0"));
+
+        foreach (string ef in (string[])["InMemory", "Relational", "Sqlite", "SqlServer"])
+        {
+            Feed.Add($"Microsoft.EntityFrameworkCore.{ef}", "10.0.0");
+            Feed.Add($"Microsoft.EntityFrameworkCore.{ef}", "11.0.0");
+        }
+        Feed.Add("Passenger.Linq2Db.ClickHouse", "1.0.0");
+        Feed.Add("Passenger.Linq2Db.ClickHouse", "1.1.0");
+        Feed.Add("Passenger.Linq2Db.PostgreSQL", "1.0.0");
+        Feed.Add("Passenger.Linq2Db.PostgreSQL", "1.1.0");
+        Feed.Add("Passenger.Linq2Db.SqlServer", "1.0.0");
+
+        Feed.Add("Passenger.Shared", "1.0.0");
+        Feed.Add("Passenger.Shared", "1.0.1");
+        Feed.Advise("Passenger.Shared", 2, "https://github.com/advisories/GHSA-pass-shared", "[1.0.0, 1.0.1)");
+        Feed.Add("Passenger.Left", "1.0.0", ("Passenger.Shared", "1.0.0"));
+        Feed.Add("Passenger.Right", "1.0.0", ("Passenger.Shared", "1.0.0"));
+        Feed.Add("Passenger.Doomed", "1.0.0");
+        Feed.Advise("Passenger.Doomed", 1, "https://github.com/advisories/GHSA-pass-doomed", "[0.0.0, 2.0.0)");
+        Feed.Add("Passenger.DoomedParent", "1.0.0", ("Passenger.Doomed", "1.0.0"));
+        Feed.Add("Passenger.Safe", "1.0.0");
+    }
+
+    public ValueTask DisposeAsync() => Feed.DisposeAsync();
+}
+
 /// <summary>The NuGet window over two projects and a stand-in feed whose VulnerabilityInfo the audit reads, so nothing
 /// reaches nuget.org: a package is shown, compared and audited at each of a project's frameworks' versions, a range at the
 /// version its restore resolved, else its least, and a change of a pinned version keeps it pinned; a change runs one at a
 /// time, the projects' actions disabled meanwhile, one refused says why, and one that failed says so until the person
 /// next asks for a list; a version its owner deprecated is marked with why and what to use instead.</summary>
-public sealed class NuGetTests : IDisposable
+public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
 {
-    private const string Id = "Passenger.Vulnerable";
+    private const string Id = NuGetFeedFixture.Id;
 
-    private const string Advisory = "https://github.com/advisories/GHSA-pass-nuget-test";
+    private const string Advisory = NuGetFeedFixture.Advisory;
 
     /// <summary>The framework of the SDK the tests run on, whose targeting pack it carries, so a project of it restores
     /// from the stand-in alone.</summary>
     private const string Restorable = "net11.0";
 
+    private readonly NuGetFeedFixture sharedFeed;
     private readonly string folder = TestFolders.Create("nuget-");
-    private readonly StandInFeed feed = new();
+    private readonly List<string> extraFolders = [];
+    private readonly StandInFeed feed;
+    private readonly bool ownsFeed;
     private readonly string lib;
 
-    public NuGetTests()
+    public NuGetTests(NuGetFeedFixture sharedFeed) : this(sharedFeed, ownFeed: false)
     {
-        feed.Add(Id, "1.0.0");
-        feed.Add(Id, "1.0.1");
-        feed.Add(Id, "1.1.0");
-        feed.Advise(Id, 1, Advisory, "[1.0.0, 1.0.1)");
+    }
+
+    private NuGetTests(NuGetFeedFixture sharedFeed, bool ownFeed)
+    {
+        this.sharedFeed = sharedFeed;
+        ownsFeed = ownFeed;
+        if (ownFeed)
+        {
+            feed = new StandInFeed();
+            feed.Add(Id, "1.0.0");
+            feed.Add(Id, "1.0.1");
+            feed.Add(Id, "1.1.0");
+            feed.Advise(Id, 1, Advisory, "[1.0.0, 1.0.1)");
+        }
+        else
+        {
+            feed = sharedFeed.Feed;
+        }
         // Only the stand-in, for packages and for the audit, and restores kept out of the person's package cache.
         File.WriteAllText(Path.Combine(folder, "nuget.config"), $"""
             <?xml version="1.0" encoding="utf-8"?>
@@ -61,118 +127,238 @@ public sealed class NuGetTests : IDisposable
 
     public void Dispose()
     {
-        feed.Dispose();
+        if (ownsFeed)
+        {
+            feed.Dispose();
+        }
         TestFolders.Delete(folder);
+        foreach (string extra in extraFolders)
+        {
+            TestFolders.Delete(extra);
+        }
     }
 
-    /// <summary>The NuGet window's lists and Update All across a solution's projects, each change one command of Undo:
-    /// a feed that fails partway said, never every package current, a refused project or Stop ending the run with what
-    /// was done undoable, a version the final save changed never taken down, a change refused while another runs, and
-    /// an edit saved meanwhile kept.</summary>
-    [AvaloniaFact]
-    public void Packages_are_browsed_and_updated_across_every_project_and_a_change_that_fails_or_is_stopped_loses_no_work()
+    private static void RestoreGroupsParallel(params string[][] groups)
     {
-        Flow.StepApart<NuGetTests>("updates checks on entry filters locally and selects the latest version", t =>
+        if (groups.Length == 0)
         {
-            t.Updates_checks_on_entry_filters_locally_and_selects_the_latest_version();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("updates offers only what a references range or floating version takes and says what it holds back", t =>
+            return;
+        }
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        Ui.AwaitPumped(Waiting.Apart(async () =>
         {
-            t.Updates_offers_only_what_a_references_range_or_floating_version_takes_and_says_what_it_holds_back();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("updates holds back a version published within the feeds minimum publish age saying why and offers an excepted packages", t =>
+            using SemaphoreSlim limit = new(4, 4);
+            await Task.WhenAll(groups.Select(async group =>
+            {
+                await limit.WaitAsync(cancel);
+                try
+                {
+                    foreach (string target in group)
+                    {
+                        await Restore.RunAsync(target);
+                    }
+                }
+                finally
+                {
+                    limit.Release();
+                }
+            }));
+        }, cancel), "restoring the NuGet test projects", Restore.Limit * Math.Max(1, (groups.Length + 3) / 4) + TestFolders.Spare);
+    }
+
+    private MainWindow OpenOrSwitch(ref MainWindow? shared, string? target = null, bool showNuGet = true)
+    {
+        string path = target ?? folder;
+        if (shared is null || File.Exists(path))
         {
-            t.Updates_holds_back_a_version_published_within_the_feeds_minimum_publish_age_saying_why_and_offers_an_excepted_packages();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("the solution rows menu manages the solution's packages across every project", t =>
+            shared?.Close();
+            shared = Ui.OpenFolder(path, languageServer: false);
+            if (showNuGet)
+            {
+                shared.Perform(AppActions.ShowNuGet);
+                Ui.Settle();
+            }
+            return shared;
+        }
+        shared.NuGet.BeforeInstall = null;
+        shared.NuGet.Query = string.Empty;
+        shared.NuGet.UsedBy = null;
+        if (shared.NuGet.Filters.Button.IsChecked == true)
         {
-            t.The_solution_rows_menu_manages_the_solutions_packages_across_every_project();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("the package list sorts and filters and lists transitive packages with what brings them in", t =>
+            Ui.Click(shared.NuGet.Filters.Button);
+            Ui.Choose(shared.NuGet.Filters.OpenMenu, "Clear Filters");
+        }
+        if (shared.NuGet.GetLogicalDescendants().OfType<CheckBox>().FirstOrDefault(b => Equals(b.Content, "Prerelease")) is { IsChecked: true } preview)
         {
-            t.The_package_list_sorts_and_filters_and_lists_transitive_packages_with_what_brings_them_in();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("a package under the explorer's dependencies opens to the packages it brings as its restore resolved them", t =>
+            Ui.Click(preview);
+        }
+        shared.NuGet.Kinds = PackageKinds.Referenced;
+        if (shared.NuGet.ShowsUpdates)
         {
-            t.A_package_under_the_explorers_dependencies_opens_to_the_packages_it_brings_as_its_restore_resolved_them();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("another folder opened with the NuGet window shown lists that folder's packages", t =>
+            ShowTab(shared.NuGet, "Packages");
+        }
+        if (!showNuGet)
         {
-            t.Another_folder_opened_with_the_nuget_window_shown_lists_that_folders_packages();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("update all updates every project even when search hides results and one undo restores them", t =>
+            shared.DockHost.Hide(ToolWindowIds.NuGet);
+        }
+        MainWindow window = shared;
+        Ui.ResetPrompts(window);
+        window.EditorArea.CloseAll();
+        Ui.SwitchFolder(window, path, "the next NuGet folder to open");
+        if (showNuGet)
         {
-            t.Update_all_updates_every_project_even_when_search_hides_results_and_one_undo_restores_them();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("update in all projects moves one package in every project referencing an older version and one undo restores them", t =>
+            window.Perform(AppActions.ShowNuGet);
+            Ui.Settle();
+        }
+        return window;
+    }
+
+    private static void DisposeAll(List<NuGetTests> created)
+    {
+        foreach (NuGetTests instance in created)
         {
-            t.Update_in_all_projects_moves_one_package_in_every_project_referencing_an_older_version_and_one_undo_restores_them();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("update selected moves the updates chosen alone in every project and one undo restores them", t =>
+            instance.Dispose();
+        }
+    }
+
+    /// <summary>The NuGet window's lists, sorting, filtering, version ranges, publish age, solution menu and
+    /// Explorer Dependencies tree.</summary>
+    [AvaloniaFact]
+    public void Packages_are_browsed_sorted_filtered_and_checked_for_updates()
+    {
+        List<NuGetTests> toDispose = [];
+        NuGetTests Make(bool ownFeed = false)
         {
-            t.Update_selected_moves_the_updates_chosen_alone_in_every_project_and_one_undo_restores_them();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("updates reports partial feed failure instead of claiming every package is current", t =>
+            NuGetTests instance = new(sharedFeed, ownFeed);
+            toDispose.Add(instance);
+            return instance;
+        }
+        MainWindow? shared = null;
+        try
         {
-            t.Updates_reports_partial_feed_failure_instead_of_claiming_every_package_is_current();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("update all stops on a refused project and undo restores the earlier success", t =>
+            NuGetTests rangeStep = Make(ownFeed: true);
+            NuGetTests publishAgeStep = Make(ownFeed: true);
+            NuGetTests sortFilterStep = Make();
+            NuGetTests depsStep = Make(ownFeed: true);
+
+            List<string[]> restoreGroups = [];
+            bool rangeRestored = TestProjects.OwnFeedWhyNot is null;
+            if (rangeRestored)
+            {
+                rangeStep.SetupRangeAndFloating();
+                restoreGroups.Add([rangeStep.lib]);
+            }
+            publishAgeStep.SetupPublishAge();
+            restoreGroups.Add([publishAgeStep.lib]);
+            string sortFilterApp = sortFilterStep.SetupSortAndFilter();
+            restoreGroups.Add([PathNames.Canonical(sortFilterApp)]);
+            string depsProject = depsStep.SetupExplorerDeps();
+            restoreGroups.Add([PathNames.Canonical(depsProject)]);
+            RestoreGroupsParallel([.. restoreGroups]);
+
+            Flow.Step("updates checks on entry filters locally and selects the latest version", () =>
+                Make(ownFeed: true).Updates_checks_on_entry_filters_locally_and_selects_the_latest_version(ref shared));
+            Flow.Step("updates offers only what a references range or floating version takes and says what it holds back", () =>
+                rangeStep.Updates_offers_only_what_a_references_range_or_floating_version_takes_and_says_what_it_holds_back(ref shared, rangeRestored));
+            Flow.Step("updates holds back a version published within the feeds minimum publish age saying why and offers an excepted packages", () =>
+                publishAgeStep.Updates_holds_back_a_version_published_within_the_feeds_minimum_publish_age_saying_why_and_offers_an_excepted_packages(ref shared));
+            Flow.Step("the package list sorts and filters and lists transitive packages with what brings them in", () =>
+                sortFilterStep.The_package_list_sorts_and_filters_and_lists_transitive_packages_with_what_brings_them_in(ref shared));
+            Flow.Step("the solution rows menu manages the solution's packages across every project", () =>
+                Make().The_solution_rows_menu_manages_the_solutions_packages_across_every_project());
+            Flow.Step("a package under the explorer's dependencies opens to the packages it brings as its restore resolved them", () =>
+                depsStep.A_package_under_the_explorers_dependencies_opens_to_the_packages_it_brings_as_its_restore_resolved_them(depsProject, ref shared));
+        }
+        finally
         {
-            t.Update_all_stops_on_a_refused_project_and_undo_restores_the_earlier_success();
+            shared?.Close();
             OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("stopping update all prevents the held package commands from starting", t =>
+            DisposeAll(toDispose);
+        }
+    }
+
+    /// <summary>Update All and Update Selected across projects, partial feed failures, refusals, Stop, provider checks
+    /// and switching folders with the NuGet window open.</summary>
+    [AvaloniaFact]
+    public void Update_all_updates_projects_and_stops_on_refusals_or_provider_failures()
+    {
+        List<NuGetTests> toDispose = [];
+        NuGetTests Make(bool ownFeed = false)
         {
-            t.Stopping_update_all_prevents_the_held_package_commands_from_starting();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("update all stops when a provider check handles an update that fails", t =>
+            NuGetTests instance = new(sharedFeed, ownFeed);
+            toDispose.Add(instance);
+            return instance;
+        }
+        MainWindow? shared = null;
+        try
         {
-            t.Update_all_stops_when_a_provider_check_handles_an_update_that_fails();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("update all does not downgrade a reference the final save changed to a version", t =>
+            Flow.Step("update all updates every project even when search hides results and one undo restores them", () =>
+                Make().Update_all_updates_every_project_even_when_search_hides_results_and_one_undo_restores_them(ref shared));
+            Flow.Step("update in all projects moves one package in every project referencing an older version and one undo restores them", () =>
+                Make().Update_in_all_projects_moves_one_package_in_every_project_referencing_an_older_version_and_one_undo_restores_them(ref shared));
+            Flow.Step("update selected moves the updates chosen alone in every project and one undo restores them", () =>
+                Make().Update_selected_moves_the_updates_chosen_alone_in_every_project_and_one_undo_restores_them(ref shared));
+            Flow.Step("updates reports partial feed failure instead of claiming every package is current", () =>
+                Make().Updates_reports_partial_feed_failure_instead_of_claiming_every_package_is_current(ref shared));
+            Flow.Step("update all stops on a refused project and undo restores the earlier success", () =>
+                Make().Update_all_stops_on_a_refused_project_and_undo_restores_the_earlier_success(ref shared));
+            Flow.Step("stopping update all prevents the held package commands from starting", () =>
+                Make().Stopping_update_all_prevents_the_held_package_commands_from_starting(ref shared));
+            Flow.Step("update all stops when a provider check handles an update that fails", () =>
+                Make().Update_all_stops_when_a_provider_check_handles_an_update_that_fails(ref shared));
+            Flow.Step("another folder opened with the NuGet window shown lists that folder's packages", () =>
+                Make(ownFeed: true).Another_folder_opened_with_the_nuget_window_shown_lists_that_folders_packages(ref shared));
+        }
+        finally
         {
-            t.Update_all_does_not_downgrade_a_reference_changed_by_the_final_save("9.0.0");
+            shared?.Close();
             OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("update all does not downgrade a reference the final save changed to a range", t => t.Update_all_does_not_downgrade_a_reference_changed_by_the_final_save("[9.0.0,10.0.0)"));
-        Flow.StepApart<NuGetTests>("update all restores a project whose versions it moved and says when it does not restore", t =>
+            DisposeAll(toDispose);
+        }
+    }
+
+    /// <summary>Package changes avoid downgrades after final saves, restore moved versions, lock concurrent actions,
+    /// keep concurrent edits and record Local History entries.</summary>
+    [AvaloniaFact]
+    public void Package_changes_preserve_edits_avoid_downgrades_and_record_local_history()
+    {
+        List<NuGetTests> toDispose = [];
+        NuGetTests Make(bool ownFeed = false)
         {
-            t.Update_all_restores_a_project_whose_versions_it_moved_and_says_when_it_does_not_restore();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("while a package change runs the project's actions are disabled and one asked meanwhile is refused saying why", t =>
+            NuGetTests instance = new(sharedFeed, ownFeed);
+            toDispose.Add(instance);
+            return instance;
+        }
+        MainWindow? shared = null;
+        try
         {
-            t.While_a_package_change_runs_the_projects_actions_are_disabled_and_one_asked_meanwhile_is_refused_saying_why();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("a failed change keeps an edit saved to the project while it ran", t =>
+            NuGetTests noDowngradeVersionStep = Make();
+            NuGetTests noDowngradeRangeStep = Make();
+            noDowngradeVersionStep.SetupNoDowngrade();
+            noDowngradeRangeStep.SetupNoDowngrade();
+            RestoreGroupsParallel([noDowngradeVersionStep.lib], [noDowngradeRangeStep.lib]);
+
+            Flow.Step("update all does not downgrade a reference the final save changed to a version", () =>
+                noDowngradeVersionStep.Update_all_does_not_downgrade_a_reference_changed_by_the_final_save("9.0.0", ref shared));
+            Flow.Step("update all does not downgrade a reference the final save changed to a range", () =>
+                noDowngradeRangeStep.Update_all_does_not_downgrade_a_reference_changed_by_the_final_save("[9.0.0,10.0.0)", ref shared));
+            Flow.Step("update all restores a project whose versions it moved and says when it does not restore", () =>
+                Make().Update_all_restores_a_project_whose_versions_it_moved_and_says_when_it_does_not_restore(ref shared));
+            Flow.Step("while a package change runs the project's actions are disabled and one asked meanwhile is refused saying why", () =>
+                Make().While_a_package_change_runs_the_projects_actions_are_disabled_and_one_asked_meanwhile_is_refused_saying_why(ref shared));
+            Flow.Step("a failed change keeps an edit saved to the project while it ran", () =>
+                Make().A_failed_change_keeps_an_edit_saved_to_the_project_while_it_ran(ref shared));
+            Flow.Step("a change refused as an open file would not save says why and leaves the actions enabled", () =>
+                Make().A_change_refused_as_an_open_file_would_not_save_says_why_and_leaves_the_actions_enabled(ref shared));
+            Flow.Step("an install dotnet writes is named in local history and a save made as it runs stays the person's", () =>
+                Make().An_install_dotnet_writes_is_named_in_local_history_and_a_save_made_as_it_runs_stays_the_persons(ref shared));
+        }
+        finally
         {
-            t.A_failed_change_keeps_an_edit_saved_to_the_project_while_it_ran();
+            shared?.Close();
             OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("a change refused as an open file would not save says why and leaves the actions enabled", t =>
-        {
-            t.A_change_refused_as_an_open_file_would_not_save_says_why_and_leaves_the_actions_enabled();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("an install dotnet writes is named in local history and a save made as it runs stays the person's", t =>
-        {
-            t.An_install_dotnet_writes_is_named_in_local_history_and_a_save_made_as_it_runs_stays_the_persons();
-            OpenWindows.CloseAll();
-        });
+            DisposeAll(toDispose);
+        }
     }
 
     /// <summary>Under central package management a package's version moves where the evaluation keeps it (a property,
@@ -182,135 +368,181 @@ public sealed class NuGetTests : IDisposable
     [AvaloniaFact]
     public void A_central_version_is_moved_where_its_file_keeps_it_one_command_of_Undo_never_absorbing_the_persons_edit()
     {
-        Flow.StepApart<NuGetTests>("update all rechecks shared central versions and preserves one undo", t =>
+        List<NuGetTests> toDispose = [];
+        NuGetTests Make()
         {
-            t.Update_all_rechecks_shared_central_versions_and_preserves_one_undo();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("update all stops before absorbing a user edit to an open central file", t =>
+            NuGetTests instance = new(sharedFeed);
+            toDispose.Add(instance);
+            return instance;
+        }
+        MainWindow? shared = null;
+        try
         {
-            t.Update_all_stops_before_absorbing_a_user_edit_to_an_open_central_file();
+            Flow.Step("update all rechecks shared central versions and preserves one undo", () =>
+                Make().Update_all_rechecks_shared_central_versions_and_preserves_one_undo(ref shared));
+            Flow.Step("update all stops before absorbing a user edit to an open central file", () =>
+                Make().Update_all_stops_before_absorbing_a_user_edit_to_an_open_central_file(ref shared));
+            Flow.Step("update all undo does not absorb a later user save to a shared central file", () =>
+                Make().Update_all_undo_does_not_absorb_a_later_user_save_to_a_shared_central_file(ref shared));
+            Flow.Step("update all over nested central files moves every package through its property and keeps the file's text", () =>
+                Make().Update_all_over_nested_central_files_moves_every_package_through_its_property_and_keeps_the_files_text(ref shared));
+            Flow.Step("update all stopped by an edit to a central file names it and leaves EF Core's set whole", () =>
+                Make().Update_all_stopped_by_an_edit_to_a_central_file_names_it_and_leaves_ef_cores_set_whole(ref shared));
+            Flow.Step("updating a package whose central version is a property moves the property and keeps the file's text", () =>
+                Make().Updating_a_package_whose_central_version_is_a_property_moves_the_property_and_keeps_the_files_text(ref shared));
+            Flow.Step("updating a reference whose version is a property moves the property and leaves the project as it was", () =>
+                Make().Updating_a_reference_whose_version_is_a_property_moves_the_property_and_leaves_the_project_as_it_was(ref shared));
+
+            shared?.Close();
+            shared = null;
             OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("update all undo does not absorb a later user save to a shared central file", t =>
+
+            Flow.StepApart("an install under central management is one change set of local history named as the install", () => new NuGetTests(sharedFeed), t =>
+            {
+                t.An_install_under_central_management_is_one_change_set_of_local_history_named_as_the_install();
+                OpenWindows.CloseAll();
+            });
+        }
+        finally
         {
-            t.Update_all_undo_does_not_absorb_a_later_user_save_to_a_shared_central_file();
+            shared?.Close();
             OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("update all over nested central files moves every package through its property and keeps the file's text", t =>
-        {
-            t.Update_all_over_nested_central_files_moves_every_package_through_its_property_and_keeps_the_files_text();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("update all stopped by an edit to a central file names it and leaves EF Core's set whole", t =>
-        {
-            t.Update_all_stopped_by_an_edit_to_a_central_file_names_it_and_leaves_ef_cores_set_whole();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("updating a package whose central version is a property moves the property and keeps the file's text", t =>
-        {
-            t.Updating_a_package_whose_central_version_is_a_property_moves_the_property_and_keeps_the_files_text();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("updating a reference whose version is a property moves the property and leaves the project as it was", t =>
-        {
-            t.Updating_a_reference_whose_version_is_a_property_moves_the_property_and_leaves_the_project_as_it_was();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("an install under central management is one change set of local history named as the install", t =>
-        {
-            t.An_install_under_central_management_is_one_change_set_of_local_history_named_as_the_install();
-            OpenWindows.CloseAll();
-        });
+            DisposeAll(toDispose);
+        }
     }
 
-    /// <summary>The audit and its fixes: a version audited as each framework has it in force, referenced or brought in, an
-    /// audit page the feed fails said as not read, install and update greyed until the audit answers, a deprecated version
-    /// marked with why, a vulnerable one said before install, a fix referencing the fixed version in the framework that gets
-    /// the vulnerable one, under central management too, or by Update All, and a referenced package marked for the
-    /// vulnerable one it brings in, its fix one click away.</summary>
+    /// <summary>Auditing pinned, ranged, multi-targeted, transitive, 404, unanswered, deprecated and pre-install
+    /// vulnerable package versions.</summary>
     [AvaloniaFact]
-    public void A_vulnerable_or_deprecated_version_is_audited_as_its_project_gets_it_and_fixed_where_it_is_got()
+    public void A_vulnerable_or_deprecated_version_is_audited_as_its_project_gets_it()
     {
-        Flow.StepApart<NuGetTests>("a pinned version is shown audited and compared as that version and an update keeps it pinned", t =>
+        List<NuGetTests> toDispose = [];
+        NuGetTests Make(bool ownFeed = false)
         {
-            t.A_pinned_version_is_shown_audited_and_compared_as_that_version_and_an_update_keeps_it_pinned();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("a range is shown and audited as the version its restore resolved", t =>
+            NuGetTests instance = new(sharedFeed, ownFeed);
+            toDispose.Add(instance);
+            return instance;
+        }
+        MainWindow? shared = null;
+        try
         {
-            t.A_range_is_shown_and_audited_as_the_version_its_restore_resolved();
+            NuGetTests rangeAuditStep = Make();
+            NuGetTests oneFrameworkStep = Make(ownFeed: true);
+
+            List<string[]> restoreGroups = [];
+            bool rangeRestored = TestProjects.OwnFeedWhyNot is null;
+            if (rangeRestored)
+            {
+                rangeAuditStep.SetupRangeAudit();
+                restoreGroups.Add([rangeAuditStep.lib]);
+            }
+            oneFrameworkStep.SetupOneFrameworkThroughAnother();
+            restoreGroups.Add([PathNames.Canonical(oneFrameworkStep.lib)]);
+            RestoreGroupsParallel([.. restoreGroups]);
+
+            Flow.Step("a pinned version is shown audited and compared as that version and an update keeps it pinned", () =>
+                Make().A_pinned_version_is_shown_audited_and_compared_as_that_version_and_an_update_keeps_it_pinned(ref shared));
+            Flow.Step("a range is shown and audited as the version its restore resolved", () =>
+                rangeAuditStep.A_range_is_shown_and_audited_as_the_version_its_restore_resolved(ref shared, rangeRestored));
+            Flow.Step("a package whose version differs by framework shows each and is marked vulnerable when any is", () =>
+                Make().A_package_whose_version_differs_by_framework_shows_each_and_is_marked_vulnerable_when_any_is(ref shared));
+            Flow.Step("a version one framework gets through another package is audited though the project references it in another", () =>
+                oneFrameworkStep.A_version_one_framework_gets_through_another_package_is_audited_though_the_project_references_it_in_another(ref shared));
+            Flow.Step("a vulnerability page the feed lists but answers 404 for is said as an audit not read", () =>
+                Make(ownFeed: true).A_vulnerability_page_the_feed_lists_but_answers_404_for_is_said_as_an_audit_not_read(ref shared));
+
+            shared?.Close();
+            shared = null;
             OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("a package whose version differs by framework shows each and is marked vulnerable when any is", t =>
+
+            Flow.StepApart("while the audit is unanswered install and update are greyed saying why until it answers", () => new NuGetTests(sharedFeed, ownFeed: true), t =>
+            {
+                t.While_the_audit_is_unanswered_install_and_update_are_greyed_saying_why_until_it_answers();
+                OpenWindows.CloseAll();
+            });
+            Flow.StepApart("a deprecated version is marked with why and what to use instead and found by its filter", () => new NuGetTests(sharedFeed, ownFeed: true), t =>
+            {
+                t.A_deprecated_version_is_marked_with_why_and_what_to_use_instead_and_found_by_its_filter();
+                OpenWindows.CloseAll();
+            });
+            Flow.StepApart("a vulnerable version chosen before install is said in the details", () => new NuGetTests(sharedFeed, ownFeed: true), t =>
+            {
+                t.A_vulnerable_version_chosen_before_install_is_said_in_the_details();
+                OpenWindows.CloseAll();
+            });
+        }
+        finally
         {
-            t.A_package_whose_version_differs_by_framework_shows_each_and_is_marked_vulnerable_when_any_is();
+            shared?.Close();
             OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("a version one framework gets through another package is audited though the project references it in another", t =>
-        {
-            t.A_version_one_framework_gets_through_another_package_is_audited_though_the_project_references_it_in_another();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("a vulnerability page the feed lists but answers 404 for is said as an audit not read", t =>
-        {
-            t.A_vulnerability_page_the_feed_lists_but_answers_404_for_is_said_as_an_audit_not_read();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("while the audit is unanswered install and update are greyed saying why until it answers", t =>
-        {
-            t.While_the_audit_is_unanswered_install_and_update_are_greyed_saying_why_until_it_answers();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("a deprecated version is marked with why and what to use instead and found by its filter", t =>
-        {
-            t.A_deprecated_version_is_marked_with_why_and_what_to_use_instead_and_found_by_its_filter();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("a vulnerable version chosen before install is said in the details", t =>
-        {
-            t.A_vulnerable_version_chosen_before_install_is_said_in_the_details();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("fix on a project's line references the fixed version in the framework that gets the vulnerable one alone", t =>
-        {
-            t.Fix_on_a_projects_line_references_the_fixed_version_in_the_framework_that_gets_the_vulnerable_one_alone();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("under central management the fix at a project file's mark puts the central version in and references it in that framework alone", t =>
-        {
-            t.Under_central_management_the_fix_at_a_project_files_mark_puts_the_central_version_in_and_references_it_in_that_framework_alone();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("the updates tab lists a vulnerable version brought in with its fix and update all makes the fix", t =>
-        {
-            t.The_updates_tab_lists_a_vulnerable_version_brought_in_with_its_fix_and_update_all_makes_the_fix();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("the updates tab lists a fix of a package no project references only with transitive packages", t =>
-        {
-            t.The_updates_tab_lists_a_fix_of_a_package_no_project_references_only_with_transitive_packages();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("a referenced package is marked for the vulnerable package it brings in on both tabs and its fix references that package", t =>
-        {
-            t.A_referenced_package_is_marked_for_the_vulnerable_package_it_brings_in_on_both_tabs_and_its_fix_references_that_package();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<NuGetTests>("a shared dependency is marked on each parent and a fix stays in the framework and project that get it", t =>
-        {
-            t.A_shared_dependency_is_marked_on_each_parent_and_a_fix_stays_in_the_framework_and_project_that_get_it();
-            OpenWindows.CloseAll();
-        });
+            DisposeAll(toDispose);
+        }
     }
 
-    private void Updates_checks_on_entry_filters_locally_and_selects_the_latest_version()
+    /// <summary>Audit fixes on project lines, central package files, the Updates tab, referenced parents and shared
+    /// dependencies.</summary>
+    [AvaloniaFact]
+    public void Audit_fixes_update_vulnerable_transitive_and_shared_dependencies_in_place()
+    {
+        List<NuGetTests> toDispose = [];
+        NuGetTests Make(bool ownFeed = false)
+        {
+            NuGetTests instance = new(sharedFeed, ownFeed);
+            toDispose.Add(instance);
+            return instance;
+        }
+        MainWindow? shared = null;
+        try
+        {
+            NuGetTests fixLineStep = Make();
+            NuGetTests centralFixStep = Make();
+            NuGetTests updatesFixStep = Make();
+            NuGetTests updatesTransitiveStep = Make();
+            NuGetTests referencedMarkedStep = Make(ownFeed: true);
+            NuGetTests sharedDepStep = Make();
+
+            string fixOwn = fixLineStep.SetupFixOnProjectLine();
+            (string centralProps, string centralCharted) = centralFixStep.SetupCentralFix();
+            updatesFixStep.SetupUpdatesTabFix();
+            updatesTransitiveStep.SetupUpdatesTabTransitive();
+            (string refLibFile, string refAppFile) = referencedMarkedStep.SetupReferencedMarked();
+            (string sharedLibFile, string sharedApiFile) = sharedDepStep.SetupSharedDependency();
+            RestoreGroupsParallel(
+                [PathNames.Canonical(fixLineStep.lib)],
+                [PathNames.Canonical(centralFixStep.lib)],
+                [PathNames.Canonical(updatesFixStep.lib)],
+                [PathNames.Canonical(updatesTransitiveStep.lib)],
+                [PathNames.Canonical(refLibFile), PathNames.Canonical(refAppFile)],
+                [PathNames.Canonical(sharedLibFile), PathNames.Canonical(sharedApiFile)]);
+
+            Flow.Step("fix on a project's line references the fixed version in the framework that gets the vulnerable one alone", () =>
+                fixLineStep.Fix_on_a_projects_line_references_the_fixed_version_in_the_framework_that_gets_the_vulnerable_one_alone(ref shared, fixOwn));
+            Flow.Step("under central management the fix at a project file's mark puts the central version in and references it in that framework alone", () =>
+                centralFixStep.Under_central_management_the_fix_at_a_project_files_mark_puts_the_central_version_in_and_references_it_in_that_framework_alone(ref shared, centralProps, centralCharted));
+            Flow.Step("the updates tab lists a vulnerable version brought in with its fix and update all makes the fix", () =>
+                updatesFixStep.The_updates_tab_lists_a_vulnerable_version_brought_in_with_its_fix_and_update_all_makes_the_fix(ref shared));
+            Flow.Step("the updates tab lists a fix of a package no project references only with transitive packages", () =>
+                updatesTransitiveStep.The_updates_tab_lists_a_fix_of_a_package_no_project_references_only_with_transitive_packages(ref shared));
+            Flow.Step("a referenced package is marked for the vulnerable package it brings in on both tabs and its fix references that package", () =>
+                referencedMarkedStep.A_referenced_package_is_marked_for_the_vulnerable_package_it_brings_in_on_both_tabs_and_its_fix_references_that_package(refLibFile, refAppFile));
+            Flow.Step("a shared dependency is marked on each parent and a fix stays in the framework and project that get it", () =>
+                sharedDepStep.A_shared_dependency_is_marked_on_each_parent_and_a_fix_stays_in_the_framework_and_project_that_get_it(ref shared, sharedLibFile, sharedApiFile));
+        }
+        finally
+        {
+            shared?.Close();
+            OpenWindows.CloseAll();
+            DisposeAll(toDispose);
+        }
+    }
+
+    private void Updates_checks_on_entry_filters_locally_and_selects_the_latest_version(ref MainWindow? shared)
     {
         const string Other = "Passenger.Current";
         feed.Add(Other, "2.0.0");
         feed.Add(Id, "2.0.0-preview.1");
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.0\" /><PackageReference Include=\"{Other}\" Version=\"2.0.0\" /></ItemGroup>");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Assert.DoesNotContain(feed.Requests, r => r.Path == "/flat/passenger.vulnerable/index.json");
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().SingleOrDefault(b => Equals(b.Content, "Updates"))
@@ -328,26 +560,35 @@ public sealed class NuGetTests : IDisposable
         CheckBox preview = nuget.GetLogicalDescendants().OfType<CheckBox>().Single(b => Equals(b.Content, "Prerelease"));
         Ui.Click(preview);
         Assert.Equal("2.0.0-preview.1", nuget.ChosenVersion);
-        window.Close();
     }
 
-    /// <summary>The Updates tab reads a reference's version as NuGet does: a pin ("[1.0.0]") is offered nothing newer and a
-    /// floating version ("1.*", restored as 1.0.0) the newest its star lets vary, 1.2.0, never 2.0.0; each row says on its
-    /// "held back" tag which range keeps 2.0.0 out, the count and Update All take the floating one's update alone, and the
-    /// pinned package chosen offers its pin, nothing to update.</summary>
-    private void Updates_offers_only_what_a_references_range_or_floating_version_takes_and_says_what_it_holds_back()
+    private void SetupRangeAndFloating()
     {
-        TestProjects.NeedsOwnFeedPacks();
         const string Pinned = "Passenger.Pinned";
         const string Floating = "Passenger.Floating";
         feed.Add(Pinned, "1.0.0");
         feed.Add(Pinned, "2.0.0");
         feed.Add(Floating, "1.0.0");
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Pinned}\" Version=\"[1.0.0]\" /><PackageReference Include=\"{Floating}\" Version=\"1.*\" /></ItemGroup>");
-        Restore.Run(lib);
+    }
+
+    /// <summary>The Updates tab reads a reference's version as NuGet does: a pin ("[1.0.0]") is offered nothing newer and a
+    /// floating version ("1.*", restored as 1.0.0) the newest its star lets vary, 1.2.0, never 2.0.0; each row says on its
+    /// "held back" tag which range keeps 2.0.0 out, the count and Update All take the floating one's update alone, and the
+    /// pinned package chosen offers its pin, nothing to update.</summary>
+    private void Updates_offers_only_what_a_references_range_or_floating_version_takes_and_says_what_it_holds_back(ref MainWindow? shared, bool preRestored)
+    {
+        TestProjects.NeedsOwnFeedPacks();
+        const string Pinned = "Passenger.Pinned";
+        const string Floating = "Passenger.Floating";
+        if (!preRestored)
+        {
+            SetupRangeAndFloating();
+            Restore.Run(lib);
+        }
         feed.Add(Floating, "1.2.0");
         feed.Add(Floating, "2.0.0");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().SingleOrDefault(b => Equals(b.Content, "Updates"))
             ?? throw new Xunit.Sdk.XunitException("NuGet has no Updates tab"));
@@ -373,14 +614,9 @@ public sealed class NuGetTests : IDisposable
         Assert.True(File.ReadAllText(lib) == before, $"Update All rewrote 1.* or [1.0.0]:\n{File.ReadAllText(lib)}\n{nuget.Log}");
         Assert.Equal([$"{Floating} 1.2.0 -> none (2.0.0 is outside 1.* in Lib)", $"{Pinned} 1.0.0 -> none (2.0.0 is outside [1.0.0] in Lib)"],
             nuget.Rows.Select(Said));
-        window.Close();
     }
 
-    /// <summary>A feed of a minimum publish age (nuget.config's minPublishAgeHours, 72 hours here) has a search list and the
-    /// Updates tab hold back a version it published two hours ago, the row's "held back" tag saying when and the feed's age,
-    /// and the package chosen offering what the project has, while a package its minPublishAgeExceptions name is offered
-    /// that new version at once, as NuGet's own choice of a version reads them.</summary>
-    private void Updates_holds_back_a_version_published_within_the_feeds_minimum_publish_age_saying_why_and_offers_an_excepted_packages()
+    private void SetupPublishAge()
     {
         const string Young = "Passenger.Young";
         const string Excepted = "Passenger.Excepted";
@@ -395,8 +631,17 @@ public sealed class NuGetTests : IDisposable
         File.WriteAllText(config, File.ReadAllText(config)
             .Replace("protocolVersion=\"3\" allowInsecureConnections=\"true\" />", "protocolVersion=\"3\" allowInsecureConnections=\"true\" minPublishAgeHours=\"72\" />", StringComparison.Ordinal)
             .Replace("</packageSources>", $"</packageSources>\n  <minPublishAgeExceptions>\n    <package pattern=\"{Excepted}\" />\n  </minPublishAgeExceptions>", StringComparison.Ordinal));
-        Restore.Run(lib);
-        MainWindow window = Open();
+    }
+
+    /// <summary>A feed of a minimum publish age (nuget.config's minPublishAgeHours, 72 hours here) has a search list and the
+    /// Updates tab hold back a version it published two hours ago, the row's "held back" tag saying when and the feed's age,
+    /// and the package chosen offering what the project has, while a package its minPublishAgeExceptions name is offered
+    /// that new version at once, as NuGet's own choice of a version reads them.</summary>
+    private void Updates_holds_back_a_version_published_within_the_feeds_minimum_publish_age_saying_why_and_offers_an_excepted_packages(ref MainWindow? shared)
+    {
+        const string Young = "Passenger.Young";
+        const string Excepted = "Passenger.Excepted";
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         const string YoungHeld = "1.1.0 was published 2 hours ago, within stand-in's minimum publish age of 72 hours";
 
@@ -423,7 +668,6 @@ public sealed class NuGetTests : IDisposable
             $"{Young}'s row is {(held?.IsVisible == true ? $"tagged held back, telling \"{ToolTip.GetTip(held)}\"" : "not tagged held back")}");
         ChoosePackage(nuget, young);
         Assert.True(nuget.ChosenVersion == "1.0.0", $"{Young} chosen picks {nuget.ChosenVersion}, not the 1.0.0 it has, 1.1.0 being too new for the feed");
-        window.Close();
     }
 
     /// <summary>The solution's row offers Manage NuGet Packages for Solution, which a project's row does not: it shows the
@@ -431,42 +675,50 @@ public sealed class NuGetTests : IDisposable
     private void The_solution_rows_menu_manages_the_solutions_packages_across_every_project()
     {
         const string Other = "Passenger.Other";
-        feed.Add(Other, "1.0.0");
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.1.0\" /></ItemGroup>");
         Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Other}\" Version=\"1.0.0\" /></ItemGroup>");
         File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
         MainWindow window = Ui.OpenFolder(Path.Combine(folder, "Shop.slnx"), languageServer: false);
-        ExplorerNode solution = window.ExplorerView.Tree.Rows.First(r => r.Kind == NodeKind.Solution);
-        ExplorerNode project = window.ExplorerView.Tree.Rows.First(r => r.Kind == NodeKind.Project && r.Name == "Lib");
-        Ui.RightClick(Ui.Row(window.ExplorerView, project));
-        string[] offered = [.. window.ExplorerView.OpenMenu!.Items.OfType<MenuItem>().Select(i => i.Header).OfType<string>()];
-        window.ExplorerView.OpenMenu.Close();
-        Assert.Contains("Manage NuGet Packages", offered);
-        Assert.DoesNotContain("Manage NuGet Packages for Solution", offered);
-        Ui.ChooseFromRowMenu(window, solution, "Manage NuGet Packages for Solution");
-        NuGetView nuget = window.NuGet;
-        Assert.True(nuget.IsShown, "Manage NuGet Packages for Solution left the NuGet window hidden");
-        Assert.Equal([Other, Id], nuget.Rows.Select(r => r.Id));
-        nuget.UsedBy = Named(window, "Lib").Path;
-        Ui.Settle();
-        Assert.Equal([Id], nuget.Rows.Select(r => r.Id));
-        Ui.ChooseFromRowMenu(window, solution, "Manage NuGet Packages for Solution");
-        Assert.True(nuget.UsedBy is null && nuget.Rows.Select(r => r.Id).SequenceEqual([Other, Id]),
-            $"The solution's packages are [{string.Join(", ", nuget.Rows.Select(r => r.Id))}], narrowed to {nuget.UsedBy}, rather than every project's");
-        window.Close();
+        try
+        {
+            ExplorerNode solution = window.ExplorerView.Tree.Rows.First(r => r.Kind == NodeKind.Solution);
+            ExplorerNode project = window.ExplorerView.Tree.Rows.First(r => r.Kind == NodeKind.Project && r.Name == "Lib");
+            Ui.RightClick(Ui.Row(window.ExplorerView, project));
+            string[] offered = [.. window.ExplorerView.OpenMenu!.Items.OfType<MenuItem>().Select(i => i.Header).OfType<string>()];
+            window.ExplorerView.OpenMenu.Close();
+            Assert.Contains("Manage NuGet Packages", offered);
+            Assert.DoesNotContain("Manage NuGet Packages for Solution", offered);
+            Ui.ChooseFromRowMenu(window, solution, "Manage NuGet Packages for Solution");
+            NuGetView nuget = window.NuGet;
+            Assert.True(nuget.IsShown, "Manage NuGet Packages for Solution left the NuGet window hidden");
+            Assert.Equal([Other, Id], nuget.Rows.Select(r => r.Id));
+            nuget.UsedBy = Named(window, "Lib").Path;
+            Ui.Settle();
+            Assert.Equal([Id], nuget.Rows.Select(r => r.Id));
+            Ui.ChooseFromRowMenu(window, solution, "Manage NuGet Packages for Solution");
+            Assert.True(nuget.UsedBy is null && nuget.Rows.Select(r => r.Id).SequenceEqual([Other, Id]),
+                $"The solution's packages are [{string.Join(", ", nuget.Rows.Select(r => r.Id))}], narrowed to {nuget.UsedBy}, rather than every project's");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
-    private void The_package_list_sorts_and_filters_and_lists_transitive_packages_with_what_brings_them_in()
+    private string SetupSortAndFilter()
     {
         const string Charts = "Passenger.Charts";
         const string Other = "Passenger.Other";
-        feed.Add(Charts, "1.0.0", (Id, "1.0.0"));
-        feed.Add(Other, "1.0.0");
         Project("Lib", Restorable, $"<ItemGroup><PackageReference Include=\"{Charts}\" Version=\"1.0.0\" /></ItemGroup>");
-        string app = Project("App", Restorable,
+        return Project("App", Restorable,
             $"<ItemGroup><PackageReference Include=\"{Other}\" Version=\"1.0.0\" /><ProjectReference Include=\"../Lib/Lib.csproj\" /></ItemGroup>");
-        Restore.Run(Passenger.Core.PathNames.Canonical(app));
-        MainWindow window = Open();
+    }
+
+    private void The_package_list_sorts_and_filters_and_lists_transitive_packages_with_what_brings_them_in(ref MainWindow? shared)
+    {
+        const string Charts = "Passenger.Charts";
+        const string Other = "Passenger.Other";
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         string libPath = Named(window, "Lib").Path;
         string appPath = Named(window, "App").Path;
@@ -511,25 +763,29 @@ public sealed class NuGetTests : IDisposable
         Ui.Choose(nuget.Filters.OpenMenu, "Clear Filters");
         Assert.Equal([Charts, Other], nuget.Rows.Select(r => r.Id));
         Assert.False(nuget.Filters.Button.IsChecked == true, "Clear Filters left the Sort and Filter button pressed");
-        window.Close();
     }
 
-    /// <summary>The Explorer's Dependencies of a project, read from its restore with no restore of their own: a package opens
-    /// to the packages it brings, by the versions resolved, those in turn, one reached twice shown each time, one resolved
-    /// newer than its package asks saying what was asked; and a restore written later, by whatever ran it, shows anew in
-    /// the rows open, which stay open.</summary>
-    private void A_package_under_the_explorers_dependencies_opens_to_the_packages_it_brings_as_its_restore_resolved_them()
+    private string SetupExplorerDeps()
     {
         const string Charts = "Passenger.Charts";
         const string Drawing = "Passenger.Drawing";
         feed.Add(Drawing, "1.0.0", (Id, "1.0.0"));
         feed.Add(Charts, "1.0.0", (Drawing, "1.0.0"), (Id, "1.0.0"));
         string references = $"<ItemGroup><PackageReference Include=\"{Charts}\" Version=\"1.0.0\" /><PackageReference Include=\"{Id}\" Version=\"1.1.0\" /></ItemGroup>";
-        string project = Project("Lib", Restorable, references);
-        Restore.Run(Passenger.Core.PathNames.Canonical(project));
+        return Project("Lib", Restorable, references);
+    }
+
+    /// <summary>The Explorer's Dependencies of a project, read from its restore with no restore of their own: a package opens
+    /// to the packages it brings, by the versions resolved, those in turn, one reached twice shown each time, one resolved
+    /// newer than its package asks saying what was asked; and a restore written later, by whatever ran it, shows anew in
+    /// the rows open, which stay open.</summary>
+    private void A_package_under_the_explorers_dependencies_opens_to_the_packages_it_brings_as_its_restore_resolved_them(string project, ref MainWindow? shared)
+    {
+        const string Charts = "Passenger.Charts";
+        const string Drawing = "Passenger.Drawing";
         File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
         int restoring = feed.Requests.Count;
-        MainWindow window = Ui.OpenFolder(Path.Combine(folder, "Shop.slnx"), languageServer: false);
+        MainWindow window = OpenOrSwitch(ref shared, Path.Combine(folder, "Shop.slnx"), showNuGet: false);
         string owner = Named(window, "Lib").Path;
         ExplorerNode dependencies = window.ExplorerView.Tree.Rows.FirstOrDefault(r => r.Kind == NodeKind.Dependencies && r.Owner == owner)
             ?? OpenedRow(window, window.ExplorerView.Tree.Rows.Single(r => r.Kind == NodeKind.Project && r.Name == "Lib")).Single(r => r.Kind == NodeKind.Dependencies);
@@ -550,7 +806,6 @@ public sealed class NuGetTests : IDisposable
             () => $"the open rows to show the restore written since: [{string.Join(", ", window.ExplorerView.Tree.Rows.Select(r => $"{r.Name} {r.Detail}"))}]");
         Assert.True(window.ExplorerView.Tree.Rows.Where(r => r.Name is Charts or Drawing).All(r => r.IsExpanded),
             $"Reading the restore again closed {Charts} or {Drawing}");
-        window.Close();
     }
 
     /// <summary>What the Explorer shows of a project's Dependencies a test opened, for a failure's words: whether its rows are
@@ -584,16 +839,14 @@ public sealed class NuGetTests : IDisposable
     private static void ChoosePackage(NuGetView nuget, string id) =>
         ChoosePackage(nuget, nuget.Rows.FirstOrDefault(r => r.Id == id) ?? throw new Xunit.Sdk.XunitException($"NuGet lists no {id}: [{string.Join(", ", nuget.Rows.Select(r => r.Id))}]"));
 
-    private void Update_all_updates_every_project_even_when_search_hides_results_and_one_undo_restores_them()
+    private void Update_all_updates_every_project_even_when_search_hides_results_and_one_undo_restores_them(ref MainWindow? shared)
     {
         const string Other = "Passenger.Other";
-        feed.Add(Other, "1.0.0");
-        feed.Add(Other, "1.2.0");
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"[1.0.0, 2.0.0)\" /></ItemGroup>");
         string app = Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Other}\" Version=\"1.0.0\" /></ItemGroup>");
         string beforeLib = File.ReadAllText(lib);
         string beforeApp = File.ReadAllText(app);
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().SingleOrDefault(b => Equals(b.Content, "Updates"))
             ?? throw new Xunit.Sdk.XunitException("NuGet has no Updates tab"));
@@ -611,22 +864,19 @@ public sealed class NuGetTests : IDisposable
         MigrationsTests.UndoFromExplorer(window, lib);
         Assert.Equal(beforeLib, File.ReadAllText(lib));
         Assert.Equal(beforeApp, File.ReadAllText(app));
-        window.Close();
     }
 
     /// <summary>Update in All Projects, from a package's row menu in the Packages tab: the version picked put in Lib and
     /// App, which reference older ones, Tools, which has it, and Lib's other package left as they were, one Undo taking
     /// both back; its button then greyed, saying every project has it.</summary>
-    private void Update_in_all_projects_moves_one_package_in_every_project_referencing_an_older_version_and_one_undo_restores_them()
+    private void Update_in_all_projects_moves_one_package_in_every_project_referencing_an_older_version_and_one_undo_restores_them(ref MainWindow? shared)
     {
         const string Other = "Passenger.Other";
-        feed.Add(Other, "1.0.0");
-        feed.Add(Other, "1.2.0");
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.0\" /><PackageReference Include=\"{Other}\" Version=\"1.0.0\" /></ItemGroup>");
         string app = Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.1\" /></ItemGroup>");
         string tools = Project("Tools", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.1.0\" /></ItemGroup>");
         (string Lib, string App, string Tools) before = (File.ReadAllText(lib), File.ReadAllText(app), File.ReadAllText(tools));
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         ChoosePackage(nuget, Id);
         Choose(nuget, "1.1.0");
@@ -651,24 +901,19 @@ public sealed class NuGetTests : IDisposable
             $"Update in All Projects with every project at 1.1.0 is {(everywhere.IsEnabled ? "enabled" : "greyed")}, saying {ToolTip.GetTip(everywhere)}");
         MigrationsTests.UndoFromExplorer(window, lib);
         Assert.Equal((before.Lib, before.App, before.Tools), (File.ReadAllText(lib), File.ReadAllText(app), File.ReadAllText(tools)));
-        window.Close();
     }
 
     /// <summary>Update Selected in the Updates tab: two of its three updates chosen by a click and a Shift-click, each moved
     /// in every project referencing it, the third left in both, one Undo taking both projects back.</summary>
-    private void Update_selected_moves_the_updates_chosen_alone_in_every_project_and_one_undo_restores_them()
+    private void Update_selected_moves_the_updates_chosen_alone_in_every_project_and_one_undo_restores_them(ref MainWindow? shared)
     {
         const string Other = "Passenger.Other";
         const string Third = "Passenger.Third";
-        feed.Add(Other, "1.0.0");
-        feed.Add(Other, "1.2.0");
-        feed.Add(Third, "1.0.0");
-        feed.Add(Third, "1.5.0");
         Project("Lib", TestProjects.Framework,
             $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.1\" /><PackageReference Include=\"{Other}\" Version=\"1.0.0\" /><PackageReference Include=\"{Third}\" Version=\"1.0.0\" /></ItemGroup>");
         string app = Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.1\" /><PackageReference Include=\"{Other}\" Version=\"1.0.0\" /></ItemGroup>");
         (string Lib, string App) before = (File.ReadAllText(lib), File.ReadAllText(app));
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         Assert.Equal([Other, Third, Id], nuget.Rows.Select(r => r.Id));
@@ -689,16 +934,15 @@ public sealed class NuGetTests : IDisposable
             $"Update Selected moved {Id}, which was not chosen:\n{libNow}\n{appNow}");
         MigrationsTests.UndoFromExplorer(window, lib);
         Assert.Equal((before.Lib, before.App), (File.ReadAllText(lib), File.ReadAllText(app)));
-        window.Close();
     }
 
-    private void Updates_reports_partial_feed_failure_instead_of_claiming_every_package_is_current()
+    private void Updates_reports_partial_feed_failure_instead_of_claiming_every_package_is_current(ref MainWindow? shared)
     {
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.1.0\" /></ItemGroup>");
         string config = Path.Combine(folder, "nuget.config");
         File.WriteAllText(config, File.ReadAllText(config).Replace("</packageSources>",
             "<add key=\"unavailable\" value=\"http://127.0.0.1:1/v3/index.json\" allowInsecureConnections=\"true\" /></packageSources>", StringComparison.Ordinal));
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().SingleOrDefault(b => Equals(b.Content, "Updates"))
             ?? throw new Xunit.Sdk.XunitException("NuGet has no Updates tab"));
@@ -707,10 +951,9 @@ public sealed class NuGetTests : IDisposable
         Assert.DoesNotContain("No updates found", nuget.Status, StringComparison.OrdinalIgnoreCase);
         Assert.True(nuget.ListSays == "No updates found",
             $"The Updates tab's list says \"{nuget.ListSays}\" once a check a feed left incomplete ended, beside \"{nuget.Status}\"");
-        window.Close();
     }
 
-    private void Update_all_rechecks_shared_central_versions_and_preserves_one_undo()
+    private void Update_all_rechecks_shared_central_versions_and_preserves_one_undo(ref MainWindow? shared)
     {
         TestProjects.NeedsOwnFeedPacks();
         File.WriteAllText(Path.Combine(folder, "Directory.Packages.props"), $"<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include=\"{Id}\" Version=\"[1.0.0, 2.0.0)\" /></ItemGroup></Project>");
@@ -718,7 +961,7 @@ public sealed class NuGetTests : IDisposable
         Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" /></ItemGroup>");
         string props = Path.Combine(folder, "Directory.Packages.props");
         string original = File.ReadAllText(props);
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
@@ -727,16 +970,15 @@ public sealed class NuGetTests : IDisposable
         Assert.Empty(nuget.Rows);
         MigrationsTests.UndoFromExplorer(window, lib);
         Assert.Equal(original, File.ReadAllText(props));
-        window.Close();
     }
 
-    private void Update_all_stops_on_a_refused_project_and_undo_restores_the_earlier_success()
+    private void Update_all_stops_on_a_refused_project_and_undo_restores_the_earlier_success(ref MainWindow? shared)
     {
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.0\" /></ItemGroup>");
         string app = Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.0\" /></ItemGroup>");
         string originalLib = File.ReadAllText(lib);
         string originalApp = File.ReadAllText(app);
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         int saves = 0;
@@ -747,14 +989,13 @@ public sealed class NuGetTests : IDisposable
         Assert.Contains("Lib could not be saved", nuget.Status, StringComparison.Ordinal);
         MigrationsTests.UndoFromExplorer(window, app);
         Assert.Equal(originalApp, File.ReadAllText(app));
-        window.Close();
     }
 
-    private void Stopping_update_all_prevents_the_held_package_commands_from_starting()
+    private void Stopping_update_all_prevents_the_held_package_commands_from_starting(ref MainWindow? shared)
     {
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.0\" /></ItemGroup>");
         string original = File.ReadAllText(lib);
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -774,15 +1015,14 @@ public sealed class NuGetTests : IDisposable
         Ui.Settle();
         Assert.Equal(original, File.ReadAllText(lib));
         Assert.Contains("Stopped", nuget.Status, StringComparison.OrdinalIgnoreCase);
-        window.Close();
     }
 
-    private void Update_all_stops_when_a_provider_check_handles_an_update_that_fails()
+    private void Update_all_stops_when_a_provider_check_handles_an_update_that_fails(ref MainWindow? shared)
     {
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.0\" /></ItemGroup>");
         Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.0\" /></ItemGroup>");
         string original = File.ReadAllText(lib);
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         nuget.BeforeInstall = async (project, id, version, recording, _) =>
@@ -794,15 +1034,17 @@ public sealed class NuGetTests : IDisposable
         Assert.Equal(original, File.ReadAllText(lib));
         Assert.Contains("failed", nuget.Status, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Lib…", nuget.Log, StringComparison.Ordinal);
-        window.Close();
     }
 
-    private void Update_all_does_not_downgrade_a_reference_changed_by_the_final_save(string changedVersion)
+    private void SetupNoDowngrade()
     {
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.0\" /></ItemGroup>");
-        Restore.Run(lib);
+    }
+
+    private void Update_all_does_not_downgrade_a_reference_changed_by_the_final_save(string changedVersion, ref MainWindow? shared)
+    {
         Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" Version=\"1.0.0\" /></ItemGroup>");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         int saves = 0;
@@ -816,19 +1058,16 @@ public sealed class NuGetTests : IDisposable
         };
         Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
         Assert.True(File.ReadAllText(lib).Contains(changedVersion, StringComparison.Ordinal), $"The final save's newer version was overwritten: {nuget.Status}\n{nuget.Log}");
-        window.Close();
     }
 
-    private void Update_all_stops_before_absorbing_a_user_edit_to_an_open_central_file()
+    private void Update_all_stops_before_absorbing_a_user_edit_to_an_open_central_file(ref MainWindow? shared)
     {
         const string Other = "Passenger.Other";
-        feed.Add(Other, "1.0.0");
-        feed.Add(Other, "1.2.0");
         string props = Path.Combine(folder, "Directory.Packages.props");
         File.WriteAllText(props, $"<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally><Description>Before</Description></PropertyGroup><ItemGroup><PackageVersion Include=\"{Id}\" Version=\"1.0.0\" /><PackageVersion Include=\"{Other}\" Version=\"1.0.0\" /></ItemGroup></Project>");
         Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" /></ItemGroup>");
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Other}\" /></ItemGroup>");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         Assert.Null(window.OpenFile(props));
         Ui.Settle();
         NuGetView nuget = window.NuGet;
@@ -849,16 +1088,15 @@ public sealed class NuGetTests : IDisposable
         Assert.Contains("<Description>Kept</Description>", File.ReadAllText(props), StringComparison.Ordinal);
         Assert.Contains("changed during Update All", nuget.Status, StringComparison.Ordinal);
         Assert.Contains($"Include=\"{Other}\" Version=\"1.0.0\"", File.ReadAllText(props), StringComparison.Ordinal);
-        window.Close();
     }
 
-    private void Update_all_undo_does_not_absorb_a_later_user_save_to_a_shared_central_file()
+    private void Update_all_undo_does_not_absorb_a_later_user_save_to_a_shared_central_file(ref MainWindow? shared)
     {
         string props = Path.Combine(folder, "Directory.Packages.props");
         File.WriteAllText(props, $"<Project><PropertyGroup><ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally></PropertyGroup><ItemGroup><PackageVersion Include=\"{Id}\" Version=\"1.0.0\" /></ItemGroup></Project>");
         Project("Lib", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" /></ItemGroup>");
         Project("App", TestProjects.Framework, $"<ItemGroup><PackageReference Include=\"{Id}\" /></ItemGroup>");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         int saves = 0;
@@ -876,7 +1114,6 @@ public sealed class NuGetTests : IDisposable
             ?? throw new Xunit.Sdk.XunitException("Update All recorded no Undo command");
         Passenger.Core.Words? blocked = Ui.Landed(window.EditorArea.Commands.BlockedAsync(command, redo: false), "whether Undo preserves the later user save");
         Assert.NotNull(blocked);
-        window.Close();
     }
 
     /// <summary>Update All over a folder whose examples keep a Directory.Packages.props of their own importing the root's
@@ -884,12 +1121,12 @@ public sealed class NuGetTests : IDisposable
     /// as an edit of the person's; a version kept in a property moves the property, so the packages sharing it move with
     /// it; each file is as it was but for the versions moved, its blank lines and final newline kept; and Lib, whose
     /// versions App's change moved, is restored with them as the run reaches it.</summary>
-    private void Update_all_over_nested_central_files_moves_every_package_through_its_property_and_keeps_the_files_text()
+    private void Update_all_over_nested_central_files_moves_every_package_through_its_property_and_keeps_the_files_text(ref MainWindow? shared)
     {
         (string root, string examples) = Nested();
         string rootBefore = File.ReadAllText(root);
         string examplesBefore = File.ReadAllText(examples);
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
@@ -905,18 +1142,17 @@ public sealed class NuGetTests : IDisposable
         MigrationsTests.UndoFromExplorer(window, lib);
         Assert.True(File.ReadAllText(root) == rootBefore && File.ReadAllText(examples) == examplesBefore,
             $"One Undo of Update All left the central files as:\n{File.ReadAllText(root)}\n{File.ReadAllText(examples)}");
-        window.Close();
     }
 
     /// <summary>The person's edit of a central file Update All wrote stops the run before the next project, naming that
     /// file among the folder's two of the name; EF Core's packages moved before it are the whole set, those of a project the
     /// run never reached among them, never half at the new version.</summary>
-    private void Update_all_stopped_by_an_edit_to_a_central_file_names_it_and_leaves_ef_cores_set_whole()
+    private void Update_all_stopped_by_an_edit_to_a_central_file_names_it_and_leaves_ef_cores_set_whole(ref MainWindow? shared)
     {
         (string root, string examples) = Nested();
         string unwritten = File.ReadAllText(examples);
         const string Edit = "  <!-- the person's -->\r\n</Project>";
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         bool edited = false;
@@ -944,75 +1180,68 @@ public sealed class NuGetTests : IDisposable
             .Select(v => $"{(string?)v.Attribute("Include")} {(string?)v.Attribute("Version")}")];
         Assert.True(ef.Length == 4 && ef.All(v => v.EndsWith(" 11.0.0", StringComparison.Ordinal)),
             $"Stopped before Lib, EF Core's packages are [{string.Join(", ", ef)}], a set half moved that does not build: {nuget.Status}\n{nuget.Log}");
-        window.Close();
     }
 
     /// <summary>A single package's update, of one whose version the examples' file keeps in a property, moves the property,
     /// so the package sharing it moves too, and leaves every other byte of the file as it was.</summary>
-    private void Updating_a_package_whose_central_version_is_a_property_moves_the_property_and_keeps_the_files_text()
+    private void Updating_a_package_whose_central_version_is_a_property_moves_the_property_and_keeps_the_files_text(ref MainWindow? shared)
     {
         (string root, string examples) = Nested();
         string rootBefore = File.ReadAllText(root);
         string examplesBefore = File.ReadAllText(examples);
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         PackageOutcome outcome = Ui.Landed(nuget.Packages.InstallAsync(Named(window, "One"), "Passenger.Linq2Db.ClickHouse", "1.1.0"), "One's update of Passenger.Linq2Db.ClickHouse");
         Assert.True(outcome.Done, $"The update failed: {outcome.Failure("failed")}\n{nuget.Log}");
         Assert.True(File.ReadAllText(examples) == Moved(examplesBefore, (">1.0.0<", ">1.1.0<")),
             $"The update did not move Linq2DbVersion alone, leaving the examples' Directory.Packages.props as:\n{File.ReadAllText(examples)}");
         Assert.Equal(rootBefore, File.ReadAllText(root));
-        window.Close();
     }
 
     /// <summary>Update All moving Linq2DbVersion, which Examples/Three's only package shares at a version no feed holds,
     /// restores Three at the run's end though no update names it, and says it does not restore, rather than leave that
     /// for the next build.</summary>
-    private void Update_all_restores_a_project_whose_versions_it_moved_and_says_when_it_does_not_restore()
+    private void Update_all_restores_a_project_whose_versions_it_moved_and_says_when_it_does_not_restore(ref MainWindow? shared)
     {
         (_, string examples) = Nested();
-        feed.Add("Passenger.Linq2Db.SqlServer", "1.0.0");
         File.WriteAllText(examples, File.ReadAllText(examples).Replace("    <PackageVersion Include=\"Passenger.Other\"",
             "    <PackageVersion Include=\"Passenger.Linq2Db.SqlServer\" Version=\"$(Linq2DbVersion)\" />\r\n    <PackageVersion Include=\"Passenger.Other\"", StringComparison.Ordinal));
         Project(Path.Combine("Examples", "Three"), "net11.0", "  <ItemGroup>\n    <PackageReference Include=\"Passenger.Linq2Db.SqlServer\" />\n  </ItemGroup>\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "Update All")));
         Assert.True(nuget.Status.Contains("Three does not restore with the versions the run moved", StringComparison.Ordinal),
             $"Update All, having moved Linq2DbVersion to a version Passenger.Linq2Db.SqlServer lacks, says \"{nuget.Status}\", not that Three does not restore:\n{nuget.Log}");
-        window.Close();
     }
 
     /// <summary>Without central package management, an update of a package whose reference's version is a property of
     /// Directory.Build.props moves the property where it is set, never writing a version into the project, so the other
     /// project's package sharing it moves too; every other character of both files is as it was.</summary>
-    private void Updating_a_reference_whose_version_is_a_property_moves_the_property_and_leaves_the_project_as_it_was()
+    private void Updating_a_reference_whose_version_is_a_property_moves_the_property_and_leaves_the_project_as_it_was(ref MainWindow? shared)
     {
         const string Other = "Passenger.Other";
-        feed.Add(Other, "1.0.0");
-        feed.Add(Other, "1.1.0");
         string build = Path.Combine(folder, "Directory.Build.props");
         File.WriteAllText(build, "<Project>\r\n\r\n  <PropertyGroup>\r\n    <SharedVersion>1.0.0</SharedVersion>\r\n  </PropertyGroup>\r\n\r\n</Project>\r\n");
         Project("Lib", "net11.0", $"\n  <ItemGroup>\n    <PackageReference Include=\"{Id}\" Version=\"$(SharedVersion)\" />\n  </ItemGroup>\n\n");
         Project("App", "net11.0", $"  <ItemGroup>\n    <PackageReference Include=\"{Other}\" Version=\"$(SharedVersion)\" />\n  </ItemGroup>\n");
         string buildBefore = File.ReadAllText(build);
         string libBefore = File.ReadAllText(lib);
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         PackageOutcome outcome = Ui.Landed(nuget.Packages.InstallAsync(Named(window, "Lib"), Id, "1.1.0"), $"Lib's update of {Id}");
         Assert.True(outcome.Done, $"The update failed: {outcome.Failure("failed")}\n{nuget.Log}");
         Assert.True(File.ReadAllText(lib) == libBefore, $"The update wrote into Lib.csproj, where its version is $(SharedVersion):\n{File.ReadAllText(lib)}");
         Assert.True(File.ReadAllText(build) == Moved(buildBefore, (">1.0.0<", ">1.1.0<")),
             $"The update did not move SharedVersion alone, leaving Directory.Build.props as:\n{File.ReadAllText(build)}");
-        window.Close();
     }
 
     /// <summary>A project pinning the vulnerable 1.0.0 ("[1.0.0]") has it shown as 1.0.0 and marked, is offered the fix as
     /// an Update and nothing for 1.0.0 itself, and the Update pins 1.0.1, never turning the pin into a minimum.</summary>
-    private void A_pinned_version_is_shown_audited_and_compared_as_that_version_and_an_update_keeps_it_pinned()
+    private void A_pinned_version_is_shown_audited_and_compared_as_that_version_and_an_update_keeps_it_pinned(ref MainWindow? shared)
     {
         Project("Lib", TestProjects.Framework, $"  <ItemGroup>\n    <PackageReference Include=\"{Id}\" Version=\"[1.0.0]\" />\n  </ItemGroup>\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Landed(() => nuget.Selected?.Id == Id && nuget.Versions.Count == 3, $"{Id} listed as installed, and its versions: {nuget.Status}");
         Assert.True(nuget.Selected!.IsVulnerable && ShownVersion(nuget, "Lib") == "1.0.0",
@@ -1035,36 +1264,42 @@ public sealed class NuGetTests : IDisposable
         Assert.True(File.ReadAllText(lib).Contains($"Include=\"{Id}\" Version=\"[1.0.1]\"", StringComparison.Ordinal),
             $"The update of a pinned version did not pin the new one:\n{File.ReadAllText(lib)}");
         Assert.False(nuget.Selected?.IsVulnerable, "The package pinned to 1.0.1, which fixes 1.0.0, is still marked vulnerable");
-        window.Close();
+    }
+
+    private void SetupRangeAudit()
+    {
+        Project("Lib", TestProjects.Framework, $"  <ItemGroup>\n    <PackageReference Include=\"{Id}\" Version=\"[0.9.0, 2.0.0)\" />\n  </ItemGroup>\n");
     }
 
     /// <summary>A range whose least no feed holds ("[0.9.0, 2.0.0)") is shown and audited as the 1.0.0 its restore
     /// resolved, read from the project's project.assets.json, and offered the fix as an Update.</summary>
-    private void A_range_is_shown_and_audited_as_the_version_its_restore_resolved()
+    private void A_range_is_shown_and_audited_as_the_version_its_restore_resolved(ref MainWindow? shared, bool preRestored)
     {
         TestProjects.NeedsOwnFeedPacks();
-        Project("Lib", TestProjects.Framework, $"  <ItemGroup>\n    <PackageReference Include=\"{Id}\" Version=\"[0.9.0, 2.0.0)\" />\n  </ItemGroup>\n");
-        Restore.Run(lib);
-        MainWindow window = Open();
+        if (!preRestored)
+        {
+            SetupRangeAudit();
+            Restore.Run(lib);
+        }
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Landed(() => nuget.Selected?.Id == Id && nuget.Versions.Count == 3, $"{Id} listed as installed, and its versions: {nuget.Status}");
         Assert.True(ShownVersion(nuget, "Lib") == "1.0.0" && nuget.Selected!.IsVulnerable,
             $"Lib's [0.9.0, 2.0.0), restored as 1.0.0, is shown as {ShownVersion(nuget, "Lib")}, {(nuget.Selected!.IsVulnerable ? "marked" : "unmarked")}");
         Assert.True(nuget.ChosenVersion == "1.0.1" && Action(nuget, "Lib", "Update") is not null,
             $"The window offers {nuget.ChosenVersion} as [{string.Join(", ", Labels(nuget, "Lib"))}], not 1.0.1 as an Update");
-        window.Close();
     }
 
     /// <summary>A project built for two frameworks, the package at 1.1.0 for its first and at a vulnerable 1.0.0 for its
     /// second, shows both versions on its line, marked, the package's row and the status counting it vulnerable, and
     /// offers the version that fixes it as what it is for every framework, whose references move together: a downgrade
     /// naming net11.0, which it takes down from 1.1.0, never a plain Update.</summary>
-    private void A_package_whose_version_differs_by_framework_shows_each_and_is_marked_vulnerable_when_any_is()
+    private void A_package_whose_version_differs_by_framework_shows_each_and_is_marked_vulnerable_when_any_is(ref MainWindow? shared)
     {
         Project("Lib", $"net11.0;{TestProjects.Framework}",
             $"  <ItemGroup Condition=\"'$(TargetFramework)' == 'net11.0'\">\n    <PackageReference Include=\"{Id}\" Version=\"1.1.0\" />\n  </ItemGroup>\n"
             + $"  <ItemGroup Condition=\"'$(TargetFramework)' == '{TestProjects.Framework}'\">\n    <PackageReference Include=\"{Id}\" Version=\"1.0.0\" />\n  </ItemGroup>\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Landed(() => nuget.Selected?.Id == Id && nuget.Versions.Count == 3, $"{Id} listed as installed, and its versions: {nuget.Status}");
         Assert.True(nuget.Selected!.IsVulnerable && nuget.Status == "1 package installed, 1 vulnerable",
@@ -1079,15 +1314,14 @@ public sealed class NuGetTests : IDisposable
         Ui.WaitFor(() => ShownVersion(nuget, "Lib") == "1.1.0, 1.0.1",
             () => $"Lib's line to show {TestProjects.Framework}'s 1.0.1 written on disk once the project is evaluated again (it shows {ShownVersion(nuget, "Lib")})");
         Assert.False(nuget.Selected?.IsVulnerable, $"With {TestProjects.Framework} at 1.0.1, which fixes 1.0.0, the package is still marked vulnerable");
-        window.Close();
     }
 
     /// <summary>While another asker's change of Lib (an agent's, Migrations') runs, the NuGet window's Install on App is
     /// disabled, and a change the window asks for meanwhile is refused saying what is under way, not dropped unsaid; once
     /// the first change ends, App's Install is enabled again.</summary>
-    private void While_a_package_change_runs_the_projects_actions_are_disabled_and_one_asked_meanwhile_is_refused_saying_why()
+    private void While_a_package_change_runs_the_projects_actions_are_disabled_and_one_asked_meanwhile_is_refused_saying_why(ref MainWindow? shared)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Search(nuget);
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1111,16 +1345,15 @@ public sealed class NuGetTests : IDisposable
         Assert.True(Ui.Landed(first, "Lib's install").Done, nuget.Log);
         Ui.Landed(() => Action(nuget, "App", "Install") is { IsEnabled: true }, "App's Install enabled again once Lib's install ended");
         Assert.Contains(Id, File.ReadAllText(lib), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>A change that fails puts back only what it wrote: an edit to Lib.csproj typed and saved while the change
     /// waited is kept, never written over by the bytes read before the change, and the change's words say it was left as
     /// saved.</summary>
-    private void A_failed_change_keeps_an_edit_saved_to_the_project_while_it_ran()
+    private void A_failed_change_keeps_an_edit_saved_to_the_project_while_it_ran(ref MainWindow? shared)
     {
         Project("Lib", TestProjects.Framework, "  <PropertyGroup>\n    <Description>Before</Description>\n  </PropertyGroup>\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task reached = nuget.Packages.HoldNextChange(release.Task);
@@ -1149,7 +1382,6 @@ public sealed class NuGetTests : IDisposable
             $"The failed install said \"{outcome.Failure("failed")}\", not that the project saved meanwhile was left as saved");
         Assert.True(window.EditorArea.Active?.Text.Snapshot.ToString().Contains("<Description>Kept</Description>", StringComparison.Ordinal) == true,
             "The open project no longer shows the edit saved while the change ran");
-        window.Close();
     }
 
     /// <summary>An install under central package management, which Passenger writes into the project and its
@@ -1192,13 +1424,13 @@ public sealed class NuGetTests : IDisposable
 
     /// <summary>An install dotnet add package writes, of a project open in the editor, is named as the install in the
     /// project's Local History, while a save the person makes of another file as it runs stays their own change.</summary>
-    private void An_install_dotnet_writes_is_named_in_local_history_and_a_save_made_as_it_runs_stays_the_persons()
+    private void An_install_dotnet_writes_is_named_in_local_history_and_a_save_made_as_it_runs_stays_the_persons(ref MainWindow? shared)
     {
         Project("Lib", Restorable, string.Empty);
         Project("App", Restorable, string.Empty);
         string notes = Path.Combine(folder, "Notes.txt");
         File.WriteAllText(notes, "a note\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Assert.Null(window.OpenFile(lib));
         Assert.Null(window.OpenFile(notes));
@@ -1230,48 +1462,40 @@ public sealed class NuGetTests : IDisposable
         Passenger.App.History.HistoryTab saved = window.ShowLocalHistory(notes) ?? throw new Xunit.Sdk.XunitException($"No history of Notes.txt: {window.Status}");
         Ui.Landed(() => saved.Rows.Count > 0, "the save of Notes.txt");
         Assert.True(saved.Rows[0].Title.English == "Change", $"The save of Notes.txt made as the install ran is kept as \"{saved.Rows[0].Title}\", not as the person's own change");
-        window.Close();
     }
 
     /// <summary>Another folder opened in the window while the NuGet window is shown has that folder's packages listed in
     /// place of the last folder's, whose rows never stay to be acted on against the new folder's projects.</summary>
-    private void Another_folder_opened_with_the_nuget_window_shown_lists_that_folders_packages()
+    private void Another_folder_opened_with_the_nuget_window_shown_lists_that_folders_packages(ref MainWindow? shared)
     {
         const string Other = "Passenger.Other";
         feed.Add(Other, "2.0.0");
         Project("Lib", TestProjects.Framework, $"  <ItemGroup>\n    <PackageReference Include=\"{Id}\" Version=\"1.0.1\" />\n  </ItemGroup>\n");
         string second = TestFolders.Create("nuget-other-");
-        try
-        {
-            File.Copy(Path.Combine(folder, "nuget.config"), Path.Combine(second, "nuget.config"));
-            Directory.CreateDirectory(Path.Combine(second, "Tool"));
-            File.WriteAllText(Path.Combine(second, "Tool", "Tool.csproj"), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n"
-                + $"  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include=\"{Other}\" Version=\"2.0.0\" />\n  </ItemGroup>\n</Project>\n");
-            MainWindow window = Open();
-            NuGetView nuget = window.NuGet;
-            Ui.Landed(() => nuget.Rows is [{ Id: Id }], $"{Id}, the first folder's package, listed");
+        extraFolders.Add(second);
+        File.Copy(Path.Combine(folder, "nuget.config"), Path.Combine(second, "nuget.config"));
+        Directory.CreateDirectory(Path.Combine(second, "Tool"));
+        File.WriteAllText(Path.Combine(second, "Tool", "Tool.csproj"), $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n"
+            + $"  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include=\"{Other}\" Version=\"2.0.0\" />\n  </ItemGroup>\n</Project>\n");
+        MainWindow window = OpenOrSwitch(ref shared);
+        NuGetView nuget = window.NuGet;
+        Ui.Landed(() => nuget.Rows is [{ Id: Id }], $"{Id}, the first folder's package, listed");
 
-            window.OpenFolder(second);
-            Ui.Settle();
-            Assert.True(window.NuGet == nuget && nuget.Rows is [{ Id: Other }] && nuget.Status == "1 package installed",
-                $"With the other folder open the NuGet window lists [{string.Join(", ", nuget.Rows.Select(r => r.Id))}] saying \"{nuget.Status}\", not {Other}, its own package");
-            Assert.True(ShownVersion(nuget, "Tool") == "2.0.0" && Line(nuget, "Lib") is null,
-                $"{Other}'s projects are listed as Tool at {ShownVersion(nuget, "Tool") ?? "nothing"}{(Line(nuget, "Lib") is null ? string.Empty : " and the last folder's Lib")}");
-            window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(second);
-        }
+        window.OpenFolder(second);
+        Ui.Settle();
+        Assert.True(window.NuGet == nuget && nuget.Rows is [{ Id: Other }] && nuget.Status == "1 package installed",
+            $"With the other folder open the NuGet window lists [{string.Join(", ", nuget.Rows.Select(r => r.Id))}] saying \"{nuget.Status}\", not {Other}, its own package");
+        Assert.True(ShownVersion(nuget, "Tool") == "2.0.0" && Line(nuget, "Lib") is null,
+            $"{Other}'s projects are listed as Tool at {ShownVersion(nuget, "Tool") ?? "nothing"}{(Line(nuget, "Lib") is null ? string.Empty : " and the last folder's Lib")}");
     }
 
     /// <summary>A change refused because an open file would not save (Windows refuses a write to a file another program
     /// holds, stood in for here) says why in the window's status, never "Working…" left unexplained, and leaves the
     /// projects' actions enabled and the project as it was.</summary>
-    private void A_change_refused_as_an_open_file_would_not_save_says_why_and_leaves_the_actions_enabled()
+    private void A_change_refused_as_an_open_file_would_not_save_says_why_and_leaves_the_actions_enabled(ref MainWindow? shared)
     {
         const string Unsaved = "Program.cs could not be saved: The process cannot access the file because it is being used by another process.";
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Search(nuget);
         string before = File.ReadAllText(lib);
@@ -1284,24 +1508,22 @@ public sealed class NuGetTests : IDisposable
         Assert.True(Action(nuget, "Lib", "Install") is { IsEnabled: true }, "Lib's Install is left disabled after the refused install");
         Assert.Equal(before, File.ReadAllText(lib));
         nuget.Packages.SaveFirst = saves;
-        window.Close();
     }
 
     /// <summary>A feed whose VulnerabilityInfo lists a page of advisories it answers 404 for has its audit read as failed,
     /// never as no advisories: the window's status says the vulnerabilities are unknown, naming the feed, rather than count
     /// the vulnerable 1.0.0 as safe.</summary>
-    private void A_vulnerability_page_the_feed_lists_but_answers_404_for_is_said_as_an_audit_not_read()
+    private void A_vulnerability_page_the_feed_lists_but_answers_404_for_is_said_as_an_audit_not_read(ref MainWindow? shared)
     {
         feed.AdvisoriesGone = true;
         Project("Lib", TestProjects.Framework, $"  <ItemGroup>\n    <PackageReference Include=\"{Id}\" Version=\"1.0.0\" />\n  </ItemGroup>\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         const string Said = "1 package installed; vulnerabilities unknown: stand-in did not answer";
         Ui.Landed(() => nuget.Selected?.Id == Id, $"{Id} listed as installed");
         Assert.True(nuget.Status == Said, $"With the feed's page of advisories not there, the status says \"{nuget.Status}\", not that the vulnerabilities are unknown");
         Assert.True(feed.Requests.Any(r => r.Path.EndsWith("/vulnerabilities/base.json", StringComparison.Ordinal)), "The audit never asked for the page the feed lists");
         Assert.False(nuget.Selected!.IsVulnerable, "A package was marked from advisories that were never read");
-        window.Close();
     }
 
     /// <summary>A version its owner deprecated, as the stand-in's registration says, is marked so in the list, on the line of
@@ -1435,22 +1657,25 @@ public sealed class NuGetTests : IDisposable
             nuget.GetLogicalDescendants().OfType<Border>().Single(b => b.Name == word).GetLogicalDescendants().OfType<TextBlock>().Last().Text;
     }
 
-    /// <summary>A project built for two frameworks that references the package at the safe 1.0.1 in one and gets the
-    /// vulnerable, deprecated 1.0.0 through Passenger.Charts in the other has that 1.0.0 audited and its deprecation read:
-    /// the package's row is marked and tagged, the status counts it, the project's line shows both versions, its mark naming
-    /// the framework and what brings 1.0.0 in, and the details say the advisory and the version that fixes it, chosen.</summary>
-    private void A_version_one_framework_gets_through_another_package_is_audited_though_the_project_references_it_in_another()
+    private void SetupOneFrameworkThroughAnother()
     {
         const string Charts = "Passenger.Charts";
-        const string Known = "Known security vulnerability in 1.0.0. It could be exploited in certain scenarios. See the advisories below for details.";
         feed.Add(Charts, "1.0.0", (Id, "1.0.0"));
         feed.Deprecate(Id, "1.0.0", ["CriticalBugs"], "Take 1.0.1.");
         Project("Lib", $"{Restorable};{TestProjects.Framework}",
             $"  <ItemGroup>\n    <PackageReference Include=\"{Charts}\" Version=\"1.0.0\" />\n  </ItemGroup>\n"
             + $"  <ItemGroup Condition=\"'$(TargetFramework)' == '{Restorable}'\">\n    <PackageReference Include=\"{Id}\" Version=\"1.0.1\" />\n  </ItemGroup>\n");
-        // By its real path, as the window reads it: a restore through TMPDIR's /var link writes another assets file.
-        Restore.Run(Passenger.Core.PathNames.Canonical(lib));
-        MainWindow window = Open();
+    }
+
+    /// <summary>A project built for two frameworks that references the package at the safe 1.0.1 in one and gets the
+    /// vulnerable, deprecated 1.0.0 through Passenger.Charts in the other has that 1.0.0 audited and its deprecation read:
+    /// the package's row is marked and tagged, the status counts it, the project's line shows both versions, its mark naming
+    /// the framework and what brings 1.0.0 in, and the details say the advisory and the version that fixes it, chosen.</summary>
+    private void A_version_one_framework_gets_through_another_package_is_audited_though_the_project_references_it_in_another(ref MainWindow? shared)
+    {
+        const string Charts = "Passenger.Charts";
+        const string Known = "Known security vulnerability in 1.0.0. It could be exploited in certain scenarios. See the advisories below for details.";
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         ChoosePackage(nuget, Id);
         Ui.WaitFor(() => nuget.Versions.Count == 3, () => $"{Id}'s versions: {nuget.Status}");
@@ -1468,7 +1693,6 @@ public sealed class NuGetTests : IDisposable
         string[] words = [.. said?.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).OfType<string>() ?? []];
         Assert.True(words.Length > 0 && words[0] == Known && words[^1] == "Fixed in 1.0.1" && nuget.ChosenVersion == "1.0.1",
             $"{Id}'s details say [{string.Join(" | ", words)}] with {nuget.ChosenVersion} chosen, not the advisory on 1.0.0 and 1.0.1, which fixes it");
-        window.Close();
     }
 
     /// <summary>While the audit's feed has not answered, no version is offered to put in as though it were known safe: App's
@@ -1514,19 +1738,22 @@ public sealed class NuGetTests : IDisposable
         window.Close();
     }
 
+    private string SetupFixOnProjectLine()
+    {
+        const string Charts = "Passenger.Charts";
+        string own = $"  <ItemGroup Condition=\"'$(TargetFramework)' == '{Restorable}'\">\n    <PackageReference Include=\"{Id}\" Version=\"1.1.0\" />\n  </ItemGroup>\n";
+        Project("Lib", $"{Restorable};{TestProjects.Framework}", $"  <ItemGroup>\n    <PackageReference Include=\"{Charts}\" Version=\"1.0.0\" />\n  </ItemGroup>\n" + own);
+        return own;
+    }
+
     /// <summary>A project built for two frameworks that references the package at 1.1.0 in net11.0 and gets the vulnerable
     /// 1.0.0 through Passenger.Charts in the other has Fix on its line beside the mark: one click references 1.0.1, which
     /// fixes it, in that framework alone, where Downgrade would move net11.0's reference, and the restore it ends with
     /// resolves 1.0.1 there, net11.0's 1.1.0 and its reference as they were; the package is no longer marked.</summary>
-    private void Fix_on_a_projects_line_references_the_fixed_version_in_the_framework_that_gets_the_vulnerable_one_alone()
+    private void Fix_on_a_projects_line_references_the_fixed_version_in_the_framework_that_gets_the_vulnerable_one_alone(ref MainWindow? shared, string own)
     {
         const string Charts = "Passenger.Charts";
-        feed.Add(Charts, "1.0.0", (Id, "1.0.0"));
-        string own = $"  <ItemGroup Condition=\"'$(TargetFramework)' == '{Restorable}'\">\n    <PackageReference Include=\"{Id}\" Version=\"1.1.0\" />\n  </ItemGroup>\n";
-        Project("Lib", $"{Restorable};{TestProjects.Framework}", $"  <ItemGroup>\n    <PackageReference Include=\"{Charts}\" Version=\"1.0.0\" />\n  </ItemGroup>\n" + own);
-        // By its real path, as the window reads it: a restore through TMPDIR's /var link writes another assets file.
-        Restore.Run(Passenger.Core.PathNames.Canonical(lib));
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         ChoosePackage(nuget, Id);
         Ui.WaitFor(() => nuget.Versions.Count == 3 && Action(nuget, "Lib", "Fix") is { IsEnabled: true },
@@ -1548,25 +1775,28 @@ public sealed class NuGetTests : IDisposable
             + "not 1.0.1 and the 1.1.0 it had");
         Ui.WaitFor(() => nuget.Selected is { Id: Id, IsVulnerable: false } && Action(nuget, "Lib", "Fix") is null,
             () => $"{Id} no longer marked, and Fix gone from Lib's line, once fixed: [{string.Join(", ", Labels(nuget, "Lib"))}], {nuget.Status}");
-        window.Close();
     }
 
-    /// <summary>Under central package management, a project built for two frameworks that gets the vulnerable 1.0.0 through
-    /// Passenger.Charts in the one that references Charts is marked on that reference in its file, and the code action there
-    /// references the package in that framework alone, its 1.0.1 a PackageVersion in Directory.Packages.props; the restore
-    /// resolves 1.0.1 there, the other framework getting none, and the mark goes.</summary>
-    private void Under_central_management_the_fix_at_a_project_files_mark_puts_the_central_version_in_and_references_it_in_that_framework_alone()
+    private (string Props, string Charted) SetupCentralFix()
     {
         const string Charts = "Passenger.Charts";
-        feed.Add(Charts, "1.0.0", (Id, "1.0.0"));
         string props = Path.Combine(folder, "Directory.Packages.props");
         File.WriteAllText(props, "<Project>\n  <PropertyGroup>\n    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>\n  </PropertyGroup>\n"
             + $"  <ItemGroup>\n    <PackageVersion Include=\"{Charts}\" Version=\"1.0.0\" />\n  </ItemGroup>\n</Project>\n");
         string charted = $"  <ItemGroup Condition=\"'$(TargetFramework)' == '{TestProjects.Framework}'\">\n    <PackageReference Include=\"{Charts}\" />\n  </ItemGroup>\n";
         Project("Lib", $"{Restorable};{TestProjects.Framework}", charted);
         Project("App", Restorable, string.Empty);
-        Restore.Run(Passenger.Core.PathNames.Canonical(lib));
-        MainWindow window = Open();
+        return (props, charted);
+    }
+
+    /// <summary>Under central package management, a project built for two frameworks that gets the vulnerable 1.0.0 through
+    /// Passenger.Charts in the one that references Charts is marked on that reference in its file, and the code action there
+    /// references the package in that framework alone, its 1.0.1 a PackageVersion in Directory.Packages.props; the restore
+    /// resolves 1.0.1 there, the other framework getting none, and the mark goes.</summary>
+    private void Under_central_management_the_fix_at_a_project_files_mark_puts_the_central_version_in_and_references_it_in_that_framework_alone(ref MainWindow? shared, string props, string charted)
+    {
+        const string Charts = "Passenger.Charts";
+        MainWindow window = OpenOrSwitch(ref shared);
         window.OpenFile(lib);
         Ui.Settle();
         Passenger.App.Workspace.OpenDocument document = window.EditorArea.Active!;
@@ -1598,7 +1828,13 @@ public sealed class NuGetTests : IDisposable
             $"The fix's restore resolved {restored.Of(TestProjects.Framework, Id)} for {TestProjects.Framework} and {restored.Of(Restorable, Id) ?? "none"} for {Restorable}, not 1.0.1 and none");
         Ui.WaitFor(() => !document.Markers.Any(m => m.Message.StartsWith("NU1902", StringComparison.Ordinal)),
             () => $"the mark gone once fixed: [{string.Join("; ", document.Markers.Select(m => m.Message))}]");
-        window.Close();
+    }
+
+    private void SetupUpdatesTabFix()
+    {
+        const string Charts = "Passenger.Charts";
+        Project("Lib", $"{Restorable};{TestProjects.Framework}", $"  <ItemGroup>\n    <PackageReference Include=\"{Charts}\" Version=\"1.0.0\" />\n  </ItemGroup>\n"
+            + $"  <ItemGroup Condition=\"'$(TargetFramework)' == '{Restorable}'\">\n    <PackageReference Include=\"{Id}\" Version=\"1.1.0\" />\n  </ItemGroup>\n");
     }
 
     /// <summary>The Updates tab lists a vulnerable version a project's framework gets only through another package beside the
@@ -1606,14 +1842,10 @@ public sealed class NuGetTests : IDisposable
     /// fix under every kind of package listed; Update All takes what the filters leave, nothing where Used By names a project
     /// with no fix, else references it there, and the tab then lists no fix, the reference made at 1.0.1 at most an update
     /// to 1.1.0 like any other.</summary>
-    private void The_updates_tab_lists_a_vulnerable_version_brought_in_with_its_fix_and_update_all_makes_the_fix()
+    private void The_updates_tab_lists_a_vulnerable_version_brought_in_with_its_fix_and_update_all_makes_the_fix(ref MainWindow? shared)
     {
         const string Charts = "Passenger.Charts";
-        feed.Add(Charts, "1.0.0", (Id, "1.0.0"));
-        Project("Lib", $"{Restorable};{TestProjects.Framework}", $"  <ItemGroup>\n    <PackageReference Include=\"{Charts}\" Version=\"1.0.0\" />\n  </ItemGroup>\n"
-            + $"  <ItemGroup Condition=\"'$(TargetFramework)' == '{Restorable}'\">\n    <PackageReference Include=\"{Id}\" Version=\"1.1.0\" />\n  </ItemGroup>\n");
-        Restore.Run(Passenger.Core.PathNames.Canonical(lib));
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         Ui.WaitFor(() => nuget.Status == "1 vulnerable transitive version to fix", () => $"the Updates tab's check: {nuget.Status}");
@@ -1647,20 +1879,22 @@ public sealed class NuGetTests : IDisposable
         Assert.True(nuget.Status == "Updated 1 package reference" && Assets("Lib").Of(TestProjects.Framework, Id) == "1.0.1" && Assets("Lib").Of(Restorable, Id) == "1.1.0",
             $"Update All says \"{nuget.Status}\", {TestProjects.Framework} resolving {Assets("Lib").Of(TestProjects.Framework, Id)} and {Restorable} "
             + $"{Assets("Lib").Of(Restorable, Id)}:\n{File.ReadAllText(lib)}\n{nuget.Log}");
-        window.Close();
+    }
+
+    private void SetupUpdatesTabTransitive()
+    {
+        const string Charts = "Passenger.Charts";
+        Project("Lib", Restorable, $"  <ItemGroup>\n    <PackageReference Include=\"{Charts}\" Version=\"1.0.0\" />\n  </ItemGroup>\n");
     }
 
     /// <summary>A package a project references that brings in a vulnerable version no project references is listed on
     /// the Updates tab's referenced packages, at the version it has, with a warning naming that dependency and the
     /// version that fixes it; the dependency stays out of that list, and listing transitive packages too shows it,
     /// tagged as a vulnerability fix (#3051, #3080).</summary>
-    private void The_updates_tab_lists_a_fix_of_a_package_no_project_references_only_with_transitive_packages()
+    private void The_updates_tab_lists_a_fix_of_a_package_no_project_references_only_with_transitive_packages(ref MainWindow? shared)
     {
         const string Charts = "Passenger.Charts";
-        feed.Add(Charts, "1.0.0", (Id, "1.0.0"));
-        Project("Lib", Restorable, $"  <ItemGroup>\n    <PackageReference Include=\"{Charts}\" Version=\"1.0.0\" />\n  </ItemGroup>\n");
-        Restore.Run(Passenger.Core.PathNames.Canonical(lib));
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Click(nuget.Tabs.GetLogicalDescendants().OfType<ToggleButton>().Single(b => Equals(b.Content, "Updates")));
         Ui.WaitFor(() => nuget.Status.StartsWith("1 vulnerable transitive version to fix", StringComparison.Ordinal) && nuget.Rows.Any(r => r.Id == Charts),
@@ -1678,13 +1912,9 @@ public sealed class NuGetTests : IDisposable
             && Tag(Ui.Row(nuget.PackageList, row), "vulnerability fix") is { IsVisible: true },
             $"With transitive packages the Updates tab lists {row.Id} {row.Version} → {row.MovesTo} ({(row.IsVulnerable ? "marked" : "unmarked")}), "
             + $"not the vulnerable {Id} 1.0.0 {Charts} brings in, tagged as fixed by 1.0.1");
-        window.Close();
     }
 
-    /// <summary>A project on Microsoft.Extensions.Configuration.Json 8.0.0, which brings in the vulnerable System.Text.Json
-    /// 8.0.0, marks Configuration.Json on both tabs with System.Text.Json and the version that fixes it, nothing written
-    /// until Lib's Fix references System.Text.Json 8.0.4 beside it (#3080).</summary>
-    private void A_referenced_package_is_marked_for_the_vulnerable_package_it_brings_in_on_both_tabs_and_its_fix_references_that_package()
+    private (string LibFile, string AppFile) SetupReferencedMarked()
     {
         const string Parent = "Microsoft.Extensions.Configuration.Json";
         const string Child = "System.Text.Json";
@@ -1699,12 +1929,27 @@ public sealed class NuGetTests : IDisposable
         string libFile = Project("Lib", Restorable, $"  <ItemGroup>\n    <PackageReference Include=\"{Parent}\" Version=\"{VulnerableAt}\" />\n    <PackageReference Include=\"{Safe}\" Version=\"1.0.0\" />\n  </ItemGroup>\n");
         File.WriteAllText(libFile, File.ReadAllText(libFile).Replace("<TargetFramework>", "<RestoreEnablePackagePruning>false</RestoreEnablePackagePruning>\n    <TargetFramework>", StringComparison.Ordinal));
         string appFile = Project("App", Restorable, $"  <ItemGroup>\n    <PackageReference Include=\"{Safe}\" Version=\"1.0.0\" />\n  </ItemGroup>\n");
+        return (libFile, appFile);
+    }
+
+    /// <summary>A project on Microsoft.Extensions.Configuration.Json 8.0.0, which brings in the vulnerable System.Text.Json
+    /// 8.0.0, marks Configuration.Json on both tabs with System.Text.Json and the version that fixes it, nothing written
+    /// until Lib's Fix references System.Text.Json 8.0.4 beside it (#3080).</summary>
+    private void A_referenced_package_is_marked_for_the_vulnerable_package_it_brings_in_on_both_tabs_and_its_fix_references_that_package(string libFile, string appFile)
+    {
+        const string Parent = "Microsoft.Extensions.Configuration.Json";
+        const string Child = "System.Text.Json";
+        const string Safe = "Passenger.Safe";
+        const string Fixed = "8.0.4";
+        const string VulnerableAt = "8.0.0";
         string libBefore = File.ReadAllText(libFile);
         string appBefore = File.ReadAllText(appFile);
-        Restore.Run(Passenger.Core.PathNames.Canonical(libFile));
-        Restore.Run(Passenger.Core.PathNames.Canonical(appFile));
-        MainWindow window = Open();
-        NuGetView nuget = window.NuGet;
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.Perform(AppActions.ShowNuGet);
+            Ui.Settle();
+            NuGetView nuget = window.NuGet;
         Ui.WaitFor(() => WarningTip(nuget, Parent) is { } tip && tip.Contains(Child, StringComparison.Ordinal) && tip.Contains(Fixed, StringComparison.Ordinal)
             && BroughtSaid(nuget) is { } said && said.Contains(Child, StringComparison.Ordinal) && said.Contains(Fixed, StringComparison.Ordinal),
             () => $"{Parent}'s mark under Referenced: [{string.Join("; ", nuget.Rows.Select(r => $"{r.Id}: {WarningTip(nuget, r.Id) ?? "no warning"}"))}] details \"{BroughtSaid(nuget)}\" {nuget.Status}");
@@ -1773,30 +2018,20 @@ public sealed class NuGetTests : IDisposable
         ShowTab(nuget, "Packages");
         Ui.WaitFor(() => nuget.Rows.Any(r => r.Id == Parent) && WarningTip(nuget, Parent) is null,
             () => $"{Parent}'s mark once {Child} is referenced at {Fixed}: \"{WarningTip(nuget, Parent)}\" {nuget.Status}");
-        window.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
-    /// <summary>Each package bringing in a vulnerable one is marked, one no version fixes said so with no Fix, and a Fix
-    /// references the package in the project and framework that get it through the package chosen alone (#3080).</summary>
-    private void A_shared_dependency_is_marked_on_each_parent_and_a_fix_stays_in_the_framework_and_project_that_get_it()
+    private (string LibFile, string ApiFile) SetupSharedDependency()
     {
         const string Left = "Passenger.Left";
         const string Right = "Passenger.Right";
-        const string Shared = "Passenger.Shared";
         const string DoomedParent = "Passenger.DoomedParent";
-        const string Doomed = "Passenger.Doomed";
         const string Charts = "Passenger.Charts";
         const string Safe = "Passenger.Safe";
-        feed.Add(Shared, "1.0.0");
-        feed.Add(Shared, "1.0.1");
-        feed.Advise(Shared, 2, "https://github.com/advisories/GHSA-pass-shared", "[1.0.0, 1.0.1)");
-        feed.Add(Left, "1.0.0", (Shared, "1.0.0"));
-        feed.Add(Right, "1.0.0", (Shared, "1.0.0"));
-        feed.Add(Doomed, "1.0.0");
-        feed.Advise(Doomed, 1, "https://github.com/advisories/GHSA-pass-doomed", "[0.0.0, 2.0.0)");
-        feed.Add(DoomedParent, "1.0.0", (Doomed, "1.0.0"));
-        feed.Add(Charts, "1.0.0", (Id, "1.0.0"));
-        feed.Add(Safe, "1.0.0");
         string libFile = Project("Lib", $"{TestProjects.Framework};{Restorable}",
             "  <ItemGroup>\n"
             + $"    <PackageReference Include=\"{Left}\" Version=\"1.0.0\" />\n"
@@ -1810,10 +2045,22 @@ public sealed class NuGetTests : IDisposable
             + $"    <PackageReference Include=\"{Safe}\" Version=\"1.0.0\" />\n"
             + "  </ItemGroup>\n");
         string apiFile = Project("Api", Restorable, $"  <ItemGroup>\n    <PackageReference Include=\"{Id}\" Version=\"1.0.0\" />\n  </ItemGroup>\n");
+        return (libFile, apiFile);
+    }
+
+    /// <summary>Each package bringing in a vulnerable one is marked, one no version fixes said so with no Fix, and a Fix
+    /// references the package in the project and framework that get it through the package chosen alone (#3080).</summary>
+    private void A_shared_dependency_is_marked_on_each_parent_and_a_fix_stays_in_the_framework_and_project_that_get_it(ref MainWindow? shared, string libFile, string apiFile)
+    {
+        const string Left = "Passenger.Left";
+        const string Right = "Passenger.Right";
+        const string Shared = "Passenger.Shared";
+        const string DoomedParent = "Passenger.DoomedParent";
+        const string Doomed = "Passenger.Doomed";
+        const string Charts = "Passenger.Charts";
+        const string Safe = "Passenger.Safe";
         string apiBefore = File.ReadAllText(apiFile);
-        Restore.Run(Passenger.Core.PathNames.Canonical(libFile));
-        Restore.Run(Passenger.Core.PathNames.Canonical(apiFile));
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.WaitFor(() => WarningTip(nuget, Left) is { } left && left.Contains(Shared, StringComparison.Ordinal) && left.Contains("1.0.1", StringComparison.Ordinal)
             && WarningTip(nuget, Right) is { } right && right.Contains(Shared, StringComparison.Ordinal) && right.Contains("1.0.1", StringComparison.Ordinal),
@@ -1867,11 +2114,11 @@ public sealed class NuGetTests : IDisposable
         Ui.Click(Action(nuget, "Lib", "Fix")!, settle: false);
         Ui.Landed(() => !nuget.IsBusy && File.ReadAllText(libFile).Contains($"Include=\"{Shared}\"", StringComparison.Ordinal),
             $"the fix of {Shared}: {nuget.Status}\n{nuget.Log}");
-        string shared = File.ReadAllText(libFile);
-        Assert.True(shared.Contains($"<PackageReference Include=\"{Shared}\" Version=\"1.0.1\" />", StringComparison.Ordinal)
-            && shared.Contains($"<PackageReference Include=\"{Left}\" Version=\"1.0.0\" />", StringComparison.Ordinal)
-            && shared.Contains($"<PackageReference Include=\"{Right}\" Version=\"1.0.0\" />", StringComparison.Ordinal),
-            $"The fix from {Left} moved {Left} or {Right}, or left out {Shared} 1.0.1:\n{shared}\n{nuget.Log}");
+        string sharedText = File.ReadAllText(libFile);
+        Assert.True(sharedText.Contains($"<PackageReference Include=\"{Shared}\" Version=\"1.0.1\" />", StringComparison.Ordinal)
+            && sharedText.Contains($"<PackageReference Include=\"{Left}\" Version=\"1.0.0\" />", StringComparison.Ordinal)
+            && sharedText.Contains($"<PackageReference Include=\"{Right}\" Version=\"1.0.0\" />", StringComparison.Ordinal),
+            $"The fix from {Left} moved {Left} or {Right}, or left out {Shared} 1.0.1:\n{sharedText}\n{nuget.Log}");
         Ui.WaitFor(() => WarningTip(nuget, Left) is null && WarningTip(nuget, Right) is null,
             () => $"the parents once {Shared} is referenced: {Left} \"{WarningTip(nuget, Left)}\", {Right} \"{WarningTip(nuget, Right)}\"");
 
@@ -1879,7 +2126,6 @@ public sealed class NuGetTests : IDisposable
         Ui.WaitFor(() => nuget.ShowsUpdates && !nuget.Status.StartsWith("Checking", StringComparison.Ordinal), () => $"the Updates tab's check: {nuget.Status}");
         Assert.True(!nuget.Rows.Any(r => r.Id is DoomedParent or Left or Right),
             $"Updates lists [{string.Join(", ", nuget.Rows.Select(r => r.Id))}], {DoomedParent}'s {Doomed} fixed by no version and {Shared} fixed already, so neither leaves anything to update");
-        window.Close();
     }
 
     private static string? WarningTip(NuGetView nuget, string id)
@@ -1934,12 +2180,15 @@ public sealed class NuGetTests : IDisposable
     /// property's other package, Lib the other two, in that order of their paths whether case counts or not.</summary>
     private (string Root, string Examples) Nested()
     {
-        (string Id, string From, string To)[] versions = [.. new[] { "InMemory", "Relational", "Sqlite", "SqlServer" }.Select(e => ($"Microsoft.EntityFrameworkCore.{e}", "10.0.0", "11.0.0")),
-            ("Passenger.Linq2Db.ClickHouse", "1.0.0", "1.1.0"), ("Passenger.Linq2Db.PostgreSQL", "1.0.0", "1.1.0"), ("Passenger.Other", "1.0.0", "1.2.0")];
-        foreach ((string id, string from, string to) in versions)
+        if (ownsFeed)
         {
-            feed.Add(id, from);
-            feed.Add(id, to);
+            (string Id, string From, string To)[] versions = [.. new[] { "InMemory", "Relational", "Sqlite", "SqlServer" }.Select(e => ($"Microsoft.EntityFrameworkCore.{e}", "10.0.0", "11.0.0")),
+                ("Passenger.Linq2Db.ClickHouse", "1.0.0", "1.1.0"), ("Passenger.Linq2Db.PostgreSQL", "1.0.0", "1.1.0"), ("Passenger.Other", "1.0.0", "1.2.0")];
+            foreach ((string id, string from, string to) in versions)
+            {
+                feed.Add(id, from);
+                feed.Add(id, to);
+            }
         }
         // The framework of the SDK the build runs on, whose targeting pack is there to restore with, which the feed lacks.
         const string Built = "net11.0";

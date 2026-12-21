@@ -11,7 +11,7 @@ namespace Passenger.Tests;
 /// to: the app's update handlers run after each update, through Passenger's hook the service started with, under Debug
 /// in the service's own tab, and its page shows the edit, and is kept up with its stylesheet through the SDK's browser
 /// refresh the service started with too. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class BlazorServiceHotReloadTests(StandInAppHost project) : IClassFixture<StandInAppHost>
 {
     /// <summary>Under an Aspire service's debug session, a component's edit runs the app's update handlers and reaches

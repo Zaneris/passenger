@@ -9,7 +9,7 @@ namespace Passenger.Tests;
 /// <summary>A GDScript coloured by what its names are, as Passenger's own reading of it says, in C#'s colours, carried
 /// through a key until the next reading draws a name typing replaced. No project.godot, so no Godot server starts; the
 /// engine's names where a Godot is found to tell them.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptColoursTests : FileColoursFolder
 {
 

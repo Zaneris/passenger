@@ -13,36 +13,35 @@ namespace Passenger.Tests;
 /// <summary>Attach Profiler for an agent, and why a memory profile has no heap, McpIdeTests' where what it tests is held to a
 /// time: a profile's samples, so the class runs alone.</summary>
 [Collection(Alone.Name)]
-public sealed class McpIdeProfilingTests : McpRig, IClassFixture<RestoredFolders>
+public sealed class McpIdeProfilingTests(RestoredFolders folders) : McpRig(folders), IClassFixture<RestoredFolders>
 {
-    /// <summary>The fixture each step of a flow takes for an instance of its own.</summary>
-    private readonly RestoredFolders restored;
-
-    public McpIdeProfilingTests(RestoredFolders folders)
-        : base(folders) => restored = folders;
-
-    /// <summary>An agent's profiles as one flow, each step one test's check in an instance of its own: a program
-    /// already running profiled and left running, a memory profile saying why it has no heap, a slow request's async
-    /// operations read down its awaits, and a program the debugger holds answered at once, leaving the next free.</summary>
+    /// <summary>An agent's profiles as one flow, sharing one windowless Passenger across its four sequential checks: a
+    /// program already running profiled and left running, a memory profile saying why it has no heap, a slow request's
+    /// async operations read down its awaits, and a program the debugger holds answered at once, leaving the next free.</summary>
     [Fact]
     public async Task An_agent_profiles_a_running_program_and_says_why_one_has_no_heap_or_is_held_by_the_debugger()
     {
-        await Flow.StepApartAsync("an agent profiles a program already running and leaves it running", () => new McpIdeProfilingTests(restored), t => t.An_agent_profiles_a_program_already_running_and_leaves_it_running());
-        await Flow.StepApartAsync("an agents memory profile says why it has no heap", () => new McpIdeProfilingTests(restored), t => t.An_agents_memory_profile_says_why_it_has_no_heap());
-        await Flow.StepApartAsync("an agents profile reads a slow requests async operations down its awaits to the slow call", () => new McpIdeProfilingTests(restored),
-            t => t.An_agents_profile_reads_a_slow_requests_async_operations_down_its_awaits_to_the_slow_call());
-        await Flow.StepApartAsync("an agents profile of a program the debugger holds answers at once and leaves the next free", () => new McpIdeProfilingTests(restored), t => t.An_agents_profile_of_a_program_the_debugger_holds_answers_at_once_and_leaves_the_next_free());
+        await TakeFolderAsync();
+        (string program, string helper) = SnapshotSum();
+        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+
+        await Flow.StepAsync("an agent profiles a program already running and leaves it running",
+            () => An_agent_profiles_a_program_already_running_and_leaves_it_running(client, program, helper));
+        await Flow.StepAsync("an agents memory profile says why it has no heap",
+            () => An_agents_memory_profile_says_why_it_has_no_heap(client, program, helper));
+        await Flow.StepAsync("an agents profile reads a slow requests async operations down its awaits to the slow call",
+            () => An_agents_profile_reads_a_slow_requests_async_operations_down_its_awaits_to_the_slow_call(client, program, helper));
+        await Flow.StepAsync("an agents profile of a program the debugger holds answers at once and leaves the next free",
+            () => An_agents_profile_of_a_program_the_debugger_holds_answers_at_once_and_leaves_the_next_free(client, program, helper));
     }
 
     /// <summary>Attach Profiler for an agent: the program Run started, profiled from now for a while, left running after. Its
     /// hot spot is named at the editor's line, below a comment whose breaks the compiler counted into the PDB's lines.</summary>
-    private async Task An_agent_profiles_a_program_already_running_and_leaves_it_running()
+    private async Task An_agent_profiles_a_program_already_running_and_leaves_it_running(McpClient client, string programSource, string helper)
     {
-        await TakeFolderAsync();
-        Write("Program.cs", $"File.WriteAllText(Path.Combine(@\"{Folder}\", \"spin.pid\"), Environment.ProcessId.ToString());\n"
+        ResetSum(programSource, helper, ("Program.cs", $"File.WriteAllText(Path.Combine(@\"{Folder}\", \"spin.pid\"), Environment.ProcessId.ToString());\n"
             + "long turns = 0;\nwhile (true)\n{\n    turns = Spin.Turn(turns);\n}\n\n"
-            + $"/* Pasted:{(char)0x2028}a{(char)0x2029}b{(char)0x85}c\rd */\nstatic class Spin\n{{\n    public static long Turn(long turns) => turns + 1;\n}}\n");
-        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+            + $"/* Pasted:{(char)0x2028}a{(char)0x2029}b{(char)0x85}c\rd */\nstatic class Spin\n{{\n    public static long Turn(long turns) => turns + 1;\n}}\n"));
         CallToolResult unattached = await Result(client, McpTools.Profile, new() { ["attach"] = true, ["seconds"] = 1 });
         Assert.True(unattached.IsError == true, $"Attach Profiler with nothing running answered: {Text(unattached)}");
 
@@ -61,12 +60,10 @@ public sealed class McpIdeProfilingTests : McpRig, IClassFixture<RestoredFolders
     /// <summary>An agent's profile asking for a memory snapshot hears why it has no heap: without seconds, before anything is
     /// built or run, as the heap is read from the program as it runs; with seconds, of a program that ended before they
     /// passed, in the answer's heap note.</summary>
-    private async Task An_agents_memory_profile_says_why_it_has_no_heap()
+    private async Task An_agents_memory_profile_says_why_it_has_no_heap(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
-        Write("Program.cs", $"File.WriteAllText(Path.Combine(@\"{Folder}\", \"ran.txt\"), \"ran\");\nConsole.WriteLine(\"done\");\n");
+        ResetSum(program, helper, ("Program.cs", $"File.WriteAllText(Path.Combine(@\"{Folder}\", \"ran.txt\"), \"ran\");\nConsole.WriteLine(\"done\");\n"));
         string ran = Path.Combine(Folder, "ran.txt");
-        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
 
         CallToolResult refused = await Result(client, McpTools.Profile, new() { ["memory"] = true });
         Assert.True(refused.IsError == true && Text(refused).Contains(PassengerTools.MemoryWithoutSeconds, StringComparison.Ordinal),
@@ -83,10 +80,9 @@ public sealed class McpIdeProfilingTests : McpRig, IClassFixture<RestoredFolders
     /// <summary>An agent's profile of a program whose request awaits a slow call through two async methods reads as the
     /// Async page does: the request its longest operation, mostly awaiting, at its line in the folder's code, what it
     /// awaited in turn down through the two methods to Task.Delay, the slow call; and which methods are not listed.</summary>
-    private async Task An_agents_profile_reads_a_slow_requests_async_operations_down_its_awaits_to_the_slow_call()
+    private async Task An_agents_profile_reads_a_slow_requests_async_operations_down_its_awaits_to_the_slow_call(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
-        Write("Program.cs", """
+        ResetSum(program, helper, ("Program.cs", """
             Request.HandleAsync().Wait();
 
             static class Request
@@ -112,8 +108,7 @@ public sealed class McpIdeProfilingTests : McpRig, IClassFixture<RestoredFolders
                 }
             }
 
-            """);
-        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+            """));
         await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["profileAsyncOperations"] = true } });
         JsonElement profiled = await Call(client, McpTools.Profile);
         JsonElement operations = profiled.GetProperty("async");
@@ -138,19 +133,17 @@ public sealed class McpIdeProfilingTests : McpRig, IClassFixture<RestoredFolders
     /// <summary>An agent's profile of a program the debugger holds answers at once rather than waiting on it: refused while
     /// the program is stopped at a breakpoint; and, the program stopping at another as the profile's time runs out, its run
     /// let go unread, saying so; neither leaves a later profile refused as one already under way.</summary>
-    private async Task An_agents_profile_of_a_program_the_debugger_holds_answers_at_once_and_leaves_the_next_free()
+    private async Task An_agents_profile_of_a_program_the_debugger_holds_answers_at_once_and_leaves_the_next_free(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
-        Write("Program.cs", "using System.Diagnostics;\n"
+        ResetSum(program, helper, ("Program.cs", "using System.Diagnostics;\n"
             + "Console.WriteLine(\"begun\");\n"
             + "Stopwatch clock = Stopwatch.StartNew();\n"
             + "long turns = 0;\n"
             + "while (clock.Elapsed < TimeSpan.FromSeconds(3)) { turns = Spin.Turn(turns); }\n"
             + "Console.WriteLine($\"spun {turns}\");\n"
             + "while (true) { turns = Spin.Turn(turns); }\n"
-            + "static class Spin\n{\n    public static long Turn(long turns) => turns + 1;\n}\n");
+            + "static class Spin\n{\n    public static long Turn(long turns) => turns + 1;\n}\n"));
         const string Held = "is paused in the debugger: continue it to profile";
-        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
         // Timed against the program's breakpoints, so with no task events, whose wait for the program's start would meet them.
         await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["profileAsyncOperations"] = false } });
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 2 });

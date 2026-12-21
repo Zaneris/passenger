@@ -12,7 +12,7 @@ namespace Passenger.Tests;
 /// edit's words, and hot_reload answers that Godot reloads each script as it is saved, with nothing else to apply, not that
 /// Hot Reload is off; a click stopping at a breakpoint is said so at once; a condition holds as the game's own if reads it,
 /// and a hit count counts the hits it held on, as every debugger's does. Godot runs headless, its user folders the test's; without a Godot 4 it skips saying why. Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpGodotScriptGameTests : McpRig
 {
     /// <summary>The scene's one node's script: each frame counts, and every tenth says its word and the count.</summary>

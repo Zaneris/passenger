@@ -68,8 +68,9 @@ public sealed class SqlTextTests
                 int caret = random.Next(whole.Length + 1);
                 (int from, string read) = places.Around(caret, kind);
                 (int Start, int End)? near = SqlText.At(read, kind, caret - from) is { } found ? (found.Start + from, found.End + from) : null;
-                Assert.True(whole.AsSpan(from).StartsWith(read) && near == SqlText.At(whole, kind, caret),
-                    $"{kind}, seed {2406 + (int)kind}, step {step}: the statement at {caret} read from {from} is {near}, the whole script's {SqlText.At(whole, kind, caret)}");
+                (int Start, int End)? wholeAt = SqlText.At(whole, kind, caret);
+                Assert.True(whole.AsSpan(from).StartsWith(read) && near == wholeAt,
+                    $"{kind}, seed {2406 + (int)kind}, step {step}: the statement at {caret} read from {from} is {near}, the whole script's {wholeAt}");
             }
         }
         Cases.Each(new (string Holds, string Sql, int Caret, string? At)[]

@@ -53,6 +53,43 @@ public abstract class McpRig : IDisposable
     /// <summary>Takes the test's own Sum project (<see cref="Folder"/>) for a test with no window, off the UI thread.</summary>
     protected async Task<string> TakeFolderAsync() => sum ??= await Folders.TakeAsync("mcp-", WriteSum);
 
+    /// <summary>Captures the initial Program.cs and Helper.cs of the restored Sum project.</summary>
+    protected (string Program, string Helper) SnapshotSum() =>
+        (File.ReadAllText(Path.Combine(Folder, "Program.cs")), File.ReadAllText(Path.Combine(Folder, "Helper.cs")));
+
+    /// <summary>Resets top-level source files in <see cref="Folder"/> back to Sum defaults and writes <paramref name="files"/>.</summary>
+    protected void ResetSum(string program, string helper, params (string Name, string Text)[] files)
+    {
+        HashSet<string> kept = new(StringComparer.OrdinalIgnoreCase) { "Program.cs", "Helper.cs" };
+        foreach ((string name, _) in files)
+        {
+            kept.Add(name);
+        }
+        foreach (string existing in Directory.GetFiles(Folder, "*.cs"))
+        {
+            if (!kept.Contains(Path.GetFileName(existing)))
+            {
+                File.Delete(existing);
+            }
+        }
+        WriteIfChanged("Program.cs", program);
+        WriteIfChanged("Helper.cs", helper);
+        foreach ((string name, string text) in files)
+        {
+            WriteIfChanged(name, text);
+        }
+    }
+
+    /// <summary>Writes a file in <see cref="Folder"/> only when its text differs from disk.</summary>
+    private void WriteIfChanged(string name, string text)
+    {
+        string path = Path.Combine(Folder, name);
+        if (!File.Exists(path) || File.ReadAllText(path) != text)
+        {
+            Write(name, text);
+        }
+    }
+
     private RestoredFolders Folders => folders ?? throw new InvalidOperationException($"{GetType().Name} takes no Sum project: its fixture is not RestoredFolders");
 
     private static string WriteSum(string project)
@@ -113,17 +150,35 @@ public abstract class McpRig : IDisposable
 
     public virtual void Dispose()
     {
+        List<Process> spawned;
         lock (passengers)
         {
-            foreach (Process passenger in passengers)
+            spawned = [.. passengers];
+        }
+        foreach (Process passenger in spawned)
+        {
+            EndInput(passenger);
+        }
+        TimeSpan waitLimit = MainWindow.EndLimit + TimeSpan.FromSeconds(5).Scaled();
+        if (spawned.Count > 1)
+        {
+            ApartScheduler.ForEach("mcp dispose", spawned, 0, CancellationToken.None, passenger =>
             {
-                EndInput(passenger);
-                if (!passenger.WaitForExit(MainWindow.EndLimit + TimeSpan.FromSeconds(5).Scaled()))
+                if (!passenger.WaitForExit(waitLimit))
                 {
                     ChildProcesses.Kill(passenger);
                 }
                 passenger.Dispose();
+            });
+        }
+        else if (spawned.Count == 1)
+        {
+            Process passenger = spawned[0];
+            if (!passenger.WaitForExit(waitLimit))
+            {
+                ChildProcesses.Kill(passenger);
             }
+            passenger.Dispose();
         }
         if (sum is not null)
         {
@@ -655,7 +710,7 @@ public abstract class McpRig : IDisposable
     protected async Task Until(Func<bool> condition, string what)
     {
         TimeSpan limit = TimeSpan.FromMinutes(2);
-        if (!await Waiting.UntilAsync(condition, limit, Cancel, TimeSpan.FromMilliseconds(100)))
+        if (!await Waiting.UntilAsync(condition, limit, Cancel, TimeSpan.FromMilliseconds(20)))
         {
             throw new TimeoutException($"Waited {limit.Scaled().TotalSeconds} s for {what}.{Said()}");
         }
@@ -665,7 +720,7 @@ public abstract class McpRig : IDisposable
     protected async Task Until(Func<Task<bool>> condition, string what)
     {
         TimeSpan limit = TimeSpan.FromMinutes(2);
-        if (!await Waiting.UntilAsync(condition, limit, Cancel, TimeSpan.FromMilliseconds(100)))
+        if (!await Waiting.UntilAsync(condition, limit, Cancel, TimeSpan.FromMilliseconds(20)))
         {
             throw new TimeoutException($"Waited {limit.Scaled().TotalSeconds} s for {what}.{Said()}");
         }

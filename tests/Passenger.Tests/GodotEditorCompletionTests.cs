@@ -11,7 +11,7 @@ namespace Passenger.Tests;
 /// action only that editor holds, added by its own plugin and never saved, completes in IsActionPressed, and once the
 /// editor is gone it is not offered. Its project restores from the packages the Godot found carries, so without a Godot
 /// 4 .NET build each test skips saying why. Run alone: one starts a Godot of its own.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotEditorCompletionTests : IClassFixture<GodotEditorCompletionTests.Game>
 {
     private readonly Game game;

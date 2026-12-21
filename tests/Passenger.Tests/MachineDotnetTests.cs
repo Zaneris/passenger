@@ -17,7 +17,7 @@ namespace Passenger.Tests;
 /// project loads, completes, builds, runs and debugs, Passenger's helpers running on the runtime Passenger runs on; an x64
 /// Passenger the system translates, with no SDK it loads, offers Passenger for this computer and names the x64 SDK. It
 /// changes what Passenger finds and the process's PATH and DOTNET_ROOT, so it runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class MachineDotnetTests : IDisposable
 {

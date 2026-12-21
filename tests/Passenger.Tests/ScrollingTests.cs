@@ -43,15 +43,17 @@ public sealed class ScrollingTests : IClassFixture<ScrollingTests.Project>
                 TimeSpan.FromMinutes(4));
             // The gutter's marks on the lines the scrolls go through.
             TextSnapshot text = editor.Document.Snapshot;
+            string open = window.EditorArea.Active!.Path;
             for (int line = 3; line < 400; line += 7)
             {
                 editor.Selections = SelectionSet.Single(text.GetLineStart(line) + 8);
-                Ui.Run(window, AppActions.ToggleBreakpoint);
+                window.Perform(AppActions.ToggleBreakpoint);
                 if (line % 3 == 0)
                 {
-                    Ui.Run(window, AppActions.ToggleBookmark);
+                    window.Bookmarks.Toggle(open, line);
                 }
             }
+            Ui.Settle();
             Assert.True(editor.LineMarks.Count > 50 && editor.Bookmarks.Count > 15, $"{file} shows {editor.LineMarks.Count} breakpoints and {editor.Bookmarks.Count} bookmarks");
         }
         foreach (bool wrapping in new[] { false, true })

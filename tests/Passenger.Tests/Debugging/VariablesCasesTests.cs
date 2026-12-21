@@ -13,15 +13,13 @@ public class VariablesCasesTests(ITestOutputHelper testOutputHelper)
     /// ToString throws opening to its members.</summary>
     [Gate]
     [Fact]
-    public async Task The_gates_variables_hold_as_one_flow()
-    {
-        await Flow.StepApartAsync("a variable a lambda captures is listed once with its live value, one an async methods block captures too", () => new VariablesCasesTests(testOutputHelper), t => t.A_variable_a_lambda_captures_is_listed_once_with_its_live_value_one_an_async_methods_block_captures_too());
-        await Flow.StepApartAsync("an exception wrapping another reports the inner one", () => new VariablesCasesTests(testOutputHelper), t => t.An_exception_wrapping_another_reports_the_inner_one());
-        await Flow.StepApartAsync("a union shows the value it holds as that values type opening to its members", () => new VariablesCasesTests(testOutputHelper), t => t.A_union_shows_the_value_it_holds_as_that_values_type_opening_to_its_members());
-        await Flow.StepApartAsync("a pointer shows its address and type and opens to what it points at", () => new VariablesCasesTests(testOutputHelper), t => t.A_pointer_shows_its_address_and_type_and_opens_to_what_it_points_at());
-        await Flow.StepApartAsync("DebuggerDisplay renders as Visual Studio does", () => new VariablesCasesTests(testOutputHelper), t => t.DebuggerDisplay_renders_as_Visual_Studio_does());
-        await Flow.StepApartAsync("a value whose ToString throws shows its type and opens to its members", () => new VariablesCasesTests(testOutputHelper), t => t.A_value_whose_ToString_throws_shows_its_type_and_opens_to_its_members());
-    }
+    public Task The_gates_variables_hold_as_one_flow() => Flow.ApartAllAsync(4, () => new VariablesCasesTests(testOutputHelper),
+        ("a variable a lambda captures is listed once with its live value, one an async methods block captures too", t => t.A_variable_a_lambda_captures_is_listed_once_with_its_live_value_one_an_async_methods_block_captures_too()),
+        ("an exception wrapping another reports the inner one", t => t.An_exception_wrapping_another_reports_the_inner_one()),
+        ("a union shows the value it holds as that values type opening to its members", t => t.A_union_shows_the_value_it_holds_as_that_values_type_opening_to_its_members()),
+        ("a pointer shows its address and type and opens to what it points at", t => t.A_pointer_shows_its_address_and_type_and_opens_to_what_it_points_at()),
+        ("DebuggerDisplay renders as Visual Studio does", t => t.DebuggerDisplay_renders_as_Visual_Studio_does()),
+        ("a value whose ToString throws shows its type and opens to its members", t => t.A_value_whose_ToString_throws_shows_its_type_and_opens_to_its_members()));
 
     private async Task A_variable_a_lambda_captures_is_listed_once_with_its_live_value_one_an_async_methods_block_captures_too()
     {
@@ -253,13 +251,11 @@ public class VariablesCasesTests(ITestOutputHelper testOutputHelper)
     /// element under its ranges takes a value set through the array; memory reads at what a pointer or a managed reference
     /// holds, and an address expression resolves in the stopped frame, as one flow.</summary>
     [Fact]
-    public async Task Arrays_open_in_ranges_and_take_values_set_through_them_and_memory_reads_where_a_variable_points()
-    {
-        await Flow.StepApartAsync<VariablesCasesTests>("a multi dimensional array's long outer dimension opens in ranges nested by powers of a hundred", () => new VariablesCasesTests(testOutputHelper), t => t.A_multi_dimensional_arrays_long_outer_dimension_opens_in_ranges_nested_by_powers_of_a_hundred());
-        await Flow.StepApartAsync<VariablesCasesTests>("an element under a multi dimensional array's ranges takes a value set through the array", () => new VariablesCasesTests(testOutputHelper), t => t.An_element_under_a_multi_dimensional_arrays_ranges_takes_a_value_set_through_the_array());
-        await Flow.StepApartAsync<VariablesCasesTests>("a pointer's memory reads at its address and its address expressions resolve in the stopped frame", () => new VariablesCasesTests(testOutputHelper), t => t.A_pointers_memory_reads_at_its_address_and_its_address_expressions_resolve_in_the_stopped_frame());
-        await Flow.StepApartAsync<VariablesCasesTests>("memory can follow a managed reference and read objects, arrays and strings", () => new VariablesCasesTests(testOutputHelper), t => t.A_managed_reference_leads_to_the_bytes_of_its_current_object());
-    }
+    public Task Arrays_open_in_ranges_and_take_values_set_through_them_and_memory_reads_where_a_variable_points() => Flow.ApartAllAsync(4, () => new VariablesCasesTests(testOutputHelper),
+        ("a multi dimensional array's long outer dimension opens in ranges nested by powers of a hundred", t => t.A_multi_dimensional_arrays_long_outer_dimension_opens_in_ranges_nested_by_powers_of_a_hundred()),
+        ("an element under a multi dimensional array's ranges takes a value set through the array", t => t.An_element_under_a_multi_dimensional_arrays_ranges_takes_a_value_set_through_the_array()),
+        ("a pointer's memory reads at its address and its address expressions resolve in the stopped frame", t => t.A_pointers_memory_reads_at_its_address_and_its_address_expressions_resolve_in_the_stopped_frame()),
+        ("memory can follow a managed reference and read objects, arrays and strings", t => t.A_managed_reference_leads_to_the_bytes_of_its_current_object()));
 
     /// <summary>A multi-dimensional array's outer dimension over 100 long opens in ranges nested by powers of a hundred, as a
     /// long array does, no level over a hundred rows, the last ranges to its rows and each row to its elements: a 200,000 by

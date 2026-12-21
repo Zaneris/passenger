@@ -9,7 +9,7 @@ namespace Passenger.Tests;
 /// <summary>Stop while a container configuration is still starting, against a real engine: during the host's build, and
 /// during <c>up</c> while the services held at their start are attached to, it leaves no container, no debugger's CLI
 /// on this machine and no live Debug tab, and says the start was stopped. Skips, saying why, where no Linux engine runs.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class ContainerRunStopsTests(ContainerRunDebuggingTests.Tools tools) : IClassFixture<ContainerRunDebuggingTests.Tools>
 {
     /// <summary>A compose run stopped as it comes up as one flow, every step needing a Linux container engine and the
@@ -28,6 +28,7 @@ public sealed class ContainerRunStopsTests(ContainerRunDebuggingTests.Tools tool
     {
         Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
         (string folder, string project) = ContainerRunsTests.Shop("stops");
+        Restore.Run(Path.Combine(folder, "Shop.slnx"));
         MainWindow window = ContainerRunsTests.Open(folder);
         Assert.True(window.SelectConfiguration("Compose: compose.yaml"));
         try
@@ -125,11 +126,12 @@ public sealed class ContainerRunStopsTests(ContainerRunDebuggingTests.Tools tool
     private static (string Folder, string Project) Slow(string name)
     {
         (string folder, string project) = ContainerRunsTests.Shop(name);
+        Restore.Run(Path.Combine(folder, "Shop.slnx"));
         Directory.CreateDirectory(Path.Combine(folder, "gate"));
         string compose = Path.Combine(folder, "compose.yaml");
         File.WriteAllText(compose, File.ReadAllText(compose)
             .Replace("\"mkdir -p /www", "\"until [ -f /gate/open ]; do sleep 0.2; done && mkdir -p /www", StringComparison.Ordinal)
-            .Replace("interval: 1s, retries: 30 }", "interval: 1s, retries: 600 }\n    volumes: [\"./gate:/gate:ro\"]", StringComparison.Ordinal));
+            .Replace("interval: 200ms, retries: 150 }", "interval: 200ms, retries: 3000 }\n    volumes: [\"./gate:/gate:ro\"]", StringComparison.Ordinal));
         return (folder, project);
     }
 
