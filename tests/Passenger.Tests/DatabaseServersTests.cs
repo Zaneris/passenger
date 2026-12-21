@@ -855,10 +855,11 @@ public sealed class DatabaseServersTests
         }
     }
 
-    /// <summary>Turkish distinguishes i from I even without case sensitivity, so opening a listed table needs the exact
-    /// names of SQL Server's catalog views and their columns.</summary>
+    /// <summary>A SQL Server database under Turkish_CI_AS, which distinguishes i from I even without case sensitivity, so
+    /// opening a listed table needs the exact names of SQL Server's catalog views and their columns; and a table of
+    /// geography, geometry and hierarchyid, whose values SqlClient reads only through an assembly DB Deck doesn't carry.</summary>
     [AvaloniaFact]
-    public void A_SQL_Server_table_under_Turkish_CI_AS_shows_its_keys_indexes_and_DDL_and_takes_an_edit()
+    public void A_SQL_Server_table_under_Turkish_CI_AS_takes_an_edit_and_its_geography_geometry_and_hierarchyid_read_as_text()
     {
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         Assert.SkipWhen(Docker.Said("image", "inspect", SqlServerImage) is null, $"The engine lacks {SqlServerImage}, which this test never pulls: pull it to run the test");
@@ -872,6 +873,13 @@ public sealed class DatabaseServersTests
             Ui.WaitFor(() => Made(Kind, connection, turkish: true), () => $"{SqlServerImage} to hold the shop, its log ending {Docker.Said("logs", "--tail", "5", name)}",
                 TimeSpan.FromMinutes(3));
             Execute(Kind, connection, "CREATE INDEX products_name ON products (name)");
+            Execute(Kind, connection, """
+                CREATE TABLE places (id INT PRIMARY KEY, area geography NULL, layout geometry NULL, node hierarchyid NULL);
+                INSERT places VALUES
+                    (1, geography::Point(47.651, -122.349, 4326), geometry::STGeomFromText('LINESTRING (0 0, 3 4)', 0), hierarchyid::Parse('/1/-2.18/')),
+                    (2, NULL, geometry::STGeomFromText('POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))', 0), hierarchyid::GetRoot()),
+                    (3, geography::STGeomFromText('LINESTRING (-122.36 47.656, -122.343 47.656)', 4326), NULL, NULL);
+                """);
             string folder = TestFolders.Create("database-turkish");
             TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
             TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
@@ -881,31 +889,9 @@ public sealed class DatabaseServersTests
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
                 Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Shop"), () => window.Database.Said.English);
-                foreach (string row in (string[])["Shop", "shop", "dbo", "Tables", "products", "Columns", "Keys", "Indexes"])
-                {
-                    DatabaseTests.Open(window, row);
-                }
-                DatabaseExplorer explorer = window.DatabaseExplorer;
-                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
-                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Key && r.Title.EndsWith("PRIMARY KEY · id", StringComparison.Ordinal));
-                Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Index && r.Title == "products_name · name");
-                DatabaseNode products = explorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "products");
-                explorer.Choose(products);
-                Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
-                Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("products.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said.English);
-                string ddl = window.EditorArea.Active!.Text.Snapshot.ToString();
-                Assert.Contains("PRIMARY KEY CLUSTERED ([id])", ddl, StringComparison.Ordinal);
-                Assert.Contains("INDEX [products_name] ON [dbo].[products] ([name])", ddl, StringComparison.Ordinal);
-
-                explorer.Choose(products);
-                Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
-                Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => window.Database.Said.English);
-                DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
-                Assert.Equal("tea", data.Rows!.Cell(0, 1));
-                Write(window, Tab<CellGrid>(window, "DatabaseTabResults"), (0, 1), "green tea");
-                Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
-                Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
-                Assert.Equal(["green tea", "coffee", "milk"], Names(Kind, connection));
+                Flow.Step("a table under Turkish_CI_AS shows its keys, indexes and DDL and takes an edit", () => TurkishTable(window, connection));
+                Flow.Step("a geography, a geometry and a hierarchyid read as their text in a console, a table page and an export, NULLs among them",
+                    () => SpatialAndHierarchyValues(window, folder));
             }
             finally
             {
@@ -916,6 +902,77 @@ public sealed class DatabaseServersTests
         {
             Docker.Remove(name);
         }
+    }
+
+    private static void TurkishTable(MainWindow window, string connection)
+    {
+        const DatabaseKind Kind = DatabaseKind.SqlServer;
+        foreach (string row in (string[])["Shop", "shop", "dbo", "Tables", "products", "Columns", "Keys", "Indexes"])
+        {
+            DatabaseTests.Open(window, row);
+        }
+        DatabaseExplorer explorer = window.DatabaseExplorer;
+        Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
+        Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Key && r.Title.EndsWith("PRIMARY KEY · id", StringComparison.Ordinal));
+        Assert.Contains(explorer.Rows, r => r.Kind == DatabaseNodeKind.Index && r.Title == "products_name · name");
+        DatabaseNode products = explorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "products");
+        explorer.Choose(products);
+        Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith("products.sql", StringComparison.Ordinal) == true && !window.Database.Busy, () => window.Database.Said.English);
+        string ddl = window.EditorArea.Active!.Text.Snapshot.ToString();
+        Assert.Contains("PRIMARY KEY CLUSTERED ([id])", ddl, StringComparison.Ordinal);
+        Assert.Contains("INDEX [products_name] ON [dbo].[products] ([name])", ddl, StringComparison.Ordinal);
+
+        explorer.Choose(products);
+        Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => window.Database.Said.English);
+        DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
+        Assert.Equal("tea", data.Rows!.Cell(0, 1));
+        Write(window, Tab<CellGrid>(window, "DatabaseTabResults"), (0, 1), "green tea");
+        Assert.True(window.Perform(AppActions.DatabaseSubmit), "Submit did not run");
+        Ui.WaitFor(() => data is { Reading: false, Edits.IsEmpty: true }, () => data.Said.English);
+        Assert.Equal(["green tea", "coffee", "milk"], Names(Kind, connection));
+    }
+
+    /// <summary>The places table's geography, geometry and hierarchyid, each read from its bytes (#3404): the spatial ones as
+    /// their Well-Known Text, a hierarchyid as its path, a NULL as none, alike in a console's result, the table's page and
+    /// its export to CSV, where SqlClient would read none without Microsoft.SqlServer.Types.</summary>
+    private static void SpatialAndHierarchyValues(MainWindow window, string folder)
+    {
+        string?[][] expected =
+        [
+            ["POINT (-122.349 47.651)", "LINESTRING (0 0, 3 4)", "/1/-2.18/"],
+            [null, "POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))", "/"],
+            ["LINESTRING (-122.36 47.656, -122.343 47.656)", null, null],
+        ];
+        void Holds(string where, object?[][] rows) => Assert.True(
+            rows.Length == 3 && Enumerable.Range(0, 3).All(r => Enumerable.Range(0, 3).All(c => Equals(rows[r][c + 1], expected[r][c]))),
+            $"{where} holds [{string.Join("; ", rows.Select(r => string.Join(", ", r.Skip(1).Select(v => v?.ToString() ?? "NULL"))))}]");
+
+        SqlConsole console = DatabaseTests.ConsoleOn(window, "Shop");
+        DatabaseTests.Run(window, "SELECT id, area, layout, node FROM places ORDER BY id");
+        Assert.True(console.Results is [{ Error: null, Sets: [_] }], $"The console's result: {console.Said.English}");
+        Holds("The console's result", console.Results[0].Sets[0].Rows);
+
+        DatabaseNode places = window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == "places");
+        window.DatabaseExplorer.Choose(places);
+        Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+        Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 }, () => window.Database.Said.English);
+        Holds("The table's page", window.EditorArea.Active!.DatabaseTable!.Rows!.Rows);
+
+        List<string> told = [];
+        window.Actions.Work.Told += (_, outcome) => told.Add(outcome.Said.Shown);
+        ListBox tree = window.DatabaseExplorer.GetVisualDescendants().OfType<ListBox>().Single(l => l.Name == "DatabaseTree");
+        window.DatabaseExplorer.Choose(places);
+        Ui.ChooseFromMenu(tree, "Export Data…");
+        Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseExportDialog>().Any(d => d.IsVisible), "the export dialog");
+        DatabaseExportDialog export = window.OwnedWindows.OfType<DatabaseExportDialog>().Single(d => d.IsVisible);
+        string exported = Path.Combine(folder, "places.csv");
+        export.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "ExportFile").Text = exported;
+        Ui.ClickButton(export, "Export");
+        Ui.WaitFor(() => told.Any(t => t.StartsWith("Exported 3 rows", StringComparison.Ordinal)), () => string.Join("; ", told), TimeSpan.FromMinutes(1));
+        Assert.Equal("id,area,layout,node\r\n1,POINT (-122.349 47.651),\"LINESTRING (0 0, 3 4)\",/1/-2.18/\r\n2,,\"POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))\",/\r\n"
+            + "3,\"LINESTRING (-122.36 47.656, -122.343 47.656)\",,\r\n", File.ReadAllText(exported));
     }
 
     /// <summary>SQL Server 2025's embeddings in a float32 and a float16 vector column: each column's full type said by the

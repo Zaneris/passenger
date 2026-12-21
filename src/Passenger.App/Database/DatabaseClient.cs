@@ -840,15 +840,27 @@ internal static partial class DatabaseClient
     }
 
     /// <summary>A reader's value that is not null as a row's cell holds it, the one read every table page, console result
-    /// and export takes: a SQL Server vector as its values (<see cref="DatabaseVector"/>), an array, a list or another value
-    /// made of others as its database writes it (<see cref="DatabaseComposite"/>), a stream of bytes as its bytes, any other
-    /// as its driver reads it, or as its text where the driver maps its type to none of .NET's.</summary>
+    /// and export takes: a SQL Server vector as its values (<see cref="DatabaseVector"/>), its geography, geometry and
+    /// hierarchyid as text (<see cref="SqlServerClrTypes"/>) and another CLR type as bytes, a value made of others as its
+    /// database writes it (<see cref="DatabaseComposite"/>), a stream as its bytes, any other as its driver reads it, or as
+    /// its text where the driver maps its type to none of .NET's.</summary>
     internal static object Cell(DbDataReader reader, int column)
     {
+        // SqlClient reads these only through Microsoft.SqlServer.Types, which DB Deck doesn't carry: their bytes are read instead.
+        if (reader is SqlDataReader sql && SqlServerClrTypes.Of(reader.GetDataTypeName(column)) is { } kind)
+        {
+            byte[] bytes = sql.GetSqlBytes(column).Value;
+            return SqlServerClrTypes.Text(kind, bytes) ?? (object)bytes;
+        }
         object value;
         try
         {
             value = reader.GetValue(column);
+        }
+        catch (Exception unloaded) when (reader is SqlDataReader clr && unloaded is FileNotFoundException or FileLoadException)
+        {
+            // A CLR type of the database's own, whose assembly DB Deck can't load, is shown as its bytes.
+            return clr.GetSqlBytes(column).Value;
         }
         catch (InvalidCastException) when (reader is DuckDB.NET.Data.DuckDBDataReader && NullableList(reader.GetFieldType(column)) is { } nullable)
         {
