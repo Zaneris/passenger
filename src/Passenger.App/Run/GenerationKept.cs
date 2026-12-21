@@ -13,7 +13,7 @@ public sealed class GenerationKept
     /// <summary>The models found making none, by the models themselves: a landing asks it of every project.</summary>
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ProjectModel, object> none = new();
 
-    private (IReadOnlyList<ProjectModel> Projects, IReadOnlyList<Passenger.Host.Stamp> Read, string Folder, IReadOnlyList<RunConfiguration> Made)? composed;
+    private (IReadOnlyList<ProjectModel> Projects, IReadOnlyList<Passenger.Host.Stamp> Read, IReadOnlyList<string> ComposeProjects, string Folder, IReadOnlyList<RunConfiguration> Made)? composed;
 
     /// <summary>Each program's configurations, before they are named apart, with the package drawing for a terminal it reached.</summary>
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ProjectModel, MadeConfigurations> made = new();
@@ -52,17 +52,28 @@ public sealed class GenerationKept
         }
     }
 
-    /// <summary>The compose configurations found for a workspace of the same folder, read from the same solution (and so of
-    /// the same Docker Compose projects), with the same projects by path; null where they were found for others, or never.</summary>
+    /// <summary>The compose configurations found for a workspace of the same folder and Docker Compose projects (asked of its
+    /// solution only where it was read again), with the same projects by path; null where they were found for others, or never.</summary>
     public IReadOnlyList<RunConfiguration>? ComposeOf(WorkspaceModel workspace, IReadOnlyList<ProjectModel> projects)
     {
-        return composed is { } kept && PathNames.Same(kept.Folder, workspace.Folder) && ReferenceEquals(kept.Read, workspace.ReadFrom) && ProjectModel.SamePaths(kept.Projects, projects)
-            ? kept.Made : null;
+        if (composed is not { } kept || !PathNames.Same(kept.Folder, workspace.Folder) || !ProjectModel.SamePaths(kept.Projects, projects))
+        {
+            return null;
+        }
+        if (!ReferenceEquals(kept.Read, workspace.ReadFrom))
+        {
+            if (!kept.ComposeProjects.SequenceEqual(workspace.ComposeProjects, StringComparer.Ordinal))
+            {
+                return null;
+            }
+            composed = kept with { Read = workspace.ReadFrom };
+        }
+        return kept.Made;
     }
 
     /// <summary>Keeps the compose configurations found for a workspace's projects.</summary>
     public void Composed(WorkspaceModel workspace, IReadOnlyList<ProjectModel> projects, IReadOnlyList<RunConfiguration> made) =>
-        composed = (projects, workspace.ReadFrom, workspace.Folder, made);
+        composed = (projects, workspace.ReadFrom, workspace.ComposeProjects, workspace.Folder, made);
 
     /// <summary>Lets go of all it kept: a launch profile or a compose file may have come, gone or changed.</summary>
     public void Forget()

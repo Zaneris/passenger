@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
 using Passenger.App.State;
@@ -185,6 +186,7 @@ public sealed class ProjectModels
         {
             known[path] = project;
             under[path] = value.Given.GetValueOrDefault(path);
+            unkeptSince.Add(path);
         }
         if (value.Projects.Count > 0)
         {
@@ -222,6 +224,8 @@ public sealed class ProjectModels
         asked = new(StringComparer.Ordinal);
         known.Clear();
         under.Clear();
+        unkeptSince.Clear();
+        lastKept = null;
         made.Clear();
         Problem = null;
         MissingSdk = null;
@@ -274,6 +278,7 @@ public sealed class ProjectModels
         {
             known.Remove(path);
             under.Remove(path);
+            unkeptSince.Add(path);
             made.Remove(path);
         }
     }
@@ -386,11 +391,11 @@ public sealed class ProjectModels
         }
         running = generation;
         Rounds++;
-        List<string> projects = [.. Ordered(next.Workspace, next.Active)];
+        List<string> projects = Ordered(next.Workspace, next.Active);
         Dictionary<string, string> properties = Properties(next.Workspace);
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = Each(next.Workspace);
-        asked = projects.ToDictionary(p => p, p => GivenOf(properties, each, p), StringComparer.Ordinal);
-        Dictionary<string, EvaluatedProject> before = new(StringComparer.Ordinal);
+        asked = GivenOfEach(projects, properties, each);
+        Dictionary<string, EvaluatedProject> before = new(projects.Count, StringComparer.Ordinal);
         foreach (string path in projects)
         {
             // One given otherwise (another configuration, or the solution mapping it to another) is evaluated again, however its inputs stand.
@@ -404,35 +409,67 @@ public sealed class ProjectModels
     }
 
     /// <summary>The workspace's projects, the active file's first and then those it references as last evaluated, through
-    /// their references: what the language server loads first.</summary>
-    private IEnumerable<string> Ordered(WorkspaceModel workspace, string? active)
+    /// their references: what the language server loads first. Made in lists of their size, as every round asks it.</summary>
+    private List<string> Ordered(WorkspaceModel workspace, string? active)
     {
-        List<string> paths = [.. workspace.Projects.Where(p => p.Exists).Select(p => p.Path).Distinct(StringComparer.Ordinal)];
-        if (active is null || ProjectModel.Owning(workspace.Projects, active) is not { } owner || !paths.Contains(owner.Path))
+        List<string> paths = new(workspace.Projects.Count);
+        HashSet<string> listed = new(workspace.Projects.Count, StringComparer.Ordinal);
+        foreach (ProjectModel project in workspace.Projects)
+        {
+            if (project.Exists && listed.Add(project.Path))
+            {
+                paths.Add(project.Path);
+            }
+        }
+        if (active is null || ProjectModel.Owning(workspace.Projects, active) is not { } owner || !listed.Contains(owner.Path))
         {
             return paths;
         }
-        List<string> first = [];
+        List<string> ordered = new(paths.Count);
+        HashSet<string> first = new(StringComparer.Ordinal);
         Queue<string> next = new([owner.Path]);
         while (next.TryDequeue(out string? path))
         {
-            if (first.Contains(path) || !paths.Contains(path))
+            if (!listed.Contains(path) || !first.Add(path))
             {
                 continue;
             }
-            first.Add(path);
+            ordered.Add(path);
             foreach (string reference in known.GetValueOrDefault(path)?.Dependencies.SelectMany(d => d.Projects) ?? [])
             {
                 next.Enqueue(PathNames.Canonical(reference));
             }
         }
-        return [.. first, .. paths.Except(first, StringComparer.Ordinal)];
+        foreach (string path in paths)
+        {
+            if (!first.Contains(path))
+            {
+                ordered.Add(path);
+            }
+        }
+        return ordered;
     }
 
     /// <summary>What a project's evaluation is given, as a key its kept evaluation carries (<see cref="ProjectModelCache.Given"/>):
     /// the solution's properties and its own (<see cref="Each"/>), the configuration and platform the solution maps it to.</summary>
     public static string GivenOf(IReadOnlyDictionary<string, string> properties, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each, string project) =>
         KeyOf(HostProperties.Of(properties, each, project));
+
+    /// <summary>What each project is given (<see cref="GivenOf"/>), the solution's alone keyed once for every project with none
+    /// of its own: a round asks it of every project.</summary>
+    private static Dictionary<string, string> GivenOfEach(IReadOnlyList<string> projects, IReadOnlyDictionary<string, string> properties,
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each)
+    {
+        string? shared = null;
+        Dictionary<string, string> given = new(projects.Count, StringComparer.Ordinal);
+        foreach (string project in projects)
+        {
+            given[project] = each is not null && each.TryGetValue(project, out IReadOnlyDictionary<string, string>? own) && own.Count > 0
+                ? GivenOf(properties, each, project)
+                : shared ??= GivenOf(properties, each, project);
+        }
+        return given;
+    }
 
     /// <summary>Global properties as a key, whatever their order: the one way a kept evaluation or design-time build names
     /// what it was given (<see cref="GivenOf"/>, <see cref="ProjectBuilds.GivenOf"/>).</summary>
@@ -635,6 +672,7 @@ public sealed class ProjectModels
             }
             known[one.Project.Path] = one.Project;
             under[one.Project.Path] = one.Given;
+            unkeptSince.Add(one.Project.Path);
             changed.Add(one.Project.Path);
             if (one.Project.Complete)
             {
@@ -647,7 +685,9 @@ public sealed class ProjectModels
         }
     }
 
-    /// <summary>The workspace's complete evaluations, kept for the folder's next opening.</summary>
+    /// <summary>The workspace's complete evaluations, kept for the folder's next opening: where the last keeping was of the
+    /// same projects with the same SDK, only those whose evaluation came or went since (<see cref="unkeptSince"/>) are
+    /// weighed again, so a round's end costs its own projects; else every one of them.</summary>
     private void Keep(IReadOnlyList<string> projects)
     {
         if (kept is null || sdk is null)
@@ -655,9 +695,10 @@ public sealed class ProjectModels
             return;
         }
         unkept = false;
-        Dictionary<string, EvaluatedProject> complete = new(StringComparer.Ordinal);
-        Dictionary<string, string> given = new(StringComparer.Ordinal);
-        foreach (string path in projects)
+        bool since = lastKept is { } last && last.Sdk == sdk && last.Of.Count == projects.Count && projects.All(last.Of.Contains);
+        ImmutableDictionary<string, EvaluatedProject>.Builder complete = since ? lastKept!.Value.Complete.ToBuilder() : ImmutableDictionary.CreateBuilder<string, EvaluatedProject>(StringComparer.Ordinal);
+        ImmutableDictionary<string, string>.Builder given = since ? lastKept!.Value.Given.ToBuilder() : ImmutableDictionary.CreateBuilder<string, string>(StringComparer.Ordinal);
+        foreach (string path in since ? unkeptSince.Where(asked.ContainsKey) : projects)
         {
             // Only what was given as the round asked last gives it: one landing late from a round before it is not.
             if (known.TryGetValue(path, out EvaluatedProject? evaluated) && evaluated.Complete && asked.TryGetValue(path, out string? key) && under.GetValueOrDefault(path) == key)
@@ -665,9 +706,23 @@ public sealed class ProjectModels
                 complete[path] = evaluated;
                 given[path] = key;
             }
+            else
+            {
+                complete.Remove(path);
+                given.Remove(path);
+            }
         }
-        kept.Set(new ProjectModelCache { Sdk = sdk, Given = given, Projects = complete });
+        unkeptSince.Clear();
+        lastKept = (since ? lastKept!.Value.Of : new HashSet<string>(projects, StringComparer.Ordinal), sdk, complete.ToImmutable(), given.ToImmutable());
+        kept.Set(new ProjectModelCache { Sdk = sdk, Given = lastKept.Value.Given, Projects = lastKept.Value.Complete });
     }
+
+    /// <summary>What <see cref="Keep"/> last kept, for the projects it was of, never changed once kept (the store writes it
+    /// later); null before it has, or since the folder was let go.</summary>
+    private (HashSet<string> Of, string Sdk, ImmutableDictionary<string, EvaluatedProject> Complete, ImmutableDictionary<string, string> Given)? lastKept;
+
+    /// <summary>The projects whose evaluation came or went since <see cref="Keep"/> last kept.</summary>
+    private readonly HashSet<string> unkeptSince = new(StringComparer.Ordinal);
 
     /// <summary>Whether an evaluation stands: complete, and everything it read as it was then.</summary>
     internal static bool Holds(EvaluatedProject evaluated) => Holds(evaluated, Stamps.Holds);

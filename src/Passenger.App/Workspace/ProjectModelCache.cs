@@ -19,10 +19,10 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
 
     /// <summary>What each project's evaluation was given, as a key (<see cref="ProjectModels.GivenOf"/>), by its path: an
     /// evaluation stands only for a project given the same, as its solution and configuration give it now.</summary>
-    public Dictionary<string, string> Given { get; init; } = [];
+    public IReadOnlyDictionary<string, string> Given { get; init; } = new Dictionary<string, string>();
 
     /// <summary>Each project's evaluation, complete, by its path.</summary>
-    public Dictionary<string, EvaluatedProject> Projects { get; init; } = [];
+    public IReadOnlyDictionary<string, EvaluatedProject> Projects { get; init; } = new Dictionary<string, EvaluatedProject>();
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
@@ -140,7 +140,7 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     /// <summary>An entry left out that has no path, or is not complete (a multi-targeted project's outer evaluation alone).</summary>
     public ProjectModelCache Clamped() => this with
     {
-        Projects = (Projects ?? []).Where(p => p.Value is { Path.Length: > 0, Complete: true }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
-        Given = new(Given ?? [], StringComparer.Ordinal),
+        Projects = (Projects ?? new Dictionary<string, EvaluatedProject>()).Where(p => p.Value is { Path.Length: > 0, Complete: true }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
+        Given = new Dictionary<string, string>(Given ?? new Dictionary<string, string>(), StringComparer.Ordinal),
     };
 }

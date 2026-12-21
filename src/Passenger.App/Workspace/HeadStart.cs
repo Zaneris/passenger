@@ -146,7 +146,7 @@ public sealed class HeadStart
         {
             return read;
         }
-        Dictionary<string, EvaluatedProject> evaluated = (await Evaluations).Projects;
+        IReadOnlyDictionary<string, EvaluatedProject> evaluated = (await Evaluations).Projects;
         return read.WithProjects(p => evaluated.TryGetValue(p.Path, out EvaluatedProject? project) ? ProjectModel.From(p.Path, project) : p);
     }
 
@@ -272,7 +272,7 @@ public sealed class HeadStart
     /// that still stands taken as it is, the rest made by the host (<paramref name="make"/>: given those to make and where
     /// each one made lands, it answers how many it made and in how many seconds), and the log told which, in the kind's
     /// words (<paramref name="verb"/>, with <paramref name="after"/> following the folder).</summary>
-    private async Task<Dictionary<string, T>> TakenOrMadeAsync<T>(ProjectHost host, List<string> projects, Dictionary<string, T>? before, Func<string, T, bool> stands,
+    private async Task<Dictionary<string, T>> TakenOrMadeAsync<T>(ProjectHost host, List<string> projects, IReadOnlyDictionary<string, T>? before, Func<string, T, bool> stands,
         string verb, string after, Func<List<string>, Action<string, T>, Task<(int Made, double Seconds)>> make)
     {
         Dictionary<string, T> all = new(StringComparer.Ordinal);

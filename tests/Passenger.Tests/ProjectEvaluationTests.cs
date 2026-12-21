@@ -494,25 +494,48 @@ public sealed class ProjectEvaluationTests : IDisposable
     }
 
     /// <summary>A batch of one project's evaluation costs the window's thread its own project's work, whatever the solution
-    /// holds (#3397): one project edited in a solution of many lands allocating what it does in one of a few, but for the
-    /// lists made again of the projects and their run configurations, as every pass a landing makes is carried by the
-    /// batch's projects alone.</summary>
+    /// holds (#3397): one project edited among many lands as among a few (more than the Explorer shows), but for the lists
+    /// made again of the projects and run configurations, keeps its own evaluation and asks its own restore alone; an import
+    /// written that no project reads costs a round's weighing, and changes the watcher lost the Explorer's tree shown again
+    /// beside it, never the solution read and the run configurations made again.</summary>
     private void A_batch_of_one_projects_evaluation_costs_the_window_what_it_does_in_a_solution_of_a_few()
     {
-        const int Few = 10;
+        const int Few = 40;
         const int Many = 160;
-        long few = LandingOfOne(Solution("few", Few), Few);
-        long many = LandingOfOne(Solution("many", Many), Many);
-        long each = (many - few) / (Many - Few);
+        Costs few = CostsIn(Solution("few", Few), Few);
+        Costs many = CostsIn(Solution("many", Many), Many);
+        long each = (many.Landing - few.Landing) / (Many - Few);
         Assert.True(each <= EachOtherProject,
-            $"A batch of one project's evaluation landing allocated {many} bytes on the window's thread in a solution of {Many} projects and {few} in one of {Few}: "
+            $"A batch of one project's evaluation landing allocated {many.Landing} bytes on the window's thread in a solution of {Many} projects and {few.Landing} in one of {Few}: "
             + $"{each} bytes for each other project, where at most {EachOtherProject} is the lists made again of them, so a large solution's load costs the square of its projects");
+        Assert.True(many.Restores <= 2, $"A batch of one project's evaluation landing had Migrations ask {many.Restores} projects' restores in a solution of {Many}, where only the project evaluated could have changed");
+        long again = (many.ReadAgain - few.ReadAgain) / (Many - Few);
+        Assert.True(again <= EachOtherProjectReadAgain,
+            $"An import written that no project reads cost the window's thread {many.ReadAgain} bytes in a solution of {Many} projects and {few.ReadAgain} in one of {Few}: "
+            + $"{again} bytes for each other project, where at most {EachOtherProjectReadAgain} is a round's weighing of them, so a written import reads the whole solution again");
+        long lost = (many.Lost - few.Lost) / (Many - Few);
+        Assert.True(lost <= EachOtherProjectLost,
+            $"Changes the folder's watcher lost cost the window's thread {many.Lost} bytes in a solution of {Many} projects and {few.Lost} in one of {Few}: "
+            + $"{lost} bytes for each other project, where at most {EachOtherProjectLost} is the Explorer's tree shown again and a round's weighing, so lost changes make the run configurations or the solution anew");
     }
 
     /// <summary>What a landing may allocate for each project it leaves as it was: the workspace's, its solution's and the
     /// Solution view's lists made again of them, a reference each, and the run configurations' list, which grows with the
     /// programs among them (here every tenth).</summary>
     private const int EachOtherProject = 64;
+
+    /// <summary>What a folder read again as heard may allocate for each project its written import left as it was: the round of
+    /// evaluations it asks for listing them, what each is given and which stand (a few lists and tables of them).</summary>
+    private const int EachOtherProjectReadAgain = 160;
+
+    /// <summary>What changes the folder's watcher lost may allocate for each project they left as it was: the Explorer's tree
+    /// shown again (a row and its node each) and a round's weighing of them, where the run configurations made anew cost
+    /// some 4 KB a project.</summary>
+    private const int EachOtherProjectLost = 2048;
+
+    /// <summary>What a solution's window spent as one project's evaluation landed (the least of three rounds), the most restores
+    /// Migrations asked of a round, and what an import written that no project reads cost (the least of three).</summary>
+    private sealed record Costs(long Landing, int Restores, long ReadAgain, long Lost);
 
     /// <summary>A solution of <paramref name="count"/> projects in tens, each referencing the one before it in its ten, whose
     /// last is a program.</summary>
@@ -540,20 +563,26 @@ public sealed class ProjectEvaluationTests : IDisposable
 
         """;
 
-    /// <summary>What the window's thread allocates as one project's evaluation lands, once the solution's are all in: the least
-    /// of three rounds, each the project's file written again and its round held until the window has run all else.</summary>
-    private static long LandingOfOne(string at, int count)
+    /// <summary>What the window's thread allocates as one project's evaluation lands, once the solution's are all in, in a window
+    /// keeping its state: the least of three rounds, each the project's file written again and its round held until the window
+    /// has run all else; then as an import no project reads is written, and as the watcher loses changes, the least of three
+    /// each, each until the window is quiet. Each measure begins collected, so no collection's end counts in it.</summary>
+    private Costs CostsIn(string at, int count)
     {
-        MainWindow window = Ui.OpenFolder(Path.Combine(at, "Many.slnx"), 600, 400, languageServer: false);
+        MainWindow window = Ui.Keeping(Path.Combine(at, "Many.slnx"), PathNames.Canonical(TestFolders.Create("evaluation-state-")));
         Passenger.App.Workspace.ProjectModels models = window.Session.Models;
         Ui.WaitFor(() => models is { IsComplete: true } && models.Evaluations >= count, $"the {count} projects evaluated", TimeSpan.FromMinutes(3));
         string edited = PathNames.Canonical(Path.Combine(at, "P1", "P1.csproj"));
         long least = long.MaxValue;
+        int restores = 0;
         for (int round = 1; round <= 3; round++)
         {
             Ui.Settle();
+            int asked = window.Session.EfProjects.RestoresAsked;
             TaskCompletionSource release = new();
             Task reached = models.HoldEvaluation(edited, release.Task);
+            // Unheard by the folder's watcher through the round, whose batch and the round it asks would be no part of the landing.
+            using IDisposable deaf = window.FolderWatcher!.Deaf();
             TestFolders.Write(at, "P1/P1.csproj", ManyProject(1, round));
             // Asked here, the round goes on at once on this thread as it is let go, never behind the landing it waits for.
             window.Session.Evaluate();
@@ -563,6 +592,7 @@ public sealed class ProjectEvaluationTests : IDisposable
             Ui.PumpUntil(() => drained, "the window's work before P1's evaluation run");
             release.SetResult();
             Assert.True(Waiting.Until(() => models.Landing, TimeSpan.FromSeconds(60)), "P1's evaluation never came back to land once let go");
+            Collected();
             long before = GC.GetAllocatedBytesForCurrentThread();
             long after = 0;
             // Posted below input after the landing, it runs once the landing and what it posted above it have.
@@ -570,9 +600,42 @@ public sealed class ProjectEvaluationTests : IDisposable
             Ui.PumpUntil(() => after != 0, "P1's evaluation landed");
             least = Math.Min(least, after - before);
             Ui.Settle();
+            restores = Math.Max(restores, window.Session.EfProjects.RestoresAsked - asked);
+        }
+        long readAgain = long.MaxValue;
+        for (int round = 1; round <= 3; round++)
+        {
+            Ui.Settle();
+            int rounds = models.Rounds;
+            Collected();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            TestFolders.Write(at, "Unread.props", $"<Project>\n  <PropertyGroup>\n    <Unread>{round}</Unread>\n  </PropertyGroup>\n</Project>\n");
+            Ui.WaitFor(() => models.Rounds > rounds, "the folder read again as its watcher heard an import written");
+            Ui.Settle();
+            readAgain = Math.Min(readAgain, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+        long lost = long.MaxValue;
+        for (int round = 1; round <= 3; round++)
+        {
+            Ui.Settle();
+            int rounds = models.Rounds;
+            Collected();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            window.FolderWatcher!.Fail(PathNames.Canonical(at), new IOException("The watch of the folder failed"));
+            Ui.WaitFor(() => models.Rounds > rounds, "the folder read again as its watcher lost its changes");
+            Ui.Settle();
+            lost = Math.Min(lost, GC.GetAllocatedBytesForCurrentThread() - before);
         }
         window.Close();
-        return least;
+        return new Costs(least, restores, readAgain, lost);
+    }
+
+    /// <summary>Everything let go collected, so no collection under way ends inside a measure and counts its unused room.</summary>
+    private static void Collected()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
     }
 
     /// <summary>A window on the solution with no C# language server: the Solution view's projects are the project host's

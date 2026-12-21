@@ -162,8 +162,16 @@ public partial class MainWindow
         bool readAgain = changes.Lost || programsMade || written.Any(p => FolderWatcher.IsReadFor(p) && !WorkspaceModel.IsProjectFile(p));
         if (readAgain)
         {
-            // Lost changes may have been a project's or the solution's: read again, which shows the whole Explorer anew.
-            session.CameOrWent(cameOrWent, readAgain: true);
+            // Lost changes may have been a project's or the solution's: read again where the solution was written, else shown anew.
+            if (written.Any(p => PathNames.HasExtension(p, [Passenger.Workspace.SharedProjects.Extension, Passenger.Host.EvaluatedItem.SharedItemsExtension])))
+            {
+                // A shared project's items are read as text with the folder's read.
+                session.CameOrWent(cameOrWent, readAgain: true);
+            }
+            else
+            {
+                session.ReadAgainHeard(cameOrWent, changes.Lost);
+            }
         }
         else if (changes.Structure)
         {
@@ -261,6 +269,7 @@ public partial class MainWindow
         session.GodotScenes.FilesChanged(changes.Paths);
         session.MSBuild.FilesChanged(changes.Paths, changes.Structure);
         session.MSBuild.Restored(changes.Restored);
+        session.EfProjects.Restored(changes.Restored, changes.Lost);
         session.Web?.FilesChanged(changes.Paths);
         session.Stylesheets.FilesChanged([.. changes.Paths, .. changes.ComeOrGone, .. changes.Restored], every: changes.Lost || changes.Overflowed);
         EndpointFilesChanged(changes);

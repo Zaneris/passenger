@@ -554,26 +554,41 @@ public sealed class ProjectBuilds
         // Each folder the changes name or lie under, so only a project's the batch reaches is asked of the disk.
         HashSet<string>? named = changes.Lost ? null : new(changes.Paths, PathNames.Comparer);
         HashSet<string>? reached = named is null ? null : new(named.SelectMany(Above), PathNames.Comparer);
+        // A folder above the round's projects among those named (one moved or deleted whole) asks each project's folders above it.
+        bool above = named is not null && named.Any(FoldersAbove(asked).Contains);
         foreach (string project in asked.Where(waiting.ContainsKey))
         {
             // Named by these changes too: a project missing all along fails at once in the host, holding nothing.
-            if (Path.GetDirectoryName(project) is { } place && (named is null || reached!.Contains(place) || Above(place).Skip(1).Any(named.Contains))
+            if (Path.GetDirectoryName(project) is { } place && (named is null || reached!.Contains(place) || above && Above(place).Skip(1).Any(named.Contains))
                 && !Directory.Exists(place))
             {
                 host.End(WorkspaceWords.FolderDeletedUnderBuild(project));
                 return;
             }
         }
+    }
 
-        // A path and each folder its name lies under.
-        static IEnumerable<string> Above(string path)
+    /// <summary>A path and each folder its name lies under.</summary>
+    private static IEnumerable<string> Above(string path)
+    {
+        for (string? at = path; !string.IsNullOrEmpty(at); at = Path.GetDirectoryName(at))
         {
-            for (string? at = path; !string.IsNullOrEmpty(at); at = Path.GetDirectoryName(at))
-            {
-                yield return at;
-            }
+            yield return at;
         }
     }
+
+    /// <summary>The folders above a round's projects' folders, made once for the round: every batch the watcher hears while it
+    /// builds asks it.</summary>
+    private HashSet<string> FoldersAbove(List<string> round)
+    {
+        if (!ReferenceEquals(foldersAbove.Round, round))
+        {
+            foldersAbove = (round, new HashSet<string>(round.Select(Path.GetDirectoryName).OfType<string>().SelectMany(f => Above(f).Skip(1)), PathNames.Comparer));
+        }
+        return foldersAbove.Above;
+    }
+
+    private (List<string>? Round, HashSet<string> Above) foldersAbove = (null, []);
 
     /// <summary>Whether no folder about to go or move holds a project, or what its last builds read (<see cref="HoldOff"/>).</summary>
     private bool Unheld(string project) => !heldOff.Any(h => h.Holds(project, known.GetValueOrDefault(project)?.Inputs));
