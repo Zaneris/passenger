@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using Passenger.App.Run;
@@ -1749,6 +1751,34 @@ public sealed partial class CSharpService : IAsyncDisposable
         if (session == started && !disposed && documents.GetValueOrDefault(open) == features && features.Connect(started))
         {
             Connected?.Invoke(this, open);
+        }
+    }
+
+    /// <summary>The project of the folder's a file is shown in: that of the server's context it is shown in, else the one
+    /// holding it; null for none.</summary>
+    internal string? ProjectOf(OpenDocument document)
+    {
+        IReadOnlyList<ProjectModel> projects = ProjectsNow?.Invoke() ?? workspace?.Projects ?? [];
+        return (CompilationSymbols.Named(projects, document.Path, document.ProjectContext) ?? ProjectModel.Owning(projects, document.Path))?.Path;
+    }
+
+    /// <summary>The projects whose compilation each language server has stood on: it answered a file's own diagnostics or a
+    /// part of a list of fixes from it, or said it stood when asked for what binds nothing. A list asked in one waits for
+    /// the server's first part, as no load's end is left to open before (<see cref="CodeActions"/>).</summary>
+    private readonly ConditionalWeakTable<LanguageServer, ConcurrentDictionary<string, bool>> compiled = new();
+
+    /// <summary>Whether the window's language server has stood on the compilation of the project a file is shown in; never
+    /// while a test asks as though none had compiled (<see cref="LspDocument.AsIfUncompiled"/>).</summary>
+    internal bool HasCompiled(OpenDocument document) =>
+        !LspDocument.AsIfUncompiled && Session?.Server is { } server && compiled.TryGetValue(server, out ConcurrentDictionary<string, bool>? stood)
+        && ProjectOf(document) is { } project && stood.ContainsKey(project);
+
+    /// <summary>Notes that the server stood on the compilation of the project a file is shown in.</summary>
+    internal void Compiled(OpenDocument document)
+    {
+        if (Session?.Server is { } server && ProjectOf(document) is { } project)
+        {
+            compiled.GetValue(server, static _ => new(PathNames.Comparer)).TryAdd(project, true);
         }
     }
 

@@ -160,6 +160,8 @@ internal sealed class UnboundCodeActionsHandler(ICodeFixService fixes, ICodeRefa
         {
             return new UnboundCodeActions { Compiled = true };
         }
+        // The first rows a list may show as a load ends are a person's to wait for: what reads whole projects gives way to them.
+        using IDisposable asked = AskedFirst.Asking();
         request.Part = CodeActionParts.Unbound;
         UnboundRefactorings.Know(request.Binding);
         LspCodeAction[] listed = await PartedCodeActions.ListedAsync(request, document, fixes, refactorings, cancellationToken).ConfigureAwait(false);

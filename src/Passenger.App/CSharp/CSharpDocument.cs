@@ -451,6 +451,11 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         {
             return null;
         }
+        if (!lsp.IsRazor && !lsp.IsLibraryCode)
+        {
+            // The compiler's own findings of a file are worked out from its project's compilation.
+            service.Compiled(document);
+        }
         int version = document.Text.Version;
         // Read as the findings are asked (AspireFindingsAsync reads it before it awaits): a later change pulls again.
         pulledAs = AspireRole;

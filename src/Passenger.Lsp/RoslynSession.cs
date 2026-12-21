@@ -1197,8 +1197,9 @@ public sealed class LspDocument : IDisposable
         return actions;
     }
 
-    /// <summary>Every <see cref="UnboundCodeActionsAsync"/> asks as though its project had yet to compile, until set again: a
-    /// test's way to the list a load's end opens, as a test's project has compiled by the time it asks.</summary>
+    /// <summary>Every <see cref="UnboundCodeActionsAsync"/> asks as though its project had yet to compile, and the window
+    /// takes no project for compiled, until set again: a test's way to the list a load's end opens, as a test's project has
+    /// compiled by the time it asks.</summary>
     public static bool AsIfUncompiled { get; set; }
 
     /// <summary>The refactorings for a range that bind nothing (<see cref="CodeActionParts.Unbound"/>), each naming that part,

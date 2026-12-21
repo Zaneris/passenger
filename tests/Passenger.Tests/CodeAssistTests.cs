@@ -564,9 +564,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 A_light_bulb_stands_beside_the_carets_line_where_fixes_and_refactorings_are_listed_lit_for_a_fix_and_a_click_on_it_opens_the_list(window);
                 ResetWindow(window, defaults);
             });
-            Flow.Step("Show Fixes and Refactorings before the project has compiled opens at once on the kept using and what binds nothing, and the server's own answer replaces it", () =>
+            Flow.Step("Show Fixes and Refactorings before the project has compiled opens at once on the kept using, what binds nothing joins, and the server's own answer replaces it", () =>
             {
-                Show_fixes_before_the_project_has_compiled_opens_at_once_on_the_kept_using_and_what_binds_nothing_and_the_servers_own_answer_replaces_it(window);
+                Show_fixes_before_the_project_has_compiled_opens_at_once_on_the_kept_using_what_binds_nothing_joins_and_the_servers_own_answer_replaces_it(window);
                 ResetWindow(window, defaults);
             });
             Flow.Step("Show Fixes and Refactorings pressed again while its list is asked for asks the server once", () =>
@@ -4873,7 +4873,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.PumpUntil(() => first.IsCompleted, "the server's answer to Show Fixes and Refactorings' question, held");
             Ui.Hold(TimeSpan.FromSeconds(1), "past the answers to the questions the second and third press would have sent");
             Assert.False(second.IsCompleted, "Show Fixes and Refactorings pressed three times asked the server again for the caret's fixes while its first question waited");
-            Assert.True(window.Assist.Offered.Count == 0, $"A list opened before the server answered: {string.Join("; ", window.Assist.Offered)}");
+            // The file's project has compiled, as its marks show: the list waits for the server, never opening early on nothing.
+            Assert.True(!window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().Any(), $"A list opened before the server answered: {string.Join("; ", window.Assist.Offered)}");
         }
         finally
         {
@@ -5012,7 +5013,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Run(window, AppActions.QuickFix, settle: false);
             Ui.Hold(TimeSpan.FromSeconds(1), "past the answer to a question of its own that Show Fixes and Refactorings would have sent");
             Assert.False(second.IsCompleted, "Show Fixes and Refactorings asked the server again for the caret's fixes while the light bulb's question of them waited");
-            Assert.True(window.Assist.Offered.Count == 0, $"A list opened before the server answered: {string.Join("; ", window.Assist.Offered)}");
+            // The file's project has compiled, as its marks show: the list waits for the server, never opening early on nothing.
+            Assert.True(!window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().Any(), $"A list opened before the server answered: {string.Join("; ", window.Assist.Offered)}");
         }
         finally
         {
@@ -5025,12 +5027,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "ESCAPE");
     }
 
-    /// <summary>Show Fixes and Refactorings asked as though the file's project had yet to compile, as a load ends (#3307), the
-    /// server's first part held each time: the list opens at once, before any of the server's answer, on the using the
-    /// project's kept types offer for the name at the caret, saying what is coming; as the server answers, a kept using it
-    /// does not offer goes, its own rows join, none of them twice, and the types are kept again from the server; and a kept
-    /// using chosen is made by the server's own fix. Asked at a call, the list opens on the refactorings that bind nothing.</summary>
-    private void Show_fixes_before_the_project_has_compiled_opens_at_once_on_the_kept_using_and_what_binds_nothing_and_the_servers_own_answer_replaces_it(MainWindow window)
+    /// <summary>Show Fixes and Refactorings asked as though the file's project had yet to compile (#3307), the server's first
+    /// part held each time: the list opens at once on the kept types' using for the name at the caret, saying what is coming,
+    /// the refactorings that bind nothing held there too; as the server answers, a kept using it does not offer goes, its own
+    /// rows join, none twice, and the types are kept again; a kept using chosen is made by the server's own fix; and at a
+    /// call, the refactorings that bind nothing join before the server's first part.</summary>
+    private void Show_fixes_before_the_project_has_compiled_opens_at_once_on_the_kept_using_what_binds_nothing_joins_and_the_servers_own_answer_replaces_it(MainWindow window)
     {
         CodeEditor editor = OpenUnfixed(window);
         OpenDocument file = window.EditorArea.Active!;
@@ -5044,18 +5046,20 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Passenger.Lsp.LspDocument.AsIfUncompiled = true;
         try
         {
-            void HeldAt(string after, Action whileHeld, Action answered)
+            void HeldAt(string after, Action whileHeld, Action answered, bool unboundHeld = false)
             {
                 Ui.PlaceAfter(editor, after);
                 Ui.Settle();
                 (int line, int column) = (editor.CaretPosition.Line, editor.CaretPosition.Column);
                 TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 Task held = server.HoldNextAnswer(ExtensionMethods.CodeAction, asked => FirstPartAt(asked, line, column), released.Task);
+                Task? unbound = unboundHeld ? server.HoldNextAnswer(ExtensionMethods.UnboundCodeAction,
+                    static asked => asked is Passenger.Lsp.CodeActionParams { Part: Passenger.Roslyn.Extension.CodeActionParts.Unbound }, released.Task) : null;
                 try
                 {
                     Ui.Run(window, AppActions.QuickFix, settle: false);
                     Ui.PumpUntil(() => window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().SingleOrDefault() is { } open && (popup = open) is not null,
-                        $"the list after {after} opened before the server's first part came");
+                        $"the list after {after} opened before the server's first part came{(unboundHeld ? ", nor its refactorings that bind nothing" : "")}");
                     Assert.True(popup!.Coming?.English == App.CSharp.AssistWords.ComingOnceCompiled.English, $"The list opened before the project compiled says '{popup.Coming?.English}' of what is coming");
                     whileHeld();
                 }
@@ -5063,14 +5067,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 {
                     released.TrySetResult();
                 }
-                Ui.WaitFor(() => popup!.Coming is null, $"the server's parts after {after} all come");
+                Ui.WaitFor(() => popup!.Coming is null && unbound is not { IsCompleted: false }, $"the server's parts after {after} all come");
                 Assert.True(window.Assist.Offered.Distinct().Count() == window.Assist.Offered.Count, $"The list after {after} lists a row twice: {string.Join("; ", window.Assist.Offered)}");
                 answered();
             }
 
             HeldAt("new Unkn", () => Assert.True(window.Assist.Offered.FirstOrDefault() == "using Kept.Elsewhere;", $"Before the server answered, the list at Unknown offers [{string.Join("; ", window.Assist.Offered)}]"),
                 () => Assert.True(!window.Assist.Offered.Contains("using Kept.Elsewhere;") && window.Assist.Offered.Count > 0,
-                    $"Once the server answered at Unknown, the list offers [{string.Join("; ", window.Assist.Offered)}], the kept using no fix of its own"));
+                    $"Once the server answered at Unknown, the list offers [{string.Join("; ", window.Assist.Offered)}], the kept using no fix of its own"), unboundHeld: true);
             Ui.Press(window, "ESCAPE");
             Ui.WaitFor(() => File.ReadAllText(kept).Contains("\"System.Text\"", StringComparison.Ordinal) && !File.ReadAllText(kept).Contains("Kept.Elsewhere", StringComparison.Ordinal),
                 "the project's types kept again from the server once its first part came");
@@ -5083,8 +5087,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
             editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, "static class Calls\n{\n    static int Larger() => System.Math.Max(1, 2);\n}\n".ReplaceLineEndings(editor.Document.LineEnding))],
                 SelectionSet.Single(0));
-            HeldAt("Max(1", () => Assert.True(window.Assist.Offered.Count > 0,
-                "Before the server answered, the list at a call's arguments offers nothing where the refactorings that bind nothing were due"), () => { });
+            HeldAt("Max(1", () => Ui.PumpUntil(() => window.Assist.Offered.Count > 0, "the refactorings that bind nothing joining the list at a call's arguments before the server's first part"),
+                () => { });
             Ui.Press(window, "ESCAPE");
         }
         finally
