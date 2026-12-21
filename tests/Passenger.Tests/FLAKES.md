@@ -30,6 +30,38 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-21
 
+- Seven classes the release's own changes broke, CI 50892064217 at 431a39286, each fixed at what broke it (#3429):
+  - `ActionWorkRulesTests` (Linux): "app.vcs.commitAndPush: begins its work in VcsController.Busy after an await". **A
+    fault of the IDE**: a commit waited for what is held back (fcdc6ee3f), and for git's remotes, before its work began
+    (a92995f50).
+  - `SameOnEverySystemRulesTests` (Linux and Windows): every class that waits "starts or reads a process" through
+    `Ui.BuildsUnderWay`. **The rig**: a wait's words once it gave up (431a39286) stood outside the mark's list of such
+    (1d2813cd8).
+  - `AboutMacOSRulesTests` (Linux and Windows): "WhatsNewTests reaches macOS's own behaviour". **The test** its wheel step
+    came to (89ff5d80c) had no mark (95a23bf95).
+  - `MSBuildNamesTests` (Linux): `CreateFromUsage.cs` wrote "ImplicitUsings" (62877ce8b; f44ce2452).
+  - `SaidCountsTests` (Linux): `$"SELECT {count} {from}"` in `DatabaseClient`, a local named count holding SQL
+    (a62b6cd1c; 56734e313).
+  - `CommandLineRunTests` (Linux and Windows): a German sentence held as written before a person's review of it reworded
+    it (30f0a67a9). **The test**, which compares with the resource now (cb2ff1f2e).
+  - `WindowsOnlyProjectsTests` (Linux): "Expected: Forms cannot run here", actual Gallery's. **The test**: a solution's
+    first program is the one chosen since 03c2490a6 (e4c39d167).
+- `McpAttachTests`' agent's server the system asks to end, CI 50892064217 (Linux gate shard 1): "Collection:
+  [/run/user/1001/passenger-932d55a1e5/21091-1.sock]". **A race in the IDE**: the headless Passenger the server had
+  started had not ended when the 3 s its end has ran out, so it was killed, and nothing took its socket away. One stopped
+  where it stands as its agent goes is ended so every time (31534c918, #3433).
+- `AssistAccessibilityTests`' step of the fixes' list, CI 50892064217 (Linux report shard 3): "Quick-fix, item 1 of 5"
+  heard, then "Quick-fix, item 1 of 6". **A fault of the IDE**: each part of the server's fixes that joined the open list
+  said its choice again (e1e17cc67), heard where it came after the 150 ms words are gathered in (0058440bf, #3433).
+- `PauseTests`' parallel loop whose evaluations hold no other thread, CI 50892064217 (Windows gate shard 2): "No stopped
+  event came in 150 s". **The test waited wrong**: beside other test processes each turn's condition took a second,
+  four calls run in the program, every one answered, so the time held about half the 300 turns before 377. Eight busy
+  loops on the Windows VM gave the same at 1.4 s a turn, where it takes 45 ms unloaded. A condition comparing a string
+  runs two calls fewer now (db0ccf27c) and the wait goes on while turns are tried
+  (4eaaa3295, #3433): beside the same loops the step passes, after 4.1 minutes.
+- `AttachToProcessTests`' flow, CI 50892064217 (Windows report shard 2): "A Task's exception(s) were not observed", eight
+  times "corp refused the credentials". **Another test**: `FeedAccountTests` waited for its requests through a WhenAll,
+  whose own fault no one read (b96aeaea6; 1c75cc631, #3433).
 - `DockerFilesTests`' `Add_docker_compose_says_what_sql_server_runs_through_on_an_arm_engine_…`, CI 50892064217 (Linux and
   macOS report lanes), at 431a39286: "Waited 180 s for compose.yaml's run configuration: [Orders, Orders: Dockerfile]".
   **The IDE**: a list of run configurations made again kept what the folder's compose files made before (7598abd53), as
