@@ -2792,9 +2792,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;As ferramentas de contêiner&lt;/strong&gt; com que o Passenger depura e cria perfis são baixadas para o sistema do contêiner (Linux x64 ou Arm64, glibc ou musl) a partir da versão na primeira vez, verificadas em relação às somas de verificação dela.</target>
         <note>containers: li 3</note>
       </trans-unit>
-      <trans-unit id="02fe7e69688c">
-        <source>&lt;strong&gt;Aspire&lt;/strong&gt; 13.6 or later, Aspire 17 included.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aspire&lt;/strong&gt; 13.6 ou posterior, incluindo o Aspire 17.</target>
+      <trans-unit id="f1dbfdeb2272">
+        <source>&lt;strong&gt;Aspire&lt;/strong&gt; &lt;data value="aspire.least.0"&gt;&lt;/data&gt; or later, Aspire &lt;data value="aspire.least.1"&gt;&lt;/data&gt; included.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aspire&lt;/strong&gt; &lt;data value="aspire.least.0"&gt;&lt;/data&gt; ou posterior, incluindo o Aspire &lt;data value="aspire.least.1"&gt;&lt;/data&gt;.</target>
         <note>containers: li 4</note>
       </trans-unit>
       <trans-unit id="410105dc6c2d">

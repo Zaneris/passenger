@@ -2792,9 +2792,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;容器工具&lt;/strong&gt;是 Passenger 用于调试和探查的工具，会在首次需要时从对应版本下载适合容器系统（Linux x64 或 Arm64，glibc 或 musl）的版本，并对照其校验和进行检查。</target>
         <note>containers: li 3</note>
       </trans-unit>
-      <trans-unit id="02fe7e69688c">
-        <source>&lt;strong&gt;Aspire&lt;/strong&gt; 13.6 or later, Aspire 17 included.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aspire&lt;/strong&gt; 13.6 或更高版本，包括 Aspire 17。</target>
+      <trans-unit id="f1dbfdeb2272">
+        <source>&lt;strong&gt;Aspire&lt;/strong&gt; &lt;data value="aspire.least.0"&gt;&lt;/data&gt; or later, Aspire &lt;data value="aspire.least.1"&gt;&lt;/data&gt; included.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aspire&lt;/strong&gt; &lt;data value="aspire.least.0"&gt;&lt;/data&gt; 或更高版本，包括 Aspire &lt;data value="aspire.least.1"&gt;&lt;/data&gt;。</target>
         <note>containers: li 4</note>
       </trans-unit>
       <trans-unit id="410105dc6c2d">

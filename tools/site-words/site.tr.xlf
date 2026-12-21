@@ -2792,9 +2792,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger’ın hata ayıklamak ve profil oluşturmak için kullandığı &lt;strong&gt;kapsayıcı araçları&lt;/strong&gt; ilk seferde kapsayıcının sistemi (Linux x64 veya Arm64, glibc veya musl) için sürümden indirilir ve sağlama toplamlarına göre denetlenir.</target>
         <note>containers: li 3</note>
       </trans-unit>
-      <trans-unit id="02fe7e69688c">
-        <source>&lt;strong&gt;Aspire&lt;/strong&gt; 13.6 or later, Aspire 17 included.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aspire&lt;/strong&gt; 13.6 veya sonrası, Aspire 17 dâhil.</target>
+      <trans-unit id="f1dbfdeb2272">
+        <source>&lt;strong&gt;Aspire&lt;/strong&gt; &lt;data value="aspire.least.0"&gt;&lt;/data&gt; or later, Aspire &lt;data value="aspire.least.1"&gt;&lt;/data&gt; included.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aspire&lt;/strong&gt; &lt;data value="aspire.least.0"&gt;&lt;/data&gt; veya sonrası, Aspire &lt;data value="aspire.least.1"&gt;&lt;/data&gt; dâhil.</target>
         <note>containers: li 4</note>
       </trans-unit>
       <trans-unit id="410105dc6c2d">

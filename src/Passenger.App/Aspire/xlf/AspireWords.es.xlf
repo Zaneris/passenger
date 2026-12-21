@@ -780,7 +780,7 @@
       <trans-unit id="CliNotFound">
         <source>Aspire CLI was not found on PATH. Install Aspire {versions}.</source>
         <target state="translated" state-qualifier="leveraged-mt">No se encontró la CLI de Aspire en el PATH. Instale Aspire {versions}.</target>
-        <note>The Aspire window's status where no aspire program is on the PATH: then the versions it supports (13.x (13.6.0 or newer) or 17.x).</note>
+        <note>The Aspire window's status where no aspire program is on the PATH: then the versions it supports, each line as SupportedLine or SupportedLineFrom says it, joined as a choice.</note>
       </trans-unit>
       <trans-unit id="CliVersionUnread">
         <source>Aspire CLI did not report one valid stable version token. Aspire {versions} is required.</source>
@@ -798,8 +798,8 @@
         <note>The Aspire window's status where the Aspire CLI is of a major version newer than it knows.</note>
       </trans-unit>
       <trans-unit id="CliTooOld">
-        <source>Aspire CLI {version} is below the minimum supported version {least} (protocol major 13).</source>
-        <target state="translated" state-qualifier="leveraged-mt">La CLI de Aspire {version} es anterior a la versión mínima admitida {least} (versión principal del protocolo 13).</target>
+        <source>Aspire CLI {version} is below the minimum supported version {least}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La CLI de Aspire {version} es anterior a la versión mínima admitida {least}.</target>
         <note>The Aspire window's status where the Aspire CLI is older than it supports.</note>
       </trans-unit>
       <trans-unit id="CliVersionFailed">
@@ -1102,10 +1102,15 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} no se cambió: {why}</target>
         <note>Why an AppHost parameter's value was not set in a configuration file: {file} the file's name, {why} the JSON editor's own words (its root is not an object).</note>
       </trans-unit>
-      <trans-unit id="SupportedVersions">
-        <source>13.x (13.6.0 or newer) or 17.x</source>
-        <target state="translated" state-qualifier="leveraged-mt">13.x (13.6.0 o posterior) o 17.x</target>
-        <note>The versions of Aspire Passenger supports, as the words about its CLI, dashboard and single-file AppHosts name them; the version numbers as written.</note>
+      <trans-unit id="SupportedLine">
+        <source>{line}.x</source>
+        <target state="translated" state-qualifier="leveraged-mt">{line}.x</target>
+        <note>A line of Aspire Passenger supports every release of, among the versions the words about its CLI, dashboard and single-file AppHosts name, joined as a choice; {line} its number, as written, and .x as written.</note>
+      </trans-unit>
+      <trans-unit id="SupportedLineFrom">
+        <source>{line}.x ({least} or newer)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{line}.x ({least} o posterior)</target>
+        <note>A line of Aspire Passenger supports from one release on, among the versions the words about its CLI, dashboard and single-file AppHosts name, joined as a choice; {line} its number, as written, and .x as written; {least} the first release taken, as written.</note>
       </trans-unit>
       <trans-unit id="FileServiceUnsupported">
         <source>File-based Aspire services are not supported by Passenger</source>

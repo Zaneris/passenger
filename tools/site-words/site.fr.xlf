@@ -2792,9 +2792,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Les outils de conteneur&lt;/strong&gt; avec lesquels Passenger débogue et profile sont téléchargés pour le système du conteneur (Linux x64 ou Arm64, glibc ou musl) depuis la version la première fois, et vérifiés par rapport à ses sommes de contrôle.</target>
         <note>containers: li 3</note>
       </trans-unit>
-      <trans-unit id="02fe7e69688c">
-        <source>&lt;strong&gt;Aspire&lt;/strong&gt; 13.6 or later, Aspire 17 included.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aspire&lt;/strong&gt; 13.6 ou ultérieur, Aspire 17 compris.</target>
+      <trans-unit id="f1dbfdeb2272">
+        <source>&lt;strong&gt;Aspire&lt;/strong&gt; &lt;data value="aspire.least.0"&gt;&lt;/data&gt; or later, Aspire &lt;data value="aspire.least.1"&gt;&lt;/data&gt; included.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aspire&lt;/strong&gt; &lt;data value="aspire.least.0"&gt;&lt;/data&gt; ou ultérieur, Aspire &lt;data value="aspire.least.1"&gt;&lt;/data&gt; compris.</target>
         <note>containers: li 4</note>
       </trans-unit>
       <trans-unit id="410105dc6c2d">

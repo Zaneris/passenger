@@ -634,7 +634,7 @@
   </data>
   <data name="CliNotFound" xml:space="preserve">
     <value>Aspire CLI was not found on PATH. Install Aspire {versions}.</value>
-    <comment>The Aspire window's status where no aspire program is on the PATH: then the versions it supports (13.x (13.6.0 or newer) or 17.x).</comment>
+    <comment>The Aspire window's status where no aspire program is on the PATH: then the versions it supports, each line as SupportedLine or SupportedLineFrom says it, joined as a choice.</comment>
   </data>
   <data name="CliVersionUnread" xml:space="preserve">
     <value>Aspire CLI did not report one valid stable version token. Aspire {versions} is required.</value>
@@ -649,7 +649,7 @@
     <comment>The Aspire window's status where the Aspire CLI is of a major version newer than it knows.</comment>
   </data>
   <data name="CliTooOld" xml:space="preserve">
-    <value>Aspire CLI {version} is below the minimum supported version {least} (protocol major 13).</value>
+    <value>Aspire CLI {version} is below the minimum supported version {least}.</value>
     <comment>The Aspire window's status where the Aspire CLI is older than it supports.</comment>
   </data>
   <data name="CliVersionFailed" xml:space="preserve">
@@ -892,9 +892,13 @@
     <value>{file} was not changed: {why}</value>
     <comment>Why an AppHost parameter's value was not set in a configuration file: {file} the file's name, {why} the JSON editor's own words (its root is not an object).</comment>
   </data>
-  <data name="SupportedVersions" xml:space="preserve">
-    <value>13.x (13.6.0 or newer) or 17.x</value>
-    <comment>The versions of Aspire Passenger supports, as the words about its CLI, dashboard and single-file AppHosts name them; the version numbers as written.</comment>
+  <data name="SupportedLine" xml:space="preserve">
+    <value>{line}.x</value>
+    <comment>A line of Aspire Passenger supports every release of, among the versions the words about its CLI, dashboard and single-file AppHosts name, joined as a choice; {line} its number, as written, and .x as written.</comment>
+  </data>
+  <data name="SupportedLineFrom" xml:space="preserve">
+    <value>{line}.x ({least} or newer)</value>
+    <comment>A line of Aspire Passenger supports from one release on, among the versions the words about its CLI, dashboard and single-file AppHosts name, joined as a choice; {line} its number, as written, and .x as written; {least} the first release taken, as written.</comment>
   </data>
   <data name="FileServiceUnsupported" xml:space="preserve">
     <value>File-based Aspire services are not supported by Passenger</value>

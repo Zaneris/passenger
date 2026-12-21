@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: debug .NET in Docker Compose and Aspire, free";
     export const description = "Debug, Hot Reload and profile every .NET service of a Docker Compose file, a Dockerfile or an Aspire AppHost, in a free and open-source IDE.";
-    export const modified = "2026-12-11";
+    export const modified = "2026-12-20";
     export const nav = {
         label: "Pages",
         links: [
@@ -16,6 +16,7 @@
 <script>
     import Card from "../components/Card.svelte";
     import Shot from "../components/Shot.svelte";
+    import Version from "../components/Version.svelte";
 </script>
 
 <main id="main">
@@ -188,7 +189,7 @@
                 <li><strong>The container tools</strong> Passenger debugs and profiles with are downloaded for the container's
                     system (Linux x64 or Arm64, glibc or musl) from the release the first time, checked against its
                     checksums.</li>
-                <li><strong>Aspire</strong> 13.6 or later, Aspire 17 included.</li>
+                <li><strong>Aspire</strong> <Version of="aspire.least.0" /> or later, Aspire <Version of="aspire.least.1" /> included.</li>
                 <li><strong>WSL Containers</strong> on Windows is an engine Passenger works with, as it works with Docker and
                     Podman. It has been checked against a stand-in, but not yet on a real WSL 2 machine: if you use it,
                     please <a href="https://github.com/Zaneris/passenger/issues">tell us how it works</a>.</li>

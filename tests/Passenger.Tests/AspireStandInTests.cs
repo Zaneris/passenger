@@ -127,7 +127,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
     /// <summary>What the stand-in shell scripts answer as one flow, off Windows alone (it runs no shell script), each step in
     /// an instance of its own: HTTPS with no trusted certificate asked once, Debug taking Run's place, Discover taking a CLI
-    /// of 13.6 or later, an AppHost run outside read with no credentials and its service attached to, a Go AppHost run
+    /// of a supported line, an AppHost run outside read with no credentials and its service attached to, a Go AppHost run
     /// through the CLI, an engine stopping or down said once, and the Containers window's AppHost row merging its
     /// containers.</summary>
     [AvaloniaFact]
@@ -135,7 +135,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     {
         Flow.StepApart("an AppHost that serves HTTPS with no trusted certificate asks once before it starts to run over HTTP or trust it", () => new AspireStandInTests(project), t => t.An_AppHost_that_serves_HTTPS_with_no_trusted_certificate_asks_once_before_it_starts_to_run_over_HTTP_or_trust_it());
         Flow.StepApart("debug while Run brings the AppHost up takes its place", () => new AspireStandInTests(project), t => t.Debug_while_Run_brings_the_AppHost_up_takes_its_place());
-        Flow.StepApart("discover takes a CLI of 13 6 or later within 13 or of 17 and says why it will not take another", () => new AspireStandInTests(project), t => t.Discover_takes_a_CLI_of_13_6_or_later_within_13_or_of_17_and_says_why_it_will_not_take_another());
+        Flow.StepApart("discover takes a CLI of a supported line from its least release and says why it will not take another", () => new AspireStandInTests(project), t => t.Discover_takes_a_CLI_of_a_supported_line_from_its_least_release_and_says_why_it_will_not_take_another());
         Flow.StepApart("an AppHost read through the CLI shows its addresses without credentials and its failure masked", () => new AspireStandInTests(project), t => t.An_AppHost_read_through_the_CLI_shows_its_addresses_without_credentials_and_its_failure_masked());
         Flow.StepApart("a NET service of an AppHost run outside Passenger is attached to as it runs and a Go program is refused saying why", () => new AspireStandInTests(project), t => t.A_NET_service_of_an_AppHost_run_outside_Passenger_is_attached_to_as_it_runs_and_a_Go_program_is_refused_saying_why());
         Flow.StepApart("a Go AppHost runs through the aspire CLI and its NET service is debugged and takes Hot Reload", () => new AspireStandInTests(project), t => t.A_Go_AppHost_runs_through_the_aspire_CLI_and_its_NET_service_is_debugged_and_takes_Hot_Reload());
@@ -3088,9 +3088,9 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     }
 
     /// <summary>Discover asks the window's aspire CLI (a stand-in's, <see cref="MainWindow.AspireCliFrom"/>) its version first:
-    /// within 13.x from 13.6.0, any patch, or 17.x, it lists the AppHosts the CLI finds; below it, or another major, it says
-    /// why and lists none.</summary>
-    private void Discover_takes_a_CLI_of_13_6_or_later_within_13_or_of_17_and_says_why_it_will_not_take_another()
+    /// of a supported line from its least release on (<see cref="AspireVersions"/>), any patch or minor, it lists the AppHosts
+    /// the CLI finds; below a line's least, or of a line none supports, it says why and lists none.</summary>
+    private void Discover_takes_a_CLI_of_a_supported_line_from_its_least_release_and_says_why_it_will_not_take_another()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in aspire CLI is a shell script, and Windows runs no shell script as a program");
         project.Reset();
@@ -3102,15 +3102,30 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         MainWindow window = OpenWithCli(cli);
         try
         {
-            foreach ((string version, string? refusal) in ((string, string?)[])[("13.6.0", null), ("13.6.3", null), ("13.7.0", null),
-                ("17.0.0", null), ("17.1.2", null), ("13.5.4", "below the minimum supported version 13.6.0"),
-                ("14.0.0", "uses an unverified protocol major"), ("18.0.0", "uses an unverified protocol major")])
+            // Each line's least, a patch and a minor past it; the release before a line's least; and the line after one none supports.
+            List<(Version Version, Passenger.Core.Words? Refusal)> asked = [];
+            foreach ((int line, Version? from) in AspireVersions.Lines)
+            {
+                Version least = from ?? new Version(line, 0, 0);
+                asked.AddRange([(least, null), (new Version(line, least.Minor, least.Build + 3), null), (new Version(line, least.Minor + 1, 0), null)]);
+                if (from is { Minor: > 0 })
+                {
+                    Version older = new(line, from.Minor - 1, 4);
+                    asked.Add((older, AspireWords.CliTooOld(Passenger.Core.Words.Verbatim(older.ToString()), Passenger.Core.Words.Verbatim(from.ToString()))));
+                }
+                if (AspireVersions.Lines.All(other => other.Line != line + 1))
+                {
+                    Version newer = new(line + 1, 0, 0);
+                    asked.Add((newer, AspireWords.CliUnverifiedMajor(Passenger.Core.Words.Verbatim(newer.ToString()), AspireVersions.Supported)));
+                }
+            }
+            foreach ((Version version, Passenger.Core.Words? refusal) in asked)
             {
                 File.WriteAllText(Path.Combine(Path.GetDirectoryName(cli)!, "version"), version + "\n");
                 FindAction(window, "Discover Aspire AppHosts");
                 Ui.WaitFor(() => refusal is null
                     ? window.Aspire.Apps.Any(app => PathNames.Same(app.AppHostPath, PathNames.Canonical(project.ProjectFile)))
-                    : window.Aspire.Status.Shown.Contains(refusal, StringComparison.Ordinal) && window.AspireWindow.AppSelector.Items.Count == 0,
+                    : window.Aspire.Status.Shown.Contains(refusal.Shown, StringComparison.Ordinal) && window.AspireWindow.AppSelector.Items.Count == 0,
                     $"Discover with aspire {version} ({window.Aspire.Status})");
             }
         }

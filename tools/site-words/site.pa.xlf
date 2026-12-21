@@ -2792,9 +2792,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;ਕੰਟੇਨਰ ਟੂਲ&lt;/strong&gt;, ਜਿਨ੍ਹਾਂ ਨਾਲ Passenger ਡੀਬੱਗ ਅਤੇ ਪ੍ਰੋਫਾਈਲ ਕਰਦਾ ਹੈ, ਪਹਿਲੀ ਵਾਰ ਕੰਟੇਨਰ ਦੇ ਸਿਸਟਮ (Linux x64 ਜਾਂ Arm64, glibc ਜਾਂ musl) ਲਈ ਰਿਲੀਜ਼ ਤੋਂ ਡਾਊਨਲੋਡ ਹੁੰਦੇ ਹਨ, ਉਸਦੇ ਚੈੱਕਸਮਾਂ ਦੇ ਸਾਹਮਣੇ ਜਾਂਚੇ ਜਾਂਦੇ ਹਨ।</target>
         <note>containers: li 3</note>
       </trans-unit>
-      <trans-unit id="02fe7e69688c">
-        <source>&lt;strong&gt;Aspire&lt;/strong&gt; 13.6 or later, Aspire 17 included.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aspire&lt;/strong&gt; 13.6 ਜਾਂ ਬਾਅਦ ਵਾਲਾ, Aspire 17 ਸਮੇਤ।</target>
+      <trans-unit id="f1dbfdeb2272">
+        <source>&lt;strong&gt;Aspire&lt;/strong&gt; &lt;data value="aspire.least.0"&gt;&lt;/data&gt; or later, Aspire &lt;data value="aspire.least.1"&gt;&lt;/data&gt; included.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aspire&lt;/strong&gt; &lt;data value="aspire.least.0"&gt;&lt;/data&gt; ਜਾਂ ਬਾਅਦ ਵਾਲਾ, Aspire &lt;data value="aspire.least.1"&gt;&lt;/data&gt; ਸਮੇਤ।</target>
         <note>containers: li 4</note>
       </trans-unit>
       <trans-unit id="410105dc6c2d">

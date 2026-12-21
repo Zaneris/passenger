@@ -440,10 +440,10 @@ public sealed partial class ToolsRulesTests
     }
 
     /// <summary>Each supported program's version is written once, in tools/supported-versions.json (#3003): no test, workflow,
-    /// site source or the README names one in its program's notation (<see cref="Notations"/>) but where
-    /// <see cref="WrittenApart"/> says why, each of which still names one; the README says the Godot lines tested and the
-    /// least .NET as the file does, test.yml's runs-on, which reads no file, names the file's Xcode, and the TypeScript
-    /// server's least Node.js is what the carried typescript-language-server's engines ask. So a move is the file's alone.</summary>
+    /// site source or the README names one in its notation (<see cref="Notations"/>) but where <see cref="WrittenApart"/> says
+    /// why; the README says the Godot lines tested and the least .NET as the file does, test.yml's runs-on names its Xcode, the
+    /// carried typescript-language-server's engines ask its least Node.js, and Aspire's pins, which just versions reads where
+    /// they stand (Directory.Packages.props, New Project's templates), are its tested releases. So a move is the file's alone.</summary>
     [Fact]
     public async Task Each_supported_programs_version_is_written_in_its_file_alone()
     {
@@ -498,6 +498,11 @@ public sealed partial class ToolsRulesTests
         string? engines = JsonMembers.Text(JsonMembers.Value(JsonMembers.Value(JsonMembers.Value(locked.RootElement, "packages"), "node_modules/typescript-language-server"), "engines"), "node");
         Assert.True(engines == $">={SupportedVersions.Node.Least.Typescript}",
             $"The carried typescript-language-server asks Node.js {engines ?? "nothing"}, where tools/supported-versions.json says {SupportedVersions.Node.Least.Typescript}, which the site names");
+        string[] aspire = [AvaloniaApp.Metadata("Aspire13Version"), AvaloniaApp.Metadata("AspireTemplatesVersion"),
+            Passenger.App.Templates.TemplatePacks.All.Single(pack => pack.Id == "Aspire.ProjectTemplates").Version];
+        Assert.True(aspire[..^1].SequenceEqual(SupportedVersions.Aspire.Tested) && aspire[^1] == SupportedVersions.Aspire.Tested[^1],
+            $"Aspire's pins (Directory.Packages.props' Aspire13Version and AspireTemplatesVersion, New Project's Aspire templates) are {string.Join(", ", aspire)}, "
+            + $"where tools/supported-versions.json says the tests run Aspire {string.Join(" and ", SupportedVersions.Aspire.Tested)}: move them together");
     }
 
     /// <summary>Linux's install.sh looks for a .NET SDK where Passenger does (Dotnet.LinuxFolders, then the home's
@@ -522,7 +527,7 @@ public sealed partial class ToolsRulesTests
     /// Unity version of any kind, which no other number is written as; Godot's CI release, a line tested as prose names it
     /// (outside the tests, whose prose says which Godot made a fixture) and as a string of a file naming Godot; the least
     /// .NET as prose says it (outside the tests, whose programs target the .NET they run on); each least version, Vim's tag,
-    /// the Android platform as sdkmanager names it, Xcode's runner label and each image a test runs.</summary>
+    /// the Android platform as sdkmanager names it, Xcode's runner label, each image a test runs, and Aspire's releases.</summary>
     private static (string Program, Regex Written, bool InTests, string? FileNames)[] Notations() =>
     [
         ("Unity", new Regex(@"\b\d{4}\.\d+\.\d+[abfp]\d+\b"), true, null),
@@ -536,6 +541,8 @@ public sealed partial class ToolsRulesTests
         ("Android", new Regex($@"\bandroid-{Alone(SupportedVersions.Android.Platform)}"), true, null),
         ("Xcode", new Regex($@"\bxcode-{Regex.Escape(SupportedVersions.Xcode.Ci)}\b", RegexOptions.IgnoreCase), true, null),
         ("Vim", Alone(SupportedVersions.Vim.Tested), true, null),
+        .. SupportedVersions.Aspire.Least.Where(least => least.Contains('.', StringComparison.Ordinal)).Concat(SupportedVersions.Aspire.Tested)
+            .Select(release => ("Aspire", new Regex($@"(?<![\w.]){Regex.Escape(release)}(?!\.?\d)"), true, (string?)"Aspire")),
         .. typeof(SupportedVersions.Images).GetNestedTypes().SelectMany(group => group.GetFields()).Where(field => field.IsLiteral)
             .Select(field => ("Image", new Regex($@"(?<![\w./:@-]){Regex.Escape((string)field.GetRawConstantValue()!)}(?![\w.:@-])"), true, (string?)null)),
     ];
@@ -558,6 +565,7 @@ public sealed partial class ToolsRulesTests
         ("tests/Passenger.UnitTests/Containers/ImageReferenceTests.cs", null, "an image's reference read apart, whose text is its subject"),
         ("tests/Passenger.UnitTests/Workspace/BackingImageTests.cs", null, "the service an image is known as, whose text is its subject"),
         ("tests/Passenger.Tests/DockerFilesTests.cs", "mcr.microsoft.com/mssql/server:", "SQL Server's images Passenger writes for a service (BackingServices) and a compose file's own, none a test runs"),
+        ("tests/Passenger.UnitTests/Aspire/AspireHostsTests.cs", null, "an AppHost's head and SDK version read apart, whose own line decides what it is (17 adds its services by path), never the lines Passenger supports"),
     ];
 
     /// <summary>Each command an outside signing service answers, and the function of tools/release-common.sh that judges by
