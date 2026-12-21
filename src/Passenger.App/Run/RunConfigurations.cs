@@ -133,9 +133,11 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     public void Configure(IReadOnlyList<ProjectModel> projects) => Configure(projects, picked ? preferred : null);
 
     /// <summary>Makes the list again as a batch of evaluations lands: from the launch files as last read, asking the disk
-    /// nothing on the window's thread (<see cref="FileLook"/>), each file then asked again apart and the list made again
-    /// where any changed since.</summary>
-    public void ConfigureAsKept(IReadOnlyList<ProjectModel> projects) => Configure(projects, picked ? preferred : null, asKept: true);
+    /// nothing on the window's thread (<see cref="FileLook"/>), each file read for it then asked again apart and the list
+    /// made again where any changed since; <paramref name="filesMoved"/>, where a file may have come, gone or changed with
+    /// nothing saying which, every file any of the list was read from, however long ago.</summary>
+    public void ConfigureAsKept(IReadOnlyList<ProjectModel> projects, bool filesMoved = false) =>
+        Configure(projects, picked ? preferred : null, asKept: true, filesMoved);
 
     /// <summary>The configuration of the program the solution lists first, in its own order, a project's first where it makes
     /// several; null with no solution, or none of its projects making one. A batch landing asks this of the configurations
@@ -174,14 +176,14 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
     /// <summary>Makes the list from the launch files as they stand, each parsed again only once its stamp moved; <paramref
     /// name="asKept"/>, as last read instead (<see cref="ConfigureAsKept"/>).</summary>
-    private void Configure(IReadOnlyList<ProjectModel> projects, string? keep, bool asKept = false)
+    private void Configure(IReadOnlyList<ProjectModel> projects, string? keep, bool asKept = false, bool filesMoved = false)
     {
         this.projects = projects;
         if (!asKept)
         {
             generation.Forget();
         }
-        FileLook? look = asKept ? FileLook.Begin() : null;
+        FileLook look = FileLook.Begin(asKept);
         IReadOnlyList<RunConfiguration> generated;
         using (look)
         {
@@ -194,24 +196,39 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
         // With none picked, an AppHost's before its services', then the first program the solution lists, as Visual Studio's.
         Chosen = All.FirstOrDefault(c => string.Equals(c.Name, keep, StringComparison.OrdinalIgnoreCase)) ?? All.FirstOrDefault(c => c.Aspire)
             ?? FirstListed(generated) ?? All.FirstOrDefault();
-        made++;
+        generation.Read.Take(look);
         Changed?.Invoke(this, EventArgs.Empty);
-        if (look is not null)
+        if (asKept)
         {
-            IdeErrors.Observe(LookAgainAsync(look, made));
+            IdeErrors.Observe(LookAgainAsync(filesMoved ? generation.Read.Copied() : look, generation.Forgotten));
         }
     }
 
-    /// <summary>How many times the list was made, so a look at what an earlier one read changes nothing once a later one is made.</summary>
-    private int made;
+    /// <summary>How many looks at the launch files are under way (<see cref="LookAgainAsync"/>).</summary>
+    private int looking;
+
+    /// <summary>What was kept (<see cref="GenerationKept.Forgotten"/>) as a look found a file of it changed; null for none.</summary>
+    private int? moved;
 
     /// <summary>The launch files a list was made from asked again off the window's thread, and the list made again where any
-    /// changed since, the one chosen kept while it is there, unless a later one has been made meanwhile.</summary>
+    /// changed since, the one chosen kept while it is there. A list made meanwhile may have kept what those files made, so
+    /// what a look found stands until the files are read anew; the looks a stream of batches begins make it again once.</summary>
     private async Task LookAgainAsync(FileLook look, int asOf)
     {
-        if (await BackgroundWork.Run(look.Again) && asOf == made)
+        looking++;
+        try
         {
-            // What it kept was read from files that changed since.
+            if (await BackgroundWork.Run(look.Again) && asOf == generation.Forgotten)
+            {
+                moved = asOf;
+            }
+        }
+        finally
+        {
+            looking--;
+        }
+        if (looking == 0 && moved == generation.Forgotten)
+        {
             generation.Forget();
             Configure(projects, picked ? preferred : Chosen?.Name, asKept: true);
         }

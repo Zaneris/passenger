@@ -2615,7 +2615,7 @@ public sealed class ProjectSession : IAsyncDisposable
             }
             if (lost)
             {
-                Configurations.ConfigureAsKept(Projects);
+                Configurations.ConfigureAsKept(Projects, filesMoved: true);
                 WorkspaceChanged?.Invoke(this, EventArgs.Empty);
             }
             StaleAnalyzers.LookAgain();
@@ -2745,8 +2745,8 @@ public sealed class ProjectSession : IAsyncDisposable
         Workspace = Models.Apply(read);
         if (loaded)
         {
-            // The same projects: what each made stands while it is the same model, the files read asked again apart.
-            Configurations.ConfigureAsKept(Projects);
+            // The same projects: what each made stands while it is the same model, every file it was read from asked again apart.
+            Configurations.ConfigureAsKept(Projects, filesMoved: true);
         }
         else
         {

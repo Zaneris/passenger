@@ -9,17 +9,17 @@ public sealed class FileMemo<T> where T : class
 {
     private readonly ConcurrentDictionary<string, (FileStamp Stamp, Lazy<T?> Parsed)> kept = new(PathNames.Comparer);
 
-    /// <summary>A file's parse as <see cref="Get"/> makes it, but within a look (<see cref="FileLook"/>) the parse last kept
-    /// (<see cref="Kept"/>) without a word to the disk, the file asked again as the look is taken again.</summary>
+    /// <summary>A file's parse as <see cref="Get"/> makes it, but within a look (<see cref="FileLook"/>) that asks the disk
+    /// nothing, the parse last kept (<see cref="Kept"/>); within any look the file is asked again as the look is taken again.</summary>
     public T? Read(string path, Func<string, T?> parse)
     {
         if (FileLook.Current is not { } look)
         {
             return Get(path, parse);
         }
-        T? kept = Kept(path);
-        look.Asked(() => !ReferenceEquals(Get(path, parse), kept));
-        return kept;
+        T? answered = look.AsKept ? Kept(path) : Get(path, parse);
+        look.Asked((this, path), () => !ReferenceEquals(Get(path, parse), answered));
+        return answered;
     }
 
     /// <summary>A file's parse as the file stands, made by <paramref name="parse"/> unless kept for it as it is; null for a
@@ -72,9 +72,10 @@ public sealed class FileMemo<T> where T : class
     public void Clear() => kept.Clear();
 }
 
-/// <summary>A turn of reads through memos (<see cref="FileMemo{T}.Read"/>) that answers each file's parse as last kept and asks
-/// the disk nothing, as a list made on the window's thread reads: what each asked is looked at again apart (<see cref="Again"/>),
-/// off that thread, and what changed since makes the list again there. One at a time on a thread, until disposed.</summary>
+/// <summary>A turn of reads through memos (<see cref="FileMemo{T}.Read"/>) that remembers each file asked and what it answered,
+/// so whether any changed since is asked later (<see cref="Again"/>), off the thread that asked. One <see cref="AsKept"/>
+/// answers each file's parse as last kept and asks the disk nothing, as a list made on the window's thread reads. One at a
+/// time on a thread, until disposed.</summary>
 public sealed class FileLook : IDisposable
 {
     [ThreadStatic]
@@ -84,9 +85,15 @@ public sealed class FileLook : IDisposable
     private static int asked;
 
     private readonly FileLook? outer;
-    private readonly List<Func<bool>> looks = [];
 
-    private FileLook(FileLook? outer) => this.outer = outer;
+    /// <summary>The files asked, each by its memo and path with its first answer: a file that still answers it has answered
+    /// nothing else since, as a memo parses again only what changed.</summary>
+    private readonly Dictionary<(object Memo, string Path), Func<bool>> looks = [];
+
+    private FileLook(FileLook? outer, bool asKept) => (this.outer, AsKept) = (outer, asKept);
+
+    /// <summary>Whether it answers what was last kept, asking the disk nothing, rather than each file as it stands.</summary>
+    public bool AsKept { get; }
 
     /// <summary>The look under way on this thread, if any.</summary>
     internal static FileLook? Current => current;
@@ -98,10 +105,33 @@ public sealed class FileLook : IDisposable
         internal set => asked = value;
     }
 
-    /// <summary>A look on this thread, until disposed.</summary>
-    public static FileLook Begin() => current = new FileLook(current);
+    /// <summary>A look on this thread, until disposed; <paramref name="asKept"/>, one asking the disk nothing.</summary>
+    public static FileLook Begin(bool asKept) => current = new FileLook(current, asKept);
 
-    internal void Asked(Func<bool> again) => looks.Add(again);
+    /// <summary>One no thread reads in, to take in what others asked (<see cref="Take"/>).</summary>
+    public static FileLook Unbegun() => new(null, asKept: false);
+
+    internal void Asked((object Memo, string Path) file, Func<bool> again) => looks.TryAdd(file, again);
+
+    /// <summary>Takes in the files another look asked since this one, and what each answered.</summary>
+    public void Take(FileLook other)
+    {
+        foreach (((object Memo, string Path) file, Func<bool> again) in other.looks)
+        {
+            looks.TryAdd(file, again);
+        }
+    }
+
+    /// <summary>What it holds now, for asking again off this thread while more is taken in here.</summary>
+    public FileLook Copied()
+    {
+        FileLook copy = Unbegun();
+        copy.Take(this);
+        return copy;
+    }
+
+    /// <summary>Lets go of every file asked.</summary>
+    public void Clear() => looks.Clear();
 
     public void Dispose() => current = outer;
 
@@ -110,7 +140,7 @@ public sealed class FileLook : IDisposable
     public bool Again()
     {
         bool changed = false;
-        foreach (Func<bool> again in looks)
+        foreach (Func<bool> again in looks.Values)
         {
             changed |= again();
         }

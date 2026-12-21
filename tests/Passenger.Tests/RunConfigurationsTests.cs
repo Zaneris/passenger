@@ -147,6 +147,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         Flow.StepApart("a launch profile runs in the projects RunWorkingDirectory else its output folder told its name and given RunArguments when it names none", () => new RunConfigurationsTests(folders, built), t => t.A_launch_profile_runs_in_the_projects_RunWorkingDirectory_else_its_output_folder_told_its_name_and_given_RunArguments_when_it_names_none());
         Flow.StepApart("a generated configurations logs and traces turned on for an agent are kept with the folder", () => new RunConfigurationsTests(folders, built), t => t.A_generated_configurations_logs_and_traces_turned_on_for_an_agent_are_kept_with_the_folder());
         Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders, built), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
+        Flow.StepApart("a compose file and a launch profile that come while the solutions projects stay as they were reach the configurations", () => new RunConfigurationsTests(folders, built), t => t.A_compose_file_and_a_launch_profile_that_come_while_the_solutions_projects_stay_as_they_were_reach_the_configurations());
         Flow.StepApart("a program drawing with a terminal package is generated running in the terminal and the person may turn it off", () => new RunConfigurationsTests(folders, built), t => t.A_program_drawing_with_a_terminal_package_is_generated_running_in_the_terminal_and_the_person_may_turn_it_off());
         Flow.StepApart("a web apps page opens in the browser Settings names with its arguments and in its run configurations own over it", () => new RunConfigurationsTests(folders, built), t => t.A_web_apps_page_opens_in_the_browser_Settings_names_with_its_arguments_and_in_its_run_configurations_own_over_it());
         Flow.StepApart("a plain dotnet project naming its godot games folder runs as itself and its configurations are dotnet ones", () => new RunConfigurationsTests(folders, built), t => t.A_plain_dotnet_project_naming_its_godot_games_folder_runs_as_itself_and_its_configurations_are_dotnet_ones());
@@ -954,6 +955,48 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         {
             window.Close();
         }
+    }
+
+    /// <summary>What the configurations are read from reaches them where the solution's projects stay as they were, each model
+    /// keeping what it made: a compose file Passenger adds to the solution, its watcher silent; a launch profile another
+    /// program writes at once with the solution and an import of its projects, as a checkout does; and one among changes the
+    /// watcher lost.</summary>
+    private void A_compose_file_and_a_launch_profile_that_come_while_the_solutions_projects_stay_as_they_were_reach_the_configurations()
+    {
+        const string Project = "  <Project Path=\"Hello/Hello.csproj\" />\n";
+        Write("Hello.slnx", $"<Solution>\n{Project}</Solution>\n");
+        Write("Directory.Build.props", "<Project>\n</Project>\n");
+        Write("Hello/Properties/launchSettings.json", Greet("Hi"));
+        MainWindow window = Keeping();
+        try
+        {
+            Ui.WaitFor(() => window.Session.Models.IsComplete && Greeted("Hi"), () => $"Hello evaluated with its launch profile's configuration: {Listed()}", TimeSpan.FromMinutes(1));
+            Ui.Settle();
+            using (window.FolderWatcher!.Deaf())
+            {
+                Write("compose.yaml", "services:\n  db:\n    image: postgres\n");
+                Write("Hello.slnx", $"<Solution>\n  <Folder Name=\"/Solution Items/\">\n    <File Path=\"compose.yaml\" />\n  </Folder>\n{Project}</Solution>\n");
+                window.ReloadSolution();
+                Ui.WaitFor(() => Greeted("Hi") && window.Configurations.Any(c => c.Kind == RunKind.Compose), () => $"the compose file added to the solution to have a configuration: {Listed()}");
+
+                Write("Hello/Properties/launchSettings.json", Greet("Lost"));
+                window.FolderWatcher.Fail(PathNames.Canonical(folder), new InternalBufferOverflowException("Too many changes at once in the folder"));
+                Ui.WaitFor(() => Greeted("Lost"), () => $"the launch profile written among the changes the watcher lost: {Listed()}");
+            }
+            Ui.Settle();
+            Write("Hello/Properties/launchSettings.json", Greet("Hello"));
+            Write("Directory.Build.props", "<Project>\n  <PropertyGroup>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n");
+            Write("Hello.slnx", $"<Solution>\n{Project}</Solution>\n");
+            Ui.WaitFor(() => Greeted("Hello"), () => $"the launch profile written with the solution and an import to reach its configuration: {Listed()}");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        bool Greeted(string greeting) => window.Configurations.Any(c => c.Kind == RunKind.Project && c.Environment.GetValueOrDefault("GREETING") == greeting);
+
+        string Listed() => string.Join(", ", window.Configurations.Select(c => $"{c.Name} [{c.Environment.GetValueOrDefault("GREETING")}]"));
     }
 
     /// <summary>A file-based program's launch profiles, in its app.run.json, changed on disk reach its run configuration as

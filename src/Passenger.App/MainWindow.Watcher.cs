@@ -186,13 +186,12 @@ public partial class MainWindow
             session.Evaluate();
         }
         // A Docker Compose project is never evaluated: what it holds and how it runs are read from its text as written.
-        IReadOnlyList<ProjectModel> composed = readAgain ? [] : ComposeProjectsWritten(changes.Paths);
+        IReadOnlyList<ProjectModel> composed = ComposeProjectsWritten(changes.Paths);
         if (composed.Count > 0)
         {
             Explorer.UpdateProjects(session.Workspace!, composed);
         }
-        if ((changes.LaunchProfiles || composed.Count > 0 || changes.ComeOrGone.Any(p => Containers.ComposeFiles.IsCompose(p) || Containers.ContainerConfigurations.MayBeDockerfile(p)))
-            && !readAgain)
+        if (changes.LaunchProfiles || composed.Count > 0 || changes.ComeOrGone.Any(p => Containers.ComposeFiles.IsCompose(p) || Containers.ContainerConfigurations.MayBeDockerfile(p)))
         {
             // Only the run configurations are made of launch profiles, compose files, Dockerfiles and compose projects, so the solution stays as it is.
             session.Configurations.Configure(Projects);

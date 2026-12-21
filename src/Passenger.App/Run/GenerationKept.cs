@@ -6,8 +6,9 @@ namespace Passenger.App.Run;
 /// <summary>What making the run configurations keeps for the next time a batch of evaluations makes them
 /// (<see cref="RunConfiguration.Generate"/>): by the model each was found as, the projects making none, each program's
 /// configurations and the programs making no container's; and the configurations of the compose files, by the projects and
-/// Docker Compose projects they were found for. Never a Godot project's, whose project.godot may come. Let go of whole once
-/// the files they read may have changed (<see cref="Forget"/>). The window's thread.</summary>
+/// Docker Compose projects they were found for, with every file they were read from (<see cref="Read"/>). Never a Godot
+/// project's, whose project.godot may come. Let go of whole once a file they read may have changed (<see cref="Forget"/>).
+/// The window's thread.</summary>
 public sealed class GenerationKept
 {
     /// <summary>The models found making none, by the models themselves: a landing asks it of every project.</summary>
@@ -75,9 +76,19 @@ public sealed class GenerationKept
     public void Composed(WorkspaceModel workspace, IReadOnlyList<ProjectModel> projects, IReadOnlyList<RunConfiguration> made) =>
         composed = (projects, workspace.ReadFrom, workspace.ComposeProjects, workspace.Folder, made);
 
+    /// <summary>Every file the configurations kept were read from, and what each answered: a list made again from what is
+    /// kept asks none of them, so only asking these again tells that one changed.</summary>
+    public FileLook Read { get; } = FileLook.Unbegun();
+
+    /// <summary>How many times it let go of all it kept: a file found changed by a look begun before the last tells nothing
+    /// of what is kept now, which was read since.</summary>
+    public int Forgotten { get; private set; }
+
     /// <summary>Lets go of all it kept: a launch profile or a compose file may have come, gone or changed.</summary>
     public void Forget()
     {
+        Forgotten++;
+        Read.Clear();
         none.Clear();
         made.Clear();
         noContainer.Clear();
