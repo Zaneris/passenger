@@ -268,6 +268,15 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
         e.Pointer.Capture(this);
     }
 
+    /// <summary>Whether one node stands within another, which the arrow keys pass over from either: none does by default.</summary>
+    protected virtual bool Within(TNode inner, TNode outer) => false;
+
+    /// <summary>The part of a node's box the arrow keys measure it by: all of it by default, an open container's header.</summary>
+    protected virtual Rect KeyedBy(TNode node, Rect box) => box;
+
+    /// <summary>Whether the arrow keys step from one node to another: to any by default.</summary>
+    protected virtual bool StepsBetween(TNode from, TNode to) => true;
+
     /// <summary>Whether a double click on a node opens it, not a part of it of its own (a node's chevron).</summary>
     protected virtual bool OpensOnDoubleClick(TNode node, Point at) => true;
 
@@ -318,8 +327,9 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
         View.Wheel(e);
     }
 
-    /// <summary>The zoom's keys, the arrows choosing the nearest node that way, brought into view, and Enter or F4 opening
-    /// the chosen one.</summary>
+    /// <summary>The zoom's keys, the arrows choosing the nearest node that way among those it steps to, by the part of each
+    /// they measure (<see cref="KeyedBy"/>), none it stands within or holds, brought into view, and Enter or F4 opening the
+    /// chosen one.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
@@ -340,7 +350,10 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
         else if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
         {
             (int across, int down) = e.Key switch { Key.Left => (-1, 0), Key.Right => (1, 0), Key.Up => (0, -1), _ => (0, 1) };
-            if (GraphNodes.Toward([.. Placed.Select(p => (p.Node, new GraphBox(p.Box.X, p.Box.Y, p.Box.Width, p.Box.Height)))], chosen, across, down) is { } next)
+            IEnumerable<(TNode Node, Rect Box)> among = chosen is not { } from ? Placed
+                : Placed.Where(p => EqualityComparer<TNode>.Default.Equals(p.Node, from) || (!Within(p.Node, from) && !Within(from, p.Node) && StepsBetween(from, p.Node)));
+            if (GraphNodes.Toward([.. among.Select(p => (p.Node, Keyed: KeyedBy(p.Node, p.Box))).Select(p => (p.Node, new GraphBox(p.Keyed.X, p.Keyed.Y, p.Keyed.Width, p.Keyed.Height)))],
+                chosen, across, down) is { } next)
             {
                 Choose(next);
                 Reveal(next);

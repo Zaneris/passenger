@@ -6265,6 +6265,24 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.True(crossed.Length == 0 && spanned.Contains(way.Bounds), $"{edge.From.Name} → {edge.To.Name} runs through {string.Join(", ", crossed)} "
                 + $"or out to {way.Bounds}, past the boxes' {spanned}");
         }
+        // Up from the method passes over the type and namespace it stands in.
+        map.Picture.Focus();
+        MapNode method = map.Chosen!;
+        Ui.Press(window, "UP");
+        Assert.True(map.Chosen is { } above && !Holds(above, method), $"Up from {method.Name} chose {map.Chosen?.Name}, which holds it");
+        map.Choose(method, fromPicture: false);
+
+        static bool Holds(MapNode outer, MapNode inner)
+        {
+            for (MapNode? up = inner.Parent; up is not null; up = up.Parent)
+            {
+                if (up == outer)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
         // A row the side pane's width cuts short says itself whole in its tip.
         Assert.Equal("Both(Dial, IGauge): method · uses 2 · used by 0", TipOf(Ui.Row(map.Tree, map.Rows.Single(r => r.Node == map.Chosen))));
         Assert.Equal("Uses Dial: calls 1, parameter types 1", TipOf(Ui.Row(map.EdgeList, map.EdgeRows[0])));

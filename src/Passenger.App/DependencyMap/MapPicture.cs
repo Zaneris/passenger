@@ -128,6 +128,36 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
 
     protected override Words NameOf(MapNode node) => MapWords.NameOf(node);
 
+    protected override bool Within(MapNode inner, MapNode outer)
+    {
+        for (MapNode? above = inner.Parent; above is not null; above = above.Parent)
+        {
+            if (above == outer)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>An open node, or a diagram's type or section, by its title's row, where its name stands.</summary>
+    protected override Rect KeyedBy(MapNode node, Rect box) =>
+        node.IsOpen || (diagram is not null && node.Children is { Count: > 0 }) ? new Rect(box.X, box.Y, box.Width, Math.Min(box.Height, TitleOf(node))) : box;
+
+    /// <summary>A diagram's types step among types, its sections among sections and its members among members; the
+    /// map's nodes among all.</summary>
+    protected override bool StepsBetween(MapNode from, MapNode to) => diagram is null || Depth(from) == Depth(to);
+
+    private static int Depth(MapNode node)
+    {
+        int depth = 0;
+        for (MapNode? above = node.Parent; above is not null; above = above.Parent)
+        {
+            depth++;
+        }
+        return depth;
+    }
+
     /// <summary>The map as it is drawn, as a Mermaid flowchart: each node shown a node by its name, an open one a subgraph
     /// around those shown in it, and an arrow for each edge shown from what uses to what it uses; a class diagram's types
     /// alone, an arrow from a type to each it uses. None where it shows nothing.</summary>
