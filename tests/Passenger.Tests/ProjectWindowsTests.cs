@@ -53,6 +53,135 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
         Flow.StepApart<ProjectWindowsTests>("a setting changed in one window shows in the other and both changes are kept in settings json", t => t.A_setting_changed_in_one_window_shows_in_the_other_and_both_changes_are_kept_in_settings_json());
     }
 
+    /// <summary>A folder or file opened below the solution that names its project says so in a banner naming the solution,
+    /// as what the window counts, finds and builds is the folder's alone, its Open Solution opening the solution here with
+    /// the files open kept in their tabs; a folder holding its solution, or one no solution above names, says nothing (#3400).
+    /// As one flow, each step in an instance of its own.</summary>
+    [AvaloniaFact]
+    public void A_folder_or_file_opened_below_its_solution_says_so_offering_to_open_the_solution()
+    {
+        Flow.StepApart<ProjectWindowsTests>("a projects folder opened below its solution names the solution in a banner whose Hide hides it",
+            t => t.A_projects_folder_opened_below_its_solution_names_the_solution_in_a_banner_whose_Hide_hides_it());
+        Flow.StepApart<ProjectWindowsTests>("a file the system hands Passenger from a folder inside a project below its solution names the solution",
+            t => t.A_file_the_system_hands_Passenger_from_a_folder_inside_a_project_below_its_solution_names_the_solution());
+        Flow.StepApart<ProjectWindowsTests>("the banners Open Solution opens the solution in the window keeping the files open in their tabs",
+            t => t.The_banners_Open_Solution_opens_the_solution_in_the_window_keeping_the_files_open_in_their_tabs());
+        Flow.StepApart<ProjectWindowsTests>("a folder holding its solution shows no banner however it was opened",
+            t => t.A_folder_holding_its_solution_shows_no_banner_however_it_was_opened());
+        Flow.StepApart<ProjectWindowsTests>("a folder whose project no solution above names shows no banner",
+            t => t.A_folder_whose_project_no_solution_above_names_shows_no_banner());
+    }
+
+    /// <summary>The shop the banner's steps open: a solution naming Lib, a library with a file in a folder of its own, and
+    /// beside them a project and a folder of notes the solution does not name. Its Service.cs.</summary>
+    private string Shop()
+    {
+        string lib = Path.Combine(alpha, "Lib");
+        TestFolders.Write(lib, "Lib.csproj", TestProjects.Library());
+        TestFolders.Write(lib, "Models/Order.cs", "namespace Lib.Models;\n\npublic sealed class Order\n{\n}\n");
+        TestFolders.Write(alpha, "Tools/Tools.csproj", TestProjects.Console());
+        TestFolders.Write(alpha, "Notes/Plan.md", "# Plan\n");
+        TestFolders.Write(alpha, "Shop.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
+        return TestFolders.Write(lib, "Service.cs", "namespace Lib;\n\npublic static class Service\n{\n}\n");
+    }
+
+    /// <summary>The banner naming the shop's solution, as the person reads it.</summary>
+    private static string NamesShop => WindowWords.PartOfSolutionAbove("Shop.slnx").Shown;
+
+    private void A_projects_folder_opened_below_its_solution_names_the_solution_in_a_banner_whose_Hide_hides_it()
+    {
+        Shop();
+        MainWindow window = Started(LaunchOptions.Empty with { Folder = Path.Combine(alpha, "Lib") }, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.SolutionAboveSaid == NamesShop, () => $"the banner naming Shop.slnx above the project's folder, not '{window.SolutionAboveSaid}'");
+            Ui.ClickButton(window, WindowWords.HideBanner.Shown);
+            Ui.Settle();
+            Assert.True(window.SolutionAboveSaid is null, $"The banner's Hide left it saying '{window.SolutionAboveSaid}'");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void A_file_the_system_hands_Passenger_from_a_folder_inside_a_project_below_its_solution_names_the_solution()
+    {
+        Shop();
+        string order = PathNames.Canonical(Path.Combine(alpha, "Lib", "Models", "Order.cs"));
+        MainWindow window = Started(LaunchOptions.Empty with { Folder = Path.GetDirectoryName(order), Files = [order] }, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => window.SolutionAboveSaid == NamesShop && window.EditorArea.ActiveFile is { } shown && PathNames.Same(shown.Path, order),
+                () => $"Order.cs open with the banner naming Shop.slnx, not '{window.SolutionAboveSaid}' over {window.EditorArea.ActiveFile?.Path}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void The_banners_Open_Solution_opens_the_solution_in_the_window_keeping_the_files_open_in_their_tabs()
+    {
+        string service = PathNames.Canonical(Shop());
+        string order = PathNames.Canonical(Path.Combine(alpha, "Lib", "Models", "Order.cs"));
+        MainWindow window = Started(LaunchOptions.Empty with { Folder = Path.Combine(alpha, "Lib") }, languageServer: false);
+        try
+        {
+            window.OpenFile(order);
+            window.OpenFile(service);
+            Ui.WaitFor(() => window.SolutionAboveSaid == NamesShop, () => $"the banner naming Shop.slnx, not '{window.SolutionAboveSaid}'");
+            Ui.ClickButton(window, WindowWords.OpenSolutionAbove.Shown);
+            string[] Open() => [.. window.EditorArea.Documents.Where(d => !d.OfNoFile).Select(d => Path.GetFileName(d.Path)).Order(StringComparer.Ordinal)];
+            Ui.WaitFor(() => window.WorkspaceModel?.OpenedAs is { } opened && Path.GetFileName(opened) == "Shop.slnx"
+                && window.EditorArea.ActiveFile is { } shown && PathNames.Same(shown.Path, service) && Open().SequenceEqual(["Order.cs", "Service.cs"]),
+                () => $"Shop.slnx open in the window with Order.cs and Service.cs in tabs, Service.cs in front, not {window.WorkspaceModel?.OpenedAs} with [{string.Join(", ", Open())}], "
+                    + $"{window.EditorArea.ActiveFile?.Path} in front");
+            Ui.Settle();
+            Assert.True(window.SolutionAboveSaid is null, $"The banner still says '{window.SolutionAboveSaid}' with its solution open");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private void A_folder_holding_its_solution_shows_no_banner_however_it_was_opened()
+    {
+        Shop();
+        foreach (string opened in (string[])[alpha, Path.Combine(alpha, "Shop.slnx")])
+        {
+            MainWindow window = Started(LaunchOptions.Empty with { Folder = alpha, Workspace = File.Exists(opened) ? PathNames.Canonical(opened) : null }, languageServer: false);
+            try
+            {
+                Ui.Settle();
+                Assert.True(window.SolutionAboveSaid is null, $"The shop's folder opened by {Path.GetFileName(opened)} shows the banner '{window.SolutionAboveSaid}'");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    private void A_folder_whose_project_no_solution_above_names_shows_no_banner()
+    {
+        Shop();
+        foreach (string folder in (string[])[Path.Combine(alpha, "Tools"), Path.Combine(alpha, "Notes")])
+        {
+            MainWindow window = Started(LaunchOptions.Empty with { Folder = folder }, languageServer: false);
+            try
+            {
+                Ui.Settle();
+                Assert.True(window.SolutionAboveSaid is null, $"{Path.GetFileName(folder)}, which Shop.slnx above does not name, shows the banner '{window.SolutionAboveSaid}'");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
     private void Two_solutions_open_in_windows_of_their_own_each_with_its_explorer_language_server_colours_diagnostics_build_and_run()
     {
         Project(alpha, "Alpha");

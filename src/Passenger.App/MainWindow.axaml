@@ -144,6 +144,8 @@
             <app:Banner Name="DotnetBanner" Wraps="True" />
             <!-- What the folder's mobile projects need that the machine lacks, with how to get it (MainWindow.Mobile.cs). -->
             <app:Banner Name="MobileBanner" Wraps="True" />
+            <!-- The solution above the open folder that names its projects, with Open Solution (MainWindow.SolutionAbove.cs). -->
+            <app:Banner Name="SolutionBanner" Wraps="True" />
             <!-- Tool windows round the editor: stripes of their buttons down both edges. -->
             <docking:DockHost Name="Dock">
                 <docking:DockHost.Center>

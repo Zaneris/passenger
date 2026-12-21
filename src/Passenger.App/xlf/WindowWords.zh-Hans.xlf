@@ -2796,6 +2796,16 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">隐藏</target>
         <note>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</note>
       </trans-unit>
+      <trans-unit id="PartOfSolutionAbove">
+        <source>This folder is part of {solution}, in a folder above. Usage counts, Find Usages and builds here see only this folder.</source>
+        <target state="translated" state-qualifier="leveraged-mt">此文件夹属于上级文件夹中的 {solution}。此处的用法计数、查找用法和生成只涉及此文件夹。</target>
+        <note>A banner over the window's middle where the folder open is part of a solution in a folder above it, which names its projects; {solution} is the solution's file name (Shop.slnx). Only what the folder holds is read, so counts and builds miss the solution's other projects.</note>
+      </trans-unit>
+      <trans-unit id="OpenSolutionAbove">
+        <source>Open Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开解决方案</target>
+        <note>A link of the banner naming the solution in a folder above the open folder: opens that solution in the window, the files open now kept in its tabs.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

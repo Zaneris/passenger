@@ -36,5 +36,8 @@ public static class HiddenBanner
     /// <summary>The mobile banner, by what the folder's mobile projects need, in English.</summary>
     public const string Mobile = "mobile";
 
+    /// <summary>The banner naming the solution above a folder, by the folder and the solution.</summary>
+    public const string SolutionAbove = "solutionAbove";
+
     public static string Key(string banner, string said) => $"{banner}:{said}";
 }

@@ -2237,4 +2237,12 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>Hide</value>
     <comment>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</comment>
   </data>
+  <data name="PartOfSolutionAbove" xml:space="preserve">
+    <value>This folder is part of {solution}, in a folder above. Usage counts, Find Usages and builds here see only this folder.</value>
+    <comment>A banner over the window's middle where the folder open is part of a solution in a folder above it, which names its projects; {solution} is the solution's file name (Shop.slnx). Only what the folder holds is read, so counts and builds miss the solution's other projects.</comment>
+  </data>
+  <data name="OpenSolutionAbove" xml:space="preserve">
+    <value>Open Solution</value>
+    <comment>A link of the banner naming the solution in a folder above the open folder: opens that solution in the window, the files open now kept in its tabs.</comment>
+  </data>
 </root>
