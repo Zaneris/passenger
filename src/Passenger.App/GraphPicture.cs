@@ -407,8 +407,9 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
         }
     }
 
-    /// <summary>A node's tip beside the node, never over its own rows: right of it, else left, below or above, the first
-    /// place where it covers no other node and stays in the picture, else the first that stays in it.</summary>
+    /// <summary>A node's tip beside the node, never over its own rows: right of it, else left, then below or above it from
+    /// its left, from its right or slid along to fit, the first place in the picture that covers no other node, else the
+    /// one in it covering least of them, else right of it.</summary>
     private void Beside(CustomPopupPlacement placement)
     {
         if (tipped is not { } node || Shown(node) is not { } shown || Bounds.Width <= 0 || Bounds.Height <= 0)
@@ -422,10 +423,14 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
         Rect view = new(Bounds.Size);
         Rect[] others = [.. Placed.Where(p => !EqualityComparer<TNode>.Default.Equals(p.Node, node) && !Within(node, p.Node) && !Within(p.Node, node))
             .Select(p => Shown(p.Node)).OfType<Rect>()];
-        Point[] places = [new(shown.Right + Gaps.Small, shown.Y), new(shown.X - Gaps.Small - tip.Width, shown.Y),
-            new(shown.X, shown.Bottom + Gaps.Small), new(shown.X, shown.Y - Gaps.Small - tip.Height)];
-        Point at = places.FirstOrDefault(place => view.Contains(new Rect(place, tip)) && !others.Any(other => other.Intersects(new Rect(place, tip))),
-            places.FirstOrDefault(place => view.Contains(new Rect(place, tip)), places[0]));
+        double slid = Math.Clamp(shown.X, Gaps.Small, Math.Max(Gaps.Small, view.Width - Gaps.Small - tip.Width));
+        (double right, double left) = (shown.Right + Gaps.Small, shown.X - Gaps.Small - tip.Width);
+        (double below, double above) = (shown.Bottom + Gaps.Small, shown.Y - Gaps.Small - tip.Height);
+        Rect[] places = [.. ((Point[])[new(right, shown.Y), new(left, shown.Y), new(shown.X, below), new(shown.Right - tip.Width, below), new(slid, below),
+            new(shown.X, above), new(shown.Right - tip.Width, above), new(slid, above)]).Select(place => new Rect(place, tip))];
+        double Covered(Rect place) => others.Sum(other => other.Intersect(place) is { Width: > 0, Height: > 0 } over ? over.Width * over.Height : 0);
+        Rect[] inView = [.. places.Where(view.Contains)];
+        Point at = inView.Length == 0 ? places[0].TopLeft : inView.MinBy(Covered).TopLeft;
         placement.AnchorRectangle = new Rect(bounds.X + (at.X * scaleX), bounds.Y + (at.Y * scaleY), 1, 1);
         placement.Anchor = PopupAnchor.TopLeft;
         placement.Gravity = PopupGravity.BottomRight;
