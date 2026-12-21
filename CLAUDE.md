@@ -425,7 +425,8 @@ pointer's "never" is a rule.
   `MainWindow.GoToReportedAsync`. Usages are counted as `Usage.Uses`; signposts count a file written on disk again only
   once the server took it in (`Signposts.Written`), following it through `CSharpService.FollowWrittenAsync` (asking again
   at the server's word, never polling, never settling `WatchedFiles.Changing`, which only commands' `TakeInWrittenAsync`
-  settles). A multi-targeted project's
+  settles), and say why where a project that may use a file's code failed to load (`ProjectSession.WhyUsesUncounted`),
+  never a partial count. A multi-targeted project's
   framework is one choice (`TargetFrameworkChoices`); solution-wide analysis pulls through the extension
   (`ChosenFrameworksHandler`, `AsBuilt`), never Roslyn's FullSolutionAnalysis or `workspace/diagnostic`, at once only
   for files on screen (`EditorArea.OnScreen`), a later round said through `CSharpService.IsChecking` (Refresh
