@@ -1702,7 +1702,9 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.DoesNotContain("Name?", output, StringComparison.Ordinal);
             Assert.DoesNotContain("\u001b", output, StringComparison.Ordinal);
             Assert.DoesNotContain("[3", output, StringComparison.Ordinal);
-            Assert.DoesNotContain("1m", output, StringComparison.Ordinal);
+            // A split code's second half before its words, never two letters the run's paths may hold.
+            Assert.DoesNotContain("1mred", output, StringComparison.Ordinal);
+            Assert.DoesNotContain("1mbold", output, StringComparison.Ordinal);
             Assert.DoesNotContain("\r", output, StringComparison.Ordinal);
             Assert.Contains(new string('x', 8190) + "green\n", output, StringComparison.Ordinal);
             Assert.Contains("\nbefore red after\n", output, StringComparison.Ordinal);
