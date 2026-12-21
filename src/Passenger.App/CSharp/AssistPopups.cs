@@ -1274,6 +1274,9 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     /// <summary>What the list is titled.</summary>
     public Words Title { get; }
 
+    /// <summary>The choices that stay at the list's end as more join it (<see cref="Add"/>): what joins stands before them.</summary>
+    public IReadOnlyCollection<Choice> Last { get; init; } = [];
+
     public ChoicePopup(Words title, IReadOnlyList<Choice> choices)
     {
         Title = title;
@@ -1325,9 +1328,9 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     /// <summary>Held to a room narrower than the width it takes, its words then ending in an ellipsis.</summary>
     public void Within(double room) => MaxWidth = Math.Max(0, room);
 
-    /// <summary>More choices at the list's end, the rows it shows left where they stand under the pointer and the keys: it
-    /// keeps its width, and grows no taller than <paramref name="high"/>, the room it has where it stands, the rest
-    /// scrolled to; the choice selected stays the one selected.</summary>
+    /// <summary>More choices at the list's end, before its <see cref="Last"/>, the rows it shows left where they stand under the
+    /// pointer and the keys: it keeps its width, and grows no taller than <paramref name="high"/>, the room it has where it
+    /// stands, the rest scrolled to; the choice selected stays the one selected, but a last one the list opened on alone.</summary>
     public void Add(IReadOnlyList<Choice> more, double high)
     {
         if (Bounds.Width > 0)
@@ -1335,7 +1338,17 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
             Width = Bounds.Width;
             list.MaxHeight = Math.Min(list.MaxHeight, Math.Max(list.Bounds.Height, high - (Bounds.Height - list.Bounds.Height)));
         }
-        choices.AddRange(more);
+        int at = choices.Count;
+        while (at > 0 && Last.Contains(choices[at - 1]))
+        {
+            at--;
+        }
+        bool onLast = at == 0 && list.SelectedIndex == 0;
+        choices.InsertRange(at, more);
+        if (onLast && more.Count > 0)
+        {
+            list.SelectedIndex = 0;
+        }
     }
 
     /// <summary>Takes out the choices that stand for what is <paramref name="gone"/>, the choice selected kept where it stays.</summary>

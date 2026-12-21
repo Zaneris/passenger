@@ -225,6 +225,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             t => t.Show_fixes_pressed_again_while_its_list_is_asked_for_asks_the_server_once());
         Flow.StepApart("Show Fixes and Refactorings lists what the server finds first while the rest is held, and the rest joins without the chosen row moving", () => new CodeAssistTests(project),
             t => t.Show_fixes_lists_what_the_server_finds_first_and_the_rest_joins_without_the_chosen_row_moving());
+        Flow.StepApart("Choose Color… at an unresolved colour stands after the error's fixes, the list opening on them", () => new CodeAssistTests(project),
+            t => t.Choose_color_at_an_unresolved_colour_stands_after_the_errors_fixes_the_list_opening_on_them());
         Flow.StepApart("Show Fixes and Refactorings takes over the question the light bulb has in flight", () => new CodeAssistTests(project),
             t => t.Show_fixes_takes_over_the_question_the_light_bulb_has_in_flight());
         Flow.StepApart("Show Fixes and Refactorings before the project has compiled opens at once on the kept using and what binds nothing, and the server's own answer replaces it", () => new CodeAssistTests(project),
@@ -4419,6 +4421,27 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "ESCAPE");
         Ui.Run(window, AppActions.QuickFix);
         Ui.WaitFor(() => second.IsCompleted && window.Assist.Offered.Count > 0, "the list asked for again at a press after the answer");
+        Ui.Press(window, "ESCAPE");
+        window.Close();
+    }
+
+    /// <summary>Choose Color… at a colour whose type is unresolved (#3390) stands at the list's end, after the server's fixes
+    /// of the error and all that joins them, so the list opens with the error's first fix chosen, which Enter makes.</summary>
+    private void Choose_color_at_an_unresolved_colour_stands_after_the_errors_fixes_the_list_opening_on_them()
+    {
+        MainWindow window = project.Open("Bare.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, "static class Tinted\n{\n    public static object Tint => Colors.RoyalBlue;\n}\n".ReplaceLineEndings(editor.Document.LineEnding))],
+            SelectionSet.Single(0));
+        editor.Focus();
+        Ui.WaitFor(() => editor.Markers.Any(m => m.Code == "CS0103"), () => $"the unresolved Colors' error, not [{string.Join(", ", editor.Markers.Select(m => m.Message))}]");
+        Ui.PlaceAfter(editor, "Colors.Roy");
+        string choose = App.WindowWords.ChooseColour.Shown;
+        Ui.Run(window, AppActions.QuickFix);
+        Ui.WaitFor(() => window.Assist.Offered.Contains(choose), () => $"'{choose}' among the fixes offered: {string.Join("; ", window.Assist.Offered)}");
+        IReadOnlyList<string> listed = window.Assist.Offered;
+        Assert.True(listed.Count > 1 && listed[^1] == choose, $"Once all has joined, the list at the colour offers [{string.Join("; ", listed)}], '{choose}' not after the error's fixes");
+        Assert.True(window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().Single().ChosenAt == 0, "The list at the colour opened with a row chosen below its first, the error's fix");
         Ui.Press(window, "ESCAPE");
         window.Close();
     }

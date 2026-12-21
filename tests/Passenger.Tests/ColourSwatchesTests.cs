@@ -21,8 +21,8 @@ public sealed class ColourSwatchesTests : IDisposable
 {
     private const string Palette = "class Palette\n{\n    static object Brand = Avalonia.Media.Color.FromRgb(0x33, 0x66, 0x99);\n}\n";
 
-    /// <summary>A line of three colours: two named, one a call.</summary>
-    private const string Theme = "using Avalonia.Media;\n\nclass Theme\n{\n    static object[] All = [Colors.RoyalBlue, Colors.Plum, Color.FromRgb(220, 20, 60)];\n}\n";
+    /// <summary>A line of four colours: two named, one a call, and one that lets everything through.</summary>
+    private const string Theme = "using Avalonia.Media;\n\nclass Theme\n{\n    static object[] All = [Colors.RoyalBlue, Colors.Plum, Color.FromRgb(220, 20, 60), Colors.Transparent];\n}\n";
 
     private readonly string folder = TestFolders.Create("swatches-");
 
@@ -41,9 +41,10 @@ public sealed class ColourSwatchesTests : IDisposable
         Flow.StepApart<ColourSwatchesTests>("each colour of a line has its own swatch before it and each is picked and written alone", t => t.Each_colour_of_a_line_has_its_own_swatch_before_it_and_each_is_picked_and_written_alone());
     }
 
-    /// <summary>A line of three colours shows a swatch before each, left to right in the line: a click on the second opens
-    /// the picker on its colour alone and writes over its own text, the others' left as they were, and Choose Color… in
-    /// Show Fixes and Refactorings, with the caret in the third, opens the picker on that one.</summary>
+    /// <summary>A line of four colours shows a swatch before each, left to right in the line, a transparent one's square the
+    /// editor's own ground: a click on the second opens the picker on its colour alone and writes over its own text, the
+    /// others' left as they were, and Choose Color… in Show Fixes and Refactorings, with the caret in the third, opens the
+    /// picker on that one.</summary>
     private void Each_colour_of_a_line_has_its_own_swatch_before_it_and_each_is_picked_and_written_alone()
     {
         string path = TestFolders.Write(folder, "Theme.cs", Theme);
@@ -51,17 +52,22 @@ public sealed class ColourSwatchesTests : IDisposable
         window.OpenFile(path);
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.Focus();
-        Point[] swatches = [Ui.Swatch(editor, "Colors.RoyalBlue"), Ui.Swatch(editor, "Colors.Plum"), Ui.Swatch(editor, "Color.FromRgb")];
-        Assert.True(swatches[0].X < swatches[1].X && swatches[1].X < swatches[2].X && swatches.All(s => s.Y == swatches[0].Y),
+        Point[] swatches = [Ui.Swatch(editor, "Colors.RoyalBlue"), Ui.Swatch(editor, "Colors.Plum"), Ui.Swatch(editor, "Color.FromRgb"), Ui.Swatch(editor, "Colors.Transparent")];
+        Assert.True(swatches.Skip(1).Select((s, i) => swatches[i].X < s.X && s.Y == swatches[0].Y).All(along => along),
             $"The line's swatches stand at {string.Join(", ", swatches)}, not one before each colour along the line");
         Assert.Equal(Avalonia.Media.Colors.Plum, Ui.Pixel(window, editor.TranslatePoint(swatches[1], window)!.Value));
+        // The empty line under the using shows the editor's ground, at the same column and as far into its row.
+        double row = swatches[3].Y - editor.PointOf(editor.Document.Snapshot.GetLineStart(4)).Y;
+        Point ground = new(swatches[3].X, editor.PointOf(editor.Document.Snapshot.GetLineStart(1)).Y + row);
+        Assert.True(Ui.Pixel(window, editor.TranslatePoint(swatches[3], window)!.Value) == Ui.Pixel(window, editor.TranslatePoint(ground, window)!.Value),
+            "A transparent colour's swatch is filled, where it shows the editor's ground as the colour lets it through");
 
         Ui.Click(editor, swatches[1]);
         Assert.Equal("#DDA0DD", window.PickingColour);
         window.KeyTextInput("#AA0000");
         Ui.Press(window, "ENTER");
         Ui.Settle();
-        Assert.Equal("    static object[] All = [Colors.RoyalBlue, Color.FromRgb(170, 0, 0), Color.FromRgb(220, 20, 60)];", editor.Document.Snapshot.GetLineText(4));
+        Assert.Equal("    static object[] All = [Colors.RoyalBlue, Color.FromRgb(170, 0, 0), Color.FromRgb(220, 20, 60), Colors.Transparent];", editor.Document.Snapshot.GetLineText(4));
 
         Ui.PlaceAfter(editor, "FromRgb(220");
         Ui.Run(window, AppActions.QuickFix);

@@ -11,7 +11,12 @@ namespace Passenger.App.CSharp;
 /// <summary>One fix or refactoring offered at a place: its row in the list, whether it fixes a problem the file shows there
 /// (an error, a warning, a suggestion or code marked unneeded that it answers for) rather than only offering a change, and
 /// what choosing it does.</summary>
-internal sealed record Offer(Choice Row, bool Fixes, Func<Task> Make);
+internal sealed record Offer(Choice Row, bool Fixes, Func<Task> Make)
+{
+    /// <summary>Stands at the list's end, after the fixes and refactorings and all that joins them, and opens no list alone:
+    /// an offer to open a chooser (a colour's picker), which fixes nothing.</summary>
+    public bool Last { get; init; }
+}
 
 /// <summary>What is offered at a place of a file, in its list's order under its title; <see cref="None"/> says there is
 /// nothing, and <see cref="Unanswered"/> why a server that was asked gave no answer.</summary>
@@ -192,8 +197,8 @@ internal sealed partial class CodeActions
                 context.Failed(what, failed);
                 return false;
             }
-            // Nothing to show yet: the list opens on the first part that offers anything, or on what it says is coming.
-            offers = offers.Coming is null ? await offers.ThroughAsync(static listed => listed.Count > 0) : offers;
+            // Nothing to show yet: the list opens on the first part that offers a fix or refactoring, or on what it says is coming.
+            offers = offers.Coming is null ? await offers.ThroughAsync(static listed => listed.Any(o => !o.Last)) : offers;
             (IReadOnlyList<Offer> listed, Task<Joining>? later) = (offers.Listed, offers.Later);
             Words? coming = later is null ? null : offers.Coming;
             if ((listed.Count == 0 && coming is null) || context.Editors.Active != file)
@@ -204,7 +209,8 @@ internal sealed partial class CodeActions
                 }
                 return false;
             }
-            ChoicePopup popup = new(offers.Title, [.. listed.Select(o => o.Row with { Value = o })]) { Coming = coming };
+            Choice[] rows = [.. listed.Where(o => !o.Last).Concat(listed.Where(o => o.Last)).Select(o => o.Row with { Value = o })];
+            ChoicePopup popup = new(offers.Title, rows) { Coming = coming, Last = [.. rows.Where(r => r.Value is Offer { Last: true })] };
             popups.ShowModal(popup, clicked?.At ?? Editor.PointOf(at.Caret), what, choice => choice?.Value is Offer chosen ? chosen.Make() : Task.CompletedTask);
             popups.WhenClosed(() =>
             {
@@ -488,7 +494,8 @@ internal sealed partial class CodeActions
         return Task.CompletedTask;
     }
 
-    private Offer OwnOffer(OpenDocument file, EditorFix fix, bool fixes) => new(new Choice(fix.Title, fix.Detail, fix), fixes, () => ApplyOwnFix(file, fix));
+    private Offer OwnOffer(OpenDocument file, EditorFix fix, bool fixes) =>
+        new(new Choice(fix.Title, fix.Detail, fix), fixes && fix.Opens is null, () => ApplyOwnFix(file, fix)) { Last = fix.Opens is not null };
 
     /// <summary>Passenger's own fixes found at a place, each a fix of a problem where one is shown there or over what it
     /// changes, with those of the line's other problems after them, nearest the place first.</summary>

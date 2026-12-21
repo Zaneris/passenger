@@ -695,17 +695,18 @@ public sealed partial class CodeEditor
         gap.Label.Draw(context, new Point(start + pad / 2, y + (metrics.LineHeight - gap.Label.Height) / 2));
     }
 
-    /// <summary>A swatch on its chip: a square of its colour, ringed in the hints' own colour so a colour near the chip's
-    /// still shows.</summary>
+    /// <summary>A swatch on its chip: a square of its colour laid over the editor's own ground, so a colour that lets light
+    /// through shows as it would over the code (a transparent one an empty square), ringed in the hints' own colour so a
+    /// colour near the chip's still shows.</summary>
     private void DrawSwatch(DrawingContext context, InlayHint swatch, double x, double y)
     {
-        Rect chip = DrawChip(context, x, SwatchChipWidth, y);
-        Rect square = chip.Deflate(SwatchInset);
-        context.FillRectangle(palette.InlayHint, square, 2);
+        Rect square = DrawChip(context, x, SwatchChipWidth, y).Deflate(SwatchInset);
+        context.FillRectangle(palette.Background, square, 2);
         if (Color.TryParse(swatch.Label, out Color colour))
         {
-            context.FillRectangle(new ImmutableSolidColorBrush(colour), square.Deflate(1), 1);
+            context.FillRectangle(new ImmutableSolidColorBrush(colour), square, 2);
         }
+        context.DrawRectangle(null, palette.PenOf(palette.InlayHint, 1), square.Deflate(0.5), 2, 2);
     }
 
     /// <summary>A hint's label: a little smaller than the code, in its own muted colour.</summary>
