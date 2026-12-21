@@ -1189,14 +1189,24 @@ public sealed partial class McpProxy
         EndHeadless();
     }
 
-    /// <summary>The headless window ends with its input, cleanly, before the watchdog would kill it with its socket left;
-    /// one still running past <see cref="McpHost.EndLimit"/> is ended.</summary>
+    /// <summary>The headless window ends with its input, cleanly; one still running past <see cref="McpHost.EndLimit"/> (held
+    /// up opening its folder on a loaded machine) is ended, and its socket, which it had no time to take away, taken away
+    /// for it once it has gone.</summary>
     private void EndHeadless()
     {
         if (headless is { } child && DotnetProcesses.Runs(child))
         {
             // On Main's thread as the process ends, which has nothing to go on to meanwhile.
-            Synchronously.Run(() => ChildProcesses.EndThroughInputAsync(child, McpHost.EndLimit));
+            Synchronously.Run(() => EndAsync(child));
+        }
+
+        static async Task EndAsync(Process child)
+        {
+            if (!await ChildProcesses.EndThroughInputAsync(child, McpHost.EndLimit))
+            {
+                await child.WaitForExitAsync().EndedWithin(McpHost.EndLimit);
+                McpHost.RemoveStale();
+            }
         }
     }
 

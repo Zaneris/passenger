@@ -112,11 +112,62 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
     public async Task An_agents_server_the_system_asks_to_end_as_its_input_closes_ends_cleanly_with_the_passenger_it_started()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no SIGTERM for an agent's client to send");
-        string root = TestFolders.Create("mcp-term-");
+        (Process proxy, _, string sockets, int started) = await CallGivenUpAsync();
+
+        OwnProcess asked = OwnProcess.Of(proxy);
+        proxy.StandardInput.Close();
+        Waiting.For(TimeSpan.FromMilliseconds(20), "OpenCode 1's moment between closing the input and SIGTERM");
+        // Gone already, it is sent nothing, which is as good.
+        asked.Terminate();
+        await Until(() => !DotnetProcesses.Runs(proxy), "the agent's server to end");
+        Assert.Equal(0, proxy.ExitCode);
+        await Until(() => !Processes.IsRunning(started), "the Passenger the agent started to end with it");
+        Assert.Empty(Directory.Exists(sockets) ? Directory.GetFiles(sockets, "*.sock") : []);
+    }
+
+    /// <summary>A headless Passenger ended with its window open leaves no socket for an agent to find: one held up past the
+    /// time its agent's server gives it to end, as on a loaded machine, which that server ends and takes the socket of, and
+    /// one the system asks to end as its window opens.</summary>
+    [Fact]
+    public Task A_passenger_ended_with_its_window_open_leaves_no_socket() => Cases.AllAsync(
+        ("one held up as its agent goes, which its agent's server ends", () => LeavesNoSocket((client, started) =>
+        {
+            started.Suspend("the Passenger the agent started");
+            return client.DisposeAsync();
+        })),
+        ("one the system asks to end as its window opens", () =>
+        {
+            Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no SIGTERM to ask a program to end with");
+            return LeavesNoSocket((_, started) =>
+            {
+                started.Terminate();
+                return ValueTask.CompletedTask;
+            });
+        }));
+
+    /// <summary>Ends the headless Passenger an agent's call started as <paramref name="end"/> does as soon as its window
+    /// listens, and finds its socket and the file beside it gone with it.</summary>
+    private async Task LeavesNoSocket(Func<McpClient, OwnProcess, ValueTask> end)
+    {
+        (_, McpClient client, string sockets, int started) = await CallGivenUpAsync();
+        await using McpClient agent = client;
+
+        await end(client, OwnProcess.Of(started));
+
+        await Until(() => !Processes.IsRunning(started), "the Passenger the agent started to end");
+        await Until(() => !Left().Any(), $"what the ended Passenger left in {sockets} to be taken away: {string.Join(", ", Left())}");
+
+        IEnumerable<string> Left() => Directory.Exists(sockets) ? Directory.EnumerateFiles(sockets, $"{started}*") : [];
+    }
+
+    /// <summary>An agent's server whose first call started a headless Passenger and was given up as its window listened: the
+    /// server and its client, the folder of its state's sockets, and the Passenger's process.</summary>
+    private async Task<(Process Server, McpClient Client, string Sockets, int Started)> CallGivenUpAsync()
+    {
+        string root = TestFolders.Create("mcp-given-up-");
         DeleteAtEnd(root);
         string state = Path.Combine(root, "state");
-        string notes = Plain("mcp-term-");
-        Process proxy = StartPassenger(["--mcp-attach"], notes, new() { [StateStore.Variable] = state });
+        Process proxy = StartPassenger(["--mcp-attach"], Plain("mcp-given-up-"), new() { [StateStore.Variable] = state });
         McpClient client = await Connect(proxy, ["--mcp-attach"]);
         string sockets = McpHost.SocketFolderFor(state);
         DeleteAtEnd(sockets);
@@ -128,16 +179,7 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
         int started = McpHostProcess(socket!);
         giveUp.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
-
-        OwnProcess asked = OwnProcess.Of(proxy);
-        proxy.StandardInput.Close();
-        Waiting.For(TimeSpan.FromMilliseconds(20), "OpenCode 1's moment between closing the input and SIGTERM");
-        // Gone already, it is sent nothing, which is as good.
-        asked.Terminate();
-        await Until(() => !DotnetProcesses.Runs(proxy), "the agent's server to end");
-        Assert.Equal(0, proxy.ExitCode);
-        await Until(() => !Processes.IsRunning(started), "the Passenger the agent started to end with it");
-        Assert.Empty(Directory.Exists(sockets) ? Directory.GetFiles(sockets, "*.sock") : []);
+        return (proxy, client, sockets, started);
     }
 
     /// <summary>The gate's attach first call and agent setups: an agent's first call having the running Passenger open

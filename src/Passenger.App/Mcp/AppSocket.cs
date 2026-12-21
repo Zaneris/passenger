@@ -63,6 +63,7 @@ internal sealed class AppSocket : IDisposable
             IdeErrors.Write($"Agents: Passenger cannot listen for agents asking it to open a folder, nor for launches: {error.Message}");
             return;
         }
+        McpHost.LetGoAtExit();
         open = new AppSocket(path, listener);
     }
 

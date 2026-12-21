@@ -364,19 +364,20 @@ public static partial class McpHost
             return 2;
         }
 
+        using CancellationTokenSource done = new();
+        // Taken before its window opens: ended by the signal itself, it would leave the window's socket.
+        using System.Runtime.InteropServices.PosixSignalRegistration? terminated = EndOnSignal(() => UiThread.Post(done.Cancel));
         MainWindow window = new() { Width = 1600, Height = 1000, AgentsAllowed = launch.ListenForAgents };
         window.SetRenderScaling(2);
         window.Show();
         window.Start(launch);
 
-        using CancellationTokenSource done = new();
         int code = 0;
         IdeErrors.Observe(Program.EndUnlessStartedAsync(window, refused =>
         {
             code = refused;
             done.Cancel();
         }));
-        using System.Runtime.InteropServices.PosixSignalRegistration? terminated = EndOnSignal(() => UiThread.Post(done.Cancel));
         // Not held: it waits for the end of the input, which its starter's own end closes.
         IdeErrors.Observe(BackgroundWork.Unheld(() =>
         {
@@ -404,7 +405,34 @@ public static partial class McpHost
 
     /// <summary>Takes away the sockets (and their folder files) of IDEs that are no longer running, passing over a folder
     /// file a window is writing (<see cref="AtomicFile"/>'s temporary file, named for no process).</summary>
-    internal static void RemoveStale()
+    internal static void RemoveStale() => Remove(static process => !DotnetProcesses.Runs(process));
+
+    /// <summary>Has this process's sockets and their folder files taken away as it exits with windows still open, past the
+    /// limit of an end the system asked for (<see cref="EndOnSignal"/>), as a window closed takes away its own.</summary>
+    internal static void LetGoAtExit()
+    {
+        if (Interlocked.Exchange(ref letsGo, 1) == 0)
+        {
+            AppDomain.CurrentDomain.ProcessExit += static (_, _) => RemoveOwn();
+        }
+
+        static void RemoveOwn()
+        {
+            try
+            {
+                Remove(static process => process == Environment.ProcessId);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // The folder itself is gone, or left to the next Passenger's look at what is stale.
+            }
+        }
+    }
+
+    /// <summary>1 once <see cref="LetGoAtExit"/> was asked for.</summary>
+    private static int letsGo;
+
+    private static void Remove(Func<int, bool> of)
     {
         if (FoundSocketFolder() is not { } sockets)
         {
@@ -412,7 +440,7 @@ public static partial class McpHost
         }
         foreach (string path in Directory.EnumerateFiles(sockets))
         {
-            if (!path.EndsWith(AtomicFile.Temporary, StringComparison.Ordinal) && ProcessOf(path) is int pid && !DotnetProcesses.Runs(pid))
+            if (!path.EndsWith(AtomicFile.Temporary, StringComparison.Ordinal) && ProcessOf(path) is int pid && of(pid))
             {
                 try
                 {
