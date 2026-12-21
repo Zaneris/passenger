@@ -65,6 +65,10 @@ public static class MSBuildNames
     public const string Language = "Language";
     public const string Nullable = "Nullable";
 
+    /// <summary>Whether the SDK gives the project's C# global usings (enable, disable), its UI framework's namespaces among
+    /// them, which code Passenger writes into it needs no using for.</summary>
+    public const string ImplicitUsings = "ImplicitUsings";
+
     /// <summary>The runtime identifier of the SDK's own machine.</summary>
     public const string NETCoreSdkRuntimeIdentifier = "NETCoreSdkRuntimeIdentifier";
 

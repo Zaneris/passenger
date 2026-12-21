@@ -86,7 +86,7 @@ public partial class MainWindow
         bool takes = Editors.ParseOptions(code).LanguageVersion >= LanguageVersion.CSharp10;
         // A value's word before any severity (block_scoped:warning).
         bool braces = EditorConfig.Word(EditorConfig.For(code)["csharp_style_namespace_declarations"])?.Split(':')[0] == "block_scoped";
-        bool implicitUsings = ProjectOf(full)?.Property(Passenger.Host.CarriedProperties.ImplicitUsings) is { } given
+        bool implicitUsings = ProjectOf(full)?.Property(MSBuildNames.ImplicitUsings) is { } given
             && (given.Equals("enable", StringComparison.OrdinalIgnoreCase) || given.Equals("true", StringComparison.OrdinalIgnoreCase));
         return new OwnStyle(NamespaceFor(full), takes && !braces, implicitUsings);
     }
