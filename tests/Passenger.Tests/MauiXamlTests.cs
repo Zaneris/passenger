@@ -159,9 +159,9 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
 
     /// <summary>A MAUI page's preview, drawn from the project's last build: the caret's element outlined and a click
     /// choosing one, a misspelt property said over the frame, OnPlatform and AppThemeBinding as chosen, what an element
-    /// sets itself in the XAML workspace, and a dictionary's unsaved colour drawn.</summary>
+    /// sets itself in the XAML workspace, a dictionary's unsaved colour drawn, and a view it includes as its editor holds it.</summary>
     [AvaloniaFact]
-    public void A_maui_page_previews_from_its_build_and_follows_the_caret_the_platform_theme_and_unsaved_resources()
+    public void A_maui_page_previews_from_its_build_and_follows_the_caret_the_platform_theme_and_unsaved_resources_and_views()
     {
         MauiPreviewTests preview = new(app);
         MainWindow window = app.Open(app.PathOf("MainPage.xaml"), languageServer: false);
@@ -183,7 +183,12 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
                 ResetPreview(window);
             });
             Flow.Step("an open dictionary's unsaved colour is drawn in the page that takes it through App.xaml", () =>
-                preview.An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml(window));
+            {
+                preview.An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml(window);
+                ResetPreview(window);
+            });
+            Flow.Step("a view the page includes is drawn as its editor holds it, unsaved, as it is edited beside the page, and an unedited one as built", () =>
+                preview.A_view_the_page_includes_is_drawn_as_its_editor_holds_it_unsaved_as_it_is_edited_beside_the_page_and_an_unedited_one_as_built(window));
         }
         finally
         {

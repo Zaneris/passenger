@@ -404,6 +404,7 @@ public sealed class XamlDocument : IDisposable
             Show();
         }
         analysing.Restart();
+        service.Typed(this);
     }
 
     /// <summary>A build's problem on a line edited since is the build's, no longer this text's: one on a line of the text as

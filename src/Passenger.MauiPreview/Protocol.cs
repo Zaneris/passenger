@@ -22,7 +22,17 @@ public sealed record MauiPreviewRequest : PreviewRequest
     /// <summary>The C# extension properties the file sets, which MAUI's runtime loader sets none of: the text sent leaves
     /// them out and the previewer sets each through its class.</summary>
     public IReadOnlyList<MauiPreviewExtension>? Extensions { get; init; }
+
+    /// <summary>The project's own views the file includes, and those they include: each edited since the build drawn from
+    /// its text as sent in place of the build's XAML, the rest drawn as built.</summary>
+    public IReadOnlyList<MauiPreviewView>? Included { get; init; }
 }
+
+/// <summary>A view of the project's own a page includes (a ContentView of another file): its path, its text as the file's is
+/// sent, the C# extension properties it sets (<see cref="MauiPreviewRequest.Extensions"/>), and whether its text differs
+/// from what the build holds (open with unsaved changes, or saved since), which alone is drawn from its text; another's
+/// text only places what it holds.</summary>
+public sealed record MauiPreviewView(string Path, string Xaml, IReadOnlyList<MauiPreviewExtension>? Extensions, bool Edited);
 
 /// <summary>A C# extension property set on the element made at a line, from its '&lt;' to its name's end (columns from 1, as
 /// XML readers count the text sent): the static class declaring it, assembly-qualified, the type its extension block

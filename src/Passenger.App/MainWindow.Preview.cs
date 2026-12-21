@@ -83,6 +83,17 @@ public partial class MainWindow
                 IdeErrors.Observe(preview.RestartAsync());
             }
         });
+        // A view a page includes is drawn there from its text: an edit of it draws the page again as typing pauses.
+        next.Xaml.Edited += (_, edited) => WhileBound(next, () =>
+        {
+            foreach ((OpenDocument page, ShownPreview shown) in previews)
+            {
+                if (page != edited && shown.Preview.Includes(edited.Path))
+                {
+                    shown.Typing.Restart();
+                }
+            }
+        });
         buildRun.BuildFinished += (_, outcome) => WhileBound(next, () => PreviewsBuilt(outcome));
         buildRun.LettingGo = () => Task.WhenAll(previews.Values.Select(shown => shown.Preview.LetGoForBuildAsync()));
         FollowPreviews();

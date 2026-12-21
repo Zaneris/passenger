@@ -1,3 +1,4 @@
+using Passenger.Core;
 using Passenger.Text;
 using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Syntax;
@@ -35,6 +36,49 @@ public static class MauiPreviewText
             at--;
         }
         return string.Concat(xaml.AsSpan(0, at), added, xaml.AsSpan(at));
+    }
+
+    /// <summary>How many of the project's views a file's preview takes from their text at most, so a project of thousands
+    /// reads no more than a page could show.</summary>
+    private const int MostIncluded = 64;
+
+    /// <summary>The project's own views a file includes, and those they include in turn, each once and the file itself left
+    /// out: every element whose type is the x:Class of another of the project's XAML files, read as
+    /// <paramref name="textOf"/> gives its text (an open file's as it stands, else the disk's; null where it is unread).
+    /// MAUI's runtime loader makes such an element by its constructor, from the last build's XAML, so the previewer draws
+    /// each from the text sent.</summary>
+    public static IReadOnlyList<XamlFile> Included(XamlFile file, Func<string, string?> textOf)
+    {
+        Dictionary<string, string> classes = new(StringComparer.Ordinal);
+        foreach (XamlFileSummary summary in file.Project.Files.Values)
+        {
+            if (summary.Class is { } name && !summary.IsApplication)
+            {
+                classes.TryAdd(name, summary.Path);
+            }
+        }
+        List<XamlFile> found = [];
+        HashSet<string> seen = new(PathNames.Comparer) { file.Path };
+        Queue<XamlFile> reading = new([file]);
+        while (reading.TryDequeue(out XamlFile? reader))
+        {
+            foreach (XmlElement element in reader.Tree.Elements)
+            {
+                if (found.Count == MostIncluded)
+                {
+                    return found;
+                }
+                if (element.IsPropertyElement || reader.TypeOf(element)?.FullName is not { } name || !classes.TryGetValue(name, out string? path)
+                    || !seen.Add(path) || textOf(path) is not { } text)
+                {
+                    continue;
+                }
+                XamlFile view = new(path, XmlTree.Parse(text), file.Project);
+                found.Add(view);
+                reading.Enqueue(view);
+            }
+        }
+        return found;
     }
 
     /// <summary>A C# extension property a file sets: the element whose object it is set on (a property element's parent),

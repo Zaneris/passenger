@@ -217,6 +217,9 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// <summary>The window's scale changed: the file drawn again at it.</summary>
     public void Rescale(double scaling) => Update();
 
+    /// <summary>Whether it draws another of the project's files from its text; none but MAUI's does.</summary>
+    public virtual bool Includes(string path) => false;
+
     /// <summary>A request of the file's text as it stands, made on the window's thread with what else it is drawn as; the
     /// line it returns is written off it, given App.xaml's path and text where the project has one.</summary>
     protected abstract Func<(string Path, string Xaml)?, string> Request(int sequence, TextSnapshot text);

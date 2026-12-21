@@ -21,8 +21,9 @@ namespace Passenger.App.Xaml;
 /// from a copy of the project's newest build of any target (<see cref="ChildPreviewHost"/>), a platform's types the
 /// previewer cannot load passed over. Each request says the screen, platform and theme the preview is drawn as
 /// (<see cref="XamlPreview.Look"/>), and carries the file's and App.xaml's text with MAUI's implicit namespaces written,
-/// the file's C# extension properties left out for the previewer to set itself (<see cref="MauiPreviewText"/>). A UI-thread
-/// object.</summary>
+/// the file's C# extension properties left out for the previewer to set itself (<see cref="MauiPreviewText"/>), with the
+/// text of each of the project's views it includes, which the previewer draws in place of their build where edited since
+/// (<see cref="MauiPreviewView.Edited"/>). A UI-thread object.</summary>
 internal sealed class MauiPreviewHost : ChildPreviewHost
 {
     /// <summary>The first MAUI whose controls the previewer draws: its own, which a project's assembly binds to by name.</summary>
@@ -150,16 +151,23 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
         MauiScreen screen = Preview.Look.Screen ?? MauiLook.ScreenFor(platform);
         string theme = Preview.Look.Theme ?? (Application.Current?.ActualThemeVariant == ThemeVariant.Dark ? MauiPreviewThemes.Dark : MauiPreviewThemes.Light);
         Dictionary<string, TextSnapshot> open = Preview.Document.Service.OpenTexts();
+        HashSet<string> unsaved = Preview.Document.Service.Unsaved();
+        DateTime built = Build.Written;
         XamlProject project = Builder.Current;
         return application =>
         {
             XamlFile file = new(path, XmlTree.Parse(text.ToString()), project);
+            IReadOnlyList<XamlFile> included = MauiPreviewText.Included(file, view => TextOf(open, view));
+            Volatile.Write(ref this.included, [.. included.Select(v => v.Path)]);
             return JsonSerializer.Serialize(new MauiPreviewRequest
             {
                 Sequence = sequence,
                 Path = path,
                 Xaml = MauiPreviewText.Declared(MauiPreviewText.WithoutExtensionProperties(file)),
                 Extensions = Extensions(file, text),
+                Included = [.. included.Select(v => new MauiPreviewView(v.Path, MauiPreviewText.Declared(MauiPreviewText.WithoutExtensionProperties(v)),
+                    Extensions(v, open.FirstOrDefault(o => PathNames.Same(o.Key, v.Path)).Value ?? TextSnapshot.From(v.Text)),
+                    unsaved.Contains(v.Path) || File.GetLastWriteTimeUtc(v.Path) > built))],
                 Application = application is { } app ? new PreviewSource(app.Path, MauiPreviewText.Declared(MauiPreviewText.WithOpenDictionaries(app.Xaml, source => Opened(project, open, app.Path, source)))) : null,
                 Scale = scale,
                 Width = screen.Width,
@@ -169,6 +177,32 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
                 Theme = theme,
             }, PeerJson.Options);
         };
+    }
+
+    /// <summary>The project's views the last request sent the text of (<see cref="MauiPreviewText.Included"/>), written off
+    /// the window's thread as it is made.</summary>
+    private IReadOnlyList<string> included = [];
+
+    /// <summary>Whether the file's preview draws another of the project's files from its text, so an edit there draws it again.</summary>
+    public override bool Includes(string path) => Volatile.Read(ref included).Any(i => PathNames.Same(i, path));
+
+    /// <summary>A view's text as its editor holds it, else as the disk does; null where it can't be read. Read off the
+    /// window's thread.</summary>
+    private static string? TextOf(Dictionary<string, TextSnapshot> open, string path)
+    {
+        if (open.FirstOrDefault(o => PathNames.Same(o.Key, path)).Value is { } held)
+        {
+            return held.ToString();
+        }
+        try
+        {
+            return File.ReadAllText(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // A view gone or held as the page is sent is drawn as last built.
+            return null;
+        }
     }
 
     /// <summary>The C# extension properties a file sets that the previewer sets itself (<see cref="MauiPreviewText.ExtensionsSet"/>),
