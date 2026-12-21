@@ -263,7 +263,7 @@ public sealed class ProjectHost : IAsyncDisposable
         {
             version = await Dotnet.SdkAsync(folder, cancel).ConfigureAwait(false);
         }
-        catch (RefusedOperationException failed) when (MissingSdk.From(failed.Message) is var missing && (missing.Asked is not null || missing.CannotRunIn is not null))
+        catch (SdkUnnamedException failed) when (MissingSdk.From(failed.Said) is var missing && (missing.Asked is not null || missing.CannotRunIn is not null))
         {
             throw new ProjectHostFailed(failed.Why, failed) { MissingSdk = missing };
         }

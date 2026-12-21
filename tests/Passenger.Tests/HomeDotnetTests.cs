@@ -25,6 +25,8 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         await Flow.StepApartAsync("a folder the first installation serves keeps its terminals path and dotnet root as given", () => new HomeDotnetTests(linked), t => t.A_folder_the_first_installation_serves_keeps_its_terminals_path_and_dotnet_root_as_given());
         await Flow.StepApartAsync("a folder whose global json paths name an installation of its own loads and builds with it", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_an_installation_of_its_own_loads_and_builds_with_it());
         await Flow.StepApartAsync("a folder whose global json paths name an sdk and its runtime with no dotnet beside them loads and builds with them", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_an_sdk_and_its_runtime_with_no_dotnet_beside_them_loads_and_builds_with_them());
+        await Flow.StepApartAsync("a folder whose global json paths name a bootstrappers whole installation below it loads with it", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(later: false));
+        await Flow.StepApartAsync("a folder whose global json paths name a bootstrappers installation made after it opened loads with it once made", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(later: true));
         await Flow.StepApartAsync("a folder whose global json paths hold no sdk it takes says its error message", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_hold_no_sdk_it_takes_says_its_error_message());
     }
 
@@ -221,6 +223,55 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         string answer = Text(await Call(client, McpTools.TerminalRun, new() { ["command"] = "dotnet --version", ["waitSeconds"] = 60 }));
         Assert.True(answer.Split('\n', StringSplitOptions.TrimEntries).Contains(sdk),
             $"The terminal of a folder whose global.json's paths name the SDK {sdk} in a .dotnet with no dotnet ran another:\n{answer}");
+    }
+
+    /// <summary>A repository whose global.json, as #3423's bootstrapper writes it (a comment, its version, rollForward
+    /// latestMajor, allowPrerelease, paths naming its own .fallout/dotnet-net11.0 before "$host$"), names a whole
+    /// installation, dotnet included, below it, while the dotnet found first holds no SDK: an agent's Passenger loads the
+    /// project with that SDK, never saying one is missing, opened at its project's folder below the global.json where the
+    /// installation stood as it opened, and at the repository where the bootstrapper made it <paramref name="later"/>.</summary>
+    private async Task A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(bool later)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows lets a user make no link without Developer Mode");
+        string installation = Dotnet.Root();
+        string sdk = DotnetInstallation.Read(installation).NewestSdk ?? throw new InvalidOperationException($"The tests' .NET in {installation} has no SDK");
+        (string home, _) = Homes(linked: false);
+        string machine = Installed(Path.Combine(home, "machine-dotnet"), installation, null, host: true);
+        string repository = PathNames.Canonical(TestFolders.Create("bootstrapped-"));
+        DeleteAtEnd(repository);
+        string bootstrapped = Path.Combine(repository, ".fallout", $"dotnet-net{sdk.Split('.')[0]}.0");
+        File.WriteAllText(Path.Combine(repository, "global.json"), $$"""
+            {
+                // Installed by the build's bootstrapper.
+                "sdk": {
+                    "version": "{{sdk}}",
+                    "rollForward": "latestMajor",
+                    "allowPrerelease": true,
+                    "paths": [ "./.fallout/dotnet-net{{sdk.Split('.')[0]}}.0", "$host$", ],
+                },
+            }
+            """);
+        string folder = Directory.CreateDirectory(Path.Combine(repository, "src", "Lib")).FullName;
+        string framework = $"net{sdk.Split('.')[0]}.0";
+        File.WriteAllText(Path.Combine(folder, "Lib.csproj"), TestProjects.Library().Replace($"<TargetFramework>{TestProjects.Framework}<", $"<TargetFramework>{framework}<", StringComparison.Ordinal));
+        if (!later)
+        {
+            Installed(bootstrapped, installation, sdk, host: true);
+        }
+        await using McpClient client = await Start(["--mcp", later ? repository : folder], environment: Apart(home, machine, "/bin/sh"), languageServer: false);
+        if (later)
+        {
+            Assert.True((await Call(client, McpTools.Workspace)).TryGetProperty("sdkMissing", out _), "Before the bootstrapper made its installation, workspace said no SDK was missing");
+            Installed(bootstrapped, installation, sdk, host: true);
+        }
+        JsonElement workspace = default;
+        bool loaded = await Waiting.UntilAsync(async () =>
+        {
+            workspace = await Call(client, McpTools.Workspace);
+            return !workspace.TryGetProperty("sdkMissing", out _)
+                && workspace.GetProperty("projects").EnumerateArray().Single().GetProperty("targetFrameworks").EnumerateArray().Select(f => f.GetString()).SequenceEqual([framework]);
+        }, TimeSpan.FromMinutes(1).Scaled(), Cancel, TimeSpan.FromMilliseconds(500));
+        Assert.True(loaded, $"With the SDK {sdk} in the whole installation global.json's paths name below it{(later ? ", made after the folder opened" : string.Empty)}, workspace answered: {workspace}");
     }
 
     /// <summary>An installation at <paramref name="at"/> made of the one in <paramref name="installation"/>: its dotnet copied

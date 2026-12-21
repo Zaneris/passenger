@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Passenger.Core;
 
 namespace Passenger.Workspace;
 
@@ -40,6 +41,12 @@ public sealed partial record MissingSdk(string? Asked, string? GlobalJson, bool 
     /// written; none where it names none or dotnet found one.</summary>
     public IReadOnlyList<string> SearchPaths => SearchedBlock().Match(Said) is { Success: true } listed
         ? [.. listed.Groups[1].Captures.Select(c => c.Value.Trim())]
+        : [];
+
+    /// <summary>The folders <see cref="SearchPaths"/> name but the running dotnet's own (<see cref="GlobalJsonSdk.HostPath"/>),
+    /// each from the folder of the global.json dotnet's words name; none where they name no global.json.</summary>
+    public IEnumerable<string> SearchedPlaces => GlobalJson is { } file && Path.GetDirectoryName(file) is { Length: > 0 } at
+        ? SearchPaths.Where(p => p != GlobalJsonSdk.HostPath).Select(p => Path.GetFullPath(p, at))
         : [];
 
     /// <summary>Where dotnet found the SDK it would run but not the runtime that SDK runs on, as it names that folder; null

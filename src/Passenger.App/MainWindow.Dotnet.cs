@@ -115,8 +115,9 @@ public partial class MainWindow
             // A read begun since saw the disk later: its answer is the one that stands.
             return await readingDotnet!;
         }
-        // An x64 SDK installed beside the system's own one is an SDK come too.
-        bool came = machine is { NewestSdk: null } or { SystemsOwn: not null } && read is { NewestSdk: not null, SystemsOwn: null };
+        // An x64 SDK beside the system's own is an SDK come too, as is another installation a folder lacking one now takes.
+        bool came = (machine is { NewestSdk: null } or { SystemsOwn: not null } && read is { NewestSdk: not null, SystemsOwn: null })
+            || (session.Models.MissingSdk is not null && machine?.Found is { } before && read.Found is { } after && !PathNames.Same(before.Root, after.Root));
         machine = read;
         shellPath = change;
         ShowDotnet();

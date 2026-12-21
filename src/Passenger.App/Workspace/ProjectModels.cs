@@ -351,9 +351,29 @@ public sealed class ProjectModels
         return known.Values.Any(e => e.Inputs.Any(i => asked.Contains(i.Path)));
     }
 
-    /// <summary>Whether, while the folder has no SDK, one of these files is a global.json, which may now ask for one installed.</summary>
-    public bool SdkMayCome(IEnumerable<string> paths) =>
-        MissingSdk is not null && paths.Any(p => Path.GetFileName(p).Equals("global.json", StringComparison.OrdinalIgnoreCase));
+    /// <summary>Whether one of these files may bring the folder another SDK: a global.json, which may now ask for one
+    /// installed, while the folder has none; or one in a folder its global.json's sdk paths name before the running
+    /// dotnet's own, as last read, but the one whose SDK it took, where a build's bootstrapper installs the SDK it asks, or
+    /// a folder below the global.json's holding one, which a watcher may name for what came in it.</summary>
+    public bool SdkMayCome(IEnumerable<string> paths)
+    {
+        (string Place, string Above)[] places = [.. SdkPlaces().Where(p => sdk is null || !PathNames.Within(PathNames.Canonical(sdk), p.Place))];
+        return paths.Any(p => (MissingSdk is not null && Path.GetFileName(p).Equals("global.json", StringComparison.OrdinalIgnoreCase))
+            || places.Any(place => PathNames.Within(p, place.Place) || (PathNames.Within(place.Place, p) && PathNames.IsUnder(p, place.Above))));
+    }
+
+    /// <summary>The folders the folder's global.json's sdk paths name besides the running dotnet's own, as the host found
+    /// it, else as dotnet's words of the SDK it found none of list them, each with the global.json's folder; canonical.</summary>
+    private IEnumerable<(string Place, string Above)> SdkPlaces()
+    {
+        if (SdkAsked is { Paths: { } named } asked)
+        {
+            return named.Where(p => p != GlobalJsonSdk.HostPath).Select(p => (PathNames.Canonical(asked.Place(p)), PathNames.Canonical(Path.GetDirectoryName(asked.Path)!)));
+        }
+        return MissingSdk is { GlobalJson: { } file } missing
+            ? missing.SearchedPlaces.Select(p => (PathNames.Canonical(p), PathNames.Canonical(Path.GetDirectoryName(file)!)))
+            : [];
+    }
 
     /// <summary>Checks each project of a workspace against what its evaluation read, off the UI thread, and has those that
     /// changed or were never evaluated evaluated, the one holding <paramref name="active"/> first; the host is asked its SDK

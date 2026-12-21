@@ -19,8 +19,8 @@ public static partial class Dotnet
 
     /// <summary>The SDK a folder's dotnet runs (its global.json's, else the newest), as <c>dotnet --version</c> names it
     /// there: asked once for the folder and the global.json over it as it stands, on the thread pool whoever asks first, and
-    /// again after <see cref="ForgetSdks"/>; an <see cref="InvalidOperationException"/> saying why when it names none, which
-    /// is asked again next time.</summary>
+    /// again after <see cref="ForgetSdks"/>; an <see cref="InvalidOperationException"/> saying why when it names none (an
+    /// <see cref="SdkUnnamedException"/> where dotnet ran and said why), which is asked again next time.</summary>
     public static Task<string> SdkAsync(string folder, CancellationToken cancel = default) =>
         Sdks.Take($"{folder}\n{GlobalJsonOver(folder)}\n{TakesOnlyTrusted(folder)}", () => AskSdkAsync(folder)).WaitAsync(cancel);
 
@@ -49,7 +49,8 @@ public static partial class Dotnet
         {
             throw new RefusedOperationException(Directory.Exists(folder) ? VersionNotStarted(SystemFailures.Of(unstarted)) : VersionNotRunInGone(Words.Verbatim(folder)), unstarted);
         }
-        return version.Answer?.Trim() ?? throw new RefusedOperationException(VersionFailed(Words.Verbatim(version.Said)));
+        return version.Answer?.Trim() ?? throw new SdkUnnamedException(VersionFailed(Words.Verbatim(version.Said)),
+            version.Unanswered is { } unanswered && !string.IsNullOrWhiteSpace(unanswered.Error) ? unanswered.Error : version.Unanswered?.Output ?? string.Empty);
     }
 
     /// <summary>Whether an SDK's dotnet build, publish or clean of a file-based program takes MSBuild's own switches beside
@@ -278,7 +279,7 @@ public static partial class Dotnet
     /// beside it; none otherwise.</summary>
     private static IEnumerable<DotnetFound> InPath(string place, DotnetFound? running)
     {
-        string host = Path.Join(place, HostName);
+        string host = Path.GetFullPath(Path.Join(place, HostName));
         if (Programs.Runs(host))
         {
             return [new DotnetFound(host, DotnetPlace.GlobalJson)];
@@ -463,6 +464,16 @@ public enum DotnetPlace
 
     /// <summary>Installed in a folder a global.json's sdk paths name.</summary>
     GlobalJson,
+}
+
+/// <summary>dotnet named no SDK for a folder (<see cref="Dotnet.SdkAsync"/>): why, in each reader's language, and what it
+/// said, its lines as written, for a reader of dotnet's words.</summary>
+public sealed class SdkUnnamedException(Words why, string said) : InvalidOperationException(why.English), IWordedFailure
+{
+    public Words Why { get; } = why;
+
+    /// <summary>What dotnet said in place of a version: its errors, else its output, as it wrote them.</summary>
+    public string Said { get; } = said;
 }
 
 /// <summary>No .NET installation was found to run a <c>dotnet</c> command: why, in each reader's language.</summary>

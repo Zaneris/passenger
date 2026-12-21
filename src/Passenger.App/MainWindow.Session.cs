@@ -434,6 +434,8 @@ public partial class MainWindow
         {
             ShowDotnet();
             ShowSdk();
+            // The installation the folder's projects take may be another now that it has an SDK, or none.
+            IdeErrors.Observe(ReadDotnetAsync());
         });
         next.Models.Changed += (_, changed) => WhileBound(next, () =>
         {

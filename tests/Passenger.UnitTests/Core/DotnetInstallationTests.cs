@@ -57,6 +57,7 @@ public sealed class DotnetInstallationTests : IDisposable
         ("a global jsons sdk paths are searched in their order a relative one from its folder host being each dotnet found", test => test.A_global_jsons_sdk_paths_are_searched_in_their_order_a_relative_one_from_its_folder_host_being_each_dotnet_found()),
         ("a global json in a folder not trusted names no dotnet of its own the dotnets found searched alone", test => test.A_global_json_in_a_folder_not_trusted_names_no_dotnet_of_its_own_the_dotnets_found_searched_alone()),
         ("a folder a global jsons paths name holding an SDK and its runtime but no dotnet is the installation the dotnet found first runs", test => test.A_folder_a_global_jsons_paths_name_holding_an_SDK_and_its_runtime_but_no_dotnet_is_the_installation_the_dotnet_found_first_runs()),
+        ("a bootstrappers whole installation a global jsons paths name is the folders below it however the path is written", test => test.A_bootstrappers_whole_installation_a_global_jsons_paths_name_is_the_folders_below_it_however_the_path_is_written()),
         ("a folder whose projects target a dotnet the first installation builds none of takes the next whose newest SDK builds it where no global json version decides", test => test.A_folder_whose_projects_target_a_dotnet_the_first_installation_builds_none_of_takes_the_next_whose_newest_SDK_builds_it_where_no_global_json_version_decides()),
         ("the homes own dotnet is looked for after DOTNET ROOT the PATH and the installers places", test => test.The_homes_own_dotnet_is_looked_for_after_DOTNET_ROOT_the_PATH_and_the_installers_places()));
 
@@ -143,6 +144,23 @@ public sealed class DotnetInstallationTests : IDisposable
         // Without the runtime its SDK runs on beside it there is no installation there to run; dotnet's own words say so.
         Directory.Delete(Path.Join(own, "shared"), recursive: true);
         Assert.Equal((home, true), Dotnet.Choose([system, home], folder, DotnetInstallation.Read, trusts: _ => true));
+    }
+
+    private void A_bootstrappers_whole_installation_a_global_jsons_paths_name_is_the_folders_below_it_however_the_path_is_written()
+    {
+        DotnetFound system = Installation("system", "10.0.403");
+        DotnetFound bootstrapped = Installation(Path.Join("repo", ".fallout", "dotnet-net11.0"), "11.0.101") with { Place = DotnetPlace.GlobalJson };
+        string folder = Directory.CreateDirectory(Path.Join(root, "repo", "src", "Lib")).FullName;
+        foreach (string path in OperatingSystem.IsWindows() ? ["./.fallout/dotnet-net11.0", ".fallout\\\\dotnet-net11.0"] : (string[])["./.fallout/dotnet-net11.0", ".fallout/dotnet-net11.0"])
+        {
+            // As #3423's bootstrapper writes it: a comment, latestMajor, allowPrerelease, $host$ after it, trailing commas.
+            File.WriteAllText(Path.Join(root, "repo", "global.json"), $$"""
+                { // the build's own SDK
+                    "sdk": { "version": "11.0.101", "rollForward": "latestMajor", "allowPrerelease": true, "paths": [ "{{path}}", "$host$", ], },
+                }
+                """);
+            Assert.Equal((bootstrapped, true), Dotnet.Choose([system], folder, DotnetInstallation.Read, trusts: _ => true));
+        }
     }
 
     private void A_global_json_in_a_folder_not_trusted_names_no_dotnet_of_its_own_the_dotnets_found_searched_alone()
