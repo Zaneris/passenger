@@ -388,7 +388,8 @@ pointer's "never" is a rule.
 - **Editors.** `EditorArea`: a file in two windows is one `OpenDocument`; a file opens through
   `MainWindow.OpenFile(path, opened)`; a jump is `CodeEditor.GoTo`; every editor through `ForEachEditor`; the one close
   `CloseTab`; tabs of one name told apart only through `EditorArea.ToldApart`, files of one name `NamesApart`; the file
-  shown `EditorArea.ActiveFile`, a tab of no file `OpenDocument.OfNoFile` (a diff only through `MainWindow.ShowDiff`, its
+  shown `EditorArea.ActiveFile`, Recent Files following every file brought to the front (`Editors.ActiveChanged`), never
+  `OpenFile` alone, a tab of no file `OpenDocument.OfNoFile` (a diff only through `MainWindow.ShowDiff`, its
   sides' places only through `DiffPanes.ForFile`'s `places`, every place with lines written by `LinePlaces`; a tool window only through `DockHost.EditorTabs`; neither in `Documents`); editor settings taken through
   `MainWindow.TakeEditorSettings` (`EditorSettingsTaken`); a pause after a key only in `TypingPauses`; a colour's swatch is an inline hint of its own (`InlayHintKind.Swatch`, `DocumentDecorations.Swatches`, from
   `ColourSwatches`), opened through `CodeEditor.SwatchClicked` or Choose Color… (`EditorFix.Opens`, never offered to
