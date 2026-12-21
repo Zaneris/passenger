@@ -578,12 +578,13 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(WindowFontNames.SystemUi, system.GetProperty("after").GetString());
 
         JsonElement vimKeys = await ListedAsync("vimKeysToKeymap");
-        Assert.True(vimKeys.GetProperty("choices").EnumerateArray().Select(c => c.GetString()).SequenceEqual([VimKeys.CtrlR, VimKeys.CtrlV, VimKeys.CtrlO, VimKeys.CtrlI, VimKeys.CtrlD, VimKeys.CtrlU]),
-            $"settings listed Vim mode's Ctrl keys as: {vimKeys.GetRawText()}");
+        Assert.True(vimKeys.GetProperty("choices").EnumerateArray().Select(c => c.GetString()).SequenceEqual(VimKeysSetting.Keys),
+            $"settings listed Vim mode's Ctrl keys as: {vimKeys.GetRawText()}, not as Settings lists them");
         Assert.True(vimKeys.GetProperty("note").GetString()!.Contains("<C-v> (Vim mode: Visual block mode; keymap: ", StringComparison.Ordinal),
             $"settings said nothing of what each Ctrl key does on either side: {vimKeys.GetRawText()}");
-        CallToolResult noKey = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["vimKeysToKeymap"] = "<C-v> <C-x>" } });
-        Assert.True(noKey.IsError == true && Text(noKey).Contains("Vim mode's Ctrl keys (Settings | Editor | Typing) has no key <C-x>", StringComparison.Ordinal),
+        string notGiven = Enumerable.Range('a', 26).Select(letter => $"<C-{(char)letter}>").First(key => !VimKeysSetting.Keys.Contains(key));
+        CallToolResult noKey = await Result(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["vimKeysToKeymap"] = $"<C-v> {notGiven}" } });
+        Assert.True(noKey.IsError == true && Text(noKey).Contains($"Vim mode's Ctrl keys (Settings | Editor | Typing) has no key {notGiven}", StringComparison.Ordinal),
             $"settings_set of a Ctrl key Vim mode does not give answered: {Text(noKey)}");
         JsonElement given = Assert.Single((await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["vimKeysToKeymap"] = "<C-o> <C-v>" } })).EnumerateArray());
         Assert.True((given.GetProperty("before").GetString(), given.GetProperty("after").GetString()) == ("", "<C-o> <C-v>")
