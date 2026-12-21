@@ -218,9 +218,7 @@ public sealed partial class SameOnEverySystemRulesTests
         Assert.True(Passenger.Core.PathNames.IsUnder(named, TestRun.Root), $"The rig names {named} for the run's web language servers, outside the run's own folder, {TestRun.Root}");
         string modules = WebServerPackages.Modules;
         Assert.True(Passenger.Core.PathNames.IsUnder(modules, Passenger.Core.PathNames.Canonical(named)), $"The servers' packages are unpacked into {modules}, outside the folder the rig names, {named}");
-        MethodInfo script = typeof(WebLanguages).GetMethod("Script", BindingFlags.NonPublic | BindingFlags.Static, [typeof(WebServerKind)])
-            ?? throw new Xunit.Sdk.XunitException("WebLanguages has no Script(WebServerKind) any more, so the rule no longer reads what each server starts from");
-        string[] scripts = [.. Enum.GetValues<WebServerKind>().Select(kind => (string)script.Invoke(null, [kind])!).Distinct(StringComparer.Ordinal)];
+        string[] scripts = [.. WebServers.All.Select(server => server.ScriptPath).OfType<string>().Distinct(StringComparer.Ordinal)];
         string elsewhere = Path.Combine(Path.GetPathRoot(modules)!, "elsewhere", "web", "node_modules");
         Cases.All(
             ("each server's script, as WebLanguages starts it, is counted alike", () =>

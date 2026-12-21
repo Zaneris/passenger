@@ -39,8 +39,8 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// <summary>When the text a push is awaited for was sent, as a Stopwatch timestamp.</summary>
     private long sentAt;
 
-    /// <summary>How long a push is waited for: longer for TypeScript, which reads its project before its first.</summary>
-    private TimeSpan PushLimit => Kind == WebServerKind.TypeScript ? Waits.Of(TimeSpan.FromSeconds(15)) : TimeSpan.FromSeconds(5);
+    /// <summary>How long a push is waited for, as its server's entry says (<see cref="WebServer.PushLimit"/>).</summary>
+    private TimeSpan PushLimit => WebServers.Of(Kind).PushLimit();
 
     /// <summary>Who checks the file, as an agent is told while its check is under way.</summary>
     public string Checker => $"the {WebLanguages.Name(Kind)} language server";
@@ -270,8 +270,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
     /// <summary>Holds the file's checks until its server's push for the text as it stands (<see cref="awaitingPush"/>).</summary>
     private void AwaitPush()
     {
-        if (Lsp is null || Kind is not (WebServerKind.Dockerfile or WebServerKind.Yaml or WebServerKind.TypeScript or WebServerKind.GDScript)
-            || Kind == WebServerKind.TypeScript && !Tsserver)
+        if (Lsp is null || !WebServers.Of(Kind).AwaitsPush || Kind == WebServerKind.TypeScript && !Tsserver)
         {
             return;
         }
