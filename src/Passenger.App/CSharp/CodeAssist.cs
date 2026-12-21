@@ -188,6 +188,7 @@ public sealed class CodeAssist
                     completion.CaretMoved();
                     parameterInfo.CaretMoved();
                     quickInfo.CaretMoved();
+                    actions.CaretMoved();
                 }
             };
             VimMode? vimMode = editor.VimModeShown;

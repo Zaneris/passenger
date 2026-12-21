@@ -135,23 +135,32 @@ internal sealed partial class CodeActions
             again?.Closed();
             return waited;
         }
-        Task shown = ShownAsync(asked, only, title, refactorings, none);
-        if (!shown.IsCompleted)
+        // A list asked at another place lets the one still waiting go: it stands only while its place does.
+        LatestAsk.Ask ask = lists.Begin(() => context.Editors.Active is { } shown && shown == asked.File && Editor.Selections.Primary == asked.At
+            && ReferenceEquals(shown.Text.Snapshot, asked.Text));
+        Task listed = ShownAsync(asked, ask, only, title, refactorings, none);
+        if (!listed.IsCompleted)
         {
-            listAsked = (asked, shown);
+            listAsked = (asked, listed);
         }
-        return shown;
+        return listed;
     }
 
     /// <summary>What asks for a list: an action, at a selection of a file's text as it stood.</summary>
     private readonly record struct ListAsked(string Action, OpenDocument? File, Selection At, TextSnapshot? Text);
+
+    /// <summary>The list asked for latest (<see cref="LatestAsk"/>).</summary>
+    private readonly LatestAsk lists = new();
+
+    /// <summary>The caret moved in the active editor: a list still waiting for its answer where it no longer is is let go.</summary>
+    public void CaretMoved() => lists.Moved();
 
     /// <summary>The list being asked for and by what: asked for again by the same before its answer, it is the one waited
     /// for, so the server is asked once however often the keys are pressed.</summary>
     private (ListAsked By, Task Shown)? listAsked;
 
     /// <summary>The list <see cref="ShowFixes"/> asks for, shown once its answer has come.</summary>
-    private async Task ShownAsync(ListAsked asked, Func<CodeAction, bool>? only, Words? title, IReadOnlyList<OwnRefactoring>? refactorings, Words? none)
+    private async Task ShownAsync(ListAsked asked, LatestAsk.Ask ask, Func<CodeAction, bool>? only, Words? title, IReadOnlyList<OwnRefactoring>? refactorings, Words? none)
     {
         using IDisposable held = BackgroundWork.Scope();
         (Point At, Action Closed)? clicked = ListAt;
@@ -160,7 +169,7 @@ internal sealed partial class CodeActions
         Asking?.Invoke(this, true);
         try
         {
-            listed = await ListedAsync(asked.Action, only, title, refactorings, none, clicked);
+            listed = await ListedAsync(asked.Action, ask, only, title, refactorings, none, clicked);
         }
         finally
         {
@@ -176,10 +185,11 @@ internal sealed partial class CodeActions
         }
     }
 
-    /// <summary>The list <see cref="ShowFixes"/> opens, as soon as anything is offered: what joins it later is added to it
-    /// while it is open, and asked for no more once it has closed. Whether it opened.</summary>
-    private async Task<bool> ListedAsync(string id, Func<CodeAction, bool>? only, Words? title, IReadOnlyList<OwnRefactoring>? refactorings, Words? none,
-        (Point At, Action Closed)? clicked)
+    /// <summary>The list <see cref="ShowFixes"/> opens, as soon as anything is offered and only while it is still asked
+    /// where it was (<paramref name="asking"/>): what joins it later is added to it while it is open, and asked for no more
+    /// once it has closed. Whether it opened.</summary>
+    private async Task<bool> ListedAsync(string id, LatestAsk.Ask asking, Func<CodeAction, bool>? only, Words? title, IReadOnlyList<OwnRefactoring>? refactorings,
+        Words? none, (Point At, Action Closed)? clicked)
     {
         if (context.Editors.Active is not { } file)
         {
@@ -187,12 +197,11 @@ internal sealed partial class CodeActions
         }
         Selection at = Editor.Selections.Primary;
         Words what = only is null ? ActionTitles.QuickFix : title ?? AssistWords.FixesAndRefactorings;
-        CancellationTokenSource asking = new();
         bool opened = false;
         try
         {
             OffersAsked place = new(file, at) { Action = id, Only = only, Title = title, None = none, Refactorings = refactorings ?? [], Cancel = asking.Token, Waited = true };
-            if (await OffersAsync(place) is not { } offers || context.Editors.Active != file)
+            if (await OffersAsync(place) is not { } offers || !asking.Stands)
             {
                 return false;
             }
@@ -205,12 +214,16 @@ internal sealed partial class CodeActions
             offers = offers.Coming is null ? await offers.ThroughAsync(static listed => listed.Any(o => !o.Last)) : offers;
             (IReadOnlyList<Offer> listed, Task<Joining>? later) = (offers.Listed, offers.Later);
             Words? coming = later is null ? null : offers.Coming;
-            if ((listed.Count == 0 && coming is null) || context.Editors.Active != file)
+            if (listed.Count == 0 && coming is null)
             {
-                if (context.Editors.Active == file)
+                if (asking.Stands)
                 {
                     context.Say(offers.None);
                 }
+                return false;
+            }
+            if (!asking.Open())
+            {
                 return false;
             }
             Choice[] rows = [.. listed.Where(o => !o.Last).Concat(listed.Where(o => o.Last)).Select(o => o.Row with { Value = o })];
@@ -218,7 +231,7 @@ internal sealed partial class CodeActions
             popups.ShowModal(popup, clicked?.At ?? Editor.PointOf(at.Caret), what, choice => choice?.Value is Offer chosen ? chosen.Make() : Task.CompletedTask);
             popups.WhenClosed(() =>
             {
-                asking.Cancel();
+                asking.Stop();
                 clicked?.Closed();
             });
             if (listed.Count == 0 && coming is not null)
@@ -237,7 +250,7 @@ internal sealed partial class CodeActions
         {
             if (!opened)
             {
-                asking.Cancel();
+                asking.Stop();
             }
         }
     }

@@ -574,6 +574,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 Show_fixes_pressed_again_while_its_list_is_asked_for_asks_the_server_once(window);
                 ResetWindow(window, defaults);
             });
+            Flow.Step("Show Fixes and Refactorings pressed at three places while the server's answers are held opens one list, at the last place", () =>
+            {
+                Show_fixes_pressed_at_three_places_while_the_servers_answers_are_held_opens_one_list_at_the_last(window);
+                ResetWindow(window, defaults);
+            });
             Flow.Step("Show Fixes and Refactorings lists what the server finds first while the rest is held, and the rest joins without the chosen row moving", () =>
             {
                 Show_fixes_lists_what_the_server_finds_first_and_the_rest_joins_without_the_chosen_row_moving(window);
@@ -2157,6 +2162,23 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(window.Assist.HoverCard is not null, "A card went as the caret moved within the word it is of");
         Ui.Press(window, "END");
         Ui.WaitFor(() => window.Assist.HoverCard is null, "the card gone once the caret moved off the word it is of");
+
+        // Asked again, the caret off the word before the server's answer comes (#3392): no card opens where it no longer is.
+        Ui.PlaceAfter(editor, "bool forceRead");
+        TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(window.CSharpService.For(window.EditorArea.Active!)!.Lsp!.HoverMethod, static _ => true, released.Task);
+        try
+        {
+            Ui.Run(window, AppActions.QuickDocumentation, settle: false);
+            Ui.PumpUntil(() => held.IsCompleted, "the server's description of forceReadableName at Quick Documentation, held");
+            Ui.Press(window, "END", settle: false);
+        }
+        finally
+        {
+            released.TrySetResult();
+        }
+        Ui.Settle();
+        Assert.True(window.Assist.HoverCard is null, "A card opened for forceReadableName once its answer came, the caret long gone from its word");
 
         // The link stepped to is ringed on each side of it, at a line's start and end and the card's top as anywhere (#3110).
         void AssertRinged()
@@ -4907,6 +4929,44 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(listed.Count > 1 && listed[^1] == choose, $"Once all has joined, the list at the colour offers [{string.Join("; ", listed)}], '{choose}' not after the error's fixes");
         Assert.True(window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().Single().ChosenAt == 0, "The list at the colour opened with a row chosen below its first, the error's fix");
         Ui.Press(window, "ESCAPE");
+    }
+
+    /// <summary>Show Fixes and Refactorings pressed at three places in turn, the server's answer at each held (#3392): let go
+    /// the last first, one list opens, at the last place, and the earlier places' answers, let go after it, open none over
+    /// it, as a later list asked lets the one waiting go and no list opens where its caret has left.</summary>
+    private void Show_fixes_pressed_at_three_places_while_the_servers_answers_are_held_opens_one_list_at_the_last(MainWindow window)
+    {
+        CodeEditor editor = OpenUnfixed(window);
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        List<TaskCompletionSource> releases = [];
+        try
+        {
+            foreach (string place in (string[])["static class Unf", "new Unkn", "StringBui"])
+            {
+                Ui.PlaceAfter(editor, place);
+                (int line, int column) = (editor.CaretPosition.Line, editor.CaretPosition.Column);
+                TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                releases.Add(released);
+                Task held = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction, asked => FirstPartAt(asked, line, column), released.Task);
+                Ui.Run(window, AppActions.QuickFix, settle: false);
+                Ui.PumpUntil(() => held.IsCompleted, $"the server's answer to Show Fixes and Refactorings after '{place}', held");
+            }
+            releases[2].TrySetResult();
+            Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the list at the last place, once its answer came");
+            Passenger.App.CSharp.ChoicePopup popup = window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().Single();
+            IReadOnlyList<string> last = window.Assist.Offered;
+            Assert.True(last[0] == "using System.Text;", $"The list after StringBui offers [{string.Join("; ", last)}], not the using its line lacks");
+            releases[1].TrySetResult();
+            releases[0].TrySetResult();
+            Ui.Settle();
+            Assert.True(window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().SingleOrDefault() == popup && window.Assist.Offered.Take(last.Count).SequenceEqual(last),
+                $"An earlier place's list opened over the last one's once its answer came: [{string.Join("; ", window.Assist.Offered)}]");
+            Ui.Press(window, "ESCAPE");
+        }
+        finally
+        {
+            releases.ForEach(r => r.TrySetResult());
+        }
     }
 
     /// <summary>Whether a request asks for the first part of a C# file's fixes and refactorings at a caret's place

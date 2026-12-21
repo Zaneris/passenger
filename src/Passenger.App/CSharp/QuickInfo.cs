@@ -17,7 +17,13 @@ internal sealed class QuickInfo
     private readonly PopupPlacement popups;
     private readonly Func<bool> completing;
     private readonly InfoCard hoverCard;
-    private CancellationTokenSource? hovering;
+
+    /// <summary>The card asked for latest (<see cref="LatestAsk"/>): one asked by the pointer stands while it stays on the
+    /// word, one asked by a key while the caret does.</summary>
+    private readonly LatestAsk cards = new();
+
+    /// <summary>Whether the pointer has left the word the latest card was asked for by it.</summary>
+    private bool pointerLeft;
     private (Workspace.OpenDocument File, TextSnapshot Text, int Offset)? declarationOrigin;
 
     /// <summary>The pause after the pointer leaves a card (its word, or the card itself) before the card goes: time to reach
@@ -112,16 +118,19 @@ internal sealed class QuickInfo
     private bool HoverHeld => InUse || (hoverCard.IsVisible && hoverCard.IsPointerOver);
 
     /// <summary>The pointer left the word the card is of: the card goes after a pause, unless the pointer reaches it.</summary>
-    public void PointerLeft() => Leave();
+    public void PointerLeft()
+    {
+        pointerLeft = true;
+        cards.Moved();
+        Leave();
+    }
 
     /// <summary>A peek at the caret (Quick Implementations, Error Description, Expression Type Info): the card filled by
     /// <paramref name="fill"/>, placed and told as Quick Documentation's is; <paramref name="none"/> said where it fills
     /// nothing, and a server's failure said for <paramref name="what"/>.</summary>
     public async Task PeekAsync(Words what, Words none, Func<InfoCard, CancellationToken, Task> fill)
     {
-        hovering?.Cancel();
-        CancellationTokenSource cancel = new();
-        hovering = cancel;
+        LatestAsk.Ask cancel = cards.Begin(OnCaretWord(context.Caret));
         ForgetValues();
         hoverCard.Clear();
         hoverCard.IsVisible = false;
@@ -148,6 +157,10 @@ internal sealed class QuickInfo
             context.Say(none);
             return;
         }
+        if (!cancel.Open())
+        {
+            return;
+        }
         Place(offset, Editor.PointOf(offset), null, null, null);
         Said();
     }
@@ -169,6 +182,7 @@ internal sealed class QuickInfo
     /// it is of, or the text changed under it.</summary>
     public void CaretMoved()
     {
+        cards.Moved();
         if (hoverCard.IsVisible && ofCaret is { } of
             && (Editor.Document.Snapshot != of.Text || context.Caret < of.Word.Start || context.Caret > of.Word.End))
         {
@@ -239,8 +253,7 @@ internal sealed class QuickInfo
     /// <paramref name="layer"/>, over that editor's own place; told to a screen reader where a key asked for it.</summary>
     public void ShowOwn(CodeEditor editor, Avalonia.Controls.Canvas layer, int offset, Point point, Action<IHoverCard> fill, bool byKey)
     {
-        hovering?.Cancel();
-        hovering = new CancellationTokenSource();
+        cards.Opening();
         ForgetValues();
         hoverCard.Clear();
         fill(hoverCard);
@@ -259,9 +272,7 @@ internal sealed class QuickInfo
 
     private async Task ShowCore(int offset, Point point, bool byKey, DiffSide? over)
     {
-        hovering?.Cancel();
-        CancellationTokenSource cancel = new();
-        hovering = cancel;
+        LatestAsk.Ask cancel = cards.Begin(byKey ? (over is null ? OnCaretWord(offset) : null) : PointerOn());
         ForgetValues();
         hoverCard.Clear();
         side = over;
@@ -337,7 +348,7 @@ internal sealed class QuickInfo
         }
         Offer? fix = FixOf(offers);
         hoverCard.Coming = offered is not null || fix is not null ? InfoCard.FixesHeight : 0;
-        if ((hoverCard.IsEmpty && values is null) || completing())
+        if ((hoverCard.IsEmpty && values is null) || completing() || !cancel.Open())
         {
             LetGo(offered);
             hoverCard.IsVisible = false;
@@ -461,8 +472,7 @@ internal sealed class QuickInfo
     /// row taking the keys at once, as Quick Documentation pressed again gives them.</summary>
     public void ShowValue(int offset, DebuggerHover value)
     {
-        hovering?.Cancel();
-        hovering = new CancellationTokenSource();
+        cards.Opening();
         ForgetValues();
         hoverCard.Clear();
         if (!AddValue(value, out Debugging.VariablesList? values) || values is null)
@@ -618,9 +628,7 @@ internal sealed class QuickInfo
     /// parameter's), or none when it says nothing.</summary>
     public async Task ShowHint(InlayHint hint, Point point)
     {
-        hovering?.Cancel();
-        CancellationTokenSource cancel = new();
-        hovering = cancel;
+        LatestAsk.Ask cancel = cards.Begin(PointerOn());
         ForgetValues();
         hoverCard.Clear();
         if (hint.Data is not LspInlayHint server || context.Current?.Lsp is not { } lsp)
@@ -636,7 +644,7 @@ internal sealed class QuickInfo
             {
                 return;
             }
-            if (tooltip is not { } said || Shapes.Text(said) is not { Length: > 0 } words || completing())
+            if (tooltip is not { } said || Shapes.Text(said) is not { Length: > 0 } words || completing() || !cancel.Open())
             {
                 hoverCard.IsVisible = false;
                 return;
@@ -665,7 +673,7 @@ internal sealed class QuickInfo
     /// none where nothing is said of it.</summary>
     public void ShowAnnotation(LineAnnotation annotation, Point point)
     {
-        hovering?.Cancel();
+        cards.LetGo();
         ForgetValues();
         hoverCard.Clear();
         TextSnapshot text = Editor.Document.Snapshot;
@@ -682,7 +690,7 @@ internal sealed class QuickInfo
     /// row; none where it says nothing.</summary>
     public void ShowAbove(RowAboveWord word, Point point)
     {
-        hovering?.Cancel();
+        cards.LetGo();
         ForgetValues();
         hoverCard.Clear();
         if (AboveWords?.Invoke(word) is not { IsEmpty: false } words || completing())
@@ -699,7 +707,7 @@ internal sealed class QuickInfo
     /// the line; none where it says nothing.</summary>
     public void ShowGutter(int line, Point point)
     {
-        hovering?.Cancel();
+        cards.LetGo();
         ForgetValues();
         hoverCard.Clear();
         TextSnapshot text = Editor.Document.Snapshot;
@@ -713,10 +721,25 @@ internal sealed class QuickInfo
         popups.Place(hoverCard, new Point(point.X, Editor.PointOf(text.GetLineStart(line)).Y), above: false);
     }
 
+    /// <summary>Where a card asked by the pointer stands: while the pointer stays on the word it rests on.</summary>
+    private Func<bool> PointerOn()
+    {
+        pointerLeft = false;
+        return () => !pointerLeft;
+    }
+
+    /// <summary>Where a card asked by a key at an offset stands: while the caret stays on the word there, in that text.</summary>
+    private Func<bool> OnCaretWord(int offset)
+    {
+        TextSnapshot text = Editor.Document.Snapshot;
+        TextRange word = TextNavigation.WordAt(text, Math.Min(offset, text.Length));
+        return () => Editor.Document.Snapshot == text && context.Caret >= word.Start && context.Caret <= word.End;
+    }
+
     /// <summary>The card gone, the keys it had given back to the editor (<see cref="PopupPlacement.Add"/>).</summary>
     public void Hide()
     {
-        hovering?.Cancel();
+        cards.LetGo();
         ForgetValues();
         hoverCard.IsVisible = false;
         if (hoverCard.Values is not null || hoverCard.HasHoverContent)
