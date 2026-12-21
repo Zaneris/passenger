@@ -417,8 +417,9 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
     /// <summary>Alt with an arrow, which moves a class diagram's chosen type, whatever the keymap gives it elsewhere.</summary>
     bool IOwnKeys.TakesKey(KeyEventArgs e) => e.KeyModifiers == KeyModifiers.Alt && diagram is not null && Chosen is not null && Step(e.Key) is not null;
 
-    /// <summary>The keys a tree row takes, on the node chosen: Right opens it, Left closes it or, closed, chooses the node it
-    /// stands in; the rest as every graph's picture takes them (Enter or F4 goes to its code).</summary>
+    /// <summary>The keys a tree row takes, on the node chosen: Right opens it, Left closes it or, closed, chooses the nearest
+    /// node beside it in its row of the node it stands in, else that node; the rest as every graph's picture takes them (Enter or F4
+    /// goes to its code).</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         if (!e.Handled && ((IOwnKeys)this).TakesKey(e) && boxes.TryGetValue(MapDiagram.TypeOf(Chosen!), out MapBox at) && Step(e.Key) is (double x, double y))
@@ -436,7 +437,14 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
                     e.Handled = true;
                     break;
                 case Key.Left when node.Parent is { } above:
-                    Choose(above);
+                    // The nearest node beside it in its row of the node it stands in, else that node.
+                    (MapNode Node, GraphBox Box)[] row = [.. Placed.Where(placed => placed.Node == node || placed.Node.Parent == above)
+                        .Select(placed => (placed.Node, Keyed: KeyedBy(placed.Node, placed.Box)))
+                        .Select(placed => (placed.Node, new GraphBox(placed.Keyed.X, placed.Keyed.Y, placed.Keyed.Width, placed.Keyed.Height)))];
+                    GraphBox own = row.First(placed => placed.Node == node).Box;
+                    MapNode next = GraphNodes.Toward([.. row.Where(placed => placed.Box.Y < own.Y + own.Height && own.Y < placed.Box.Y + placed.Box.Height)], node, -1, 0) ?? above;
+                    Choose(next);
+                    Reveal(next);
                     e.Handled = true;
                     break;
             }

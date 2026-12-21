@@ -383,22 +383,29 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
         }
     }
 
-    /// <summary>A node's tip beside the node, clear of it, right of it where there is room and else left: never over the
-    /// node's own rows.</summary>
+    /// <summary>A node's tip beside the node, never over its own rows: right of it, else left, below or above, the first
+    /// place where it covers no other node and stays in the picture, else the first that stays in it.</summary>
     private void Beside(CustomPopupPlacement placement)
     {
         if (tipped is not { } node || Shown(node) is not { } shown || Bounds.Width <= 0 || Bounds.Height <= 0)
         {
             return;
         }
-        // The control's bounds in the top level's coordinates, which the node's in its own are scaled to.
+        // The control's bounds in the top level's coordinates, which the places in its own are scaled to.
         Rect bounds = placement.AnchorRectangle;
         (double scaleX, double scaleY) = (bounds.Width / Bounds.Width, bounds.Height / Bounds.Height);
-        Rect beside = new Rect(bounds.X + (shown.X * scaleX), bounds.Y + (shown.Y * scaleY), shown.Width * scaleX, shown.Height * scaleY).Inflate(new Thickness(Gaps.Small * scaleX, 0));
-        placement.AnchorRectangle = beside;
-        placement.Anchor = PopupAnchor.TopRight;
+        Size tip = new(placement.PopupSize.Width / scaleX, placement.PopupSize.Height / scaleY);
+        Rect view = new(Bounds.Size);
+        Rect[] others = [.. Placed.Where(p => !EqualityComparer<TNode>.Default.Equals(p.Node, node) && !Within(node, p.Node) && !Within(p.Node, node))
+            .Select(p => Shown(p.Node)).OfType<Rect>()];
+        Point[] places = [new(shown.Right + Gaps.Small, shown.Y), new(shown.X - Gaps.Small - tip.Width, shown.Y),
+            new(shown.X, shown.Bottom + Gaps.Small), new(shown.X, shown.Y - Gaps.Small - tip.Height)];
+        Point at = places.FirstOrDefault(place => view.Contains(new Rect(place, tip)) && !others.Any(other => other.Intersects(new Rect(place, tip))),
+            places.FirstOrDefault(place => view.Contains(new Rect(place, tip)), places[0]));
+        placement.AnchorRectangle = new Rect(bounds.X + (at.X * scaleX), bounds.Y + (at.Y * scaleY), 1, 1);
+        placement.Anchor = PopupAnchor.TopLeft;
         placement.Gravity = PopupGravity.BottomRight;
-        placement.ConstraintAdjustment = PopupPositionerConstraintAdjustment.FlipX | PopupPositionerConstraintAdjustment.SlideY;
+        placement.ConstraintAdjustment = PopupPositionerConstraintAdjustment.SlideX | PopupPositionerConstraintAdjustment.SlideY;
         placement.Offset = default;
     }
 
