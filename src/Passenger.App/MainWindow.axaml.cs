@@ -124,6 +124,14 @@ public partial class MainWindow : IdeWindow
             }
         };
         Editors.ActiveChanged += (_, _) => FollowInExplorer();
+        // A file brought to the front any way is the latest recent file, which Recent Files leaves out as the one shown.
+        Editors.ActiveChanged += (_, _) =>
+        {
+            if (Editors.ActiveFile is { } shown)
+            {
+                session.Opened(shown.Path);
+            }
+        };
         // An unbuilt Structure window asks for the file itself; a C# file's outline waits out the pause.
         Editors.ActiveChanged += (_, _) =>
         {

@@ -451,6 +451,25 @@ public sealed partial class DatabaseTests
                 Ui.Settle();
                 window.EditorArea.CodeEditor.Focus();
             });
+            Flow.Step("a closed query console is listed in Recent Files under its connection's name, found by it and opened again", () =>
+            {
+                // Shop's second console, closed by the step before, its first shown.
+                Passenger.App.Workspace.OpenDocument shown = window.EditorArea.Active!;
+                const string name = "Shop 2.sql";
+                string path = Path.Combine(Path.GetDirectoryName(shown.Path)!, name);
+                Assert.True(window.EditorArea.Find(path) is null, $"{name} is still open");
+                Passenger.App.Navigation.SymbolPopup recent = window.ShowRecentFiles();
+                Ui.WaitFor(() => recent.Rows.Any(r => r.Name == name), () => $"the closed console {name} among Recent Files ({string.Join(", ", recent.Rows.Select(r => r.Name))})");
+                Assert.Equal("Shop", recent.Rows.First(r => r.Name == name).Where?.English);
+                recent.Query = "Shop";
+                Ui.WaitFor(() => recent.Rows.FirstOrDefault()?.Name == name, () => $"the closed console first among Recent Files found by its connection's name ({string.Join(", ", recent.Rows.Select(r => r.Name))})");
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => window.EditorArea.ActiveFile is { } opened && Passenger.Core.PathNames.Same(opened.Path, path), "the closed console open again");
+                Assert.True(window.EditorArea.Close(window.EditorArea.ActiveFile!));
+                window.EditorArea.Activate(shown);
+                Ui.Settle();
+                window.EditorArea.CodeEditor.Focus();
+            });
             Flow.Step("statements chosen run in turn, each set in its own grid, a failure ending the run said under them", () =>
             {
                 CodeEditor editor = window.EditorArea.CodeEditor;

@@ -401,9 +401,9 @@ public partial class MainWindow
         return left;
     }
 
-    /// <summary>Recent Files (Ctrl+,): the files opened last, the latest first, narrowed as a name is typed; a file
-    /// opens where its caret was left. Its Show edited only lists the files edited, the latest first, which is what
-    /// Recently Changed Files opens it on.</summary>
+    /// <summary>Recent Files (Ctrl+,): the files opened last, the latest first, narrowed as a name is typed, a query
+    /// console's by its connection's name too, which it shows in its folder's place; a file opens where its caret was
+    /// left. Its Show edited only lists the files edited, the latest first, which is what Recently Changed Files opens it on.</summary>
     public Navigation.SymbolPopup ShowRecentFiles(bool editedOnly = false)
     {
         string root = Folder ?? string.Empty;
@@ -413,10 +413,11 @@ public partial class MainWindow
             IEnumerable<string> listed = edited ? session.Navigation.EditedFiles.Where(p => p != Editors.Active?.Path) : session.RecentFiles.Skip(Editors.Active is null ? 0 : 1);
             if (query.Trim().Length > 0)
             {
-                listed = listed.Where(p => FuzzyMatch.Score(query.Trim(), Path.GetFileName(p)) is not null);
+                listed = listed.Where(p => FuzzyMatch.Score(query.Trim(), Path.GetFileName(p)) is not null
+                    || ConnectionOfConsole(p) is { } connection && FuzzyMatch.Score(query.Trim(), connection) is not null);
             }
             return Task.FromResult<IReadOnlyList<Navigation.SymbolRow>>([.. listed.Select(p => new Navigation.SymbolRow(
-                Path.GetFileName(p), null, Path.GetDirectoryName(PathNames.Shown(p, root)),
+                Path.GetFileName(p), null, ConnectionOfConsole(p) ?? Path.GetDirectoryName(PathNames.Shown(p, root)),
                 Navigation.SymbolRow.FileKind, p, new TextPosition(0, 0)))]);
         }, option: (WindowWords.ShowEditedOnly, editedOnly), nothingYet: () =>
         {
@@ -433,6 +434,10 @@ public partial class MainWindow
         });
         return popup;
     }
+
+    /// <summary>The name of the connection a query console runs against; null for any other file.</summary>
+    private string? ConnectionOfConsole(string path) =>
+        database?.ConsoleOf(path)?.Connection is { } id ? database.Find(id)?.Name : null;
 
     /// <summary>Find in Files for an agent: a query's matches in a scope under its mask, as the popup searches them, at most
     /// the list's limit.</summary>

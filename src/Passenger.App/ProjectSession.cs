@@ -2332,7 +2332,7 @@ public sealed class ProjectSession : IAsyncDisposable
         }
     }
 
-    /// <summary>A file the editor opened: the latest of the recent files.</summary>
+    /// <summary>A file the editor opened or brought to the front: the latest of the recent files.</summary>
     public void Opened(string path)
     {
         recent.Remove(path);
