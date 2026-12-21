@@ -370,7 +370,8 @@ pointer's "never" is a rule.
   column times the cell's width; Arabic joined by `Kashidas`, never a stretched glyph; a key's bytes `TerminalKeys`.
 
 `src/Passenger.App`, by area:
-- **Shell.** Every open goes through `PassengerApp.OpenProject`, a worktree only through `MainWindow.OpenWorktree`,
+- **Shell.** Every open goes through `PassengerApp.OpenProject` (a folder below a solution that names its project saying
+  so, `WorkspaceModel.SolutionAbove`), a worktree only through `MainWindow.OpenWorktree`,
   trusted only through `MainWindow.TrustAsRepository`, removed only through `MainWindow.RemoveWorktreeAsync`; a
   `.slnf`'s left-out projects are never saved as the person's; a handler acts only while its session is bound
   (`MainWindow.WhileBound`); `KeepWorkspace` writes `WorkspaceState` whole, so a field added to it is added there too. A
