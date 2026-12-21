@@ -133,10 +133,15 @@ public static class TestsAtCaret
         return new FileTests(types, tests, methods) { Attributes = attributes };
     }
 
-    /// <summary>Where a test's first statement shown to a debugger is written, when a <c>#line</c> directive names another file
-    /// for it (a Reqnroll scenario's code-behind: its .feature file, at the scenario's line); null otherwise.</summary>
+    /// <summary>Where a test is written when a <c>#line</c> directive names another file for it: its name's line where the
+    /// name is itself written there (a Razor component's <c>@code</c>), else its first statement shown to a debugger's (a
+    /// Reqnroll scenario's code-behind: its .feature file, at the scenario's line); null otherwise.</summary>
     private static (string File, int Line)? WrittenAt(MethodDeclarationSyntax method)
     {
+        if (WrittenLine(method.Identifier) is { } named)
+        {
+            return named;
+        }
         SyntaxTree tree = method.SyntaxTree;
         foreach (StatementSyntax statement in method.Body?.Statements ?? [])
         {
@@ -154,6 +159,45 @@ public static class TestsAtCaret
     /// its documentation comments passed over: an open one's tests are read from its shared parse.</summary>
     public static FileTests Read(string text, CSharpParseOptions options, IReadOnlySet<string>? own = null) =>
         Read(new ParsedText(CSharpParsing.Parse(text, options.WithDocumentationMode(DocumentationMode.None)), TextSnapshot.From(text)), own);
+
+    /// <summary>The tests of C# a generator writes of another file (a Razor component's, its <c>@code</c> written in the
+    /// component), parsed once, and where its line directives place each test method in that file, from its first written
+    /// line to its last, and each type holding one, as the whole file from its first line; the lines the compiler's, from zero.</summary>
+    public static (FileTests Tests, FilePlaces Places) ReadWritten(string text, CSharpParseOptions options, IReadOnlySet<string>? own = null)
+    {
+        ParsedText syntax = new(CSharpParsing.Parse(text, options.WithDocumentationMode(DocumentationMode.None)), TextSnapshot.From(text));
+        FileTests tests = Read(syntax, own);
+        HashSet<(string, string)> named = [.. tests.Tests.Select(t => (t.Type, t.Method))];
+        List<DeclaredPlace> types = [];
+        List<DeclaredPlace> methods = [];
+        foreach (TypeDeclarationSyntax type in Types(syntax.Root))
+        {
+            string name = FullName(type);
+            foreach (MethodDeclarationSyntax method in type.Members.OfType<MethodDeclarationSyntax>())
+            {
+                if (!named.Contains((name, method.Identifier.ValueText)) || WrittenLine(method.Identifier) is not (string file, int line))
+                {
+                    continue;
+                }
+                int first = WrittenLine(method.GetFirstToken()) is (string from, int at) && from == file ? Math.Min(at, line) : line;
+                int last = WrittenLine(method.GetLastToken()) is (string to, int end) && to == file ? Math.Max(end, line) : line;
+                methods.Add(new DeclaredPlace(name, method.Identifier.ValueText, line, first, last));
+                if (!types.Any(t => t.Type == name))
+                {
+                    types.Add(new DeclaredPlace(name, null, 0, 0, int.MaxValue));
+                }
+            }
+        }
+        return (tests, new FilePlaces(types, methods));
+    }
+
+    /// <summary>The file and line (from zero) a token is written at where a line directive maps it into another file; null
+    /// for one written where it stands, or hidden.</summary>
+    private static (string File, int Line)? WrittenLine(SyntaxToken token) =>
+        token.SyntaxTree is { } tree && tree.GetLineVisibility(token.SpanStart) == LineVisibility.Visible
+        && tree.GetMappedLineSpan(token.Span) is { HasMappedPath: true, Path.Length: > 0 } mapped
+            ? (mapped.Path, mapped.StartLinePosition.Line)
+            : null;
 
     /// <summary>Whether a test's full name (a theory's rows, NUnit's cases and fixtures' instances included) belongs to a
     /// type and method.</summary>

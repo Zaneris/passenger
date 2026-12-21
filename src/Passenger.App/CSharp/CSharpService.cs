@@ -643,6 +643,11 @@ public sealed partial class CSharpService : IAsyncDisposable
 
     public RoslynSession? Session => session;
 
+    /// <summary>The projects named that the server has loaded, and the C# Razor's generator makes of each of their components
+    /// (<see cref="RoslynSession.ComponentsCodeAsync"/>); null while there is no server to ask, or no extension in it.</summary>
+    public Task<Passenger.Roslyn.Extension.ComponentsCodeFound?> ComponentsCodeAsync(IReadOnlyList<string> projects) =>
+        session is { } server ? server.ComponentsCodeAsync(projects) : Task.FromResult<Passenger.Roslyn.Extension.ComponentsCodeFound?>(null);
+
     /// <summary>What the server registered to hear of as files change on disk, watched for it; null with no server.</summary>
     public ServerWatches? Watching => watching;
 

@@ -580,6 +580,14 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             ? (await ExtensionAsync<Roslyn.Extension.GeneratedListFound>(Roslyn.Extension.Handlers.GeneratedListed, new Roslyn.Extension.GeneratedListAsked(projects), cancel).ConfigureAwait(false)).Files
             : null;
 
+    /// <summary>The projects named by their files that the server has loaded, and the C# Razor's generator makes of each of
+    /// their Razor components (Passenger's extension's <see cref="Roslyn.Extension.ComponentsCodeAsked"/>); null when the
+    /// server has no extension to ask.</summary>
+    public async Task<Roslyn.Extension.ComponentsCodeFound?> ComponentsCodeAsync(IReadOnlyList<string> projects, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? await ExtensionAsync<Roslyn.Extension.ComponentsCodeFound>(Roslyn.Extension.Handlers.ComponentsCode, new Roslyn.Extension.ComponentsCodeAsked(projects), cancel).ConfigureAwait(false)
+            : null;
+
     /// <summary>The members source generators add to the types of the projects named by their files and to those the C# files
     /// named declare, as the code of the project <paramref name="asking"/> reaches them, with the files the projects give
     /// their generators (Passenger's extension's <see cref="Roslyn.Extension.GeneratedMembersAsked"/>), as the compilation has

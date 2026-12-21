@@ -90,6 +90,45 @@ public sealed class ComponentClass : IExtensionWorkspaceMessageHandler<Component
         SymbolNames.ComponentAsync(context.Solution, message.Path, cancellationToken);
 }
 
+/// <summary>The C# Razor's generator makes of each Razor component of the projects named, the first build's of a project
+/// of several target frameworks: what a test a component's <c>@code</c> writes is read from, as the server holds it.</summary>
+public sealed class ComponentsCode : IExtensionWorkspaceMessageHandler<ComponentsCodeAsked, ComponentsCodeFound>
+{
+    public async Task<ComponentsCodeFound> ExecuteAsync(ComponentsCodeAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        HashSet<string> asked = new(message.Projects, PathNames.Comparer);
+        HashSet<string> loaded = new(PathNames.Comparer);
+        List<ComponentCode> code = [];
+        foreach (Project project in context.Solution.Projects.Where(p => p.FilePath is { } path && asked.Contains(path)))
+        {
+            if (!loaded.Add(project.FilePath!))
+            {
+                continue;
+            }
+            Dictionary<string, string> made = new(StringComparer.OrdinalIgnoreCase);
+            foreach (AdditionalDocument razor in project.AdditionalDocuments.Where(d => d.FilePath is { } file && file.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase)))
+            {
+                foreach (string hint in SymbolNames.HintsOf(project, razor.FilePath!))
+                {
+                    made[hint] = razor.FilePath!;
+                }
+            }
+            if (made.Count == 0)
+            {
+                continue;
+            }
+            foreach (SourceGeneratedDocument generated in await project.GetSourceGeneratedDocumentsAsync(cancellationToken).ConfigureAwait(false))
+            {
+                if (made.TryGetValue(Path.GetFileName(generated.HintName), out string? file))
+                {
+                    code.Add(new ComponentCode(project.FilePath!, file, (await generated.GetTextAsync(cancellationToken).ConfigureAwait(false)).ToString()));
+                }
+            }
+        }
+        return new ComponentsCodeFound([.. loaded], code);
+    }
+}
+
 internal static class SymbolNames
 {
     private static readonly SymbolDisplayFormat Short = SymbolDisplayFormat.CSharpShortErrorMessageFormat;

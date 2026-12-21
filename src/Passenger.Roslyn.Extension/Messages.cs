@@ -56,6 +56,7 @@ public static class Handlers
     public const string GeneratedTexts = "Passenger.Roslyn.Extension.GeneratedTexts";
     public const string GeneratedNamed = "Passenger.Roslyn.Extension.GeneratedNamed";
     public const string GeneratedListed = "Passenger.Roslyn.Extension.GeneratedListed";
+    public const string ComponentsCode = "Passenger.Roslyn.Extension.ComponentsCode";
     public const string PartialHalf = "Passenger.Roslyn.Extension.PartialHalf";
     public const string GeneratedParts = "Passenger.Roslyn.Extension.GeneratedParts";
     public const string GeneratedDocuments = "Passenger.Roslyn.Extension.GeneratedDocuments";
@@ -110,7 +111,7 @@ public static class Handlers
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
         DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, MadePlaces, ServerWordings, EnglishWords, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
         AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibrarySourceHold, LibraryDeclaration, ParameterAliases, TidyUsings, SymbolContainers, WrittenPlaces,
-        ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
+        ComponentClass, ComponentsCode, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
         XamlCodeRename, XamlCodeSignatures,
         CompletionCall, RenameSuggestions, StepBindings, EditorConfigKeys, EditorConfigValues, Signposts, CodeClones, ExtractClones, Dependencies, DependencyAt, ClassDiagram, LayerChecks,
@@ -757,6 +758,21 @@ public sealed record ComponentAsked([property: JsonPropertyName("path")] string 
 /// <summary>The class a Razor component's file makes, and its name's span in the C# Razor generates of the file, where the
 /// server takes the class; both null for a file of no project's.</summary>
 public sealed record ComponentFound([property: JsonPropertyName("symbol")] NamedSymbol? Symbol, [property: JsonPropertyName("name")] UriSpan? Name);
+
+/// <summary>Projects by their files, whose Razor components' code is asked for.</summary>
+public sealed record ComponentsCodeAsked([property: JsonPropertyName("projects")] IReadOnlyList<string> Projects);
+
+/// <summary>The projects asked for that the server has loaded, and the C# Razor's generator makes of each of their Razor
+/// components, in no order.</summary>
+public sealed record ComponentsCodeFound([property: JsonPropertyName("loaded")] IReadOnlyList<string> Loaded,
+    [property: JsonPropertyName("code")] IReadOnlyList<ComponentCode> Code);
+
+/// <summary>A document Razor's generator makes of a component: its project's file, the component's file, and its text, whose
+/// line directives map what the component's file writes as C# (its <c>@code</c>) to the file.</summary>
+public sealed record ComponentCode(
+    [property: JsonPropertyName("projectPath")] string ProjectPath,
+    [property: JsonPropertyName("file")] string File,
+    [property: JsonPropertyName("text")] string Text);
 
 /// <summary>The declarations of a document whose signposts are asked for, each by where its name stands, whether their
 /// usages and what inherits from them are counted, and whether the places their usages count are given too.</summary>

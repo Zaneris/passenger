@@ -410,6 +410,49 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         }
     }
 
+    /// <summary>A test written in a Razor component's <c>@code</c>, as bUnit's are (#3422): before any build it is listed under
+    /// its component's class from the C# Razor's generator makes of it, at its name's line in the component, which marks it
+    /// there; run from its mark, it fails naming the component's line.</summary>
+    [AvaloniaFact]
+    public void A_test_in_a_razor_components_code_is_listed_before_a_build_marked_in_the_component_and_its_failure_placed_there()
+    {
+        string folder = NewFolder();
+        Write(folder, "Components.Tests.csproj", $"<Project Sdk=\"Microsoft.NET.Sdk.Razor\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n" +
+            $"  <ItemGroup>\n    <FrameworkReference Include=\"Microsoft.AspNetCore.App\" />\n    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n" +
+            $"    <PackageReference Include=\"xunit\" Version=\"{TestPackages.XunitTwo}\" />\n    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitTwoRunner}\" />\n" +
+            "  </ItemGroup>\n</Project>\n");
+        Write(folder, "_Imports.razor", "@using Xunit\n");
+        string component = PathNames.Canonical(Write(folder, "CounterTests.razor", "<p>Counts.</p>\n\n@code {\n    [Fact]\n    public void Two_and_two_make_four() => Assert.Equal(4, 2 + 2);\n\n" +
+            "    [Fact]\n    public void Two_and_two_make_five()\n    {\n        Assert.Equal(5, 2 + 2);\n    }\n}\n"));
+        RestoreParallel(Path.Combine(folder, "Components.Tests.csproj"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: true);
+        try
+        {
+            Ui.WaitFor(() => Method(window, "Two_and_two_make_five") is { Written: { } at } && PathNames.Same(at.Path, component),
+                () => $"the component's tests listed where it writes them, where the tree shows [{string.Join(", ", Shown(window))}]", TimeSpan.FromMinutes(2));
+            TestNode five = Method(window, "Two_and_two_make_five")!;
+            Assert.True(five.Parent?.Name == "CounterTests" && five.FullName == "Components.Tests.CounterTests.Two_and_two_make_five" && five.Line == 8,
+                $"A component's test was listed as {five.FullName} under {five.Parent?.Name} at line {five.Line}, where the runner names it after the component's class and the component writes it on line 8");
+            string bin = Path.Combine(folder, "bin");
+            Assert.False(Directory.Exists(bin) && Directory.EnumerateFiles(bin, "*.dll", SearchOption.AllDirectories).Any(), "The component's tests were listed only once the project was built");
+            Assert.Equal(TestState.NotRun, Method(window, "Two_and_two_make_four")!.State);
+
+            TestMarkMenu(window, component, "    public void Two_and_two_make_five()");
+            Ui.Choose(window.TestMarkMenu, TestingWords.RunNamed("Two_and_two_make_five").Shown);
+            Ui.WaitFor(() => !window.Tests.IsBusy && Method(window, "Two_and_two_make_five")?.State == TestState.Failed,
+                () => $"the run of the component's test from its mark, which is {Method(window, "Two_and_two_make_five")?.State}", TimeSpan.FromMinutes(2));
+            Assert.Equal(TestState.NotRun, Method(window, "Two_and_two_make_four")!.State);
+            Assert.Contains("CounterTests.razor:line 10", Method(window, "Two_and_two_make_five")!.Details, StringComparison.Ordinal);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.WaitFor(() => editor.TestMarks.Contains(new TestMark(7, TestMarkKind.Failed)) && editor.TestMarks.Contains(new TestMark(4, TestMarkKind.NotRun)),
+                () => $"the component's marks coloured by the run, where they are [{string.Join(", ", editor.TestMarks)}]");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>Parameterized NUnit fixtures, platform-mapped .slnx and .sln builds, a test run among two solutions, and
     /// a single data row run with Rerun Failed.</summary>
     [AvaloniaFact]

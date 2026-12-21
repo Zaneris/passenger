@@ -720,7 +720,7 @@ public partial class MainWindow
 
     /// <summary>The test a file's line is in, as its code declares it or a runner found it; null where there is none.</summary>
     private Testing.DeclaredPlace? TestAt(OpenDocument file, int line) =>
-        file.Syntax is { } syntax ? Testing.TestsAtCaret.At(syntax.Current, line, testGutter.Knows) : testGutter.ScriptTestAt(file, line) ?? testGutter.FeatureTestAt(file, line);
+        file.Syntax is { } syntax ? Testing.TestsAtCaret.At(syntax.Current, line, testGutter.Knows) : testGutter.ScriptTestAt(file, line) ?? testGutter.WrittenTestAt(file, line);
 
     /// <summary>A key the keymap gives one action where another takes it by place (<see cref="AppActions.KeysIn"/>): New
     /// Item in the Explorer, Rerun in the Run window, Edit Breakpoint on a breakpoint's line, Stop Statement in a console

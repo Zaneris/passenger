@@ -27,7 +27,16 @@ public partial class MainWindow
         testGutter.Read += (_, read) => session.Tests.Finder.OpenRead(read.Document.Path, read.Tests);
         testGutter.OwnAttributes = path => session.Tests.Finder.AttributesOf(path);
         testGutter.ProjectsOf = path => session.Tests.Finder.ProjectsOf(path);
-        Editors.Opened += (_, document) => testGutter.Watch(document);
+        testGutter.ComponentPlaces = path => session.Tests.Finder.ComponentPlaces(path);
+        Editors.Opened += (_, document) =>
+        {
+            testGutter.Watch(document);
+            // A component typed: what Razor's generator makes of it, which its tests are read from, is asked for as typing pauses.
+            if (document.Path.EndsWith(RazorFiles.Component, StringComparison.OrdinalIgnoreCase))
+            {
+                document.Text.Changed += (_, _) => session.Tests.Finder.ComponentsMayHaveMoved();
+            }
+        };
         Editors.Closed += (_, document) =>
         {
             testGutter.Forget(document);

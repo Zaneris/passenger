@@ -2805,6 +2805,7 @@ public sealed class ProjectSession : IAsyncDisposable
         IdeErrors.Observe(CSharp?.DisposeAsync().AsTask() ?? Task.CompletedTask);
         CSharp = null;
         Tests.Finder.ServerLoading = false;
+        Tests.Finder.Components = null;
         if (!IsEnded && Trusted && setup.StartsLanguageServer && Workspace is { } opening && (opening.Solution is not null || opening.Projects.Count > 0))
         {
             Settings.AppSettings shown = setup.Settings();
@@ -2841,6 +2842,8 @@ public sealed class ProjectSession : IAsyncDisposable
             CSharpChanged?.Invoke(this, EventArgs.Empty);
             CSharpService started = CSharp;
             Tests.Finder.ServerLoading = true;
+            // The test projects' tests written in Razor components are read from what Razor's generator makes of them in the server.
+            Tests.Finder.Components = started.ComponentsCodeAsync;
             bool loaded = false;
             started.StateChanged += (_, _) =>
             {
@@ -2868,6 +2871,7 @@ public sealed class ProjectSession : IAsyncDisposable
                     }
                     // The test projects' files are read at full pace once the server says the whole solution loaded.
                     Tests.Finder.ServerLoading = !started.IsReady;
+                    Tests.Finder.ComponentsMayHaveMoved();
                 }
             };
             started.PackagesRestored += (_, _) =>
