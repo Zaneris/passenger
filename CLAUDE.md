@@ -411,7 +411,9 @@ pointer's "never" is a rule.
   (ConfigurationRulesTests; those an app's code adds `ProjectSession.SettingsLoaded` and the extension's
   `ConfigurationSource`; OpenTelemetry's `OtlpEnvironment.Configured` over `ConfigurationFiles.ReadInRun`); a server's
   documentation reaches a card through `InfoCard.AddDocumentation`, a symbol's whole one is `WholeDocumentations`; a
-  Rename box opens only through `CodeActions.AskRename`; a refactoring's check of what it is asked `RefactoringChecks`;
+  Rename box opens only through `CodeActions.AskRename`; a list or card a person asks for at a place is a `LatestAsk` (a later
+  ask of its kind lets the waiting one go; it opens only while its place stands), Show Fixes opening at once in a
+  project `CSharpService.HasCompiled` hasn't seen compile, its server's parts joining; a refactoring's check of what it is asked `RefactoringChecks`;
   every Go to list ranks through `GoToRank`, completion through `CompletionRanking` (CompletionRankingTests); what Show
   Fixes, the bulb and `code_actions` offer `CodeActions.OffersAsync` (a fix by the problem it answers, never the
   server's `quickfix` kind), an action's edit `CodeActions.ApplyEditAsync`, a server's command `ServerCommands`, its
