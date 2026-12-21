@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -278,7 +277,7 @@ public sealed partial class SettingsDialog : IdeWindow
         right.Children.Add(new Panel { Children = { Rows, nothing } });
         Content = DialogFooter.Page(new DockPanel { Children = { leftPane, right } }, DialogFooter.OkCancel(ok, () => Close(false), more: applyButton));
         Filter();
-        Opened += (_, _) => Dispatcher.UIThread.Post(() => search.Focus(), DispatcherPriority.Loaded);
+        FirstKeys = search;
         if (editorConfigs is not null)
         {
             editorConfigs.Changed += EditorConfigsChanged;

@@ -14,7 +14,7 @@ namespace Passenger.App;
 /// is fitted by its opener before it shows (<see cref="FitToScreen"/>, <see cref="FitWithin"/>, <see cref="FitOver"/>).
 /// Fitted before the platform reports its frame, it is fitted again with the frame the platform reports, unless it shows
 /// maximized or full screen (<see cref="ShowsIn"/>).</summary>
-public abstract class IdeWindow : Window
+public abstract partial class IdeWindow : Window
 {
     private bool fitted;
 
@@ -219,6 +219,7 @@ public abstract class IdeWindow : Window
         {
             Announcer.TellOpened(this);
         }
+        GiveKeysAsItOpens();
     }
 
     /// <summary>The platform reports the frame of a window shown with none reported: the window is fitted again with

@@ -5,7 +5,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Passenger.App.Docking;
 using Passenger.App.ToolWindows;
@@ -140,8 +139,8 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         {
             shown = true;
             Foresee(Plan);
-            Dispatcher.UIThread.Post(() => ListKeys.Hold(list, chooseFirst: true), DispatcherPriority.Loaded);
         };
+        FirstKeys = list;
         Closed += (_, _) => foreseeing?.Cancel();
     }
 

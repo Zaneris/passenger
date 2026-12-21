@@ -74,7 +74,14 @@ public sealed class DatabaseImportDialog : IdeWindow
         Button import = DialogFooter.Default(DatabaseWords.ImportButton);
         import.Name = "ImportConfirm";
         import.Click += (_, _) => Import();
-        file.LostFocus += (_, _) => Reread(fromName: false);
+        // Leaving the field reads a path typed since the last read, never the same file again under a click on Import.
+        file.LostFocus += (_, _) =>
+        {
+            if (File.Trim() is { Length: > 0 } typed && !PathNames.Same(Path.GetFullPath(typed, folder), lastNamed ?? string.Empty))
+            {
+                Reread(fromName: false);
+            }
+        };
         file.KeyDown += (_, e) =>
         {
             if (e.Key == Avalonia.Input.Key.Enter)

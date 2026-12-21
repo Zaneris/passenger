@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Passenger.App.Editors;
 using Passenger.Core;
 using Passenger.Editor;
@@ -109,11 +108,6 @@ public sealed class TagDialog : IdeWindow
         Opened += (_, _) =>
         {
             looking.Restart();
-            Dispatcher.UIThread.Post(() =>
-            {
-                name.Focus();
-                name.SelectAll();
-            }, DispatcherPriority.Loaded);
         };
     }
 

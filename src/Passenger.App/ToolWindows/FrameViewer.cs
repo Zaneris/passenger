@@ -21,6 +21,9 @@ public sealed class FrameViewer : IdeWindow, IOwnKeys
     private readonly ZoomedPicture picture = new();
     private readonly TextBlock sizeText = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0) };
 
+    /// <summary>Its frame takes the keys, its own and the IDE's, not a field.</summary>
+    public override bool GivesKeysAsItOpens => false;
+
     public FrameViewer(string test, IReadOnlyList<ShownFrame> frames, int index)
     {
         this.test = test;

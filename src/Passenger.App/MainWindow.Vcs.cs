@@ -73,7 +73,6 @@ public partial class MainWindow
     {
         TextBox box = new() { Name = "AskedValue", PasswordChar = secret ? '•' : default, RevealPassword = false };
         ConfirmDialog dialog = new(title, text, WindowWords.SetAnswer, detail: box) { Lasting = false };
-        dialog.Opened += (_, _) => box.Focus();
         return await dialog.ShowDialog<bool>(this) && box.Text is { Length: > 0 } value ? value : null;
     }
 

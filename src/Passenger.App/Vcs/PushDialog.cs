@@ -115,6 +115,8 @@ public sealed class PushDialog : IdeWindow
             },
             new StackPanel { Spacing = Gaps.Group, Children = { fields, sendsPane, whatItDoes.Framed() } },
             DialogFooter.OkCancel(PushButton, () => Close(null), left));
+        // Where it pushes is filled in and seldom changed: the keys on Push, so Enter is seen to push.
+        FirstKeys = PushButton;
         Lay();
         Opened += (_, _) =>
         {

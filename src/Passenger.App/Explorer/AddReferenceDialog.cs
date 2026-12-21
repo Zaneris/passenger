@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Threading;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -110,7 +109,7 @@ public sealed class AddReferenceDialog : IdeWindow
         };
         Content = DialogFooter.Page(new DockPanel { [DialogFooter.InsetProperty] = true, Children = { heading, rows } },
             DialogFooter.OkCancel(OkButton, () => Close(null), new DockPanel { Children = { Browse, problem } }));
-        Opened += (_, _) => Dispatcher.UIThread.Post(() => ListKeys.Hold(list), DispatcherPriority.Loaded);
+        FirstKeys = list;
     }
 
     public IReadOnlyList<ReferenceChoice> Choices => choices;

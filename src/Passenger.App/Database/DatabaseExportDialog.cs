@@ -71,6 +71,7 @@ public sealed class DatabaseExportDialog : IdeWindow
         };
         TextBlock what = MutedText.Wrapped(source.Said);
         Content = DialogFooter.Headed(DatabaseWords.ExportDataTitle, what, fields, DialogFooter.OkCancel(export, () => Close(null), problem));
+        FirstKeys = export;
         Follow(changed: false);
     }
 

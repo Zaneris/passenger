@@ -65,7 +65,7 @@ public sealed class AspireInteractionDialog : IdeWindow
         Secondary = DialogFooter.Cancel(() => IdeErrors.Observe(RunActionAsync(() => dismisses ? DismissAsync() : AnswerAsync(false))));
         Problem = new WrappingWords();
         Primary.Click += (_, _) => IdeErrors.Observe(RunActionAsync(SubmitAsync));
-        Opened += (_, _) => controls.Values.FirstOrDefault(control => control.IsEnabled)?.Focus();
+        Opened += (_, _) => FirstKeys = controls.Values.FirstOrDefault(control => control.IsEnabled);
         Closing += (_, e) =>
         {
             if (completed || cancel.IsCancellationRequested)

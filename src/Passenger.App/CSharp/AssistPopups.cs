@@ -267,7 +267,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         (SelectableWords words, WordsLink link) = ((SelectableWords, WordsLink))next;
         stepped = (words, link);
         words.Stepped = link;
-        words.BringIntoView(words.BoundsOf(link).Inflate(FocusRing.RingWidth));
+        words.BringIntoView(words.BoundsOf(link).Inflate(FocusRing.Reach));
         LinkStepped?.Invoke(this, words.TextOf(link));
         return true;
     }

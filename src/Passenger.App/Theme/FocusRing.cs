@@ -7,13 +7,20 @@ using Avalonia.VisualTree;
 
 namespace Passenger.App;
 
-/// <summary>The ring round what has the keys, every control's (ControlThemes.axaml's focus adorner): two pixels just
-/// outside the control's edge, its corners the control's own and the ring's width rounder, so it is centred on what it
-/// surrounds; a check box's or radio button's round its box alone, not round its words too.</summary>
+/// <summary>The ring round what has the keys, every control's (ControlThemes.axaml's focus adorner): two pixels outside the
+/// control's edge with a pixel of the ground between, so it reads on the ground it stands on whatever fills the control
+/// (the default button's accent, which a theme's ring may share), its corners the control's own and as much rounder, so
+/// it is centred on what it surrounds; a check box's or radio button's round its box alone, not round its words too.</summary>
 public sealed class FocusRing : Control
 {
     /// <summary>How broad the ring is, outside the edge it surrounds.</summary>
     public const double RingWidth = 2;
+
+    /// <summary>The ground left between the edge and the ring.</summary>
+    public const double Gap = 1;
+
+    /// <summary>How far past the edge it surrounds the ring reaches, which what clips must leave room for.</summary>
+    public const double Reach = Gap + RingWidth;
 
     public static readonly StyledProperty<IBrush?> BrushProperty = AvaloniaProperty.Register<FocusRing, IBrush?>(nameof(Brush));
 
@@ -78,16 +85,24 @@ public sealed class FocusRing : Control
             return;
         }
         (Rect edge, double radius) = Surrounds();
-        Draw(context, edge, radius, brush);
+        // Within the window, where an edge at its side would cut the ring.
+        Rect? within = TopLevel.GetTopLevel(this) is { } top && this.TranslatePoint(default, top) is { } at ? new Rect(-at.X, -at.Y, top.Bounds.Width, top.Bounds.Height) : null;
+        Draw(context, edge, radius, brush, within);
     }
 
     /// <summary>The ring round an edge of <paramref name="radius"/>, as every control's is drawn: by its adorner, or by a
-    /// control drawing what has the keys inside it itself (a grid's row).</summary>
-    public static void Draw(DrawingContext context, Rect edge, double radius, IBrush brush)
+    /// control drawing what has the keys inside it itself (a grid's row, a card's link); kept whole <paramref name="within"/>
+    /// where given, closer to the edge on a side that would pass it.</summary>
+    public static void Draw(DrawingContext context, Rect edge, double radius, IBrush brush, Rect? within = null)
     {
-        // The stroke's middle a half ring out, so its inner side meets the edge.
-        Rect ring = edge.Inflate(RingWidth / 2);
-        double round = radius + (RingWidth / 2);
+        Rect outer = edge.Inflate(Reach);
+        if (within is { } room && room.Intersects(outer))
+        {
+            outer = outer.Intersect(room);
+        }
+        // The stroke's middle a half ring in from its outer side.
+        Rect ring = outer.Deflate(RingWidth / 2);
+        double round = radius + Gap + (RingWidth / 2);
         context.DrawRectangle(null, new Pen(brush, RingWidth), new RoundedRect(ring, round));
     }
 }

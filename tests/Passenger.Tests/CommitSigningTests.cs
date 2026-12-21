@@ -410,6 +410,16 @@ public sealed class CommitSigningTests : IDisposable
         CommitSigningDialog dialog = DialogButtonsTests.Check(window.CommitSigning!);
         Assert.True(dialog.Format is Passenger.Vcs.SigningFormat.Ssh, $"Commit Signing offers {dialog.Format} first, not SSH");
         TextBox field = dialog.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "SigningKey");
+        // OK waits for an SSH key: the keys open in the Key field with none found, else on OK; emptied, Enter closes nothing.
+        Button ok = dialog.GetVisualDescendants().OfType<Button>().Single(b => b.IsDefault);
+        Assert.True(ReferenceEquals(DialogButtonsTests.Keyed(dialog).FocusManager?.GetFocusedElement(), field.Text is { Length: > 0 } ? ok : field),
+            $"Commit Signing with {(field.Text is { Length: > 0 } ? "a key found" : "no SSH key found")} did not open on {(field.Text is { Length: > 0 } ? "OK" : "its Key field")}");
+        Ui.Click(field);
+        field.SelectAll();
+        Ui.Press(dialog, "DELETE");
+        Assert.False(ok.IsEffectivelyEnabled, "Commit Signing's OK takes an SSH setup with no key, which signs nothing");
+        Ui.Press(dialog, "ENTER");
+        Assert.True(window.CommitSigning is { IsVisible: true }, "Enter with no SSH key given closed Commit Signing, as if a key were set up");
         Ui.Click(field);
         field.SelectAll();
         dialog.KeyTextInput(key + ".pub");
@@ -426,6 +436,14 @@ public sealed class CommitSigningTests : IDisposable
         Assert.True(File.ReadAllText(signers) == $"tests@passenger.invalid namespaces=\"git\" {publicKey}\n",
             $"The repository's allowed signers file holds\n{File.ReadAllText(signers)}\nnot the committer's email and key");
         Assert.True(File.ReadAllText(global) == globalText, "Commit Signing set in this repository changed the global git config");
+
+        // Its key set up, Commit Signing opens on OK, which Enter takes.
+        Assert.True(window.Perform(AppActions.CommitSigning), window.Status);
+        Ui.PumpUntil(() => window.CommitSigning is { IsVisible: true }, "Commit Signing's dialog again");
+        CommitSigningDialog again = DialogButtonsTests.Keyed(window.CommitSigning!);
+        Assert.True(again.FocusManager?.GetFocusedElement() is Button { IsDefault: true }, "Commit Signing with its key set up did not open on OK");
+        Ui.ClickButton(again, "Cancel");
+        Ui.PumpUntil(() => window.CommitSigning is null, "Commit Signing's dialog to close");
 
         Commit(window, root, "Signed as set up");
         Assert.True(Show(root, "%G? %GS") == "G tests@passenger.invalid", $"The commit after Commit Signing is signed \"{Show(root, "%G? %GS")}\", not good by its committer");

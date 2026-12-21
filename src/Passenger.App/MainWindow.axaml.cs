@@ -73,6 +73,9 @@ public partial class MainWindow : IdeWindow
     /// <summary>The session's builds and runs as this window shows them, made for each session it binds.</summary>
     private BuildRunController buildRun;
 
+    /// <summary>The IDE's window gives the keys to its editor, or where the person left them.</summary>
+    public override bool GivesKeysAsItOpens => false;
+
     public MainWindow()
     {
         UiThread.Own();

@@ -6,6 +6,9 @@ namespace Passenger.App.Vcs;
 /// <summary>A diff in a window of its own over the IDE's; Escape closes it.</summary>
 public sealed class DiffWindow : IdeWindow, IDiffHost
 {
+    /// <summary>Its diff takes the keys as it opens, not a field.</summary>
+    public override bool GivesKeysAsItOpens => false;
+
     public DiffWindow(DiffContent shown, DiffView view)
     {
         Shown = shown;

@@ -6,7 +6,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Vcs;
@@ -99,7 +98,7 @@ public sealed class ConflictsDialog : IdeWindow
             vcs.Changed -= changed;
             vcs.BusyChanged -= busy;
         };
-        Opened += (_, _) => Dispatcher.UIThread.Post(() => ListKeys.Hold(list), DispatcherPriority.Loaded);
+        FirstKeys = list;
         Fill();
     }
 

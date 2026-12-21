@@ -75,7 +75,7 @@ public sealed class MembersMoveDialog : RefactoringDialog
         options.Children.Add(Row(up ? AssistWords.MembersToPullUp : AssistWords.MembersToPushDown, tableFrame, top: true));
         Options = options;
         Changed();
-        FocusOnOpen(up ? BaseBox : members.Count > 0 ? members[0].Moved : NextButton);
+        FirstKeys = up ? BaseBox : members.Count > 0 ? members[0].Moved : NextButton;
     }
 
     public static MembersMoveDialog PullUp(Hierarchy hierarchy, Func<string, IReadOnlyList<string>, IReadOnlyList<string>, Task<Words?>> make) => new(hierarchy, up: true, make);

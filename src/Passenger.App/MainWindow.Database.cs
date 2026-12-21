@@ -1017,12 +1017,6 @@ public partial class MainWindow
             rows.Children.Add(FormRows.Of(name, box));
         }
         ConfirmDialog dialog = new(DatabaseWords.RunWithParameters, DatabaseWords.ParametersAsked(statements, asked.Count), DatabaseWords.Run, detail: rows) { Lasting = false };
-        // The first value is typed as the question opens, as a question asking one is.
-        dialog.Opened += (_, _) =>
-        {
-            boxes[0].Box.Focus();
-            boxes[0].Box.SelectAll();
-        };
         if (!await dialog.ShowDialog<bool>(this))
         {
             return null;

@@ -162,10 +162,10 @@ public class SelectableWords : SelectableTextBlock
             {
                 Underline(held);
             }
-            Pen ring = new(Tokens.Brush(this, TokenKeys.Focus), FocusRing.RingWidth);
+            IBrush ring = Tokens.Brush(this, TokenKeys.Focus);
             foreach (Rect run in TextLayout.HitTestTextRange(held.Start, held.End - held.Start))
             {
-                context.DrawRectangle(null, ring, new RoundedRect(run.Translate(origin).Inflate(FocusRing.RingWidth / 2), FocusRing.RingWidth));
+                FocusRing.Draw(context, run.Translate(origin), 0, ring);
             }
         }
 

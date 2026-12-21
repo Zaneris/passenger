@@ -3,7 +3,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Passenger.App.MSBuild;
 using Passenger.App.Mobile;
 using Passenger.App.Run;
@@ -406,19 +405,8 @@ public sealed class NewProjectDialog : IdeWindow
             IdeErrors.Observe(AskGitAsync());
             IdeErrors.Observe(FollowRepositoryAsync());
         }
-        // The name has the keys as the dialog opens, its default chosen to be typed over; again once laid out.
-        void FocusName()
-        {
-            TextBox first = target is null ? solutionName : projectName;
-            first.Focus();
-            first.SelectAll();
-        }
-        Opened += (_, _) =>
-        {
-            FocusName();
-            Dispatcher.UIThread.Post(FocusName, DispatcherPriority.Loaded);
-            IdeErrors.Observe(AskWorkloadPlaceAsync());
-        };
+        FirstKeys = target is null ? solutionName : projectName;
+        Opened += (_, _) => IdeErrors.Observe(AskWorkloadPlaceAsync());
     }
 
     /// <summary>Where Install puts a workload, said in the offer of one shown once known.</summary>

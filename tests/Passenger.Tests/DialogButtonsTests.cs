@@ -54,61 +54,128 @@ public sealed class DialogButtonsTests : IDisposable
         try
         {
             window.Perform(AppActions.About);
-            Closed(Opened<AboutDialog>(window));
+            Closed(Keyed(Opened<AboutDialog>(window)));
 
-            SettingsDialog settings = window.ShowSettings();
+            SettingsDialog settings = Keyed(window.ShowSettings());
             Ui.Settle();
             Check(settings);
             settings.Page = SettingsDialog.KeymapPage;
             Ui.Settle();
             Ui.ChooseFromMenu(settings.KeymapRow(AppActions.SplitRight), "Add Keyboard Shortcut");
             Ui.WaitFor(() => settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Any(w => w.IsVisible), "the Keyboard Shortcut dialog");
-            Check(settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Single(w => w.IsVisible)).Close();
+            Check(Keyed(settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Single(w => w.IsVisible))).Close();
             Ui.Settle();
             settings.Page = SettingsDialog.LiveTemplatesPage;
             Ui.Settle();
             Assert.True(settings.Templates.Choose("cw"), "The Live Templates page does not list cw");
             Ui.Click(settings.Templates.AvailabilityButton);
             Ui.WaitFor(() => settings.OwnedWindows.OfType<AvailabilityDialog>().Any(w => w.IsVisible), "the Availability configuration dialog");
-            Check(settings.OwnedWindows.OfType<AvailabilityDialog>().Single(w => w.IsVisible)).Close();
+            Check(Keyed(settings.OwnedWindows.OfType<AvailabilityDialog>().Single(w => w.IsVisible))).Close();
             Ui.Settle();
             Check(settings).Close();
             Ui.Settle();
 
             window.Perform(AppActions.NewSolution);
-            NewProjectDialog solution = Opened<NewProjectDialog>(window);
+            NewProjectDialog solution = Keyed(Opened<NewProjectDialog>(window));
             Ui.WaitFor(() => solution.TemplatesRead.IsCompleted, "dotnet new's templates to be read", TimeSpan.FromMinutes(3));
-            Closed(solution);
+            Closed(Keyed(solution));
 
             window.Perform(AppActions.EditConfigurations);
             Ui.Settle();
-            Closed(window.RunConfigurationsDialog ?? throw new Xunit.Sdk.XunitException("Edit Configurations opened no dialog"));
+            Closed(Keyed(window.RunConfigurationsDialog ?? throw new Xunit.Sdk.XunitException("Edit Configurations opened no dialog")));
 
             window.Perform(AppActions.AttachToProcess);
-            AttachToProcessDialog attach = Opened<AttachToProcessDialog>(window);
+            AttachToProcessDialog attach = Keyed(Opened<AttachToProcessDialog>(window));
             Ui.WaitFor(() => attach.Listed.IsCompleted, "Attach to Process to list the .NET programs");
-            Closed(attach);
+            Closed(Keyed(attach));
 
-            Closed(window.ShowCloneRepository());
+            Closed(Keyed(window.ShowCloneRepository()));
 
             Assert.True(window.Perform(AppActions.AddAspireOrchestration), $"Add Aspire Orchestration could not run: {window.Status}");
-            Closed(Opened<Passenger.App.Aspire.AspireOrchestrationDialog>(window));
+            Closed(Keyed(Opened<Passenger.App.Aspire.AspireOrchestrationDialog>(window)));
 
             // A container run's question before replacing the person's containers, which no Undo brings back: Enter cancels (#3262).
             ConfirmDialog replace = Passenger.App.Containers.ReplaceContainersQuestion.Of("Compose: compose.yaml", "shop", ["shop-cache-1"]);
             Task<bool> replaced = replace.ShowDialog<bool>(window);
-            Ui.Press(Check(replace), "ENTER");
+            Ui.Press(Check(Keyed(replace)), "ENTER");
             Assert.False(Ui.Await(replaced, "the replace question answered by Enter"), "Enter on the question before replacing containers Passenger did not make replaced them");
+
+            // A question with no default on purpose (a host key to trust) opens on what does not agree, lasting or not.
+            foreach (bool lasting in new[] { true, false })
+            {
+                ConfirmDialog unasked = new(Passenger.App.Database.DatabaseWords.TrustHostKey, Passenger.App.Database.DatabaseWords.TrustHostKey, Passenger.App.Database.DatabaseWords.Trust)
+                {
+                    Lasting = lasting,
+                    EnterAgrees = false,
+                };
+                Task<bool> agreed = unasked.ShowDialog<bool>(window);
+                Ui.Press(Check(Keyed(unasked)), "ENTER");
+                Assert.False(Ui.Await(agreed, "the question answered by Enter"), $"Enter as a question with no default opened agreed to it (lasting: {lasting})");
+            }
+
+            // A dialog reading what it shows as it opens holds the keys back until it has, then gives them to its list.
+            TaskCompletionSource<IReadOnlyList<Passenger.Vcs.RemoteInfo>> remotes = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Passenger.App.Vcs.RemotesDialog reading = new(() => remotes.Task, _ => Task.CompletedTask, _ => Task.CompletedTask);
+            Task shown = reading.ShowDialog(window);
+            Ui.WaitFor(() => reading.IsVisible, "Manage Remotes to show");
+            Assert.False(reading.FocusManager?.GetFocusedElement() is Visual early && !ReferenceEquals(early, reading) && ReferenceEquals(TopLevel.GetTopLevel(early), reading),
+                "Manage Remotes gave the keys away before its remotes were read, where a key pressed as they land is caught by what they land on");
+            Ui.Press(reading, "ENTER");
+            Assert.True(reading.IsVisible, "Enter while Manage Remotes read its remotes answered it");
+            remotes.SetResult([new Passenger.Vcs.RemoteInfo("origin", "https://example.invalid/shop.git")]);
+            Ui.Settle();
+            Closed(Keyed(reading));
+            Ui.Await(shown, "Manage Remotes to close");
 
             // The Open Solution question, as another folder opens over the one open.
             window.Open(other);
             Ui.Settle();
-            Closed(window.Asking ?? throw new Xunit.Sdk.XunitException("Opening another folder over one open did not ask where"));
+            Closed(Keyed(window.Asking ?? throw new Xunit.Sdk.XunitException("Opening another folder over one open did not ask where")));
         }
         finally
         {
             window.Close();
         }
+    }
+
+    /// <summary>Holds a dialog as it opens to the one rule for its keys (#3394): in it, on what it names (a list's chosen
+    /// row, its default button where its fields come filled, its Cancel where Enter must not agree), else its first field,
+    /// else its default button, else its first tab stop, never an answer that agrees where it has no default; shown as a
+    /// keyboard focus is (a field's accent edge, else the ring round them), so a person sees what Enter, Space and Tab act
+    /// on. Returns it.</summary>
+    public static T Keyed<T>(T dialog) where T : Window
+    {
+        Ui.WaitFor(() => dialog.IsVisible, "the dialog to show");
+        string title = dialog.Title ?? dialog.GetType().Name;
+        if (dialog.FocusManager?.GetFocusedElement() is not Control keys || ReferenceEquals(keys, dialog) || !ReferenceEquals(TopLevel.GetTopLevel(keys), dialog))
+        {
+            throw new Xunit.Sdk.XunitException($"{title} opens with the keys on nothing in it, so Enter, Space and Tab act on nothing the person sees");
+        }
+        string said = keys is Button button ? Name(button) : keys.GetType().Name;
+        Button? chosen = dialog.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsDefault && b.IsEffectivelyVisible && b.IsEffectivelyEnabled);
+        bool fields = dialog.GetVisualDescendants().OfType<TextBox>().Any(box => !box.IsReadOnly && box.IsEffectivelyVisible && box.IsEffectivelyEnabled);
+        if (dialog is IdeWindow { FirstKeys: { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } named } && (named is ListBox { ItemCount: > 0 } || named is not ListBox && named.Focusable))
+        {
+            Assert.True(ReferenceEquals(keys, named) || named is ListBox list && ReferenceEquals(keys.FindAncestorOfType<ListBox>(), list),
+                $"{title} opens with the keys on {said}, where it names {named.GetType().Name} to take them");
+        }
+        else if (fields)
+        {
+            Assert.True(keys is TextBox, $"{title} opens with the keys on {said}, where its first field takes them");
+        }
+        else if (chosen is not null)
+        {
+            Assert.True(ReferenceEquals(keys, chosen), $"{title} opens with the keys on {said}, where its default button takes them");
+        }
+        else
+        {
+            Assert.False(keys is Button { IsCancel: false } answer && answer.GetVisualAncestors().OfType<Border>().Any(b => b.Classes.Contains(StyleClasses.FooterBar)),
+                $"{title} has no default on purpose yet opens with the keys on {said}, an answer that agrees, so Enter agrees");
+        }
+        Assert.True(keys.Classes.Contains(":focus-visible") && (keys is TextBox or ComboBox || dialog.GetVisualDescendants().OfType<FocusRing>()
+            .Any(ring => ring.IsEffectivelyVisible && ring.Brush is not null && ReferenceEquals(AdornerLayer.GetAdornedElement(ring), keys))),
+            $"{title} opens with the keys on {said} but shows it as no keyboard focus does, so a person can't tell what Enter, Space and Tab act on");
+        return dialog;
     }
 
     /// <summary>Holds a dialog's buttons to the rule: each one shown has its words (or icon) centred in it unless it

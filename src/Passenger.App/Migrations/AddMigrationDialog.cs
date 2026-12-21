@@ -64,7 +64,7 @@ public sealed class AddMigrationDialog : IdeWindow
         Content = DialogFooter.Page(new StackPanel { [DialogFooter.InsetProperty] = true, Children = { fields } },
             DialogFooter.OkCancel(add, () => Close(null), problem));
         ShowInto();
-        Opened += (_, _) => NameBox.Focus();
+        FirstKeys = NameBox;
     }
 
     public TextBox NameBox { get; }

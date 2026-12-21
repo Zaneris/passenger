@@ -61,5 +61,6 @@ public sealed class SchemaCompareDialog : IdeWindow
                 MutedText.Wrapped(DatabaseWords.CompareNote),
             },
         }, DialogFooter.OkCancel(compare, () => Close(null)));
+        FirstKeys = compare;
     }
 }

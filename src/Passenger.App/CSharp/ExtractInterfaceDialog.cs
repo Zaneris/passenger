@@ -54,7 +54,7 @@ public sealed class ExtractInterfaceDialog : RefactoringDialog
             },
         };
         Changed();
-        FocusOnOpen(NameBox);
+        FirstKeys = NameBox;
     }
 
     public TextBox NameBox { get; }

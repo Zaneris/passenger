@@ -1846,7 +1846,7 @@ public sealed partial class VcsTests : IDisposable
     {
         Assert.True(window.Perform(AppActions.Push), window.Status);
         Ui.PumpUntil(() => window.PushWindow is { IsVisible: true }, "the Push dialog to show");
-        PushDialog asked = DialogButtonsTests.Check(window.PushWindow!);
+        PushDialog asked = DialogButtonsTests.Check(DialogButtonsTests.Keyed(window.PushWindow!));
         Assert.Equal($"Push {window.Vcs.Branch}", asked.Title);
         return asked;
     }

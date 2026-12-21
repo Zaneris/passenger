@@ -67,6 +67,8 @@ public sealed class ConfirmDialog : IdeWindow
     {
         confirm.IsDefault = enterAgrees && !lasting;
         cancel.IsDefault = enterAgrees && lasting;
+        // Where Enter must not agree, the keys open on what does not.
+        FirstKeys = enterAgrees ? null : cancel;
         confirm.Classes.Set(StyleClasses.Primary, !lasting);
         cancel.Classes.Set(StyleClasses.Primary, lasting);
     }

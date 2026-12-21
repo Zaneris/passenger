@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Threading;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -27,7 +26,7 @@ public sealed class OpenApiDocumentDialog : IdeWindow
             ],
             DialogFooter.Of(Ok, cancel));
         Check();
-        Opened += (_, _) => Dispatcher.UIThread.Post(() => Address.Focus(), DispatcherPriority.Loaded);
+        FirstKeys = Address;
     }
 
     public TextBox Address { get; }
