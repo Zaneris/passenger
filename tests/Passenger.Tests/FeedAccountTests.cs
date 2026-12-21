@@ -120,7 +120,8 @@ public sealed class FeedAccountTests : IDisposable
         await using AccountFeed feed = new(["NTLM"], "alice");
         FeedClient client = Client(feed, new FeedCredentials("CORP\\mallory", "stale"));
         Task<string?>[] browse = [.. Enumerable.Range(0, 8).Select(_ => VersionAsync(client))];
-        await Task.WhenAll(browse).Ended();
+        // Each one's end, as a WhenAll of the requests themselves would hold their refusals again, seen by no one.
+        await Task.WhenAll(browse.Select(asked => asked.Ended()));
         Assert.All(browse, asked => Assert.Contains("refused the credentials its nuget.config gives", asked.Exception?.InnerException?.Message ?? "answered", StringComparison.Ordinal));
         // The sources read again give the same credentials anew, as a nuget.config read again does.
         Task<string?> again = VersionAsync(Client(feed, new FeedCredentials("CORP\\mallory", "stale")));
