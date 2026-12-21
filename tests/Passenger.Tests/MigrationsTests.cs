@@ -1435,8 +1435,7 @@ internal static class ShopApp
 
     private static string PrepareShopFeed()
     {
-        string? shared = Environment.GetEnvironmentVariable("PASSENGER_TEST_RESTORE_CACHE");
-        if (shared is { Length: > 0 })
+        if (TestRun.SharedCache is { } shared)
         {
             return AvaloniaApp.EnsureSharedDirectory(shared, Path.Combine(shared, "shop-feed"), ".shop-feed.lock",
                 $"{Version}|{Older}|{Ef11}", staging => CopyInto(staging, AllFeedPackages));

@@ -356,12 +356,11 @@ public sealed class AspireApp : SharedProject
     }
 
     /// <summary>A hive of the run's own holding Aspire's templates, shared across processes when
-    /// <c>PASSENGER_TEST_RESTORE_CACHE</c> is set, with its AppHost SDK in the run's feed.</summary>
+    /// <see cref="TestRun.SharedCache"/> is named, with its AppHost SDK in the run's feed.</summary>
     private static async Task<string> InstallAsync()
     {
         EnsureSdkInFeed();
-        string? shared = Environment.GetEnvironmentVariable("PASSENGER_TEST_RESTORE_CACHE");
-        if (shared is { Length: > 0 })
+        if (TestRun.SharedCache is { } shared)
         {
             string parent = Path.Combine(shared, "aspire-templates", TemplatesVersion);
             string cached = Path.Combine(parent, "hive");

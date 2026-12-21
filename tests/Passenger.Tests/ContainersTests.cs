@@ -102,11 +102,10 @@ internal static class Docker
 
     /// <summary>What runs of this machine that ended without their own end (killed, crashed) left: everything with a run's
     /// label whose process is gone, and what such a run had its IDE make, labelled with that run's state and process.
-    /// Swept once per test run when <c>PASSENGER_TEST_RESTORE_CACHE</c> is set.</summary>
+    /// Swept once per test run where the run names a <see cref="TestRun.SharedCache"/>.</summary>
     private static async Task RemoveDeadRunsAsync()
     {
-        string? runCache = Environment.GetEnvironmentVariable("PASSENGER_TEST_RESTORE_CACHE");
-        if (!string.IsNullOrEmpty(runCache))
+        if (TestRun.SharedCache is { } runCache)
         {
             string sentinel = Path.Combine(runCache, "dead-runs-swept.done");
             if (File.Exists(sentinel))

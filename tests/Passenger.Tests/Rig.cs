@@ -123,6 +123,14 @@ public sealed class TestRun : IAsyncDisposable
 
     public const string TimeScaleVariable = "PASSENGER_TEST_TIME_SCALE";
 
+    /// <summary>A folder the run's test processes share for what each would otherwise make again (a feed, a template hive,
+    /// a build of a test's program), named by <c>tools/test-run.py</c> in <see cref="SharedCacheVariable"/>; null where none
+    /// is named, each process then making its own.</summary>
+    public static string? SharedCache => Environment.GetEnvironmentVariable(SharedCacheVariable) is { Length: > 0 } shared ? shared : null;
+
+    [IdentifierHome]
+    public const string SharedCacheVariable = "PASSENGER_TEST_RESTORE_CACHE";
+
     private static readonly Lazy<(double Scale, string? Problem)> ReadTimeScale = new(() =>
     {
         string? given = Environment.GetEnvironmentVariable(TimeScaleVariable);

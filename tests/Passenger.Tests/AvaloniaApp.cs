@@ -53,8 +53,7 @@ internal static class AvaloniaApp
 
     private static async Task<string> InstallAsync()
     {
-        string? shared = Environment.GetEnvironmentVariable("PASSENGER_TEST_RESTORE_CACHE");
-        if (shared is { Length: > 0 })
+        if (TestRun.SharedCache is { } shared)
         {
             string parent = Path.Combine(shared, "avalonia-templates", TemplatesVersion);
             string cached = Path.Combine(parent, "hive");

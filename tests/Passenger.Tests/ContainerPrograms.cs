@@ -32,8 +32,8 @@ internal static class ContainerPrograms
         ChildResult published = await Published.GetOrAdd(rid, _ => new Lazy<Task<ChildResult>>(() => Waiting.Apart(async () =>
         {
             using FileStream held = await PublishingAsync(tools);
-            string? runCache = Environment.GetEnvironmentVariable("PASSENGER_TEST_RESTORE_CACHE");
-            string? stamp = string.IsNullOrEmpty(runCache) ? null : Path.Combine(runCache, $"container-tools-{rid}.done");
+            string? runCache = TestRun.SharedCache;
+            string? stamp = runCache is null ? null : Path.Combine(runCache, $"container-tools-{rid}.done");
             if (stamp is not null && File.Exists(stamp) && File.Exists(Path.Combine(output, "passenger-tools")))
             {
                 return new ChildResult(0, string.Empty, string.Empty);
@@ -81,7 +81,7 @@ internal static class ContainerPrograms
 
     /// <summary>A program's project in <paramref name="folder"/>, built in Debug into <paramref name="output"/>, its paths
     /// mapped to <paramref name="mapped"/> (the PDB naming them so) when given. Mapped builds share an atomic output cache
-    /// under <c>PASSENGER_TEST_RESTORE_CACHE/container-builds</c>.</summary>
+    /// under <see cref="TestRun.SharedCache"/>'s container-builds, else the run's own.</summary>
     public static async Task BuildAsync(string folder, string project, string program, string output, string? mapped = null)
     {
         Directory.CreateDirectory(folder);
@@ -92,7 +92,7 @@ internal static class ContainerPrograms
         if (mapped is not null)
         {
             string key = await BuildCacheKeyAsync(folder, projectName, project, program, mapped);
-            string cacheBase = Environment.GetEnvironmentVariable("PASSENGER_TEST_RESTORE_CACHE") is { Length: > 0 } shared ? shared : TestRun.Root;
+            string cacheBase = TestRun.SharedCache ?? TestRun.Root;
             string entry = Path.Combine(cacheBase, "container-builds", key);
             SemaphoreSlim gate = BuildGates.GetOrAdd(key, static _ => new SemaphoreSlim(1, 1));
             await gate.WaitAsync();
