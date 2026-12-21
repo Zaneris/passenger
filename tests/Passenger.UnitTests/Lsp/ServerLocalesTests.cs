@@ -17,7 +17,7 @@ public sealed class ServerLocalesTests
         IReadOnlyList<CultureInfo> passengers = UiLanguage.CarriedBy(typeof(UiLanguage).Assembly);
         IReadOnlyList<string> left = ServerLocales.NeverSpoken(passengers, ServerCultures);
 
-        Assert.Equal(["cs", "ko", "pl", "ru", "zh-Hant"], left);
+        Assert.Equal(["cs", "ko", "pl", "zh-Hant"], left);
         foreach (CultureInfo language in passengers)
         {
             string spoken = ServerLocales.Of(UiLanguage.Of(language.Name, passengers)!, ServerCultures);

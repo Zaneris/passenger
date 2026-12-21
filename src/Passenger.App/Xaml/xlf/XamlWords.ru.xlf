@@ -1,0 +1,392 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../XamlWords.resx">
+    <body>
+      <trans-unit id="StartingPreviewer">
+        <source>Starting the previewer…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запуск средства предпросмотра…</target>
+        <note>A XAML file's preview while its previewer starts.</note>
+      </trans-unit>
+      <trans-unit id="StartingPreviewerOn">
+        <source>Starting the previewer on {assembly}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запуск средства предпросмотра для {assembly}…</target>
+        <note>A XAML file's preview while its previewer starts on the project's build; {assembly} is its file.</note>
+      </trans-unit>
+      <trans-unit id="Copying">
+        <source>Copying {assembly}'s build for the previewer…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Копирование сборки {assembly} для средства предпросмотра…</target>
+        <note>A preview while the project's build is copied for its previewer; {assembly} is the build's file.</note>
+      </trans-unit>
+      <trans-unit id="CopyFailed">
+        <source>The previewer could not copy the build: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Средство предпросмотра не смогло скопировать сборку: {why}</target>
+        <note>A preview whose project's build could not be copied; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotStart">
+        <source>The previewer could not start: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Средство предпросмотра не удалось запустить: {why}</target>
+        <note>A preview whose previewer could not start; {why} is the system's words or why not.</note>
+      </trans-unit>
+      <trans-unit id="ConnectionFailed">
+        <source>The previewer's connection failed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось подключиться к средству предпросмотра: {why}</target>
+        <note>A preview whose previewer's connection failed; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="PreviewerEnded">
+        <source>The previewer ended with {how}: {last}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Средство предпросмотра завершило работу ({how}): {last}</target>
+        <note>A preview whose previewer ended by itself; {how} is its exit code in words, {last} the last it said.</note>
+      </trans-unit>
+      <trans-unit id="SaidNothing">
+        <source>it said nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">оно ничего не сообщило</target>
+        <note>What a previewer or designer that ended said last, where it said nothing.</note>
+      </trans-unit>
+      <trans-unit id="Live">
+        <source>Live</source>
+        <target state="translated" state-qualifier="leveraged-mt">Актуально</target>
+        <note>A preview while its previewer draws the XAML as it stands.</note>
+      </trans-unit>
+      <trans-unit id="LiveNoted">
+        <source>Live. {notes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Актуально. {notes}</target>
+        <note>A preview while its previewer draws the XAML but for what it notes; {notes} are its notes.</note>
+      </trans-unit>
+      <trans-unit id="NotLoaded">
+        <source>The XAML did not load</source>
+        <target state="translated" state-qualifier="leveraged-mt">XAML не загрузился</target>
+        <note>A preview whose previewer could not load the XAML as it stands.</note>
+      </trans-unit>
+      <trans-unit id="NothingToDraw">
+        <source>Nothing to draw</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нечего отобразить</target>
+        <note>A preview or design whose previewer drew nothing.</note>
+      </trans-unit>
+      <trans-unit id="EmptyRoot">
+        <source>Nothing to draw: the root is 0 × 0 (hidden, or sized to content with none and no d:DesignWidth and d:DesignHeight)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нечего отобразить: корневой элемент имеет размер 0 × 0 (скрыт или размер задан по содержимому, которого нет, без d:DesignWidth и d:DesignHeight)</target>
+        <note>An Avalonia preview whose root has no size.</note>
+      </trans-unit>
+      <trans-unit id="AtLine">
+        <source>{message} (line {line})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{message} (строка {line})</target>
+        <note>What a previewer said of the XAML, at the line it names; {line} counts from one.</note>
+      </trans-unit>
+      <trans-unit id="AtLineColumn">
+        <source>{message} (line {line}, column {column})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{message} (строка {line}, столбец {column})</target>
+        <note>What a previewer said of the XAML, at the line and column it names; both count from one.</note>
+      </trans-unit>
+      <trans-unit id="PreviewsFor">
+        <source>Previews are for the XAML of an Avalonia, WPF or .NET MAUI project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Предпросмотр доступен для XAML проектов Avalonia, WPF и .NET MAUI</target>
+        <note>A XAML file's preview where the file is of no project a previewer draws.</note>
+      </trans-unit>
+      <trans-unit id="WaitsForBuild">
+        <source>The previewer waits for the build to end…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Средство предпросмотра ожидает окончания сборки…</target>
+        <note>A preview while a build writes the project's output.</note>
+      </trans-unit>
+      <trans-unit id="WpfOnWindows">
+        <source>WPF XAML previews only on Windows, where WPF draws</source>
+        <target state="translated" state-qualifier="leveraged-mt">Предпросмотр XAML для WPF доступен только в Windows</target>
+        <note>A WPF file's preview off Windows.</note>
+      </trans-unit>
+      <trans-unit id="WinUINoPreview">
+        <source>WinUI draws XAML only inside its running app, so it has no preview: run the app and see it in the Live Visual Tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">WinUI отрисовывает XAML только в запущенном приложении, поэтому предпросмотра нет: запустите приложение и откройте его в окне «Визуальное дерево»</target>
+        <note>A WinUI file's preview, offering Run.</note>
+      </trans-unit>
+      <trans-unit id="NoPreview">
+        <source>{dialect} XAML has no preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">У XAML {dialect} нет предпросмотра</target>
+        <note>A preview of a XAML dialect no previewer draws; {dialect} names it.</note>
+      </trans-unit>
+      <trans-unit id="PreviewerRests">
+        <source>The previewer rests while the preview is hidden</source>
+        <target state="translated" state-qualifier="leveraged-mt">Средство предпросмотра не работает, пока предпросмотр скрыт</target>
+        <note>A preview while it is hidden.</note>
+      </trans-unit>
+      <trans-unit id="BuildRunning">
+        <source>Build {program}, which runs {project}, to preview its XAML: the previewer draws it in that program's last build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Соберите {program}, который запускает {project}, чтобы просмотреть его XAML: средство предпросмотра отрисовывает его из последней сборки этой программы</target>
+        <note>A library's preview while the program that runs it has no build; both are projects' names.</note>
+      </trans-unit>
+      <trans-unit id="BuildForFramework">
+        <source>Build {project} to preview its XAML for {framework}: the previewer draws that framework's last build, and it has none</source>
+        <target state="translated" state-qualifier="leveraged-mt">Соберите {project}, чтобы просмотреть его XAML для {framework}: средство предпросмотра отрисовывает последнюю сборку для этого фреймворка, а её нет</target>
+        <note>A multi-targeted project's preview while the framework chosen has no build.</note>
+      </trans-unit>
+      <trans-unit id="BuildToPreview">
+        <source>Build {project} to preview its XAML: the previewer draws its last build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Соберите {project}, чтобы просмотреть его XAML: средство предпросмотра отрисовывает последнюю сборку</target>
+        <note>A preview while the project has no build.</note>
+      </trans-unit>
+      <trans-unit id="NotRestoredAvalonia">
+        <source>{project}'s restore ({assets}) names no Avalonia package in the package cache: restore {project}, then build it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Восстановление {project} ({assets}) не указывает пакет Avalonia в кеше пакетов: восстановите {project}, затем соберите его</target>
+        <note>An Avalonia preview whose project's restore names no Avalonia package; {assets} is its assets file.</note>
+      </trans-unit>
+      <trans-unit id="NotRestored">
+        <source>{project} has not been restored (no project.assets.json): build it to preview its XAML</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} не восстановлен (нет project.assets.json): соберите его, чтобы просмотреть XAML</target>
+        <note>An Avalonia preview whose project was never restored.</note>
+      </trans-unit>
+      <trans-unit id="NoHostApp">
+        <source>No previewer for {framework} in {tools} (it has {found}): designer/Avalonia.Designer.HostApp.dll is looked for in each</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {tools} нет средства предпросмотра для {framework} (доступные фреймворки: {found}): в каждой папке ищется designer/Avalonia.Designer.HostApp.dll</target>
+        <note>An Avalonia preview with no previewer for the framework the build runs on; {tools} is the package's tools folder, {found} the frameworks it has.</note>
+      </trans-unit>
+      <trans-unit id="NoFrameworks">
+        <source>none</source>
+        <target state="translated" state-qualifier="leveraged-mt">нет</target>
+        <note>What an Avalonia package's tools folder has where it has no framework's folder.</note>
+      </trans-unit>
+      <trans-unit id="PreviewerMissing">
+        <source>{previewer}'s previewer is missing from Passenger's folder ({folder}/)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Средство предпросмотра для {previewer} отсутствует в папке Passenger ({folder}/)</target>
+        <note>A preview where Passenger's copy lacks the previewer; {previewer} is WPF or MAUI, {folder} its folder.</note>
+      </trans-unit>
+      <trans-unit id="MauiTooOld">
+        <source>MAUI previews need .NET MAUI {least}: {project} is on MAUI {major}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Для предпросмотра MAUI нужен .NET MAUI {least}: {project} использует MAUI {major}</target>
+        <note>A MAUI preview of a project on an older MAUI; {least} and {major} are versions.</note>
+      </trans-unit>
+      <trans-unit id="ReadingTypes">
+        <source>Reading the types {project}'s XAML can use…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение типов, доступных в XAML проекта {project}…</target>
+        <note>The status bar while the types a project's XAML can use are read.</note>
+      </trans-unit>
+      <trans-unit id="NoPdb">
+        <source>{assembly} names no PDB</source>
+        <target state="translated" state-qualifier="leveraged-mt">В {assembly} не указан PDB</target>
+        <note>Why a library's XAML could not be had: its assembly names no portable PDB to download.</note>
+      </trans-unit>
+      <trans-unit id="PdbNotServed">
+        <source>No symbol server asked has the PDB of {assembly}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ни один из опрошенных серверов символов не имеет PDB для {assembly}</target>
+        <note>Why a library's XAML could not be had: none of the symbol servers Settings lists gave its PDB.</note>
+      </trans-unit>
+      <trans-unit id="SymbolServersOff">
+        <source>The sources of {assembly} come through its symbols, which are downloaded only while {setting} is on</source>
+        <target state="translated" state-qualifier="leveraged-mt">Исходники {assembly} загружаются вместе с его символами, а они скачиваются, только когда включён параметр «{setting}»</target>
+        <note>Why a library's XAML could not be had: downloading symbols is off; {setting} is the Settings row that turns it on, by its place (Settings | Debugger | Download symbols from symbol servers).</note>
+      </trans-unit>
+      <trans-unit id="NoSourceLink">
+        <source>{assembly}'s PDB has no Source Link for {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">В PDB для {assembly} нет Source Link для {path}</target>
+        <note>Why a library's XAML could not be had: its PDB does not say where the file is.</note>
+      </trans-unit>
+      <trans-unit id="NotHttps">
+        <source>{assembly}'s Source Link is not HTTPS: {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Source Link для {assembly} не использует HTTPS: {address}</target>
+        <note>Why a library's XAML was not downloaded: its address is not HTTPS.</note>
+      </trans-unit>
+      <trans-unit id="OutsideSources">
+        <source>{assembly}'s {path} leads outside its sources' folder, so it was not downloaded</source>
+        <target state="translated" state-qualifier="leveraged-mt">Путь {path} для {assembly} выходит за пределы папки его исходников, поэтому файл не скачан</target>
+        <note>Why a library's XAML was not downloaded: its path leads out of its folder.</note>
+      </trans-unit>
+      <trans-unit id="NotDownloaded">
+        <source>{assembly}'s sources could not be downloaded: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось скачать исходники {assembly}: {why}</target>
+        <note>Why a library's XAML could not be had; {why} is the system's words.</note>
+      </trans-unit>
+      <trans-unit id="SizeTip">
+        <source>The size the preview draws its root at</source>
+        <target state="translated" state-qualifier="leveraged-mt">Размер, в котором предпросмотр отрисовывает корневой элемент</target>
+        <note>The tip of a preview's size chooser.</note>
+      </trans-unit>
+      <trans-unit id="DesignSize">
+        <source>Design size</source>
+        <target state="translated" state-qualifier="leveraged-mt">Размер макета</target>
+        <note>A preview's size chooser's first choice: the size the XAML designs its root at.</note>
+      </trans-unit>
+      <trans-unit id="ScreenTip">
+        <source>The screen the page is drawn on, and the idiom OnIdiom reads there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Экран, на котором отрисовывается страница, и тип устройства, который видит OnIdiom</target>
+        <note>The tip of a MAUI preview's screen chooser.</note>
+      </trans-unit>
+      <trans-unit id="PlatformTip">
+        <source>The platform OnPlatform reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">Платформа, которую читает OnPlatform</target>
+        <note>The tip of a MAUI preview's platform chooser.</note>
+      </trans-unit>
+      <trans-unit id="ThemeTip">
+        <source>The theme AppThemeBinding reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тема, которую читает AppThemeBinding</target>
+        <note>The tip of a MAUI preview's theme chooser.</note>
+      </trans-unit>
+      <trans-unit id="Preview">
+        <source>Preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">Предпросмотр</target>
+        <note>The title over a XAML file's preview.</note>
+      </trans-unit>
+      <trans-unit id="FromElsewhere">
+        <source>What a style, theme or template gives it, what it inherits and its defaults show in the Live Visual Tree once its app runs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">То, что задают стиль, тема или шаблон, а также наследуемые значения и значения по умолчанию отображаются в окне «Визуальное дерево» после запуска приложения.</target>
+        <note>Under a XAML element's own values in the Properties window: where the rest of its values show.</note>
+      </trans-unit>
+      <trans-unit id="MarkupExtension">
+        <source>Markup extension</source>
+        <target state="translated" state-qualifier="leveraged-mt">Расширение разметки</target>
+        <note>In the Properties window, under a XAML element's value: it comes from a markup extension, {…} in its XAML.</note>
+      </trans-unit>
+      <trans-unit id="PropertyElement">
+        <source>Property element</source>
+        <target state="translated" state-qualifier="leveraged-mt">Элемент свойства</target>
+        <note>In the Properties window, under a XAML element's value: it is written as a property element, &lt;Button.Content&gt; in its XAML.</note>
+      </trans-unit>
+      <trans-unit id="SetsNothing">
+        <source>Its XAML sets nothing itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">Его XAML ничего не задаёт</target>
+        <note>In the Properties window: a XAML element whose XAML sets no value of its own.</note>
+      </trans-unit>
+      <trans-unit id="Screen">
+        <source>{screen} ({width} × {height})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{screen} ({width} × {height})</target>
+        <note>A MAUI preview's screen as its chooser names it: the screen and its size in units.</note>
+      </trans-unit>
+      <trans-unit id="Phone">
+        <source>Phone</source>
+        <target state="translated" state-qualifier="leveraged-mt">Телефон</target>
+        <note>A MAUI preview's screen: a phone's.</note>
+      </trans-unit>
+      <trans-unit id="Tablet">
+        <source>Tablet</source>
+        <target state="translated" state-qualifier="leveraged-mt">Планшет</target>
+        <note>A MAUI preview's screen: a tablet's.</note>
+      </trans-unit>
+      <trans-unit id="Desktop">
+        <source>Desktop</source>
+        <target state="translated" state-qualifier="leveraged-mt">Компьютер</target>
+        <note>A MAUI preview's screen: a desktop's.</note>
+      </trans-unit>
+      <trans-unit id="Light">
+        <source>Light</source>
+        <target state="translated" state-qualifier="leveraged-mt">Светлая</target>
+        <note>A MAUI preview's theme: light.</note>
+      </trans-unit>
+      <trans-unit id="Dark">
+        <source>Dark</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тёмная</target>
+        <note>A MAUI preview's theme: dark.</note>
+      </trans-unit>
+      <trans-unit id="Hex">
+        <source>Hex</source>
+        <target state="translated" state-qualifier="leveraged-mt">HEX</target>
+        <note>The accessible name of the colour picker's field of the colour's hexadecimal digits.</note>
+      </trans-unit>
+      <trans-unit id="Choose">
+        <source>Choose</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выбрать</target>
+        <note>The colour picker's button taking the colour.</note>
+      </trans-unit>
+      <trans-unit id="Colour">
+        <source>Color</source>
+        <target state="translated" state-qualifier="leveraged-mt">Цвет</target>
+        <note>What a screen reader is told of the colour picker.</note>
+      </trans-unit>
+      <trans-unit id="Hue">
+        <source>Hue</source>
+        <target state="translated" state-qualifier="leveraged-mt">Оттенок</target>
+        <note>The accessible name of the colour picker's bar of hues, whose value is in degrees, 0 to 360.</note>
+      </trans-unit>
+      <trans-unit id="Shade">
+        <source>Saturation and brightness</source>
+        <target state="translated" state-qualifier="leveraged-mt">Насыщенность и яркость</target>
+        <note>The accessible name of the colour picker's square, which chooses the colour's saturation across and its brightness up.</note>
+      </trans-unit>
+      <trans-unit id="ShadeSaid">
+        <source>saturation {saturation}, brightness {brightness}</source>
+        <target state="translated" state-qualifier="leveraged-mt">насыщенность {saturation}, яркость {brightness}</target>
+        <note>What a screen reader hears of where the colour picker's square stands, after its name (Shade): each a percentage ("60%").</note>
+      </trans-unit>
+      <trans-unit id="Opacity">
+        <source>Opacity</source>
+        <target state="translated" state-qualifier="leveraged-mt">Непрозрачность</target>
+        <note>The accessible name of the colour picker's bar from clear to opaque, whose value is 0 to 100.</note>
+      </trans-unit>
+      <trans-unit id="PhoneTurned">
+        <source>Phone, turned</source>
+        <target state="translated" state-qualifier="leveraged-mt">Телефон, альбомная ориентация</target>
+        <note>An Avalonia preview's size: a phone's screen on its side.</note>
+      </trans-unit>
+      <trans-unit id="TabletTurned">
+        <source>Tablet, turned</source>
+        <target state="translated" state-qualifier="leveraged-mt">Планшет, альбомная ориентация</target>
+        <note>An Avalonia preview's size: a tablet's screen on its side.</note>
+      </trans-unit>
+      <trans-unit id="ExtractResourceTitle">
+        <source>Extract XAML Resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вынести ресурс XAML</target>
+        <note>The title bar of the dialog that extracts a XAML property's value to a resource.</note>
+      </trans-unit>
+      <trans-unit id="ExtractResourcePage">
+        <source>Extract resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вынести ресурс</target>
+        <note>The heading over Extract XAML Resource's options.</note>
+      </trans-unit>
+      <trans-unit id="ExtractResourceAbout">
+        <source>Extract the {property} value ''{value}'' to a resource and use it through StaticResource</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вынести значение «{value}» свойства {property} в ресурс и ссылаться на него через StaticResource</target>
+        <note>Under Extract XAML Resource's heading: {property} is the property's name (Background), {value} its value as written (Red); StaticResource is XAML's markup extension, kept as written.</note>
+      </trans-unit>
+      <trans-unit id="ReplaceAllInFile">
+        <source>Replace all {count, plural, one {# occurrence} other {# occurrences}} in this file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Заменить все совпадения в этом файле ({count, plural, one {# вхождение} few {# вхождения} many {# вхождений} other {# вхождения}})</target>
+        <note>Extract XAML Resource's check box: whether the value's other uses in the file take the resource too; {count} is how many times the value is written.</note>
+      </trans-unit>
+      <trans-unit id="ResourceName">
+        <source>Resource name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя ресурса</target>
+        <note>The label of Extract XAML Resource's field for the new resource's key.</note>
+      </trans-unit>
+      <trans-unit id="CreateIn">
+        <source>Create in</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создать в</target>
+        <note>The label of the list of places Extract XAML Resource or Style puts what it makes: this file's resources, the application's, a resource dictionary.</note>
+      </trans-unit>
+      <trans-unit id="ExtractStyleTitle">
+        <source>Extract XAML Style</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вынести стиль XAML</target>
+        <note>The title bar of the dialog that extracts an element's properties to a style.</note>
+      </trans-unit>
+      <trans-unit id="ExtractStylePage">
+        <source>Extract style</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вынести стиль</target>
+        <note>The heading over Extract XAML Style's options.</note>
+      </trans-unit>
+      <trans-unit id="ExtractStyleByClassAbout">
+        <source>Extract properties of ''{element}'' to a style that selects it by a class it takes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вынести свойства элемента «{element}» в стиль и применить его к элементу через новый класс</target>
+        <note>Under Extract XAML Style's heading, for an Avalonia style: {element} is the element's name (Button).</note>
+      </trans-unit>
+      <trans-unit id="ExtractStyleNamedAbout">
+        <source>Extract properties of ''{element}'' to a style it names</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вынести свойства элемента «{element}» в именованный стиль</target>
+        <note>Under Extract XAML Style's heading, for a style found by its key: {element} is the element's name (Button).</note>
+      </trans-unit>
+      <trans-unit id="StyleClass">
+        <source>Style class</source>
+        <target state="translated" state-qualifier="leveraged-mt">Класс стиля</target>
+        <note>The label of Extract XAML Style's field for the class an Avalonia style selects by.</note>
+      </trans-unit>
+      <trans-unit id="StyleName">
+        <source>Style name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя стиля</target>
+        <note>The label of Extract XAML Style's field for the style's key.</note>
+      </trans-unit>
+      <trans-unit id="PropertiesToExtract">
+        <source>Properties to extract</source>
+        <target state="translated" state-qualifier="leveraged-mt">Свойства, которые нужно вынести</target>
+        <note>The label over Extract XAML Style's check boxes, one for each of the element's properties.</note>
+      </trans-unit>
+      <trans-unit id="PropertyNotChosen">
+        <source>At least one property must be selected</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выберите хотя бы одно свойство</target>
+        <note>Why Extract XAML Style cannot go on: none of the element's properties is checked.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

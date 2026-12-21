@@ -1,7 +1,7 @@
 # Translating Passenger
 
-Passenger is read in English and in ten more languages: German (`de`), French (`fr`), Spanish (`es`), Italian (`it`),
-Hindi (`hi`), Punjabi (`pa`), Simplified Chinese (`zh-Hans`), Japanese (`ja`), Turkish (`tr`) and Brazilian Portuguese
+Passenger is read in English and in eleven more languages: German (`de`), French (`fr`), Spanish (`es`),
+Italian (`it`), Hindi (`hi`), Punjabi (`pa`), Simplified Chinese (`zh-Hans`), Japanese (`ja`), Russian (`ru`), Turkish (`tr`) and Brazilian Portuguese
 (`pt`). Their first translations were made by machine and are marked so, for people who speak each language to make
 better. This guide is how a translation is written, so every language reads the same way and every change builds. Beside
 it:

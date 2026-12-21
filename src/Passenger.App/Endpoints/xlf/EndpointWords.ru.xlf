@@ -1,0 +1,737 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../EndpointWords.resx">
+    <body>
+      <trans-unit id="ReadFile">
+        <source>the file {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">файл {path}</target>
+        <note>What a request reads from the person's computer, as its question lists it: a file outside the folder.</note>
+      </trans-unit>
+      <trans-unit id="ReadVariable">
+        <source>the environment variable {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">переменную окружения {name}</target>
+        <note>What a request reads from the person's computer, as its question lists it.</note>
+      </trans-unit>
+      <trans-unit id="ReadUnsetVariable">
+        <source>the environment variable {name}, which is not set, so it goes empty</source>
+        <target state="translated" state-qualifier="leveraged-mt">переменную окружения {name}, которая не задана и потому будет пустой</target>
+        <note>What a request reads from the person's computer, as its question lists it: a variable not set.</note>
+      </trans-unit>
+      <trans-unit id="ReadListed">
+        <source>• {read}</source>
+        <target state="translated" state-qualifier="leveraged-mt">• {read}</target>
+        <note>One line of what a request reads, in the question's list; {read} is a file or an environment variable.</note>
+      </trans-unit>
+      <trans-unit id="QuestionTitle">
+        <source>Send to {host} what this request reads from your computer?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отправить на {host} то, что этот запрос читает с вашего компьютера?</target>
+        <note>The title of the question a request asks before it sends what it reads; {host} is the host and port it goes to.</note>
+      </trans-unit>
+      <trans-unit id="SendsTo">
+        <source>“{request}” sends to {host}:</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{request}» отправляет на {host}:</target>
+        <note>The question's words over the list of what a request reads; {request} is its name or method and URL.</note>
+      </trans-unit>
+      <trans-unit id="QuestionNote">
+        <source>A folder's .http and env files can name anything on your computer. Allowed, these go to {host} from this folder until it closes; Always for this folder keeps that, and anything else asks again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Файлы .http и env папки могут указывать на что угодно на вашем компьютере. Если разрешить, перечисленные данные будут отправляться на {host} из этой папки, пока она открыта. Флажок «Всегда для этой папки» сохранит разрешение, а обо всём остальном Passenger спросит снова.</target>
+        <note>The question's words under the list of what a request reads; 'Always for this folder' is its check box.</note>
+      </trans-unit>
+      <trans-unit id="AlwaysForFolder">
+        <source>Always for this folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Всегда для этой папки</target>
+        <note>The question's check box: ticked, an Allow is kept for the folder.</note>
+      </trans-unit>
+      <trans-unit id="Allow">
+        <source>Allow</source>
+        <target state="translated" state-qualifier="leveraged-mt">Разрешить</target>
+        <note>The question's answer letting a request send what it reads.</note>
+      </trans-unit>
+      <trans-unit id="DontAllow">
+        <source>Don't allow</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не разрешать</target>
+        <note>The question's answer keeping a request from sending what it reads.</note>
+      </trans-unit>
+      <trans-unit id="VariablesOverflow">
+        <source>The request's variables fill in more than {count, plural, one {# character} other {# characters}}: does one name another over and over?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Переменные запроса разворачиваются длиннее {count, plural, one {# символа} few {# символов} many {# символов} other {# символа}}: не ссылается ли одно имя на другое по кругу?</target>
+        <note>Why a request is not sent: its variables, each naming the next, grew past the most filled in.</note>
+      </trans-unit>
+      <trans-unit id="NoValueFor">
+        <source>No value for {names}: set it in the file (@{first} = …) or in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет значения для {names}: задайте его в файле (@{first} = …) или в {file}</target>
+        <note>Why a request is not sent; {names} are its variables with no value, as '{{name}}' each, {first} the first one's name, {file} the environments' file (http-client.env.json).</note>
+      </trans-unit>
+      <trans-unit id="RequestNotSent">
+        <source>No value for {reference}: {request} has not been sent since the folder opened</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет значения для {reference}: запрос {request} не отправлялся с момента открытия папки</target>
+        <note>Why a request is not sent: a request variable ({reference}, as {{token.response.body.$.accessToken}}) takes its value from the last answer of the file's request {request} (named by # @name), which has not been sent.</note>
+      </trans-unit>
+      <trans-unit id="RequestValueMissing">
+        <source>No value for {reference}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет значения для {reference}: {why}</target>
+        <note>Why a request is not sent: a request variable ({reference}, as {{token.response.body.$.accessToken}}) whose request was sent takes no value from it; {why} says why (its answer has no such header).</note>
+      </trans-unit>
+      <trans-unit id="AnswerHasNoHeader">
+        <source>the last answer of {request} has no {header} header</source>
+        <target state="translated" state-qualifier="leveraged-mt">последний ответ {request} не содержит заголовка {header}</target>
+        <note>Why a request variable takes no value: the answer of the file's request {request} has no header named {header}.</note>
+      </trans-unit>
+      <trans-unit id="SentNoHeader">
+        <source>{request} was last sent with no {header} header</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request} в последний раз отправлялся без заголовка {header}</target>
+        <note>Why a request variable takes no value: the file's request {request} went without a header named {header}.</note>
+      </trans-unit>
+      <trans-unit id="AnswerHasNothingAt">
+        <source>the last answer of {request} has nothing at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">в последнем ответе {request} нет ничего по пути {path}</target>
+        <note>Why a request variable takes no value: the body of the answer of the file's request {request} has nothing at the JSONPath or XPath {path}.</note>
+      </trans-unit>
+      <trans-unit id="SentNothingAt">
+        <source>what {request} last sent has nothing at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">в последнем отправленном {request} нет ничего по пути {path}</target>
+        <note>Why a request variable takes no value: the body the file's request {request} went with has nothing at the JSONPath or XPath {path}.</note>
+      </trans-unit>
+      <trans-unit id="NoHttpUrl">
+        <source>"{url}" is no http or https URL</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{url}» не является URL http или https</target>
+        <note>Why a request is not sent: its URL, its variables filled in.</note>
+      </trans-unit>
+      <trans-unit id="BodyFileUnread">
+        <source>The body's file {path} could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Файл тела {path} не удалось прочитать: {why}</target>
+        <note>Why a request was not sent: the file its body names; {why} is the reason (it is a FIFO, the system's message).</note>
+      </trans-unit>
+      <trans-unit id="BodyFileNotReadIn">
+        <source>The body's file {path} was not read within {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Файл тела {path} не был прочитан за {limit}</target>
+        <note>Why a request was not sent: the file its body names took longer than the request's timeout.</note>
+      </trans-unit>
+      <trans-unit id="IsFifo">
+        <source>it is a FIFO, not a regular file</source>
+        <target state="translated" state-qualifier="leveraged-mt">это FIFO, а не обычный файл</target>
+        <note>Why a request's body's file could not be read.</note>
+      </trans-unit>
+      <trans-unit id="IsDevice">
+        <source>it is a device, not a regular file</source>
+        <target state="translated" state-qualifier="leveraged-mt">это устройство, а не обычный файл</target>
+        <note>Why a request's body's file could not be read.</note>
+      </trans-unit>
+      <trans-unit id="IsSocket">
+        <source>it is a socket, not a regular file</source>
+        <target state="translated" state-qualifier="leveraged-mt">это сокет, а не обычный файл</target>
+        <note>Why a request's body's file could not be read.</note>
+      </trans-unit>
+      <trans-unit id="NotRegularFile">
+        <source>it is not a regular file</source>
+        <target state="translated" state-qualifier="leveraged-mt">это не обычный файл</target>
+        <note>Why a request's body's file could not be read.</note>
+      </trans-unit>
+      <trans-unit id="PipeOrDevice">
+        <source>it is a pipe or a device, not a regular file</source>
+        <target state="translated" state-qualifier="leveraged-mt">это канал или устройство, а не обычный файл</target>
+        <note>Why a request's body's file could not be read.</note>
+      </trans-unit>
+      <trans-unit id="OverSize">
+        <source>it is over {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">его размер больше {size}</target>
+        <note>Why a request's body's file could not be read: it is larger than the most sent (16 MB).</note>
+      </trans-unit>
+      <trans-unit id="HeaderNotSent">
+        <source>The header {name} could not be sent as "{value}"</source>
+        <target state="translated" state-qualifier="leveraged-mt">Заголовок {name} не удалось отправить как «{value}»</target>
+        <note>Why a request was not sent: a header .NET refuses as written.</note>
+      </trans-unit>
+      <trans-unit id="NoAnswerWithin">
+        <source>No answer within {limit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет ответа за {limit}</target>
+        <note>Why a request has no answer: its timeout passed.</note>
+      </trans-unit>
+      <trans-unit id="NotFollowedMost">
+        <source>Not followed to {url}: {count, plural, one {# redirect was} other {# redirects were}} followed already</source>
+        <target state="translated" state-qualifier="leveraged-mt">Переход на {url} не выполнен: уже обработано {count, plural, one {# перенаправление} few {# перенаправления} many {# перенаправлений} other {# перенаправления}}</target>
+        <note>A note under a request's answer: a redirect not followed, as the most were (20).</note>
+      </trans-unit>
+      <trans-unit id="NotFollowedHttps">
+        <source>Not followed to {url}: it leaves HTTPS</source>
+        <target state="translated" state-qualifier="leveraged-mt">Переход на {url} не выполнен: он ведёт с HTTPS на HTTP</target>
+        <note>A note under a request's answer: a redirect from HTTPS to HTTP, not followed.</note>
+      </trans-unit>
+      <trans-unit id="NotFollowedBody">
+        <source>Not followed to {origin}: a {status} would send the request's body there</source>
+        <target state="translated" state-qualifier="leveraged-mt">Переход на {origin} не выполнен: ответ {status} отправил бы туда тело запроса</target>
+        <note>A note under a request's answer: a redirect to another origin that would carry the body; {status} is the redirect's status code (307).</note>
+      </trans-unit>
+      <trans-unit id="RedirectedWithoutHeaders">
+        <source>Redirected to {origin}, another origin, without the request's headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Перенаправлено на {origin}, другой источник, без заголовков запроса</target>
+        <note>A note under a request's answer: a redirect followed to another origin (scheme, host and port), its headers left behind.</note>
+      </trans-unit>
+      <trans-unit id="MoreCharacters">
+        <source>… {count, plural, one {# more character} other {# more characters}} not shown</source>
+        <target state="translated" state-qualifier="leveraged-mt">… {count, plural, one {не показан ещё # символ} few {не показаны ещё # символа} many {не показано ещё # символов} other {не показано ещё # символа}}</target>
+        <note>The line after the part of a long answer's body shown.</note>
+      </trans-unit>
+      <trans-unit id="NotACriterion">
+        <source>"{kind}" is no criterion: begin with status, time, header, body or json</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{kind}» не критерий: начните с status, time, header, body или json</target>
+        <note>Why a criterion does not read; status, time, header, body and json are its keywords, written as they are.</note>
+      </trans-unit>
+      <trans-unit id="TakesNumber">
+        <source>{kind} takes a number, 2xx, a range (200-299), a list (200,201) or a comparison (&lt;500)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} принимает число, 2xx, диапазон (200-299), список (200,201) или сравнение (&lt;500)</target>
+        <note>Why a criterion does not read; {kind} is its keyword (status or time).</note>
+      </trans-unit>
+      <trans-unit id="HeaderTakesName">
+        <source>header takes the header's name</source>
+        <target state="translated" state-qualifier="leveraged-mt">header принимает имя заголовка</target>
+        <note>Why a criterion does not read; header is its keyword.</note>
+      </trans-unit>
+      <trans-unit id="JsonTakesPath">
+        <source>json takes a path, as $.items[0].name</source>
+        <target state="translated" state-qualifier="leveraged-mt">json принимает путь, например $.items[0].name</target>
+        <note>Why a criterion does not read; json is its keyword.</note>
+      </trans-unit>
+      <trans-unit id="NotAPath">
+        <source>"{path}" is no path: each step a .name, an [index] or a ["name"], as $.items[0].name</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{path}» не путь: каждый шаг — .name, [index] или ["name"], например $.items[0].name</target>
+        <note>Why a json criterion does not read: its path.</note>
+      </trans-unit>
+      <trans-unit id="NotACheck">
+        <source>"{op}" is no check: use {ops}</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{op}» не проверка: используйте {ops}</target>
+        <note>Why a criterion does not read; {ops} are its checks' keywords (exists, missing, …).</note>
+      </trans-unit>
+      <trans-unit id="NotARegex">
+        <source>"{value}" is no regular expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{value}» не регулярное выражение</target>
+        <note>Why a matches criterion does not read.</note>
+      </trans-unit>
+      <trans-unit id="NoCriterion">
+        <source>no criterion: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">критерий не распознан: {why}</target>
+        <note>What a response had, beside a criterion that does not read: why it does not.</note>
+      </trans-unit>
+      <trans-unit id="NoResponse">
+        <source>no response: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">нет ответа: {error}</target>
+        <note>What a response had, beside a criterion: none came, and why.</note>
+      </trans-unit>
+      <trans-unit id="Nothing">
+        <source>none</source>
+        <target state="translated" state-qualifier="leveraged-mt">нет</target>
+        <note>What a response had, beside a criterion: no such header or value.</note>
+      </trans-unit>
+      <trans-unit id="CutNeedsWhole">
+        <source>a body cut at {size}, which this needs whole</source>
+        <target state="translated" state-qualifier="leveraged-mt">тело прочитано только до {size}, а здесь оно нужно целиком</target>
+        <note>What a response had, beside a criterion its body read in part cannot tell.</note>
+      </trans-unit>
+      <trans-unit id="CutNotInPart">
+        <source>a body cut at {size}, not in the part read</source>
+        <target state="translated" state-qualifier="leveraged-mt">тело прочитано только до {size}, в этой части искомого нет</target>
+        <note>What a response had, beside a criterion its body read in part does not meet.</note>
+      </trans-unit>
+      <trans-unit id="NoJson">
+        <source>the body is no JSON</source>
+        <target state="translated" state-qualifier="leveraged-mt">тело не является JSON</target>
+        <note>What a response had, beside a json criterion.</note>
+      </trans-unit>
+      <trans-unit id="NoXml">
+        <source>the body is no XML</source>
+        <target state="translated" state-qualifier="leveraged-mt">тело не является XML</target>
+        <note>Why a request variable's XPath takes no value: the body it reads.</note>
+      </trans-unit>
+      <trans-unit id="NotAnXPath">
+        <source>"{path}" is no XPath</source>
+        <target state="translated" state-qualifier="leveraged-mt">«{path}» не XPath</target>
+        <note>Why a request variable takes no value: its path, which does not begin with $, read as an XPath.</note>
+      </trans-unit>
+      <trans-unit id="NoCriterionInFile">
+        <source>No criterion, so the request fails its check: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Критерий не распознан, поэтому запрос не проходит проверку: {why}</target>
+        <note>An .http file's mark on a # @expect line that does not read.</note>
+      </trans-unit>
+      <trans-unit id="NameThePath">
+        <source>Name the path the app serves its OpenAPI document at (/openapi/v1.json), or its URL on this machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">Укажите путь, по которому приложение отдаёт документ OpenAPI (/openapi/v1.json), или его URL на этом компьютере</target>
+        <note>Why what is typed in Name OpenAPI Document is no document.</note>
+      </trans-unit>
+      <trans-unit id="NotThisMachine">
+        <source>{host} is not this machine: Passenger asks for a document only of the app on this machine</source>
+        <target state="translated" state-qualifier="leveraged-mt">{host} — это не этот компьютер: Passenger запрашивает документ только у приложения на этом компьютере</target>
+        <note>Why what is typed in Name OpenAPI Document is no document: a URL of another host.</note>
+      </trans-unit>
+      <trans-unit id="NameDocumentTitle">
+        <source>Name {project}'s OpenAPI Document</source>
+        <target state="translated" state-qualifier="leveraged-mt">Документ OpenAPI проекта {project}</target>
+        <note>Name OpenAPI Document's title; {project} is the web project's name.</note>
+      </trans-unit>
+      <trans-unit id="NameDocumentNote">
+        <source>Where {project}'s app serves its OpenAPI document, which its code names nowhere: a path (/docs/v1.json), or its URL on this machine. Its answers in the Endpoints window are held to that document's schemas, and Generate Requests from OpenAPI reads it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Укажите, где приложение {project} отдаёт документ OpenAPI: в коде это нигде не указано. Подойдёт путь (/docs/v1.json) или URL на этом компьютере. По схемам этого документа проверяются ответы в окне «Эндпоинты», и его читает команда «Создать запросы из OpenAPI».</target>
+        <note>Name OpenAPI Document's words over its field.</note>
+      </trans-unit>
+      <trans-unit id="NothingAllowed">
+        <source>nothing is allowed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">здесь ничего не разрешено</target>
+        <note>Where a response's body breaks its schema: a schema of false.</note>
+      </trans-unit>
+      <trans-unit id="ExpectedNot">
+        <source>{expected} was expected, not {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ожидается {expected}, а получено: {value}</target>
+        <note>Where a response's body breaks its schema; {expected} is the types allowed (a string or null), {value} what came (the number 42).</note>
+      </trans-unit>
+      <trans-unit id="NotOneOf">
+        <source>{value} is not one of {allowed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value} не входит в {allowed}</target>
+        <note>Where a response's body breaks its schema; {allowed} is the enum's values as JSON writes them.</note>
+      </trans-unit>
+      <trans-unit id="NoPatternMatch">
+        <source>{value} does not match its pattern {pattern}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value} не соответствует шаблону {pattern}</target>
+        <note>Where a response's body breaks its schema: a string its pattern does not match.</note>
+      </trans-unit>
+      <trans-unit id="PatternUnchecked">
+        <source>{value} was not checked against its pattern {pattern}: {stopped}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value} не проверена по шаблону {pattern}: {stopped}</target>
+        <note>Where a response's body was not checked; {stopped} says the pattern ran past its time limit.</note>
+      </trans-unit>
+      <trans-unit id="MissingRequired">
+        <source>is missing, though its schema requires it</source>
+        <target state="translated" state-qualifier="leveraged-mt">отсутствует, хотя этого требует его схема</target>
+        <note>Where a response's body breaks its schema, after the member's place.</note>
+      </trans-unit>
+      <trans-unit id="NotAMember">
+        <source>is not a member its schema has</source>
+        <target state="translated" state-qualifier="leveraged-mt">не предусмотрено его схемой</target>
+        <note>Where a response's body breaks its schema, after the member's place.</note>
+      </trans-unit>
+      <trans-unit id="NoneOfKinds">
+        <source>{value} is none of the {count, plural, one {# kind} other {# kinds}} its schema's {choice} allows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value} не подходит ни к одному из {count, plural, one {# вида} few {# видов} many {# видов} other {# вида}}, которые допускает {choice} его схемы</target>
+        <note>Where a response's body breaks its schema; {choice} is anyOf or oneOf.</note>
+      </trans-unit>
+      <trans-unit id="FitsBoth">
+        <source>{value} fits both {first} and {second} of its schema's oneOf, which allows one alone</source>
+        <target state="translated" state-qualifier="leveraged-mt">{value} подходит сразу к двум схемам из oneOf ({first} и {second}), а допускается только одна</target>
+        <note>Where a response's body breaks its schema; {first} and {second} are two options, by name or as option 1.</note>
+      </trans-unit>
+      <trans-unit id="OptionNumbered">
+        <source>option {number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">вариант {number}</target>
+        <note>An option of a schema's anyOf or oneOf named by its place, from 1.</note>
+      </trans-unit>
+      <trans-unit id="WholeNumber">
+        <source>a whole number</source>
+        <target state="translated" state-qualifier="leveraged-mt">целое число</target>
+        <note>A JSON type, as a schema break names what was expected.</note>
+      </trans-unit>
+      <trans-unit id="Number">
+        <source>a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">число</target>
+        <note>A JSON type, as a schema break names what was expected.</note>
+      </trans-unit>
+      <trans-unit id="String">
+        <source>a string</source>
+        <target state="translated" state-qualifier="leveraged-mt">строка</target>
+        <note>A JSON type, as a schema break names what was expected.</note>
+      </trans-unit>
+      <trans-unit id="TrueOrFalse">
+        <source>true or false</source>
+        <target state="translated" state-qualifier="leveraged-mt">true или false</target>
+        <note>A JSON type, as a schema break names what was expected; true and false are JSON's own words.</note>
+      </trans-unit>
+      <trans-unit id="AnArray">
+        <source>an array</source>
+        <target state="translated" state-qualifier="leveraged-mt">массив</target>
+        <note>A JSON value or type, as a schema break names it.</note>
+      </trans-unit>
+      <trans-unit id="AnObject">
+        <source>an object</source>
+        <target state="translated" state-qualifier="leveraged-mt">объект</target>
+        <note>A JSON value or type, as a schema break names it.</note>
+      </trans-unit>
+      <trans-unit id="TheString">
+        <source>the string {text}</source>
+        <target state="translated" state-qualifier="leveraged-mt">строка {text}</target>
+        <note>A JSON value as a schema break names it; {text} is the string in quotes.</note>
+      </trans-unit>
+      <trans-unit id="TheNumber">
+        <source>the number {number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">число {number}</target>
+        <note>A JSON value as a schema break names it; {number} is as the JSON writes it.</note>
+      </trans-unit>
+      <trans-unit id="BreaksAt">
+        <source>Breaks its schema at </source>
+        <target state="translated" state-qualifier="leveraged-mt">Нарушает схему в </target>
+        <note>A response's row where its body breaks its schema, before the member's place in the code font.</note>
+      </trans-unit>
+      <trans-unit id="NotCheckedAt">
+        <source>Not checked at </source>
+        <target state="translated" state-qualifier="leveraged-mt">Не проверено в </target>
+        <note>A response's row where its body could not be checked, before the member's place in the code font.</note>
+      </trans-unit>
+      <trans-unit id="BreakSaid">
+        <source>: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">: {said}</target>
+        <note>A response's row after the member's place: what is wrong there.</note>
+      </trans-unit>
+      <trans-unit id="TestToSee">
+        <source>Test a request to see its response here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отправьте запрос, чтобы увидеть ответ сервера</target>
+        <note>The Endpoints window's answer pane before any test.</note>
+      </trans-unit>
+      <trans-unit id="SendToSee">
+        <source>Send to see the response</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отправьте, чтобы увидеть ответ</target>
+        <note>Interactive Test's answer pane before any send.</note>
+      </trans-unit>
+      <trans-unit id="SendRequest">
+        <source>Send Request</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отправить запрос</target>
+        <note>A route's row menu item and button sending it a request.</note>
+      </trans-unit>
+      <trans-unit id="Test">
+        <source>Test</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проверить</target>
+        <note>A request's row menu item and button sending it as written.</note>
+      </trans-unit>
+      <trans-unit id="InteractiveTest">
+        <source>Interactive Test…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Интерактивный тест…</target>
+        <note>A request's row menu item and button opening it in Interactive Test.</note>
+      </trans-unit>
+      <trans-unit id="NoRequests">
+        <source>No requests: add an .http file (GET https://…)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запросов нет: добавьте файл .http (GET https://…)</target>
+        <note>The Endpoints window's words where the folder has no requests.</note>
+      </trans-unit>
+      <trans-unit id="NoEnvironmentChosen">
+        <source>None</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет</target>
+        <note>The environment list's words while none is listed.</note>
+      </trans-unit>
+      <trans-unit id="NoEnvironment">
+        <source>No environment</source>
+        <target state="translated" state-qualifier="leveraged-mt">Без окружения</target>
+        <note>The environment list's choice of none.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentTip">
+        <source>The environment of {file} whose variables the requests use</source>
+        <target state="translated" state-qualifier="leveraged-mt">Окружение файла {file}, переменные которого используют запросы</target>
+        <note>The environment list's tip; {file} is http-client.env.json.</note>
+      </trans-unit>
+      <trans-unit id="Environment">
+        <source>Environment</source>
+        <target state="translated" state-qualifier="leveraged-mt">Окружение</target>
+        <note>The environment list's label.</note>
+      </trans-unit>
+      <trans-unit id="Testing">
+        <source>Testing {method} {request}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проверка {method} {request}…</target>
+        <note>A test's stage; {request} is its name, or its URL.</note>
+      </trans-unit>
+      <trans-unit id="ReadingEnvironments">
+        <source>Reading the folder's environments…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение окружений папки…</target>
+        <note>A test's stage.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForAnswer">
+        <source>Waiting for your answer: may {request} send what it reads to {host}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ожидание вашего ответа: можно ли запросу {request} отправить прочитанное на {host}?</target>
+        <note>A test's stage while its question is asked.</note>
+      </trans-unit>
+      <trans-unit id="Sending">
+        <source>Sending {method} {url}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отправка {method} {url}…</target>
+        <note>A test's stage, and its answer pane's words, as it goes.</note>
+      </trans-unit>
+      <trans-unit id="NothingCouldAsk">
+        <source>Not sent: nothing could ask whether {host} may have what it reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не отправлено: некому спросить, можно ли {host} получить то, что читает запрос</target>
+        <note>Why a request was not sent: no window to ask the person in.</note>
+      </trans-unit>
+      <trans-unit id="NotAllowed">
+        <source>Not sent: what it reads was not allowed to go to {host}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не отправлено: читаемые данные не разрешено отправлять на {host}</target>
+        <note>Why a request was not sent: the person did not allow it.</note>
+      </trans-unit>
+      <trans-unit id="RunAndSend">
+        <source>Run {configuration} and Send</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запустить {configuration} и отправить</target>
+        <note>The link over a request's failed answer where the app it goes to is not running: runs the app's run configuration, then sends the request once the app answers.</note>
+      </trans-unit>
+      <trans-unit id="ValueFromAnswer">
+        <source>Needs the last answer of {request}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нужен последний ответ {request}</target>
+        <note>Over a request not sent because a request variable in it needs the answer of the file's request {request}, which has not been sent; beside the link that sends that one first.</note>
+      </trans-unit>
+      <trans-unit id="SendFirst">
+        <source>Send {request} First</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сначала отправить {request}</target>
+        <note>The link over a request not sent for a request variable: sends the file's request {request}, then this request again once it is answered.</note>
+      </trans-unit>
+      <trans-unit id="WaitingToSend">
+        <source>Waiting for {app} to answer at {address} before sending…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ожидание ответа {app} по адресу {address} перед отправкой…</target>
+        <note>The status bar while an app just run is waited for before a request is sent to it: {app} is its project's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnsweredToSend">
+        <source>{app} did not answer at {address} within {limit}, so nothing was sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} не ответил по адресу {address} за {limit}, поэтому ничего не отправлено</target>
+        <note>The status bar where an app run to take a request never answered within the while given: {app} is its project's name.</note>
+      </trans-unit>
+      <trans-unit id="TestFailed">
+        <source>{request} failed: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запрос {request} не выполнен: {error}</target>
+        <note>What a test came to: no answer, and why.</note>
+      </trans-unit>
+      <trans-unit id="TestAnswered">
+        <source>{request}: {status} {reason} in {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request}: {status} {reason} за {time}</target>
+        <note>What a test came to: its answer's status (200 OK) and how long it took.</note>
+      </trans-unit>
+      <trans-unit id="TestAnsweredUnexpected">
+        <source>{request}: {status} {reason} in {time}, not as its checks expect</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request}: {status} {reason} за {time}, ответ не прошёл проверку</target>
+        <note>What a test came to: an answer its criteria or its schema does not take.</note>
+      </trans-unit>
+      <trans-unit id="StoppedUnanswered">
+        <source>Stopped before an answer came</source>
+        <target state="translated" state-qualifier="leveraged-mt">Остановлено до получения ответа</target>
+        <note>What a test came to: Stop ended it.</note>
+      </trans-unit>
+      <trans-unit id="FailedIn">
+        <source>Failed: {error} ({time})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ошибка: {error} ({time})</target>
+        <note>A response pane's summary: no answer, why, and how long it waited.</note>
+      </trans-unit>
+      <trans-unit id="Answered">
+        <source>{status} {reason}   {time}   {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{status} {reason}   {time}   {size}</target>
+        <note>A response pane's summary: its status (200 OK), time and size.</note>
+      </trans-unit>
+      <trans-unit id="AnsweredCut">
+        <source>{status} {reason}   {time}   {size}, the rest unread</source>
+        <target state="translated" state-qualifier="leveraged-mt">{status} {reason}   {time}   {size}, остальное не прочитано</target>
+        <note>A response pane's summary of a body read in part.</note>
+      </trans-unit>
+      <trans-unit id="Got">
+        <source>  got {actual}</source>
+        <target state="translated" state-qualifier="leveraged-mt">  получено: {actual}</target>
+        <note>A criterion's row: what the response had.</note>
+      </trans-unit>
+      <trans-unit id="Body">
+        <source>Body</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тело</target>
+        <note>A response pane's part and Interactive Test's tab: the body.</note>
+      </trans-unit>
+      <trans-unit id="MethodName">
+        <source>Method</source>
+        <target state="translated" state-qualifier="leveraged-mt">Метод</target>
+        <note>The accessible name of the interactive endpoint test's drop-down of the request's HTTP method (GET, POST).</note>
+      </trans-unit>
+      <trans-unit id="AddressName">
+        <source>Address</source>
+        <target state="translated" state-qualifier="leveraged-mt">Адрес</target>
+        <note>The accessible name of the interactive endpoint test's field of the address the request goes to.</note>
+      </trans-unit>
+      <trans-unit id="SendRow">
+        <source>Send this row</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отправлять эту строку</target>
+        <note>The accessible name of the check box before a header or a query's parameter in the interactive endpoint test: ticked, the row goes with the request.</note>
+      </trans-unit>
+      <trans-unit id="Headers">
+        <source>Headers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Заголовки</target>
+        <note>A response pane's part and Interactive Test's tab: the headers.</note>
+      </trans-unit>
+      <trans-unit id="InteractiveTitle">
+        <source>Interactive Test: {request}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Интерактивный тест: {request}</target>
+        <note>Interactive Test's title; {request} is the request's name or method and URL.</note>
+      </trans-unit>
+      <trans-unit id="BodyPlaceholder">
+        <source>The request's body; &lt; ./file.json sends that file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тело запроса; &lt; ./file.json отправляет этот файл</target>
+        <note>Interactive Test's body field while empty; '&lt; ./file.json' is the .http file's way to send a file.</note>
+      </trans-unit>
+      <trans-unit id="FollowRedirects">
+        <source>Follow redirects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Следовать перенаправлениям</target>
+        <note>Interactive Test's check box.</note>
+      </trans-unit>
+      <trans-unit id="AcceptAnyCertificate">
+        <source>Accept any certificate</source>
+        <target state="translated" state-qualifier="leveraged-mt">Принимать любой сертификат</target>
+        <note>Interactive Test's check box.</note>
+      </trans-unit>
+      <trans-unit id="AcceptAnyTip">
+        <source>Take a certificate the system does not trust, as a development server's own</source>
+        <target state="translated" state-qualifier="leveraged-mt">Принимать сертификат, которому система не доверяет, например от сервера разработки</target>
+        <note>Accept any certificate's tip.</note>
+      </trans-unit>
+      <trans-unit id="ParamsNote">
+        <source>The URL's query: '{{'variables'}}' are resolved as it is sent, a row turned off is left out</source>
+        <target state="translated" state-qualifier="leveraged-mt">Параметры запроса в URL: '{{'variables'}}' подставляются при отправке, выключенная строка не включается</target>
+        <note>Interactive Test's words under its Params table; '{{variables}}' are the .http file's variables.</note>
+      </trans-unit>
+      <trans-unit id="CriteriaNote">
+        <source>One criterion a line; with none, an answer below 400 passes</source>
+        <target state="translated" state-qualifier="leveraged-mt">По одному критерию в строке; если критериев нет, подходит ответ с кодом ниже 400</target>
+        <note>Interactive Test's words under its Expected page.</note>
+      </trans-unit>
+      <trans-unit id="FileValues">
+        <source>No environment: '{{'variables'}}' take the file's values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Без окружения: '{{'variables'}}' берут значения из файла</target>
+        <note>Interactive Test's words over its tabs where no environment is chosen.</note>
+      </trans-unit>
+      <trans-unit id="EnvironmentValues">
+        <source>Variables from the {environment} environment and the file</source>
+        <target state="translated" state-qualifier="leveraged-mt">Переменные из окружения {environment} и файла</target>
+        <note>Interactive Test's words over its tabs; {environment} is the environment chosen.</note>
+      </trans-unit>
+      <trans-unit id="Timeout">
+        <source>Timeout (s)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тайм-аут (с)</target>
+        <note>Interactive Test's timeout label, in seconds.</note>
+      </trans-unit>
+      <trans-unit id="Send">
+        <source>Send</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отправить</target>
+        <note>Interactive Test's button sending the request.</note>
+      </trans-unit>
+      <trans-unit id="Params">
+        <source>Params</source>
+        <target state="translated" state-qualifier="leveraged-mt">Параметры</target>
+        <note>Interactive Test's tab: the URL's query.</note>
+      </trans-unit>
+      <trans-unit id="Expected">
+        <source>Expected</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ожидаемое</target>
+        <note>Interactive Test's tab: the criteria.</note>
+      </trans-unit>
+      <trans-unit id="TabCounted">
+        <source>{tab} ({count, number})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{tab} ({count, number})</target>
+        <note>Interactive Test's tab with how many rows it holds: Headers (2).</note>
+      </trans-unit>
+      <trans-unit id="HeaderUnnamed">
+        <source>The header with the value "{value}" has no name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Заголовок со значением «{value}» не имеет имени</target>
+        <note>Why Interactive Test does not send.</note>
+      </trans-unit>
+      <trans-unit id="Key">
+        <source>Key</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ключ</target>
+        <note>A table's column of keys, and its empty row's hint.</note>
+      </trans-unit>
+      <trans-unit id="Value">
+        <source>Value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Значение</target>
+        <note>A table's column of values, and its empty row's hint.</note>
+      </trans-unit>
+      <trans-unit id="Header">
+        <source>Header</source>
+        <target state="translated" state-qualifier="leveraged-mt">Заголовок</target>
+        <note>The headers table's empty row's hint for a header's name.</note>
+      </trans-unit>
+      <trans-unit id="Remove">
+        <source>Remove</source>
+        <target state="translated" state-qualifier="leveraged-mt">Убрать</target>
+        <note>The tip of a table row's ×.</note>
+      </trans-unit>
+      <trans-unit id="OpenCommand">
+        <source>Open Command</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть команду</target>
+        <note>A command's row menu item opening its text in an editor.</note>
+      </trans-unit>
+      <trans-unit id="OpenInSqlConsole">
+        <source>Open in Query Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть в консоли запросов</target>
+        <note>A command's row menu item.</note>
+      </trans-unit>
+      <trans-unit id="NoRequestsYet">
+        <source>No requests yet: run or debug a web app and send it one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запросов пока нет: запустите веб-приложение или начните его отладку и отправьте ему запрос</target>
+        <note>The Requests window's words while it lists none.</note>
+      </trans-unit>
+      <trans-unit id="ClearRequests">
+        <source>Clear the requests</source>
+        <target state="translated" state-qualifier="leveraged-mt">Очистить запросы</target>
+        <note>The Requests window's button.</note>
+      </trans-unit>
+      <trans-unit id="Slow">
+        <source>slow</source>
+        <target state="translated" state-qualifier="leveraged-mt">медленно</target>
+        <note>A command's tag where it was slow.</note>
+      </trans-unit>
+      <trans-unit id="Milliseconds">
+        <source>{ms} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">{ms} мс</target>
+        <note>A request's or a command's time.</note>
+      </trans-unit>
+      <trans-unit id="RowsChanged">
+        <source>{rows, plural, one {# row} other {# rows}} changed  {ms} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rows, plural, one {# строка изменена} few {# строки изменены} many {# строк изменено} other {# строки изменено}}  {ms} мс</target>
+        <note>A command's rows changed and time.</note>
+      </trans-unit>
+      <trans-unit id="Reads">
+        <source>{reads, plural, one {# read} other {# reads}}  {ms} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">{reads, plural, one {# чтение} few {# чтения} many {# чтений} other {# чтения}}  {ms} мс</target>
+        <note>A command's reads (a cache's, a document store's) and time.</note>
+      </trans-unit>
+      <trans-unit id="RouteTip">
+        <source>{route}: {handler}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{route}: {handler}</target>
+        <note>A route's tip in the Endpoints and Requests windows: its title as the app declares it (GET /todos/{id}), then the method that handles it (TodoApi.GetTodo), both as written.</note>
+      </trans-unit>
+      <trans-unit id="RequestFrom">
+        <source>{request} ({program})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request} ({program})</target>
+        <note>A request's tip in the Requests window: the route or request it was ({request}), then the program that served it, by its name.</note>
+      </trans-unit>
+      <trans-unit id="CompletesRequest">
+        <source>The file's request {request}: a value from its last answer (response) or from what it last sent (request)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запрос файла {request}: значение из последнего ответа (response) или из последнего отправленного (request)</target>
+        <note>Completion's card in an .http file beside a request's name, written between braces as a request variable begins; response and request are written as they are.</note>
+      </trans-unit>
+      <trans-unit id="CompletesAnswer">
+        <source>The request's last answer</source>
+        <target state="translated" state-qualifier="leveraged-mt">Последний ответ запроса</target>
+        <note>Completion's card in an .http file beside response, a request variable's part.</note>
+      </trans-unit>
+      <trans-unit id="CompletesSent">
+        <source>The request as it was last sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запрос в том виде, в котором он отправлялся последним</target>
+        <note>Completion's card in an .http file beside request, a request variable's part.</note>
+      </trans-unit>
+      <trans-unit id="CompletesBody">
+        <source>Its body: * for the whole, a JSONPath ($.token) or an XPath (/token)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Его тело: * для всего тела, JSONPath ($.token) или XPath (/token)</target>
+        <note>Completion's card in an .http file beside body, a request variable's part; *, $.token and /token are written as they are.</note>
+      </trans-unit>
+      <trans-unit id="CompletesHeaders">
+        <source>Its headers: a header by its name, in any case</source>
+        <target state="translated" state-qualifier="leveraged-mt">Его заголовки: заголовок по имени, без учёта регистра</target>
+        <note>Completion's card in an .http file beside headers, a request variable's part.</note>
+      </trans-unit>
+      <trans-unit id="CompletesWholeBody">
+        <source>The whole body</source>
+        <target state="translated" state-qualifier="leveraged-mt">Всё тело</target>
+        <note>Completion's card in an .http file beside *, a request variable's whole body.</note>
+      </trans-unit>
+      <trans-unit id="CompletesFileVariable">
+        <source>A variable this file sets</source>
+        <target state="translated" state-qualifier="leveraged-mt">Переменная, заданная этим файлом</target>
+        <note>Completion's card in an .http file beside a variable it sets (@name = value).</note>
+      </trans-unit>
+      <trans-unit id="CompletesEnvironmentVariable">
+        <source>A variable the environments of {file} set</source>
+        <target state="translated" state-qualifier="leveraged-mt">Переменная, заданная окружениями файла {file}</target>
+        <note>Completion's card in an .http file beside a variable of its environments; {file} is http-client.env.json.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

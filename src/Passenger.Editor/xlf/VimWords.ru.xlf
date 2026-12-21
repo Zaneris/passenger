@@ -1,0 +1,412 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../VimWords.resx">
+    <body>
+      <trans-unit id="SavesOnlyShown">
+        <source>Vim mode saves the file shown: :{command} {argument} is not done</source>
+        <target state="translated" state-qualifier="leveraged-mt">Режим Vim сохраняет показанный файл: :{command} {argument} не выполняется</target>
+        <note>Vim mode's answer to :w given a file name, which it does not take; {command} the command as typed (w, update), {argument} what followed it.</note>
+      </trans-unit>
+      <trans-unit id="EditNeedsName">
+        <source>:e opens a file named after it; :e alone is not done</source>
+        <target state="translated" state-qualifier="leveraged-mt">:e открывает файл с указанным именем; :e без имени не выполняется</target>
+        <note>Vim mode's answer to :e with no file named.</note>
+      </trans-unit>
+      <trans-unit id="ActionNeedsName">
+        <source>:action runs one of the IDE's actions, named after it by its id or title</source>
+        <target state="translated" state-qualifier="leveraged-mt">:action запускает одно из действий IDE, указанное после него по id или заголовку</target>
+        <note>Vim mode's answer to :action with no action named.</note>
+      </trans-unit>
+      <trans-unit id="NotDone">
+        <source>Vim mode does not do :{command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Режим Vim не выполняет :{command}</target>
+        <note>Vim mode's answer to an ex command it does not have; {command} the command line as typed after the colon.</note>
+      </trans-unit>
+      <trans-unit id="NoConfirmFlag">
+        <source>:s's c flag (asking at each match) is not done; Find and Replace asks match by match</source>
+        <target state="translated" state-qualifier="leveraged-mt">Флаг c у :s (запрос при каждом совпадении) не выполняется; «Найти и заменить» спрашивает по каждому совпадению</target>
+        <note>Vim mode's answer to :s with the c flag, which it does not take.</note>
+      </trans-unit>
+      <trans-unit id="NoReplacementExpression">
+        <source>:s's \= (a replacement worked out by a Vim script expression) is not done; Vim mode runs no Vim script</source>
+        <target state="translated" state-qualifier="leveraged-mt">Замена с \= у :s (результат, вычисляемый выражением скрипта Vim) не выполняется; режим Vim не запускает скрипты Vim</target>
+        <note>Vim mode's answer to :s whose replacement begins with \= (a Vim script expression worked out at each match), which it does not take; \= and :s are Vim's own and stay as written.</note>
+      </trans-unit>
+      <trans-unit id="PatternUnread">
+        <source>The pattern can't be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удаётся прочитать шаблон</target>
+        <note>Vim mode's answer to a search whose pattern it could not read, where nothing more is known.</note>
+      </trans-unit>
+      <trans-unit id="GlobalTakes">
+        <source>Vim mode's :g does d, s and normal; :g/.../{command} is not done</source>
+        <target state="translated" state-qualifier="leveraged-mt">:g в режиме Vim выполняет d, s и normal; :g/.../{command} не выполняется</target>
+        <note>Vim mode's answer to :g running a command it does not take there; {command} the command as typed.</note>
+      </trans-unit>
+      <trans-unit id="OptionsAsBegun">
+        <source>Vim mode's options are as they begin</source>
+        <target state="translated" state-qualifier="leveraged-mt">Параметры режима Vim такие, как при запуске</target>
+        <note>Vim mode's answer to :set alone where no option differs from how it starts.</note>
+      </trans-unit>
+      <trans-unit id="OptionIsIndent">
+        <source>{option} is the file's indent, which its .editorconfig sets, else its own lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">{option} — это отступ файла, который задаёт его .editorconfig или собственные строки файла</target>
+        <note>Vim mode's answer to :set of an indent option (shiftwidth, tabstop, expandtab), which the file's own indentation decides; {option} the option as typed.</note>
+      </trans-unit>
+      <trans-unit id="OptionIsSetting">
+        <source>{option} is Passenger's {setting} ({place})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{option} — это параметр Passenger «{setting}» ({place})</target>
+        <note>Vim mode's answer to :set of an option Passenger has a Settings row for; {setting} the row's label, {place} its page (Settings | Editor).</note>
+      </trans-unit>
+      <trans-unit id="HighlightedBeforeStop">
+        <source>Highlighted {matches, plural, one {# match} other {# matches}}, those found before it stopped: {stopped}</source>
+        <target state="translated" state-qualifier="leveraged-mt">До остановки поиска подсвечено {matches, plural, one {# совпадение} few {# совпадения} many {# совпадений} other {# совпадения}}: {stopped}</target>
+        <note>What a Vim search's highlight says where its regex ran past its time limit: the matches found before; {stopped} says the regex stopped.</note>
+      </trans-unit>
+      <trans-unit id="SaidAndHighlighted">
+        <source>{said}. {highlighted}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}. {highlighted}</target>
+        <note>A Vim command's own answer followed by what its search's highlight says, as two sentences.</note>
+      </trans-unit>
+      <trans-unit id="MappingCommandUnread">
+        <source>{command} is not a command Vim mode's mappings file reads: it reads map, noremap, unmap (n, v, x, o and i), let mapleader and set</source>
+        <target state="translated" state-qualifier="leveraged-mt">Команда {command} в файле привязок режима Vim не поддерживается: доступны map, noremap, unmap (n, v, x, o и i), let mapleader и set</target>
+        <note>A problem of a line of the vimrc Passenger reads; {command} the line's command as written. The commands listed are Vim's own names.</note>
+      </trans-unit>
+      <trans-unit id="SetNamesOptions">
+        <source>set names the options it sets</source>
+        <target state="translated" state-qualifier="leveraged-mt">после set нужно указать параметр</target>
+        <note>A problem of a vimrc line: set with no option.</note>
+      </trans-unit>
+      <trans-unit id="LetOnlyLeader">
+        <source>let sets only mapleader here, not {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">let задаёт здесь только mapleader, а не {name}</target>
+        <note>A problem of a vimrc line: let of anything but mapleader; {name} what it names.</note>
+      </trans-unit>
+      <trans-unit id="LeaderOneKey">
+        <source>mapleader is one key, not {value}</source>
+        <target state="translated" state-qualifier="leveraged-mt">mapleader — это одна клавиша, а не {value}</target>
+        <note>A problem of a vimrc line: a mapleader of more than one key; {value} as written.</note>
+      </trans-unit>
+      <trans-unit id="ExprNotDone">
+        <source>&lt;expr&gt; mappings are not done: what they press is fixed text here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Привязки &lt;expr&gt; не выполняются: то, что они нажимают, здесь — фиксированный текст</target>
+        <note>A problem of a vimrc line: a mapping marked &lt;expr&gt;, which Vim mode does not take.</note>
+      </trans-unit>
+      <trans-unit id="MappingNamesKeys">
+        <source>a mapping names the keys it takes</source>
+        <target state="translated" state-qualifier="leveraged-mt">в привязке нужно указать клавиши</target>
+        <note>A problem of a vimrc line: a mapping with no keys.</note>
+      </trans-unit>
+      <trans-unit id="NotMappedThere">
+        <source>{keys} is not mapped there</source>
+        <target state="translated" state-qualifier="leveraged-mt">{keys} там не привязаны</target>
+        <note>A problem of a vimrc line: an unmap of keys no mapping of that mode takes.</note>
+      </trans-unit>
+      <trans-unit id="MappedToNothing">
+        <source>{keys} is mapped to nothing: &lt;Nop&gt; maps a key to do nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">для {keys} не указано действие; чтобы клавиша ничего не делала, используйте &lt;Nop&gt;</target>
+        <note>A problem of a vimrc line: a mapping with keys but nothing they press.</note>
+      </trans-unit>
+      <trans-unit id="NoPluginFunctions">
+        <source>&lt;Plug&gt; and &lt;SID&gt; name a plugin's or script's functions, which Vim mode has none of</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;Plug&gt; и &lt;SID&gt; называют функции плагина или скрипта, которых в режиме Vim нет</target>
+        <note>A problem of a vimrc line: a mapping to a plugin's or script's function.</note>
+      </trans-unit>
+      <trans-unit id="TopLevelZsZe">
+        <source>\zs and \ze only at the pattern's top level</source>
+        <target state="translated" state-qualifier="leveraged-mt">\zs и \ze допустимы только на верхнем уровне шаблона</target>
+        <note>Why a Vim pattern can't be searched for: \zs or \ze inside a group.</note>
+      </trans-unit>
+      <trans-unit id="PercentAtoms">
+        <source>Vim's % atoms other than %( %^ %$ %d %x %u have no counterpart here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Атомы % в Vim, кроме %( %^ %$ %d %x %u, здесь не поддерживаются</target>
+        <note>Why a Vim pattern can't be searched for: a % atom the editor's search has nothing like.</note>
+      </trans-unit>
+      <trans-unit id="CountUnclosed">
+        <source>a \'{' count never closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">счётчик \'{' так и не закрыт</target>
+        <note>Why a Vim pattern can't be searched for: a \{ count with no closing brace.</note>
+      </trans-unit>
+      <trans-unit id="BothBranches">
+        <source>Vim's \&amp; (both branches) has no counterpart here</source>
+        <target state="translated" state-qualifier="leveraged-mt">\&amp; в Vim (обе ветви) здесь не поддерживается</target>
+        <note>Why a Vim pattern can't be searched for: \&amp;, which the editor's search has nothing like.</note>
+      </trans-unit>
+      <trans-unit id="Lookarounds">
+        <source>Vim's \@ lookarounds have no counterpart here; \zs and \ze often do</source>
+        <target state="translated" state-qualifier="leveraged-mt">Проверки \@ (просмотр вперёд и назад) из Vim здесь не поддерживаются; вместо них часто подходят \zs и \ze</target>
+        <note>Why a Vim pattern can't be searched for: a \@ lookaround.</note>
+      </trans-unit>
+      <trans-unit id="RowSoftWrap">
+        <source>Soft-wrap these files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Переносить длинные строки в этих файлах</target>
+        <note>A row of Settings | Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's wrap option.</note>
+      </trans-unit>
+      <trans-unit id="RowWhitespaces">
+        <source>Show whitespaces</source>
+        <target state="translated" state-qualifier="leveraged-mt">Показывать пробельные символы</target>
+        <note>A row of Settings | Editor, as :set of a Vim option names the row Passenger has in its place; the row's own label, word for word: Vim's list option.</note>
+      </trans-unit>
+      <trans-unit id="SettingsWindow">
+        <source>Settings</source>
+        <target state="translated" state-qualifier="leveraged-mt">Настройки</target>
+        <note>Settings' own title, word for word, as :set of a Vim option names the page Passenger has its row on (Settings | Editor).</note>
+      </trans-unit>
+      <trans-unit id="EditorPage">
+        <source>Editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Редактор</target>
+        <note>Settings' Editor page's name, word for word, as :set of a Vim option names the page Passenger has its row on (Settings | Editor).</note>
+      </trans-unit>
+      <trans-unit id="CtrlRDoes">
+        <source>Redo, or put a register</source>
+        <target state="translated" state-qualifier="leveraged-mt">Повтор, вставка из регистра</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+R does in Vim mode (normal mode: redo; insert mode: puts the text of the register named next).</note>
+      </trans-unit>
+      <trans-unit id="CtrlVDoes">
+        <source>Visual block mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">Визуальный блочный режим</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+V does in Vim mode.</note>
+      </trans-unit>
+      <trans-unit id="CtrlODoes">
+        <source>Jump back, or one command</source>
+        <target state="translated" state-qualifier="leveraged-mt">Назад или одна команда</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+O does in Vim mode (normal mode: jumps back to the place before; insert mode: runs one normal-mode command, then goes on typing).</note>
+      </trans-unit>
+      <trans-unit id="CtrlIDoes">
+        <source>On to the place after</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вперёд к следующему месту</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+I does in Vim mode (jumps forward).</note>
+      </trans-unit>
+      <trans-unit id="CtrlDDoes">
+        <source>Half page down, or outdent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Полстраницы вниз, сдвиг влево</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+D does in Vim mode (normal mode: scrolls the view and the caret down by half the rows shown; insert mode: takes one indent step off the caret's line).</note>
+      </trans-unit>
+      <trans-unit id="CtrlUDoes">
+        <source>Half page up, or clear line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Полстраницы вверх, стереть строку</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+U does in Vim mode (normal mode: scrolls the view and the caret up by half the rows shown; insert mode: deletes what was typed before the caret on its line, else all of the line before it but its indent).</note>
+      </trans-unit>
+      <trans-unit id="CtrlEDoes">
+        <source>Scroll a line down</source>
+        <target state="translated" state-qualifier="leveraged-mt">На строку вниз</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+E does in Vim mode (scrolls the view one line down, the caret staying on its line while it is shown).</note>
+      </trans-unit>
+      <trans-unit id="CtrlYDoes">
+        <source>Scroll a line up</source>
+        <target state="translated" state-qualifier="leveraged-mt">На строку вверх</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+Y does in Vim mode (scrolls the view one line up, the caret staying on its line while it is shown).</note>
+      </trans-unit>
+      <trans-unit id="CtrlFDoes">
+        <source>Scroll a page down</source>
+        <target state="translated" state-qualifier="leveraged-mt">На страницу вниз</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+F does in Vim mode (scrolls the view and the caret a page down).</note>
+      </trans-unit>
+      <trans-unit id="CtrlBDoes">
+        <source>Scroll a page up</source>
+        <target state="translated" state-qualifier="leveraged-mt">На страницу вверх</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+B does in Vim mode (scrolls the view and the caret a page up).</note>
+      </trans-unit>
+      <trans-unit id="CtrlADoes">
+        <source>Add to a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">Увеличить число</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+A does in Vim mode (adds one, or the count typed, to the number at or after the caret).</note>
+      </trans-unit>
+      <trans-unit id="CtrlXDoes">
+        <source>Subtract from a number</source>
+        <target state="translated" state-qualifier="leveraged-mt">Уменьшить число</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+X does in Vim mode (subtracts one, or the count typed, from the number at or after the caret).</note>
+      </trans-unit>
+      <trans-unit id="CtrlLDoes">
+        <source>Nothing (Vim redraws)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ничего (в Vim перерисовка)</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+L does in Vim mode: nothing, as Vim's own Ctrl+L redraws its screen, which the editor never needs.</note>
+      </trans-unit>
+      <trans-unit id="CtrlWDoes">
+        <source>Delete word before (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить слово слева (вставка)</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+W does in Vim mode (only in insert mode).</note>
+      </trans-unit>
+      <trans-unit id="CtrlCDoes">
+        <source>Leave insert mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выйти из режима вставки</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+C does in Vim mode (only in insert and replace mode: back to normal mode).</note>
+      </trans-unit>
+      <trans-unit id="CtrlTDoes">
+        <source>Indent the line (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Добавить отступ (вставка)</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+T does in Vim mode (only in insert mode: adds one indent step to the caret's line).</note>
+      </trans-unit>
+      <trans-unit id="CtrlNDoes">
+        <source>Next completion (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Следующий вариант (вставка)</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+N does in Vim mode (only in insert mode: opens the code's list of completions, or takes its next choice).</note>
+      </trans-unit>
+      <trans-unit id="CtrlPDoes">
+        <source>Previous completion (insert)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Предыдущий вариант (вставка)</target>
+        <note>Settings | Typing | Vim mode's Ctrl keys: what Ctrl+P does in Vim mode (only in insert mode: opens the code's list of completions, or takes its previous choice).</note>
+      </trans-unit>
+      <trans-unit id="NoPreviousCommandLine">
+        <source>E30: No previous command line</source>
+        <target state="translated" state-qualifier="leveraged-mt">E30: Предыдущей командной строки нет</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): @: or : repeated with no command line run before.</note>
+      </trans-unit>
+      <trans-unit id="InvalidRange">
+        <source>E16: Invalid range</source>
+        <target state="translated" state-qualifier="leveraged-mt">E16: Недопустимый диапазон</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command line's range of lines that runs past the file or backward.</note>
+      </trans-unit>
+      <trans-unit id="ArgumentRequired">
+        <source>E471: Argument required</source>
+        <target state="translated" state-qualifier="leveraged-mt">E471: Требуется аргумент</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command given nothing after it where it needs something (:bufdo alone).</note>
+      </trans-unit>
+      <trans-unit id="MarkNotSet">
+        <source>E20: Mark not set</source>
+        <target state="translated" state-qualifier="leveraged-mt">E20: Метка не установлена</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a mark named in a range or a motion that was never set.</note>
+      </trans-unit>
+      <trans-unit id="MarkInvalidLine">
+        <source>E19: Mark has invalid line number</source>
+        <target state="translated" state-qualifier="leveraged-mt">E19: У метки недопустимый номер строки</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a mark named in a range or a motion whose line a delete or an undo took at the file's end, which Vim keeps past its last line.</note>
+      </trans-unit>
+      <trans-unit id="PatternNotFound">
+        <source>E486: Pattern not found: {pattern}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E486: Шаблон не найден: {pattern}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a search or :s that found nothing; {pattern} the pattern as typed.</note>
+      </trans-unit>
+      <trans-unit id="NoPreviousPattern">
+        <source>E35: No previous regular expression</source>
+        <target state="translated" state-qualifier="leveraged-mt">E35: Предыдущего регулярного выражения нет</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): n, N, // or :s// with no search made before.</note>
+      </trans-unit>
+      <trans-unit id="TrailingCharacters">
+        <source>E488: Trailing characters: {text}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E488: Лишние символы: {text}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command followed by what it does not take; {text} what followed, as typed.</note>
+      </trans-unit>
+      <trans-unit id="PositiveCount">
+        <source>E939: Positive count required</source>
+        <target state="translated" state-qualifier="leveraged-mt">E939: Требуется положительное число</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a command's count of lines (:d 0, :y 0) that is no more than 0.</note>
+      </trans-unit>
+      <trans-unit id="PatternInEveryLine">
+        <source>E538: Pattern found in every line</source>
+        <target state="translated" state-qualifier="leveraged-mt">E538: Шаблон найден в каждой строке</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :v (:g!) whose pattern matches every line, so it runs on none.</note>
+      </trans-unit>
+      <trans-unit id="InvalidAddress">
+        <source>E14: Invalid address</source>
+        <target state="translated" state-qualifier="leveraged-mt">E14: Недопустимый адрес</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :m or :t given a line to move or copy to that is no line of the file.</note>
+      </trans-unit>
+      <trans-unit id="MoveIntoItself">
+        <source>E134: Cannot move a range of lines into itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">E134: Нельзя переместить диапазон строк внутрь себя</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :m asked to move lines to a place among them.</note>
+      </trans-unit>
+      <trans-unit id="NumberRequired">
+        <source>E521: Number required after =: {item}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E521: После = требуется число: {item}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :set of a number option given no number; {item} what was given, as typed.</note>
+      </trans-unit>
+      <trans-unit id="ArgumentPositive">
+        <source>E487: Argument must be positive: {item}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E487: Аргумент должен быть положительным: {item}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :set of a number option given a negative number; {item} what was given, as typed.</note>
+      </trans-unit>
+      <trans-unit id="UnknownOption">
+        <source>E518: Unknown option: {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E518: Неизвестный параметр: {name}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): :set of an option Vim mode does not know; {name} the option as typed.</note>
+      </trans-unit>
+      <trans-unit id="NoStringUnderCursor">
+        <source>E348: No string under cursor</source>
+        <target state="translated" state-qualifier="leveraged-mt">E348: Под курсором нет слова</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): * or # with no word under the caret.</note>
+      </trans-unit>
+      <trans-unit id="SearchHitTopUnmatched">
+        <source>E384: Search hit TOP without match for: {pattern}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E384: Поиск достиг НАЧАЛА без совпадения: {pattern}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a backward search that reached the file's first line, wrapping off, without a match; TOP the file's start, in capitals as Vim writes it; {pattern} the pattern as typed.</note>
+      </trans-unit>
+      <trans-unit id="SearchHitBottomUnmatched">
+        <source>E385: Search hit BOTTOM without match for: {pattern}</source>
+        <target state="translated" state-qualifier="leveraged-mt">E385: Поиск достиг КОНЦА без совпадения: {pattern}</target>
+        <note>Vim mode's error, as Vim says it, its number kept first (so a search finds Vim's help on it): a forward search that reached the file's last line, wrapping off, without a match; BOTTOM the file's end, in capitals as Vim writes it; {pattern} the pattern as typed.</note>
+      </trans-unit>
+      <trans-unit id="SearchWrappedToBottom">
+        <source>search hit TOP, continuing at BOTTOM</source>
+        <target state="translated" state-qualifier="leveraged-mt">поиск достиг НАЧАЛА, продолжение с КОНЦА</target>
+        <note>What Vim mode says, as Vim does, where a backward search passed the file's first line and goes on from its last; TOP and BOTTOM in capitals as Vim writes them, the message in lower case as Vim's is.</note>
+      </trans-unit>
+      <trans-unit id="SearchWrappedToTop">
+        <source>search hit BOTTOM, continuing at TOP</source>
+        <target state="translated" state-qualifier="leveraged-mt">поиск достиг КОНЦА, продолжение с НАЧАЛА</target>
+        <note>What Vim mode says, as Vim does, where a forward search passed the file's last line and goes on from its first; TOP and BOTTOM in capitals as Vim writes them, the message in lower case as Vim's is.</note>
+      </trans-unit>
+      <trans-unit id="MatchesOnLines">
+        <source>{matches, plural, one {# match} other {# matches}} on {lines, plural, one {# line} other {# lines}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{matches, plural, one {# совпадение} few {# совпадения} many {# совпадений} other {# совпадения}} в {lines, plural, one {# строке} few {# строках} many {# строках} other {# строках}}</target>
+        <note>What Vim mode says, as Vim does, after :s with the n flag, which counts matches and changes nothing: {matches} how many, {lines} on how many lines.</note>
+      </trans-unit>
+      <trans-unit id="SubstitutionsOnLines">
+        <source>{substitutions, plural, one {# substitution} other {# substitutions}} on {lines, plural, one {# line} other {# lines}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{substitutions, plural, one {# замена} few {# замены} many {# замен} other {# замены}} в {lines, plural, one {# строке} few {# строках} many {# строках} other {# строках}}</target>
+        <note>What Vim mode says, as Vim does, after :s changed more than two lines: {substitutions} how many replacements, {lines} on how many lines.</note>
+      </trans-unit>
+      <trans-unit id="UndoneBefore">
+        <source>{what}; before #{change}  {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what}; до изменения #{change}  {when}</target>
+        <note>What Vim mode says, as Vim does, after u took a change back: {what} how many lines came or went, or how many lines changed; {change} the number of the change taken back, as written after #; {when} when it was made. Two spaces before {when}, as Vim writes them.</note>
+      </trans-unit>
+      <trans-unit id="RedoneAfter">
+        <source>{what}; after #{change}  {when}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what}; после изменения #{change}  {when}</target>
+        <note>What Vim mode says, as Vim does, after CTRL-R made a change again: {what} how many lines came or went, or how many lines changed; {change} the number of the change made again, as written after #; {when} when it was first made. Two spaces before {when}, as Vim writes them.</note>
+      </trans-unit>
+      <trans-unit id="MoreLines">
+        <source>{count, plural, one {# more line} other {# more lines}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {на # строку больше} few {на # строки больше} many {на # строк больше} other {на # строки больше}}</target>
+        <note>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has that many lines more than before.</note>
+      </trans-unit>
+      <trans-unit id="FewerLines">
+        <source>{count, plural, one {# line less} other {# fewer lines}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {на # строку меньше} few {на # строки меньше} many {на # строк меньше} other {на # строки меньше}}</target>
+        <note>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has that many lines fewer than before.</note>
+      </trans-unit>
+      <trans-unit id="LinesChanged">
+        <source>{count, plural, one {# change} other {# changes}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# изменение} few {# изменения} many {# изменений} other {# изменения}}</target>
+        <note>The first part of what Vim mode says after u or CTRL-R, as Vim does, where the text has as many lines as before: how many lines the change spans, one where it changed nothing.</note>
+      </trans-unit>
+      <trans-unit id="SecondsAgo">
+        <source>{seconds, plural, one {# second ago} other {# seconds ago}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{seconds, plural, one {# секунду назад} few {# секунды назад} many {# секунд назад} other {# секунды назад}}</target>
+        <note>When a change was made, the last part of what Vim mode says after u or CTRL-R, as Vim does, for a change under 100 seconds old.</note>
+      </trans-unit>
+      <trans-unit id="ChangedAt">
+        <source>{at, time, medium}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{at, time, medium}</target>
+        <note>When a change was made, the last part of what Vim mode says after u or CTRL-R, for a change of today 100 seconds old or more: its time.</note>
+      </trans-unit>
+      <trans-unit id="ChangedOn">
+        <source>{day, date, short} {at, time, medium}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{day, date, short} {at, time, medium}</target>
+        <note>When a change was made, the last part of what Vim mode says after u or CTRL-R, for a change of an earlier day: its date ({day}) and time ({at}).</note>
+      </trans-unit>
+      <trans-unit id="AtOldestChange">
+        <source>Already at oldest change</source>
+        <target state="translated" state-qualifier="leveraged-mt">Это самое старое изменение</target>
+        <note>What Vim mode says, as Vim does, after u with no change left to take back.</note>
+      </trans-unit>
+      <trans-unit id="AtNewestChange">
+        <source>Already at newest change</source>
+        <target state="translated" state-qualifier="leveraged-mt">Это самое новое изменение</target>
+        <note>What Vim mode says, as Vim does, after CTRL-R with no change taken back to make again.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

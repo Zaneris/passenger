@@ -1,0 +1,939 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../ProfilingWords.resx">
+    <body>
+      <trans-unit id="NothingRunning">
+        <source>Nothing is running to profile: Run or Debug a configuration first, or Profile one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет запущенных программ. Запустите конфигурацию в обычном режиме, с отладкой или с профилированием</target>
+        <note>Attach Profiler found no program of the folder's running.</note>
+      </trans-unit>
+      <trans-unit id="NoneChosen">
+        <source>Attach Profiler chose no program: Run or Debug a configuration first, or start a .NET program in a container</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа для профилирования не выбрана. Запустите конфигурацию с отладкой или без неё либо запустите приложение .NET в контейнере</target>
+        <note>Attach Profiler's choice among the containers' programs was closed with none chosen.</note>
+      </trans-unit>
+      <trans-unit id="NoneProfiling">
+        <source>A memory snapshot needs a program being profiled</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтобы сделать снимок памяти, сначала запустите профилирование</target>
+        <note>Get Memory Snapshot refused: nothing is profiled.</note>
+      </trans-unit>
+      <trans-unit id="EndedWithFolder">
+        <source>Profiling {program} ended with its folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Профилирование {program} завершено: папка закрыта</target>
+        <note>The Performance Profiler window once its folder closed under a run.</note>
+      </trans-unit>
+      <trans-unit id="TheProgram">
+        <source>the program</source>
+        <target state="translated" state-qualifier="leveraged-mt">программы</target>
+        <note>A program named no other way, in Profile's stage.</note>
+      </trans-unit>
+      <trans-unit id="WorkingOut">
+        <source>Working out how to profile {program}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Подготовка к профилированию {program}…</target>
+        <note>Profile's first stage.</note>
+      </trans-unit>
+      <trans-unit id="GoesOn">
+        <source>{program} goes on after its snapshot: Kill it first, or Attach Profiler to profile it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запись завершена, но программа «{program}» продолжает работать. Для повторного профилирования остановите её или подключите к ней профилировщик.</target>
+        <note>Profile refused: the program it started last still runs after its snapshot.</note>
+      </trans-unit>
+      <trans-unit id="RunConsoleTaken">
+        <source>Run's program uses the Run console: stop it first, or Attach Profiler to profile it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Консоль окна «Запуск» занята запущенной программой: сначала остановите её или подключите к ней профилировщик</target>
+        <note>Profile refused: the Run console is another program's.</note>
+      </trans-unit>
+      <trans-unit id="Starting">
+        <source>Starting {program} under the profiler…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запуск {program} под профилировщиком…</target>
+        <note>Profile's stage as the program starts.</note>
+      </trans-unit>
+      <trans-unit id="ProfilingInTerminal">
+        <source>Profiling {program} in a tab of the Terminal window</source>
+        <target state="translated" state-qualifier="leveraged-mt">Профилирование {program} на вкладке окна «Терминал»</target>
+        <note>Profile started a program that uses the terminal.</note>
+      </trans-unit>
+      <trans-unit id="ProfilingInTerminalNoted">
+        <source>Profiling {program} in a tab of the Terminal window; {notes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Профилирование {program} на вкладке окна «Терминал»; {notes}</target>
+        <note>Profile started a program that uses the terminal, with what its start noted.</note>
+      </trans-unit>
+      <trans-unit id="Profiling">
+        <source>Profiling {program}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Профилирование {program}</target>
+        <note>Profile started the program.</note>
+      </trans-unit>
+      <trans-unit id="StoppedAsStarted">
+        <source>Profiling {program} was stopped as it started</source>
+        <target state="translated" state-qualifier="leveraged-mt">Профилирование {program} остановлено во время запуска</target>
+        <note>A profiled start was stopped before it ran.</note>
+      </trans-unit>
+      <trans-unit id="ProfilingFromNow">
+        <source>Profiling {program} from now: Get Snapshot when it has done what is to be measured</source>
+        <target state="translated" state-qualifier="leveraged-mt">Профилирование {program} началось: выполните нужные действия и нажмите «Завершить запись»</target>
+        <note>Attach Profiler began recording a running program.</note>
+      </trans-unit>
+      <trans-unit id="FramesAlone">
+        <source>Profiling {program} with Godot's own profiler: a game of GDScript alone runs no .NET code, so its run is its frames and scripts as Godot measures them, with no samples</source>
+        <target state="translated" state-qualifier="leveraged-mt">Профилирование {program} собственным профилировщиком Godot: игра только на GDScript не выполняет код .NET, поэтому будут записаны лишь кадры и скрипты по данным Godot, без выборок</target>
+        <note>Profile on a Godot game of GDScript alone.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotProfile">
+        <source>Could not profile {service}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось профилировать {service}: {why}</target>
+        <note>Recording a service of a run failed, and why.</note>
+      </trans-unit>
+      <trans-unit id="StoppedAsRecordingBegan">
+        <source>{run} was stopped as {service}'s recording began</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запуск {run} остановлен в начале записи {service}</target>
+        <note>A service's recording ended unread: its run stopped as it began.</note>
+      </trans-unit>
+      <trans-unit id="Attaching">
+        <source>Attaching the profiler to {program}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Подключение профилировщика к {program}…</target>
+        <note>Attach Profiler's stage.</note>
+      </trans-unit>
+      <trans-unit id="WatchYetToStart">
+        <source>{program} runs under dotnet watch, which has yet to start {app}: Attach Profiler once it runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">{program} выполняется под dotnet watch, который ещё не запустил {app}: подключите профилировщик, когда он запустится</target>
+        <note>Attach Profiler refused: dotnet watch has not started the program yet.</note>
+      </trans-unit>
+      <trans-unit id="Recording">
+        <source>Recording {program}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запись {program}…</target>
+        <note>Attach Profiler's stage once it reaches the program.</note>
+      </trans-unit>
+      <trans-unit id="NothingProfiled">
+        <source>Nothing has been profiled</source>
+        <target state="translated" state-qualifier="leveraged-mt">Профилирование ещё не выполнялось</target>
+        <note>Get Snapshot refused: no run was profiled.</note>
+      </trans-unit>
+      <trans-unit id="LetGoUnread">
+        <source>{why} (its run so far was let go unread)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why} (собранные данные этого запуска отброшены)</target>
+        <note>An agent's end of a run the debugger holds paused ({why}): the run is let go unread.</note>
+      </trans-unit>
+      <trans-unit id="ReadingSnapshot">
+        <source>Reading the snapshot of {program}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение записи {program}…</target>
+        <note>The status bar while a run's snapshot is read.</note>
+      </trans-unit>
+      <trans-unit id="EndedBeforeWhole">
+        <source>{program} ended before its trace was whole, so it has no snapshot: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа «{program}» завершилась до окончания записи трейса, поэтому показать нечего: {why}</target>
+        <note>A run's snapshot could not be read: its program ended mid-write.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotUnread">
+        <source>The snapshot could not be read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать запись профилирования: {why}</target>
+        <note>A run's snapshot could not be read, and why.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotOfFrames">
+        <source>Snapshot of {program}: {frames, plural, one {# frame} other {# frames}} as Godot's profiler measured them, no samples (GDScript alone), kept on the Performance Profiler's Snapshots page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запись {program}: {frames, plural, one {# кадр} few {# кадра} many {# кадров} other {# кадра}} по данным профилировщика Godot, без выборок (только GDScript); сохранена на странице «Записи» профилировщика</target>
+        <note>A Godot game of GDScript alone's snapshot read: its frames.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotEndedEarly">
+        <source>{program} ended before its trace was whole: its snapshot holds what was written before, {samples, number} samples, kept on the Performance Profiler's Snapshots page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа «{program}» завершилась до окончания записи трейса. Все собранные данные сохранены на странице «Записи» профилировщика. Число выборок — {samples, number}.</target>
+        <note>A snapshot read whose program ended before its trace was whole.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotCutShort">
+        <source>The trace of {program} was cut short ({why}): its snapshot holds what was written before, {samples, number} samples, kept on the Performance Profiler's Snapshots page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Трейс {program} был оборван ({why}). Все собранные данные сохранены на странице «Записи» профилировщика. Число выборок — {samples, number}.</target>
+        <note>A snapshot read whose trace was cut short, and why.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotOf">
+        <source>Snapshot of {program}: {samples, number} samples, kept on the Performance Profiler's Snapshots page</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запись {program}: выборок — {samples, number}; сохранена на странице «Записи» профилировщика</target>
+        <note>A run's snapshot read: how many samples it holds.</note>
+      </trans-unit>
+      <trans-unit id="NoMemorySnapshot">
+        <source>No memory snapshot: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Снимок памяти не создан: {why}</target>
+        <note>Get Memory Snapshot took none, and why.</note>
+      </trans-unit>
+      <trans-unit id="TakingMemorySnapshot">
+        <source>Taking a memory snapshot of {program}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Создание снимка памяти {program}…</target>
+        <note>Get Memory Snapshot's stage.</note>
+      </trans-unit>
+      <trans-unit id="HeapDeclined">
+        <source>No memory snapshot of {program}: its output would carry createdump's lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">Снимок памяти {program} не создан: в вывод программы попали бы строки createdump</target>
+        <note>Get Memory Snapshot's question about createdump's lines was answered no.</note>
+      </trans-unit>
+      <trans-unit id="ItWasStopped">
+        <source>it was stopped</source>
+        <target state="translated" state-qualifier="leveraged-mt">создание остановлено</target>
+        <note>Why Get Memory Snapshot took none: Stop ended it.</note>
+      </trans-unit>
+      <trans-unit id="EndedBeforeHeap">
+        <source>{program} ended before its memory snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа «{program}» завершилась до создания снимка памяти</target>
+        <note>Get Memory Snapshot took none: the program ended first.</note>
+      </trans-unit>
+      <trans-unit id="MadeInCode">
+        <source>{control} was made in code, or by XAML compiled without source information</source>
+        <target state="translated" state-qualifier="leveraged-mt">{control} создан в коде или в XAML, скомпилированном без сведений об исходном коде</target>
+        <note>A frame's control has no place in the source to go to.</note>
+      </trans-unit>
+      <trans-unit id="HeapTaken">
+        <source>{heap} of {program}: {objects, plural, one {# object} other {# objects}}, {size}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{heap} программы {program}: {objects, plural, one {# объект} few {# объекта} many {# объектов} other {# объекта}}, {size}</target>
+        <note>Get Memory Snapshot's outcome: the snapshot's name, how many objects and how much memory the heap holds.</note>
+      </trans-unit>
+      <trans-unit id="HeapTakenFromDump">
+        <source>{heap} of {program}: {objects, plural, one {# object} other {# objects}}, {size}, read from its runtime's GC heap dump</source>
+        <target state="translated" state-qualifier="leveraged-mt">{heap} программы {program}: {objects, plural, one {# объект} few {# объекта} many {# объектов} other {# объекта}}, {size}, прочитано из дампа кучи GC среды выполнения</target>
+        <note>Get Memory Snapshot's outcome, read from the runtime's dump: the snapshot's name, how many objects and how much memory the heap holds.</note>
+      </trans-unit>
+      <trans-unit id="ReadingFile">
+        <source>Reading {file}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Чтение {file}…</target>
+        <note>The status bar while a snapshot file opens.</note>
+      </trans-unit>
+      <trans-unit id="FileSamples">
+        <source>{file}: {samples, number} samples</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: выборок — {samples, number}</target>
+        <note>A snapshot file opened: how many samples it holds.</note>
+      </trans-unit>
+      <trans-unit id="FileSamplesCutShort">
+        <source>{file}: {samples, number} samples, its trace cut short ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: выборок — {samples, number}, трейс оборван ({why})</target>
+        <note>A snapshot file opened whose trace was cut short.</note>
+      </trans-unit>
+      <trans-unit id="NotASnapshot">
+        <source>{file} is not a snapshot Passenger can read: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger не может прочитать {file} как запись профилирования: {why}</target>
+        <note>A file opened as a snapshot could not be read.</note>
+      </trans-unit>
+      <trans-unit id="ScriptNotAmongFiles">
+        <source>{function}'s script {script} is not among the game's files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Скрипт {script} для {function} отсутствует среди файлов игры</target>
+        <note>A Godot frame's script could not be opened.</note>
+      </trans-unit>
+      <trans-unit id="NotLookedFor">
+        <source>{method} could not be looked for: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось выполнить поиск {method}: {why}</target>
+        <note>A profiled method could not be looked for in the code.</note>
+      </trans-unit>
+      <trans-unit id="NotInOpenCode">
+        <source>{method} is not in the open code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} отсутствует в открытом коде</target>
+        <note>A profiled method is in no file of the open folder.</note>
+      </trans-unit>
+      <trans-unit id="NoServiceProfilerReaches">
+        <source>{run} started no .NET service the profiler can reach ({why})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{run}: нет запущенных сервисов .NET, доступных профилировщику ({why})</target>
+        <note>Why a container run configuration's Profile recorded nothing: each service held for the profiler, with why it could not be reached.</note>
+      </trans-unit>
+      <trans-unit id="NoServiceToProfile">
+        <source>{run} started no .NET service to profile</source>
+        <target state="translated" state-qualifier="leveraged-mt">{run}: нет запущенных сервисов .NET для профилирования</target>
+        <note>Why a container run configuration's Profile recorded nothing: it started no .NET service.</note>
+      </trans-unit>
+      <trans-unit id="FlameTip">
+        <source>{name}
+{total} ms ({share}), {own} ms in itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}
+{total} мс ({share}), {own} мс в нём самом</target>
+        <note>The tip of a flame graph's bar: the method, then its time in all and its share of the run, and its own time.</note>
+      </trans-unit>
+      <trans-unit id="ControlColumn">
+        <source>Control</source>
+        <target state="translated" state-qualifier="leveraged-mt">Элемент управления</target>
+        <note>The Frames table's column of controls laid out.</note>
+      </trans-unit>
+      <trans-unit id="OwnTimeColumn">
+        <source>Own time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Собственное время</target>
+        <note>A profiler table's column of time spent in the row itself.</note>
+      </trans-unit>
+      <trans-unit id="MeasuresColumn">
+        <source>Measures</source>
+        <target state="translated" state-qualifier="leveraged-mt">Измерения</target>
+        <note>The Frames table's column counting a control's measures.</note>
+      </trans-unit>
+      <trans-unit id="MeasureTimeColumn">
+        <source>Measure time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Время измерений</target>
+        <note>The Frames table's column of time in a control's measures.</note>
+      </trans-unit>
+      <trans-unit id="ArrangesColumn">
+        <source>Arranges</source>
+        <target state="translated" state-qualifier="leveraged-mt">Размещения</target>
+        <note>The Frames table's column counting a control's arranges.</note>
+      </trans-unit>
+      <trans-unit id="ArrangeTimeColumn">
+        <source>Arrange time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Время размещения</target>
+        <note>The Frames table's column of time in a control's arranges.</note>
+      </trans-unit>
+      <trans-unit id="FrameLinkTip">
+        <source>The call tree of the frame alone, both languages together, its costliest function chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">Дерево вызовов только этого кадра, оба языка вместе, выбрана его самая затратная функция</target>
+        <note>The tip of the Godot frames view's link to a frame's calls.</note>
+      </trans-unit>
+      <trans-unit id="FunctionColumn">
+        <source>Function</source>
+        <target state="translated" state-qualifier="leveraged-mt">Функция</target>
+        <note>The Godot frames table's column of functions.</note>
+      </trans-unit>
+      <trans-unit id="TimeInAllColumn">
+        <source>Time in all</source>
+        <target state="translated" state-qualifier="leveraged-mt">Время с вызовами</target>
+        <note>The Godot frames table's column of time in a function and what it calls.</note>
+      </trans-unit>
+      <trans-unit id="CallsColumn">
+        <source>Calls</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вызовы</target>
+        <note>The Godot frames table's column counting calls.</note>
+      </trans-unit>
+      <trans-unit id="InGodotApiColumn">
+        <source>In Godot's API</source>
+        <target state="translated" state-qualifier="leveraged-mt">В API Godot</target>
+        <note>The Godot frames table's column of time spent in Godot's own API.</note>
+      </trans-unit>
+      <trans-unit id="OpenFrameCalls">
+        <source>Open frame {frame}'s calls in the call tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть вызовы кадра {frame} в дереве вызовов</target>
+        <note>The Godot frames view's link to the chosen frame's calls.</note>
+      </trans-unit>
+      <trans-unit id="OpenSlowestFrameCalls">
+        <source>Open the slowest frame's calls in the call tree (frame {frame}, {ms} ms)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть вызовы самого медленного кадра в дереве вызовов (кадр {frame}, {ms} мс)</target>
+        <note>The Godot frames view's link to the slowest frame's calls, with none chosen.</note>
+      </trans-unit>
+      <trans-unit id="RemoveSnapshot">
+        <source>Remove Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удалить снимок</target>
+        <note>The menu item that removes a memory snapshot from the Memory tab's list.</note>
+      </trans-unit>
+      <trans-unit id="FilterTypes">
+        <source>Filter types</source>
+        <target state="translated" state-qualifier="leveraged-mt">Фильтр типов</target>
+        <note>The name of the Memory tab's filter over a snapshot's or a comparison's types.</note>
+      </trans-unit>
+      <trans-unit id="FilterObjects">
+        <source>Filter objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Фильтр объектов</target>
+        <note>The name of the Memory tab's filter over an object set's objects.</note>
+      </trans-unit>
+      <trans-unit id="FilterKeyPaths">
+        <source>Filter key retention paths</source>
+        <target state="translated" state-qualifier="leveraged-mt">Фильтр ключевых путей удержания</target>
+        <note>The name of the Memory tab's filter over an object set's Key Retention Paths.</note>
+      </trans-unit>
+      <trans-unit id="NoTypeFits">
+        <source>No type fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет типов, подходящих под фильтр</target>
+        <note>The Memory tab's words where its filter hides every type of a snapshot or a comparison.</note>
+      </trans-unit>
+      <trans-unit id="NoObjectFits">
+        <source>No object fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет объектов, подходящих под фильтр</target>
+        <note>The Memory tab's words where its filter hides every object of an object set.</note>
+      </trans-unit>
+      <trans-unit id="NoKeyPathFits">
+        <source>No key retention path fits the filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет ключевых путей удержания, подходящих под фильтр</target>
+        <note>The Memory tab's words where its filter hides every Key Retention Path of an object set.</note>
+      </trans-unit>
+      <trans-unit id="TypeColumn">
+        <source>Type</source>
+        <target state="translated" state-qualifier="leveraged-mt">Тип</target>
+        <note>The Memory tab's column of types.</note>
+      </trans-unit>
+      <trans-unit id="ObjectsColumn">
+        <source>Objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Объекты</target>
+        <note>A Memory tab table's column counting objects.</note>
+      </trans-unit>
+      <trans-unit id="BytesColumn">
+        <source>Bytes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Байты</target>
+        <note>A Memory tab table's column of objects' own sizes.</note>
+      </trans-unit>
+      <trans-unit id="RetainedBytesColumn">
+        <source>Retained bytes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Удерживаемые байты</target>
+        <note>A Memory tab table's column of what the objects keep alive.</note>
+      </trans-unit>
+      <trans-unit id="ObjectsDeltaColumn">
+        <source>Objects delta</source>
+        <target state="translated" state-qualifier="leveraged-mt">Изменение объектов</target>
+        <note>The Memory tab's comparison column of the change in a type's objects.</note>
+      </trans-unit>
+      <trans-unit id="BytesDeltaColumn">
+        <source>Bytes delta</source>
+        <target state="translated" state-qualifier="leveraged-mt">Изменение байтов</target>
+        <note>The Memory tab's comparison column of the change in a type's bytes.</note>
+      </trans-unit>
+      <trans-unit id="NewObjectsColumn">
+        <source>New objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Новые объекты</target>
+        <note>The Memory tab's comparison column of objects made since the older snapshot.</note>
+      </trans-unit>
+      <trans-unit id="NewBytesColumn">
+        <source>New bytes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Новые байты</target>
+        <note>The Memory tab's comparison column of the new objects' bytes.</note>
+      </trans-unit>
+      <trans-unit id="DeadObjectsColumn">
+        <source>Dead objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Освобождённые объекты</target>
+        <note>The Memory tab's comparison column of objects collected since the older snapshot.</note>
+      </trans-unit>
+      <trans-unit id="DeadBytesColumn">
+        <source>Dead bytes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Освобождённые байты</target>
+        <note>The Memory tab's comparison column of the dead objects' bytes.</note>
+      </trans-unit>
+      <trans-unit id="SurvivedObjectsColumn">
+        <source>Survived objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выжившие объекты</target>
+        <note>The Memory tab's comparison column of objects in both snapshots.</note>
+      </trans-unit>
+      <trans-unit id="ObjectColumn">
+        <source>Object</source>
+        <target state="translated" state-qualifier="leveraged-mt">Объект</target>
+        <note>The Memory tab's column of objects.</note>
+      </trans-unit>
+      <trans-unit id="PathColumn">
+        <source>Path</source>
+        <target state="translated" state-qualifier="leveraged-mt">Путь</target>
+        <note>The Memory tab's column of the paths that keep objects alive.</note>
+      </trans-unit>
+      <trans-unit id="AddressColumn">
+        <source>Address</source>
+        <target state="translated" state-qualifier="leveraged-mt">Адрес</target>
+        <note>The Memory tab's column of each object's address in the heap, written in hexadecimal (0x7f3a…).</note>
+      </trans-unit>
+      <trans-unit id="KeyPathColumn">
+        <source>Key retention path</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ключевой путь удержания</target>
+        <note>The Memory tab's column of the paths that keep most of a set of objects alive.</note>
+      </trans-unit>
+      <trans-unit id="GetMemorySnapshotFirst">
+        <source>What a profiled program's heap holds shows here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Здесь появится содержимое кучи профилируемой программы</target>
+        <note>The Memory tab with no snapshot, above a link to Get Memory Snapshot.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotSummary">
+        <source>{objects} objects, {bytes} live, in {types} types; taken at {time} in {took} ({phases})</source>
+        <target state="translated" state-qualifier="leveraged-mt">Объектов: {objects}, занято: {bytes}, типов: {types}; снят в {time} за {took} ({phases})</target>
+        <note>A memory snapshot's summary: how many objects, their size, how many types, when it was taken (14:02:11), how long it took and its phases.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotGone">
+        <source>{gone}: its types are listed, its objects no longer open</source>
+        <target state="translated" state-qualifier="leveraged-mt">{gone}. Список типов остался, но открыть объекты больше нельзя</target>
+        <note>After a memory snapshot's summary where its heap is no longer kept: {gone} says why.</note>
+      </trans-unit>
+      <trans-unit id="CompareWith">
+        <source>Compare with…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сравнить с…</target>
+        <note>The Memory tab's button that compares a snapshot with another of the run.</note>
+      </trans-unit>
+      <trans-unit id="CompareTip">
+        <source>Compare this snapshot with another of the run: its new, dead and survived objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сравнить со снимком из того же запуска и показать новые, освобождённые и выжившие объекты</target>
+        <note>The tip of the Memory tab's Compare with… button.</note>
+      </trans-unit>
+      <trans-unit id="ComparisonSummary">
+        <source>{new} new, {dead} dead and {survived} survived objects from {older} to {newer}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Новых объектов: {new}, освобождённых: {dead}, выживших: {survived} ({older} → {newer})</target>
+        <note>Two memory snapshots compared: how many objects are new, dead and survived, from the older snapshot to the newer.</note>
+      </trans-unit>
+      <trans-unit id="ComparisonInexact">
+        <source>{inexact}: some objects may show as dead and new though they survived.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{inexact}: некоторые объекты могут отображаться как освобождённые и новые, хотя они выжили.</target>
+        <note>After a comparison's summary where objects could not be matched exactly: {inexact} says why.</note>
+      </trans-unit>
+      <trans-unit id="OpenNewObjects">
+        <source>Open New Objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть новые объекты</target>
+        <note>The Memory tab's button that lists a comparison's new objects.</note>
+      </trans-unit>
+      <trans-unit id="OpenDeadObjects">
+        <source>Open Dead Objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть освобождённые объекты</target>
+        <note>The Memory tab's button that lists a comparison's dead objects.</note>
+      </trans-unit>
+      <trans-unit id="OpenSurvivedObjects">
+        <source>Open Survived Objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть выжившие объекты</target>
+        <note>The Memory tab's button that lists a comparison's survived objects.</note>
+      </trans-unit>
+      <trans-unit id="SetSummary">
+        <source>{count, plural, one {{count, number} object, {bytes}, retained {retained}, in {snapshot}} other {{count, number} objects, {bytes}, retained {retained}, in {snapshot}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot}. Объектов: {count, number}. Размер: {bytes}. Удерживаемая память: {retained}</target>
+        <note>A set of objects opened in the Memory tab: how many, their bytes, what they retain, and the snapshot.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotRow">
+        <source>{time} · {objects} objects · {bytes}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{time} · объектов: {objects} · {bytes}</target>
+        <note>A memory snapshot's line in the Memory tab's list, under its name.</note>
+      </trans-unit>
+      <trans-unit id="ProfilePlaceholder">
+        <source>The chosen configuration runs under the profiler; Get Snapshot shows where its time went</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выбранная конфигурация запустится под профилировщиком, а «Завершить запись» покажет, на что ушло время</target>
+        <note>The Profiler window before anything is profiled.</note>
+      </trans-unit>
+      <trans-unit id="ProfileOffer">
+        <source>Profile</source>
+        <target state="translated" state-qualifier="leveraged-mt">Профилировать</target>
+        <note>The Profiler window's offer to profile the chosen configuration.</note>
+      </trans-unit>
+      <trans-unit id="GetSnapshot">
+        <source>Get Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">Завершить запись</target>
+        <note>The Profiler window's button that ends the recording and shows its snapshot.</note>
+      </trans-unit>
+      <trans-unit id="Kill">
+        <source>Kill</source>
+        <target state="translated" state-qualifier="leveraged-mt">Остановить</target>
+        <note>The Profiler window's button that ends the profiled program.</note>
+      </trans-unit>
+      <trans-unit id="CallTreeTab">
+        <source>Call Tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">Дерево вызовов</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="HotSpotsTab">
+        <source>Hot Spots</source>
+        <target state="translated" state-qualifier="leveraged-mt">Горячие точки</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="FlameGraphTab">
+        <source>Flame Graph</source>
+        <target state="translated" state-qualifier="leveraged-mt">Граф пламени</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="FramesTab">
+        <source>Frames</source>
+        <target state="translated" state-qualifier="leveraged-mt">Кадры</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="AllocationsTab">
+        <source>Allocations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выделения</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="GcTab">
+        <source>GC</source>
+        <target state="translated" state-qualifier="leveraged-mt">GC</target>
+        <note>A Profiler window's tab, of garbage collections.</note>
+      </trans-unit>
+      <trans-unit id="MemoryTab">
+        <source>Memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Память</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotsTab">
+        <source>Snapshots</source>
+        <target state="translated" state-qualifier="leveraged-mt">Записи</target>
+        <note>A Profiler window's tab.</note>
+      </trans-unit>
+      <trans-unit id="OpenSnapshot">
+        <source>Open Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">Открыть запись</target>
+        <note>The Profiler window's tool button that opens a kept snapshot.</note>
+      </trans-unit>
+      <trans-unit id="GetMemorySnapshot">
+        <source>Get Memory Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сделать снимок памяти</target>
+        <note>The Profiler window's button that takes a memory snapshot of the profiled program.</note>
+      </trans-unit>
+      <trans-unit id="ProfilingFor">
+        <source>Profiling {name}: {elapsed}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Профилирование {name}: {elapsed}</target>
+        <note>The Profiler window's status while a program is profiled, and for how long so far.</note>
+      </trans-unit>
+      <trans-unit id="NoSnapshotsKept">
+        <source>No snapshots yet. Each run's is kept in {folder}, the newest {kept, number}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Записей пока нет. Запись каждого запуска хранится в {folder}; сохраняются последние {kept, number}.</target>
+        <note>The Profiler window's Snapshots tab with none kept.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotsKept">
+        <source>{count, plural, one {{count, number} snapshot, the newest first, kept in {folder}. Past {kept, number}, the oldest go.} other {{count, number} snapshots, the newest first, kept in {folder}. Past {kept, number}, the oldest go.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Записей: {count, number}. Сначала показаны новые. Папка хранения: {folder}. Если записей больше {kept, number}, самые старые удаляются.</target>
+        <note>The Profiler window's Snapshots tab: how many are kept and where.</note>
+      </trans-unit>
+      <trans-unit id="StartingUnder">
+        <source>Starting {name} under the profiler…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запуск {name} под профилировщиком…</target>
+        <note>The Profiler window's status while a program starts.</note>
+      </trans-unit>
+      <trans-unit id="ProfilingUntilSnapshot">
+        <source>Profiling {name}: Get Snapshot once it has done what is to be measured</source>
+        <target state="translated" state-qualifier="leveraged-mt">Профилирование {name}: выполните нужные действия и нажмите «Завершить запись»</target>
+        <note>The Profiler window's middle while a program is profiled.</note>
+      </trans-unit>
+      <trans-unit id="ReadingStretch">
+        <source>{snapshot}: reading {from} to {to} ms…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot}: чтение с {from} до {to} мс…</target>
+        <note>The Profiler window's status while a stretch of a snapshot is read.</note>
+      </trans-unit>
+      <trans-unit id="FramesAloneSummary">
+        <source>{snapshot}: {duration}, {frames, plural, one {{frames, number} frame} other {{frames, number} frames}} as Godot's profiler measured them; no samples, as a game of GDScript alone runs no .NET code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot}: {duration}, {frames, plural, one {# кадр} few {# кадра} many {# кадров} other {# кадра}} по данным профилировщика Godot; без выборок, так как игра только на GDScript не выполняет код .NET</target>
+        <note>The Profiler window's status over a Godot game's snapshot of frames alone.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotRunSummary">
+        <source>{snapshot}: {duration}, {threads, plural, one {{threads, number} thread} other {{threads, number} threads}}, {samples} samples{cut, select, cut {, its trace cut short} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot}: {duration}, {threads, plural, one {# поток} few {# потока} many {# потоков} other {# потока}}, выборок: {samples}{cut, select, cut {, трейс оборван} other {}}</target>
+        <note>The Profiler window's status over a snapshot of a whole run; {cut} is cut where its trace was cut short.</note>
+      </trans-unit>
+      <trans-unit id="StretchSummary">
+        <source>{snapshot}: {from} to {to} ms of {whole}, {samples} samples</source>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot}: с {from} до {to} мс из {whole}, выборок: {samples}</target>
+        <note>The Profiler window's status over a stretch of a run's snapshot.</note>
+      </trans-unit>
+      <trans-unit id="NoCollections">
+        <source>No garbage collections ran</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сборки мусора не выполнялись</target>
+        <note>The Profiler window's GC tab where none ran.</note>
+      </trans-unit>
+      <trans-unit id="CollectionsSummary">
+        <source>{count} collections ({generations}), the program paused {paused} ms in all, {longest} ms at the longest</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сборок: {count} ({generations}); общая пауза программы — {paused} мс, наибольшая — {longest} мс</target>
+        <note>The Profiler window's GC tab: how many collections, how many of each generation, and the pauses.</note>
+      </trans-unit>
+      <trans-unit id="OfGeneration">
+        <source>{count} of generation {generation}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поколение {generation}: {count}</target>
+        <note>How many garbage collections were of one generation, in the GC tab's summary.</note>
+      </trans-unit>
+      <trans-unit id="EventPipeTraces">
+        <source>EventPipe traces</source>
+        <target state="translated" state-qualifier="leveraged-mt">Трейсы EventPipe</target>
+        <note>The kind of file Open Snapshot's panel offers (.nettrace).</note>
+      </trans-unit>
+      <trans-unit id="TakeIntoOutputAsked">
+        <source>{why}. Take it anyway?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why}. Всё равно сделать снимок?</target>
+        <note>The question before a memory snapshot only the program's runtime can write, into the program's own output: why it must be so.</note>
+      </trans-unit>
+      <trans-unit id="TakeSnapshotAnswer">
+        <source>Take Snapshot</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сделать снимок</target>
+        <note>The button taking a memory snapshot that the program's runtime writes into its output.</note>
+      </trans-unit>
+      <trans-unit id="ComparingSnapshots">
+        <source>Comparing snapshots…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сравнение снимков…</target>
+        <note>The Memory tab while it compares two memory snapshots.</note>
+      </trans-unit>
+      <trans-unit id="BuildingPathsToRoots">
+        <source>Building the shortest paths to roots…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Построение кратчайших путей к корням…</target>
+        <note>The Memory tab while it works out the shortest paths from the GC roots to the objects chosen.</note>
+      </trans-unit>
+      <trans-unit id="MeasureLegend">
+        <source>Measure</source>
+        <target state="translated" state-qualifier="leveraged-mt">Измерение</target>
+        <note>The Avalonia Frames page's legend: the part of a frame's bar spent measuring.</note>
+      </trans-unit>
+      <trans-unit id="ArrangeLegend">
+        <source>Arrange</source>
+        <target state="translated" state-qualifier="leveraged-mt">Размещение</target>
+        <note>The Avalonia Frames page's legend: the part of a frame's bar spent arranging.</note>
+      </trans-unit>
+      <trans-unit id="RenderLegend">
+        <source>Render</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отрисовка</target>
+        <note>The Avalonia Frames page's legend: the part of a frame's bar spent recording what to render.</note>
+      </trans-unit>
+      <trans-unit id="OtherUiWorkLegend">
+        <source>Other UI work</source>
+        <target state="translated" state-qualifier="leveraged-mt">Прочая работа интерфейса</target>
+        <note>The Avalonia Frames page's legend: the rest of a frame's work on the UI thread.</note>
+      </trans-unit>
+      <trans-unit id="CompositorLegend">
+        <source>Compositor</source>
+        <target state="translated" state-qualifier="leveraged-mt">Компоновщик</target>
+        <note>The Avalonia Frames page's legend: the part of a frame's bar the compositor spent drawing it.</note>
+      </trans-unit>
+      <trans-unit id="PhysicsLegend">
+        <source>Physics</source>
+        <target state="translated" state-qualifier="leveraged-mt">Физика</target>
+        <note>The Godot Frames page's legend: the part of a frame's bar spent on physics steps.</note>
+      </trans-unit>
+      <trans-unit id="SampledCSharpLegend">
+        <source>C# (sampled)</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# (выборки)</target>
+        <note>The Godot Frames page's legend: the part of a frame's bar spent in the C# the engine called, as sampled.</note>
+      </trans-unit>
+      <trans-unit id="NoAvaloniaFrames">
+        <source>No Avalonia frames in this run: Passenger records an Avalonia app's frames, layout and rendering when it profiles one it launched (Profile) or one Run or Debug started (Attach Profiler)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет данных о кадрах Avalonia. Чтобы Passenger записал кадры, компоновку и отрисовку, выберите «Профилировать» или подключите профилировщик к приложению, запущенному командой «Запустить» или «Начать отладку».</target>
+        <note>The Frames page of a run with no Avalonia frames. Profile and Attach Profiler are commands' titles.</note>
+      </trans-unit>
+      <trans-unit id="AvaloniaFramesInContainer">
+        <source>No Avalonia frames in this run: it ran in container {container}, where Passenger puts no inspector to record an Avalonia app's frames, layout and rendering. Profile the app on this machine (Profile, or Attach Profiler to what Run or Debug started there) for them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет данных о кадрах Avalonia. В контейнере {container} Passenger не запускает инспектор для записи кадров, компоновки и отрисовки. На этом компьютере выберите «Профилировать» или подключите профилировщик к приложению, запущенному командой «Запустить» или «Начать отладку».</target>
+        <note>The Frames page of a run in a container. {container} is the container's name; Profile and Attach Profiler are commands' titles.</note>
+      </trans-unit>
+      <trans-unit id="AvaloniaFramesSummary">
+        <source>{frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms on the UI thread at the median, {longest} ms at the longest (frame {number}); measuring {measuring} ms, arranging {arranging} ms, rendering {rendering} ms, the compositor {compositor} ms in all. Choose a frame for its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{frames, plural, one {# кадр} few {# кадра} many {# кадров} other {# кадра}}: медиана — {median} мс в потоке интерфейса, максимум — {longest} мс (кадр {number}); измерение — {measuring} мс, размещение — {arranging} мс, отрисовка — {rendering} мс, компоновщик — всего {compositor} мс. Выберите кадр, чтобы увидеть его отдельно.</target>
+        <note>The Avalonia Frames page's line over its table: the frames' times. {number} is the longest frame's number; the other arguments are milliseconds, written.</note>
+      </trans-unit>
+      <trans-unit id="AvaloniaFrameSummary">
+        <source>Frame {number} at {at} ms: {duration} ms on the UI thread, {measurePasses, plural, one {{measurePasses, number} measure pass} other {{measurePasses, number} measure passes}} and {arrangePasses, plural, one {{arrangePasses, number} arrange pass} other {{arrangePasses, number} arrange passes}} ({measures, plural, one {{measures, number} measure} other {{measures, number} measures}}, {arranges, plural, one {{arranges, number} arrange} other {{arranges, number} arranges}}); measuring {measuring} ms, arranging {arranging} ms, rendering {rendering} ms, then the compositor {compositor} ms.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Кадр {number} на отметке {at} мс: {duration} мс в потоке интерфейса, {measurePasses, plural, one {# проход измерения} few {# прохода измерения} many {# проходов измерения} other {# прохода измерения}} и {arrangePasses, plural, one {# проход размещения} few {# прохода размещения} many {# проходов размещения} other {# прохода размещения}} ({measures, plural, one {# измерение} few {# измерения} many {# измерений} other {# измерения}}, {arranges, plural, one {# размещение} few {# размещения} many {# размещений} other {# размещения}}); измерение — {measuring} мс, размещение — {arranging} мс, отрисовка — {rendering} мс, затем компоновщик — {compositor} мс.</target>
+        <note>The Avalonia Frames page's line over its table for the frame chosen. {at} is when the frame began, in milliseconds from the run's start; the times are milliseconds, written.</note>
+      </trans-unit>
+      <trans-unit id="ControlsOfType">
+        <source>{count, plural, one {{count, number} control} other {{count, number} controls}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# элемент управления} few {# элемента управления} many {# элементов управления} other {# элемента управления}}</target>
+        <note>The tip of a control type's row on the Avalonia Frames page: how many of its controls the frames laid out.</note>
+      </trans-unit>
+      <trans-unit id="FrameTip">
+        <source>Frame {number}: {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Кадр {number}: {time}</target>
+        <note>The tip at the pointer on a Frames page's chart of frames (an Avalonia app's or a Godot game's): the frame's number in the run, counted from 1, and how long it took.</note>
+      </trans-unit>
+      <trans-unit id="Milliseconds">
+        <source>{ms} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">{ms} мс</target>
+        <note>A time in a Frames page's column, in milliseconds.</note>
+      </trans-unit>
+      <trans-unit id="GameFramesJoining">
+        <source>Godot measures GDScript by function and frame, not by caller, and the C# samples see GDScript only as Godot's own code, so the two are joined by frame: a C# method a GDScript function calls counts in that function's time in all, and a GDScript function C# calls in the time of C#'s call into Godot (GodotObject.Call, say).</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot измеряет GDScript по функциям и кадрам, а не по вызывающему коду, а выборки C# видят GDScript только как собственный код Godot, поэтому они соединяются по кадру: метод C#, вызванный функцией GDScript, учитывается во времени этой функции с учётом вызовов, а функция GDScript, вызванная из C#, — во времени вызова C# в Godot (например, GodotObject.Call).</target>
+        <note>The Godot Frames page's note under its summary on how its two languages' times meet. GodotObject.Call is a method's name.</note>
+      </trans-unit>
+      <trans-unit id="NoGodotFrames">
+        <source>No Godot frames in this run: Passenger records a Godot game's own frame profile beside its samples when it profiles one Run, Debug or Profile started</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет данных о кадрах Godot. При профилировании Passenger записывает профиль кадров вместе с выборками, если игру запустили командой «Запустить», «Начать отладку» или «Профилировать».</target>
+        <note>The Godot Frames page of a game's run that recorded no frames. Run, Debug and Profile are commands' titles.</note>
+      </trans-unit>
+      <trans-unit id="GameFrameSummary">
+        <source>Frame {number} at {at} ms: {duration} ms; physics {physics} ms, GDScript's own {script} ms, C# {sharp} ms (sampled), Godot's own {godot} ms.{drawn, select, headless { It ran headless, so Godot drew nothing: no render stages.} unstaged { Godot's renderer told no stages of these frames.} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Кадр {number} на отметке {at} мс: {duration} мс; физика — {physics} мс, сам GDScript — {script} мс, C# — {sharp} мс (по выборкам), сам Godot — {godot} мс.{drawn, select, headless { Игра выполнялась без окна, поэтому Godot ничего не отрисовал: этапов отрисовки нет.} unstaged { Отрисовщик Godot не сообщил этапов для этих кадров.} other {}}</target>
+        <note>The Godot Frames page's line over its table for the frame chosen: its times in milliseconds, written; {drawn} is headless where the game drew nothing, unstaged where Godot's renderer told no stages of it.</note>
+      </trans-unit>
+      <trans-unit id="GameFramesSummary">
+        <source>{engine}, {frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms at the median, {longest} ms at the longest (frame {number}); physics {physics} ms, GDScript's own {script} ms, C# {sharp} ms (sampled), Godot's own {godot} ms in all.{drawn, select, headless { It ran headless, so Godot drew nothing: no render stages.} unstaged { Godot's renderer told no stages of these frames.} other {}} Choose a frame for its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{engine}, {frames, plural, one {# кадр} few {# кадра} many {# кадров} other {# кадра}}: медиана — {median} мс, максимум — {longest} мс (кадр {number}); всего: физика — {physics} мс, сам GDScript — {script} мс, C# — {sharp} мс (по выборкам), сам Godot — {godot} мс.{drawn, select, headless { Игра выполнялась без окна, поэтому Godot ничего не отрисовал: этапов отрисовки нет.} unstaged { Отрисовщик Godot не сообщил этапов для этих кадров.} other {}} Выберите кадр, чтобы увидеть его отдельно.</target>
+        <note>The Godot Frames page's line over its table: {engine} names the engine and its version (Godot 4.7.2), then the frames' times in milliseconds, written; {drawn} is headless where the game drew nothing, unstaged where Godot's renderer told no stages of these frames.</note>
+      </trans-unit>
+      <trans-unit id="EngineCalledCSharp">
+        <source>C# the engine called (sampled)</source>
+        <target state="translated" state-qualifier="leveraged-mt">C#, вызванный движком (по выборкам)</target>
+        <note>A kind of work in the Godot Frames page's table: the C# methods Godot called, as sampled.</note>
+      </trans-unit>
+      <trans-unit id="ScriptsCallsIntoGodot">
+        <source>Scripts' calls into Godot's API</source>
+        <target state="translated" state-qualifier="leveraged-mt">Вызовы скриптов в API Godot</target>
+        <note>A kind of work in the Godot Frames page's table: the scripts' calls into the engine.</note>
+      </trans-unit>
+      <trans-unit id="RenderingOnCpu">
+        <source>Rendering (CPU)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Отрисовка (CPU)</target>
+        <note>A kind of work in the Godot Frames page's table: the renderer's stages, timed on the CPU.</note>
+      </trans-unit>
+      <trans-unit id="GodotNativeCode">
+        <source>Godot's native code, scripts it ran among it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Собственный машинный код Godot, включая выполненные им скрипты</target>
+        <note>What a C# row of the Godot Frames page stands for where the samples saw Godot's own native code.</note>
+      </trans-unit>
+      <trans-unit id="CalledFrom">
+        <source>from {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">из {file}</target>
+        <note>Where a call into Godot's API was made, beside its row on the Godot Frames page: the script file's name.</note>
+      </trans-unit>
+      <trans-unit id="ServerKind">
+        <source>server</source>
+        <target state="translated" state-qualifier="leveraged-mt">сервер</target>
+        <note>What a row of the Godot Frames page is: one of Godot's servers, named beside it.</note>
+      </trans-unit>
+      <trans-unit id="StageOnGpu">
+        <source>GPU {ms} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">GPU {ms} мс</target>
+        <note>A render stage's time on the GPU, beside its row on the Godot Frames page, in milliseconds.</note>
+      </trans-unit>
+      <trans-unit id="ObjectsLetGo">
+        <source>objects let go</source>
+        <target state="translated" state-qualifier="leveraged-mt">объекты выгружены</target>
+        <note>Beside a memory snapshot's name in its list: it has let go of the objects it read, keeping what it counted.</note>
+      </trans-unit>
+      <trans-unit id="CollectionsRow">
+        <source>GC</source>
+        <target state="translated" state-qualifier="leveraged-mt">GC</target>
+        <note>The profiler timeline's row of garbage collections, named short beside the threads' rows (GC is short for garbage collection).</note>
+      </trans-unit>
+      <trans-unit id="TimelineSaid">
+        <source>Timeline of {duration}: {threads, plural, one {{threads, number} thread} other {{threads, number} threads}} and {collections, plural, one {{collections, number} garbage collection} other {{collections, number} garbage collections}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Хронология, {duration}: {threads, plural, one {# поток} few {# потока} many {# потоков} other {# потока}} и {collections, plural, one {# сборка мусора} few {# сборки мусора} many {# сборок мусора} other {# сборки мусора}}</target>
+        <note>What a screen reader hears the Profiler's timeline called: how long the run is (a while, 2.4 s), how many threads it shows and how many garbage collections ran.</note>
+      </trans-unit>
+      <trans-unit id="TimelineWhole">
+        <source>The whole run</source>
+        <target state="translated" state-qualifier="leveraged-mt">Весь запуск</target>
+        <note>What a screen reader hears the Profiler's timeline stand at while no stretch of the run is chosen.</note>
+      </trans-unit>
+      <trans-unit id="TimelineChosen">
+        <source>{from} to {to} chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выбрано: от {from} до {to}</target>
+        <note>What a screen reader hears the Profiler's timeline stand at: the stretch chosen, each end a while from the run's start (1.2 s).</note>
+      </trans-unit>
+      <trans-unit id="TimelineAt">
+        <source>{lane} at {time}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{lane} на отметке {time}</target>
+        <note>The Profiler timeline's tip: the row under the pointer (a thread's name, or GC for the garbage collections) and the moment there, a while from the run's start (1.2 s).</note>
+      </trans-unit>
+      <trans-unit id="TimelineCollection">
+        <source>Garbage collection {collection, number} of generation {generation, number}: the program paused {pause}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сборка мусора {collection, number}, поколение {generation, number}: программа приостановлена на {pause}</target>
+        <note>The Profiler timeline's tip over a garbage collection: its number in the run, its generation (0, 1 or 2) and how long it paused the program (a while, 12 ms).</note>
+      </trans-unit>
+      <trans-unit id="MoreBy">
+        <source>+{amount}</source>
+        <target state="translated" state-qualifier="leveraged-mt">+{amount}</target>
+        <note>A number in a memory snapshot comparison's table that grew: by how many objects or bytes (+1,234, +1.5 MB).</note>
+      </trans-unit>
+      <trans-unit id="LessBy">
+        <source>−{amount}</source>
+        <target state="translated" state-qualifier="leveraged-mt">−{amount}</target>
+        <note>A number in a memory snapshot comparison's table that shrank: by how many objects or bytes (−1,234, −1.5 MB); the sign is the minus sign U+2212.</note>
+      </trans-unit>
+      <trans-unit id="SnapshotTakenAt">
+        <source>{snapshot} ({time})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot} ({time})</target>
+        <note>A memory snapshot in Compare With's menu: its name (Snapshot 2) and when it was taken (14:02:11).</note>
+      </trans-unit>
+      <trans-unit id="ObjectsTab">
+        <source>Objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Объекты</target>
+        <note>A tab of an object set on the profiler's Memory page: the set's objects.</note>
+      </trans-unit>
+      <trans-unit id="PathsToRootsTab">
+        <source>Shortest Paths to Roots</source>
+        <target state="translated" state-qualifier="leveraged-mt">Кратчайшие пути к корням</target>
+        <note>A tab of an object set on the profiler's Memory page: the shortest paths from a GC root that keep its objects alive.</note>
+      </trans-unit>
+      <trans-unit id="KeyPathsTab">
+        <source>Key Retention Paths</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ключевые пути удержания</target>
+        <note>A tab of an object set on the profiler's Memory page: the distinct paths from a GC root that keep most of its objects alive.</note>
+      </trans-unit>
+      <trans-unit id="AsyncTab">
+        <source>Async</source>
+        <target state="translated" state-qualifier="leveraged-mt">Асинхронность</target>
+        <note>A Profiler window's tab: the program's async operations, each from its first await to its end, and what it awaited.</note>
+      </trans-unit>
+      <trans-unit id="AsyncOperationColumn">
+        <source>Async operation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Асинхронная операция</target>
+        <note>The Profiler's Async page: the column naming each async method, or what it awaited under it.</note>
+      </trans-unit>
+      <trans-unit id="LongestColumn">
+        <source>Longest</source>
+        <target state="translated" state-qualifier="leveraged-mt">Самый долгий</target>
+        <note>The Profiler's Async page: the column of each operation's longest run, from its first await to its end.</note>
+      </trans-unit>
+      <trans-unit id="AsyncInAllColumn">
+        <source>In all</source>
+        <target state="translated" state-qualifier="leveraged-mt">Всего</target>
+        <note>The Profiler's Async page: the column of each operation's runs' time added up.</note>
+      </trans-unit>
+      <trans-unit id="RunsColumn">
+        <source>Runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запуски</target>
+        <note>The Profiler's Async page: the column counting each operation's runs, or each awaited thing's awaits.</note>
+      </trans-unit>
+      <trans-unit id="RunningColumn">
+        <source>Running</source>
+        <target state="translated" state-qualifier="leveraged-mt">Выполнение</target>
+        <note>The Profiler's Async page: the column of the time an operation's runs ran on a thread (its continuations).</note>
+      </trans-unit>
+      <trans-unit id="AwaitingColumn">
+        <source>Awaiting</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ожидание</target>
+        <note>The Profiler's Async page: the column of the time an operation's runs spent awaiting rather than running.</note>
+      </trans-unit>
+      <trans-unit id="MethodColumn">
+        <source>Method</source>
+        <target state="translated" state-qualifier="leveraged-mt">Метод</target>
+        <note>The Profiler's Hot Spots page: the column naming each method.</note>
+      </trans-unit>
+      <trans-unit id="ShareColumn">
+        <source>Share</source>
+        <target state="translated" state-qualifier="leveraged-mt">Доля</target>
+        <note>A Profiler table's column of each row's share of the whole, a percentage: of the run's time spent in a method itself on the Hot Spots page, of all the run allocated on the Allocations page.</note>
+      </trans-unit>
+      <trans-unit id="SizeColumn">
+        <source>Size</source>
+        <target state="translated" state-qualifier="leveraged-mt">Размер</target>
+        <note>A Profiler table's column of sizes in bytes: what the run allocated of a type, on the Allocations page; a kept snapshot's file, on the Snapshots page.</note>
+      </trans-unit>
+      <trans-unit id="CollectionColumn">
+        <source>Collection</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сборка</target>
+        <note>The Profiler's GC page: the column numbering each garbage collection in the run.</note>
+      </trans-unit>
+      <trans-unit id="GenerationColumn">
+        <source>Generation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Поколение</target>
+        <note>The Profiler's GC page: the column of each garbage collection's generation (0, 1 or 2).</note>
+      </trans-unit>
+      <trans-unit id="WhenColumn">
+        <source>When</source>
+        <target state="translated" state-qualifier="leveraged-mt">Когда</target>
+        <note>A Profiler table's column of when each row happened: a garbage collection's time into the run on the GC page, a kept snapshot's date and time on the Snapshots page.</note>
+      </trans-unit>
+      <trans-unit id="PauseColumn">
+        <source>Pause</source>
+        <target state="translated" state-qualifier="leveraged-mt">Пауза</target>
+        <note>The Profiler's GC page: the column of how long each garbage collection paused the program.</note>
+      </trans-unit>
+      <trans-unit id="ReasonColumn">
+        <source>Reason</source>
+        <target state="translated" state-qualifier="leveraged-mt">Причина</target>
+        <note>The Profiler's GC page: the column of why each garbage collection ran, in the runtime's own words.</note>
+      </trans-unit>
+      <trans-unit id="ProgramColumn">
+        <source>Program</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа</target>
+        <note>The Profiler's Snapshots page: the column naming the program each kept snapshot is of.</note>
+      </trans-unit>
+      <trans-unit id="AsyncSummary">
+        <source>{runs, plural, one {{runs, number} run} other {{runs, number} runs}} of {operations, plural, one {{operations, number} async operation} other {{operations, number} async operations}}, each timed from its first await to its end{unended, plural, =0 {} one {; {unended, number} had not ended when the trace did} other {; {unended, number} had not ended when the trace did}}{lost, plural, =0 {} one {; the runtime dropped {lost, number} event from the trace, so a run or an await may be missing} other {; the runtime dropped {lost, number} events from the trace, so runs or awaits may be missing}}. Choosing one marks its runs on the timeline; opening one shows what it awaited, in turn.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Запусков: {runs, number}. Асинхронных операций: {operations, number}. Длительность каждой операции измеряется от первого await до завершения.{unended, plural, =0 {} one { К концу трейса не завершилась # операция.} few { К концу трейса не завершились # операции.} many { К концу трейса не завершилось # операций.} other { К концу трейса не завершились # операции.}}{lost, plural, =0 {} one { Среда выполнения потеряла # событие. В трейсе могут отсутствовать запуски или вызовы await.} few { Среда выполнения потеряла # события. В трейсе могут отсутствовать запуски или вызовы await.} many { Среда выполнения потеряла # событий. В трейсе могут отсутствовать запуски или вызовы await.} other { Среда выполнения потеряла # события. В трейсе могут отсутствовать запуски или вызовы await.}} Выберите операцию, чтобы выделить её запуски на временной шкале. Раскройте операцию, чтобы увидеть, чего и в каком порядке она ожидала.</target>
+        <note>The line over the Profiler's Async page: how many runs of how many async operations (methods) the stretch shown holds, how many were still going as the trace ended, and how many events the runtime dropped (its buffers full).</note>
+      </trans-unit>
+      <trans-unit id="AsyncNotListed">
+        <source>Methods compiled as runtime async (.NET 11's runtime-async=on, as .NET 11's own libraries are) give the runtime no task events, so they are not listed: a task one returns shows as a task the runtime names no operation of.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Методы, скомпилированные как runtime async (runtime-async=on в .NET 11, как и собственные библиотеки .NET 11), не дают среде выполнения событий задач, поэтому они не перечислены: задача, которую возвращает один из них, показывается как задача, для которой среда выполнения не называет операцию.</target>
+        <note>The Profiler's Async page, under its summary: which async methods it cannot list, and why. runtime-async=on is a compiler switch, written as it is.</note>
+      </trans-unit>
+      <trans-unit id="AsyncLeftOut">
+        <source>The read had room for {room} of async operations, so it kept the longest: {runs, plural, one {{runs, number} run} other {{runs, number} runs}} and {awaits, plural, one {{awaits, number} await} other {{awaits, number} awaits}} shorter than {shortest} were left out{late, plural, =0 {} one {, and {late, number} more that came once that room was full} other {, and {late, number} more that came once that room was full}}. The counts and times here are those of what was kept.</source>
+        <target state="translated" state-qualifier="leveraged-mt">При чтении хватило места для {room} асинхронных операций, поэтому сохранены самые длительные: {runs, plural, one {# запуск} few {# запуска} many {# запусков} other {# запуска}} и {awaits, plural, one {# ожидание} few {# ожидания} many {# ожиданий} other {# ожидания}} короче {shortest} были исключены{late, plural, =0 {} one {, а также ещё # операция, поступившая после заполнения этого объёма памяти} few {, а также ещё # операции, поступившие после заполнения этого объёма памяти} many {, а также ещё # операций, поступивших после заполнения этого объёма памяти} other {, а также ещё # операции, поступившие после заполнения этого объёма памяти}}. Числа и времена здесь относятся только к сохранённому.</target>
+        <note>The Profiler's Async page, under its summary, where a long recording's async operations needed more memory than the read had: {room} that memory, a size (1.2 GB); how many runs and how many awaits shorter than {shortest} (a time, "0.41 ms") it left out to keep the longest; {late} how many runs and awaits it left out whatever their length once the memory was full. Said to AI agents too, in English.</note>
+      </trans-unit>
+      <trans-unit id="NoAsyncOperations">
+        <source>{why, select, off {{setting} was off when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why, select, off {Настройка «{setting}» была отключена в начале этого запуска, поэтому его асинхронные операции не записывались} other {Асинхронные операции не записаны: программа не ожидала ни одной незавершённой задачи, либо в её трейсе нет событий задач}}</target>
+        <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings: its page, then its label, as Settings names them.</note>
+      </trans-unit>
+      <trans-unit id="AwaitedUnnamedTask">
+        <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>
+        <target state="translated" state-qualifier="leveraged-mt">Задача, для которой среда выполнения не называет операцию: задача ввода-вывода, блокировки или метода runtime-async</target>
+        <note>A row of the Profiler's Async page: what an async operation awaited, a task the runtime's events name nothing of.</note>
+      </trans-unit>
+      <trans-unit id="AwaitedLeftOut">
+        <source>{operation} (runs left out)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{operation} (запуски исключены)</target>
+        <note>A row of the Profiler's Async page: what an async operation awaited, {operation} an async method as its code names it ("Shop.Orders.GetAsync"), whose runs the read left out where a long recording needed more memory than it had, timed by the awaits alone.</note>
+      </trans-unit>
+      <trans-unit id="AwaitedNoTask">
+        <source>No task: a ValueTask's own source (a socket's, a pipe's, a channel's) or another awaitable</source>
+        <target state="translated" state-qualifier="leveraged-mt">Нет задачи: собственный источник ValueTask (сокета, конвейера или канала) или иной awaitable</target>
+        <note>A row of the Profiler's Async page: what an async operation awaited where the runtime told of no task, as a ValueTask a socket gives.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

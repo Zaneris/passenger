@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="ru" original="../TelemetryWords.resx">
+    <body>
+      <trans-unit id="TraceRow">
+        <source>{title} · {took}{failed, select, true { · Error} other {}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{title} · {took}{failed, select, true { · Ошибка} other {}}</target>
+        <note>A row of the Aspire window's Traces list: the trace's title (its root span's name, as the program named it), how long it took (TookMilliseconds or TookUnknown) and, where a span of it failed, that it did.</note>
+      </trans-unit>
+      <trans-unit id="SpanRow">
+        <source>{source} · {name} · {took} · {status}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{source} · {name} · {took} · {status}</target>
+        <note>A row of the Aspire window's span hierarchy: the service that made the span, its name as the program named it, how long it took (TookMilliseconds or TookUnknown) and its status as OpenTelemetry names it (Ok, Error, Unset), kept as the program sent it.</note>
+      </trans-unit>
+      <trans-unit id="TookMilliseconds">
+        <source>{milliseconds, number} ms</source>
+        <target state="translated" state-qualifier="leveraged-mt">{milliseconds, number} мс</target>
+        <note>How long a trace or span took, in milliseconds, said in a row of the Aspire window's traces.</note>
+      </trans-unit>
+      <trans-unit id="TookUnknown">
+        <source>Duration unavailable</source>
+        <target state="translated" state-qualifier="leveraged-mt">Длительность недоступна</target>
+        <note>Said in a row of the Aspire window's traces in place of how long a trace or span took, where the dashboard sent none.</note>
+      </trans-unit>
+      <trans-unit id="StructuredLogs">
+        <source>Structured logs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Структурированные логи</target>
+        <note>The Telemetry tab's page and list of a run's structured logs.</note>
+      </trans-unit>
+      <trans-unit id="Traces">
+        <source>Traces</source>
+        <target state="translated" state-qualifier="leveraged-mt">Трейсы</target>
+        <note>The Telemetry tab's page and list of a run's traces.</note>
+      </trans-unit>
+      <trans-unit id="SpanHierarchy">
+        <source>Trace span hierarchy</source>
+        <target state="translated" state-qualifier="leveraged-mt">Иерархия спанов трейса</target>
+        <note>The accessible name of the list of a trace's spans.</note>
+      </trans-unit>
+      <trans-unit id="ShowLogTrace">
+        <source>Show the structured log's trace and span</source>
+        <target state="translated" state-qualifier="leveraged-mt">Показать трейс и спан структурированного лога</target>
+        <note>The logs page's button going to the chosen log's trace.</note>
+      </trans-unit>
+      <trans-unit id="LogHasNoTrace">
+        <source>The log chosen names no trace</source>
+        <target state="translated" state-qualifier="leveraged-mt">У выбранного лога нет трейса</target>
+        <note>Why the logs page's Show the structured log's trace and span is greyed: the chosen log was written outside any trace.</note>
+      </trans-unit>
+      <trans-unit id="ShowSpanLogs">
+        <source>Show a retained log of this trace and span</source>
+        <target state="translated" state-qualifier="leveraged-mt">Показать сохранённый лог этого трейса и спана</target>
+        <note>The traces page's button going to the chosen span's logs.</note>
+      </trans-unit>
+      <trans-unit id="LogsStreamHere">
+        <source>Structured logs stream here while this page is shown.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Структурированные логи поступают сюда, пока открыта эта страница.</target>
+        <note>The logs page's words before anything is read.</note>
+      </trans-unit>
+      <trans-unit id="TracesStreamHere">
+        <source>Traces stream here while this page is shown.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Трейсы поступают сюда, пока открыта эта страница.</target>
+        <note>The traces page's words before anything is read.</note>
+      </trans-unit>
+      <trans-unit id="Connecting">
+        <source>Connecting to dashboard telemetry…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Подключение к телеметрии дашборда…</target>
+        <note>A page's words while it connects to the dashboard.</note>
+      </trans-unit>
+      <trans-unit id="LiveTraces">
+        <source>Live · {count, plural, one {# retained trace} other {# retained traces}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">В реальном времени · {count, plural, one {# сохранённый трейс} few {# сохранённых трейса} many {# сохранённых трейсов} other {# сохранённого трейса}}</target>
+        <note>The traces page's words as they stream: how many the dashboard keeps.</note>
+      </trans-unit>
+      <trans-unit id="LiveLogs">
+        <source>Live · {count, plural, one {# retained structured log} other {# retained structured logs}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">В реальном времени · {count, plural, one {# сохранённый структурированный лог} few {# сохранённых структурированных лога} many {# сохранённых структурированных логов} other {# сохранённого структурированного лога}}</target>
+        <note>The logs page's words as they stream: how many the dashboard keeps.</note>
+      </trans-unit>
+      <trans-unit id="Ended">
+        <source>Telemetry ended. Refresh to reconnect.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Телеметрия завершена. Обновите страницу, чтобы подключиться снова.</target>
+        <note>A page's words once the dashboard's stream ended.</note>
+      </trans-unit>
+      <trans-unit id="FailedReconnect">
+        <source>{reason}. Refresh to reconnect.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{reason}. Обновите страницу, чтобы подключиться снова.</target>
+        <note>A page's words once its read failed; {reason} says what failed.</note>
+      </trans-unit>
+      <trans-unit id="NoDashboard">
+        <source>{run}'s dashboard is not up: it has no logs or traces to read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Дашборд {run} не запущен: в нём нет логов и трейсов для чтения</target>
+        <note>Why a run's logs and traces cannot be read.</note>
+      </trans-unit>
+      <trans-unit id="Unread">
+        <source>The dashboard's logs and traces could not be read: {reason}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не удалось прочитать логи и трейсы дашборда: {reason}</target>
+        <note>A failed read of a dashboard; {reason} is its own words, secrets masked.</note>
+      </trans-unit>
+      <trans-unit id="NoProgram">
+        <source>{name} runs no .NET program on this machine to read metrics from</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} не выполняет на этом компьютере программу .NET, из которой можно читать метрики</target>
+        <note>The Stats page's words for a run with no .NET program here.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForMetrics">
+        <source>Waiting for {name}'s first metrics…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ожидание первых метрик {name}…</target>
+        <note>The Stats page's words until the program's first readings come.</note>
+      </trans-unit>
+      <trans-unit id="Failed">
+        <source>{name}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {why}</target>
+        <note>The Stats page's words where reading the program's metrics failed.</note>
+      </trans-unit>
+      <trans-unit id="WaitingForPort">
+        <source>Waiting for {name}'s runtime to open its diagnostic port…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ожидание открытия диагностического порта средой выполнения {name}…</target>
+        <note>The Stats page's words while the program's runtime starts.</note>
+      </trans-unit>
+      <trans-unit id="AskingAgain">
+        <source>{name}: {why}; asking again…</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {why}; повторный запрос…</target>
+        <note>The Stats page's words where a read failed and is asked again.</note>
+      </trans-unit>
+      <trans-unit id="EndedBefore">
+        <source>{name} ended before its first metrics</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа {name} завершилась до появления первых метрик</target>
+        <note>The Stats page's words where the program ended before any reading.</note>
+      </trans-unit>
+      <trans-unit id="EndedAfter">
+        <source>{name} ended: its metrics stop at its end</source>
+        <target state="translated" state-qualifier="leveraged-mt">Программа {name} завершилась: новых метрик не будет</target>
+        <note>The Stats page's words once the program ended.</note>
+      </trans-unit>
+      <trans-unit id="NoneThisSecond">
+        <source>none this second</source>
+        <target state="translated" state-qualifier="leveraged-mt">нет в эту секунду</target>
+        <note>A histogram's line for a second it measured nothing.</note>
+      </trans-unit>
+      <trans-unit id="SentEverySecond">
+        <source>{name}: sent every second</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: метрики поступают каждую секунду</target>
+        <note>The Stats page's words for metrics a source sends (a Godot game's monitors).</note>
+      </trans-unit>
+      <trans-unit id="ReadEverySecond">
+        <source>{name}, process {process}{container, select, true { in its container} other {}}: read every second</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, процесс {process}{container, select, true { в своём контейнере} other {}}: чтение каждую секунду</target>
+        <note>The Stats page's words once the program's metrics are read; {process} is its id.</note>
+      </trans-unit>
+      <trans-unit id="NoLogWithTrace">
+        <source>No log with a trace is selected</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не выбран лог с трейсом</target>
+        <note>Show Trace refused: the log chosen carries no trace.</note>
+      </trans-unit>
+      <trans-unit id="NoTraceSpan">
+        <source>No trace span is selected</source>
+        <target state="translated" state-qualifier="leveraged-mt">Не выбран спан трейса</target>
+        <note>Show Related Logs refused: no span of a trace is chosen.</note>
+      </trans-unit>
+      <trans-unit id="SendsElsewhere">
+        <source>{name} sends its logs and traces where its own {variables} {count, plural, one {says} other {say}}, so Passenger's dashboard is not started for it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} отправляет логи и трейсы {count, plural, =1 {по адресу, который задаёт переменная {variables}} one {по адресу, который задают переменные {variables}} few {по адресу, который задают переменные {variables}} many {по адресу, который задают переменные {variables}} other {по адресу, который задают переменные {variables}}}. Поэтому Passenger не запускает дашборд для {name}</target>
+        <note>A run's note: the program's own OpenTelemetry variables send its telemetry elsewhere.</note>
+      </trans-unit>
+      <trans-unit id="Uncollected">
+        <source>{name} runs without its logs and traces collected: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} выполняется без сбора логов и трейсов: {why}</target>
+        <note>A run's note: Passenger's dashboard did not start, and why.</note>
+      </trans-unit>
+      <trans-unit id="GoToDashboard">
+        <source>{name}'s logs and traces go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
+        <target state="translated" state-qualifier="leveraged-mt">Логи и трейсы {name} поступают в дашборд Aspire ({dashboard}). Эти данные доступны агенту и видны на вкладке «Телеметрия» окна «Контейнеры»</target>
+        <note>A run's note: its telemetry goes to Passenger's dashboard.</note>
+      </trans-unit>
+      <trans-unit id="SentGoToDashboard">
+        <source>{name}'s {sent} go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} отправляет данные ({sent}) в дашборд Aspire ({dashboard}). Эти данные доступны агенту и видны на вкладке «Телеметрия» окна «Контейнеры»</target>
+        <note>A run's note: the kinds of telemetry named ({sent}) go to Passenger's dashboard.</note>
+      </trans-unit>
+      <trans-unit id="Signal">
+        <source>{signal, select, logs {logs} traces {traces} other {metrics}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{signal, select, logs {логи} traces {трейсы} other {метрики}}</target>
+        <note>A kind of telemetry a program sends, in a list after SentGoToDashboard's {name}'s ({signal}: logs, traces, metrics).</note>
+      </trans-unit>
+      <trans-unit id="RestElsewhere">
+        <source>The rest of what {name} sends goes where its own {variables} {count, plural, one {says} other {say}}, without the dashboard's key</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} отправляет остальные данные {count, plural, =1 {по адресу, который задаёт переменная {variables}} one {по адресу, который задают переменные {variables}} few {по адресу, который задают переменные {variables}} many {по адресу, который задают переменные {variables}} other {по адресу, который задают переменные {variables}}}, без ключа дашборда</target>
+        <note>A run's note: the rest of its telemetry goes where its own variables say.</note>
+      </trans-unit>
+      <trans-unit id="KeepsOwn">
+        <source>{name} keeps its own {variables}, as its environment sets</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} сохраняет собственные значения {variables}, заданные его окружением</target>
+        <note>A run's note: the program keeps its own OpenTelemetry variables.</note>
+      </trans-unit>
+      <trans-unit id="KeepsConfigured">
+        <source>{name} keeps its own {settings}, as its configuration sets</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} сохраняет собственные настройки, заданные в конфигурации: {settings}</target>
+        <note>A run's note: the program keeps its own OpenTelemetry settings, which its configuration files give ({settings}: SettingIn's, listed).</note>
+      </trans-unit>
+      <trans-unit id="SettingIn">
+        <source>{setting} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{setting} ({file})</target>
+        <note>An OpenTelemetry setting named with the configuration file that gives it, in a list of a run's note: OTEL_EXPORTER_OTLP_ENDPOINT in appsettings.Development.json, or in user secrets.</note>
+      </trans-unit>
+      <trans-unit id="DashboardComposeUnwritten">
+        <source>its dashboard's compose file could not be written: {problem}</source>
+        <target state="translated" state-qualifier="leveraged-mt">файл compose его дашборда не удалось записать: {problem}</target>
+        <note>Why a run's logs and traces are not collected: the dashboard's compose file could not be written, {problem} the system's words; a clause after the run's name.</note>
+      </trans-unit>
+      <trans-unit id="DashboardDidNotComeUp">
+        <source>its dashboard did not come up: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">его дашборд не запустился: {said}</target>
+        <note>Why a run's logs and traces are not collected: its dashboard's container did not start, {said} what the engine said; a clause after the run's name.</note>
+      </trans-unit>
+      <trans-unit id="DashboardPortsUnread">
+        <source>its dashboard's ports could not be read ({said})</source>
+        <target state="translated" state-qualifier="leveraged-mt">порты его дашборда не удалось прочитать ({said})</target>
+        <note>Why a run's logs and traces are not collected: docker compose port failed, {said} what it said; a clause after the run's name.</note>
+      </trans-unit>
+      <trans-unit id="KeptUntilStop">
+        <source>{name}'s logs and traces stay in its Telemetry tab until Stop or its next run</source>
+        <target state="translated" state-qualifier="leveraged-mt">Логи и трейсы {name} остаются на вкладке «Телеметрия» до остановки или следующего запуска</target>
+        <note>A run's console, or the status bar, as its program ends by itself: the dashboard its run collected logs and traces in is kept.</note>
+      </trans-unit>
+      <trans-unit id="CountedMedianUnder">
+        <source>{rate}/s, median {median}, 95% under {upper}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rate}/с, медиана {median}, 95% ниже {upper}</target>
+        <note>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, {upper} what 95% of them were under, each in its unit.</note>
+      </trans-unit>
+      <trans-unit id="CountedMedian">
+        <source>{rate}/s, median {median}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{rate}/с, медиана {median}</target>
+        <note>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, in its unit.</note>
+      </trans-unit>
+      <trans-unit id="MedianUnder">
+        <source>median {median}, 95% under {upper}</source>
+        <target state="translated" state-qualifier="leveraged-mt">медиана {median}, 95% ниже {upper}</target>
+        <note>A histogram's value in the Stats tab: {median} its median, {upper} what 95% of them were under, each in its unit.</note>
+      </trans-unit>
+      <trans-unit id="Median">
+        <source>median {median}</source>
+        <target state="translated" state-qualifier="leveraged-mt">медиана {median}</target>
+        <note>A histogram's value in the Stats tab: {median} its median, in its unit.</note>
+      </trans-unit>
+      <trans-unit id="PerSecond">
+        <source>{amount}/s</source>
+        <target state="translated" state-qualifier="leveraged-mt">{amount}/с</target>
+        <note>A rate in the Stats tab: {amount} how many a second, in the instrument's unit; s the symbol for a second.</note>
+      </trans-unit>
+      <trans-unit id="SinceReading">
+        <source>{direction, select, up {up {amount}} down {down {amount}} other {unchanged}} since Passenger began reading</source>
+        <target state="translated" state-qualifier="leveraged-mt">{direction, select, up {больше на {amount}} down {меньше на {amount}} other {без изменений}} с тех пор, как Passenger начал чтение</target>
+        <note>A count's value in the Stats tab where only its change is known (requests under way, connections open): {direction} is up or down, {amount} by how many, in the instrument's unit; unchanged where it stands as it did.</note>
+      </trans-unit>
+      <trans-unit id="SinceReadingTip">
+        <source>The program's runtime counts it from when Passenger began reading, and doesn't say how many there were then.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Среда выполнения программы ведёт счёт с момента, когда Passenger начал чтение, и не сообщает, сколько их было тогда.</target>
+        <note>The tip of a count's change in the Stats tab (up 2 since Passenger began reading), saying why it is no total.</note>
+      </trans-unit>
+      <trans-unit id="InUnit">
+        <source>{amount} {unit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{amount} {unit}</target>
+        <note>A metric's value in the Stats tab in its instrument's unit: {amount} the number, {unit} the unit as OpenTelemetry names it (a UCUM symbol such as ms, % or Cel), as written.</note>
+      </trans-unit>
+      <trans-unit id="MetricTip">
+        <source>{meter}: {instrument}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{meter}: {instrument}</target>
+        <note>A metric's tip in the Metrics pane: the meter that records it and its instrument, both as the program names them.</note>
+      </trans-unit>
+      <trans-unit id="MetricInUnitTip">
+        <source>{meter}: {instrument} ({unit})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{meter}: {instrument} ({unit})</target>
+        <note>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</note>
+      </trans-unit>
+      <trans-unit id="LogTitle">
+        <source>Log</source>
+        <target state="translated" state-qualifier="leveraged-mt">Лог</target>
+        <note>The heading over a chosen log's own fields (its time, severity, resource, message) in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="SpanTitle">
+        <source>Span</source>
+        <target state="translated" state-qualifier="leveraged-mt">Спан</target>
+        <note>The heading over a chosen span's own fields (its name, service, status, times) in the Telemetry tab's details; a span is one operation of a trace, as OpenTelemetry names it.</note>
+      </trans-unit>
+      <trans-unit id="AttributesTitle">
+        <source>Attributes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Атрибуты</target>
+        <note>The heading over the attributes (OpenTelemetry's name-and-value pairs) a program wrote with a chosen log or span, in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="EventsTitle">
+        <source>Events</source>
+        <target state="translated" state-qualifier="leveraged-mt">События</target>
+        <note>The heading over a chosen span's events (OpenTelemetry's named moments within a span, an exception's among them) in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="LinksTitle">
+        <source>Links</source>
+        <target state="translated" state-qualifier="leveraged-mt">Связи</target>
+        <note>The heading over a chosen span's links (OpenTelemetry's references to spans of other traces) in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="ExceptionTitle">
+        <source>Exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Исключение</target>
+        <note>The heading over the exception a chosen log or span carries, its stack trace under it, in the Telemetry tab's details.</note>
+      </trans-unit>
+      <trans-unit id="TimeField">
+        <source>Time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Время</target>
+        <note>The name of a log's row in the Telemetry tab's details giving when the program wrote it.</note>
+      </trans-unit>
+      <trans-unit id="SeverityField">
+        <source>Severity</source>
+        <target state="translated" state-qualifier="leveraged-mt">Уровень</target>
+        <note>The name of a log's row in the Telemetry tab's details giving its severity as the program wrote it (Information, Warning, Error).</note>
+      </trans-unit>
+      <trans-unit id="ResourceField">
+        <source>Resource</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ресурс</target>
+        <note>The name of a row in the Telemetry tab's details giving the resource (the program's instance, as the dashboard names it) that wrote a log or span.</note>
+      </trans-unit>
+      <trans-unit id="ServiceField">
+        <source>Service</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сервис</target>
+        <note>The name of a row in the Telemetry tab's details giving the service that wrote a log or span, by its name alone.</note>
+      </trans-unit>
+      <trans-unit id="MessageField">
+        <source>Message</source>
+        <target state="translated" state-qualifier="leveraged-mt">Сообщение</target>
+        <note>The name of a log's row in the Telemetry tab's details giving its message.</note>
+      </trans-unit>
+      <trans-unit id="TraceField">
+        <source>Trace</source>
+        <target state="translated" state-qualifier="leveraged-mt">Трейс</target>
+        <note>The name of a row in the Telemetry tab's details giving the id of the trace a log or span belongs to.</note>
+      </trans-unit>
+      <trans-unit id="SpanField">
+        <source>Span</source>
+        <target state="translated" state-qualifier="leveraged-mt">Спан</target>
+        <note>The name of a row in the Telemetry tab's details giving the id of a span: the one a log was written in, a span's own, or one a span links to.</note>
+      </trans-unit>
+      <trans-unit id="ParentSpanField">
+        <source>Parent span</source>
+        <target state="translated" state-qualifier="leveraged-mt">Родительский спан</target>
+        <note>The name of a span's row in the Telemetry tab's details giving the id of the span it was made within.</note>
+      </trans-unit>
+      <trans-unit id="NameField">
+        <source>Name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Имя</target>
+        <note>The name of a span's row in the Telemetry tab's details giving the span's name as the program named it.</note>
+      </trans-unit>
+      <trans-unit id="StatusField">
+        <source>Status</source>
+        <target state="translated" state-qualifier="leveraged-mt">Статус</target>
+        <note>The name of a span's row in the Telemetry tab's details giving its status as OpenTelemetry names it (Ok, Error, Unset).</note>
+      </trans-unit>
+      <trans-unit id="DurationField">
+        <source>Duration</source>
+        <target state="translated" state-qualifier="leveraged-mt">Длительность</target>
+        <note>The name of a span's row in the Telemetry tab's details giving how long it took.</note>
+      </trans-unit>
+      <trans-unit id="StartedField">
+        <source>Started</source>
+        <target state="translated" state-qualifier="leveraged-mt">Начало</target>
+        <note>The name of a span's row in the Telemetry tab's details giving when it began.</note>
+      </trans-unit>
+      <trans-unit id="EndedField">
+        <source>Ended</source>
+        <target state="translated" state-qualifier="leveraged-mt">Окончание</target>
+        <note>The name of a span's row in the Telemetry tab's details giving when it ended.</note>
+      </trans-unit>
+      <trans-unit id="CodeField">
+        <source>Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Код</target>
+        <note>The name of a row in the Telemetry tab's details giving the file and line of the program's code that wrote a log or span, a link to that place where the file is found.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
