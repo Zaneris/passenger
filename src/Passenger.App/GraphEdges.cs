@@ -91,6 +91,19 @@ public static partial class GraphEdges
         context.DrawGeometry(null, pen, drawn);
     }
 
+    /// <summary>A way moved aside by <paramref name="by"/>, as a second edge between the same two boxes runs beside the
+    /// first: its ends along their sides, its corners across both its runs.</summary>
+    public static EdgeWay Beside(EdgeWay way, double by) => new(
+        [.. way.Points.Select((point, at) => point + (at == 0 || at == way.Points.Count - 1 || way.Curved ? Along(way, at, by) : new Vector(by, by)))], way.Curved);
+
+    /// <summary>How an end of a way, or a curve's bend, moves aside: along the side of the box it stands at.</summary>
+    private static Vector Along(EdgeWay way, int at, double by)
+    {
+        Point end = at < way.Points.Count / 2 ? way.Start : way.End;
+        Point next = at < way.Points.Count / 2 ? way.Points[1] : way.Before;
+        return Math.Abs(next.X - end.X) >= Math.Abs(next.Y - end.Y) ? new Vector(0, by) : new Vector(by, 0);
+    }
+
     private static double Length(Vector run) => Math.Sqrt((run.X * run.X) + (run.Y * run.Y));
 
     private static Vector Unit(Vector run) => Length(run) is > 0 and double length ? run / length : default;

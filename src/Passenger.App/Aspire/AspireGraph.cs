@@ -28,6 +28,9 @@ public sealed class AspireGraph : GraphPicture<string>
     private const double RowGap = 14;
     private const double Inset = 16;
 
+    /// <summary>How far a wait's line and a reference's stand from the middle of their nodes, either side.</summary>
+    private const double Apart = 3;
+
     private readonly Action<string> choose;
     private readonly Dictionary<string, Button> nodes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Words> tips = new(StringComparer.Ordinal);
@@ -190,7 +193,8 @@ public sealed class AspireGraph : GraphPicture<string>
     }
 
     /// <summary>Each edge's way (<see cref="GraphEdges.WayOf"/>): from a resource's side to the side of the one it waits for
-    /// or references, past the nodes in its way.</summary>
+    /// or references, past the nodes in its way, a wait's a little above and a reference's below (<see cref="GraphEdges.Beside"/>),
+    /// so a resource that both waits for and references another shows both.</summary>
     private IReadOnlyList<(AspireEdge Edge, EdgeWay Way)> Ways(IReadOnlyList<AspireEdge> edges)
     {
         Dictionary<string, Rect> boxes = Placed.ToDictionary(placed => placed.Node, placed => placed.Box, StringComparer.Ordinal);
@@ -205,7 +209,7 @@ public sealed class AspireGraph : GraphPicture<string>
                     boxes.Where(box => box.Key != edge.From && box.Key != edge.To).Select(box => box.Value)));
             }
         }
-        return [.. drawn.Zip(GraphEdges.Spread(laid))];
+        return [.. drawn.Zip(GraphEdges.Spread(laid), (edge, way) => (edge, GraphEdges.Beside(way, edge.Type == "WaitFor" ? -Apart : Apart)))];
     }
 
     /// <summary>The edges under the nodes along their ways: an arrow for a wait and a dashed line for a reference, in the
