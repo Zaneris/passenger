@@ -2619,8 +2619,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         }
         graph.ActualSize();
         Ui.Settle();
-        Assert.True(graph.Shown("cache") is { } cache && new Rect(graph.Bounds.Size).Contains(cache.Center),
-            $"Zoomed in and back to its actual size, the chosen cache node stands at {graph.Shown("cache")}, out of the graph's {graph.Bounds.Size}");
+        Assert.True(graph.Shown("cache") is { } cache && new Rect(graph.Bounds.Size).Contains(cache),
+            $"Zoomed in and back to its actual size, the chosen cache node stands at {graph.Shown("cache")}, not whole in the graph's {graph.Bounds.Size}");
         // A drag on its ground pans it, as one from a node does, whose click it leaves undone, and the wheel there pans it.
         Point ground = new(graph.Bounds.Width - 4, graph.Bounds.Height - 4);
         Assert.Null(graph.NodeAtShown(ground));

@@ -115,15 +115,21 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
 
     public void ActualSize() => ZoomKept(1);
 
-    /// <summary>Zooms to <paramref name="to"/> about the chosen node where it stands in view, else the drawing's top left
-    /// where that does, else the middle, the drawing kept in view as every zoom keeps it (<see cref="PanAndZoom.ZoomAbout"/>).</summary>
+    /// <summary>Zooms to <paramref name="to"/> about the chosen node where it stands in view, then shows it whole, else about
+    /// the drawing's top left where that does, else the middle, the drawing kept in view as every zoom keeps it
+    /// (<see cref="PanAndZoom.ZoomAbout"/>).</summary>
     private void ZoomKept(double to)
     {
         fitted = false;
         Rect view = new(Bounds.Size);
         Point corner = new((Drawn.X * View.Zoom) + View.Offset.X, (Drawn.Y * View.Zoom) + View.Offset.Y);
-        View.ZoomAbout(to, Chosen is { } node && Shown(node) is { } shown && view.Contains(shown.Center) ? shown.Center
-            : view.Contains(corner) ? corner : view.Center);
+        if (Chosen is { } node && Shown(node) is { } shown && view.Contains(shown.Center))
+        {
+            View.ZoomAbout(to, shown.Center);
+            Reveal(node);
+            return;
+        }
+        View.ZoomAbout(to, view.Contains(corner) ? corner : view.Center);
     }
 
     /// <summary>Whether the view stands as Fit left it, which a new size fits again; the person's pan or zoom leaves it.</summary>
