@@ -214,7 +214,7 @@ public sealed class AspireOrchestrationTests : IClassFixture<AspireOrchestration
             path => File.ReadAllText(path).Contains("AddDotnetProject", StringComparison.Ordinal));
         Known(window, host, "Shop.AppHost", "DistributedApplication.CreateBuilder", "T:Aspire.Hosting.DistributedApplication");
         Known(window, project.PathOf("Shop.ServiceDefaults/Extensions.cs"), "Shop.ServiceDefaults", "AddServiceDiscovery();",
-            "M:Microsoft.Extensions.DependencyInjection.ServiceDiscoveryServiceCollectionExtensions.AddServiceDiscovery");
+            "M:Microsoft.Extensions.DependencyInjection.ServiceDiscoveryServiceCollectionExtensions.AddServiceDiscovery(Microsoft.Extensions.DependencyInjection.IServiceCollection)");
         window.Close();
     }
 
