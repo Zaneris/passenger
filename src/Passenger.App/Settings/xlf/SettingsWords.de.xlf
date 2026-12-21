@@ -127,6 +127,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Wo die Registerkarten jedes Editors stehen: in einer Zeile über ihm oder in einer Spalte an seiner linken oder rechten Seite, in die mehr von ihnen passen.</target>
         <note>Settings row note: EditorTabs.</note>
       </trans-unit>
+      <trans-unit id="SeparatePinnedTabsLabel">
+        <source>Show pinned tabs in a separate row</source>
+        <target state="translated" state-qualifier="leveraged-mt">Angeheftete Tabs in einer eigenen Zeile anzeigen</target>
+        <note>Settings row label: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsNote">
+        <source>When editor tabs are at the top, pinned tabs appear above the other tabs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Wenn die Editor-Tabs oben stehen, erscheinen angeheftete Tabs über den anderen Tabs.</target>
+        <note>Settings row note: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsWords">
+        <source>editor tabs pin pinned separate row top layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">Editor Tabs Registerkarten anheften angeheftet eigene Zeile oben Layout</target>
+        <note>Search terms for the separate row of pinned editor tabs.</note>
+      </trans-unit>
       <trans-unit id="ToolWindowLookLabel">
         <source>Tool windows</source>
         <target state="translated" state-qualifier="leveraged-mt">Toolfenster</target>

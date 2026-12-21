@@ -127,6 +127,21 @@
         <target state="translated" state-qualifier="leveraged-mt">每个编辑器的选项卡所在位置：顶部的一行，或左侧、右侧的一列（可容纳更多选项卡）。</target>
         <note>Settings row note: EditorTabs.</note>
       </trans-unit>
+      <trans-unit id="SeparatePinnedTabsLabel">
+        <source>Show pinned tabs in a separate row</source>
+        <target state="translated" state-qualifier="leveraged-mt">在单独一行中显示固定的标签页</target>
+        <note>Settings row label: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsNote">
+        <source>When editor tabs are at the top, pinned tabs appear above the other tabs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">当编辑器标签页位于顶部时，固定的标签页会显示在其他标签页上方。</target>
+        <note>Settings row note: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsWords">
+        <source>editor tabs pin pinned separate row top layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">编辑器 标签页 固定 单独 行 顶部 布局</target>
+        <note>Search terms for the separate row of pinned editor tabs.</note>
+      </trans-unit>
       <trans-unit id="ToolWindowLookLabel">
         <source>Tool windows</source>
         <target state="translated" state-qualifier="leveraged-mt">工具窗口</target>

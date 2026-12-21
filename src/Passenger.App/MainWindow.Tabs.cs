@@ -161,6 +161,7 @@ public partial class MainWindow
     private void FollowArrangement(AppSettings next)
     {
         Editors.TabsPlace = next.TabsPlace();
+        Editors.SeparatePinnedTabs = next.SeparatePinnedTabs;
         Dock.TitledTabs = next.ToolWindowsAs() == ToolWindowLook.TitledTabs;
         Dock.ClosesOffStripe = next.ClosedWindows() == ClosedToolWindows.LeaveStripe;
         Dock.Wide = next.WideLayout;

@@ -127,6 +127,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Onde ficam as guias de cada editor: em uma linha no topo, ou em uma coluna no lado esquerdo ou direito, que comporta mais guias.</target>
         <note>Settings row note: EditorTabs.</note>
       </trans-unit>
+      <trans-unit id="SeparatePinnedTabsLabel">
+        <source>Show pinned tabs in a separate row</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exibir guias fixadas em uma linha separada</target>
+        <note>Settings row label: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsNote">
+        <source>When editor tabs are at the top, pinned tabs appear above the other tabs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Quando as guias do editor ficam no topo, as guias fixadas aparecem acima das demais.</target>
+        <note>Settings row note: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsWords">
+        <source>editor tabs pin pinned separate row top layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">editor abas guias fixar fixadas linha separada topo layout</target>
+        <note>Search terms for the separate row of pinned editor tabs.</note>
+      </trans-unit>
       <trans-unit id="ToolWindowLookLabel">
         <source>Tool windows</source>
         <target state="translated" state-qualifier="leveraged-mt">Janelas de ferramentas</target>

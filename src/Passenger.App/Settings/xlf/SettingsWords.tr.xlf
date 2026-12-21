@@ -127,6 +127,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Her düzenleyicinin sekmelerinin nerede durduğu: üstünde bir satır ya da sol veya sağ yanında, daha fazlasını sığdıran bir sütun.</target>
         <note>Settings row note: EditorTabs.</note>
       </trans-unit>
+      <trans-unit id="SeparatePinnedTabsLabel">
+        <source>Show pinned tabs in a separate row</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sabitlenmiş sekmeleri ayrı bir satırda göster</target>
+        <note>Settings row label: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsNote">
+        <source>When editor tabs are at the top, pinned tabs appear above the other tabs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Düzenleyici sekmeleri üstteyken sabitlenmiş sekmeler diğer sekmelerin üzerinde görünür.</target>
+        <note>Settings row note: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsWords">
+        <source>editor tabs pin pinned separate row top layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">düzenleyici sekmeler sabitle sabitlenmiş ayrı satır üst düzen</target>
+        <note>Search terms for the separate row of pinned editor tabs.</note>
+      </trans-unit>
       <trans-unit id="ToolWindowLookLabel">
         <source>Tool windows</source>
         <target state="translated" state-qualifier="leveraged-mt">Araç pencereleri</target>

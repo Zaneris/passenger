@@ -112,6 +112,18 @@
     <value>Where each editor's tabs stand: a row across its top, or a column down its left or right side, which fits more of them.</value>
     <comment>Settings row note: EditorTabs.</comment>
   </data>
+  <data name="SeparatePinnedTabsLabel" xml:space="preserve">
+    <value>Show pinned tabs in a separate row</value>
+    <comment>Settings row label: SeparatePinnedTabs.</comment>
+  </data>
+  <data name="SeparatePinnedTabsNote" xml:space="preserve">
+    <value>When editor tabs are at the top, pinned tabs appear above the other tabs.</value>
+    <comment>Settings row note: SeparatePinnedTabs.</comment>
+  </data>
+  <data name="SeparatePinnedTabsWords" xml:space="preserve">
+    <value>editor tabs pin pinned separate row top layout</value>
+    <comment>Search terms for the separate row of pinned editor tabs.</comment>
+  </data>
   <data name="ToolWindowLookLabel" xml:space="preserve">
     <value>Tool windows</value>
     <comment>Settings row label: ToolWindowLook.</comment>

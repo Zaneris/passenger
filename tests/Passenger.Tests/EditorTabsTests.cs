@@ -48,6 +48,7 @@ public sealed class EditorTabsTests : IDisposable
     public void Editor_tabs_open_close_pin_and_come_back_as_a_person_left_them()
     {
         Flow.StepApart<EditorTabsTests>("a pinned tab stands left with a pin stays through Close Others and Close All and comes back pinned with the folder", t => t.A_pinned_tab_stands_left_with_a_pin_stays_through_Close_Others_and_Close_All_and_comes_back_pinned_with_the_folder());
+        Flow.StepApart<EditorTabsTests>("pinned tabs can stand above the others", t => t.Pinned_tabs_can_stand_above_the_others());
         Flow.StepApart<EditorTabsTests>("reopen Closed Tab brings tabs back in the reverse of the order they closed each where it stood with its caret", t => t.Reopen_Closed_Tab_brings_tabs_back_in_the_reverse_of_the_order_they_closed_each_where_it_stood_with_its_caret());
         Flow.StepApart<EditorTabsTests>("a tab left scrolled to its file's end draws the lines left once the file is far shorter on disk", t => t.A_tab_left_scrolled_to_its_files_end_draws_the_lines_left_once_the_file_is_far_shorter_on_disk());
         Flow.StepApart<EditorTabsTests>("closing the tab shown shows the one shown before it with its caret rather than its neighbour", t => t.Closing_the_tab_shown_shows_the_one_shown_before_it_with_its_caret_rather_than_its_neighbour());
@@ -97,6 +98,46 @@ public sealed class EditorTabsTests : IDisposable
             string named = words.First(t => t.Classes.Contains(StyleClasses.TabName)).Text ?? string.Empty;
             return words.FirstOrDefault(t => t.Classes.Contains(StyleClasses.Muted))?.Text is { } apart ? $"{named} {apart}" : named;
         })];
+
+    private void Pinned_tabs_can_stand_above_the_others()
+    {
+        MainWindow window = Keeping("One.cs", "Two.cs", "Three.cs");
+        EditorGroup group = window.EditorArea.ActiveGroup;
+        double height = group.TabStrip.Bounds.Height;
+        Ui.ChooseFromMenu(Tab(group, "Three.cs"), "Pin Tab");
+        Assert.Equal(height, group.TabStrip.Bounds.Height);
+
+        window.ApplySettings(window.Settings with { SeparatePinnedTabs = true });
+        Ui.Settle();
+        Assert.Equal(2 * height, group.TabStrip.Bounds.Height);
+        Assert.Equal(0, group.IndexAt(new Point(0, height / 2)));
+        Assert.Equal(1, group.IndexAt(new Point(0, height * 1.5)));
+        Assert.Equal(1, group.IndexAt(new Point(group.TabStrip.Bounds.Width, height / 2)));
+        Assert.Equal(["Three.cs", "One.cs", "Two.cs"], Names(group));
+
+        window.ApplySettings(window.Settings with { EditorTabs = EditorTabsPlace.Left });
+        Ui.Settle();
+        Assert.True(group.TabStrip.Bounds.Height > 2 * height);
+        window.ApplySettings(window.Settings with { EditorTabs = EditorTabsPlace.Top });
+        Ui.Settle();
+        Assert.Equal(2 * height, group.TabStrip.Bounds.Height);
+
+        Ui.ChooseFromMenu(Tab(group, "Three.cs"), "Unpin Tab");
+        Assert.Equal(height, group.TabStrip.Bounds.Height);
+        Ui.ChooseFromMenu(Tab(group, "One.cs"), "Pin Tab");
+        Ui.ChooseFromMenu(Tab(group, "Two.cs"), "Pin Tab");
+        Assert.Equal(2, group.IndexAt(new Point(0, height * 1.5)));
+        Ui.ChooseFromMenu(Tab(group, "Three.cs"), "Pin Tab");
+        Assert.Equal(height, group.TabStrip.Bounds.Height);
+
+        Ui.ChooseFromMenu(Tab(group, "Two.cs"), "Unpin Tab");
+        Assert.Equal(2 * height, group.TabStrip.Bounds.Height);
+        window.ApplySettings(window.Settings with { SeparatePinnedTabs = false });
+        Ui.Settle();
+        Assert.Equal(height, group.TabStrip.Bounds.Height);
+        Assert.Equal(["One.cs", "Three.cs", "Two.cs"], Names(group));
+        window.Close();
+    }
 
     private void A_pinned_tab_stands_left_with_a_pin_stays_through_Close_Others_and_Close_All_and_comes_back_pinned_with_the_folder()
     {

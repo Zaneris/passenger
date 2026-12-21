@@ -67,6 +67,10 @@ public static class Declared
         new(D.LayoutPage, SettingsWords.EditorTabsLabel, SettingsWords.EditorTabsWords,
             SettingsWords.EditorTabsNote));
 
+    public static readonly ToggleSetting SeparatePinnedTabs = new(s => s.SeparatePinnedTabs, (s, v) => s with { SeparatePinnedTabs = v },
+        new(D.LayoutPage, SettingsWords.SeparatePinnedTabsLabel, SettingsWords.SeparatePinnedTabsWords,
+            SettingsWords.SeparatePinnedTabsNote));
+
     public static readonly ThemedChoiceSetting<ToolWindowLook> ToolWindowLook = new(s => s.ToolWindowLook, s => s.ToolWindowsAs(), (s, v) => s with { ToolWindowLook = v },
         [(Passenger.App.ToolWindowLook.StripeIcons, SettingsWords.ToolWindowLookStripeIconsChoice), (Passenger.App.ToolWindowLook.TitledTabs, SettingsWords.ToolWindowLookTitledTabsChoice)],
         new(D.LayoutPage, SettingsWords.ToolWindowLookLabel, SettingsWords.ToolWindowLookWords,

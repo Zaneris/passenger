@@ -77,6 +77,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// across the top (<see cref="TabsPlace"/>).</summary>
     public EditorTabsPlace? EditorTabs { get; init; }
 
+    /// <summary>With tabs across the top, give pinned tabs their own row above the others.</summary>
+    public bool SeparatePinnedTabs { get; init; }
+
     /// <summary>How docked tool windows are named as the person set it, or null where they set none: the theme's, else by
     /// stripe icons alone (<see cref="ToolWindowsAs"/>).</summary>
     public ToolWindowLook? ToolWindowLook { get; init; }

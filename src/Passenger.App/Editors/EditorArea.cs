@@ -156,6 +156,21 @@ public sealed partial class EditorArea : UserControl
     /// (<see cref="CSharp.CompilationSymbols"/>), as the window knows its projects. Asked on the UI thread.</summary>
     public Func<string, CSharpParseOptions> ParseOptions { get; set; } = _ => CSharpParsing.Default;
 
+    private bool separatePinnedTabs;
+
+    public bool SeparatePinnedTabs
+    {
+        get => separatePinnedTabs;
+        set
+        {
+            separatePinnedTabs = value;
+            foreach (EditorGroup group in AllGroups)
+            {
+                group.SeparatePinnedTabs = value;
+            }
+        }
+    }
+
     private EditorTabsPlace tabsPlace;
 
     /// <summary>Where every group's tabs stand, in every editor window.</summary>
@@ -1678,7 +1693,12 @@ public sealed partial class EditorArea : UserControl
 
     private EditorGroup NewGroup()
     {
-        EditorGroup group = new(this) { IsCurrent = false, TabsPlace = tabsPlace };
+        EditorGroup group = new(this)
+        {
+            IsCurrent = false,
+            TabsPlace = tabsPlace,
+            SeparatePinnedTabs = separatePinnedTabs,
+        };
         group.Editor.SelectionChanged += (_, _) =>
         {
             if (group == activeGroup)

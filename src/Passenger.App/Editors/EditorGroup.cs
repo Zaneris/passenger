@@ -57,7 +57,12 @@ public sealed class EditorGroup : DockPanel
     /// group goes back to as its tab shown closes.</summary>
     private readonly List<EditorTab> shownOrder = [];
     private readonly Dictionary<OpenDocument, (SelectionSet Selections, Vector Scroll)> views = [];
-    private readonly Border tabBar;
+    private readonly DockPanel tabBar;
+    private readonly Border mainRow;
+    private readonly Border pinnedRow;
+    private readonly ItemsControl pinnedStrip;
+    private readonly ScrollViewer pinnedView;
+    private bool separatePinnedTabs;
 
     /// <summary>The layouts of a file with a pane of its own on the tab strip, shown while the group shows one.</summary>
     private readonly StackPanel layoutModes;
@@ -103,7 +108,6 @@ public sealed class EditorGroup : DockPanel
     public EditorGroup(EditorArea area)
     {
         this.area = area;
-        tabs.CollectionChanged += (_, _) => area.TabsChanged();
         Editor = new CodeEditor { IsVisible = false };
         Gutter = new EditorGutter(Editor);
         Find = new FindBar { [DockProperty] = Dock.Top };
@@ -131,7 +135,21 @@ public sealed class EditorGroup : DockPanel
         hiddenTabs[DockProperty] = Dock.Right;
         // Tabs come, go, widen or scroll: the list's button shows while some are out of sight.
         stripView.ScrollChanged += (_, _) => hiddenTabs.IsVisible = HiddenTabs.Count > 0;
-        tabBar = new Border
+        pinnedStrip = new ItemsControl
+        {
+            ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal }),
+        };
+        ReusedRows.Use(pinnedStrip, Tab);
+        pinnedView = TabStrips.ScrollingAcross(pinnedStrip);
+        pinnedView.SizeChanged += (_, _) => RevealActive();
+        pinnedView.ScrollChanged += (_, _) => hiddenTabs.IsVisible = HiddenTabs.Count > 0;
+        pinnedRow = new Border
+        {
+            Classes = { StyleClasses.TabStrip },
+            [DockProperty] = Dock.Top,
+            Child = new Panel { Children = { pinnedView, new ThemeBackdrop(BackgroundPlaces.Frame) } },
+        };
+        mainRow = new Border
         {
             Classes = { StyleClasses.TabStrip },
             [DockProperty] = Dock.Top,
@@ -143,6 +161,16 @@ public sealed class EditorGroup : DockPanel
                     new ThemeBackdrop(BackgroundPlaces.Frame),
                 },
             },
+        };
+        tabBar = new DockPanel
+        {
+            [DockProperty] = Dock.Top,
+            Children = { mainRow },
+        };
+        tabs.CollectionChanged += (_, _) =>
+        {
+            UpdateTabRows();
+            area.TabsChanged();
         };
         bannerLink = banner.Link(null, () => active?.Document.NoticeAction?.Run());
         bannerLink.Name = "BannerLink";
@@ -408,16 +436,66 @@ public sealed class EditorGroup : DockPanel
     public OpenDocument? Active => active?.Document;
     public bool Has(OpenDocument document) => tabs.Any(t => t.Document == document);
 
+    internal bool SeparatePinnedTabs
+    {
+        get => separatePinnedTabs;
+        set
+        {
+            if (separatePinnedTabs != value)
+            {
+                separatePinnedTabs = value;
+                UpdateTabRows();
+            }
+        }
+    }
+
+    private bool HasPinnedRow => pinnedRow.Parent is not null;
+
+    // The document order stays the same for navigation, dragging and session restore.
+    // Keep the usual single strip while either row would be empty.
+    private void UpdateTabRows()
+    {
+        if (separatePinnedTabs && tabsPlace == EditorTabsPlace.Top && tabs.Count > 1 && tabs[0].IsPinned && !tabs[^1].IsPinned)
+        {
+            if (!HasPinnedRow)
+            {
+                tabBar.Children.Insert(0, pinnedRow);
+            }
+            pinnedStrip.ItemsSource = tabs.Where(t => t.IsPinned).ToArray();
+            strip.ItemsSource = tabs.Where(t => !t.IsPinned).ToArray();
+        }
+        else if (HasPinnedRow)
+        {
+            tabBar.Children.Remove(pinnedRow);
+            pinnedStrip.ItemsSource = null;
+            strip.ItemsSource = tabs;
+        }
+        else
+        {
+            return;
+        }
+        RevealActive();
+    }
+
+    private ItemsControl StripFor(EditorTab tab) => HasPinnedRow && tab.IsPinned ? pinnedStrip : strip;
+
     /// <summary>The tabs out of the strip's sight, wholly or in part, in its order.</summary>
     public IReadOnlyList<EditorTab> HiddenTabs
     {
         get
         {
             bool down = tabsPlace != EditorTabsPlace.Top;
-            double from = down ? stripView.Offset.Y : stripView.Offset.X;
-            double to = from + (down ? stripView.Viewport.Height : stripView.Viewport.Width);
-            return [.. tabs.Where(tab => strip.ContainerFromItem(tab) is not Control shown
-                || (down ? shown.Bounds.Y : shown.Bounds.X) < from - 0.5 || (down ? shown.Bounds.Bottom : shown.Bounds.Right) > to + 0.5)];
+            return [.. tabs.Where(Hidden)];
+
+            bool Hidden(EditorTab tab)
+            {
+                ItemsControl row = StripFor(tab);
+                ScrollViewer view = row == pinnedStrip ? pinnedView : stripView;
+                double from = down ? view.Offset.Y : view.Offset.X;
+                double to = from + (down ? view.Viewport.Height : view.Viewport.Width);
+                return row.ContainerFromItem(tab) is not Control shown
+                    || (down ? shown.Bounds.Y : shown.Bounds.X) < from - 0.5 || (down ? shown.Bounds.Bottom : shown.Bounds.Right) > to + 0.5;
+            }
         }
     }
 
@@ -435,19 +513,20 @@ public sealed class EditorGroup : DockPanel
             tabsPlace = value;
             bool down = value != EditorTabsPlace.Top;
             tabBar[DockProperty] = value switch { EditorTabsPlace.Left => Dock.Left, EditorTabsPlace.Right => Dock.Right, _ => Dock.Top };
-            tabBar.Classes.Set(StyleClasses.SideTabs, down);
+            mainRow.Classes.Set(StyleClasses.SideTabs, down);
             strip.ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = down ? Orientation.Vertical : Orientation.Horizontal });
             stripView.HorizontalScrollBarVisibility = down ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Hidden;
             stripView.VerticalScrollBarVisibility = down ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
             hiddenTabs[DockProperty] = down ? Dock.Bottom : Dock.Right;
             layoutModes[DockProperty] = down ? Dock.Top : Dock.Right;
-            tabBar.Styles.Clear();
+            mainRow.Styles.Clear();
             if (down)
             {
-                tabBar.Styles.Add(SideShadows(value));
+                mainRow.Styles.Add(SideShadows(value));
             }
             // Every tab made again for the new direction.
             ReusedRows.Use(strip, Tab);
+            UpdateTabRows();
             RevealActive();
         }
     }
@@ -571,7 +650,7 @@ public sealed class EditorGroup : DockPanel
     /// <summary>The active tab scrolled into the strip's sight once it is laid out, however many tabs crowd the strip.</summary>
     private void RevealActive() => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
     {
-        if (active is not null && strip.ContainerFromItem(active) is { } tab)
+        if (active is not null && StripFor(active).ContainerFromItem(active) is { } tab)
         {
             tab.BringIntoView();
         }
@@ -855,7 +934,19 @@ public sealed class EditorGroup : DockPanel
     {
         int index = 0;
         bool down = tabsPlace != EditorTabsPlace.Top;
-        foreach (Control tab in tabBar.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains(StyleClasses.Tab)))
+        Border row = mainRow;
+        if (HasPinnedRow)
+        {
+            if (at.Y < pinnedRow.Bounds.Bottom)
+            {
+                row = pinnedRow;
+            }
+            else
+            {
+                index = pinnedStrip.ItemCount;
+            }
+        }
+        foreach (Control tab in row.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains(StyleClasses.Tab)))
         {
             Point centre = tab.TranslatePoint(new Point(tab.Bounds.Width / 2, tab.Bounds.Height / 2), tabBar) ?? default;
             if (down ? at.Y > centre.Y : at.X > centre.X)

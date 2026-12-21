@@ -127,6 +127,21 @@
         <target state="translated" state-qualifier="leveraged-mt">हर एडिटर के टैब कहाँ रहते हैं: उसके ऊपर एक पंक्ति में, या उसके बाएँ या दाएँ एक कॉलम में, जिसमें ज़्यादा टैब आते हैं।</target>
         <note>Settings row note: EditorTabs.</note>
       </trans-unit>
+      <trans-unit id="SeparatePinnedTabsLabel">
+        <source>Show pinned tabs in a separate row</source>
+        <target state="translated" state-qualifier="leveraged-mt">पिन किए गए टैब अलग पंक्ति में दिखाएँ</target>
+        <note>Settings row label: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsNote">
+        <source>When editor tabs are at the top, pinned tabs appear above the other tabs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">जब एडिटर के टैब ऊपर होते हैं, तो पिन किए गए टैब बाकी टैब के ऊपर दिखते हैं।</target>
+        <note>Settings row note: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsWords">
+        <source>editor tabs pin pinned separate row top layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">एडिटर टैब पिन अलग पंक्ति ऊपर लेआउट</target>
+        <note>Search terms for the separate row of pinned editor tabs.</note>
+      </trans-unit>
       <trans-unit id="ToolWindowLookLabel">
         <source>Tool windows</source>
         <target state="translated" state-qualifier="leveraged-mt">टूल विंडो</target>

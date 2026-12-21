@@ -127,6 +127,21 @@
         <target state="translated" state-qualifier="leveraged-mt">L’emplacement des onglets de chaque éditeur : une ligne en haut, ou une colonne sur son côté gauche ou droit, qui en contient davantage.</target>
         <note>Settings row note: EditorTabs.</note>
       </trans-unit>
+      <trans-unit id="SeparatePinnedTabsLabel">
+        <source>Show pinned tabs in a separate row</source>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher les onglets épinglés sur une ligne distincte</target>
+        <note>Settings row label: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsNote">
+        <source>When editor tabs are at the top, pinned tabs appear above the other tabs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lorsque les onglets de l’éditeur sont en haut, les onglets épinglés apparaissent au-dessus des autres.</target>
+        <note>Settings row note: SeparatePinnedTabs.</note>
+      </trans-unit>
+      <trans-unit id="SeparatePinnedTabsWords">
+        <source>editor tabs pin pinned separate row top layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">éditeur onglets épingler épinglés ligne distincte haut disposition</target>
+        <note>Search terms for the separate row of pinned editor tabs.</note>
+      </trans-unit>
       <trans-unit id="ToolWindowLookLabel">
         <source>Tool windows</source>
         <target state="translated" state-qualifier="leveraged-mt">Fenêtres Outil</target>
