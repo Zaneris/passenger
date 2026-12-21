@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Passenger.App.Agents;
 using Passenger.App.Mcp;
+using Passenger.App.Run.Devices;
 using Passenger.App.Web;
 using Passenger.Core;
 using Passenger.Languages;
@@ -19,7 +20,8 @@ public sealed class RegistrationRulesTests
     [Fact]
     public void Each_family_grows_by_one_entry() => Cases.All(
         ("a served web language is its Language entry, its kind and its WebServers entry", A_served_web_language_is_one_entry),
-        ("an agent is its AgentSurface entry, the site's agents page held to it", An_agent_is_one_entry));
+        ("an agent is its AgentSurface entry, the site's agents page held to it", An_agent_is_one_entry),
+        ("a device's platform is its TargetPlatform and its DevicePlatforms entry", A_devices_platform_is_one_entry));
 
     /// <summary>Every server kind has one entry, each serving a service a Language entry names, no two the same; and no
     /// switch or list of kinds is written outside WebServers.cs, so a new server's facts are its entry's alone. Read from
@@ -65,6 +67,22 @@ public sealed class RegistrationRulesTests
             Assert.True(page.Contains($">{agent.Name.English}<", StringComparison.Ordinal),
                 $"The site's agents page names no {agent.Name.English}, an agent Settings › Agents sets up");
         }
+    }
+
+    /// <summary>Every platform has one entry, in its kind's order, no two named alike or by one framework; and no switch or
+    /// list of platforms is written outside DevicePlatforms.cs, so a new platform's facts are its entry's alone (its own
+    /// workload's code lists its targets). Read from the code as written, comments passed over.</summary>
+    private static void A_devices_platform_is_one_entry()
+    {
+        Assert.Equal(Enum.GetValues<TargetPlatform>(), DevicePlatforms.All.Select(platform => platform.Platform));
+        Assert.True(DevicePlatforms.All.Select(platform => platform.Name).Distinct(StringComparer.Ordinal).Count() == DevicePlatforms.All.Count,
+            "Two platforms' entries share a name, so the chooser says two platforms' targets alike");
+        Assert.True(DevicePlatforms.All.Select(platform => platform.Framework).OfType<string>().Distinct(StringComparer.Ordinal).Count()
+            == DevicePlatforms.All.Count(platform => platform.Framework is not null), "Two platforms' entries take one framework's platform, so which it runs on is their order's");
+        List<string> found = SourceFiles.Lines(@"TargetPlatform\.\w+\s*(=>|or\b)|case\s+TargetPlatform\.|=>\s*(Devices\.)?TargetPlatform\.\w+,",
+            homes: ["src/Passenger.App/Run/Devices/DevicePlatforms.cs"]);
+        Assert.True(found.Count == 0, "A platform's fact chosen by its kind outside its entry is one more place a new platform must be written into, "
+            + $"by hand and in step: give it to DevicePlatform and set it in the platform's entry in DevicePlatforms.All:\n{string.Join('\n', found)}");
     }
 
     /// <summary>A code block of the site's page as it reads: a JavaScript string's text, its escaped $ as one, a line a

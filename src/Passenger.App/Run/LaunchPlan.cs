@@ -373,7 +373,7 @@ public sealed partial record LaunchPlan
             ? Devices.DeviceTargets.FrameworkFor(project, device.Platform)
             : FrameworkOf(configuration.Framework, project);
         Devices.TargetPlatform? platform = device?.Platform ?? Devices.DeviceTargets.PlatformOf(framework ?? project.TargetFrameworks.FirstOrDefault() ?? string.Empty);
-        if (device is null && configuration.Program.Length == 0 && platform is Devices.TargetPlatform.Android or Devices.TargetPlatform.Ios)
+        if (device is null && configuration.Program.Length == 0 && platform is { } needing && Devices.DevicePlatforms.Of(needing).NeedsTarget)
         {
             throw new LaunchException(Refusals.NoRunTarget(project.Name));
         }
