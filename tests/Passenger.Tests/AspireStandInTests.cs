@@ -2609,6 +2609,9 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         double fitted = graph.Zoom;
         Ui.Press(window, Ui.Command("EQUALS"));
         Assert.True(graph.Zoom > fitted, $"Zoomed in by its keys from {fitted:P0}, the graph stands at {graph.Zoom:P0}");
+        double zoomedIn = graph.Zoom;
+        Ui.Press(window, Ui.Command("MINUS"));
+        Assert.True(graph.Zoom < zoomedIn, $"Zoomed out by its keys from {zoomedIn:P0}, the graph stands at {graph.Zoom:P0}, the keys taken by the keymap's action");
         // Every zoom keeps the drawing in view, about the chosen node.
         for (int step = 0; step < 8; step++)
         {

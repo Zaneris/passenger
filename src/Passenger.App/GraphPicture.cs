@@ -18,7 +18,7 @@ namespace Passenger.App;
 /// double click the one clicked; a screen reader hears the picture by the node chosen; each edge runs the one way
 /// <see cref="GraphEdges.WayOf"/> lays, and the whole copies as Mermaid's text (<see cref="Mermaid"/>). UiRulesTests fails
 /// a graph drawn apart from it.</summary>
-public abstract class GraphPicture<TNode> : Control, IZoomed
+public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
     where TNode : notnull
 {
     private Point? pressed;
@@ -105,6 +105,9 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
     }
 
     public double Zoom => View.Zoom;
+
+    /// <summary>The zoom's keys are the picture's ahead of the keymap's, where macOS's Command and minus is Back too.</summary>
+    public bool TakesKey(KeyEventArgs e) => ZoomBar.CommandFor(this, e) is not null;
 
     public void ZoomIn() => ZoomKept(ZoomedPicture.StepIn(View.Zoom));
 
