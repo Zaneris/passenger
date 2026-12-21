@@ -1305,7 +1305,7 @@ public sealed class NewProjectDialog : IdeWindow
             List<string> ours = [.. made];
             List<(string Path, FileText? Before)> above = [.. outside];
             (HashSet<string> Before, string? Within, FilesAbove? Above)? open = running;
-            return BackgroundWork.Run(() =>
+            return BackgroundWork.Run(async () =>
             {
                 if (open is { } step)
                 {
@@ -1318,7 +1318,8 @@ public sealed class NewProjectDialog : IdeWindow
                     {
                         if (before is null)
                         {
-                            File.Delete(path);
+                            // A file just made may be read a moment by another program (a scan, the SDK) that Windows lets no delete pass.
+                            await FileText.WhileHeldAsync(() => File.Delete(path));
                         }
                         else
                         {
@@ -1343,7 +1344,7 @@ public sealed class NewProjectDialog : IdeWindow
                         }
                         else
                         {
-                            File.Delete(entry);
+                            await FileText.WhileHeldAsync(() => File.Delete(entry));
                         }
                     }
                     catch (Exception error) when (error is IOException or UnauthorizedAccessException)

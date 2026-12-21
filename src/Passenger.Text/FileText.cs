@@ -705,10 +705,10 @@ public sealed record FileText(string Text, Encoding Encoding, bool HasBom, bool 
         }
     }
 
-    /// <summary>A write made again while Windows refuses it because another program has the file open sharing no writes,
-    /// as a build or a project load reading it does for a moment; any other failure, or that one past two seconds, is
-    /// thrown. Off the caller's thread, which never waits for it.</summary>
-    internal static async Task WhileHeldAsync(Action write)
+    /// <summary>A write or a delete made again while Windows refuses it because another program has the file open sharing
+    /// neither, as a build, a project load or a scan of a file just made does for a moment; any other failure, or that one
+    /// past two seconds, is thrown. Off the caller's thread, which never waits for it.</summary>
+    public static async Task WhileHeldAsync(Action write)
     {
         for (int attempt = 1; ; attempt++)
         {
