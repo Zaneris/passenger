@@ -238,7 +238,7 @@ public sealed class RigPumpTests
             {
                 checks++;
                 return ready;
-            }, TimeSpan.FromSeconds(5), scaled: false, wakeOn: wake.Task);
+            }, TimeSpan.FromSeconds(5), wakeOn: wake.Task);
             TimeSpan took = Stopwatch.GetElapsedTime(began);
             Assert.True(met, $"Ui.Pumped timed out after {took.TotalMilliseconds:0} ms and {checks} checks once wakeOn completed");
             Assert.True(checks < 500, $"Ui.Pumped spun {checks} times in {took.TotalMilliseconds:0} ms instead of pumping dispatcher frames");
