@@ -182,7 +182,8 @@ holds a rule, its failure names the way through, so the line here says the rule 
   to the UI thread (`UiThread.Check()` in entry points; an open text refuses a change from another,
   `TextDocument.HoldToThread`). Text, Vcs, Workspace, Packages, Lsp, Dap, Debugger and Profiler never reference Avalonia
   and raise events on any thread; Editor, Languages and Terminal on the UI thread. The App crosses from another thread
-  only through `UiThread` (`Post`, `Marshal`, `InvokeAsync`).
+  only through `UiThread` (`Post`, `Marshal`, `InvokeAsync`), a load's bookkeeping (evaluations landing, the folder
+  watcher's batches) posted below input, at Background.
 - **A path read out of a program's or a file's text** (a frame, a compiler's message, a link, a PDB's document) is asked
   of the disk only where `FoundPaths.Askable` lets it (never a share's, a device's or one under an automount root; what
   a project's files name held too, `ProjectInputs`), and opened only through `FoundPaths.FileAsync`, off the window's
