@@ -563,9 +563,9 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
             ClickListItem(window, window.AspireWindow.StructuredLogs, log);
             Assert.False(string.IsNullOrWhiteSpace(log.TraceId), "The structured log must retain its trace correlation");
             Assert.False(string.IsNullOrWhiteSpace(log.SpanId), "The structured log must retain its span correlation");
-            Assert.Contains(window.AspireWindow.GetVisualDescendants().OfType<Passenger.App.ToolWindows.OutputView>(),
-                output => output.IsEffectivelyVisible && output.Document.Snapshot.ToString().Contains("RequestValue", StringComparison.Ordinal)
-                    && output.Document.Snapshot.ToString().Contains("42", StringComparison.Ordinal));
+            string[] details = [.. window.AspireWindow.Telemetry.LogDetails.GetVisualDescendants().OfType<TextBlock>()
+                .Where(words => words.IsEffectivelyVisible).Select(words => words.Text ?? string.Empty)];
+            Assert.True(details.Contains("RequestValue") && details.Contains("42"), $"The chosen log's details show no RequestValue of 42: {string.Join(" | ", details)}");
             FindAction(window, "Show Aspire Traces");
             RefreshUntil(window, () => window.AspireWindow.Telemetry.Traces.Any(trace =>
                 trace.TraceId == log.TraceId && trace.Spans.Select(span => span.Source).Distinct().Count() >= 2), "the API and frontend spans in one trace");
