@@ -27,16 +27,14 @@ public class AsyncStepTests(ITestOutputHelper testOutputHelper)
     /// the next line once that evaluation returns; a step over or out at an async iterator's yield stops where its
     /// consumer goes on, the consumer a state machine's or runtime async's.</summary>
     [Fact]
-    public async Task Steps_through_an_async_method_stop_at_each_line_and_one_held_unfinished_goes_on_once_it_returns()
-    {
-        await Flow.StepApartAsync<AsyncStepTests>("steps through an async method stop at each of its lines in turn", () => new AsyncStepTests(testOutputHelper), t => t.Steps_through_an_async_method_stop_at_each_of_its_lines_in_turn());
-        await Flow.StepApartAsync<AsyncStepTests>("a step out whose ask of its builder is held unfinished stops in the caller once that evaluation returns", () => new AsyncStepTests(testOutputHelper), t => t.A_step_out_whose_ask_of_its_builder_is_held_unfinished_stops_in_the_caller_once_that_evaluation_returns());
-        await Flow.StepApartAsync<AsyncStepTests>("a step over an await whose question of the run that went on is held unfinished stops at the next line once it returns", () => new AsyncStepTests(testOutputHelper), t => t.A_step_over_an_await_whose_question_of_the_run_that_went_on_is_held_unfinished_stops_at_the_next_line_once_it_returns());
-        await Flow.StepApartAsync<AsyncStepTests>("a step over or out at an async iterator's yield stops where its consumer goes on, a state machine's", () => new AsyncStepTests(testOutputHelper), t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on(StateMachines, alone: false));
-        await Flow.StepApartAsync<AsyncStepTests>("a step over or out at an async iterator's yield stops where its consumer goes on, a state machine's, its stepping thread alone", () => new AsyncStepTests(testOutputHelper), t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on(StateMachines, alone: true));
-        await Flow.StepApartAsync<AsyncStepTests>("a step over or out at an async iterator's yield stops where its consumer goes on, runtime async's", () => new AsyncStepTests(testOutputHelper), t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on("RuntimeAsyncConsoleApp", alone: false));
-        await Flow.StepApartAsync<AsyncStepTests>("a step over or out at an async iterator's yield stops where its consumer goes on, runtime async's, its stepping thread alone", () => new AsyncStepTests(testOutputHelper), t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on("RuntimeAsyncConsoleApp", alone: true));
-    }
+    public Task Steps_through_an_async_method_stop_at_each_line_and_one_held_unfinished_goes_on_once_it_returns() => Flow.ApartAllAsync(4, () => new AsyncStepTests(testOutputHelper),
+        ("steps through an async method stop at each of its lines in turn", t => t.Steps_through_an_async_method_stop_at_each_of_its_lines_in_turn()),
+        ("a step out whose ask of its builder is held unfinished stops in the caller once that evaluation returns", t => t.A_step_out_whose_ask_of_its_builder_is_held_unfinished_stops_in_the_caller_once_that_evaluation_returns()),
+        ("a step over an await whose question of the run that went on is held unfinished stops at the next line once it returns", t => t.A_step_over_an_await_whose_question_of_the_run_that_went_on_is_held_unfinished_stops_at_the_next_line_once_it_returns()),
+        ("a step over or out at an async iterator's yield stops where its consumer goes on, a state machine's", t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on(StateMachines, alone: false)),
+        ("a step over or out at an async iterator's yield stops where its consumer goes on, a state machine's, its stepping thread alone", t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on(StateMachines, alone: true)),
+        ("a step over or out at an async iterator's yield stops where its consumer goes on, runtime async's", t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on("RuntimeAsyncConsoleApp", alone: false)),
+        ("a step over or out at an async iterator's yield stops where its consumer goes on, runtime async's, its stepping thread alone", t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on("RuntimeAsyncConsoleApp", alone: true)));
 
     private async Task Steps_through_an_async_method_stop_at_each_of_its_lines_in_turn()
     {

@@ -17,7 +17,7 @@ namespace Passenger.Tests;
 /// window opens again; and with the Game window open where a drawn game takes the right side, the tree, the Game window and
 /// the node's properties each in view. Godot runs headless, its user folders the run's; without a Godot 4 .NET build each
 /// test skips saying why. Its game runs and is stopped, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotLiveTreeSplitTests : IClassFixture<GodotLiveTreeSplitTests.Game>
 {
     private readonly Game game;

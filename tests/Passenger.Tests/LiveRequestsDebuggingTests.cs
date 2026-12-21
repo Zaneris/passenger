@@ -6,20 +6,22 @@ namespace Passenger.Tests;
 
 /// <summary>The Requests window follows a web app Debug launches as it follows Run's: LiveRequestsTests' shop, debugged, lists
 /// the request it serves with its command. A step of <see cref="LiveRequestsTests"/>' flow.</summary>
-public sealed class LiveRequestsDebuggingTests
+public sealed class LiveRequestsDebuggingTests(LiveRequestsFixture fixture)
 {
     internal void A_debugged_apps_requests_are_followed_as_a_run_ones_are()
     {
+        fixture.Reset();
         using HeldPort port = new();
-        string folder = TestFolders.Create("requests-debug-");
-        LiveRequestsTests.WriteShop(folder, port.Port);
-        MainWindow window = Ui.OpenFolder(folder);
+        string gateFolder = TestFolders.Create("requests-debug-gate-");
+        string gate = HeldPort.GateIn(gateFolder);
+        MainWindow window = fixture.Open(file: null);
         try
         {
             window.ShowToolWindow(ToolWindowIds.Requests);
-            Assert.True(window.SelectConfiguration("Shop: http"), $"No configuration Shop: http among {string.Join(", ", window.Configurations.Select(c => c.Name))}");
+            Ui.WaitFor(() => window.Session.Routes.All.Count == 5, "the app's five routes, read from its code", TimeSpan.FromMinutes(3));
+            LiveRequestsTests.ConfigureHttp(window, "Shop: http", port.Port, gate);
             Ui.Launched(window, window.DebugAsync(), "the shop to start under the debugger", TimeSpan.FromMinutes(2));
-            port.LetGo(HeldPort.GateIn(folder));
+            port.LetGo(gate);
             Ui.WaitFor(() => window.RequestLog.Following.English.StartsWith("Following", StringComparison.Ordinal) && window.RequestLog.Following.English.Contains("process", StringComparison.Ordinal),
                 "the Requests window to follow the shop debugged", TimeSpan.FromMinutes(1));
             using (HttpClient client = new())
@@ -46,6 +48,7 @@ public sealed class LiveRequestsDebuggingTests
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debugging to end");
             window.Close();
+            TestFolders.Delete(gateFolder);
         }
     }
 }

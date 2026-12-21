@@ -302,21 +302,35 @@ public sealed class DebuggerRulesTests
         static string Pascal(string snake) => string.Concat(snake.Split('_').Select(part => part.Length == 0 ? part : char.ToUpperInvariant(part[0]) + part[1..].ToLowerInvariant()));
     }
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<(string Relative, SyntaxNode Root)>> ParsedTrees = new(StringComparer.Ordinal);
+
     /// <summary>Each C# node under the folder (from the repository's root) that <paramref name="written"/> names, by file
     /// and line, <paramref name="home"/> and the build's output passed over.</summary>
     private static List<string> Written(string[] folder, string home, Func<SyntaxNode, string?> written)
     {
         string root = Debuggees.Root;
-        List<string> found = [];
-        foreach (string file in Directory.EnumerateFiles(Path.Combine([root, .. folder]), "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        string key = string.Join('/', folder);
+        IReadOnlyList<(string Relative, SyntaxNode Root)> files = ParsedTrees.GetOrAdd(key, _ =>
         {
-            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-            if (relative == home || relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal))
+            string[] paths = [.. Directory.EnumerateFiles(Path.Combine([root, .. folder]), "*.cs", SearchOption.AllDirectories)
+                .Order(StringComparer.Ordinal)
+                .Where(file =>
+                {
+                    string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+                    return !relative.Contains("/obj/", StringComparison.Ordinal) && !relative.Contains("/bin/", StringComparison.Ordinal);
+                })];
+            return [.. paths.AsParallel().AsOrdered().Select(file =>
+                (Path.GetRelativePath(root, file).Replace('\\', '/'),
+                    CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot()))];
+        });
+        List<string> found = [];
+        foreach ((string relative, SyntaxNode treeRoot) in files)
+        {
+            if (relative == home)
             {
                 continue;
             }
-            SyntaxTree tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file), cancellationToken: TestContext.Current.CancellationToken);
-            foreach (SyntaxNode node in tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes())
+            foreach (SyntaxNode node in treeRoot.DescendantNodes())
             {
                 if (written(node) is { } said)
                 {

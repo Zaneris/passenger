@@ -15,6 +15,7 @@ namespace Passenger.Tests;
 /// first: each kind's dialog described first and then applied with its options, on a small shop of files that call each
 /// other, every caller following; what the agent reads back and what is on disk after, the project still building after
 /// the member moves and the server's refactorings, and the person's Undo taking each change back whole.</summary>
+[Collection(Beside.Name)]
 public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
 {
     /// <summary>The fixture each step of a flow takes for an instance of its own.</summary>
@@ -60,76 +61,76 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     private const string Purse = "namespace Shop;\n\npublic static class Purse\n{\n    public static event EventHandler? Dropped;\n\n    public static int Fill()\n    {\n"
         + "        Func<int, string, Coin> mint = Coin.Mint;\n        Dropped += new Coin().OnDropped;\n        return Coin.Mint(1).Value + mint(2, \"silver\").Value;\n    }\n}\n";
 
-    /// <summary>Signature changes as one flow, each step one test's check in an instance of its own: a change made in a
-    /// file the agent had just written, every params collection call changed with each method group left said, a change
-    /// onto another member's or nested too deeply refused, how a parameter is passed changed at every caller, a ref or
-    /// out change saying each local that may have no value yet, and two parameters swapped keeping the order their
-    /// arguments run in.</summary>
-    [Fact]
-    public async Task An_agent_changes_signatures_and_how_parameters_pass_at_every_caller_hearing_what_it_left()
+    /// <summary>Signature changes and pull-up/push-down refactorings on one warm language server session, called from
+    /// <see cref="McpRefactorMembersTests"/>.</summary>
+    internal async Task RunSignatureChangesAndMemberMovesAsync()
     {
-        await Flow.StepApartAsync("an agent that writes a file and at once changes a signature or renames what it calls has the change made in what it wrote", () => new McpRefactorTests(restored), t => t.An_agent_that_writes_a_file_and_at_once_changes_a_signature_or_renames_what_it_calls_has_the_change_made_in_what_it_wrote());
-        await Flow.StepApartAsync("an agent changing a signature has every params collection call changed and hears of each method group left as it was", () => new McpRefactorTests(restored), t => t.An_agent_changing_a_signature_has_every_params_collection_call_changed_and_hears_of_each_method_group_left_as_it_was());
-        await Flow.StepApartAsync("an agent changing a signature onto another members or nested too deeply is refused saying why and a change counts the files it changed", () => new McpRefactorTests(restored), t => t.An_agent_changing_a_signature_onto_another_members_or_nested_too_deeply_is_refused_saying_why_and_a_change_counts_the_files_it_changed());
-        await Flow.StepApartAsync("an agent changing how a parameter is passed has every callers argument passed so", () => new McpRefactorTests(restored), t => t.An_agent_changing_how_a_parameter_is_passed_has_every_callers_argument_passed_so());
-        await Flow.StepApartAsync("an agent making an out parameter ref or by value hears of each call whose local may have no value yet", () => new McpRefactorTests(restored), t => t.An_agent_making_an_out_parameter_ref_or_by_value_hears_of_each_call_whose_local_may_have_no_value_yet());
-        await Flow.StepApartAsync("an agent swapping two parameters keeps the order the calls passed to them run in", () => new McpRefactorTests(restored), t => t.An_agent_swapping_two_parameters_keeps_the_order_the_calls_passed_to_them_run_in());
+        await TakeFolderAsync();
+        (string program, string helper) = SnapshotSum();
+        Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report));
+        await using McpClient client = await Start(["--mcp", Folder]);
+
+        await An_agent_that_writes_a_file_and_at_once_changes_a_signature_or_renames_what_it_calls_has_the_change_made_in_what_it_wrote(client);
+        ResetShop(program, helper, ("Summer.cs", Summer), ("Totals.cs", Totals), ("Coins.cs", Coins), ("Purse.cs", Purse));
+        await An_agent_changing_a_signature_has_every_params_collection_call_changed_and_hears_of_each_method_group_left_as_it_was(client);
+        await An_agent_changing_a_signature_onto_another_members_or_nested_too_deeply_is_refused_saying_why_and_a_change_counts_the_files_it_changed(client, program, helper);
+        await An_agent_changing_how_a_parameter_is_passed_has_every_callers_argument_passed_so(client, program, helper);
+        await An_agent_making_an_out_parameter_ref_or_by_value_hears_of_each_call_whose_local_may_have_no_value_yet(client, program, helper);
+        await An_agent_swapping_two_parameters_keeps_the_order_the_calls_passed_to_them_run_in(client, program, helper);
+
+        await An_agent_pushing_down_an_overload_or_pulling_up_one_of_two_fields_finds_each_where_it_went(client, program, helper);
+        await An_agent_pulling_up_an_override_or_a_member_using_one_left_behind_finds_it_in_place_or_refused(client, program, helper);
+        await An_agent_pushing_down_a_member_still_used_where_it_would_be_gone_finds_it_refused(client, program, helper);
+        await An_agent_pushing_down_a_member_implementing_an_interface_finds_it_refused_unless_kept_abstract(client, program, helper);
+        await An_agent_pulling_up_an_override_kept_abstract_finds_it_still_an_override_and_the_project_building(client, program, helper);
+        await An_agent_pulling_up_a_member_abstract_where_a_class_beside_would_lack_it_finds_it_refused_naming_each(client, program, helper);
+        await An_agent_pulling_members_up_to_a_generic_base_finds_them_written_as_the_base_names_its_types_and_the_project_building(client, program, helper);
+        await An_agent_making_a_class_abstract_that_code_makes_finds_it_refused_naming_each_place(client, program, helper);
     }
 
-    /// <summary>Pull up and push down as one flow, each step one test's check in an instance of its own: an overload or
-    /// a field found where it went, an override or a member using one left behind kept or refused, members still used
-    /// or implementing an interface refused, an override kept abstract still one, abstract where a class beside would
-    /// lack it refused naming each, a generic base's types written, and a class code makes refused being made
-    /// abstract.</summary>
-    [Fact]
-    public async Task An_agent_pulls_members_up_and_pushes_them_down_only_where_every_class_keeps_what_it_needs()
-    {
-        await Flow.StepApartAsync("an agent pushing down an overload or pulling up one of two fields finds each where it went", () => new McpRefactorTests(restored), t => t.An_agent_pushing_down_an_overload_or_pulling_up_one_of_two_fields_finds_each_where_it_went());
-        await Flow.StepApartAsync("an agent pulling up an override or a member using one left behind finds it in place or refused", () => new McpRefactorTests(restored), t => t.An_agent_pulling_up_an_override_or_a_member_using_one_left_behind_finds_it_in_place_or_refused());
-        await Flow.StepApartAsync("an agent pushing down a member still used where it would be gone finds it refused", () => new McpRefactorTests(restored), t => t.An_agent_pushing_down_a_member_still_used_where_it_would_be_gone_finds_it_refused());
-        await Flow.StepApartAsync("an agent pushing down a member implementing an interface finds it refused unless kept abstract", () => new McpRefactorTests(restored), t => t.An_agent_pushing_down_a_member_implementing_an_interface_finds_it_refused_unless_kept_abstract());
-        await Flow.StepApartAsync("an agent pulling up an override kept abstract finds it still an override and the project building", () => new McpRefactorTests(restored), t => t.An_agent_pulling_up_an_override_kept_abstract_finds_it_still_an_override_and_the_project_building());
-        await Flow.StepApartAsync("an agent pulling up a member abstract where a class beside would lack it finds it refused naming each", () => new McpRefactorTests(restored), t => t.An_agent_pulling_up_a_member_abstract_where_a_class_beside_would_lack_it_finds_it_refused_naming_each());
-        await Flow.StepApartAsync("an agent pulling members up to a generic base finds them written as the base names its types and the project building", () => new McpRefactorTests(restored), t => t.An_agent_pulling_members_up_to_a_generic_base_finds_them_written_as_the_base_names_its_types_and_the_project_building());
-        await Flow.StepApartAsync("an agent making a class abstract that code makes finds it refused naming each place", () => new McpRefactorTests(restored), t => t.An_agent_making_a_class_abstract_that_code_makes_finds_it_refused_naming_each_place());
-    }
-
-    /// <summary>Renames and extractions as one flow, each step one test's check in an instance of its own: each a Local
-    /// History change set named for what it did, a rename to the same name changing nothing, a class's rename taking
-    /// its file along, a refactoring right after git changed files acting on them as they are, an interface extracted
-    /// with every type parameter or an indexer, a new class's caller counted at once, and usages answering before a
-    /// file loads.</summary>
+    /// <summary>Renames and extractions as one parallel flow, sharing one warm language server session across compatible steps.</summary>
     [Fact]
     public async Task An_agents_renames_and_extractions_each_land_as_one_named_change_on_the_files_as_they_stand()
     {
-        await Flow.StepApartAsync("an agents rename refactorings and code action each land in local history as one change set named for what it did", () => new McpRefactorTests(restored), t => t.An_agents_rename_refactorings_and_code_action_each_land_in_local_history_as_one_change_set_named_for_what_it_did());
-        await Flow.StepApartAsync("an agents rename to the name a symbol has says it has it and changes nothing", () => new McpRefactorTests(restored), t => t.An_agents_rename_to_the_name_a_symbol_has_says_it_has_it_and_changes_nothing());
-        await Flow.StepApartAsync("an agents code action renaming a class takes its file along and one renaming a file in letter case renames it", () => new McpRefactorTests(restored), t => t.An_agents_code_action_renaming_a_class_takes_its_file_along_and_one_renaming_a_file_in_letter_case_renames_it());
-        await Flow.StepApartAsync("an agent refactoring right after git changed and deleted files finds it acting on the files as they are", () => new McpRefactorTests(restored), t => t.An_agent_refactoring_right_after_git_changed_and_deleted_files_finds_it_acting_on_the_files_as_they_are());
-        await Flow.StepApartAsync("an agent extracting an interface has it declare every type parameter its constraints name", () => new McpRefactorTests(restored), t => t.An_agent_extracting_an_interface_has_it_declare_every_type_parameter_its_constraints_name());
-        await Flow.StepApartAsync("an agent's refactoring that makes a file in a project that names its files gives it its item", () => new McpRefactorTests(restored), t => t.An_agents_refactoring_that_makes_a_file_in_a_project_that_names_its_files_gives_it_its_item());
-        await Flow.StepApartAsync("an agent extracts an indexer into an interface and is told a name with a space is no identifier", () => new McpRefactorTests(restored), t => t.An_agent_extracts_an_indexer_into_an_interface_and_is_told_a_name_with_a_space_is_no_identifier());
-        await Flow.StepApartAsync("an agent that writes a new class and its caller and at once renames it or asks its usages has the caller counted", () => new McpRefactorTests(restored), t => t.An_agent_that_writes_a_new_class_and_its_caller_and_at_once_renames_it_or_asks_its_usages_has_the_caller_counted());
-        await Flow.StepApartAsync("usages answer at once without a file another project has yet to load and a rename waits for it", () => new McpRefactorTests(restored), t => t.Usages_answer_at_once_without_a_file_another_project_has_yet_to_load_and_a_rename_waits_for_it());
-        await Flow.StepApartAsync("an agent finds exact and renamed code clones across the solution and those of the lines it names", () => new McpRefactorTests(restored), t => t.An_agent_finds_exact_and_renamed_code_clones_across_the_solution_and_those_of_the_lines_it_names());
+        restored.Expect(2);
+        await Flow.ApartAllAsync(3, () => new McpRefactorTests(restored),
+            ("local history renames extractions clones and git changes on one warm session", async t =>
+            {
+                await t.TakeFolderAsync();
+                (string program, string helper) = t.SnapshotSum();
+                t.Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report), ("Order.cs", Order), ("OrderBook.cs", OrderBook), ("Shapes.cs", Shapes),
+                    ("shelf.cs", "namespace Shop;\n\npublic class shelf\n{\n}\n"), ("Stock.cs", "namespace Shop;\n\npublic static class Stock\n{\n    public static shelf Open() => new shelf();\n}\n"));
+                await using McpClient client = await t.Start(["--mcp", t.Folder]);
+
+                await t.An_agents_rename_refactorings_and_code_action_each_land_in_local_history_as_one_change_set_named_for_what_it_did(client);
+                await t.An_agents_rename_to_the_name_a_symbol_has_says_it_has_it_and_changes_nothing(client, program, helper);
+                await t.An_agents_code_action_renaming_a_class_takes_its_file_along_and_one_renaming_a_file_in_letter_case_renames_it(client, program, helper);
+                await t.An_agent_extracting_an_interface_has_it_declare_every_type_parameter_its_constraints_name(client, program, helper);
+                await t.An_agent_extracts_an_indexer_into_an_interface_and_is_told_a_name_with_a_space_is_no_identifier(client, program, helper);
+                await t.An_agent_that_writes_a_new_class_and_its_caller_and_at_once_renames_it_or_asks_its_usages_has_the_caller_counted(client, program, helper);
+                await t.An_agent_finds_exact_and_renamed_code_clones_across_the_solution_and_those_of_the_lines_it_names(client, program, helper);
+                await t.An_agent_refactoring_right_after_git_changed_and_deleted_files_finds_it_acting_on_the_files_as_they_are(client, program, helper);
+            }),
+            ("an agent's refactoring that makes a file in a project that names its files gives it its item",
+                t => t.An_agents_refactoring_that_makes_a_file_in_a_project_that_names_its_files_gives_it_its_item()),
+            ("usages answer at once without a file another project has yet to load and a rename waits for it",
+                t => t.Usages_answer_at_once_without_a_file_another_project_has_yet_to_load_and_a_rename_waits_for_it()));
     }
 
     /// <summary>clones answers each group of the solution's clones, the most code first, exact or renamed with how alike, each
     /// clone's lines and member; within narrows it to a file, and a path's lines find their statements' clones anywhere.</summary>
-    private async Task An_agent_finds_exact_and_renamed_code_clones_across_the_solution_and_those_of_the_lines_it_names()
+    private async Task An_agent_finds_exact_and_renamed_code_clones_across_the_solution_and_those_of_the_lines_it_names(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Notice = "        lines.Add(\"Shop report\");\n        lines.Add(\"===========\");\n        lines.Add(DateTime.Today.ToShortDateString());\n"
             + "        lines.Add(\"Thank you for your custom\");\n        lines.Add(\"Please pay within thirty days\");\n        lines.Add(\"Goods sold are not returned\");\n";
         const string Loop = "        int {0} = 0;\n        foreach (int {1} in {2})\n        {{\n            if ({1} > {3})\n            {{\n                {0} += {1} * 9 / 10;\n            }}\n"
             + "            else\n            {{\n                {0} += {1};\n            }}\n        }}\n        return {0};\n";
-        Shop(("Ledger.cs", "using System;\nusing System.Collections.Generic;\n\nnamespace Shop;\n\npublic static class Ledger\n{\n    public static int Total(int[] prices)\n    {\n"
+        ResetShop(program, helper, ("Ledger.cs", "using System;\nusing System.Collections.Generic;\n\nnamespace Shop;\n\npublic static class Ledger\n{\n    public static int Total(int[] prices)\n    {\n"
                 + string.Format(System.Globalization.CultureInfo.InvariantCulture, Loop, "total", "price", "prices", 100)
                 + "    }\n\n    public static void Header(List<string> lines)\n    {\n" + Notice + "    }\n}\n"),
             ("Tally.cs", "using System;\nusing System.Collections.Generic;\n\nnamespace Shop;\n\npublic static class Tally\n{\n    public static int Sum(int[] amounts)\n    {\n"
                 + string.Format(System.Globalization.CultureInfo.InvariantCulture, Loop, "sum", "amount", "amounts", 250)
                 + "    }\n\n    public static void Footer(List<string> lines)\n    {\n" + Notice + "    }\n}\n"));
-        await using McpClient client = await Start(["--mcp", Folder]);
 
         JsonElement found = await Call(client, McpTools.Clones, new() { ["tokens"] = 30 });
         Assert.Equal(["exact 100: Ledger.cs:27-32 Ledger.Header, Tally.cs:27-32 Tally.Footer", "renamed 75: Ledger.cs:10-22 Ledger.Total, Tally.cs:10-22 Tally.Sum"], Groups(found));
@@ -141,25 +142,11 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             + string.Join(", ", g.GetProperty("clones").EnumerateArray().Select(c => $"{c.GetProperty("path").GetString()}:{c.GetProperty("line").GetInt32()}-{c.GetProperty("endLine").GetInt32()} {c.GetProperty("member").GetString()}")))];
     }
 
-    /// <summary>Solution-wide refactorings an attached agent makes as one flow, each step one test's check in an
-    /// instance of its own: a signature changed for every caller, types moved and an interface extracted, each undone
-    /// whole by the person, safe delete only of what nothing uses unless told, members moved up and down with the
-    /// server's own refactorings, imports optimized and cleanup over a file, a project and the solution, saying what
-    /// other files have, and the server's words in the person's German and the agent's English.</summary>
-    [AvaloniaFact]
-    public void An_agents_solution_wide_refactorings_in_the_persons_window_are_each_undone_whole_by_the_person()
-    {
-        Flow.StepApart("an agent changes a signature for every caller moves types and extracts an interface each undone whole by the person", () => new McpRefactorTests(restored), t => t.An_agent_changes_a_signature_for_every_caller_moves_types_and_extracts_an_interface_each_undone_whole_by_the_person());
-        Flow.StepApart("an agent safe deletes only what nothing uses unless told moves members up and down and makes the servers refactorings", () => new McpRefactorTests(restored), t => t.An_agent_safe_deletes_only_what_nothing_uses_unless_told_moves_members_up_and_down_and_makes_the_servers_refactorings());
-        Flow.StepApart("an agent optimizes imports and cleans up a file a project and the solution and hears what other files have", () => new McpRefactorTests(restored), t => t.An_agent_optimizes_imports_and_cleans_up_a_file_a_project_and_the_solution_and_hears_what_other_files_have());
-        Flow.StepApart("a person reading German has the servers actions in German its own still found and an attached agent reads them in English", () => new McpRefactorTests(restored), t => t.A_person_reading_German_has_the_servers_actions_in_German_its_own_still_found_and_an_attached_agent_reads_them_in_English());
-    }
-
     /// <summary>The person's language put in force starts the C# server again in it, as it carries German: the window offers
     /// the server's actions in German, Introduce Parameter finding its own among them, and Optimize Imports and Code Cleanup
     /// find the server's Remove Unnecessary Usings and Sort Usings by its German titles; an agent attached to that window
     /// reads the server's actions and messages in English, as every word reaches it, and names them so.</summary>
-    private void A_person_reading_German_has_the_servers_actions_in_German_its_own_still_found_and_an_attached_agent_reads_them_in_English()
+    internal void A_person_reading_German_has_the_servers_actions_in_German_its_own_still_found_and_an_attached_agent_reads_them_in_English()
     {
         const string Messy = "using System.Text;\nusing System.Collections.Generic;\n\nnamespace Shop;\n\npublic static class Messy\n{\n    public static int Count( )\n    {\n"
             + "        List<string> names = [];\n        return   names.Count;\n    }\n}\n";
@@ -222,8 +209,11 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         }
     }
 
-    private void An_agent_changes_a_signature_for_every_caller_moves_types_and_extracts_an_interface_each_undone_whole_by_the_person()
+    /// <summary>Runs the three English window-attached refactoring checks on one warm window and attached agent, resetting
+    /// the shop files between steps.</summary>
+    internal void RunEnglishWindowRefactorings()
     {
+        (string program, string helper) = SnapshotSum();
         const string Ledger = "namespace Shop;\n\npublic partial class Ledger\n{\n    public Order First() => new Order();\n}\n";
         const string LedgerLines = "namespace Shop;\n\npublic partial class Ledger\n{\n    public int Lines => 0;\n}\n";
         Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report), ("Order.cs", Order), ("OrderBook.cs", OrderBook), ("Shapes.cs", Shapes),
@@ -233,67 +223,16 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
         try
         {
-            Task<JsonElement> describing = Waiting.Apart(() => Call(client, McpTools.Refactor, Place("change_signature", "Calc.cs", Calc, "int Sca")));
-            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowUntilClose.English);
-            JsonElement dialog = Await(describing, "Change Signature described").GetProperty("dialog");
-            Assert.Equal("public static int Scale(int value, int factor, int unused)", dialog.GetProperty("preview").GetString());
-            Assert.Equal(["value", "factor", "unused"], dialog.GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
-            Assert.Equal(["value", "factor", "unused"], dialog.GetProperty("options").GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("from").GetString()));
-            Assert.Equal(Calc, File.ReadAllText(PathOf("Calc.cs")));
-
-            JsonElement changed = Refactor(client, Place("change_signature", "Calc.cs", Calc, "int Sca", new
-            {
-                parameters = new object[] { new { from = "factor" }, new { from = "value", name = "amount" }, new { type = "int", name = "offset", callValue = "0" } },
-            }));
-            Assert.StartsWith("Changed the signature of Calc.Scale in 3 files", changed.GetProperty("said").GetString(), StringComparison.Ordinal);
-            Assert.Equal(["Calc.cs changed", "Report.cs changed", "Till.cs changed"], Files(changed));
-            string calc = Calc.Replace("Scale(int value, int factor, int unused) => value * factor", "Scale(int factor, int amount, int offset) => amount * factor", StringComparison.Ordinal)
-                .Replace("Scale(value, 2, 0)", "Scale(2, value, 0)", StringComparison.Ordinal);
-            Assert.Equal(calc, File.ReadAllText(PathOf("Calc.cs")));
-            Assert.Equal(Till.Replace("Calc.Scale(2, 3, 9) + Calc.Scale(4, factor: 5, unused: 1)", "Calc.Scale(3, 2, 0) + Calc.Scale(factor: 5, 4, 0)", StringComparison.Ordinal),
-                File.ReadAllText(PathOf("Till.cs")));
-            Assert.Equal(Report.Replace("Calc.Scale(1, 1, 1)", "Calc.Scale(1, 1, 0)", StringComparison.Ordinal), File.ReadAllText(PathOf("Report.cs")));
-
-            UndoInEditor(window, "Calc.cs");
-            string question = Assert.Single(asked);
-            Assert.True(question.StartsWith("Undo Change Signature? It changes ", StringComparison.Ordinal) && new[] { "Calc.cs", "Report.cs", "Till.cs" }.All(f => question.Contains(f, StringComparison.Ordinal)),
-                $"The person's Undo asked: {question}");
-            Assert.Equal(Calc, window.EditorArea.Active?.Text.Snapshot.ToString());
-            Assert.Equal(Till, File.ReadAllText(PathOf("Till.cs")));
-            Assert.Equal(Report, File.ReadAllText(PathOf("Report.cs")));
-            window.EditorArea.SaveAll();
-
-            JsonElement source = Refactor(client, Place("extract_interface", "Order.cs", Order, "class Ord")).GetProperty("dialog");
-            Assert.Equal(("IOrder", "IOrder.cs"), (source.GetProperty("options").GetProperty("name").GetString(), source.GetProperty("options").GetProperty("file").GetString()));
-            Assert.Equal(["Total: int", "Add(int): void", "Describe(): string"], source.GetProperty("members").EnumerateArray().Select(m => m.GetProperty("text").GetString()));
-            JsonElement extracted = Refactor(client, Place("extract_interface", "Order.cs", Order, "class Ord", new { members = new[] { "Total", "Add" } }));
-            Assert.Equal("Extracted the interface IOrder from Order to IOrder.cs", extracted.GetProperty("said").GetString());
-            Assert.Equal(["IOrder.cs created", "Order.cs changed"], Files(extracted));
-            Assert.Equal("namespace Shop;\n\npublic interface IOrder\n{\n    int Total { get; }\n\n    void Add(int amount);\n}\n", File.ReadAllText(PathOf("IOrder.cs")).ReplaceLineEndings("\n"));
-            Assert.Equal(Order.Replace("public class Order", "public class Order : IOrder", StringComparison.Ordinal), File.ReadAllText(PathOf("Order.cs")));
-
-            JsonElement move = Refactor(client, Place("move", "Shapes.cs", Shapes, "class Circ")).GetProperty("dialog");
-            Assert.Equal(("Circle.cs", "Shop", 2), (move.GetProperty("options").GetProperty("file").GetString(), move.GetProperty("options").GetProperty("namespace").GetString(),
-                move.GetProperty("typesInFile").GetInt32()));
-            JsonElement spaced = Refactor(client, Place("move", "OrderBook.cs", OrderBook, "class OrderBo", new { @namespace = "Sales" }));
-            Assert.StartsWith("Moved class OrderBook to namespace Sales", spaced.GetProperty("said").GetString(), StringComparison.Ordinal);
-            Assert.Equal("using Shop;\n\n" + OrderBook.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("OrderBook.cs")));
-            // A partial type moves whole: left behind, its other part would be another class of the same name.
-            Refactor(client, Place("move", "Ledger.cs", Ledger, "class Ledg", new { @namespace = "Sales" }));
-            Assert.Equal("using Shop;\n\n" + Ledger.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("Ledger.cs")));
-            Assert.Equal(LedgerLines.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("Ledger.Lines.cs")));
-            JsonElement filed = Refactor(client, Place("move", "Shapes.cs", Shapes, "class Circ", new { file = "Circle.cs" }));
-            Assert.Equal(["Circle.cs created", "Shapes.cs changed"], Files(filed));
-            Assert.Equal("namespace Shop;\n\npublic class Circle\n{\n    public double Area(double radius) => Math.PI * radius * radius;\n}\n", File.ReadAllText(PathOf("Circle.cs")).ReplaceLineEndings("\n"));
-            Assert.Equal("namespace Shop;\n\npublic class Square\n{\n    public int Side;\n}\n", File.ReadAllText(PathOf("Shapes.cs")));
-
-            CallToolResult both = Await(Waiting.Apart(() => Result(client, McpTools.Refactor, Place("move", "Shapes.cs", File.ReadAllText(PathOf("Shapes.cs")), "class Squ", new { file = "Squares.cs", @namespace = "Shop.Shapes" }))), "a move to a file and a namespace at once");
-            Assert.True(both.IsError == true && Text(both).Contains("one at a time", StringComparison.Ordinal), $"A move to a file and a namespace at once answered: {Text(both)}");
-
-            UndoInSolutionView(window, "Shapes.cs");
-            Assert.Equal("Undo Move to Another File? It changes Shapes.cs, and deletes Circle.cs.", asked[^1]);
-            Assert.False(File.Exists(PathOf("Circle.cs")), "Undo left the file Move to Another File made");
-            Assert.Equal(Shapes, window.EditorArea.Documents.First(d => d.Name == "Shapes.cs").Text.Snapshot.ToString());
+            Flow.Step("an agent changes a signature for every caller moves types and extracts an interface each undone whole by the person",
+                () => An_agent_changes_a_signature_for_every_caller_moves_types_and_extracts_an_interface_each_undone_whole_by_the_person(window, client, asked, Ledger, LedgerLines));
+            CloseAllEditors(window);
+            asked.Clear();
+            Flow.Step("an agent safe deletes only what nothing uses unless told moves members up and down and makes the servers refactorings",
+                () => An_agent_safe_deletes_only_what_nothing_uses_unless_told_moves_members_up_and_down_and_makes_the_servers_refactorings(window, client, asked, program, helper));
+            CloseAllEditors(window);
+            asked.Clear();
+            Flow.Step("an agent optimizes imports and cleans up a file a project and the solution and hears what other files have",
+                () => An_agent_optimizes_imports_and_cleans_up_a_file_a_project_and_the_solution_and_hears_what_other_files_have(window, client, asked, program, helper));
         }
         finally
         {
@@ -301,93 +240,143 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         }
     }
 
-    private void An_agent_safe_deletes_only_what_nothing_uses_unless_told_moves_members_up_and_down_and_makes_the_servers_refactorings()
+    private void An_agent_changes_a_signature_for_every_caller_moves_types_and_extracts_an_interface_each_undone_whole_by_the_person(
+        MainWindow window, McpClient client, List<string> asked, string Ledger, string LedgerLines)
     {
-        Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Animal.cs", Animal), ("Dog.cs", Dog), ("Cat.cs", Cat), ("Kilo.cs", ScaleText),
+        Task<JsonElement> describing = Waiting.Apart(() => Call(client, McpTools.Refactor, Place("change_signature", "Calc.cs", Calc, "int Sca")));
+        Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowUntilClose.English);
+        JsonElement dialog = Await(describing, "Change Signature described").GetProperty("dialog");
+        Assert.Equal("public static int Scale(int value, int factor, int unused)", dialog.GetProperty("preview").GetString());
+        Assert.Equal(["value", "factor", "unused"], dialog.GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
+        Assert.Equal(["value", "factor", "unused"], dialog.GetProperty("options").GetProperty("parameters").EnumerateArray().Select(p => p.GetProperty("from").GetString()));
+        Assert.Equal(Calc, File.ReadAllText(PathOf("Calc.cs")));
+
+        JsonElement changed = Refactor(client, Place("change_signature", "Calc.cs", Calc, "int Sca", new
+        {
+            parameters = new object[] { new { from = "factor" }, new { from = "value", name = "amount" }, new { type = "int", name = "offset", callValue = "0" } },
+        }));
+        Assert.StartsWith("Changed the signature of Calc.Scale in 3 files", changed.GetProperty("said").GetString(), StringComparison.Ordinal);
+        Assert.Equal(["Calc.cs changed", "Report.cs changed", "Till.cs changed"], Files(changed));
+        string calc = Calc.Replace("Scale(int value, int factor, int unused) => value * factor", "Scale(int factor, int amount, int offset) => amount * factor", StringComparison.Ordinal)
+            .Replace("Scale(value, 2, 0)", "Scale(2, value, 0)", StringComparison.Ordinal);
+        Assert.Equal(calc, File.ReadAllText(PathOf("Calc.cs")));
+        Assert.Equal(Till.Replace("Calc.Scale(2, 3, 9) + Calc.Scale(4, factor: 5, unused: 1)", "Calc.Scale(3, 2, 0) + Calc.Scale(factor: 5, 4, 0)", StringComparison.Ordinal),
+            File.ReadAllText(PathOf("Till.cs")));
+        Assert.Equal(Report.Replace("Calc.Scale(1, 1, 1)", "Calc.Scale(1, 1, 0)", StringComparison.Ordinal), File.ReadAllText(PathOf("Report.cs")));
+
+        UndoInEditor(window, "Calc.cs");
+        string question = Assert.Single(asked);
+        Assert.True(question.StartsWith("Undo Change Signature? It changes ", StringComparison.Ordinal) && new[] { "Calc.cs", "Report.cs", "Till.cs" }.All(f => question.Contains(f, StringComparison.Ordinal)),
+            $"The person's Undo asked: {question}");
+        Assert.Equal(Calc, window.EditorArea.Active?.Text.Snapshot.ToString());
+        Assert.Equal(Till, File.ReadAllText(PathOf("Till.cs")));
+        Assert.Equal(Report, File.ReadAllText(PathOf("Report.cs")));
+        window.EditorArea.SaveAll();
+
+        JsonElement source = Refactor(client, Place("extract_interface", "Order.cs", Order, "class Ord")).GetProperty("dialog");
+        Assert.Equal(("IOrder", "IOrder.cs"), (source.GetProperty("options").GetProperty("name").GetString(), source.GetProperty("options").GetProperty("file").GetString()));
+        Assert.Equal(["Total: int", "Add(int): void", "Describe(): string"], source.GetProperty("members").EnumerateArray().Select(m => m.GetProperty("text").GetString()));
+        JsonElement extracted = Refactor(client, Place("extract_interface", "Order.cs", Order, "class Ord", new { members = new[] { "Total", "Add" } }));
+        Assert.Equal("Extracted the interface IOrder from Order to IOrder.cs", extracted.GetProperty("said").GetString());
+        Assert.Equal(["IOrder.cs created", "Order.cs changed"], Files(extracted));
+        Assert.Equal("namespace Shop;\n\npublic interface IOrder\n{\n    int Total { get; }\n\n    void Add(int amount);\n}\n", File.ReadAllText(PathOf("IOrder.cs")).ReplaceLineEndings("\n"));
+        Assert.Equal(Order.Replace("public class Order", "public class Order : IOrder", StringComparison.Ordinal), File.ReadAllText(PathOf("Order.cs")));
+
+        JsonElement move = Refactor(client, Place("move", "Shapes.cs", Shapes, "class Circ")).GetProperty("dialog");
+        Assert.Equal(("Circle.cs", "Shop", 2), (move.GetProperty("options").GetProperty("file").GetString(), move.GetProperty("options").GetProperty("namespace").GetString(),
+            move.GetProperty("typesInFile").GetInt32()));
+        JsonElement spaced = Refactor(client, Place("move", "OrderBook.cs", OrderBook, "class OrderBo", new { @namespace = "Sales" }));
+        Assert.StartsWith("Moved class OrderBook to namespace Sales", spaced.GetProperty("said").GetString(), StringComparison.Ordinal);
+        Assert.Equal("using Shop;\n\n" + OrderBook.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("OrderBook.cs")));
+        // A partial type moves whole: left behind, its other part would be another class of the same name.
+        Refactor(client, Place("move", "Ledger.cs", Ledger, "class Ledg", new { @namespace = "Sales" }));
+        Assert.Equal("using Shop;\n\n" + Ledger.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("Ledger.cs")));
+        Assert.Equal(LedgerLines.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("Ledger.Lines.cs")));
+        JsonElement filed = Refactor(client, Place("move", "Shapes.cs", Shapes, "class Circ", new { file = "Circle.cs" }));
+        Assert.Equal(["Circle.cs created", "Shapes.cs changed"], Files(filed));
+        Assert.Equal("namespace Shop;\n\npublic class Circle\n{\n    public double Area(double radius) => Math.PI * radius * radius;\n}\n", File.ReadAllText(PathOf("Circle.cs")).ReplaceLineEndings("\n"));
+        Assert.Equal("namespace Shop;\n\npublic class Square\n{\n    public int Side;\n}\n", File.ReadAllText(PathOf("Shapes.cs")));
+
+        CallToolResult both = Await(Waiting.Apart(() => Result(client, McpTools.Refactor, Place("move", "Shapes.cs", File.ReadAllText(PathOf("Shapes.cs")), "class Squ", new { file = "Squares.cs", @namespace = "Shop.Shapes" }))), "a move to a file and a namespace at once");
+        Assert.True(both.IsError == true && Text(both).Contains("one at a time", StringComparison.Ordinal), $"A move to a file and a namespace at once answered: {Text(both)}");
+
+        UndoInSolutionView(window, "Shapes.cs");
+        Assert.Equal("Undo Move to Another File? It changes Shapes.cs, and deletes Circle.cs.", asked[^1]);
+        Assert.False(File.Exists(PathOf("Circle.cs")), "Undo left the file Move to Another File made");
+        Assert.Equal(Shapes, window.EditorArea.Documents.First(d => d.Name == "Shapes.cs").Text.Snapshot.ToString());
+    }
+
+    private void An_agent_safe_deletes_only_what_nothing_uses_unless_told_moves_members_up_and_down_and_makes_the_servers_refactorings(
+        MainWindow window, McpClient client, List<string> asked, string program, string helper)
+    {
+        ResetShop(program, helper, ("Calc.cs", Calc), ("Till.cs", Till), ("Animal.cs", Animal), ("Dog.cs", Dog), ("Cat.cs", Cat), ("Kilo.cs", ScaleText),
             ("Mega.cs", ScaleText.Replace("Kilo", "Mega", StringComparison.Ordinal)), ("Counter.cs", Counter));
-        MainWindow window = AgentsWindow(Folder);
-        List<string> asked = AnswerUndo(window);
-        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
-        try
-        {
-            Task<CallToolResult> refusing = Waiting.Apart(() => Result(client, McpTools.Refactor, Place("safe_delete", "Calc.cs", Calc, "int Sca")));
-            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowUntilClose.English);
-            CallToolResult refused = Await(refusing, "Safe Delete of a used method");
-            // Each use on a line of its own, so a statement's own ';' never runs into what parts two uses.
-            Assert.True(refused.IsError == true && Text(refused).Contains("has 3 usages that would no longer compile", StringComparison.Ordinal)
-                && Text(refused).Contains("once it is deleted:\n  Calc.cs:7: public static int Twice(int value) => Scale(value, 2, 0);\n  Till.cs:5: public static int Total()", StringComparison.Ordinal)
-                && Text(refused).Contains("unused: 1);\nFix them first, or give options {\"deleteAnyway\": true}", StringComparison.Ordinal),
-                $"Safe Delete of a used method answered: {Text(refused)}");
-            Assert.Equal(Calc, File.ReadAllText(PathOf("Calc.cs")));
-            JsonElement usages = Refactor(client, Place("safe_delete", "Calc.cs", Calc, "int Sca"), describe: true).GetProperty("usages");
-            Assert.Equal(["Calc.cs:7", "Till.cs:5", "Till.cs:5"], usages.EnumerateArray().Select(u => $"{u.GetProperty("path").GetString()}:{u.GetProperty("line").GetInt32()}"));
+        CallToolResult refused = Await(Waiting.Apart(() => Result(client, McpTools.Refactor, Place("safe_delete", "Calc.cs", Calc, "int Sca"))), "Safe Delete of a used method");
+        // Each use on a line of its own, so a statement's own ';' never runs into what parts two uses.
+        Assert.True(refused.IsError == true && Text(refused).Contains("has 3 usages that would no longer compile", StringComparison.Ordinal)
+            && Text(refused).Contains("once it is deleted:\n  Calc.cs:7: public static int Twice(int value) => Scale(value, 2, 0);\n  Till.cs:5: public static int Total()", StringComparison.Ordinal)
+            && Text(refused).Contains("unused: 1);\nFix them first, or give options {\"deleteAnyway\": true}", StringComparison.Ordinal),
+            $"Safe Delete of a used method answered: {Text(refused)}");
+        Assert.Equal(Calc, File.ReadAllText(PathOf("Calc.cs")));
+        JsonElement usages = Refactor(client, Place("safe_delete", "Calc.cs", Calc, "int Sca"), describe: true).GetProperty("usages");
+        Assert.Equal(["Calc.cs:7", "Till.cs:5", "Till.cs:5"], usages.EnumerateArray().Select(u => $"{u.GetProperty("path").GetString()}:{u.GetProperty("line").GetInt32()}"));
 
-            JsonElement deleted = Refactor(client, Place("safe_delete", "Calc.cs", Calc, "int Unu"));
-            Assert.Equal("Deleted the method 'Unused'", deleted.GetProperty("said").GetString());
-            Assert.Equal(Calc.Replace("\n\n    /// <summary>Never called.</summary>\n    public static int Unused(int value) => value + 1;", string.Empty, StringComparison.Ordinal),
-                File.ReadAllText(PathOf("Calc.cs")));
+        JsonElement deleted = Refactor(client, Place("safe_delete", "Calc.cs", Calc, "int Unu"));
+        Assert.Equal("Deleted the method 'Unused'", deleted.GetProperty("said").GetString());
+        Assert.Equal(Calc.Replace("\n\n    /// <summary>Never called.</summary>\n    public static int Unused(int value) => value + 1;", string.Empty, StringComparison.Ordinal),
+            File.ReadAllText(PathOf("Calc.cs")));
 
-            JsonElement hierarchy = Refactor(client, Place("pull_members_up", "Dog.cs", Dog, "class Do")).GetProperty("dialog");
-            Assert.Equal("Animal", hierarchy.GetProperty("options").GetProperty("target").GetString());
-            Assert.Equal(["Legs: int", "Describe(): string"], hierarchy.GetProperty("members").EnumerateArray().Select(m => m.GetProperty("text").GetString()));
-            JsonElement pulled = Refactor(client, Place("pull_members_up", "Dog.cs", Dog, "class Do", new { members = new[] { "Legs", "Describe(): string" } }));
-            Assert.Equal("Pulled 2 members of Dog up to Animal", pulled.GetProperty("said").GetString());
-            Assert.Equal("using System.Text;\n\nnamespace Shop;\n\npublic class Dog : Animal\n{\n}\n", File.ReadAllText(PathOf("Dog.cs")));
-            string animal = File.ReadAllText(PathOf("Animal.cs")).ReplaceLineEndings("\n");
-            Assert.True(animal.StartsWith("using System.Text;\n", StringComparison.Ordinal) && animal.Contains("    public int Legs => 4;", StringComparison.Ordinal),
-                $"Animal.cs after the pull up:\n{animal}");
+        JsonElement hierarchy = Refactor(client, Place("pull_members_up", "Dog.cs", Dog, "class Do")).GetProperty("dialog");
+        Assert.Equal("Animal", hierarchy.GetProperty("options").GetProperty("target").GetString());
+        Assert.Equal(["Legs: int", "Describe(): string"], hierarchy.GetProperty("members").EnumerateArray().Select(m => m.GetProperty("text").GetString()));
+        JsonElement pulled = Refactor(client, Place("pull_members_up", "Dog.cs", Dog, "class Do", new { members = new[] { "Legs", "Describe(): string" } }));
+        Assert.Equal("Pulled 2 members of Dog up to Animal", pulled.GetProperty("said").GetString());
+        Assert.Equal("using System.Text;\n\nnamespace Shop;\n\npublic class Dog : Animal\n{\n}\n", File.ReadAllText(PathOf("Dog.cs")));
+        string animal = File.ReadAllText(PathOf("Animal.cs")).ReplaceLineEndings("\n");
+        Assert.True(animal.StartsWith("using System.Text;\n", StringComparison.Ordinal) && animal.Contains("    public int Legs => 4;", StringComparison.Ordinal),
+            $"Animal.cs after the pull up:\n{animal}");
 
-            JsonElement pushed = Refactor(client, Place("push_members_down", "Animal.cs", animal, "class Anim", new { members = new[] { "Sound" }, @abstract = new[] { "Sound" } }));
-            Assert.Equal("Pushed 1 member of Animal down to 2 classes", pushed.GetProperty("said").GetString());
-            Assert.Contains("    public abstract string Sound();", File.ReadAllText(PathOf("Animal.cs")), StringComparison.Ordinal);
-            Assert.Contains("public override string Sound() => \"...\";", File.ReadAllText(PathOf("Cat.cs")), StringComparison.Ordinal);
-            Assert.Contains("public override string Sound() => \"...\";", File.ReadAllText(PathOf("Dog.cs")), StringComparison.Ordinal);
+        JsonElement pushed = Refactor(client, Place("push_members_down", "Animal.cs", animal, "class Anim", new { members = new[] { "Sound" }, @abstract = new[] { "Sound" } }));
+        Assert.Equal("Pushed 1 member of Animal down to 2 classes", pushed.GetProperty("said").GetString());
+        Assert.Contains("    public abstract string Sound();", File.ReadAllText(PathOf("Animal.cs")), StringComparison.Ordinal);
+        Assert.Contains("public override string Sound() => \"...\";", File.ReadAllText(PathOf("Cat.cs")), StringComparison.Ordinal);
+        Assert.Contains("public override string Sound() => \"...\";", File.ReadAllText(PathOf("Dog.cs")), StringComparison.Ordinal);
 
-            Dictionary<string, object?> constant = Selection("introduce_field", "Kilo.cs", ScaleText, "1024");
-            JsonElement offered = Refactor(client, constant, describe: true).GetProperty("dialog").GetProperty("actions");
-            string[] fieldChoices = [.. offered.EnumerateArray().SelectMany(a => a.GetProperty("choices").EnumerateArray()).Select(c => c.GetString()!)];
-            Assert.True(fieldChoices.Contains("Introduce constant for '1024'") && !fieldChoices.Any(c => c.Contains("local", StringComparison.OrdinalIgnoreCase)),
-                $"Introduce Field's choices for a constant: {string.Join("; ", fieldChoices)}");
-            string fieldAction = offered.EnumerateArray().First(a => a.GetProperty("choices").EnumerateArray().Any(c => c.GetString() == "Introduce constant for '1024'")).GetProperty("title").GetString()!;
-            JsonElement field = Refactor(client, With(constant, new { action = fieldAction, choice = "Introduce constant for '1024'" }));
-            Assert.Equal(["Kilo.cs changed"], Files(field));
-            Assert.Matches(@"\n    private const int \w+ = 1024;\n", File.ReadAllText(PathOf("Kilo.cs")));
+        Dictionary<string, object?> constant = Selection("introduce_field", "Kilo.cs", ScaleText, "1024");
+        JsonElement offered = Refactor(client, constant, describe: true).GetProperty("dialog").GetProperty("actions");
+        string[] fieldChoices = [.. offered.EnumerateArray().SelectMany(a => a.GetProperty("choices").EnumerateArray()).Select(c => c.GetString()!)];
+        Assert.True(fieldChoices.Contains("Introduce constant for '1024'") && !fieldChoices.Any(c => c.Contains("local", StringComparison.OrdinalIgnoreCase)),
+            $"Introduce Field's choices for a constant: {string.Join("; ", fieldChoices)}");
+        string fieldAction = offered.EnumerateArray().First(a => a.GetProperty("choices").EnumerateArray().Any(c => c.GetString() == "Introduce constant for '1024'")).GetProperty("title").GetString()!;
+        JsonElement field = Refactor(client, With(constant, new { action = fieldAction, choice = "Introduce constant for '1024'" }));
+        Assert.Equal(["Kilo.cs changed"], Files(field));
+        Assert.Matches(@"\n    private const int \w+ = 1024;\n", File.ReadAllText(PathOf("Kilo.cs")));
 
-            string mega = ScaleText.Replace("Kilo", "Mega", StringComparison.Ordinal);
-            Dictionary<string, object?> expression = Selection("introduce_parameter", "Mega.cs", mega, "1024");
-            JsonElement actions = Refactor(client, expression, describe: true).GetProperty("dialog").GetProperty("actions");
-            JsonElement one = actions.EnumerateArray().First(a => a.GetProperty("title").GetString() == "Introduce parameter for '1024'");
-            string calls = one.GetProperty("choices").EnumerateArray().Select(c => c.GetString()!).First(c => c.Contains("call sites", StringComparison.Ordinal));
-            Refactor(client, With(expression, new { action = "Introduce parameter for '1024'", choice = calls }));
-            string introduced = File.ReadAllText(PathOf("Mega.cs"));
-            Assert.True(introduced.Contains("Of(2, 1024)", StringComparison.Ordinal) && !introduced.Contains("value * 1024", StringComparison.Ordinal), $"Mega.cs after Introduce Parameter:\n{introduced}");
-            JsonElement encapsulated = Refactor(client, Place("encapsulate_field", "Counter.cs", Counter, "public int cou", new { action = "Encapsulate field: 'count' (and use property)" }));
-            Assert.Equal(["Counter.cs changed"], Files(encapsulated));
-            string counter = File.ReadAllText(PathOf("Counter.cs"));
-            Assert.True(counter.Contains("public int Count", StringComparison.Ordinal) && counter.Contains("public void Add() => Count++;", StringComparison.Ordinal), $"Counter.cs after Encapsulate Field:\n{counter}");
-            Builds("Safe Delete, the member moves and the server's refactorings");
+        string mega = ScaleText.Replace("Kilo", "Mega", StringComparison.Ordinal);
+        Dictionary<string, object?> expression = Selection("introduce_parameter", "Mega.cs", mega, "1024");
+        JsonElement actions = Refactor(client, expression, describe: true).GetProperty("dialog").GetProperty("actions");
+        JsonElement one = actions.EnumerateArray().First(a => a.GetProperty("title").GetString() == "Introduce parameter for '1024'");
+        string calls = one.GetProperty("choices").EnumerateArray().Select(c => c.GetString()!).First(c => c.Contains("call sites", StringComparison.Ordinal));
+        Refactor(client, With(expression, new { action = "Introduce parameter for '1024'", choice = calls }));
+        string introduced = File.ReadAllText(PathOf("Mega.cs"));
+        Assert.True(introduced.Contains("Of(2, 1024)", StringComparison.Ordinal) && !introduced.Contains("value * 1024", StringComparison.Ordinal), $"Mega.cs after Introduce Parameter:\n{introduced}");
+        JsonElement encapsulated = Refactor(client, Place("encapsulate_field", "Counter.cs", Counter, "public int cou", new { action = "Encapsulate field: 'count' (and use property)" }));
+        Assert.Equal(["Counter.cs changed"], Files(encapsulated));
+        string counter = File.ReadAllText(PathOf("Counter.cs"));
+        Assert.True(counter.Contains("public int Count", StringComparison.Ordinal) && counter.Contains("public void Add() => Count++;", StringComparison.Ordinal), $"Counter.cs after Encapsulate Field:\n{counter}");
+        Builds("Safe Delete, the member moves and the server's refactorings");
 
-            UndoInSolutionView(window, "Cat.cs");
-            Assert.StartsWith("Undo Push Members Down?", asked[^1], StringComparison.Ordinal);
-            Assert.DoesNotContain("override string Sound", File.ReadAllText(PathOf("Cat.cs")), StringComparison.Ordinal);
-        }
-        finally
-        {
-            Leave(client, window);
-        }
+        UndoInSolutionView(window, "Cat.cs");
+        Assert.StartsWith("Undo Push Members Down?", asked[^1], StringComparison.Ordinal);
+        Assert.DoesNotContain("override string Sound", File.ReadAllText(PathOf("Cat.cs")), StringComparison.Ordinal);
     }
 
     /// <summary>An agent's rename, refactorings and code action each land in Local History as one change set named for what
     /// it did, holding every file it changed, moved, made or saved, as a refactoring run from the window does, where each
     /// file's write and each move made a set of its own, unnamed; and Move's options, described in the shape it takes, move
     /// the type where the one changed says, or as described into a file of its name.</summary>
-    private async Task An_agents_rename_refactorings_and_code_action_each_land_in_local_history_as_one_change_set_named_for_what_it_did()
+    private async Task An_agents_rename_refactorings_and_code_action_each_land_in_local_history_as_one_change_set_named_for_what_it_did(McpClient client)
     {
-        await TakeFolderAsync();
-        Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report), ("Order.cs", Order), ("OrderBook.cs", OrderBook), ("Shapes.cs", Shapes),
-            ("shelf.cs", "namespace Shop;\n\npublic class shelf\n{\n}\n"), ("Stock.cs", "namespace Shop;\n\npublic static class Stock\n{\n    public static shelf Open() => new shelf();\n}\n"));
-        await using McpClient client = await Start(["--mcp", Folder]);
-
         await Call(client, McpTools.Rename, new() { ["symbol"] = "Shop.Calc", ["newName"] = "Calculator" });
         await Call(client, McpTools.Refactor, Place("change_signature", "Calculator.cs", File.ReadAllText(PathOf("Calculator.cs")), "int Sca", new
         {
@@ -415,11 +404,9 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent's rename of a symbol to the name it has says so and changes nothing, never "Renamed".</summary>
-    private async Task An_agents_rename_to_the_name_a_symbol_has_says_it_has_it_and_changes_nothing()
+    private async Task An_agents_rename_to_the_name_a_symbol_has_says_it_has_it_and_changes_nothing(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
-        Shop(("Calc.cs", Calc), ("Till.cs", Till));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Calc.cs", Calc), ("Till.cs", Till));
         string said = (await Call(client, McpTools.Rename, new() { ["symbol"] = "Shop.Calc.Scale", ["newName"] = "Scale" })).GetString()!;
         Assert.True(said == "Scale is its name already: nothing was renamed", $"A rename of Scale to Scale answered: {said}");
         Assert.Equal(Till, File.ReadAllText(Path.Combine(Folder, "Till.cs")));
@@ -429,12 +416,10 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// as Rename does, and Rename file to Crate.cs renames a file in letter case, each answer naming the rename, where the file
     /// kept its name under an answer saying it was applied; the language server takes each file under its new name, offering
     /// to rename it no more, where its project's load failed for good on the name it held already.</summary>
-    private async Task An_agents_code_action_renaming_a_class_takes_its_file_along_and_one_renaming_a_file_in_letter_case_renames_it()
+    private async Task An_agents_code_action_renaming_a_class_takes_its_file_along_and_one_renaming_a_file_in_letter_case_renames_it(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
-        Shop(("shelf.cs", "namespace Shop;\n\npublic class shelf\n{\n}\n"), ("Stock.cs", "namespace Shop;\n\npublic static class Stock\n{\n    public static shelf Open() => new shelf();\n}\n"),
+        ResetShop(program, helper, ("shelf.cs", "namespace Shop;\n\npublic class shelf\n{\n}\n"), ("Stock.cs", "namespace Shop;\n\npublic static class Stock\n{\n    public static shelf Open() => new shelf();\n}\n"),
             ("crate.cs", "namespace Shop;\n\npublic class Crate\n{\n}\n"));
-        await using McpClient client = await Start(["--mcp", Folder]);
 
         string named = (await Call(client, McpTools.ApplyCodeAction, new() { ["path"] = "shelf.cs", ["line"] = 3, ["column"] = 14, ["title"] = "Fix name violation: Shelf" })).GetString()!;
         Assert.Equal("Applied 'Fix name violation: Shelf' to 2 files, renaming shelf.cs to Shelf.cs", named);
@@ -456,11 +441,8 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         }
     }
 
-    private async Task An_agent_that_writes_a_file_and_at_once_changes_a_signature_or_renames_what_it_calls_has_the_change_made_in_what_it_wrote()
+    private async Task An_agent_that_writes_a_file_and_at_once_changes_a_signature_or_renames_what_it_calls_has_the_change_made_in_what_it_wrote(McpClient client)
     {
-        await TakeFolderAsync();
-        Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report));
-        await using McpClient client = await Start(["--mcp", Folder]);
         // Described first, so the server has read the files as the agent found them.
         await Call(client, McpTools.Refactor, Place("change_signature", "Calc.cs", Calc, "int Sca"));
 
@@ -488,12 +470,8 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// values spread out or passed as one, gives a cref the new parameters, and names each method group it cannot change
     /// with why (a delegate's, an event handler's): the delegate it makes no longer fits, which the agent would otherwise
     /// hear of only as the build breaks.</summary>
-    private async Task An_agent_changing_a_signature_has_every_params_collection_call_changed_and_hears_of_each_method_group_left_as_it_was()
+    private async Task An_agent_changing_a_signature_has_every_params_collection_call_changed_and_hears_of_each_method_group_left_as_it_was(McpClient client)
     {
-        await TakeFolderAsync();
-        Shop(("Summer.cs", Summer), ("Totals.cs", Totals), ("Coins.cs", Coins), ("Purse.cs", Purse));
-        await using McpClient client = await Start(["--mcp", Folder]);
-
         JsonElement summed = await Call(client, McpTools.Refactor, Place("change_signature", "Summer.cs", Summer, "int Su", new
         {
             parameters = new object[] { new { type = "int", name = "start", callValue = "0" }, new { from = "label" }, new { from = "values" } },
@@ -528,14 +506,12 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// type or value nested past what the parser is given is refused, the server answering on; a parameter renamed leaves its
     /// documentation's words as written, the tags following the new order, a removed one's gone and a new one's made, and a
     /// removed parameter the body still reads is said as left.</summary>
-    private async Task An_agent_changing_a_signature_onto_another_members_or_nested_too_deeply_is_refused_saying_why_and_a_change_counts_the_files_it_changed()
+    private async Task An_agent_changing_a_signature_onto_another_members_or_nested_too_deeply_is_refused_saying_why_and_a_change_counts_the_files_it_changed(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Tally = "namespace Shop;\n\npublic class Tally\n{\n    /// <summary>Adds b to a.</summary>\n    /// <param name=\"a\">The first.</param>\n"
             + "    /// <param name=\"b\">The second.</param>\n    public int Add(int a, int b)\n    {\n        return a + b;\n    }\n\n"
             + "    public int Multiply(int a, int b) => a * b;\n\n    public int Multiply(long a, int b) => (int)a * b;\n\n    public int Count;\n}\n";
-        Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report), ("Tally.cs", Tally));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report), ("Tally.cs", Tally));
 
         CallToolResult renamed = await Result(client, McpTools.Refactor, Place("change_signature", "Tally.cs", Tally, "int Ad", new { name = "Multiply" }));
         Assert.True(renamed.IsError == true && Text(renamed).Contains("Tally already has Tally.Multiply(int a, int b), whose name and parameter types the new signature of method 'Tally.Add' would take", StringComparison.Ordinal),
@@ -617,13 +593,11 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>Push Members Down gives a method to a derived class that declares only another overload of it, and Pull
     /// Members Up takes one variable of a field declaring two as a field of its own, the other staying: no member is lost
     /// on the way, so the project still builds.</summary>
-    private async Task An_agent_pushing_down_an_overload_or_pulling_up_one_of_two_fields_finds_each_where_it_went()
+    private async Task An_agent_pushing_down_an_overload_or_pulling_up_one_of_two_fields_finds_each_where_it_went(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Shape = "namespace Shop;\n\npublic class Shape\n{\n    public string Name(string prefix) => prefix + \"shape\";\n}\n";
         const string Square = "namespace Shop;\n\npublic class Square : Shape\n{\n    public int a, b;\n\n    public string Name(int sides) => $\"{sides}\";\n}\n";
-        Shop(("Shape.cs", Shape), ("Square.cs", Square));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Shape.cs", Shape), ("Square.cs", Square));
 
         JsonElement pushed = await Call(client, McpTools.Refactor, Place("push_members_down", "Shape.cs", Shape, "class Sha", new { members = new[] { "Name(string): string" } }));
         Assert.Equal(["Shape.cs changed", "Square.cs changed"], Files(pushed));
@@ -645,15 +619,13 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>Pull Members Up of an override of the base's abstract member puts it in place of that declaration, made
     /// virtual, the other class's override standing; one the base declares with a body of its own, or one using what stays
     /// below, is refused with why, nothing changed, and goes once pulled up with what it uses, the project building.</summary>
-    private async Task An_agent_pulling_up_an_override_or_a_member_using_one_left_behind_finds_it_in_place_or_refused()
+    private async Task An_agent_pulling_up_an_override_or_a_member_using_one_left_behind_finds_it_in_place_or_refused(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Shape = "namespace Shop;\n\npublic abstract class Shape\n{\n    public abstract string Label();\n\n    public virtual string Kind() => \"shape\";\n}\n";
         const string Square = "namespace Shop;\n\npublic class Square : Shape\n{\n    public double Side { get; set; }\n\n    /// <summary>The square's label.</summary>\n"
             + "    public override string Label() => \"square\";\n\n    public override string Kind() => \"square\";\n\n    public double Half() => Side / 2;\n}\n";
         const string Circle = "namespace Shop;\n\npublic class Circle : Shape\n{\n    public override string Label() => \"circle\";\n}\n";
-        Shop(("Shape.cs", Shape), ("Square.cs", Square), ("Circle.cs", Circle));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Shape.cs", Shape), ("Square.cs", Square), ("Circle.cs", Circle));
 
         foreach ((string member, string said) in new[]
         {
@@ -688,9 +660,8 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// reached through the base's type (in top-level statements too, named as the Debug window names them), is refused
     /// naming each use, nothing changed; members nothing left behind uses go, the chosen class's override of one becoming
     /// its own virtual member, and the project builds.</summary>
-    private async Task An_agent_pushing_down_a_member_still_used_where_it_would_be_gone_finds_it_refused()
+    private async Task An_agent_pushing_down_a_member_still_used_where_it_would_be_gone_finds_it_refused(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Shape = "namespace Shop;\n\npublic class Shape\n{\n    public virtual string Describe() => \"shape\";\n\n    public string Summary() => Describe() + \"!\";\n\n"
             + "    public string Label() => \"label\";\n\n    public int Corners() => 0;\n\n    public virtual int Sides() => 0;\n\n    public string Badge() => \"badge\";\n\n"
             + "    public string Name() => \"shape\";\n}\n";
@@ -698,8 +669,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             + "    public string Tag() => Badge() + Sides();\n}\n";
         const string Circle = "namespace Shop;\n\npublic class Circle : Shape\n{\n    public string Show(Shape other) => Label() + other.Corners();\n}\n";
         const string Program = "Console.WriteLine(new Shop.Shape().Name());\n";
-        Shop(("Shape.cs", Shape), ("Square.cs", Square), ("Circle.cs", Circle), ("Program.cs", Program));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Shape.cs", Shape), ("Square.cs", Square), ("Circle.cs", Circle), ("Program.cs", Program));
 
         foreach ((string member, string said) in new[]
         {
@@ -729,15 +699,13 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>Push Members Down of a member the base implements an interface with, or a class not chosen does, is refused
     /// naming the interface, nothing changed; kept abstract in the base, which becomes abstract, it goes, and the project
     /// builds.</summary>
-    private async Task An_agent_pushing_down_a_member_implementing_an_interface_finds_it_refused_unless_kept_abstract()
+    private async Task An_agent_pushing_down_a_member_implementing_an_interface_finds_it_refused_unless_kept_abstract(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Shape = "namespace Shop;\n\npublic interface IDescribable\n{\n    string Describe();\n}\n\npublic interface INamed\n{\n    string Name();\n}\n\n"
             + "public class Shape : IDescribable\n{\n    public string Describe() => \"shape\";\n\n    public string Name() => \"name\";\n}\n";
         const string Square = "namespace Shop;\n\npublic class Square : Shape\n{\n}\n";
         const string Circle = "namespace Shop;\n\npublic class Circle : Shape, INamed\n{\n}\n";
-        Shop(("Shape.cs", Shape), ("Square.cs", Square), ("Circle.cs", Circle));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Shape.cs", Shape), ("Square.cs", Square), ("Circle.cs", Circle));
 
         foreach ((string member, string[] targets, string said) in new[]
         {
@@ -765,13 +733,11 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>Pull Members Up of an override of an abstract member, kept abstract in a class between, declares it there
     /// as an abstract override, the class below keeping its body, and the project builds.</summary>
-    private async Task An_agent_pulling_up_an_override_kept_abstract_finds_it_still_an_override_and_the_project_building()
+    private async Task An_agent_pulling_up_an_override_kept_abstract_finds_it_still_an_override_and_the_project_building(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Shape = "namespace Shop;\n\npublic abstract class Shape\n{\n    public abstract double Area();\n}\n";
         const string Polygon = "namespace Shop;\n\npublic abstract class Polygon : Shape\n{\n}\n\npublic class Square : Polygon\n{\n    public override double Area() => 4;\n}\n";
-        Shop(("Shape.cs", Shape), ("Polygon.cs", Polygon));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Shape.cs", Shape), ("Polygon.cs", Polygon));
 
         JsonElement pulled = await Call(client, McpTools.Refactor, Place("pull_members_up", "Polygon.cs", Polygon, "class Squ",
             new { target = "Polygon", members = new[] { "Area" }, @abstract = new[] { "Area" } }));
@@ -786,9 +752,8 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>Pull Members Up that would declare a member abstract in a class, kept abstract or abstract already, is refused
     /// naming each class below it, not abstract, that would lack it, nothing changed; where none would, an abstract member
     /// moved makes the class abstract, one kept abstract stays an abstract override below, and the project builds.</summary>
-    private async Task An_agent_pulling_up_a_member_abstract_where_a_class_beside_would_lack_it_finds_it_refused_naming_each()
+    private async Task An_agent_pulling_up_a_member_abstract_where_a_class_beside_would_lack_it_finds_it_refused_naming_each(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Shape = "namespace Shop;\n\npublic abstract class Shape\n{\n}\n\npublic class Solid : Shape\n{\n}\n";
         const string Square = "namespace Shop;\n\npublic class Square : Shape\n{\n    public double Area() => 4;\n}\n\npublic class Cube : Square\n{\n}\n";
         const string Circle = "namespace Shop;\n\npublic class Circle : Shape\n{\n}\n\npublic abstract class Curve : Shape\n{\n}\n\npublic class Oval : Curve\n{\n}\n";
@@ -797,8 +762,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         const string Prism = "namespace Shop;\n\npublic abstract class Prism : Solid\n{\n    public abstract int Faces();\n\n    public abstract double Volume();\n}\n\n"
             + "public class Box : Prism\n{\n    public override int Faces() => 6;\n\n    public override double Volume() => 8;\n}\n";
         (string Name, string Text)[] files = [("Shape.cs", Shape), ("Square.cs", Square), ("Circle.cs", Circle), ("Polygon.cs", Polygon), ("Prism.cs", Prism)];
-        Shop(files);
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, files);
 
         foreach ((string file, string text, string at, object options, string said) in new (string, string, string, object, string)[]
         {
@@ -836,17 +800,15 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// one of the class's type parameters: the member goes there with the class's type parameters written as the base's
     /// own, and the project builds; an override of the base's abstract member it gives another type is refused, nothing
     /// changed.</summary>
-    private async Task An_agent_pulling_members_up_to_a_generic_base_finds_them_written_as_the_base_names_its_types_and_the_project_building()
+    private async Task An_agent_pulling_members_up_to_a_generic_base_finds_them_written_as_the_base_names_its_types_and_the_project_building(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Contracts = "namespace Shop;\n\npublic interface IShape<T>\n{\n}\n\npublic interface IMeasured<T>\n{\n}\n\npublic class Base<T>\n{\n}\n\n"
             + "public abstract class Store<T>\n{\n    public abstract T Get();\n}\n";
         const string Tile = "namespace Shop;\n\npublic class Tile : Base<string>, IShape<int>\n{\n    public int Area() => 1;\n\n"
             + "    public string Label(string name) => name.ToUpperInvariant();\n}\n\npublic class Shelf : Store<string>\n{\n    public override string Get() => \"tin\";\n}\n";
         const string Box = "namespace Shop;\n\npublic class Box<U> : Base<U>, IMeasured<U>\n{\n    public U Kept(U value) => value;\n\n    public U Measure() => default!;\n}\n";
         (string Name, string Text)[] files = [("Contracts.cs", Contracts), ("Tile.cs", Tile), ("Box.cs", Box)];
-        Shop(files);
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, files);
 
         JsonElement described = (await Call(client, McpTools.Refactor, Place("pull_members_up", "Tile.cs", Tile, "class Til"))).GetProperty("dialog");
         Assert.Equal(["Base<string>", "IShape<int>"], described.GetProperty("bases").EnumerateArray().Select(b => b.GetProperty("text").GetString()));
@@ -877,9 +839,8 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>Pull Members Up of an abstract member into a class that is not abstract, or Push Members Down of one kept
     /// abstract there, is refused where code makes that class, naming each member that does, nothing changed.</summary>
-    private async Task An_agent_making_a_class_abstract_that_code_makes_finds_it_refused_naming_each_place()
+    private async Task An_agent_making_a_class_abstract_that_code_makes_finds_it_refused_naming_each_place(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Shape = "namespace Shop;\n\npublic class Shape\n{\n    public virtual int Sides() => 0;\n}\n";
         const string Polygon = "namespace Shop;\n\npublic abstract class Polygon : Shape\n{\n    public abstract double Perimeter();\n}\n\n"
             + "public class Hexagon : Polygon\n{\n    public override double Perimeter() => 6;\n}\n";
@@ -887,8 +848,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             + "    public static Shape Typed()\n    {\n        Shape shape = new();\n        return shape;\n    }\n\n"
             + "    public static T Make<T>() where T : new() => new T();\n\n    public static Shape Given() => Make<Shape>();\n}\n";
         (string Name, string Text)[] files = [("Shape.cs", Shape), ("Polygon.cs", Polygon), ("Use.cs", Use)];
-        Shop(files);
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, files);
 
         foreach ((string kind, string file, string text, string at, object options) in new (string, string, string, string, object)[]
         {
@@ -909,17 +869,15 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>A refactoring made a moment after Git changed or deleted files outside the IDE acts on the files as they are on
     /// disk: Push Members Down again right after a reset put its files back gives each class the member the reset took from
     /// it, and a rename right after a file using the member was deleted renames it everywhere else, the project building.</summary>
-    private async Task An_agent_refactoring_right_after_git_changed_and_deleted_files_finds_it_acting_on_the_files_as_they_are()
+    private async Task An_agent_refactoring_right_after_git_changed_and_deleted_files_finds_it_acting_on_the_files_as_they_are(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Shape = "namespace Shop;\n\npublic abstract class Shape\n{\n    public abstract double Area();\n}\n";
         const string Polygon = "namespace Shop;\n\npublic abstract class Polygon : Shape\n{\n    public override double Area() => 0;\n}\n";
         const string Square = "namespace Shop;\n\npublic class Square : Polygon\n{\n}\n";
         const string Hexagon = "namespace Shop;\n\npublic class Hexagon : Polygon\n{\n}\n";
         const string Circle = "namespace Shop;\n\npublic class Circle : Polygon\n{\n    public override double Area() => 3;\n}\n";
-        Shop(("Shape.cs", Shape), ("Polygon.cs", Polygon), ("Square.cs", Square), ("Hexagon.cs", Hexagon), ("Circle.cs", Circle), (".gitignore", "bin/\nobj/\n"));
+        ResetShop(program, helper, ("Shape.cs", Shape), ("Polygon.cs", Polygon), ("Square.cs", Square), ("Hexagon.cs", Hexagon), ("Circle.cs", Circle), (".gitignore", "bin/\nobj/\n"));
         await TestGit.InitAsync(Folder);
-        await using McpClient client = await Start(["--mcp", Folder]);
         Dictionary<string, object?> push = Place("push_members_down", "Polygon.cs", Polygon, "class Pol", new { targets = new[] { "Square", "Hexagon" }, members = new[] { "Area" } });
         string[] pushed = ["Hexagon.cs changed", "Polygon.cs changed", "Square.cs changed"];
         Assert.Equal(pushed, Files(await Call(client, McpTools.Refactor, push)));
@@ -946,12 +904,10 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>Extract Interface from a class whose type parameter a member uses is constrained by another the members do
     /// not name: the interface declares both, so the constraint it copies names a type parameter of its own.</summary>
-    private async Task An_agent_extracting_an_interface_has_it_declare_every_type_parameter_its_constraints_name()
+    private async Task An_agent_extracting_an_interface_has_it_declare_every_type_parameter_its_constraints_name(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Holder = "namespace Shop;\n\npublic class Holder<T, U, V> where T : U\n{\n    public T Keep(T value) => value;\n\n    public V Other(V value) => value;\n}\n";
-        Shop(("Holder.cs", Holder));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Holder.cs", Holder));
 
         JsonElement extracted = await Call(client, McpTools.Refactor, Place("extract_interface", "Holder.cs", Holder, "class Hol", new { members = new[] { "Keep" } }));
         Assert.Equal(["Holder.cs changed", "IHolder.cs created"], Files(extracted));
@@ -981,13 +937,11 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>Extract Interface offers a class's indexer among its members and declares it in the interface, the project
     /// building; and a rename to a name that is no C# identifier is refused, saying so, the file unchanged.</summary>
-    private async Task An_agent_extracts_an_indexer_into_an_interface_and_is_told_a_name_with_a_space_is_no_identifier()
+    private async Task An_agent_extracts_an_indexer_into_an_interface_and_is_told_a_name_with_a_space_is_no_identifier(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Shelf = "namespace Shop;\n\npublic class Shelf\n{\n    private readonly string[] items = [\"a\", \"b\"];\n\n"
             + "    public string this[int index] => items[index];\n\n    public int Count => items.Length;\n}\n";
-        Shop(("Shelf.cs", Shelf));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Shelf.cs", Shelf));
 
         JsonElement dialog = (await Call(client, McpTools.Refactor, Place("extract_interface", "Shelf.cs", Shelf, "class She"))).GetProperty("dialog");
         Assert.Equal(["this[int]: string", "Count: int"], dialog.GetProperty("members").EnumerateArray().Select(m => m.GetProperty("text").GetString()));
@@ -1007,14 +961,12 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>Change Signature of a parameter's ref kind gives each call's argument the keyword it now takes: ref to in,
     /// in to none, none to ref before a variable, each leaving the project building; a value that cannot be passed by
     /// ref is named among the uses left, its call as it was.</summary>
-    private async Task An_agent_changing_how_a_parameter_is_passed_has_every_callers_argument_passed_so()
+    private async Task An_agent_changing_how_a_parameter_is_passed_has_every_callers_argument_passed_so(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Tally = "namespace Shop;\n\npublic static class Tally\n{\n    public static int Add(ref int total, int amount) => total + amount;\n}\n";
         const string Counting = "namespace Shop;\n\npublic static class Counting\n{\n    public static int Count()\n    {\n        int total = 1;\n        int amount = 2;\n"
             + "        return Tally.Add(ref total, amount) + Tally.Add(ref total, 3);\n    }\n}\n";
-        Shop(("Tally.cs", Tally), ("Counting.cs", Counting));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Tally.cs", Tally), ("Counting.cs", Counting));
 
         string tally = Tally;
         foreach ((string modifier, string calls) in new[] { ("in", "Tally.Add(in total, amount) + Tally.Add(in total, 3)"), ("", "Tally.Add(total, amount) + Tally.Add(total, 3)") })
@@ -1045,15 +997,13 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>Change Signature of an out parameter to ref or by value: a call passing a local with a value follows, and
     /// one passing a local that may have none yet, which the new passing would read, is left as it was and named among
     /// the uses left; once the agent gives each such local a value, the project builds.</summary>
-    private async Task An_agent_making_an_out_parameter_ref_or_by_value_hears_of_each_call_whose_local_may_have_no_value_yet()
+    private async Task An_agent_making_an_out_parameter_ref_or_by_value_hears_of_each_call_whose_local_may_have_no_value_yet(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Meter = "namespace Shop;\n\npublic static class Meter\n{\n    public static void Read(out int steps) => steps = 3;\n\n    public static void Count(out int steps) => steps = 4;\n}\n";
         const string Reading = "namespace Shop;\n\npublic static class Reading\n{\n    public static int Run(bool twice)\n    {\n        int counted = 1;\n        Meter.Read(out counted);\n"
             + "        int fresh;\n        Meter.Read(out fresh);\n        int maybe;\n        if (twice)\n        {\n            maybe = 2;\n        }\n        Meter.Count(out maybe);\n"
             + "        Meter.Count(out counted);\n        return counted + fresh + maybe;\n    }\n}\n";
-        Shop(("Meter.cs", Meter), ("Reading.cs", Reading));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Meter.cs", Meter), ("Reading.cs", Reading));
 
         string meter = Meter;
         string reading = Reading;
@@ -1093,14 +1043,12 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>Change Signature swapping two parameters of a method called with a call for each, and with plain values:
     /// the calls keep the order they run in, each named, so Open still runs before Read; the plain values move with their
     /// parameters.</summary>
-    private async Task An_agent_swapping_two_parameters_keeps_the_order_the_calls_passed_to_them_run_in()
+    private async Task An_agent_swapping_two_parameters_keeps_the_order_the_calls_passed_to_them_run_in(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
         const string Pipe = "namespace Shop;\n\npublic static class Pipe\n{\n    public static string Copy(string from, string to) => from + to;\n\n"
             + "    public static string Open() => \"open\";\n\n    public static string Read() => \"read\";\n}\n";
         const string Copying = "namespace Shop;\n\npublic static class Copying\n{\n    public static string Run() => Pipe.Copy(Pipe.Open(), Pipe.Read()) + Pipe.Copy(\"a\", \"b\");\n}\n";
-        Shop(("Pipe.cs", Pipe), ("Copying.cs", Copying));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Pipe.cs", Pipe), ("Copying.cs", Copying));
 
         JsonElement swapped = await Call(client, McpTools.Refactor, Place("change_signature", "Pipe.cs", Pipe, "string Cop", new
         {
@@ -1116,11 +1064,9 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         await Compiles(client, "Copy's parameters were swapped");
     }
 
-    private async Task An_agent_that_writes_a_new_class_and_its_caller_and_at_once_renames_it_or_asks_its_usages_has_the_caller_counted()
+    private async Task An_agent_that_writes_a_new_class_and_its_caller_and_at_once_renames_it_or_asks_its_usages_has_the_caller_counted(McpClient client, string program, string helper)
     {
-        await TakeFolderAsync();
-        Shop(("Calc.cs", Calc));
-        await using McpClient client = await Start(["--mcp", Folder]);
+        ResetShop(program, helper, ("Calc.cs", Calc));
         // The projects loaded first, so the files written next come after.
         await Call(client, McpTools.Diagnostics, new() { ["path"] = "Calc.cs" });
 
@@ -1213,59 +1159,63 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             $"The rename ({Text(renamed)}) left App's new caller calling a method that is no longer there:\n{File.ReadAllText(Path.Combine(folder, "App", "Caller.cs"))}");
     }
 
-    private void An_agent_optimizes_imports_and_cleans_up_a_file_a_project_and_the_solution_and_hears_what_other_files_have()
+    private void An_agent_optimizes_imports_and_cleans_up_a_file_a_project_and_the_solution_and_hears_what_other_files_have(
+        MainWindow window, McpClient client, List<string> asked, string program, string helper)
     {
         const string messy = "using System.Text;\nusing System.Collections.Generic;\n\nnamespace Shop;\n\npublic static class Messy\n{\n    public static int Count( )\n    {\n"
             + "        List<string> names = [];\n        return   names.Count;\n    }\n}\n";
         const string tidy = "using System.Text;\nusing System;\n\nnamespace Shop;\n\npublic static class Tidy\n{\n    public static int Length() => Console.Title.Length;\n}\n";
-        Shop(("Messy.cs", messy), ("Tidy.cs", tidy), ("Notes.txt", "notes\n"));
-        MainWindow window = AgentsWindow(Folder);
-        List<string> asked = AnswerUndo(window);
-        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
-        try
+        ResetShop(program, helper, ("Messy.cs", messy), ("Tidy.cs", tidy), ("Notes.txt", "notes\n"));
+        // System is the project's implicit using, so nothing needs it.
+        JsonElement optimized = Refactor(client, new() { ["kind"] = "optimize_imports", ["path"] = "Tidy.cs" });
+        Assert.Equal(["Tidy.cs changed"], Files(optimized));
+        string tidied = File.ReadAllText(PathOf("Tidy.cs"));
+        Assert.True(!tidied.Contains("using", StringComparison.Ordinal) && tidied.Contains("public static int Length() => Console.Title.Length;", StringComparison.Ordinal),
+            $"Optimize Imports left Tidy.cs so:\n{tidied}");
+
+        JsonElement described = Refactor(client, new() { ["kind"] = "code_cleanup", ["path"] = "Sum.csproj", ["options"] = new { scope = "project" } }, describe: true);
+        Assert.Contains("Messy.cs unchanged", Files(described));
+        Assert.Equal(messy, File.ReadAllText(PathOf("Messy.cs")));
+        JsonElement cleaned = Refactor(client, new() { ["kind"] = "code_cleanup", ["path"] = "Sum.csproj", ["options"] = new { scope = "project" } });
+        Assert.Contains("Messy.cs changed", Files(cleaned));
+        string cleanedUp = File.ReadAllText(PathOf("Messy.cs"));
+        Assert.True(!cleanedUp.Contains("using", StringComparison.Ordinal) && cleanedUp.Contains("public static int Count()\n", StringComparison.Ordinal)
+            && cleanedUp.Contains("        return names.Count;\n", StringComparison.Ordinal), $"Code Cleanup left Messy.cs, which is not open, so:\n{cleanedUp}");
+        Assert.DoesNotContain(window.EditorArea.Documents, d => d.Name == "Messy.cs");
+        UndoInSolutionView(window, "Messy.cs");
+        Assert.Equal("Undo Code Cleanup? It changes Messy.cs.", asked[^1]);
+        Assert.Equal(messy, File.ReadAllText(PathOf("Messy.cs")));
+
+        JsonElement solution = Refactor(client, new() { ["kind"] = "optimize_imports", ["options"] = new { scope = "solution" } });
+        Assert.Equal(["Messy.cs changed"], Files(solution));
+        Assert.DoesNotContain("using", File.ReadAllText(PathOf("Messy.cs")), StringComparison.Ordinal);
+
+        foreach ((Dictionary<string, object?> arguments, string said) in new (Dictionary<string, object?>, string)[]
         {
-            // System is the project's implicit using, so nothing needs it.
-            Task<JsonElement> optimizing = Waiting.Apart(() => Call(client, McpTools.Refactor, new() { ["kind"] = "optimize_imports", ["path"] = "Tidy.cs" }));
-            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowUntilClose.English);
-            JsonElement optimized = Await(optimizing, "Optimize Imports on a file");
-            Assert.Equal(["Tidy.cs changed"], Files(optimized));
-            string tidied = File.ReadAllText(PathOf("Tidy.cs"));
-            Assert.True(!tidied.Contains("using", StringComparison.Ordinal) && tidied.Contains("public static int Length() => Console.Title.Length;", StringComparison.Ordinal),
-                $"Optimize Imports left Tidy.cs so:\n{tidied}");
-
-            JsonElement described = Refactor(client, new() { ["kind"] = "code_cleanup", ["path"] = "Sum.csproj", ["options"] = new { scope = "project" } }, describe: true);
-            Assert.Contains("Messy.cs unchanged", Files(described));
-            Assert.Equal(messy, File.ReadAllText(PathOf("Messy.cs")));
-            JsonElement cleaned = Refactor(client, new() { ["kind"] = "code_cleanup", ["path"] = "Sum.csproj", ["options"] = new { scope = "project" } });
-            Assert.Contains("Messy.cs changed", Files(cleaned));
-            string cleanedUp = File.ReadAllText(PathOf("Messy.cs"));
-            Assert.True(!cleanedUp.Contains("using", StringComparison.Ordinal) && cleanedUp.Contains("public static int Count()\n", StringComparison.Ordinal)
-                && cleanedUp.Contains("        return names.Count;\n", StringComparison.Ordinal), $"Code Cleanup left Messy.cs, which is not open, so:\n{cleanedUp}");
-            Assert.DoesNotContain(window.EditorArea.Documents, d => d.Name == "Messy.cs");
-            UndoInSolutionView(window, "Messy.cs");
-            Assert.Equal("Undo Code Cleanup? It changes Messy.cs.", asked[^1]);
-            Assert.Equal(messy, File.ReadAllText(PathOf("Messy.cs")));
-
-            JsonElement solution = Refactor(client, new() { ["kind"] = "optimize_imports", ["options"] = new { scope = "solution" } });
-            Assert.Equal(["Messy.cs changed"], Files(solution));
-            Assert.DoesNotContain("using", File.ReadAllText(PathOf("Messy.cs")), StringComparison.Ordinal);
-
-            foreach ((Dictionary<string, object?> arguments, string said) in new (Dictionary<string, object?>, string)[]
-            {
-                (new() { ["kind"] = "change_signature", ["path"] = "Sum.csproj", ["line"] = 1, ["column"] = 2 }, "MSBuild files have no Change Signature in Passenger"),
-                (new() { ["kind"] = "safe_delete", ["path"] = "Notes.txt", ["line"] = 1, ["column"] = 1 }, "Passenger has no code help for"),
-                (new() { ["kind"] = "inline_everything", ["path"] = "Tidy.cs", ["line"] = 1, ["column"] = 1 }, "there are change_signature, safe_delete, move"),
-            })
-            {
-                CallToolResult refused = Await(Waiting.Apart(() => Result(client, McpTools.Refactor, arguments)), $"refactor {arguments["kind"]} on {arguments["path"]}");
-                Assert.True(refused.IsError == true && Text(refused).Contains(said, StringComparison.Ordinal), $"refactor {JsonSerializer.Serialize(arguments)} answered: {Text(refused)}");
-            }
-        }
-        finally
+            (new() { ["kind"] = "change_signature", ["path"] = "Sum.csproj", ["line"] = 1, ["column"] = 2 }, "MSBuild files have no Change Signature in Passenger"),
+            (new() { ["kind"] = "safe_delete", ["path"] = "Notes.txt", ["line"] = 1, ["column"] = 1 }, "Passenger has no code help for"),
+            (new() { ["kind"] = "inline_everything", ["path"] = "Tidy.cs", ["line"] = 1, ["column"] = 1 }, "there are change_signature, safe_delete, move"),
+        })
         {
-            Leave(client, window);
+            CallToolResult refused = Await(Waiting.Apart(() => Result(client, McpTools.Refactor, arguments)), $"refactor {arguments["kind"]} on {arguments["path"]}");
+            Assert.True(refused.IsError == true && Text(refused).Contains(said, StringComparison.Ordinal), $"refactor {JsonSerializer.Serialize(arguments)} answered: {Text(refused)}");
         }
     }
+
+    /// <summary>Saves and closes every open tab in <paramref name="window"/> so the next step starts on a clean editor area.</summary>
+    private static void CloseAllEditors(MainWindow window)
+    {
+        window.EditorArea.SaveAll();
+        foreach (Passenger.App.Workspace.OpenDocument document in window.EditorArea.Documents.ToList())
+        {
+            window.EditorArea.Close(document);
+        }
+        Ui.Settle();
+    }
+
+    /// <summary>Resets top-level source files in <see cref="Folder"/> back to Sum defaults and writes <paramref name="files"/>.</summary>
+    private void ResetShop(string program, string helper, params (string Name, string Text)[] files) =>
+        ResetSum(program, helper, files);
 
     /// <summary>Writes the shop's files into the test's project, before its window opens.</summary>
     private void Shop(params (string Name, string Text)[] files)
@@ -1349,6 +1299,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     private void UndoInSolutionView(MainWindow window, string file)
     {
         window.ExplorerView.Reveal(PathNames.Canonical(PathOf(file)));
+        Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(r => r.Name == file), $"the Solution view to list {file}");
         Ui.Settle();
         Passenger.App.Explorer.ExplorerNode row = Assert.Single(window.ExplorerView.Tree.Rows, r => r.Name == file);
         Ui.ClickRow(window, row);
@@ -1376,5 +1327,36 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     {
         Gone(client);
         window.Close();
+    }
+}
+
+/// <summary>Signature-change and member-movement refactorings of <see cref="McpRefactorTests"/>, run beside renames
+/// and extractions in parallel workers.</summary>
+[Collection(Beside.Name)]
+public sealed class McpRefactorMembersTests(RestoredFolders restored) : IClassFixture<RestoredFolders>
+{
+    /// <summary>Signature changes and pull-up/push-down refactorings on one warm language server session.</summary>
+    [Fact]
+    public async Task An_agent_changes_signatures_and_moves_members_up_and_down_as_every_caller_follows()
+    {
+        restored.Expect(1);
+        await Flow.StepApartAsync("signature changes and pull up or push down on one warm session",
+            () => new McpRefactorTests(restored),
+            t => t.RunSignatureChangesAndMemberMovesAsync());
+    }
+}
+
+/// <summary>The attached-window refactorings of <see cref="McpRefactorTests"/>, kept in the window collection while
+/// <see cref="McpRefactorTests"/> runs in <see cref="Beside"/>.</summary>
+public sealed class McpRefactorWindowTests(RestoredFolders restored) : IClassFixture<RestoredFolders>
+{
+    /// <summary>Solution-wide refactorings an attached agent makes in the person's window, each undone whole by the
+    /// person.</summary>
+    [AvaloniaFact]
+    public void An_agents_solution_wide_refactorings_in_the_persons_window_are_each_undone_whole_by_the_person()
+    {
+        restored.Expect(2);
+        Flow.StepApart("english solution-wide refactorings on one warm attached window", () => new McpRefactorTests(restored), t => t.RunEnglishWindowRefactorings());
+        Flow.StepApart("a person reading German has the servers actions in German its own still found and an attached agent reads them in English", () => new McpRefactorTests(restored), t => t.A_person_reading_German_has_the_servers_actions_in_German_its_own_still_found_and_an_attached_agent_reads_them_in_English());
     }
 }

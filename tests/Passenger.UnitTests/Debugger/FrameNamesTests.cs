@@ -107,17 +107,20 @@ public class FrameNamesTests
         return FrameNames.Of(reader, handle, arguments[..ofType], arguments[ofType..(ofType + ofMethod)]).English;
     }
 
+    private static readonly SyntaxTree UsingsTree = CSharpSyntaxTree.ParseText("global using System.Linq;\nglobal using System.Collections.Generic;\nglobal using System.Threading.Tasks;\n");
+
+    private static readonly CSharpCompilation LibraryBase = CSharpCompilation.Create("Framed", [UsingsTree], PlatformReferences.System,
+        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+    private static readonly CSharpCompilation ProgramBase = CSharpCompilation.Create("Framed", [UsingsTree], PlatformReferences.System,
+        new CSharpCompilationOptions(OutputKind.ConsoleApplication));
+
     /// <summary>The code compiled in memory, as a program where it has top-level statements, else a library.</summary>
     private static PEReader Built(string code)
     {
         SyntaxTree tree = CSharpSyntaxTree.ParseText(code);
-        SyntaxTree usings = CSharpSyntaxTree.ParseText("global using System.Linq;\nglobal using System.Collections.Generic;\nglobal using System.Threading.Tasks;\n");
         bool program = tree.GetRoot().ChildNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.GlobalStatementSyntax>().Any();
-        IEnumerable<MetadataReference> references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
-            .Select(p => MetadataReference.CreateFromFile(p));
-        CSharpCompilation compilation = CSharpCompilation.Create("Framed", [tree, usings], references,
-            new CSharpCompilationOptions(program ? OutputKind.ConsoleApplication : OutputKind.DynamicallyLinkedLibrary));
+        CSharpCompilation compilation = (program ? ProgramBase : LibraryBase).AddSyntaxTrees(tree);
         MemoryStream built = new();
         EmitResult emitted = compilation.Emit(built);
         Assert.True(emitted.Success, string.Join('\n', emitted.Diagnostics));

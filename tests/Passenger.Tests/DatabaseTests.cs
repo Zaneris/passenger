@@ -815,9 +815,21 @@ public sealed partial class DatabaseTests
                 Assert.False(File.Exists(big), "The file is there before the export has written it whole");
                 release.SetResult();
                 Ui.WaitFor(() => told.Any(t => t.StartsWith("Exported 1,000,000 rows of Result 1 to big.csv", StringComparison.Ordinal)), () => string.Join("; ", told), TimeSpan.FromMinutes(2));
-                Assert.Equal(1_000_001, File.ReadLines(big).LongCount());
-                Assert.Equal("Id,Name,Price", File.ReadLines(big).First());
-                Assert.Equal("1000000,Item 1000000,250000", File.ReadLines(big).Last());
+                long lines = 0;
+                string? firstLine = null;
+                string? lastLine = null;
+                foreach (string line in File.ReadLines(big))
+                {
+                    if (lines == 0)
+                    {
+                        firstLine = line;
+                    }
+                    lastLine = line;
+                    lines++;
+                }
+                Assert.Equal(1_000_001, lines);
+                Assert.Equal("Id,Name,Price", firstLine);
+                Assert.Equal("1000000,Item 1000000,250000", lastLine);
 
                 long written = new FileInfo(big).Length;
                 TaskCompletionSource again = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -842,11 +854,12 @@ public sealed partial class DatabaseTests
                 try
                 {
                     string large = Path.Combine(exports, "large.csv");
+                    string chunk = string.Concat(Enumerable.Repeat("kept,by,the,person,30\n", 1000));
                     using (StreamWriter writer = new(large))
                     {
-                        for (int row = 0; row < 1_400_000; row++)
+                        for (int batch = 0; batch < 1_400; batch++)
                         {
-                            writer.Write("kept,by,the,person,30\n");
+                            writer.Write(chunk);
                         }
                     }
                     long largeHeld = new FileInfo(large).Length;
@@ -1135,7 +1148,7 @@ public sealed partial class DatabaseTests
                 Assert.Equal("Monthly Reports", window.Database.Find(reports.Id)?.Name);
                 // A password written inside a MongoDB URI or a Redis configuration is kept apart as one in a field of its own.
                 foreach ((DatabaseKind kind, string name, string written) in (ReadOnlySpan<(DatabaseKind, string, string)>)[
-                    (DatabaseKind.MongoDb, "Docs", "mongodb://app:kept-in-uri@127.0.0.1:9/shop"), (DatabaseKind.Redis, "Keys", "127.0.0.1:9,password=kept-in-configuration")])
+                    (DatabaseKind.MongoDb, "Docs", "mongodb://app:kept-in-uri@127.0.0.1:9/shop"), (DatabaseKind.Redis, "Keys", "127.0.0.1:9,password=kept-in-configuration,connectRetry=0")])
                 {
                     Assert.True(window.Perform(AppActions.DatabaseAdd), "New Database Connection did not run");
                     Ui.WaitFor(() => window.OwnedWindows.OfType<DatabaseConnectionDialog>().Any(d => d.IsVisible), "the connection dialog");
@@ -1143,7 +1156,12 @@ public sealed partial class DatabaseTests
                     Field<ComboBox>("DatabaseProvider").SelectedIndex = (int)kind;
                     Field<TextBox>("DatabaseConnectionName").Text = name;
                     Field<TextBox>("DatabaseConnectionString").Text = written;
-                    Ui.ClickButton(dialog, "Connect");
+                    Ui.Click(Field<Button>("DatabaseConnectionConnect"), settle: false);
+                    Ui.PumpUntil(() => window.Database.Sources.Any(s => s.Name == name), $"{name} to be added");
+                    if (kind == DatabaseKind.MongoDb && window.Database.Busy)
+                    {
+                        window.Perform(AppActions.DatabaseCancel);
+                    }
                     Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Name == name), () => window.Database.Said.English);
                 }
                 Assert.Contains("kept-in-uri", SystemCredentials.Read(DatabaseController.CredentialService, window.Database.Sources.Single(s => s.Name == "Docs").Account),
@@ -1290,7 +1308,7 @@ public sealed partial class DatabaseTests
                 }
                 TestFolders.Write(folder, "data/sales.csv", "item,sold\nbolt,3\nnut,5\nwasher,7\n");
                 Assert.True(window.Perform(AppActions.DatabaseRefresh), $"Refresh Database Connections did not run: {window.Status}");
-                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Kind == DatabaseKind.DuckDb), () => window.Database.Said.English);
+                Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Kind == DatabaseKind.DuckDb && s.Name == "stock.duckdb"), () => window.Database.Said.English);
                 DatabaseSource stock = Assert.Single(window.Database.Sources, s => s.Kind == DatabaseKind.DuckDb);
                 Assert.Equal(("stock.duckdb", "found in the folder"), (stock.Name, stock.Found));
                 foreach (string row in (string[])["stock.duckdb", "main", "Tables", "stock", "Columns"])
@@ -2049,23 +2067,35 @@ public sealed partial class DatabaseTests
         return window.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible);
     }
 
-    /// <summary>DuckDB's engine packed as its release file is for this system: its library alone, zipped for Windows, else in a
-    /// gzipped tar.</summary>
+    /// <summary>A slice of DuckDB's carried library packed as its release file is for this system: zipped for Windows, else
+    /// in a gzipped tar; the carried copy is already loaded in this process, so the test checks download and unpacking
+    /// without compressing tens of megabytes.</summary>
     private static byte[] Packed(string library)
     {
+        int length = (int)Math.Min(new FileInfo(library).Length, 64 * 1024);
+        Assert.True(length > 0, $"DuckDB's carried library {library} was empty");
+        byte[] slice = new byte[length];
+        using (FileStream source = File.OpenRead(library))
+        {
+            source.ReadExactly(slice);
+        }
         using MemoryStream packed = new();
         if (OperatingSystem.IsWindows())
         {
-            using (System.IO.Compression.ZipArchive zip = new(packed, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+            using (ZipArchive zip = new(packed, ZipArchiveMode.Create, leaveOpen: true))
             {
-                zip.CreateEntryFromFile(library, DuckDbNative.Library);
+                ZipArchiveEntry entry = zip.CreateEntry(DuckDbNative.Library, CompressionLevel.Fastest);
+                using Stream content = entry.Open();
+                content.Write(slice);
             }
             return packed.ToArray();
         }
-        using (System.IO.Compression.GZipStream zipped = new(packed, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))
+        using (GZipStream zipped = new(packed, CompressionLevel.Fastest, leaveOpen: true))
         using (System.Formats.Tar.TarWriter tar = new(zipped))
+        using (MemoryStream data = new(slice))
         {
-            tar.WriteEntry(library, DuckDbNative.Library);
+            System.Formats.Tar.PaxTarEntry entry = new(System.Formats.Tar.TarEntryType.RegularFile, DuckDbNative.Library) { DataStream = data };
+            tar.WriteEntry(entry);
         }
         return packed.ToArray();
     }

@@ -35,6 +35,69 @@ public static class Cases
         SkipWhereEverySkipped(skipped, checks.Length);
     }
 
+    /// <summary><see cref="EachAsync{T}"/> for independent async rows: up to <paramref name="maxConcurrency"/> run at
+    /// once, and every row's failure or skip is reported as in <see cref="EachAsync{T}"/>.</summary>
+    public static Task EachConcurrentAsync<T>(int maxConcurrency, IEnumerable<T> rows, Func<T, Task> check, Func<T, string>? name = null) =>
+        RunConcurrentAsync(maxConcurrency, [.. rows], row => NameOf(row, name), check, (label, failure) => new RowFailed(label, failure), "The table has no rows, so it checks nothing");
+
+    /// <summary>Runs independent async items up to <paramref name="maxConcurrency"/> at once in isolated execution
+    /// contexts, reporting every failure ahead of skips and skipping only when every item skipped.</summary>
+    internal static async Task RunConcurrentAsync<T>(
+        int maxConcurrency,
+        T[] items,
+        Func<T, string> nameOf,
+        Func<T, Task> run,
+        Func<string, Exception, Exception> wrapFailure,
+        string emptyMessage)
+    {
+        Assert.True(items.Length > 0, emptyMessage);
+        List<string> skipped = [];
+        Lock gate = new();
+        Exception?[] failures = new Exception?[items.Length];
+        using SemaphoreSlim slots = new(EffectiveConcurrency(maxConcurrency));
+        await Task.WhenAll(items.Select(async (item, index) =>
+        {
+            await slots.WaitAsync();
+            try
+            {
+                await Flow.InOwnContext(() => run(item));
+            }
+            catch (SkipException skip)
+            {
+                lock (gate)
+                {
+                    Skipped(nameOf(item), skip, skipped);
+                }
+            }
+            catch (Exception failure)
+            {
+                failures[index] = wrapFailure(nameOf(item), failure);
+            }
+            finally
+            {
+                slots.Release();
+            }
+        }));
+        Action[] rethrows = [.. failures.Where(f => f is not null).Select(f => (Action)(() => System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(f!)))];
+        if (rethrows.Length > 0)
+        {
+            Assert.Multiple(rethrows);
+        }
+        SkipWhereEverySkipped(skipped, items.Length);
+    }
+
+    /// <summary>Caps inner concurrency on scaled, low-core CI runners that already run multiple test processes per shard,
+    /// avoiding disk and CPU starvation without slowing multi-core developer runs.</summary>
+    private static int EffectiveConcurrency(int requested)
+    {
+        int clamped = Math.Max(1, requested);
+        if (Environment.ProcessorCount <= 4 && Passenger.Core.Waits.Scale > 1)
+        {
+            return OperatingSystem.IsWindows() ? 1 : Math.Min(clamped, 2);
+        }
+        return clamped;
+    }
+
     /// <summary>Several checks joined into one test, where each was a test of its own: a table whose rows are the checks,
     /// each named by what it holds.</summary>
     public static void All(params (string Holds, Action Check)[] checks) => Each(checks, check => check.Check(), check => check.Holds);

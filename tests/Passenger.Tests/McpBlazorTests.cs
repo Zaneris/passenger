@@ -11,7 +11,7 @@ namespace Passenger.Tests;
 /// page there, debug_state says where with the component as this, and debug_evaluate reads its field after a step; a hit
 /// count counts the hits its condition held on, as every debugger's does. The app is the SDK's template, restored from the
 /// package cache tests/BlazorGraphs fills. Skipped without a Chromium browser.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpBlazorTests : McpRig, IAsyncLifetime
 {
     private readonly string app = PathNames.Canonical(TestFolders.Create("blazor-agent-"));

@@ -17,7 +17,7 @@ namespace Passenger.Tests;
 /// renames the scene's key setting it. Its project restores from the packages the Godot found carries and the script
 /// starts GDScript's server in a headless Godot editor, so without a Godot 4 .NET build each test skips saying why; a
 /// Godot editor of its own, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotScriptCallsTests : IClassFixture<GodotScriptCallsTests.Game>
 {
     private readonly Game game;

@@ -13,8 +13,8 @@ namespace Passenger.Tests;
 /// the engine's globals and utility functions with a call's parentheses put in, node paths from the scenes running the
 /// script, the strings Godot's calls take by kind, the engine's virtual functions after <c>func</c> put in whole, and type
 /// names after a colon, an arrow and <c>extends</c>; and the same lists once Godot's server serves the script. A Godot
-/// editor of its own each where one is found, so run alone.</summary>
-[Collection(Alone.Name)]
+/// editor of its own each where one is found, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptCompletionTests
 {
     private const string Script = "extends Node\n\nsignal scored(points: int)\n\n@export var speed := 2.0\nvar counter := 0\n\n\n"

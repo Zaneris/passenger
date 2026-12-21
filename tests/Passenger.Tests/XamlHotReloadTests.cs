@@ -20,22 +20,20 @@ namespace Passenger.Tests;
 /// what the app added in code kept through an edit and a refusal, C# applied beside XAML that failed, two files of one
 /// name told apart, and a control in a folder named C#. The app is headless, so nothing shows on the screen. It runs and is debugged through the window, so the
 /// tests run alone.</summary>
-[Collection(Alone.Name)]
-public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDisposable
+[Collection(ProcessAlone.Name)]
+public sealed class XamlHotReloadTests : IClassFixture<XamlHotReloadTests.LiveTreeProject>
 {
-    private readonly RestoredFolders folders;
+    private readonly LiveTreeProject project;
 
-    private readonly string folder;
-
-    public XamlHotReloadTests(RestoredFolders folders)
+    public XamlHotReloadTests(LiveTreeProject project)
     {
-        this.folders = folders;
-        folder = PathNames.Canonical(folders.Take("xamlreload-", made => AvaloniaApp.Debuggee(made, "LiveTreeApp")));
+        this.project = project;
+        project.Reset();
     }
 
-    public void Dispose() => TestFolders.Delete(folder);
+    private string Folder => PathNames.Canonical(project.Folder);
 
-    private string Xaml => Path.Combine(folder, "MainWindow.axaml");
+    private string Xaml => Path.Combine(Folder, "MainWindow.axaml");
 
     /// <summary>The password box's element, whole, before which the tests add elements.</summary>
     private const string Pin = "<TextBox x:Name=\"Pin\" PasswordChar=\"•\" />";
@@ -47,10 +45,32 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
     [AvaloniaFact]
     public void A_debugged_avalonia_apps_saved_xaml_and_csharp_apply_together_a_refused_edit_said_at_its_line()
     {
-        Flow.StepApart("a debugged app's saved XAML shows in its live tree, and an edit its compiler refuses is said at its line", () => new XamlHotReloadTests(folders), t => t.A_debugged_apps_saved_xaml_shows_in_its_live_tree_and_an_edit_its_compiler_refuses_is_said_at_its_line());
-        Flow.StepApart("a handler added in C# and the button naming it in XAML apply together, and the click reaches the new greeting", () => new XamlHotReloadTests(folders), t => t.A_handler_added_in_csharp_and_the_button_naming_it_in_xaml_apply_together_and_the_click_reaches_the_new_greeting());
-        Flow.StepApart("Run with Hot Reload applies an app's C# and XAML saved together through the debugger, not dotnet watch", () => new XamlHotReloadTests(folders), t => t.Run_with_hot_reload_applies_an_apps_csharp_and_xaml_saved_together_through_the_debugger_not_dotnet_watch());
-        Flow.StepApart("C# applied beside XAML that failed is the program's code, and a breakpoint on its new line stops there", () => new XamlHotReloadTests(folders), t => t.Csharp_applied_beside_xaml_that_failed_is_the_programs_code_and_a_breakpoint_on_its_new_line_stops_there());
+        Flow.Step("a handler added in C# and the button naming it in XAML apply together, and the click reaches the new greeting",
+            A_handler_added_in_csharp_and_the_button_naming_it_in_xaml_apply_together_and_the_click_reaches_the_new_greeting);
+        Flow.Step("Run with Hot Reload applies an app's C# and XAML saved together through the debugger, not dotnet watch", () =>
+        {
+            try
+            {
+                Run_with_hot_reload_applies_an_apps_csharp_and_xaml_saved_together_through_the_debugger_not_dotnet_watch();
+            }
+            finally
+            {
+                project.Reset();
+            }
+        });
+        Flow.Step("C# applied beside XAML that failed is the program's code, and a breakpoint on its new line stops there", () =>
+        {
+            try
+            {
+                Csharp_applied_beside_xaml_that_failed_is_the_programs_code_and_a_breakpoint_on_its_new_line_stops_there();
+            }
+            finally
+            {
+                project.Reset();
+            }
+        });
+        Flow.Step("a debugged app's saved XAML shows in its live tree, and an edit its compiler refuses is said at its line",
+            A_debugged_apps_saved_xaml_shows_in_its_live_tree_and_an_edit_its_compiler_refuses_is_said_at_its_line);
     }
 
     /// <summary>XAML Hot Reload of a running Avalonia app: its saved XAML, and XAML written on disk while not open,
@@ -60,11 +80,52 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
     [AvaloniaFact]
     public void A_running_avalonia_apps_xaml_saved_or_written_applies_to_its_own_boxes_keeping_what_the_app_added()
     {
-        Flow.StepApart("a running app's saved XAML shows in its window, and an edit its compiler refuses is said at its line", () => new XamlHotReloadTests(folders), t => t.A_running_apps_saved_xaml_shows_in_its_window_and_an_edit_its_compiler_refuses_is_said_at_its_line());
-        Flow.StepApart("a running app's XAML written on disk while not open shows in its window", () => new XamlHotReloadTests(folders), t => t.A_running_apps_xaml_written_on_disk_while_not_open_shows_in_its_window());
-        Flow.StepApart("a running app's saved App.axaml styles and resources reach what they style", () => new XamlHotReloadTests(folders), t => t.A_running_apps_saved_app_axaml_styles_and_resources_reach_what_they_style());
-        Flow.StepApart("what a running app added in code stays through a saved edit and through one that fails as it loads", () => new XamlHotReloadTests(folders), t => t.What_a_running_app_added_in_code_stays_through_a_saved_edit_and_through_one_that_fails_as_it_loads());
-        Flow.StepApart("a XAML file's boxes in the running app are its own, not those of a file of its name in another folder", () => new XamlHotReloadTests(folders), t => t.A_xaml_files_boxes_in_the_running_app_are_its_own_and_not_those_of_a_file_of_its_name_in_another_folder());
+        Flow.Step("a running app's saved XAML shows in its window, and an edit its compiler refuses is said at its line", () =>
+        {
+            try
+            {
+                A_running_apps_saved_xaml_shows_in_its_window_and_an_edit_its_compiler_refuses_is_said_at_its_line();
+            }
+            finally
+            {
+                project.Reset();
+            }
+        });
+        Flow.Step("a running app's XAML written on disk while not open shows in its window", () =>
+        {
+            try
+            {
+                A_running_apps_xaml_written_on_disk_while_not_open_shows_in_its_window();
+            }
+            finally
+            {
+                project.Reset();
+            }
+        });
+        Flow.Step("a running app's saved App.axaml styles and resources reach what they style", () =>
+        {
+            try
+            {
+                A_running_apps_saved_app_axaml_styles_and_resources_reach_what_they_style();
+            }
+            finally
+            {
+                project.Reset();
+            }
+        });
+        Flow.Step("what a running app added in code stays through a saved edit and through one that fails as it loads", () =>
+        {
+            try
+            {
+                What_a_running_app_added_in_code_stays_through_a_saved_edit_and_through_one_that_fails_as_it_loads();
+            }
+            finally
+            {
+                project.Reset();
+            }
+        });
+        Flow.Step("a XAML file's boxes in the running app are its own, not those of a file of its name in another folder",
+            A_xaml_files_boxes_in_the_running_app_are_its_own_and_not_those_of_a_file_of_its_name_in_another_folder);
     }
 
     /// <summary>Under Debug, a save of the window's XAML puts the edits into the window as it runs: its greeting's new text,
@@ -74,7 +135,7 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
     /// greeting's.</summary>
     private void A_debugged_apps_saved_xaml_shows_in_its_live_tree_and_an_edit_its_compiler_refuses_is_said_at_its_line()
     {
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+        MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
         try
         {
             Ui.Launched(window, window.DebugAsync(), "the app to build and start under the debugger", TimeSpan.FromMinutes(4));
@@ -123,7 +184,7 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
     /// Run window; an edit the app's compiler refuses is said in the status bar with its line, and listed there in Problems.</summary>
     private void A_running_apps_saved_xaml_shows_in_its_window_and_an_edit_its_compiler_refuses_is_said_at_its_line()
     {
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+        MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
         try
         {
             Ui.Launched(window, window.RunAsync(), "the app to build and start", TimeSpan.FromMinutes(4));
@@ -158,7 +219,7 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
     /// button added, in the window it had; the file never opened.</summary>
     private void A_running_apps_xaml_written_on_disk_while_not_open_shows_in_its_window()
     {
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+        MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
         try
         {
             Ui.Launched(window, window.RunAsync(), "the app to build and start", TimeSpan.FromMinutes(4));
@@ -190,7 +251,7 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
     /// and its colour from a resource added, on the greeting it styles.</summary>
     private void A_running_apps_saved_app_axaml_styles_and_resources_reach_what_they_style()
     {
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+        MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
         try
         {
             Ui.Launched(window, window.RunAsync(), "the app to build and start", TimeSpan.FromMinutes(4));
@@ -198,7 +259,7 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
             LiveApp app = window.Session.RunApp!;
             Assert.Equal("20", Greeting(app).GetValueOrDefault("FontSize"));
 
-            window.OpenFile(Path.Combine(folder, "App.axaml"));
+            window.OpenFile(Path.Combine(Folder, "App.axaml"));
             Typing.Replace(window, "<Setter Property=\"FontSize\" Value=\"20\" />",
                 "<Setter Property=\"FontSize\" Value=\"30\" />\n            <Setter Property=\"Foreground\" Value=\"{DynamicResource TitleBrush}\" />");
             Typing.Replace(window, "    <Application.Styles>", "    <Application.Resources>\n        <SolidColorBrush x:Key=\"TitleBrush\" Color=\"#FF8000\" />\n    </Application.Resources>\n    <Application.Styles>");
@@ -229,14 +290,14 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
     /// through its x:Name field shows on the greeting the XAML made again.</summary>
     private void A_handler_added_in_csharp_and_the_button_naming_it_in_xaml_apply_together_and_the_click_reaches_the_new_greeting()
     {
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900);
+        MainWindow window = project.Open(null, width: 1400, height: 900);
         try
         {
             Ui.Launched(window, window.DebugAsync(), "the app to build and start under the debugger", TimeSpan.FromMinutes(4));
             Ui.WaitFor(() => window.LiveApp is { State: LiveAppState.Connected }, $"the app's inspector to say hello ({window.Status})", TimeSpan.FromMinutes(2));
             LiveApp app = window.LiveApp!;
 
-            window.OpenFile(Path.Combine(folder, "MainWindow.axaml.cs"));
+            window.OpenFile(Path.Combine(Folder, "MainWindow.axaml.cs"));
             Typing.Replace(window, "public MainWindow() => InitializeComponent();",
                 "public MainWindow() => InitializeComponent();\n\npublic void OnAdded(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Greeting.Text = \"Clicked\";");
             window.OpenFile(Xaml);
@@ -263,7 +324,7 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
     /// together, C#'s first, said in the Run window, and a click on the new button runs the handler.</summary>
     private void Run_with_hot_reload_applies_an_apps_csharp_and_xaml_saved_together_through_the_debugger_not_dotnet_watch()
     {
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900);
+        MainWindow window = project.Open(null, width: 1400, height: 900);
         window.ApplySettings(window.Settings with { HotReload = true });
         try
         {
@@ -273,7 +334,7 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
             Assert.False(window.Debugger.IsDebugging, "Run with Hot Reload showed a debugging session");
             LiveApp app = window.Session.RunApp!;
 
-            window.OpenFile(Path.Combine(folder, "MainWindow.axaml.cs"));
+            window.OpenFile(Path.Combine(Folder, "MainWindow.axaml.cs"));
             Typing.Replace(window, "public MainWindow() => InitializeComponent();",
                 "public MainWindow() => InitializeComponent();\n\npublic void OnAdded(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Greeting.Text = \"Clicked\";");
             window.OpenFile(Xaml);
@@ -303,11 +364,11 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
     /// style, a template, a key binding, a class, and the one handler the root's XAML names.</summary>
     private void What_a_running_app_added_in_code_stays_through_a_saved_edit_and_through_one_that_fails_as_it_loads()
     {
-        File.WriteAllText(Path.Combine(folder, "MainWindow.axaml.cs"), Adding);
+        File.WriteAllText(Path.Combine(Folder, "MainWindow.axaml.cs"), Adding);
         File.WriteAllText(Xaml, File.ReadAllText(Xaml).Replace("x:Class=\"LiveTreeApp.MainWindow\"", "x:Class=\"LiveTreeApp.MainWindow\" DataContextChanged=\"OnContext\"", StringComparison.Ordinal)
             .Replace(Pin, $"<TextBlock x:Name=\"Early\" Text=\"{{StaticResource Early}}\" />\n<TextBlock x:Name=\"Coded\" Text=\"{{DynamicResource Coded}}\" />\n"
                 + $"<TextBlock x:Name=\"Merged\" Text=\"{{DynamicResource Merged}}\" />\n<TextBlock x:Name=\"Counts\" />\n{Pin}", StringComparison.Ordinal));
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+        MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
         try
         {
             Ui.Launched(window, window.RunAsync(), "the app to build and start", TimeSpan.FromMinutes(4));
@@ -398,9 +459,8 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
     /// its new local.</summary>
     private void Csharp_applied_beside_xaml_that_failed_is_the_programs_code_and_a_breakpoint_on_its_new_line_stops_there()
     {
-        string code = Path.Combine(folder, "MainWindow.axaml.cs");
-        File.WriteAllText(code, Beating);
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900);
+        string code = PathNames.Canonical(project.Rewrite("MainWindow.axaml.cs", Beating));
+        MainWindow window = project.Open(null, width: 1400, height: 900);
         try
         {
             Ui.Launched(window, window.DebugAsync(), "the app to build and start under the debugger", TimeSpan.FromMinutes(4));
@@ -466,8 +526,8 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
     {
         foreach ((string inside, string shows) in new[] { ("A", "First"), ("B", "Second") })
         {
-            Directory.CreateDirectory(Path.Combine(folder, inside));
-            File.WriteAllText(Path.Combine(folder, inside, "Card.axaml"), $"""
+            Directory.CreateDirectory(Path.Combine(Folder, inside));
+            File.WriteAllText(Path.Combine(Folder, inside, "Card.axaml"), $"""
                 <UserControl xmlns="https://github.com/avaloniaui"
                              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                              x:Class="LiveTreeApp.{inside}.Card">
@@ -475,7 +535,7 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
                 </UserControl>
 
                 """);
-            File.WriteAllText(Path.Combine(folder, inside, "Card.axaml.cs"), $$"""
+            File.WriteAllText(Path.Combine(Folder, inside, "Card.axaml.cs"), $$"""
                 using Avalonia.Controls;
 
                 namespace LiveTreeApp.{{inside}};
@@ -490,7 +550,7 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
         File.WriteAllText(Xaml, File.ReadAllText(Xaml).Replace("x:Class=\"LiveTreeApp.MainWindow\"",
             "xmlns:a=\"using:LiveTreeApp.A\" xmlns:b=\"using:LiveTreeApp.B\" x:Class=\"LiveTreeApp.MainWindow\"", StringComparison.Ordinal)
             .Replace(Pin, $"<a:Card />\n<b:Card />\n{Pin}", StringComparison.Ordinal));
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+        MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
         try
         {
             Ui.Launched(window, window.RunAsync(), "the app to build and start", TimeSpan.FromMinutes(4));
@@ -500,8 +560,8 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
             IReadOnlyList<PlacedBox> second = [];
             Ui.WaitFor(() =>
             {
-                first = Ui.Await(app.PlacedAsync(Path.Combine(folder, "A", "Card.axaml")), "where the first card shows");
-                second = Ui.Await(app.PlacedAsync(Path.Combine(folder, "B", "Card.axaml")), "where the second card shows");
+                first = Ui.Await(app.PlacedAsync(Path.Combine(Folder, "A", "Card.axaml")), "where the first card shows");
+                second = Ui.Await(app.PlacedAsync(Path.Combine(Folder, "B", "Card.axaml")), "where the second card shows");
                 return first.Count > 0 && second.Count > 0;
             }, "the app to show both cards");
             Assert.Empty(first.Select(p => p.Box).Intersect(second.Select(p => p.Box)));
@@ -584,5 +644,19 @@ public sealed class XamlHotReloadTests : IClassFixture<RestoredFolders>, IDispos
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         }
         window.Close();
+    }
+
+    /// <summary>tests/Debuggees/LiveTreeApp in a folder of its own, restored once for the class's tests.</summary>
+    public sealed class LiveTreeProject : SharedProject
+    {
+        public LiveTreeProject()
+            : base("xamlreload-")
+        {
+            AvaloniaApp.Debuggee(Folder, "LiveTreeApp");
+            // The first build makes bin, which a reset would take for a file the test added: made now, the folder stays as reset.
+            Directory.CreateDirectory(PathOf("bin"));
+        }
+
+        public override ValueTask InitializeAsync() => new(PrepareAsync(byRealPath: true));
     }
 }

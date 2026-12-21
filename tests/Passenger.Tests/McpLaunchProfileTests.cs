@@ -8,6 +8,7 @@ namespace Passenger.Tests;
 /// lists it with what it does with each project, and run with it as the configuration runs each project in the launch
 /// profile it names, answering once each has ended with how each ended and what each wrote; run with a part's name restarts
 /// that part alone, and output with it reads its console.</summary>
+[Collection(Beside.Name)]
 public sealed class McpLaunchProfileTests : McpRig, IClassFixture<RestoredFolders>
 {
     private readonly RestoredFolders folders;

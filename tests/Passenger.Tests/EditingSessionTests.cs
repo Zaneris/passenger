@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 using Avalonia;
 using Avalonia.Headless.XUnit;
@@ -15,6 +16,8 @@ namespace Passenger.Tests;
 public sealed class EditingSessionTests
 {
     private const string Alphabet = "abcdefghijklmnopqrstuvwxyz0123456789.,;:+-*/=!?";
+
+    private static readonly SearchValues<char> LineBreaks = SearchValues.Create("\r\n");
 
     /// <summary>What <see cref="AnyKey"/> types: the model's letters and the brackets and quotes the editor's typing help
     /// closes, steps over and wraps a selection in.</summary>
@@ -46,36 +49,67 @@ public sealed class EditingSessionTests
     ];
 
     [Gate]
-    [AvaloniaTheory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void A_long_session_of_keys_leaves_the_text_and_caret_where_a_plain_model_says(int seed) => Session(seed, wrapped: false);
+    [AvaloniaFact]
+    public void A_long_session_of_keys_leaves_the_text_and_caret_where_a_plain_model_says_seed_1() => Session(1, wrapped: false);
 
     [Gate]
-    [AvaloniaTheory]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void A_long_session_of_keys_with_soft_wrap_on_edits_as_the_model_says_moves_by_rows_and_wraps_as_a_fresh_editor_would(int seed) =>
-        Session(seed, wrapped: true);
+    [AvaloniaFact]
+    public void A_long_session_of_keys_leaves_the_text_and_caret_where_a_plain_model_says_seed_2() => Session(2, wrapped: false);
+
+    [Gate]
+    [AvaloniaFact]
+    public void A_long_session_of_keys_leaves_the_text_and_caret_where_a_plain_model_says_seed_3() => Session(3, wrapped: false);
+
+    [Gate]
+    [AvaloniaFact]
+    public void A_long_session_of_keys_with_soft_wrap_on_edits_as_the_model_says_moves_by_rows_and_wraps_as_a_fresh_editor_would_seed_1() =>
+        Session(1, wrapped: true);
+
+    [Gate]
+    [AvaloniaFact]
+    public void A_long_session_of_keys_with_soft_wrap_on_edits_as_the_model_says_moves_by_rows_and_wraps_as_a_fresh_editor_would_seed_2() =>
+        Session(2, wrapped: true);
+
+    [Gate]
+    [AvaloniaFact]
+    public void A_long_session_of_keys_with_soft_wrap_on_edits_as_the_model_says_moves_by_rows_and_wraps_as_a_fresh_editor_would_seed_3() =>
+        Session(3, wrapped: true);
+
+    /// <summary>Multi-caret and fold session (<see cref="MultiCaretSession"/>) on LF line endings, seed 3.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void A_session_of_every_editing_key_at_several_carets_and_in_folds_never_fails_a_key_and_undoes_to_the_file_as_opened_seed_3() =>
+        MultiCaretSession(3, "\n");
+
+    /// <summary>Multi-caret and fold session (<see cref="MultiCaretSession"/>) on LF line endings, seed 8.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void A_session_of_every_editing_key_at_several_carets_and_in_folds_never_fails_a_key_and_undoes_to_the_file_as_opened_seed_8() =>
+        MultiCaretSession(8, "\n");
+
+    /// <summary>Multi-caret and fold session (<see cref="MultiCaretSession"/>) on CRLF line endings, seed 3.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void A_session_of_every_editing_key_at_several_carets_and_in_folds_with_crlf_never_fails_a_key_and_undoes_to_the_file_as_opened_seed_3() =>
+        MultiCaretSession(3, "\r\n");
+
+    /// <summary>Multi-caret and fold session (<see cref="MultiCaretSession"/>) on CRLF line endings, seed 8.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void A_session_of_every_editing_key_at_several_carets_and_in_folds_with_crlf_never_fails_a_key_and_undoes_to_the_file_as_opened_seed_8() =>
+        MultiCaretSession(8, "\r\n");
 
     /// <summary>The keys the model leaves out, at several carets, in folds and wrapped rows, in LF and CRLF files: selections,
     /// word and text moves, Tab, line and comment commands, case, cut, copy, paste (of either break), folding, Undo, Redo.
     /// Whatever a key does: no key fails, no caret leaves the text, every break stays the file's, the line index reads its
     /// lines, an undo gives back the text before its step and a redo the text after it, the rows are a fresh editor's, the
     /// folds, their lines and the rows as carried are those read afresh, and the file undoes and redoes to itself.</summary>
-    [Gate]
-    [AvaloniaTheory]
-    [InlineData(3, "\n")]
-    [InlineData(8, "\n")]
-    [InlineData(3, "\r\n")]
-    [InlineData(8, "\r\n")]
-    public void A_session_of_every_editing_key_at_several_carets_and_in_folds_never_fails_a_key_and_undoes_to_the_file_as_opened(int seed, string ending)
+    private static void MultiCaretSession(int seed, string ending)
     {
         Random random = new(seed);
         string initial = StartingText(random, lines: 400).Replace("\n", ending, StringComparison.Ordinal);
-        EditorRig rig = new(initial);
+        using FreshEditor fresh = new(WrappedWidth);
+        EditorRig rig = new(initial, WrappedWidth);
         // Carried through each edit as the open file carries them, the editor told of them, and kept as the editor folds them.
         CarriedFolds folds = new();
         string? misread = null;
@@ -90,29 +124,33 @@ public sealed class EditingSessionTests
             }
         };
         rig.Editor.FoldsToggled += (_, regions) => folds.Set(regions);
-        rig.Window.Width = WrappedWidth;
         rig.Editor.SoftWrap = true;
+        rig.Window.Activate();
+        rig.Editor.Focus();
         Ui.Settle();
         // The text before each undo step began and after it was last undone, by the step, as the document keeps it.
-        Dictionary<object, string> beforeStep = new(ReferenceEqualityComparer.Instance);
-        Dictionary<object, string> afterStep = new(ReferenceEqualityComparer.Instance);
+        Dictionary<object, TextSnapshot> beforeStep = new(ReferenceEqualityComparer.Instance);
+        Dictionary<object, TextSnapshot> afterStep = new(ReferenceEqualityComparer.Instance);
         string said = ending == "\n" ? "LF" : "CRLF";
+        TextSnapshot was = rig.Document.Snapshot;
         for (int step = 0; step < 1500; step++)
         {
-            string was = rig.Text;
             object? undone = rig.Document.NextUndo;
             object? redone = rig.Document.NextRedo;
-            string key = AnyKey(random, rig, folds, ending);
+            string key = AnyKey(random, rig, folds, ending, was);
             string where = $"seed {seed}, {said}, step {step}, after {key}";
             folds.Check(where);
             Assert.True(misread is null, $"Carried through the edit, {misread} ({where})");
-            string text = rig.Text;
+            TextSnapshot text = rig.Document.Snapshot;
             Assert.All(rig.Editor.Selections.Items, s => Assert.True(Math.Max(s.Anchor, s.Caret) <= text.Length, $"A caret was left past the text's end ({where})"));
-            int? stray = StrayBreak(text, ending);
-            Assert.True(stray is null, $"A break other than the file's {said} is at {stray} ({where})");
+            if (step == 0 || !ReferenceEquals(text, was))
+            {
+                int? stray = StrayBreak(text, ending);
+                Assert.True(stray is null, $"A break other than the file's {said} is at {stray} ({where})");
+            }
             if (key == "Undo")
             {
-                Assert.True(undone is null ? text == was : text == beforeStep[undone], $"Undo did not give back the text before the step it undid ({where})");
+                Assert.True(undone is null ? SnapshotEquals(text, was) : SnapshotEquals(text, beforeStep[undone]), $"Undo did not give back the text before the step it undid ({where})");
                 if (undone is not null)
                 {
                     afterStep[undone] = was;
@@ -120,7 +158,7 @@ public sealed class EditingSessionTests
             }
             else if (key == "Redo")
             {
-                Assert.True(redone is null ? text == was : text == afterStep[redone], $"Redo did not give back the text the step it redid had made ({where})");
+                Assert.True(redone is null ? SnapshotEquals(text, was) : SnapshotEquals(text, afterStep[redone]), $"Redo did not give back the text the step it redid had made ({where})");
             }
             else if (rig.Document.NextUndo is { } begun && !ReferenceEquals(begun, undone))
             {
@@ -128,9 +166,11 @@ public sealed class EditingSessionTests
             }
             if (step % 50 == 0)
             {
-                AssertLinesMatch(rig.Document.Snapshot, text, random, where, ending);
-                AssertRowsMatchAFreshEditor(rig, random, where);
+                string materialized = text.ToString();
+                AssertLinesMatch(text, materialized, random, where, ending);
+                AssertRowsMatchAFreshEditor(rig, fresh, materialized, random, where);
             }
+            was = text;
         }
 
         while (rig.Document.CanRedo)
@@ -152,9 +192,8 @@ public sealed class EditingSessionTests
 
     /// <summary>One key, a click, a caret added, a paste of text with breaks of either kind, or folds set; what it was. No
     /// click lands between a CRLF's halves, where a person's cannot.</summary>
-    private static string AnyKey(Random random, EditorRig rig, CarriedFolds folds, string ending)
+    private static string AnyKey(Random random, EditorRig rig, CarriedFolds folds, string ending, TextSnapshot text)
     {
-        string text = rig.Text;
         int roll = random.Next(100);
         if (roll < 35)
         {
@@ -183,9 +222,8 @@ public sealed class EditingSessionTests
             string pasted = string.Concat(Enumerable.Range(0, random.Next(1, 6)).Select(_ => pieces[random.Next(pieces.Length)]));
             Ui.Await(rig.Window.Clipboard!.SetTextAsync(pasted), "the text on the clipboard");
             rig.Press("meta V");
-            Ui.Settle();
             string said = pasted.Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal);
-            Assert.True(StrayBreak(rig.Text, ending) is null, $"Pasting '{said}' left a break other than the file's in it");
+            Assert.True(StrayBreak(rig.Document.Snapshot, ending) is null, $"Pasting '{said}' left a break other than the file's in it");
             return $"a paste of '{said}'";
         }
         if (roll < 50)
@@ -196,29 +234,87 @@ public sealed class EditingSessionTests
         }
         (string keys, string name) = EditingKeys[random.Next(EditingKeys.Length)];
         rig.Press(keys);
-        Ui.Settle();
         return name;
     }
 
     /// <summary>An offset moved off the middle of a CRLF, to its end.</summary>
-    private static int Placed(string text, int offset) =>
+    private static int Placed(TextSnapshot text, int offset) =>
         offset > 0 && offset < text.Length && text[offset - 1] == '\r' && text[offset] == '\n' ? offset + 1 : offset;
+
+    /// <summary>Whether two snapshots hold the exact same text without materializing either into a string.</summary>
+    private static bool SnapshotEquals(TextSnapshot a, TextSnapshot b) =>
+        ReferenceEquals(a, b) || (a.Length == b.Length && a.LineCount == b.LineCount && a.AlikeWith(b).Start == a.Length);
 
     /// <summary>Where the first break other than the file's own is in a text (a lone CR or LF in a CRLF file, a CR in an LF
     /// one), or null.</summary>
-    private static int? StrayBreak(string text, string ending)
+    private static int? StrayBreak(TextSnapshot text, string ending)
     {
-        for (int i = 0; i < text.Length; i++)
+        int at = 0;
+        int? stray = null;
+        if (ending == "\n")
         {
-            bool stray = ending == "\n"
-                ? text[i] == '\r'
-                : text[i] == '\r' ? i + 1 >= text.Length || text[i + 1] != '\n' : text[i] == '\n' && (i == 0 || text[i - 1] != '\r');
-            if (stray)
+            text.VisitChunks(0, text.Length, chunk =>
             {
-                return i;
-            }
+                if (stray is not null)
+                {
+                    return;
+                }
+                int found = chunk.Span.IndexOf('\r');
+                if (found >= 0)
+                {
+                    stray = at + found;
+                }
+                at += chunk.Length;
+            });
+            return stray;
         }
-        return null;
+        bool pendingCr = false;
+        text.VisitChunks(0, text.Length, chunk =>
+        {
+            if (stray is not null || chunk.IsEmpty)
+            {
+                return;
+            }
+            ReadOnlySpan<char> span = chunk.Span;
+            int i = 0;
+            if (pendingCr)
+            {
+                if (span[0] != '\n')
+                {
+                    stray = at - 1;
+                    return;
+                }
+                pendingCr = false;
+                i = 1;
+            }
+            while (i < span.Length)
+            {
+                int rel = span[i..].IndexOfAny(LineBreaks);
+                if (rel < 0)
+                {
+                    break;
+                }
+                i += rel;
+                if (span[i] == '\n')
+                {
+                    stray = at + i;
+                    return;
+                }
+                if (i + 1 >= span.Length)
+                {
+                    pendingCr = true;
+                    break;
+                }
+                if (span[i + 1] != '\n')
+                {
+                    stray = at + i;
+                    return;
+                }
+                i += 2;
+            }
+            at += span.Length;
+        });
+        return stray ?? (pendingCr ? text.Length - 1 : null);
     }
 
     /// <summary>Regions of a few lines here and there, some inside others, about half of them folded.</summary>
@@ -276,13 +372,13 @@ public sealed class EditingSessionTests
     {
         Random random = new(seed);
         string initial = StartingText(random, lines: 2500);
-        EditorRig rig = new(initial);
-        rig.Window.Height = SessionHeight;
-        Ui.Settle();
+        using FreshEditor? fresh = wrapped ? new FreshEditor(WrappedWidth, SessionHeight) : null;
+        EditorRig rig = new(initial, wrapped ? WrappedWidth : 900, SessionHeight);
         if (wrapped)
         {
-            rig.Window.Width = WrappedWidth;
             rig.Editor.SoftWrap = true;
+            rig.Window.Activate();
+            rig.Editor.Focus();
             Ui.Settle();
             Assert.True(rig.Editor.RowsShown > rig.Document.Snapshot.LineCount, $"No line of the session wraps in an editor {WrappedWidth} wide (seed {seed}).");
         }
@@ -301,7 +397,7 @@ public sealed class EditingSessionTests
                 AssertLinesMatch(rig.Document.Snapshot, model.Text, random, where);
                 if (wrapped)
                 {
-                    AssertRowsMatchAFreshEditor(rig, random, where);
+                    AssertRowsMatchAFreshEditor(rig, fresh!, model.Text, random, where);
                 }
             }
         }
@@ -439,17 +535,17 @@ public sealed class EditingSessionTests
 
     /// <summary>The rows a session's edits left are those a fresh editor makes of the same text at the same width: every
     /// wrap carried through every edit as if worked out anew.</summary>
-    private static void AssertRowsMatchAFreshEditor(EditorRig rig, Random random, string where)
+    private static void AssertRowsMatchAFreshEditor(EditorRig rig, FreshEditor fresh, string text, Random random, string where)
     {
-        EditorRig fresh = new(rig.Text);
+        CodeEditor editor = fresh.Load(text, softWrap: true);
+        editor.SetFoldRegions(rig.Editor.FoldRegions);
+        fresh.Window.Activate();
+        editor.Focus();
+        Ui.Settle();
         try
         {
-            fresh.Window.Width = WrappedWidth;
-            fresh.Editor.SoftWrap = true;
-            fresh.Editor.SetFoldRegions(rig.Editor.FoldRegions);
-            Ui.Settle();
-            Assert.True(fresh.Editor.RowsShown == rig.Editor.RowsShown,
-                $"The session's editor shows {rig.Editor.RowsShown} rows, a fresh one {fresh.Editor.RowsShown} for the same text ({where}).");
+            Assert.True(editor.RowsShown == rig.Editor.RowsShown,
+                $"The session's editor shows {rig.Editor.RowsShown} rows, a fresh one {editor.RowsShown} for the same text ({where}).");
             for (int i = 0; i < 20; i++)
             {
                 int offset = random.Next(rig.Document.Snapshot.Length + 1);
@@ -458,14 +554,13 @@ public sealed class EditingSessionTests
                     continue;
                 }
                 Point mine = rig.Editor.PointOf(offset) + rig.Editor.ScrollOffset;
-                Point theirs = fresh.Editor.PointOf(offset) + fresh.Editor.ScrollOffset;
+                Point theirs = editor.PointOf(offset) + editor.ScrollOffset;
                 Assert.True(mine == theirs, $"Offset {offset} is drawn at {mine}, where a fresh editor draws it at {theirs} ({where}).");
             }
         }
         finally
         {
-            fresh.Window.Close();
-            // The fresh editor took the keys; the session's next keys are its editor's.
+            rig.Window.Activate();
             rig.Editor.Focus();
             Ui.Settle();
         }
@@ -672,21 +767,40 @@ public sealed class EditingSessionTests
 
         public void Vertical(int step)
         {
-            (int line, int col) = PositionOf(Caret);
-            column ??= col;
-            int target = line + step;
-            string[] lines = Text.Split('\n');
-            if (target < 0)
+            int start = LineStartOf(Caret);
+            column ??= Caret - start;
+            if (step < 0)
             {
-                Caret = 0;
+                for (int i = 0; i < -step; i++)
+                {
+                    if (start == 0)
+                    {
+                        Caret = 0;
+                        return;
+                    }
+                    start = LineStartOf(start - 1);
+                }
+                int end = LineEndOf(start);
+                Caret = start + Math.Min(column.Value, end - start);
             }
-            else if (target >= lines.Length)
+            else if (step > 0)
             {
-                Caret = Text.Length;
+                int end = LineEndOf(start);
+                for (int i = 0; i < step; i++)
+                {
+                    if (end == Text.Length)
+                    {
+                        Caret = Text.Length;
+                        return;
+                    }
+                    start = end + 1;
+                    end = LineEndOf(start);
+                }
+                Caret = start + Math.Min(column.Value, end - start);
             }
             else
             {
-                Caret = LineStart(lines, target) + Math.Min(column.Value, lines[target].Length);
+                Caret = start + Math.Min(column.Value, LineEndOf(start) - start);
             }
         }
 
@@ -818,27 +932,8 @@ public sealed class EditingSessionTests
 
         private (int Line, int Column) PositionOf(int offset)
         {
-            int line = 0;
-            int start = 0;
-            for (int i = 0; i < offset; i++)
-            {
-                if (Text[i] == '\n')
-                {
-                    line++;
-                    start = i + 1;
-                }
-            }
-            return (line, offset - start);
-        }
-
-        private static int LineStart(string[] lines, int line)
-        {
-            int offset = 0;
-            for (int i = 0; i < line; i++)
-            {
-                offset += lines[i].Length + 1;
-            }
-            return offset;
+            ReadOnlySpan<char> before = Text.AsSpan(0, offset);
+            return (before.Count('\n'), offset - (before.LastIndexOf('\n') + 1));
         }
     }
 }

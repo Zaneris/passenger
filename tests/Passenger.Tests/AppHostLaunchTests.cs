@@ -10,7 +10,7 @@ namespace Passenger.Tests;
 /// on the .NET Passenger builds with: the program's path is its apphost's, the variable naming that .NET for its processor
 /// is set, and on Windows the manifest the apphost carries applies (its code page UTF-8, which dotnet's own process is not
 /// given). Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class AppHostLaunchTests : IClassFixture<RestoredFolders>, IDisposable
 {
     /// <summary>The program: where it was started from, the .NET its processor's variable names, its process's code page

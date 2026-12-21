@@ -25,50 +25,179 @@ namespace Passenger.Tests;
 /// so these run on every system.</summary>
 public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<StandInAppHost>
 {
-    /// <summary>AppHosts found and run as one flow, each step one test's check in an instance of its own: single-file
-    /// AppHosts found and followed, Rerun of one whose code changed, a release run, Running and Rerun following the
-    /// configuration, a taken port started again on another, logs read where the dashboard was placed, a run ending
-    /// with its own AppHosts, an older kept AppHost, and a service added by path lent trust only beside the
-    /// folder.</summary>
+    /// <summary>Runs a step on a fresh <see cref="AspireStandInTests"/> instance sharing the stand-in AppHost fixture.</summary>
+    private void StepApart(string name, Action<AspireStandInTests> step) =>
+        Flow.StepApart(name, () => new AspireStandInTests(project), step);
+
+    /// <summary>AppHosts found and run: single-file AppHosts found and followed, Rerun of one whose code changed, a
+    /// release run, and Running and Rerun following the configuration chosen while an AppHost runs.</summary>
     [AvaloniaFact]
     public void An_AppHost_is_found_run_and_rerun_as_its_configuration_says_ending_with_its_own_programs()
     {
-        Flow.StepApart("single file AppHosts are found as the folder opens and followed as files come change and go", () => new AspireStandInTests(project), t => t.Single_file_AppHosts_are_found_as_the_folder_opens_and_followed_as_files_come_change_and_go());
-        Flow.StepApart("a single file AppHost that came with its folder is read only once the folder has stood still", () => new AspireStandInTests(project), t => t.A_single_file_AppHost_that_came_with_its_folder_is_read_only_once_the_folder_has_stood_still());
-        Flow.StepApart("rerun runs an AppHost whose own code changed again once stopped and leaves one unchanged running", () => new AspireStandInTests(project), t => t.Rerun_runs_an_AppHost_whose_own_code_changed_again_once_stopped_and_leaves_one_unchanged_running());
-        Flow.StepApart("run under release runs the AppHosts release build whose console names its files from the open folder", () => new AspireStandInTests(project), t => t.Run_under_release_runs_the_AppHosts_release_build_whose_console_names_its_files_from_the_open_folder());
-        Flow.StepApart("running and Rerun follow the configuration chosen while an AppHost runs", () => new AspireStandInTests(project), t => t.Running_and_Rerun_follow_the_configuration_chosen_while_an_AppHost_runs());
-        Flow.StepApart("an AppHost whose chosen resource service port was taken as it started is started again on another saying so", () => new AspireStandInTests(project), t => t.An_AppHost_whose_chosen_resource_service_port_was_taken_as_it_started_is_started_again_on_another_saying_so());
-        Flow.StepApart("an AppHost given no dashboard address has its logs read where its orchestrator placed the dashboard", () => new AspireStandInTests(project), t => t.An_AppHost_given_no_dashboard_address_has_its_logs_read_where_its_orchestrator_placed_the_dashboard());
-        Flow.StepApart("an AppHost that opens the browser opens its dashboard signed in and the Aspire window links to it", () => new AspireStandInTests(project), t => t.An_AppHost_that_opens_the_browser_opens_its_dashboard_signed_in_and_the_Aspire_window_links_to_it());
-        Flow.StepApart("a run of an AppHost ends with its own AppHosts while another configurations runs on", () => new AspireStandInTests(project), t => t.A_run_of_an_AppHost_ends_with_its_own_AppHosts_while_another_configurations_runs_on());
-        Flow.StepApart("run or Debug of a configuration that runs starts it again and only the Run consoles own is said running", () => new AspireStandInTests(project), t => t.Run_or_Debug_of_a_configuration_that_runs_starts_it_again_and_only_the_Run_consoles_own_is_said_running());
-        Flow.StepApart("an AppHost an older Passenger kept as a plain project opens with its Aspire configuration", () => new AspireStandInTests(project), t => t.An_AppHost_an_older_Passenger_kept_as_a_plain_project_opens_with_its_Aspire_configuration());
-        Flow.StepApart("a service an AppHost adds by path beside the open folder starts lent its trust and one above it is refused saying why", () => new AspireStandInTests(project), t => t.A_service_an_AppHost_adds_by_path_beside_the_open_folder_starts_lent_its_trust_and_one_above_it_is_refused_saying_why());
+        project.Reset();
+        string sdk = $"#:sdk Aspire.AppHost.Sdk@{AspireApp.TemplatesVersion}\nvar builder = DistributedApplication.CreateBuilder(args);\nbuilder.Build().Run();\n";
+        TestFolders.Write(project.Folder, "Loose/apphost.cs", sdk);
+        TestFolders.Write(project.Folder, ".hidden/apphost.cs", sdk);
+        TestFolders.Write(project.Folder, "Later/Notes.cs", "System.Console.WriteLine(\"Not an AppHost yet\");\n");
+        MainWindow discovery = project.Open(null, languageServer: false);
+        try
+        {
+            Flow.Step("single file AppHosts are found as the folder opens and followed as files come change and go",
+                () => Single_file_AppHosts_are_found_as_the_folder_opens_and_followed_as_files_come_change_and_go(discovery, sdk));
+            Flow.Step("a single file AppHost that came with its folder is read only once the folder has stood still",
+                () => A_single_file_AppHost_that_came_with_its_folder_is_read_only_once_the_folder_has_stood_still(discovery, sdk));
+        }
+        finally
+        {
+            discovery.Close();
+        }
+        StepApart("rerun runs an AppHost whose own code changed again once stopped and leaves one unchanged running", t => t.Rerun_runs_an_AppHost_whose_own_code_changed_again_once_stopped_and_leaves_one_unchanged_running());
+        StepApart("run under release runs the AppHosts release build whose console names its files from the open folder", t => t.Run_under_release_runs_the_AppHosts_release_build_whose_console_names_its_files_from_the_open_folder());
+        StepApart("running and Rerun follow the configuration chosen while an AppHost runs", t => t.Running_and_Rerun_follow_the_configuration_chosen_while_an_AppHost_runs());
     }
 
-    /// <summary>The Aspire window as one flow: a service's output to DCP a line at a time, the console's overlapping lines
-    /// dropped and a new generation followed, a log landing at the cost of what it adds, a restart reading its own console,
-    /// a resource's row, details, commands and console, a sensitive argument as dots, a database a connection while it runs,
-    /// a service marked Don't start, the graph's edges, a resource waiting for another, a JavaScript resource's folder and
-    /// restart, a request duration charted while shown, an AppHost told WSL Containers followed through wslc.</summary>
+    /// <summary>Restarting a running configuration, retrying a taken resource service port on another port, reading logs
+    /// from an orchestrator-placed dashboard, and opening the dashboard signed in via browser and Aspire link.</summary>
+    [AvaloniaFact]
+    public void An_AppHost_restarts_its_run_or_port_and_opens_its_dashboard_signed_in()
+    {
+        StepApart("run or Debug of a configuration that runs starts it again and only the Run consoles own is said running", t => t.Run_or_Debug_of_a_configuration_that_runs_starts_it_again_and_only_the_Run_consoles_own_is_said_running());
+        StepApart("an AppHost whose chosen resource service port was taken as it started is started again on another saying so", t => t.An_AppHost_whose_chosen_resource_service_port_was_taken_as_it_started_is_started_again_on_another_saying_so());
+        StepApart("an AppHost given no dashboard address has its logs read where its orchestrator placed the dashboard", t => t.An_AppHost_given_no_dashboard_address_has_its_logs_read_where_its_orchestrator_placed_the_dashboard());
+        StepApart("an AppHost that opens the browser opens its dashboard signed in and the Aspire window links to it", t => t.An_AppHost_that_opens_the_browser_opens_its_dashboard_signed_in_and_the_Aspire_window_links_to_it());
+    }
+
+    /// <summary>A run ending with its own AppHosts while another runs on, an older kept AppHost opening with its Aspire
+    /// configuration, and a service added by path lent trust only beside the open folder.</summary>
+    [AvaloniaFact]
+    public void An_AppHost_ends_with_its_own_programs_keeps_legacy_configurations_and_lends_trust_beside_the_folder()
+    {
+        StepApart("a run of an AppHost ends with its own AppHosts while another configurations runs on", t => t.A_run_of_an_AppHost_ends_with_its_own_AppHosts_while_another_configurations_runs_on());
+        StepApart("an AppHost an older Passenger kept as a plain project opens with its Aspire configuration", t => t.An_AppHost_an_older_Passenger_kept_as_a_plain_project_opens_with_its_Aspire_configuration());
+        StepApart("a service an AppHost adds by path beside the open folder starts lent its trust and one above it is refused saying why", t => t.A_service_an_AppHost_adds_by_path_beside_the_open_folder_starts_lent_its_trust_and_one_above_it_is_refused_saying_why());
+    }
+
+    /// <summary>The Aspire window: a JavaScript resource's folder and restart, a sensitive argument as dots, a database
+    /// connection while running, the graph's edges and DCP output lines, a resource's row, details, commands and merged
+    /// console, log landing cost, and log and span details tables.</summary>
     [AvaloniaFact]
     public void The_Aspire_window_shows_each_resources_row_console_telemetry_and_graph_its_secrets_as_dots()
     {
-        Flow.StepApart("a services output reaches DCP a line at a time each without its line end", () => new AspireStandInTests(project), t => t.A_services_output_reaches_DCP_a_line_at_a_time_each_without_its_line_end());
-        Flow.StepApart("the console drops overlapping lines follows a new generation links its lines and ends its streams when hidden", () => new AspireStandInTests(project), t => t.The_console_drops_overlapping_lines_follows_a_new_generation_links_its_lines_and_ends_its_streams_when_hidden());
-        Flow.StepApart("a log landing costs the UI thread what it adds however many are kept", () => new AspireStandInTests(project), t => t.A_log_landing_costs_the_UI_thread_what_it_adds_however_many_are_kept());
-        Flow.StepApart("a logs and a spans details read as tables of their fields their code and frames linked", () => new AspireStandInTests(project), t => t.A_logs_and_a_spans_details_read_as_tables_of_their_fields_their_code_and_frames_linked());
-        Flow.StepApart("a resources restart reads only its own console again", () => new AspireStandInTests(project), t => t.A_resources_restart_reads_only_its_own_console_again());
-        Flow.StepApart("the window shows a resources row details commands and merged console as Containers shows a services", () => new AspireStandInTests(project), t => t.The_window_shows_a_resources_row_details_commands_and_merged_console_as_Containers_shows_a_services());
-        Flow.StepApart("an argument the AppHost marks sensitive shows as dots in the log the console and the list of programs", () => new AspireStandInTests(project), t => t.An_argument_the_AppHost_marks_sensitive_shows_as_dots_in_the_log_the_console_and_the_list_of_programs());
-        Flow.StepApart("a database an AppHost runs is a connection while it runs its string never shown", () => new AspireStandInTests(project), t => t.A_database_an_AppHost_runs_is_a_connection_while_it_runs_its_string_never_shown());
-        Flow.StepApart("a service marked Dont start reads Not started in its row and Details", () => new AspireStandInTests(project), t => t.A_service_marked_Dont_start_reads_Not_started_in_its_row_and_Details());
-        Flow.StepApart("the apphosts graph has an edge for each wait and a node chooses its row", () => new AspireStandInTests(project), t => t.The_apphosts_graph_has_an_edge_for_each_wait_and_a_node_chooses_its_row());
-        Flow.StepApart("a resource waiting for another says what for in its details with links both ways", () => new AspireStandInTests(project), t => t.A_resource_waiting_for_another_says_what_for_in_its_details_with_links_both_ways());
-        Flow.StepApart("a javascript app resource goes to its folder and restarts from its row", () => new AspireStandInTests(project), t => t.A_javascript_app_resource_goes_to_its_folder_and_restarts_from_its_row());
-        Flow.StepApart("a web services request duration is charted on its Stats tab while the tab is shown", () => new AspireStandInTests(project), t => t.A_web_services_request_duration_is_charted_on_its_Stats_tab_while_the_tab_is_shown());
-        Flow.StepApart("an AppHost told WSL Containers has its session container found listed followed and taken down through wslc", () => new AspireStandInTests(project), t => t.An_AppHost_told_WSL_Containers_has_its_session_container_found_listed_followed_and_taken_down_through_wslc());
+        project.Reset();
+        project.BuildApi();
+        string app = PathNames.Canonical(Directory.CreateDirectory(project.PathOf("frontend")).FullName);
+        File.WriteAllText(Path.Combine(app, "package.json"), "{ \"name\": \"frontend\", \"scripts\": { \"dev\": \"vite\" } }\n");
+        File.Delete(project.KeyFile);
+        AspireInteractionHost groupA = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        MainWindow windowA = OpenRunning(groupA);
+        try
+        {
+            Flow.Step("a javascript app resource goes to its folder and restarts from its row", () => A_javascript_app_resource_goes_to_its_folder_and_restarts_from_its_row(groupA, windowA, app));
+            Flow.Step("an argument the AppHost marks sensitive shows as dots in the log the console and the list of programs", () => An_argument_the_AppHost_marks_sensitive_shows_as_dots_in_the_log_the_console_and_the_list_of_programs(groupA, windowA));
+            Flow.Step("a database an AppHost runs is a connection while it runs its string never shown", () => A_database_an_AppHost_runs_is_a_connection_while_it_runs_its_string_never_shown(groupA, windowA));
+        }
+        finally
+        {
+            windowA.Close();
+            Ui.Await(Complete(groupA.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+        }
+
+        project.Reset();
+        project.BuildApi();
+        project.ServiceLogs.Clear();
+        AspireInteractionHost groupB = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        groupB.PushResource(new Resource
+        {
+            Name = "web", DisplayName = "web", Uid = "web", ResourceType = "Project", State = "Waiting",
+            Relationships = { new ResourceRelationship { ResourceName = "api", Type = "WaitFor" }, new ResourceRelationship { ResourceName = "cache", Type = "Reference" } },
+        });
+        groupB.PushResource(new Resource
+        {
+            Name = "api", DisplayName = "api", Uid = "api", ResourceType = "Project", State = "Waiting",
+            Relationships = { new ResourceRelationship { ResourceName = "cache", Type = "WaitFor" }, new ResourceRelationship { ResourceName = "db", Type = "WaitFor" } },
+        });
+        groupB.PushResource(new Resource { Name = "cache", DisplayName = "cache", Uid = "cache", ResourceType = "Container", State = "Running" });
+        groupB.PushResource(new Resource { Name = "db", DisplayName = "db", Uid = "db", ResourceType = "Container", State = "Starting" });
+        MainWindow windowB = OpenRunning(groupB);
+        try
+        {
+            Flow.Step("the apphosts graph has an edge for each wait and a node chooses its row", () => The_apphosts_graph_has_an_edge_for_each_wait_and_a_node_chooses_its_row(groupB, windowB));
+            Flow.Step("a services output reaches DCP a line at a time each without its line end", () => A_services_output_reaches_DCP_a_line_at_a_time_each_without_its_line_end());
+        }
+        finally
+        {
+            windowB.Close();
+            Ui.Await(Complete(groupB.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+        }
+
+        project.Reset();
+        AspireInteractionHost groupD = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        AspireDashboardHost dashboardD = Ui.Await(AspireDashboardHost.StartAsync(), "the stand-in dashboard");
+        dashboardD.Streams = true;
+        Resource detailsService = new()
+        {
+            Name = "apiservice", DisplayName = "apiservice", Uid = "api", ResourceType = "Project", State = "Running",
+            HealthReports = { new HealthReport { Key = "ready", Status = HealthStatus.Healthy, Description = "It answers" } },
+            Urls = { new Url { EndpointName = "http", FullUrl = "http://localhost:5310/" } },
+            Environment =
+            {
+                new Passenger.App.Aspire.Protocol.EnvironmentVariable { Name = "GREETING", Value = "hello-shown" },
+                new Passenger.App.Aspire.Protocol.EnvironmentVariable { Name = "API_KEY", Value = "key-never-shown" },
+                new Passenger.App.Aspire.Protocol.EnvironmentVariable { Name = "DATABASE_URL", Value = "postgres://app:pass-never-shown@db/shop" },
+            },
+            Properties = { new ResourceProperty { Name = "project.path", Value = Google.Protobuf.WellKnownTypes.Value.ForString(project.ProjectFile) } },
+            Commands = { new ResourceCommand { Name = "resource-restart", DisplayName = "Restart", State = ResourceCommandState.Enabled } },
+        };
+        // As the AppHost sends arguments one of which it marks sensitive: both lists marked sensitive, the marks numbers.
+        groupD.PushResource(WithArguments(detailsService, ["--api-key", "arg-never-shown", "--port", "5310", "positional-never-shown"], [0, 0, 0, 0, 1], marked: true));
+        groupD.PushResource(new Resource { Name = "cache", DisplayName = "cache", Uid = "cache", ResourceType = "Container", ResourceTypeDisplayName = "Redis Insight", State = "Starting" });
+        MainWindow windowD = OpenRunning(groupD, dashboardD.Endpoint);
+        try
+        {
+            Flow.Step("the window shows a resources row details commands and merged console as Containers shows a services", () =>
+            {
+                The_window_shows_a_resources_row_details_commands_and_merged_console_as_Containers_shows_a_services(groupD, windowD, detailsService);
+                windowD.Width = 1200;
+                Ui.Press(windowD, "ESCAPE");
+                Ui.Settle();
+            });
+            Flow.Step("a log landing costs the UI thread what it adds however many are kept",
+                () => A_log_landing_costs_the_UI_thread_what_it_adds_however_many_are_kept(groupD, dashboardD, windowD));
+        }
+        finally
+        {
+            windowD.Close();
+            Ui.Await(Complete(dashboardD.DisposeAsync().AsTask()), "the stand-in dashboard to stop");
+            Ui.Await(Complete(groupD.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+        }
+        StepApart("a logs and a spans details read as tables of their fields their code and frames linked", t => t.A_logs_and_a_spans_details_read_as_tables_of_their_fields_their_code_and_frames_linked());
+    }
+
+    /// <summary>The Aspire window streaming consoles across generations, charting web request durations on Stats, reading
+    /// only a restarted resource's console, marking Don't start services and waiting links, and tracking WSL containers.</summary>
+    [AvaloniaFact]
+    public void The_Aspire_window_streams_consoles_charts_stats_and_tracks_restarts_waits_and_wsl_containers()
+    {
+        project.Reset();
+        string web = project.WriteWebApp();
+        AspireInteractionHost groupC = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        groupC.PushResource(new Resource { Name = "apiservice", DisplayName = "apiservice", Uid = "first", ResourceType = "Project", State = "Running" });
+        MainWindow windowC = OpenRunning(groupC);
+        try
+        {
+            Flow.Step("the console drops overlapping lines follows a new generation links its lines and ends its streams when hidden", () => The_console_drops_overlapping_lines_follows_a_new_generation_links_its_lines_and_ends_its_streams_when_hidden(groupC, windowC));
+            Flow.Step("a web services request duration is charted on its Stats tab while the tab is shown", () => A_web_services_request_duration_is_charted_on_its_Stats_tab_while_the_tab_is_shown(groupC, windowC, web));
+        }
+        finally
+        {
+            windowC.Close();
+            Ui.Await(Complete(groupC.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+        }
+
+        StepApart("a resources restart reads only its own console again", t => t.A_resources_restart_reads_only_its_own_console_again());
+        StepApart("a service marked Dont start reads Not started in its row and Details", t => t.A_service_marked_Dont_start_reads_Not_started_in_its_row_and_Details());
+        StepApart("a resource waiting for another says what for in its details with links both ways", t => t.A_resource_waiting_for_another_says_what_for_in_its_details_with_links_both_ways());
+        StepApart("an AppHost told WSL Containers has its session container found listed followed and taken down through wslc", t => t.An_AppHost_told_WSL_Containers_has_its_session_container_found_listed_followed_and_taken_down_through_wslc());
     }
 
     /// <summary>Aspire services as one flow, each step one test's check in an instance of its own: a service started
@@ -79,36 +208,125 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     [AvaloniaFact]
     public void An_Aspire_services_restart_replica_and_profile_act_on_its_own_program_saying_what_failed()
     {
-        Flow.StepApart("a service started with arguments by an AppHost that says no resources arguments starts without waiting for them", () => new AspireStandInTests(project), t => t.A_service_started_with_arguments_by_an_AppHost_that_says_no_resources_arguments_starts_without_waiting_for_them());
-        Flow.StepApart("profile of a running AppHost asks which service in a dialog held to the dialogs rules", () => new AspireStandInTests(project), t => t.Profile_of_a_running_AppHost_asks_which_service_in_a_dialog_held_to_the_dialogs_rules());
-        Flow.StepApart("stop reads the profile of an Aspire service as it runs before its program goes", () => new AspireStandInTests(project), t => t.Stop_reads_the_profile_of_an_Aspire_service_as_it_runs_before_its_program_goes());
-        Flow.StepApart("a restart that fails is said as its refusal in words", () => new AspireStandInTests(project), t => t.A_restart_that_fails_is_said_as_its_refusal_in_words());
-        Flow.StepApart("rerun restarts a service whose scoped CSS changed and nothing for other CSS", () => new AspireStandInTests(project), t => t.Rerun_restarts_a_service_whose_scoped_CSS_changed_and_nothing_for_other_CSS());
-        Flow.StepApart("each replica of a service restarts by its own resource", () => new AspireStandInTests(project), t => t.Each_replica_of_a_service_restarts_by_its_own_resource());
-        Flow.StepApart("each action on one replica of a service acts on its own program and holds it alone", () => new AspireStandInTests(project), t => t.Each_action_on_one_replica_of_a_service_acts_on_its_own_program_and_holds_it_alone());
-        Flow.StepApart("profile of an AppHost gives up on a service past its time saying so (false)", () => new AspireStandInTests(project), t => t.Profile_of_an_AppHost_gives_up_on_a_service_past_its_time_saying_so(false));
-        Flow.StepApart("profile of an AppHost gives up on a service past its time saying so (true)", () => new AspireStandInTests(project), t => t.Profile_of_an_AppHost_gives_up_on_a_service_past_its_time_saying_so(true));
-        Flow.StepApart("an Aspire services Restart goes through its run and one attached as it ran is attached again", () => new AspireStandInTests(project), t => t.An_Aspire_services_Restart_goes_through_its_run_and_one_attached_as_it_ran_is_attached_again());
+        project.Reset();
+        project.BuildApi();
+        File.Delete(project.KeyFile);
+        AspireInteractionHost profiling = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        MainWindow profileWindow = OpenRunning(profiling);
+        System.Net.WebSockets.ClientWebSocket? subscribed = null;
+        try
+        {
+            Flow.Step("a service started with arguments by an AppHost that says no resources arguments starts without waiting for them",
+                () => subscribed = A_service_started_with_arguments_by_an_AppHost_that_says_no_resources_arguments_starts_without_waiting_for_them(profileWindow));
+            profiling.PushResource(ApiResource());
+            Flow.Step("profile of a running AppHost asks which service in a dialog held to the dialogs rules", () => Profile_of_a_running_AppHost_asks_which_service_in_a_dialog_held_to_the_dialogs_rules(profiling, profileWindow));
+            Flow.Step("stop reads the profile of an Aspire service as it runs before its program goes", () => Stop_reads_the_profile_of_an_Aspire_service_as_it_runs_before_its_program_goes(profiling, profileWindow));
+        }
+        finally
+        {
+            subscribed?.Dispose();
+            profileWindow.Close();
+            Ui.Await(Complete(profiling.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+        }
+        StepApart("a restart that fails is said as its refusal in words", t => t.A_restart_that_fails_is_said_as_its_refusal_in_words());
+        StepApart("rerun restarts a service whose scoped CSS changed and nothing for other CSS", t => t.Rerun_restarts_a_service_whose_scoped_CSS_changed_and_nothing_for_other_CSS());
+        StepApart("each replica of a service restarts by its own resource", t => t.Each_replica_of_a_service_restarts_by_its_own_resource());
+        StepApart("each action on one replica of a service acts on its own program and holds it alone", t => t.Each_action_on_one_replica_of_a_service_acts_on_its_own_program_and_holds_it_alone());
+        project.Reset();
+        project.BuildApi();
+        File.Delete(project.KeyFile);
+        AspireInteractionHost limitHost = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        project.Serve(limitHost);
+        MainWindow limitWindow = project.Open(project.Program, languageServer: false);
+        try
+        {
+            Ui.WaitFor(() => limitWindow.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration), "the stand-in AppHost's Aspire configuration");
+            Assert.True(limitWindow.SelectConfiguration(StandInAppHost.Configuration));
+            limitWindow.AspireRuntime.ProfileLimit = TimeSpan.FromMilliseconds(10);
+            Flow.Step("profile of an AppHost gives up on a service past its time saying so (false)", () =>
+            {
+                Profile_of_an_AppHost_gives_up_on_a_service_past_its_time_saying_so(limitHost, limitWindow, false, firstRun: true);
+                File.Delete(project.KeyFile);
+                File.Delete(project.SessionFile);
+            });
+            Flow.Step("profile of an AppHost gives up on a service past its time saying so (true)",
+                () => Profile_of_an_AppHost_gives_up_on_a_service_past_its_time_saying_so(limitHost, limitWindow, true, firstRun: false));
+        }
+        finally
+        {
+            limitWindow.Close();
+            Ui.Await(Complete(limitHost.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+        }
+        StepApart("an Aspire services Restart goes through its run and one attached as it ran is attached again", t => t.An_Aspire_services_Restart_goes_through_its_run_and_one_attached_as_it_ran_is_attached_again());
     }
 
-    /// <summary>Debugging Aspire services as one flow, each step one test's check in an instance of its own: Rerun
-    /// attaching again past a refused attach, both replicas debugged and one replica's Debug saying the next run debugs
-    /// every one, a service the debugger cannot reach running on saying so, one update per save and an edit made as it
-    /// starts applied, actions greyed on a container, and an Avalonia service's bindings and saved XAML.</summary>
+    /// <summary>Debugging Aspire services: Rerun attaching again past a refused attach, both replicas debugged and one
+    /// replica's Debug saying the next run debugs every one, and a service the debugger cannot reach running on saying so.</summary>
     [AvaloniaFact]
     public void Aspire_services_are_debugged_and_hot_reloaded_or_run_on_saying_why_the_debugger_could_not_reach_them()
     {
-        Flow.StepApart("rerun attaches again to each service attached as it ran after one attach is refused", () => new AspireStandInTests(project), t => t.Rerun_attaches_again_to_each_service_attached_as_it_ran_after_one_attach_is_refused());
-        Flow.StepApart("both replicas of a service are debugged at once each in a tab of its own", () => new AspireStandInTests(project), t => t.Both_replicas_of_a_service_are_debugged_at_once_each_in_a_tab_of_its_own());
-        Flow.StepApart("debug of one replica says the next run debugs every replica which it does", () => new AspireStandInTests(project), t => t.Debug_of_one_replica_says_the_next_run_debugs_every_replica_which_it_does());
-        Flow.StepApart("a held Aspire service the debugger cannot reach runs on without it saying so", () => new AspireStandInTests(project), t => t.A_held_Aspire_service_the_debugger_cannot_reach_runs_on_without_it_saying_so());
-        Flow.StepApart("a held services update handlers hook no debugger took lets go of its socket as the window closes", () => new AspireStandInTests(project), t => t.A_held_services_update_handlers_hook_no_debugger_took_lets_go_of_its_socket_as_the_window_closes());
-        Flow.StepApart("an Aspire service the debugger cannot reach runs on and so does a program it starts", () => new AspireStandInTests(project), t => t.An_Aspire_service_the_debugger_cannot_reach_runs_on_and_so_does_a_program_it_starts());
-        Flow.StepApart("a save during an apply to a service run with Hot Reload sends it one update", () => new AspireStandInTests(project), t => t.A_save_during_an_apply_to_a_service_run_with_Hot_Reload_sends_it_one_update());
-        Flow.StepApart("an edit made after the AppHosts build as its service starts is applied once the service runs", () => new AspireStandInTests(project), t => t.An_edit_made_after_the_AppHosts_build_as_its_service_starts_is_applied_once_the_service_runs());
-        Flow.StepApart("service actions grey with why on a container and Debug starts a service left unstarted under the debugger", () => new AspireStandInTests(project), t => t.Service_actions_grey_with_why_on_a_container_and_Debug_starts_a_service_left_unstarted_under_the_debugger());
-        Flow.StepApart("an agent is told the failed bindings of an Avalonia app the AppHost runs as a service", () => new AspireStandInTests(project), t => t.An_agent_is_told_the_failed_bindings_of_an_Avalonia_app_the_AppHost_runs_as_a_service());
-        Flow.StepApart("an Avalonia app the AppHost runs as a service takes its saved xaml into its window", () => new AspireStandInTests(project), t => t.An_Avalonia_app_the_AppHost_runs_as_a_service_takes_its_saved_xaml_into_its_window());
+        StepApart("rerun attaches again to each service attached as it ran after one attach is refused", t => t.Rerun_attaches_again_to_each_service_attached_as_it_ran_after_one_attach_is_refused());
+        StepApart("both replicas of a service are debugged at once each in a tab of its own", t => t.Both_replicas_of_a_service_are_debugged_at_once_each_in_a_tab_of_its_own());
+        StepApart("debug of one replica says the next run debugs every replica which it does", t => t.Debug_of_one_replica_says_the_next_run_debugs_every_replica_which_it_does());
+        project.Reset();
+        project.BuildApi();
+        File.Delete(project.KeyFile);
+        AspireInteractionHost unreachableHost = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        project.Serve(unreachableHost);
+        MainWindow unreachableWindow = project.Open(project.Program, languageServer: false);
+        System.Net.WebSockets.ClientWebSocket? unreachableSocket = null;
+        bool unreachableClosed = false;
+        try
+        {
+            Ui.WaitFor(() => unreachableWindow.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration), "the stand-in AppHost's Aspire configuration");
+            Assert.True(unreachableWindow.SelectConfiguration(StandInAppHost.Configuration));
+            Ui.Launched(unreachableWindow, unreachableWindow.DebugAsync(), "the stand-in AppHost to come up debugged");
+            Flow.Step("a held Aspire service the debugger cannot reach runs on without it saying so",
+                () => unreachableSocket = A_held_Aspire_service_the_debugger_cannot_reach_runs_on_without_it_saying_so(unreachableWindow));
+            Flow.Step("an Aspire service the debugger cannot reach runs on and so does a program it starts",
+                () => An_Aspire_service_the_debugger_cannot_reach_runs_on_and_so_does_a_program_it_starts(unreachableWindow));
+            Flow.Step("a held services update handlers hook no debugger took lets go of its socket as the window closes",
+                () => A_held_services_update_handlers_hook_no_debugger_took_lets_go_of_its_socket_as_the_window_closes(unreachableWindow, () => unreachableClosed = true));
+        }
+        finally
+        {
+            if (!unreachableClosed)
+            {
+                unreachableWindow.Close();
+            }
+            unreachableSocket?.Dispose();
+            Ui.Await(Complete(unreachableHost.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+        }
+    }
+
+    /// <summary>Hot Reload of Aspire services (one update per save and an edit made as it starts applied), service
+    /// actions greyed on a container and Debug starting an unstarted service, and an Avalonia service's bindings and
+    /// saved XAML.</summary>
+    [AvaloniaFact]
+    public void Aspire_services_take_hot_reload_start_on_debug_and_report_avalonia_bindings_and_xaml()
+    {
+        StepApart("a save during an apply to a service run with Hot Reload sends it one update", t => t.A_save_during_an_apply_to_a_service_run_with_Hot_Reload_sends_it_one_update());
+        StepApart("an edit made after the AppHosts build as its service starts is applied once the service runs", t => t.An_edit_made_after_the_AppHosts_build_as_its_service_starts_is_applied_once_the_service_runs());
+        StepApart("service actions grey with why on a container and Debug starts a service left unstarted under the debugger", t => t.Service_actions_grey_with_why_on_a_container_and_Debug_starts_a_service_left_unstarted_under_the_debugger());
+        project.Reset();
+        string bindingsApp = project.WriteBindingsApp();
+        AspireInteractionHost bindingsHost = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        MainWindow bindingsWindow = OpenRunning(bindingsHost);
+        try
+        {
+            (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = project.AskToStartApi("bindings", projectPath: bindingsApp);
+            using System.Net.WebSockets.ClientWebSocket subscribed = notified;
+            Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the run session: {answer}");
+            Flow.Step("an agent is told the failed bindings of an Avalonia app the AppHost runs as a service",
+                () => An_agent_is_told_the_failed_bindings_of_an_Avalonia_app_the_AppHost_runs_as_a_service(bindingsHost, bindingsWindow));
+            Flow.Step("an Avalonia app the AppHost runs as a service takes its saved xaml into its window",
+                () => An_Avalonia_app_the_AppHost_runs_as_a_service_takes_its_saved_xaml_into_its_window(bindingsHost, bindingsWindow, bindingsApp));
+        }
+        finally
+        {
+            bindingsWindow.Close();
+            Ui.Await(Complete(bindingsHost.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+        }
     }
 
     /// <summary>The AppHost's interactions as one flow, each step one test's check in an instance of its own: a
@@ -118,11 +336,22 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     [AvaloniaFact]
     public void The_AppHosts_questions_are_answered_as_the_dialog_shows_them_and_never_take_the_persons_keys()
     {
-        Flow.StepApart("a confirmation cancelled and a form the AppHost updates send what the dialog shows", () => new AspireStandInTests(project), t => t.A_confirmation_cancelled_and_a_form_the_AppHost_updates_send_what_the_dialog_shows());
-        Flow.StepApart("a notification the AppHost sends while the person types leaves the keys where they are", () => new AspireStandInTests(project), t => t.A_notification_the_AppHost_sends_while_the_person_types_leaves_the_keys_where_they_are());
-        Flow.StepApart("a prompt the AppHost shows closes with the window whose close ends the AppHost", () => new AspireStandInTests(project), t => t.A_prompt_the_AppHost_shows_closes_with_the_window_whose_close_ends_the_AppHost());
-        Flow.StepApart("a terminal prompt closed any way is answered cancelled and ordinary prompts go on", () => new AspireStandInTests(project), t => t.A_terminal_prompt_closed_any_way_is_answered_cancelled_and_ordinary_prompts_go_on());
-        Flow.StepApart("a file input the AppHost replaces refuses the upload under way and takes the file chosen again", () => new AspireStandInTests(project), t => t.A_file_input_the_AppHost_replaces_refuses_the_upload_under_way_and_takes_the_file_chosen_again());
+        project.Reset();
+        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        MainWindow window = OpenRunning(backend);
+        try
+        {
+            Flow.Step("a confirmation cancelled and a form the AppHost updates send what the dialog shows", () => A_confirmation_cancelled_and_a_form_the_AppHost_updates_send_what_the_dialog_shows(backend, window));
+            Flow.Step("a notification the AppHost sends while the person types leaves the keys where they are", () => A_notification_the_AppHost_sends_while_the_person_types_leaves_the_keys_where_they_are(backend, window));
+            Flow.Step("a terminal prompt closed any way is answered cancelled and ordinary prompts go on", () => A_terminal_prompt_closed_any_way_is_answered_cancelled_and_ordinary_prompts_go_on(backend, window));
+            Flow.Step("a file input the AppHost replaces refuses the upload under way and takes the file chosen again", () => A_file_input_the_AppHost_replaces_refuses_the_upload_under_way_and_takes_the_file_chosen_again(backend, window));
+            Flow.Step("a prompt the AppHost shows closes with the window whose close ends the AppHost", () => A_prompt_the_AppHost_shows_closes_with_the_window_whose_close_ends_the_AppHost(backend, window));
+        }
+        finally
+        {
+            window.Close();
+            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+        }
     }
 
     /// <summary>What the stand-in shell scripts answer as one flow, off Windows alone (it runs no shell script), each step in
@@ -133,50 +362,127 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     [AvaloniaFact]
     public void An_AppHosts_certificate_CLI_and_container_engine_are_asked_and_said_as_each_answers()
     {
-        Flow.StepApart("an AppHost that serves HTTPS with no trusted certificate asks once before it starts to run over HTTP or trust it", () => new AspireStandInTests(project), t => t.An_AppHost_that_serves_HTTPS_with_no_trusted_certificate_asks_once_before_it_starts_to_run_over_HTTP_or_trust_it());
-        Flow.StepApart("debug while Run brings the AppHost up takes its place", () => new AspireStandInTests(project), t => t.Debug_while_Run_brings_the_AppHost_up_takes_its_place());
-        Flow.StepApart("discover takes a CLI of a supported line from its least release and says why it will not take another", () => new AspireStandInTests(project), t => t.Discover_takes_a_CLI_of_a_supported_line_from_its_least_release_and_says_why_it_will_not_take_another());
-        Flow.StepApart("an AppHost read through the CLI shows its addresses without credentials and its failure masked", () => new AspireStandInTests(project), t => t.An_AppHost_read_through_the_CLI_shows_its_addresses_without_credentials_and_its_failure_masked());
-        Flow.StepApart("a NET service of an AppHost run outside Passenger is attached to as it runs and a Go program is refused saying why", () => new AspireStandInTests(project), t => t.A_NET_service_of_an_AppHost_run_outside_Passenger_is_attached_to_as_it_runs_and_a_Go_program_is_refused_saying_why());
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in dev-certs, aspire CLI and container engine are shell scripts");
+        project.Reset();
+        string certStandIn = TestFolders.Create("devcerts-");
+        File.WriteAllText(Path.Combine(certStandIn, "check"), "7");
+        AspireInteractionHost certHost = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        const string Https = "https://localhost:7311";
+        project.Serve(certHost, Https);
+        MainWindow certWindow = new() { Width = 1200, Height = 800, Autosaves = false, StartsLanguageServer = false, DevCertificates = DevCerts.In(certStandIn) };
+        certWindow.Show();
+        certWindow.OpenFolder(project.Folder);
+        Ui.Settle();
+        try
+        {
+            Ui.WaitFor(() => certWindow.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration), "the stand-in AppHost's Aspire configuration");
+            Assert.True(certWindow.SelectConfiguration(StandInAppHost.Configuration));
+            Flow.Step("an AppHost that serves HTTPS with no trusted certificate asks once before it starts to run over HTTP or trust it", () =>
+            {
+                An_AppHost_that_serves_HTTPS_with_no_trusted_certificate_asks_once_before_it_starts_to_run_over_HTTP_or_trust_it(certStandIn, certWindow, Https);
+                if (certWindow.IsRunning)
+                {
+                    Assert.True(certWindow.Perform(AppActions.Stop), "Stop could not run");
+                    Ui.WaitFor(() => certWindow.AspireRuntime.Apps.Count == 0 && !certWindow.IsRunning, "Stop to end the AppHost");
+                }
+                File.Delete(Path.Combine(certStandIn, "untrustable"));
+                File.Delete(Path.Combine(certStandIn, "openssl"));
+                File.Delete(Path.Combine(certStandIn, "asked"));
+                File.Delete(project.KeyFile);
+            });
+            Flow.Step("debug while Run brings the AppHost up takes its place",
+                () => Debug_while_Run_brings_the_AppHost_up_takes_its_place(certStandIn, certWindow));
+        }
+        finally
+        {
+            certWindow.Close();
+            Ui.Await(Complete(certHost.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+            TestFolders.Delete(certStandIn);
+        }
+
+        project.Reset();
+        string cli = StandInCli();
+        string cliFolder = Path.GetDirectoryName(cli)!;
+        MainWindow cliWindow = OpenWithCli(cli);
+        try
+        {
+            Flow.Step("discover takes a CLI of a supported line from its least release and says why it will not take another",
+                () => Discover_takes_a_CLI_of_a_supported_line_from_its_least_release_and_says_why_it_will_not_take_another(cliFolder, cliWindow));
+            Flow.Step("an AppHost read through the CLI shows its addresses without credentials and its failure masked", () =>
+            {
+                An_AppHost_read_through_the_CLI_shows_its_addresses_without_credentials_and_its_failure_masked(cliFolder, cliWindow);
+                File.Delete(Path.Combine(cliFolder, "failure"));
+                File.WriteAllText(Path.Combine(cliFolder, "version"), new Version(AspireVersions.Lines.Max(line => line.Line) + 1, 0, 0) + "\n");
+                FindAction(cliWindow, "Discover Aspire AppHosts");
+                Ui.WaitFor(() => cliWindow.AspireWindow.AppSelector.Items.Count == 0, "the CLI's discovered AppHosts cleared between steps");
+            });
+            Flow.Step("a NET service of an AppHost run outside Passenger is attached to as it runs and a Go program is refused saying why",
+                () => A_NET_service_of_an_AppHost_run_outside_Passenger_is_attached_to_as_it_runs_and_a_Go_program_is_refused_saying_why(cliFolder, cliWindow));
+        }
+        finally
+        {
+            cliWindow.Close();
+            TestFolders.Delete(cliFolder);
+        }
         Flow.StepApart("a Go AppHost runs through the aspire CLI and its NET service is debugged and takes Hot Reload", () => new AspireStandInTests(project), t => t.A_Go_AppHost_runs_through_the_aspire_CLI_and_its_NET_service_is_debugged_and_takes_Hot_Reload());
-        Flow.StepApart("a container engine that stops while an AppHost runs is said in the status bar and Problems as for a container run", () => new AspireStandInTests(project), t => t.A_container_engine_that_stops_while_an_AppHost_runs_is_said_in_the_status_bar_and_Problems_as_for_a_container_run());
-        Flow.StepApart("an engine down as an AppHost starts is said once and its events ending leave the runs own words", () => new AspireStandInTests(project), t => t.An_engine_down_as_an_AppHost_starts_is_said_once_and_its_events_ending_leave_the_runs_own_words());
+
+        project.Reset();
+        string engineFolder = TestFolders.Create("aspire-engine-");
+        (string engineCli, string engineState) = ContainersTests.StandInEngine(engineFolder, up: true);
+        AspireInteractionHost engineHost = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        project.Serve(engineHost);
+        MainWindow engineWindow = new()
+        {
+            Width = 1200, Height = 800, Autosaves = false, WarmServer = project.Server, StartsLanguageServer = false,
+            Engine = new Passenger.App.Containers.ContainerEngine(cli: engineCli),
+        };
+        engineWindow.Show();
+        engineWindow.OpenFolder(project.Folder);
+        Ui.Settle();
+        try
+        {
+            Ui.WaitFor(() => engineWindow.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration), "the stand-in AppHost's Aspire configuration");
+            Assert.True(engineWindow.SelectConfiguration(StandInAppHost.Configuration));
+            Flow.Step("a container engine that stops while an AppHost runs is said in the status bar and Problems as for a container run", () =>
+            {
+                A_container_engine_that_stops_while_an_AppHost_runs_is_said_in_the_status_bar_and_Problems_as_for_a_container_run(engineHost, engineWindow, engineState);
+                Assert.True(engineWindow.Perform(AppActions.Stop), "Stop could not run");
+                Ui.WaitFor(() => engineWindow.AspireRuntime.Apps.Count == 0 && !engineWindow.IsRunning, "Stop to end the AppHost");
+                File.Delete(project.KeyFile);
+            });
+            Flow.Step("an engine down as an AppHost starts is said once and its events ending leave the runs own words",
+                () => An_engine_down_as_an_AppHost_starts_is_said_once_and_its_events_ending_leave_the_runs_own_words(engineWindow, engineFolder, engineState));
+        }
+        finally
+        {
+            engineWindow.Close();
+            Ui.Await(Complete(engineHost.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+            TestFolders.Delete(engineFolder);
+        }
+
         Flow.StepApart("the Containers windows AppHost row merges its containers logs and stats", () => new AspireStandInTests(project), t => t.The_Containers_windows_AppHost_row_merges_its_containers_logs_and_stats());
     }
 
     /// <summary>A single-file AppHost has its run configuration as the folder opens, found among the files of the folder's one
     /// walk, and as the folder watcher sees one come, a C# file gain the AppHost SDK's line, or one go; never one under a hidden
     /// folder, which a walk for what projects build passes over.</summary>
-    private void Single_file_AppHosts_are_found_as_the_folder_opens_and_followed_as_files_come_change_and_go()
+    private void Single_file_AppHosts_are_found_as_the_folder_opens_and_followed_as_files_come_change_and_go(MainWindow window, string sdk)
     {
-        project.Reset();
-        string sdk = $"#:sdk Aspire.AppHost.Sdk@{AspireApp.TemplatesVersion}\nvar builder = DistributedApplication.CreateBuilder(args);\nbuilder.Build().Run();\n";
-        TestFolders.Write(project.Folder, "Loose/apphost.cs", sdk);
-        TestFolders.Write(project.Folder, ".hidden/apphost.cs", sdk);
-        TestFolders.Write(project.Folder, "Later/Notes.cs", "System.Console.WriteLine(\"Not an AppHost yet\");\n");
         string loose = PathNames.Canonical(project.PathOf("Loose/apphost.cs"));
         string notes = PathNames.Canonical(project.PathOf("Later/Notes.cs"));
-        MainWindow window = project.Open(null, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => Found(window, loose), "the single-file AppHost there as the folder opened");
-            Assert.DoesNotContain(window.Configurations, c => c.Project.Contains($"{Path.DirectorySeparatorChar}.hidden{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
-            Assert.False(Found(window, notes), "A C# file without the AppHost SDK's line was taken for a single-file AppHost");
+        Ui.WaitFor(() => Found(window, loose), "the single-file AppHost there as the folder opened");
+        Assert.DoesNotContain(window.Configurations, c => c.Project.Contains($"{Path.DirectorySeparatorChar}.hidden{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+        Assert.False(Found(window, notes), "A C# file without the AppHost SDK's line was taken for a single-file AppHost");
 
-            TestFolders.Write(project.Folder, "Came/apphost.cs", sdk);
-            string came = PathNames.Canonical(project.PathOf("Came/apphost.cs"));
-            Ui.WaitFor(() => Found(window, came), "a single-file AppHost made after the folder opened");
-            File.WriteAllText(notes, sdk);
-            Ui.WaitFor(() => Found(window, notes), "a C# file that gained the AppHost SDK's line");
-            File.Delete(loose);
-            Ui.WaitFor(() => !Found(window, loose), "a deleted single-file AppHost's configuration to go");
-            Assert.True(Found(window, came) && Found(window, notes), "The single-file AppHosts still there lost their configurations as another went");
-            Assert.DoesNotContain(window.Configurations, c => c.Project.Contains($"{Path.DirectorySeparatorChar}.hidden{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
-        }
-        finally
-        {
-            window.Close();
-        }
+        TestFolders.Write(project.Folder, "Came/apphost.cs", sdk);
+        string came = PathNames.Canonical(project.PathOf("Came/apphost.cs"));
+        Ui.WaitFor(() => Found(window, came), "a single-file AppHost made after the folder opened");
+        File.WriteAllText(notes, sdk);
+        Ui.WaitFor(() => Found(window, notes), "a C# file that gained the AppHost SDK's line");
+        File.Delete(loose);
+        Ui.WaitFor(() => !Found(window, loose), "a deleted single-file AppHost's configuration to go");
+        Assert.True(Found(window, came) && Found(window, notes), "The single-file AppHosts still there lost their configurations as another went");
+        Assert.DoesNotContain(window.Configurations, c => c.Project.Contains($"{Path.DirectorySeparatorChar}.hidden{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
 
         static bool Found(MainWindow window, string file) => window.Configurations.Any(c => c.Aspire && PathNames.Same(c.Project, file));
     }
@@ -184,16 +490,13 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// <summary>A single-file AppHost brought in with its folder by another program is read only once that folder has stood
     /// still: moved out again before then it is never read, which on Windows would refuse that move, and brought in to stay
     /// it is found once the folder has stood still.</summary>
-    private void A_single_file_AppHost_that_came_with_its_folder_is_read_only_once_the_folder_has_stood_still()
+    private void A_single_file_AppHost_that_came_with_its_folder_is_read_only_once_the_folder_has_stood_still(MainWindow window, string sdk)
     {
-        project.Reset();
-        string sdk = $"#:sdk Aspire.AppHost.Sdk@{AspireApp.TemplatesVersion}\nvar builder = DistributedApplication.CreateBuilder(args);\nbuilder.Build().Run();\n";
         string elsewhere = TestFolders.Create("elsewhere-");
         TestFolders.Write(elsewhere, "Moving/apphost.cs", sdk);
         string inside = Path.Combine(project.Folder, "Moving");
         string appHost = PathNames.Canonical(Path.Combine(inside, "apphost.cs"));
         string relative = Path.Combine("Moving", "apphost.cs");
-        MainWindow window = project.Open(null, languageServer: false);
         try
         {
             using (window.Session.AspireFiles.HoldArrivals())
@@ -212,7 +515,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         }
         finally
         {
-            window.Close();
+            TestFolders.Delete(elsewhere);
         }
 
         static bool Found(MainWindow window, string file) => window.Configurations.Any(c => c.Aspire && PathNames.Same(c.Project, file));
@@ -223,89 +526,67 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// the status bar saying why; Create and Trust has dev-certs trust it and the AppHost serve HTTPS, or a failed trust says
     /// all dev-certs said; on Linux a certificate dev-certs trusted for OpenSSL in its folder is found trusted with the folder
     /// named in SSL_CERT_DIR, which the AppHost is told too.</summary>
-    private void An_AppHost_that_serves_HTTPS_with_no_trusted_certificate_asks_once_before_it_starts_to_run_over_HTTP_or_trust_it()
+    private void An_AppHost_that_serves_HTTPS_with_no_trusted_certificate_asks_once_before_it_starts_to_run_over_HTTP_or_trust_it(string standIn, MainWindow window, string https)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in dev-certs is a shell script");
-        project.Reset();
-        string standIn = TestFolders.Create("devcerts-");
-        File.WriteAllText(Path.Combine(standIn, "check"), "7");
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        const string Https = "https://localhost:7311";
-        project.Serve(backend, Https);
-        MainWindow window = new() { Width = 1200, Height = 800, Autosaves = false, StartsLanguageServer = false, DevCertificates = DevCerts.In(standIn) };
-        window.Show();
-        window.OpenFolder(project.Folder);
-        Ui.Settle();
-        try
+        Task<Words?> running = window.RunAsync();
+        CertificateQuestionDialog asked = Question(window, running);
+        Assert.Equal("The HTTPS development certificate is not trusted", asked.Title);
+        Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
+        Assert.Equal($"{StandInAppHost.Configuration} was stopped as it started", Ui.Await(running, "the start to end once stopped")?.English);
+        Ui.WaitFor(() => window.CertificateQuestion is null && !asked.IsVisible, "Stop to close the question");
+        Assert.Empty(window.AspireRuntime.Apps);
+        Assert.False(File.Exists(project.KeyFile), "The AppHost started though its start was stopped as it asked");
+
+        File.Delete(Path.Combine(standIn, "asked"));
+        running = window.RunAsync();
+        asked = Question(window, running);
+        Ui.Click(asked.HttpButton);
+        Ui.Launched(window, running, "the AppHost to start over HTTP");
+        Assert.Equal(["http://localhost:7311", "true"], Told());
+        Assert.Contains("StandIn.AppHost over HTTP for this run: the development certificate is not trusted", window.Status, StringComparison.Ordinal);
+        Assert.Equal("dev-certs https --check --trust\n", DevCerts.Asked(standIn));
+        Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
+        Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && !window.IsRunning, "Stop to end the AppHost");
+        File.Delete(project.KeyFile);
+
+        File.WriteAllText(Path.Combine(standIn, "check"), "6");
+        File.Delete(Path.Combine(standIn, "asked"));
+        running = window.RunAsync();
+        asked = Question(window, running);
+        Assert.Equal("No HTTPS development certificate", asked.Title);
+        Ui.Click(asked.CreateButton);
+        Ui.Launched(window, running, "the AppHost to start over HTTPS");
+        string[] told = Told();
+        Assert.True(told[0].StartsWith(https + ";", StringComparison.Ordinal) && told[1].Length == 0, $"The AppHost was told {string.Join(" and ", told)}");
+        Assert.Equal("dev-certs https --check --trust\ndev-certs https --trust\n", DevCerts.Asked(standIn));
+        Assert.DoesNotContain("over HTTP", window.Status, StringComparison.Ordinal);
+        Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
+        Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && !window.IsRunning, "Stop to end the AppHost");
+        File.Delete(project.KeyFile);
+
+        // A trust dev-certs could not finish is said with all it said, which names the step that failed.
+        const string Why = "There was an error trusting the HTTPS developer certificate. It will be trusted by some clients but not by others.";
+        File.WriteAllText(Path.Combine(standIn, "untrustable"), Why);
+        running = window.RunAsync();
+        Ui.Click(Question(window, running).CreateButton);
+        Ui.Launched(window, running, "the AppHost to start over HTTP as its certificate's trust failed");
+        Assert.True(window.Status?.Contains(Why, StringComparison.Ordinal) == true && Told()[1] == "true",
+            $"A failed trust was said as \"{window.Status}\", not with what dev-certs said, the AppHost told {string.Join(" and ", Told())}");
+        Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
+        Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && !window.IsRunning, "Stop to end the AppHost");
+        File.Delete(project.KeyFile);
+
+        // Linux's dev-certs trusts it for OpenSSL in a folder counted only where SSL_CERT_DIR names it, as Passenger does.
+        if (OperatingSystem.IsLinux())
         {
-            Ui.WaitFor(() => window.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration), "the stand-in AppHost's Aspire configuration");
-            Assert.True(window.SelectConfiguration(StandInAppHost.Configuration));
-
-            Task<Words?> running = window.RunAsync();
-            CertificateQuestionDialog asked = Question(window, running);
-            Assert.Equal("The HTTPS development certificate is not trusted", asked.Title);
-            Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
-            Assert.Equal($"{StandInAppHost.Configuration} was stopped as it started", Ui.Await(running, "the start to end once stopped")?.English);
-            Ui.WaitFor(() => window.CertificateQuestion is null && !asked.IsVisible, "Stop to close the question");
-            Assert.Empty(window.AspireRuntime.Apps);
-            Assert.False(File.Exists(project.KeyFile), "The AppHost started though its start was stopped as it asked");
-
+            string trust = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".aspnet", "dev-certs", "trust");
+            File.WriteAllText(Path.Combine(standIn, "openssl"), trust);
             File.Delete(Path.Combine(standIn, "asked"));
             running = window.RunAsync();
-            asked = Question(window, running);
-            Ui.Click(asked.HttpButton);
-            Ui.Launched(window, running, "the AppHost to start over HTTP");
-            Assert.Equal(["http://localhost:7311", "true"], Told());
-            Assert.Contains("StandIn.AppHost over HTTP for this run: the development certificate is not trusted", window.Status, StringComparison.Ordinal);
+            Ui.Launched(window, running, "the AppHost to start over HTTPS with no question, its certificate trusted for OpenSSL");
+            Assert.True(File.ReadAllText(project.OpenSslFile).StartsWith(trust + ":", StringComparison.Ordinal),
+                $"The AppHost was told SSL_CERT_DIR={File.ReadAllText(project.OpenSslFile)}, which leaves out dev-certs' trust folder or puts it after another");
             Assert.Equal("dev-certs https --check --trust\n", DevCerts.Asked(standIn));
-            Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
-            Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && !window.IsRunning, "Stop to end the AppHost");
-            File.Delete(project.KeyFile);
-
-            File.WriteAllText(Path.Combine(standIn, "check"), "6");
-            File.Delete(Path.Combine(standIn, "asked"));
-            running = window.RunAsync();
-            asked = Question(window, running);
-            Assert.Equal("No HTTPS development certificate", asked.Title);
-            Ui.Click(asked.CreateButton);
-            Ui.Launched(window, running, "the AppHost to start over HTTPS");
-            string[] told = Told();
-            Assert.True(told[0].StartsWith(Https + ";", StringComparison.Ordinal) && told[1].Length == 0, $"The AppHost was told {string.Join(" and ", told)}");
-            Assert.Equal("dev-certs https --check --trust\ndev-certs https --trust\n", DevCerts.Asked(standIn));
-            Assert.DoesNotContain("over HTTP", window.Status, StringComparison.Ordinal);
-            Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
-            Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && !window.IsRunning, "Stop to end the AppHost");
-            File.Delete(project.KeyFile);
-
-            // A trust dev-certs could not finish is said with all it said, which names the step that failed.
-            const string Why = "There was an error trusting the HTTPS developer certificate. It will be trusted by some clients but not by others.";
-            File.WriteAllText(Path.Combine(standIn, "untrustable"), Why);
-            running = window.RunAsync();
-            Ui.Click(Question(window, running).CreateButton);
-            Ui.Launched(window, running, "the AppHost to start over HTTP as its certificate's trust failed");
-            Assert.True(window.Status?.Contains(Why, StringComparison.Ordinal) == true && Told()[1] == "true",
-                $"A failed trust was said as \"{window.Status}\", not with what dev-certs said, the AppHost told {string.Join(" and ", Told())}");
-            Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
-            Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && !window.IsRunning, "Stop to end the AppHost");
-            File.Delete(project.KeyFile);
-
-            // Linux's dev-certs trusts it for OpenSSL in a folder counted only where SSL_CERT_DIR names it, as Passenger does.
-            if (OperatingSystem.IsLinux())
-            {
-                string trust = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".aspnet", "dev-certs", "trust");
-                File.WriteAllText(Path.Combine(standIn, "openssl"), trust);
-                File.Delete(Path.Combine(standIn, "asked"));
-                running = window.RunAsync();
-                Ui.Launched(window, running, "the AppHost to start over HTTPS with no question, its certificate trusted for OpenSSL");
-                Assert.True(File.ReadAllText(project.OpenSslFile).StartsWith(trust + ":", StringComparison.Ordinal),
-                    $"The AppHost was told SSL_CERT_DIR={File.ReadAllText(project.OpenSslFile)}, which leaves out dev-certs' trust folder or puts it after another");
-                Assert.Equal("dev-certs https --check --trust\n", DevCerts.Asked(standIn));
-            }
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
         }
 
         string[] Told() => File.ReadAllText(project.UrlsFile).Split('\n');
@@ -314,38 +595,19 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// <summary>Debug pressed while Run brings the AppHost up takes Run's place: Run's start ends, saying so, and the
     /// AppHost comes up once, debugged. Run's start is held at its certificate's check, a stand-in that takes its time
     /// (<see cref="DevCerts"/>), which trusts nothing on this machine.</summary>
-    private void Debug_while_Run_brings_the_AppHost_up_takes_its_place()
+    private static void Debug_while_Run_brings_the_AppHost_up_takes_its_place(string standIn, MainWindow window)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in dev-certs is a shell script");
-        project.Reset();
-        string standIn = TestFolders.Create("devcerts-");
         File.WriteAllText(Path.Combine(standIn, "check"), "0");
         File.WriteAllText(Path.Combine(standIn, "slow"), string.Empty);
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        project.Serve(backend, "https://localhost:7313");
-        MainWindow window = new() { Width = 1200, Height = 800, Autosaves = false, StartsLanguageServer = false, DevCertificates = DevCerts.In(standIn) };
-        window.Show();
-        window.OpenFolder(project.Folder);
-        Ui.Settle();
-        try
-        {
-            Ui.WaitFor(() => window.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration), "the stand-in AppHost's Aspire configuration");
-            Assert.True(window.SelectConfiguration(StandInAppHost.Configuration));
-            Task<Words?> running = window.RunAsync();
-            Ui.PumpUntil(() => window.Actions.Work.Of(AppActions.RunProgram)?.Stage.Shown.StartsWith("Checking the HTTPS", StringComparison.Ordinal) == true || running.IsCompleted,
-                "Run to check the development certificate", TimeSpan.FromMinutes(2));
-            Assert.False(running.IsCompleted, $"Run ended before it checked the certificate: {(running.IsCompleted ? running.Result : null)}");
-            File.Delete(Path.Combine(standIn, "slow"));
-            Task<Words?> debugging = window.DebugAsync();
-            Assert.Equal($"{StandInAppHost.Configuration} was stopped as it started", Ui.Await(running, "Run's start to end as Debug takes its place")?.English);
-            Ui.Launched(window, debugging, "the AppHost to come up debugged");
-            Assert.Equal(RunStart.Debug, Assert.Single(window.AspireRuntime.Apps).Mode);
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        Task<Words?> running = window.RunAsync();
+        Ui.PumpUntil(() => window.Actions.Work.Of(AppActions.RunProgram)?.Stage.Shown.StartsWith("Checking the HTTPS", StringComparison.Ordinal) == true || running.IsCompleted,
+            "Run to check the development certificate", TimeSpan.FromMinutes(2));
+        Assert.False(running.IsCompleted, $"Run ended before it checked the certificate: {(running.IsCompleted ? running.Result : null)}");
+        File.Delete(Path.Combine(standIn, "slow"));
+        Task<Words?> debugging = window.DebugAsync();
+        Assert.Equal($"{StandInAppHost.Configuration} was stopped as it started", Ui.Await(running, "Run's start to end as Debug takes its place")?.English);
+        Ui.Launched(window, debugging, "the AppHost to come up debugged");
+        Assert.Equal(RunStart.Debug, Assert.Single(window.AspireRuntime.Apps).Mode);
     }
 
     /// <summary>Rerun with nothing changed builds and restarts nothing; with the AppHost's own code changed it stops
@@ -486,12 +748,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         return DialogButtonsTests.Check(window.CertificateQuestion!);
     }
 
-    private void The_console_drops_overlapping_lines_follows_a_new_generation_links_its_lines_and_ends_its_streams_when_hidden()
+    private void The_console_drops_overlapping_lines_follows_a_new_generation_links_its_lines_and_ends_its_streams_when_hidden(AspireInteractionHost backend, MainWindow window)
     {
-        project.Reset();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        backend.PushResource(new Resource { Name = "apiservice", DisplayName = "apiservice", Uid = "first", ResourceType = "Project", State = "Running" });
-        MainWindow window = OpenRunning(backend);
         List<string> started = [];
         EventHandler<ChildStart> observe = (_, child) =>
         {
@@ -550,8 +808,6 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         finally
         {
             ChildProcesses.Started -= observe;
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
         }
 
         static ConsoleLogLine Line(int number) => new() { Text = $"line {number}", LineNumber = number };
@@ -560,37 +816,22 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// <summary>Following an app's logs costs each log what it adds: a log landing while a thousand are kept allocates
     /// on the UI thread about what one does while ten are, and the oldest leaves the list as the dashboard's bound is
     /// passed.</summary>
-    private void A_log_landing_costs_the_UI_thread_what_it_adds_however_many_are_kept()
+    private static void A_log_landing_costs_the_UI_thread_what_it_adds_however_many_are_kept(AspireInteractionHost backend, AspireDashboardHost dashboard, MainWindow window)
     {
-        project.Reset();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        backend.PushResource(new Resource { Name = "apiservice", DisplayName = "apiservice", Uid = "api", ResourceType = "Project", State = "Running" });
-        AspireDashboardHost dashboard = Ui.Await(AspireDashboardHost.StartAsync(), "the stand-in dashboard");
-        dashboard.Streams = true;
-        MainWindow window = OpenRunning(backend, dashboard.Endpoint);
         int sent = 0;
-        try
-        {
-            FindAction(window, "Show Aspire Resources");
-            Ui.Click(Tab(window, "Telemetry"));
-            Ui.WaitFor(() => dashboard.Following("logs") == 1, "the Telemetry tab to follow the dashboard's logs");
-            long few = Costs(10);
-            long many = Costs(AspireClient.LogLimit);
-            // With a thousand kept, a row comes into view as the oldest leaves the top (about 45 KB); with ten, none.
-            Assert.True(many < few + 128 * 1024,
-                $"A log landing with {AspireClient.LogLimit} kept allocated {many / 1024} KB on the UI thread, with 10 kept {few / 1024} KB: the list is read again whole at each landing");
-            IReadOnlyList<AspireStructuredLog> listed = window.AspireWindow.Telemetry.Logs;
-            Assert.Equal(AspireClient.LogLimit, listed.Count);
-            Assert.Equal($"log {sent - AspireClient.LogLimit + 1}", listed[0].Message);
-            Assert.Equal($"log {sent}", listed[^1].Message);
-            Assert.Empty(backend.Errors);
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(dashboard.DisposeAsync().AsTask()), "the stand-in dashboard to stop");
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        FindAction(window, "Show Aspire Resources");
+        Ui.Click(Tab(window, "Telemetry"));
+        Ui.WaitFor(() => dashboard.Following("logs") == 1, "the Telemetry tab to follow the dashboard's logs");
+        long few = Costs(10);
+        long many = Costs(AspireClient.LogLimit);
+        // With a thousand kept, a row comes into view as the oldest leaves the top (about 45 KB); with ten, none.
+        Assert.True(many < few + 128 * 1024,
+            $"A log landing with {AspireClient.LogLimit} kept allocated {many / 1024} KB on the UI thread, with 10 kept {few / 1024} KB: the list is read again whole at each landing");
+        IReadOnlyList<AspireStructuredLog> listed = window.AspireWindow.Telemetry.Logs;
+        Assert.Equal(AspireClient.LogLimit, listed.Count);
+        Assert.Equal($"log {sent - AspireClient.LogLimit + 1}", listed[0].Message);
+        Assert.Equal($"log {sent}", listed[^1].Message);
+        Assert.Empty(backend.Errors);
 
         // The least one log landing allocated on the UI thread, with as many kept as given (the first fill one envelope).
         long Costs(int kept)
@@ -771,126 +1012,98 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// name, a connection string's password, an argument after its flag or marked sensitive, the others shown); its toolbar's
     /// icon buttons each run an action, showing its work; its commands are a menu; its console merges every resource's lines,
     /// a toggle each ending that resource's stream, with Find; and at the window's least width nothing overflows its room.</summary>
-    private void The_window_shows_a_resources_row_details_commands_and_merged_console_as_Containers_shows_a_services()
+    private static void The_window_shows_a_resources_row_details_commands_and_merged_console_as_Containers_shows_a_services(AspireInteractionHost backend, MainWindow window, Resource service)
     {
-        project.Reset();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        Resource service = new()
-        {
-            Name = "apiservice", DisplayName = "apiservice", Uid = "api", ResourceType = "Project", State = "Running",
-            HealthReports = { new HealthReport { Key = "ready", Status = HealthStatus.Healthy, Description = "It answers" } },
-            Urls = { new Url { EndpointName = "http", FullUrl = "http://localhost:5310/" } },
-            Environment =
-            {
-                new Passenger.App.Aspire.Protocol.EnvironmentVariable { Name = "GREETING", Value = "hello-shown" },
-                new Passenger.App.Aspire.Protocol.EnvironmentVariable { Name = "API_KEY", Value = "key-never-shown" },
-                new Passenger.App.Aspire.Protocol.EnvironmentVariable { Name = "DATABASE_URL", Value = "postgres://app:pass-never-shown@db/shop" },
-            },
-            Properties = { new ResourceProperty { Name = "project.path", Value = Google.Protobuf.WellKnownTypes.Value.ForString(project.ProjectFile) } },
-            Commands = { new ResourceCommand { Name = "resource-restart", DisplayName = "Restart", State = ResourceCommandState.Enabled } },
-        };
-        // As the AppHost sends arguments one of which it marks sensitive: both lists marked sensitive, the marks numbers.
-        backend.PushResource(WithArguments(service, ["--api-key", "arg-never-shown", "--port", "5310", "positional-never-shown"], [0, 0, 0, 0, 1], marked: true));
-        backend.PushResource(new Resource { Name = "cache", DisplayName = "cache", Uid = "cache", ResourceType = "Container", ResourceTypeDisplayName = "Redis Insight", State = "Starting" });
-        MainWindow window = OpenRunning(backend);
-        try
-        {
-            FindAction(window, "Show Aspire Resources");
-            Ui.WaitFor(() => window.Aspire.Rows.Count == 2, "both resources' rows");
-            Control api = Row(window, "apiservice");
-            Assert.Contains(api.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "Healthy");
-            Assert.True(api.GetSelfAndVisualDescendants().OfType<RunRowView>().Single().StateMark.IsEffectivelyVisible, "The resource's row has no state mark");
-            Button address = api.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "aspireUrl");
-            Assert.Equal("localhost:5310", Ui.WordsOf(address));
-            Ui.Click(address);
-            Assert.Equal("http://localhost:5310/", Assert.Single(window.Browsed).AbsoluteUri);
+        FindAction(window, "Show Aspire Resources");
+        Ui.WaitFor(() => window.Aspire.Rows.Count == 2, "both resources' rows");
+        Control api = Row(window, "apiservice");
+        Assert.Contains(api.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "Healthy");
+        Assert.True(api.GetSelfAndVisualDescendants().OfType<RunRowView>().Single().StateMark.IsEffectivelyVisible, "The resource's row has no state mark");
+        Button address = api.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "aspireUrl");
+        Assert.Equal("localhost:5310", Ui.WordsOf(address));
+        Ui.Click(address);
+        Assert.Equal("http://localhost:5310/", Assert.Single(window.Browsed).AbsoluteUri);
 
-            Ui.Click(Words(api, "apiservice"));
-            Ui.Click(Tab(window, "Details"));
-            AspireDetailsPane details = window.AspireWindow.Details;
-            Ui.WaitFor(() => details.Resource?.Name == "apiservice", "the API's details");
-            string[] shown = [.. details.GetVisualDescendants().OfType<SelectableTextBlock>().Select(text => text.Text ?? string.Empty)];
-            Assert.Contains("hello-shown", shown);
-            // A type in the AppHost's words for people where it gives them (the cache's), else by its type's name (the API's).
-            Assert.Contains("Project", shown);
-            Assert.Contains(Row(window, "cache").GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "Redis Insight");
-            Assert.Contains(Passenger.App.Containers.ContainerSecrets.Masked, shown);
-            Assert.DoesNotContain(shown, text => text.Contains("never-shown", StringComparison.Ordinal));
-            Assert.Contains(shown, text => text.StartsWith("postgres://app:", StringComparison.Ordinal) && text.EndsWith("@db/shop", StringComparison.Ordinal));
-            string masked = Passenger.App.Containers.ContainerSecrets.Masked;
-            Assert.Contains($"--api-key, {masked}, --port, 5310, {masked}", shown);
-            Assert.Contains(shown, text => text.Contains("It answers", StringComparison.Ordinal));
-            foreach (string tag in (string[])["de", UiLanguage.PseudoTag])
+        Ui.Click(Words(api, "apiservice"));
+        Ui.Click(Tab(window, "Details"));
+        AspireDetailsPane details = window.AspireWindow.Details;
+        Ui.WaitFor(() => details.Resource?.Name == "apiservice", "the API's details");
+        string[] shown = [.. details.GetVisualDescendants().OfType<SelectableTextBlock>().Select(text => text.Text ?? string.Empty)];
+        Assert.Contains("hello-shown", shown);
+        // A type in the AppHost's words for people where it gives them (the cache's), else by its type's name (the API's).
+        Assert.Contains("Project", shown);
+        Assert.Contains(Row(window, "cache").GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "Redis Insight");
+        Assert.Contains(Passenger.App.Containers.ContainerSecrets.Masked, shown);
+        Assert.DoesNotContain(shown, text => text.Contains("never-shown", StringComparison.Ordinal));
+        Assert.Contains(shown, text => text.StartsWith("postgres://app:", StringComparison.Ordinal) && text.EndsWith("@db/shop", StringComparison.Ordinal));
+        string masked = Passenger.App.Containers.ContainerSecrets.Masked;
+        Assert.Contains($"--api-key, {masked}, --port, 5310, {masked}", shown);
+        Assert.Contains(shown, text => text.Contains("It answers", StringComparison.Ordinal));
+        foreach (string tag in (string[])["de", UiLanguage.PseudoTag])
+        {
+            UiLanguage.Put(UiLanguage.Of(tag, Passenger.App.Settings.LanguageSetting.Carried)!);
+            try
             {
-                UiLanguage.Put(UiLanguage.Of(tag, Passenger.App.Settings.LanguageSetting.Carried)!);
-                try
-                {
-                    SaysHealthIn(window, details, tag);
-                }
-                finally
-                {
-                    UiLanguage.Put(UiLanguage.English);
-                }
+                SaysHealthIn(window, details, tag);
             }
-            Assert.True(details.GetVisualDescendants().OfType<Border>().Count(border => border.Classes.Contains(StyleClasses.Framed)) >= 4,
-                "The details are not framed tables as Containers' are");
-            // Marks sent with lists not marked sensitive themselves still mask the argument they mark.
-            backend.PushResource(WithArguments(service, ["--port", "5311", "second-never-shown"], [0, 0, 1], marked: false));
-            string[] Shown() => [.. details.GetVisualDescendants().OfType<SelectableTextBlock>().Select(text => text.Text ?? string.Empty)];
-            Ui.WaitFor(() => Shown().Any(text => text.Contains("5311", StringComparison.Ordinal)), "the API's details to show its arguments again");
-            Assert.Contains($"--port, 5311, {masked}", Shown());
-            Assert.DoesNotContain(Shown(), text => text.Contains("never-shown", StringComparison.Ordinal));
-
-            foreach ((string action, Button button) in window.AspireWindow.Tools)
+            finally
             {
-                Assert.True(button.Classes.Contains(StyleClasses.Tool) && button.GetVisualDescendants().OfType<PathIcon>().Any(), $"{action} is not a toolbar's icon button");
-                Assert.Equal(action, ActionButtons.GetAction(button));
+                UiLanguage.Put(UiLanguage.English);
             }
-            Ui.Click(window.AspireWindow.Tools[AppActions.AspireCommand]);
-            ContextMenu commands = window.GetVisualDescendants().OfType<ContextMenu>().FirstOrDefault(menu => menu.IsOpen)
-                ?? throw new Xunit.Sdk.XunitException("The commands button opened no menu");
-            Assert.Equal(["Restart"], commands.Items.OfType<MenuItem>().Select(item => (string)item.Header!));
-            commands.Close();
-            Ui.Settle();
-
-            Ui.Click(Tab(window, "Log"));
-            AspireInteractionHost.ConsoleSubscription[] Open() => [.. backend.Consoles.Where(console => !console.Closed.Task.IsCompleted)];
-            Ui.WaitFor(() => Open().Length == 2, "both resources' console subscriptions");
-            AspireInteractionHost.ConsoleSubscription apiLines = Open().Single(console => console.ResourceName == "apiservice");
-            AspireInteractionHost.ConsoleSubscription cacheLines = Open().Single(console => console.ResourceName == "cache");
-            int apiRead = backend.Consoles.Count(console => console.ResourceName == "apiservice");
-            apiLines.Push(new ConsoleLogLine { Text = "api says hello", LineNumber = 1 });
-            cacheLines.Push(new ConsoleLogLine { Text = "cache warms", LineNumber = 1 });
-            Ui.WaitFor(() => Console(window).Contains("[apiservice] api says hello", StringComparison.Ordinal)
-                && Console(window).Contains("[cache] cache warms", StringComparison.Ordinal), "both resources' lines merged");
-            Assert.Equal(["apiservice", "cache"], window.AspireWindow.Log.Toggles.Select(toggle => (string)toggle.Content!));
-            Ui.Click(window.AspireWindow.Log.Toggles.Single(toggle => Equals(toggle.Content, "cache")));
-            Ui.WaitFor(() => cacheLines.Closed.Task.IsCompleted, "the cache's toggle turned off to end its stream");
-            // The API's console is read again from its start; the stand-in sends only what it is pushed.
-            Ui.WaitFor(() => backend.Consoles.Count(console => console.ResourceName == "apiservice") == apiRead + 1, "the API's console read again");
-            Assert.DoesNotContain(backend.Consoles, console => console.ResourceName == "cache" && !console.Closed.Task.IsCompleted);
-            backend.Consoles.Last(console => console.ResourceName == "apiservice").Push(new ConsoleLogLine { Text = "api says hello", LineNumber = 1 });
-            Ui.WaitFor(() => Console(window).Contains("[apiservice] api says hello", StringComparison.Ordinal), "the API's lines, read again");
-            Assert.DoesNotContain("[cache]", Console(window), StringComparison.Ordinal);
-            Ui.Click(window.AspireWindow.Log.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "aspireLogFind"));
-            Assert.True(window.AspireWindow.Find.IsEffectivelyVisible, "The console's Find did not open");
-
-            window.Width = MainWindow.SmallestWidth;
-            Ui.Settle();
-            UiRulesTests.FitsItsRoom(window, window.AspireWindow, "The Aspire window's Log");
-            Ui.Click(Tab(window, "Details"));
-            Ui.WaitFor(() => details.Resource?.Name == "apiservice" && details.IsEffectivelyVisible, "the API's details again");
-            UiRulesTests.FitsItsRoom(window, window.AspireWindow, "The Aspire window's Details");
-            TextBlock type = details.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == "Type" && text.IsEffectivelyVisible);
-            Assert.True(type.Bounds.Width + type.Margin.Right <= details.Bounds.Width * 0.45,
-                $"The Details' names take {type.Bounds.Width + type.Margin.Right:0} of its {details.Bounds.Width:0} px, leaving their values too little");
-            Assert.Empty(backend.Errors);
         }
-        finally
+        Assert.True(details.GetVisualDescendants().OfType<Border>().Count(border => border.Classes.Contains(StyleClasses.Framed)) >= 4,
+            "The details are not framed tables as Containers' are");
+        // Marks sent with lists not marked sensitive themselves still mask the argument they mark.
+        backend.PushResource(WithArguments(service, ["--port", "5311", "second-never-shown"], [0, 0, 1], marked: false));
+        string[] Shown() => [.. details.GetVisualDescendants().OfType<SelectableTextBlock>().Select(text => text.Text ?? string.Empty)];
+        Ui.WaitFor(() => Shown().Any(text => text.Contains("5311", StringComparison.Ordinal)), "the API's details to show its arguments again");
+        Assert.Contains($"--port, 5311, {masked}", Shown());
+        Assert.DoesNotContain(Shown(), text => text.Contains("never-shown", StringComparison.Ordinal));
+
+        foreach ((string action, Button button) in window.AspireWindow.Tools)
         {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+            Assert.True(button.Classes.Contains(StyleClasses.Tool) && button.GetVisualDescendants().OfType<PathIcon>().Any(), $"{action} is not a toolbar's icon button");
+            Assert.Equal(action, ActionButtons.GetAction(button));
         }
+        Ui.Click(window.AspireWindow.Tools[AppActions.AspireCommand]);
+        ContextMenu commands = window.GetVisualDescendants().OfType<ContextMenu>().FirstOrDefault(menu => menu.IsOpen)
+            ?? throw new Xunit.Sdk.XunitException("The commands button opened no menu");
+        Assert.Equal(["Restart"], commands.Items.OfType<MenuItem>().Select(item => (string)item.Header!));
+        commands.Close();
+        Ui.Settle();
+
+        Ui.Click(Tab(window, "Log"));
+        AspireInteractionHost.ConsoleSubscription[] Open() => [.. backend.Consoles.Where(console => !console.Closed.Task.IsCompleted)];
+        Ui.WaitFor(() => Open().Length == 2, "both resources' console subscriptions");
+        AspireInteractionHost.ConsoleSubscription apiLines = Open().Single(console => console.ResourceName == "apiservice");
+        AspireInteractionHost.ConsoleSubscription cacheLines = Open().Single(console => console.ResourceName == "cache");
+        int apiRead = backend.Consoles.Count(console => console.ResourceName == "apiservice");
+        apiLines.Push(new ConsoleLogLine { Text = "api says hello", LineNumber = 1 });
+        cacheLines.Push(new ConsoleLogLine { Text = "cache warms", LineNumber = 1 });
+        Ui.WaitFor(() => Console(window).Contains("[apiservice] api says hello", StringComparison.Ordinal)
+            && Console(window).Contains("[cache] cache warms", StringComparison.Ordinal), "both resources' lines merged");
+        Assert.Equal(["apiservice", "cache"], window.AspireWindow.Log.Toggles.Select(toggle => (string)toggle.Content!));
+        Ui.Click(window.AspireWindow.Log.Toggles.Single(toggle => Equals(toggle.Content, "cache")));
+        Ui.WaitFor(() => cacheLines.Closed.Task.IsCompleted, "the cache's toggle turned off to end its stream");
+        // The API's console is read again from its start; the stand-in sends only what it is pushed.
+        Ui.WaitFor(() => backend.Consoles.Count(console => console.ResourceName == "apiservice") == apiRead + 1, "the API's console read again");
+        Assert.DoesNotContain(backend.Consoles, console => console.ResourceName == "cache" && !console.Closed.Task.IsCompleted);
+        backend.Consoles.Last(console => console.ResourceName == "apiservice").Push(new ConsoleLogLine { Text = "api says hello", LineNumber = 1 });
+        Ui.WaitFor(() => Console(window).Contains("[apiservice] api says hello", StringComparison.Ordinal), "the API's lines, read again");
+        Assert.DoesNotContain("[cache]", Console(window), StringComparison.Ordinal);
+        Ui.Click(window.AspireWindow.Log.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "aspireLogFind"));
+        Assert.True(window.AspireWindow.Find.IsEffectivelyVisible, "The console's Find did not open");
+
+        window.Width = MainWindow.SmallestWidth;
+        Ui.Settle();
+        UiRulesTests.FitsItsRoom(window, window.AspireWindow, "The Aspire window's Log");
+        Ui.Click(Tab(window, "Details"));
+        Ui.WaitFor(() => details.Resource?.Name == "apiservice" && details.IsEffectivelyVisible, "the API's details again");
+        UiRulesTests.FitsItsRoom(window, window.AspireWindow, "The Aspire window's Details");
+        TextBlock type = details.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == "Type" && text.IsEffectivelyVisible);
+        Assert.True(type.Bounds.Width + type.Margin.Right <= details.Bounds.Width * 0.45,
+            $"The Details' names take {type.Bounds.Width + type.Margin.Right:0} of its {details.Bounds.Width:0} px, leaving their values too little");
+        Assert.Empty(backend.Errors);
     }
 
     /// <summary>A resource with its arguments and the AppHost's marks of which are sensitive (a number an argument), as two
@@ -915,14 +1128,9 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// IDE to start the service with it as a positional argument before an AppHost that says its resources' arguments (its
     /// cache's) has said the service's, as it may, and the start waits for them, so the IDE's log of the program's start, its
     /// console's echo and an agent's list of running programs show it as the dots, the arguments before it as they are.</summary>
-    private void An_argument_the_AppHost_marks_sensitive_shows_as_dots_in_the_log_the_console_and_the_list_of_programs()
+    private void An_argument_the_AppHost_marks_sensitive_shows_as_dots_in_the_log_the_console_and_the_list_of_programs(AspireInteractionHost backend, MainWindow window)
     {
         const string Secret = "marked-never-shown";
-        project.Reset();
-        project.BuildApi();
-        File.Delete(project.KeyFile);
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
         window.ApplySettings(window.Settings with { LogEveryProgram = true });
         try
         {
@@ -957,74 +1165,54 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         finally
         {
             window.ApplySettings(window.Settings with { LogEveryProgram = false });
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
         }
     }
 
     /// <summary>A database an AppHost runs is one of DB Deck's connections while it runs, whatever uses it, found
     /// as it starts with no Refresh: by the name shown, from the connection string the AppHost told and marks sensitive, its
     /// secret marked and never said; taken again as the AppHost tells another string; gone once the resource has ended.</summary>
-    private void A_database_an_AppHost_runs_is_a_connection_while_it_runs_its_string_never_shown()
+    private void A_database_an_AppHost_runs_is_a_connection_while_it_runs_its_string_never_shown(AspireInteractionHost backend, MainWindow window)
     {
         const string Secret = "resource-never-shown";
-        project.Reset();
-        File.Delete(project.KeyFile);
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
-        try
+        Resource Database(string state, string database = "shopdb") => new()
         {
-            Resource Database(string state, string database = "shopdb") => new()
+            Name = "shopdb-x1", DisplayName = "shopdb", Uid = "shopdb", ResourceType = "PostgresDatabaseResource", State = state,
+            Properties =
             {
-                Name = "shopdb-x1", DisplayName = "shopdb", Uid = "shopdb", ResourceType = "PostgresDatabaseResource", State = state,
-                Properties =
+                new ResourceProperty
                 {
-                    new ResourceProperty
-                    {
-                        Name = "resource.connectionString", IsSensitive = true,
-                        Value = Google.Protobuf.WellKnownTypes.Value.ForString($"Host=localhost;Port=5999;Database={database};Username=postgres;Password={Secret}"),
-                    },
+                    Name = "resource.connectionString", IsSensitive = true,
+                    Value = Google.Protobuf.WellKnownTypes.Value.ForString($"Host=localhost;Port=5999;Database={database};Username=postgres;Password={Secret}"),
                 },
-            };
-            window.ShowToolWindow(ToolWindowIds.Database);
-            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);
-            backend.PushResource(Database("Running"));
-            Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Found?.Contains("running resource", StringComparison.Ordinal) == true),
-                () => $"the AppHost's database among the connections: {string.Join(", ", window.Database.Sources.Select(s => $"{s.Name} {s.Found}"))} ({window.Database.Said})");
-            Passenger.App.Database.DatabaseSource found = Assert.Single(window.Database.Sources, s => s.Found?.Contains("running resource", StringComparison.Ordinal) == true);
-            Assert.Equal((Passenger.App.Database.DatabaseKind.Postgres, "shopdb", "shopdb"), (found.Kind, found.Name, found.Database));
-            Assert.DoesNotContain(Secret, window.Database.Said.English, StringComparison.Ordinal);
-            Assert.Equal(Passenger.App.Containers.ContainerSecrets.Masked, Passenger.App.Containers.ContainerSecrets.InSaid(Secret));
-            backend.PushResource(Database("Running", "orders"));
-            Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Found?.Contains("running resource", StringComparison.Ordinal) == true && s.Database == "orders"),
-                () => $"the connection string the AppHost told again, of another database, taken in place of the first: {string.Join(", ", window.Database.Sources.Select(s => $"{s.Name} {s.Database}"))}");
-            backend.PushResource(Database("Finished"));
-            Ui.WaitFor(() => !window.Database.Busy && !window.Database.Sources.Any(s => s.Found?.Contains("running resource", StringComparison.Ordinal) == true),
-                () => $"the ended resource's database gone from the connections ({window.Database.Said})");
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+            },
+        };
+        window.ShowToolWindow(ToolWindowIds.Database);
+        Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy, () => window.Database.Said.English);
+        backend.PushResource(Database("Running"));
+        Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Found?.Contains("running resource", StringComparison.Ordinal) == true),
+            () => $"the AppHost's database among the connections: {string.Join(", ", window.Database.Sources.Select(s => $"{s.Name} {s.Found}"))} ({window.Database.Said})");
+        Passenger.App.Database.DatabaseSource found = Assert.Single(window.Database.Sources, s => s.Found?.Contains("running resource", StringComparison.Ordinal) == true);
+        Assert.Equal((Passenger.App.Database.DatabaseKind.Postgres, "shopdb", "shopdb"), (found.Kind, found.Name, found.Database));
+        Assert.DoesNotContain(Secret, window.Database.Said.English, StringComparison.Ordinal);
+        Assert.Equal(Passenger.App.Containers.ContainerSecrets.Masked, Passenger.App.Containers.ContainerSecrets.InSaid(Secret));
+        backend.PushResource(Database("Running", "orders"));
+        Ui.WaitFor(() => !window.Database.Busy && window.Database.Sources.Any(s => s.Found?.Contains("running resource", StringComparison.Ordinal) == true && s.Database == "orders"),
+            () => $"the connection string the AppHost told again, of another database, taken in place of the first: {string.Join(", ", window.Database.Sources.Select(s => $"{s.Name} {s.Database}"))}");
+        backend.PushResource(Database("Finished"));
+        Ui.WaitFor(() => !window.Database.Busy && !window.Database.Sources.Any(s => s.Found?.Contains("running resource", StringComparison.Ordinal) == true),
+            () => $"the ended resource's database gone from the connections ({window.Database.Said})");
     }
 
     /// <summary>A service DCP starts with arguments starts at once where its AppHost has not shown it says its resources'
     /// arguments, as one older than Aspire 9.1 never does, never waiting for them.</summary>
-    private void A_service_started_with_arguments_by_an_AppHost_that_says_no_resources_arguments_starts_without_waiting_for_them()
+    private System.Net.WebSockets.ClientWebSocket A_service_started_with_arguments_by_an_AppHost_that_says_no_resources_arguments_starts_without_waiting_for_them(MainWindow window)
     {
-        project.Reset();
-        project.BuildApi();
-        File.Delete(project.KeyFile);
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
+        IdeLog.Flush();
+        int logged = Ui.Shared(IdeLog.PathOf(IdeLog.Ide)).Length;
+        (System.Net.WebSockets.ClientWebSocket notified, HttpStatusCode answer) = Ui.Await(
+            Waiting.Apart(() => project.StartApiAsync("apiservice", arguments: ["--port", "5310"])), "the IDE's answer to the run session");
         try
         {
-            IdeLog.Flush();
-            int logged = Ui.Shared(IdeLog.PathOf(IdeLog.Ide)).Length;
-            (System.Net.WebSockets.ClientWebSocket notified, HttpStatusCode answer) = Ui.Await(
-                Waiting.Apart(() => project.StartApiAsync("apiservice", arguments: ["--port", "5310"])), "the IDE's answer to the run session");
-            using System.Net.WebSockets.ClientWebSocket subscribed = notified;
             Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the API's start: {answer} ({window.Status})");
             Assert.True(Processes.IsRunning(Api(window)), "The API did not start");
             IdeLog.Flush();
@@ -1032,11 +1220,12 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             string since = log[Math.Min(logged, log.Length)..];
             Assert.False(since.Contains("starts with arguments its AppHost had not said", StringComparison.Ordinal),
                 $"The API's start waited for arguments its AppHost never says: {since}");
+            return notified;
         }
-        finally
+        catch
         {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+            notified.Dispose();
+            throw;
         }
     }
 
@@ -1116,102 +1305,52 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// however the service's writes split it, as DCP ends each message it keeps with a line break of its own.</summary>
     private void A_services_output_reaches_DCP_a_line_at_a_time_each_without_its_line_end()
     {
-        project.Reset();
-        project.BuildApi();
-        project.ServiceLogs.Clear();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
-        try
-        {
-            (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = project.AskToStartApi("apiservice");
-            using System.Net.WebSockets.ClientWebSocket subscribed = notified;
-            Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the run session: {answer}");
-            Ui.WaitFor(() => StandInAppHost.ApiSays.All(project.ServiceLogs.Contains),
-                () => $"the API's lines, one written in two writes, told to DCP each whole and without its line end, or the dashboard shows them "
-                    + $"broken or with empty lines between; DCP was told {string.Join(", ", project.ServiceLogs.Select(m => JsonSerializer.Serialize(m)))}");
-            Assert.DoesNotContain(project.ServiceLogs, message => message.Contains('\n', StringComparison.Ordinal) || message.Contains('\r', StringComparison.Ordinal));
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = project.AskToStartApi("apiservice");
+        using System.Net.WebSockets.ClientWebSocket subscribed = notified;
+        Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the run session: {answer}");
+        Ui.WaitFor(() => StandInAppHost.ApiSays.All(project.ServiceLogs.Contains),
+            () => $"the API's lines, one written in two writes, told to DCP each whole and without its line end, or the dashboard shows them "
+                + $"broken or with empty lines between; DCP was told {string.Join(", ", project.ServiceLogs.Select(m => JsonSerializer.Serialize(m)))}");
+        Assert.DoesNotContain(project.ServiceLogs, message => message.Contains('\n', StringComparison.Ordinal) || message.Contains('\r', StringComparison.Ordinal));
     }
 
     /// <summary>Profile of an AppHost the window runs asks which of its running .NET services to profile, in a dialog held to
     /// the dialogs' rules: the stand-in AppHost's service started by the IDE as DCP asks it to (the execution protocol, with
     /// the endpoint and token the IDE gave the AppHost), listed by its resource; Cancel starts no profile.</summary>
-    private void Profile_of_a_running_AppHost_asks_which_service_in_a_dialog_held_to_the_dialogs_rules()
+    private static void Profile_of_a_running_AppHost_asks_which_service_in_a_dialog_held_to_the_dialogs_rules(AspireInteractionHost backend, MainWindow window)
     {
-        project.Reset();
-        project.BuildApi();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
-        try
-        {
-            (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = project.AskToStartApi("apiservice");
-            using System.Net.WebSockets.ClientWebSocket subscribed = notified;
-            Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the run session: {answer}");
-            Ui.WaitFor(() => window.AspireRuntime.Apps.Single().Services.Any(service => service.ProcessId is > 0), "the API started as DCP asked");
-            backend.PushResource(new Resource
-            {
-                Name = "apiservice", DisplayName = "apiservice", Uid = "api", ResourceType = "Project", State = "Running",
-                Properties = { new ResourceProperty { Name = "project.path", Value = Google.Protobuf.WellKnownTypes.Value.ForString(PathNames.Canonical(project.ApiProject)) } },
-            });
-            Ui.WaitFor(() => window.Aspire.ResourceSnapshots.Any(resource => resource.Name == "apiservice"), "the API's resource");
+        Ui.WaitFor(() => window.Aspire.ResourceSnapshots.Any(resource => resource.Name == "apiservice"), "the API's resource");
 
-            Assert.True(window.Perform(AppActions.Profile), "Profile did not run");
-            Ui.PumpUntil(() => window.OwnedWindows.OfType<AspireServiceDialog>().Any(dialog => dialog.IsVisible), "the question which service to profile");
-            AspireServiceDialog asked = DialogButtonsTests.Check(window.OwnedWindows.OfType<AspireServiceDialog>().Single());
-            Assert.Equal(["apiservice"], asked.Services.Items.OfType<AspireSelection>().Select(selection => selection.Resource.Name));
-            Ui.ClickButton(asked, "Cancel");
-            Ui.WaitFor(() => !asked.IsVisible, "Cancel to close the question");
-            Assert.Contains("Profiling was canceled", window.Status, StringComparison.Ordinal);
-            Assert.Empty(backend.Errors);
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        Assert.True(window.Perform(AppActions.Profile), "Profile did not run");
+        Ui.PumpUntil(() => window.OwnedWindows.OfType<AspireServiceDialog>().Any(dialog => dialog.IsVisible), "the question which service to profile");
+        AspireServiceDialog asked = DialogButtonsTests.Check(window.OwnedWindows.OfType<AspireServiceDialog>().Single());
+        Assert.Equal(["apiservice"], asked.Services.Items.OfType<AspireSelection>().Select(selection => selection.Resource.Name));
+        Ui.ClickButton(asked, "Cancel");
+        Ui.WaitFor(() => !asked.IsVisible, "Cancel to close the question");
+        Assert.Contains("Profiling was canceled", window.Status, StringComparison.Ordinal);
+        Assert.Empty(backend.Errors);
     }
 
     /// <summary>Profile of an Aspire service as it runs (the stand-in's API, started by the IDE as DCP asks) records it
     /// through its AppHost's run: Stop reads its snapshot before the API's program goes, so the trace keeps its rundown
     /// and names the API's own code, which ran before the recording began.</summary>
-    private void Stop_reads_the_profile_of_an_Aspire_service_as_it_runs_before_its_program_goes()
+    private static void Stop_reads_the_profile_of_an_Aspire_service_as_it_runs_before_its_program_goes(AspireInteractionHost backend, MainWindow window)
     {
-        project.Reset();
-        project.BuildApi();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
-        try
-        {
-            (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = project.AskToStartApi("apiservice");
-            using System.Net.WebSockets.ClientWebSocket subscribed = notified;
-            Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the run session: {answer}");
-            int api = Api(window);
-            backend.PushResource(ApiResource());
-            FindAction(window, "Show Aspire Resources");
-            Ui.WaitFor(() => window.Aspire.Rows.Any(row => row.Resource.Name == "apiservice"), "the API's row");
-            Ui.Click(Words(Row(window, "apiservice"), "apiservice"));
-            FindAction(window, "Profile Service");
-            Ui.WaitFor(() => window.Profiling?.ProcessId == api, $"Profile to record the API as it runs ({window.Status})");
-            Ui.Hold(TimeSpan.FromSeconds(1), "the profiler to sample the API as it runs");
+        int api = Api(window);
+        FindAction(window, "Show Aspire Resources");
+        Ui.WaitFor(() => window.Aspire.Rows.Any(row => row.Resource.Name == "apiservice"), "the API's row");
+        Ui.Click(Words(Row(window, "apiservice"), "apiservice"));
+        FindAction(window, "Profile Service");
+        Ui.WaitFor(() => window.Profiling?.ProcessId == api, $"Profile to record the API as it runs ({window.Status})");
+        Ui.Hold(TimeSpan.FromSeconds(1), "the profiler to sample the API as it runs");
 
-            Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
-            Ui.WaitFor(() => window.ProfilerView.Snapshot is not null || (window.Status ?? string.Empty).StartsWith("The snapshot could not be read", StringComparison.Ordinal),
-                "Stop to read the API's snapshot", TimeSpan.FromMinutes(2));
-            Passenger.Profiler.Snapshot snapshot = window.ProfilerView.Snapshot ?? throw new Xunit.Sdk.XunitException($"Stop read no snapshot of the API: {window.Status}");
-            Assert.True(Named(snapshot.All), "Stop took the API's program before reading its recording: the trace lost its rundown, and the API's own code is unnamed");
-            Ui.WaitFor(() => !Processes.IsRunning(api) && window.AspireRuntime.Apps.Count == 0, "Stop to end the API and its AppHost once its snapshot was read");
-            Assert.Empty(backend.Errors);
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
+        Ui.WaitFor(() => window.ProfilerView.Snapshot is not null || (window.Status ?? string.Empty).StartsWith("The snapshot could not be read", StringComparison.Ordinal),
+            "Stop to read the API's snapshot", TimeSpan.FromMinutes(2));
+        Passenger.Profiler.Snapshot snapshot = window.ProfilerView.Snapshot ?? throw new Xunit.Sdk.XunitException($"Stop read no snapshot of the API: {window.Status}");
+        Assert.True(Named(snapshot.All), "Stop took the API's program before reading its recording: the trace lost its rundown, and the API's own code is unnamed");
+        Ui.WaitFor(() => !Processes.IsRunning(api) && window.AspireRuntime.Apps.Count == 0, "Stop to end the API and its AppHost once its snapshot was read");
+        Assert.Empty(backend.Errors);
 
         static bool Named(Passenger.Profiler.CallNode node) =>
             node.Module.Contains(StandInAppHost.Api, StringComparison.Ordinal) || node.Children.Any(Named);
@@ -1219,65 +1358,35 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
     /// <summary>An Avalonia app the AppHost runs as a service (DCP's start of it, Passenger's inspector put in it as in Run's
     /// app) has its failed bindings told to an agent as Problems lists them, named by its service.</summary>
-    private void An_agent_is_told_the_failed_bindings_of_an_Avalonia_app_the_AppHost_runs_as_a_service()
+    private static void An_agent_is_told_the_failed_bindings_of_an_Avalonia_app_the_AppHost_runs_as_a_service(AspireInteractionHost backend, MainWindow window)
     {
-        project.Reset();
-        string app = project.WriteBindingsApp();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
-        try
-        {
-            (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = project.AskToStartApi("bindings", projectPath: app);
-            using System.Net.WebSockets.ClientWebSocket subscribed = notified;
-            Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the run session: {answer}");
-            Ui.WaitFor(() => window.Session.FailedBindings.Any(f => f.Failure.Path == "Nmae"), () => $"the service's caption binding to fail, as Problems lists it ({window.Status}): "
-                + string.Join(", ", window.AspireRuntime.Apps.SelectMany(a => a.Services).Select(s => $"{((IRunService)s).Name} {s.Inspection?.State.ToString() ?? "uninspected"}")),
-                TimeSpan.FromMinutes(2));
-            IReadOnlyList<Passenger.App.Mcp.AppBindingError> told = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).AppBindingErrors(), "the failed bindings an agent asks for");
-            Assert.True(told.Any(f => f.Path == "Nmae" && f.Control == "TextBlock#Caption" && f.App.StartsWith("bindings of ", StringComparison.Ordinal)),
-                $"An agent was not told the service's failed binding Problems lists: [{string.Join("; ", told.Select(f => $"{f.App}: {f.Control} {f.Path}"))}]");
-            Assert.Empty(backend.Errors);
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        Ui.WaitFor(() => window.Session.FailedBindings.Any(f => f.Failure.Path == "Nmae"), () => $"the service's caption binding to fail, as Problems lists it ({window.Status}): "
+            + string.Join(", ", window.AspireRuntime.Apps.SelectMany(a => a.Services).Select(s => $"{((IRunService)s).Name} {s.Inspection?.State.ToString() ?? "uninspected"}")),
+            TimeSpan.FromMinutes(2));
+        IReadOnlyList<Passenger.App.Mcp.AppBindingError> told = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).AppBindingErrors(), "the failed bindings an agent asks for");
+        Assert.True(told.Any(f => f.Path == "Nmae" && f.Control == "TextBlock#Caption" && f.App.StartsWith("bindings of ", StringComparison.Ordinal)),
+            $"An agent was not told the service's failed binding Problems lists: [{string.Join("; ", told.Select(f => $"{f.App}: {f.Control} {f.Path}"))}]");
+        Assert.Empty(backend.Errors);
     }
 
     /// <summary>An Avalonia app the AppHost runs as a service takes XAML Hot Reload as Run's app does: a save of its window's
     /// XAML puts a button added into the window it shows, the apply said with the service's name.</summary>
-    private void An_Avalonia_app_the_AppHost_runs_as_a_service_takes_its_saved_xaml_into_its_window()
+    private static void An_Avalonia_app_the_AppHost_runs_as_a_service_takes_its_saved_xaml_into_its_window(AspireInteractionHost backend, MainWindow window, string app)
     {
-        project.Reset();
-        string app = project.WriteBindingsApp();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
-        try
-        {
-            (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = project.AskToStartApi("bindings", projectPath: app);
-            using System.Net.WebSockets.ClientWebSocket subscribed = notified;
-            Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the run session: {answer}");
-            Passenger.App.LiveTree.LiveApp? inspection = null;
-            Ui.WaitFor(() => (inspection = window.AspireRuntime.Apps.SelectMany(a => a.Services).Select(s => s.Inspection)
-                .FirstOrDefault(i => i is { State: Passenger.App.LiveTree.LiveAppState.Connected })) is not null,
-                () => $"the service's inspector to say hello ({window.Status})", TimeSpan.FromMinutes(2));
+        Passenger.App.LiveTree.LiveApp? inspection = null;
+        Ui.WaitFor(() => (inspection = window.AspireRuntime.Apps.SelectMany(a => a.Services).Select(s => s.Inspection)
+            .FirstOrDefault(i => i is { State: Passenger.App.LiveTree.LiveAppState.Connected })) is not null,
+            () => $"the service's inspector to say hello ({window.Status})", TimeSpan.FromMinutes(2));
 
-            window.OpenFile(Path.Combine(Path.GetDirectoryName(app)!, "MainWindow.axaml"));
-            Typing.Replace(window, "Text=\"{Binding Nmae}\" />", "Text=\"{Binding Nmae}\" />\n        <Button x:Name=\"Added\" Content=\"Added\" />");
-            string said = string.Empty;
-            Ui.Run(window, AppActions.SaveAll);
-            Ui.WaitFor(() => (said = window.Status ?? said).Contains(": XAML changes applied: MainWindow.axaml (MainWindow)", StringComparison.Ordinal),
-                () => $"the apply to the service to be said ({window.Status})");
-            Assert.StartsWith("bindings", said, StringComparison.Ordinal);
-            Ui.WaitFor(() => Named(Ui.Await(inspection!.AgentTreeAsync([]), "the service's tree").Roots, "Added"), "the service's window to show the button added");
-            Assert.Empty(backend.Errors);
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        window.OpenFile(Path.Combine(Path.GetDirectoryName(app)!, "MainWindow.axaml"));
+        Typing.Replace(window, "Text=\"{Binding Nmae}\" />", "Text=\"{Binding Nmae}\" />\n        <Button x:Name=\"Added\" Content=\"Added\" />");
+        string said = string.Empty;
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.WaitFor(() => (said = window.Status ?? said).Contains(": XAML changes applied: MainWindow.axaml (MainWindow)", StringComparison.Ordinal),
+            () => $"the apply to the service to be said ({window.Status})");
+        Assert.StartsWith("bindings", said, StringComparison.Ordinal);
+        Ui.WaitFor(() => Named(Ui.Await(inspection!.AgentTreeAsync([]), "the service's tree").Roots, "Added"), "the service's window to show the button added");
+        Assert.Empty(backend.Errors);
 
         static bool Named(IEnumerable<Passenger.Inspector.Element> elements, string name) => elements.Any(e => e.Name == name || Named(e.Children, name));
     }
@@ -2024,26 +2133,18 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// service its time to reach the profiler, counted from the ask: past it, the start is given up as the time limit it is,
     /// never as a stop nobody pressed, and the AppHost is stopped, however late the limit's timer runs (held past Profile's
     /// answer, as a busy machine's may be). Here the window's limit is a moment, which the built API's start never meets.</summary>
-    private void Profile_of_an_AppHost_gives_up_on_a_service_past_its_time_saying_so(bool timerLate)
+    private void Profile_of_an_AppHost_gives_up_on_a_service_past_its_time_saying_so(AspireInteractionHost backend, MainWindow window, bool timerLate, bool firstRun)
     {
         TaskCompletionSource late = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        project.Reset();
-        project.BuildApi();
-        File.Delete(project.KeyFile);
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        project.Serve(backend);
-        MainWindow window = project.Open(project.Program, languageServer: false);
         try
         {
-            Ui.WaitFor(() => window.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration), "the stand-in AppHost's Aspire configuration");
-            Assert.True(window.SelectConfiguration(StandInAppHost.Configuration));
-            window.AspireRuntime.ProfileLimit = TimeSpan.FromMilliseconds(10);
             if (timerLate)
             {
                 window.AspireRuntime.HoldNextProfileLimit(late.Task);
             }
             Task<Words?> profiling = window.ProfileAsync();
-            Ui.PumpUntil(() => backend.Connected.Task.IsCompleted && window.AspireRuntime.Apps.Count == 1 || profiling.IsCompleted,
+            Ui.PumpUntil(() => ((firstRun ? backend.Connected.Task.IsCompleted : File.Exists(project.KeyFile) && File.Exists(project.SessionFile))
+                && window.AspireRuntime.Apps.Count == 1) || profiling.IsCompleted,
                 "the AppHost to come up for Profile", TimeSpan.FromMinutes(2));
             Assert.False(profiling.IsCompleted, $"Profile ended before its AppHost asked for a service: {(profiling.IsCompleted ? profiling.Result : null)}");
             Assert.True(window.Actions.Work.Of(AppActions.Profile) is not null && window.Actions.Work.Of(AppActions.RunProgram) is null,
@@ -2062,8 +2163,6 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         finally
         {
             late.TrySetResult();
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
         }
     }
 
@@ -2184,56 +2283,40 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
     /// <summary>A service held at its start for a debugger that cannot reach it runs on without it, saying so, never left
     /// FailedToStart or held for good: debugged, the stand-in's API started by DCP with its runtime's diagnostics off.</summary>
-    private void A_held_Aspire_service_the_debugger_cannot_reach_runs_on_without_it_saying_so()
+    private System.Net.WebSockets.ClientWebSocket A_held_Aspire_service_the_debugger_cannot_reach_runs_on_without_it_saying_so(MainWindow window)
     {
-        project.Reset();
-        project.BuildApi();
-        File.Delete(project.KeyFile);
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        project.Serve(backend);
-        MainWindow window = project.Open(project.Program, languageServer: false);
+        (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = project.AskToStartApi("apiservice", "Debug",
+            new Dictionary<string, string> { [RuntimeVariables.EnableDiagnostics] = "0" });
         try
         {
-            Ui.WaitFor(() => window.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration), "the stand-in AppHost's Aspire configuration");
-            Assert.True(window.SelectConfiguration(StandInAppHost.Configuration));
-            Ui.Launched(window, window.DebugAsync(), "the stand-in AppHost to come up debugged");
-            (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = project.AskToStartApi("apiservice", "Debug",
-                new Dictionary<string, string> { [RuntimeVariables.EnableDiagnostics] = "0" });
-            using System.Net.WebSockets.ClientWebSocket subscribed = notified;
             Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the held API's start: {answer} ({window.Status})");
             int api = Api(window);
             Assert.Equal("apiservice runs without the debugger: Its runtime was started with DOTNET_EnableDiagnostics=0, which turns its debugger off: nothing can attach to it",
                 window.Status);
             Ui.Hold(TimeSpan.FromSeconds(1), "the API to run on");
             Assert.True(Processes.IsRunning(api) && window.AspireRuntime.Apps.Single().Services.Single() is { DebugTab: null }, "The API the debugger could not reach did not run on");
+            OwnProcess.Of(api).Kill();
+            Ui.WaitFor(() => window.AspireRuntime.Apps.Single().Services.Count == 0 && !Processes.IsRunning(api), "the first unreachable API to exit before the next step");
+            return notified;
         }
-        finally
+        catch
         {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+            notified.Dispose();
+            throw;
         }
     }
 
     /// <summary>A service held at its start for the debugger, its update handlers' hook made, and the window closed before any
     /// debugger took the hook: the hook lets go of its socket, which its program, held, never reached (#1450).</summary>
-    private void A_held_services_update_handlers_hook_no_debugger_took_lets_go_of_its_socket_as_the_window_closes()
+    private void A_held_services_update_handlers_hook_no_debugger_took_lets_go_of_its_socket_as_the_window_closes(MainWindow window, Action onClosed)
     {
-        project.Reset();
-        project.BuildApi();
-        File.Delete(project.KeyFile);
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        project.Serve(backend);
         string sockets = SocketFolders.Own(Passenger.App.State.StateStore.DefaultRoot);
         string[] before = Hooks(sockets);
-        MainWindow window = project.Open(project.Program, languageServer: false);
         TaskCompletionSource<string?> given = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task<(System.Net.WebSockets.ClientWebSocket Notified, HttpStatusCode Answer)>? asked = null;
         string? hook = null;
         try
         {
-            Ui.WaitFor(() => window.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration), "the stand-in AppHost's Aspire configuration");
-            Assert.True(window.SelectConfiguration(StandInAppHost.Configuration));
-            Ui.Launched(window, window.DebugAsync(), "the stand-in AppHost to come up debugged");
             TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
             // No debugger takes the start: its attach waits until the start is given up, or the test lets it go.
             window.AspireRuntime.AttachStart = async (_, _, _, stop) =>
@@ -2241,7 +2324,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 reached.TrySetResult();
                 return await given.Task.WaitAsync(stop);
             };
-            asked = Waiting.Apart(() => project.StartApiAsync("apiservice", "Debug"));
+            asked = Waiting.Apart(() => project.StartApiAsync("apiservice", "Debug", subscribe: false));
             // Not settled: the start under way holds the window's background work while its attach waits.
             Ui.PumpUntil(() => reached.Task.IsCompleted, "the held API's start to come to its attach", TimeSpan.FromMinutes(2));
             hook = Hooks(sockets).Except(before).SingleOrDefault();
@@ -2249,6 +2332,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         }
         finally
         {
+            onClosed();
             window.Close();
             given.TrySetResult("the test let the start go");
         }
@@ -2263,7 +2347,6 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             {
                 Ui.Await(asked, "the IDE's answer to the run session").Notified.Dispose();
             }
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
         }
     }
 
@@ -2273,35 +2356,21 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// <summary>A service held at its start for a debugger its runtime keeps out (the debugger off, its diagnostic port on) runs
     /// on undebugged, and a .NET program it starts runs too, held for no one: debugged, the stand-in's API runs a child of its
     /// own as it starts, and says what the child wrote.</summary>
-    private void An_Aspire_service_the_debugger_cannot_reach_runs_on_and_so_does_a_program_it_starts()
+    private void An_Aspire_service_the_debugger_cannot_reach_runs_on_and_so_does_a_program_it_starts(MainWindow window)
     {
-        project.Reset();
-        project.BuildApi();
-        File.Delete(project.KeyFile);
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        project.Serve(backend);
-        MainWindow window = project.Open(project.Program, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => window.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration), "the stand-in AppHost's Aspire configuration");
-            Assert.True(window.SelectConfiguration(StandInAppHost.Configuration));
-            Ui.Launched(window, window.DebugAsync(), "the stand-in AppHost to come up debugged");
-            (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = project.AskToStartApi("apiservice", "Debug",
-                new Dictionary<string, string> { [RuntimeVariables.EnableDiagnosticsDebugger] = "0", ["STAND_IN_CHILD"] = "1" });
-            using System.Net.WebSockets.ClientWebSocket subscribed = notified;
-            Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the held API's start: {answer} ({window.Status})");
-            int api = Api(window);
-            AspireResourceRun service = window.AspireRuntime.Apps.Single().Services.Single();
-            Ui.WaitFor(() => service.Console.Document.Snapshot.ToString().Contains("child said: child ran", StringComparison.Ordinal),
-                () => $"the API, which the debugger could not reach, and the program it starts to run, not held at their start ({service.Console.Document.Snapshot})");
-            Assert.StartsWith("apiservice runs without the debugger: ", window.Status, StringComparison.Ordinal);
-            Assert.True(Processes.IsRunning(api) && service.DebugTab is null, "The API the debugger could not reach did not run on undebugged");
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = Ui.Await(Waiting.Apart(() => project.StartApiAsync("apiservice", "Debug",
+            new Dictionary<string, string> { [RuntimeVariables.EnableDiagnosticsDebugger] = "0", ["STAND_IN_CHILD"] = "1" }, subscribe: false)),
+            "the IDE's answer to the run session");
+        using System.Net.WebSockets.ClientWebSocket unused = notified;
+        Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the held API's start: {answer} ({window.Status})");
+        int api = Api(window);
+        AspireResourceRun service = window.AspireRuntime.Apps.Single().Services.Single();
+        Ui.WaitFor(() => service.Console.Document.Snapshot.ToString().Contains("child said: child ran", StringComparison.Ordinal),
+            () => $"the API, which the debugger could not reach, and the program it starts to run, not held at their start ({service.Console.Document.Snapshot})");
+        Assert.StartsWith("apiservice runs without the debugger: ", window.Status, StringComparison.Ordinal);
+        Assert.True(Processes.IsRunning(api) && service.DebugTab is null, "The API the debugger could not reach did not run on undebugged");
+        OwnProcess.Of(api).Kill();
+        Ui.WaitFor(() => window.AspireRuntime.Apps.Single().Services.Count == 0 && !Processes.IsRunning(api), "the second unreachable API to exit before the next step");
     }
 
     /// <summary>A save made while Apply Hot Reload Changes applies an edit to a service run with Hot Reload sends the service no
@@ -2517,54 +2586,31 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// <summary>The AppHost's graph shows every resource at once, an edge for each wait and reference its relationships give,
     /// each resource right of those it waits for; a click on a node chooses its row; and it is copied as a Mermaid flowchart
     /// of the same nodes and edges.</summary>
-    private void The_apphosts_graph_has_an_edge_for_each_wait_and_a_node_chooses_its_row()
+    private static void The_apphosts_graph_has_an_edge_for_each_wait_and_a_node_chooses_its_row(AspireInteractionHost backend, MainWindow window)
     {
-        project.Reset();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        backend.PushResource(new Resource
-        {
-            Name = "web", DisplayName = "web", Uid = "web", ResourceType = "Project", State = "Waiting",
-            Relationships = { new ResourceRelationship { ResourceName = "api", Type = "WaitFor" }, new ResourceRelationship { ResourceName = "cache", Type = "Reference" } },
-        });
-        backend.PushResource(new Resource
-        {
-            Name = "api", DisplayName = "api", Uid = "api", ResourceType = "Project", State = "Waiting",
-            Relationships = { new ResourceRelationship { ResourceName = "cache", Type = "WaitFor" }, new ResourceRelationship { ResourceName = "db", Type = "WaitFor" } },
-        });
-        backend.PushResource(new Resource { Name = "cache", DisplayName = "cache", Uid = "cache", ResourceType = "Container", State = "Running" });
-        backend.PushResource(new Resource { Name = "db", DisplayName = "db", Uid = "db", ResourceType = "Container", State = "Starting" });
-        MainWindow window = OpenRunning(backend);
-        try
-        {
-            FindAction(window, "Show Aspire Graph");
-            AspireGraph graph = window.AspireWindow.Graph;
-            Ui.WaitFor(() => graph.Nodes.Count == 4, () => $"the graph's four resources, not [{string.Join(", ", graph.Nodes.Keys)}]");
-            Assert.Equal([new AspireEdge("web", "api", "WaitFor"), new AspireEdge("web", "cache", "Reference"), new AspireEdge("api", "cache", "WaitFor"), new AspireEdge("api", "db", "WaitFor")],
-                graph.Edges.OrderBy(e => e.From == "web" ? 0 : 1).ThenBy(e => e.To, StringComparer.Ordinal));
-            double Column(string name) => Canvas.GetLeft(graph.Nodes[name]);
-            Assert.True(Column("cache") == Column("db") && Column("db") < Column("api") && Column("api") < Column("web"),
-                $"The graph's columns put cache at {Column("cache")}, db at {Column("db")}, api at {Column("api")} and web at {Column("web")}");
+        FindAction(window, "Show Aspire Graph");
+        AspireGraph graph = window.AspireWindow.Graph;
+        Ui.WaitFor(() => graph.Nodes.Count == 4, () => $"the graph's four resources, not [{string.Join(", ", graph.Nodes.Keys)}]");
+        Assert.Equal([new AspireEdge("web", "api", "WaitFor"), new AspireEdge("web", "cache", "Reference"), new AspireEdge("api", "cache", "WaitFor"), new AspireEdge("api", "db", "WaitFor")],
+            graph.Edges.OrderBy(e => e.From == "web" ? 0 : 1).ThenBy(e => e.To, StringComparer.Ordinal));
+        double Column(string name) => Canvas.GetLeft(graph.Nodes[name]);
+        Assert.True(Column("cache") == Column("db") && Column("db") < Column("api") && Column("api") < Column("web"),
+            $"The graph's columns put cache at {Column("cache")}, db at {Column("db")}, api at {Column("api")} and web at {Column("web")}");
 
-            Ui.Click(graph.Nodes["db"]);
-            Ui.WaitFor(() => window.Aspire.SelectedResource?.Name == "db", "the db node to choose db's row");
+        Ui.Click(graph.Nodes["db"]);
+        Ui.WaitFor(() => window.Aspire.SelectedResource?.Name == "db", "the db node to choose db's row");
 
-            // Copied as Mermaid, it is the graph as drawn: a node a resource, an arrow a wait, a dashed line a reference.
-            FindAction(window, "Copy Aspire Graph as Mermaid");
-            Ui.WaitFor(() => window.Copied.FirstOrDefault().Text?.StartsWith("flowchart RL\n", StringComparison.Ordinal) == true,
-                () => $"the graph copied as a Mermaid flowchart ({window.Status})");
-            string[] lines = [.. window.Copied[0].Text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(line => line.Trim())];
-            Dictionary<string, string> ids = lines.Select(line => System.Text.RegularExpressions.Regex.Match(line, "^(r[0-9]+)\\[\"([a-z]+)\"\\]$"))
-                .Where(node => node.Success).ToDictionary(node => node.Groups[2].Value, node => node.Groups[1].Value);
-            Assert.Equal(["api", "cache", "db", "web"], ids.Keys.Order(StringComparer.Ordinal));
-            Assert.Equal([$"{ids["api"]} --> {ids["cache"]}", $"{ids["api"]} --> {ids["db"]}", $"{ids["web"]} --> {ids["api"]}", $"{ids["web"]} -.- {ids["cache"]}"],
-                lines.Where(line => line.Contains(' ', StringComparison.Ordinal)).Order(StringComparer.Ordinal));
-            Assert.Empty(backend.Errors);
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        // Copied as Mermaid, it is the graph as drawn: a node a resource, an arrow a wait, a dashed line a reference.
+        FindAction(window, "Copy Aspire Graph as Mermaid");
+        Ui.WaitFor(() => window.Copied.FirstOrDefault().Text?.StartsWith("flowchart RL\n", StringComparison.Ordinal) == true,
+            () => $"the graph copied as a Mermaid flowchart ({window.Status})");
+        string[] lines = [.. window.Copied[0].Text.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1).Select(line => line.Trim())];
+        Dictionary<string, string> ids = lines.Select(line => System.Text.RegularExpressions.Regex.Match(line, "^(r[0-9]+)\\[\"([a-z]+)\"\\]$"))
+            .Where(node => node.Success).ToDictionary(node => node.Groups[2].Value, node => node.Groups[1].Value);
+        Assert.Equal(["api", "cache", "db", "web"], ids.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal([$"{ids["api"]} --> {ids["cache"]}", $"{ids["api"]} --> {ids["db"]}", $"{ids["web"]} --> {ids["api"]}", $"{ids["web"]} -.- {ids["cache"]}"],
+            lines.Where(line => line.Contains(' ', StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+        Assert.Empty(backend.Errors);
     }
 
     /// <summary>A resource waiting for another says so in its Details, what it waits for and references each a link to that
@@ -2635,12 +2681,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// <summary>A JavaScript app the AppHost runs (npm in its own folder) is a row like any other: Open Aspire Resource Source
     /// chooses its folder in the Explorer, its Details' source is that folder, and its row's Restart, the AppHost's own
     /// command, restarts it.</summary>
-    private void A_javascript_app_resource_goes_to_its_folder_and_restarts_from_its_row()
+    private static void A_javascript_app_resource_goes_to_its_folder_and_restarts_from_its_row(AspireInteractionHost backend, MainWindow window, string app)
     {
-        project.Reset();
-        string app = PathNames.Canonical(Directory.CreateDirectory(project.PathOf("frontend")).FullName);
-        File.WriteAllText(Path.Combine(app, "package.json"), "{ \"name\": \"frontend\", \"scripts\": { \"dev\": \"vite\" } }\n");
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
         backend.PushResource(new Resource
         {
             Name = "frontend", DisplayName = "frontend", Uid = "frontend", ResourceType = "JavaScriptApp", State = "Running",
@@ -2652,42 +2694,29 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             },
             Commands = { new ResourceCommand { Name = "resource-restart", DisplayName = "Restart", State = ResourceCommandState.Enabled } },
         });
-        MainWindow window = OpenRunning(backend);
-        try
-        {
-            FindAction(window, "Show Aspire Resources");
-            Ui.WaitFor(() => window.Aspire.Rows.Count == 1, "the JavaScript app's row");
-            Ui.Click(Words(Row(window, "frontend"), "frontend"));
-            Assert.Equal(app, window.Aspire.SelectedResource?.Source);
-            FindAction(window, "Open Aspire Resource Source");
-            Ui.WaitFor(() => window.ExplorerView.SelectedNodes.Any(node => node.Path is { } path && PathNames.Same(path, app)),
-                () => $"the Explorer to choose the app's folder (it chose {string.Join(", ", window.ExplorerView.SelectedNodes.Select(node => node.Path))})");
+        FindAction(window, "Show Aspire Resources");
+        Ui.WaitFor(() => window.Aspire.Rows.Count == 1, "the JavaScript app's row");
+        Ui.Click(Words(Row(window, "frontend"), "frontend"));
+        Assert.Equal(app, window.Aspire.SelectedResource?.Source);
+        FindAction(window, "Open Aspire Resource Source");
+        Ui.WaitFor(() => window.ExplorerView.SelectedNodes.Any(node => node.Path is { } path && PathNames.Same(path, app)),
+            () => $"the Explorer to choose the app's folder (it chose {string.Join(", ", window.ExplorerView.SelectedNodes.Select(node => node.Path))})");
 
-            Ui.Choose(RowMenu(window, "frontend"), "Restart");
-            Ui.WaitFor(() => backend.Commands.Any(command => command is { ResourceName: "frontend", CommandName: "resource-restart" }), "the row's Restart to reach the AppHost");
-            Assert.Empty(backend.Errors);
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        Ui.Choose(RowMenu(window, "frontend"), "Restart");
+        Ui.WaitFor(() => backend.Commands.Any(command => command is { ResourceName: "frontend", CommandName: "resource-restart" }), "the row's Restart to reach the AppHost");
+        Assert.Empty(backend.Errors);
     }
 
     /// <summary>A web service's metrics are read only while its Stats tab is shown: chosen there, the request duration of the
     /// requests it serves is charted from its runtime, their rate and median beside the line, and the count its own meter
     /// keeps once that meter is published; once another tab is shown nothing is read and nothing charted.</summary>
-    private void A_web_services_request_duration_is_charted_on_its_Stats_tab_while_the_tab_is_shown()
+    private void A_web_services_request_duration_is_charted_on_its_Stats_tab_while_the_tab_is_shown(AspireInteractionHost backend, MainWindow window, string web)
     {
-        project.Reset();
-        string web = project.WriteWebApp();
         // Held from every other program until web runs, which binds only past its gate: a port freed a minute ahead may be taken.
         using HeldPort port = new();
         string address = $"http://127.0.0.1:{port.Port.ToString(System.Globalization.CultureInfo.InvariantCulture)}/";
         string gate = $"{project.KeyFile}.web.gate";
         File.Delete(gate);
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
         using CancellationTokenSource stopAsking = new();
         Task asking = Task.CompletedTask;
         try
@@ -2749,8 +2778,6 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         {
             stopAsking.Cancel();
             Ui.Await(asking.Ended(), "the requests sent to stop");
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
         }
     }
 
@@ -2788,293 +2815,239 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     internal static Avalonia.Controls.Primitives.ToggleButton Tab(MainWindow window, string page) => window.AspireWindow.GetVisualDescendants()
         .OfType<Avalonia.Controls.Primitives.ToggleButton>().Single(tab => tab.Classes.Contains(StyleClasses.PanelTab) && Equals(tab.Content, page));
 
-    private void A_confirmation_cancelled_and_a_form_the_AppHost_updates_send_what_the_dialog_shows()
+    private static void A_confirmation_cancelled_and_a_form_the_AppHost_updates_send_what_the_dialog_shows(AspireInteractionHost backend, MainWindow window)
     {
-        project.Reset();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
-        try
+        backend.Push(new WatchInteractionsResponseUpdate
         {
-            backend.Push(new WatchInteractionsResponseUpdate
-            {
-                InteractionId = 1,
-                Title = "Restart API?",
-                Message = "Confirm restart, as [the guide](https://example.com/aspire/restart) says",
-                EnableMessageMarkdown = true,
-                ShowSecondaryButton = true,
-                Notification = new InteractionNotification { Intent = MessageIntent.Confirmation },
-            });
-            AspireInteractionDialog confirmation = Interaction(window, "Restart API?");
-            // Its Markdown drawn, its link opening in the browser.
-            Uri guide = new("https://example.com/aspire/restart");
-            Passenger.App.Editors.MarkdownText said = Assert.Single(confirmation.GetVisualDescendants().OfType<Passenger.App.Editors.MarkdownText>());
-            Assert.True(said.Shown == "Confirm restart, as the guide says" && said.Links.Contains(("the guide", guide)),
-                $"The AppHost's Markdown shows as \"{said.Shown}\" with the links {string.Join(", ", said.Links)}, where it says its words and links \"the guide\"");
-            Ui.Click(said, said.PointOf(guide));
-            Ui.WaitFor(() => window.Browsed.Contains(guide), "the prompt's link opened in the browser");
-            Ui.Click(confirmation.Secondary);
-            Ui.WaitFor(() => backend.Answers.Length == 1, "the confirmation's answer");
-            WatchInteractionsRequestUpdate canceled = Assert.Single(backend.Answers);
-            Assert.Equal(WatchInteractionsRequestUpdate.KindOneofCase.Notification, canceled.KindCase);
-            Assert.False(canceled.Notification.Result);
-            CompleteInteraction(backend, window, 1);
+            InteractionId = 1,
+            Title = "Restart API?",
+            Message = "Confirm restart, as [the guide](https://example.com/aspire/restart) says",
+            EnableMessageMarkdown = true,
+            ShowSecondaryButton = true,
+            Notification = new InteractionNotification { Intent = MessageIntent.Confirmation },
+        });
+        AspireInteractionDialog confirmation = Interaction(window, "Restart API?");
+        // Its Markdown drawn, its link opening in the browser.
+        Uri guide = new("https://example.com/aspire/restart");
+        Passenger.App.Editors.MarkdownText said = Assert.Single(confirmation.GetVisualDescendants().OfType<Passenger.App.Editors.MarkdownText>());
+        Assert.True(said.Shown == "Confirm restart, as the guide says" && said.Links.Contains(("the guide", guide)),
+            $"The AppHost's Markdown shows as \"{said.Shown}\" with the links {string.Join(", ", said.Links)}, where it says its words and links \"the guide\"");
+        Ui.Click(said, said.PointOf(guide));
+        Ui.WaitFor(() => window.Browsed.Contains(guide), "the prompt's link opened in the browser");
+        Ui.Click(confirmation.Secondary);
+        Ui.WaitFor(() => backend.Answers.Length == 1, "the confirmation's answer");
+        WatchInteractionsRequestUpdate canceled = Assert.Single(backend.Answers);
+        Assert.Equal(WatchInteractionsRequestUpdate.KindOneofCase.Notification, canceled.KindCase);
+        Assert.False(canceled.Notification.Result);
+        CompleteInteraction(backend, window, 1);
 
-            backend.Push(Form("before"));
-            AspireInteractionDialog form = Interaction(window, "API settings");
-            TextBox input = Assert.IsType<TextBox>(form.InputControls["value"]);
-            Ui.Click(input);
-            // A form only shown sends nothing: a value goes to the AppHost as the person changes it.
-            Assert.DoesNotContain(backend.Answers, answer => answer.InteractionId == 2);
-            int baseline = backend.Answers.Length;
-            AspireInteractionHost.WireBarrier sending = backend.HoldNextAnswer();
-            string firstValue = new string('x', 256 * 1024) + "typed while connected";
-            ReplaceDuringWork(form, firstValue);
-            Ui.PumpUntil(() => sending.Entered.Task.IsCompleted, "the typed value's update to reach the held frame");
-            Assert.Equal(baseline, backend.Answers.Length);
-            WatchInteractionsResponseUpdate update = Form("server update");
-            update.InputsDialog.InputItems[0].ValidationErrors.Add("Choose another value");
-            backend.Push(update);
-            Ui.PumpUntil(() => form.Problem.Text?.Contains("Choose another value", StringComparison.Ordinal) == true,
-                "the AppHost's update while the first answer is still on its way");
-            input = Assert.IsType<TextBox>(form.InputControls["value"]);
-            Assert.Equal(firstValue, input.Text);
-            Ui.Click(input, settle: false);
-            ReplaceDuringWork(form, "superseded value");
-            ReplaceDuringWork(form, "latest value");
-            sending.Release.TrySetResult();
-            Ui.WaitFor(() => backend.Answers.Length == baseline + 2, "the first update and the latest value after it");
-            WatchInteractionsRequestUpdate[] updates = backend.Answers.Skip(baseline).ToArray();
-            Assert.Equal(firstValue, updates[0].InputsDialog.InputItems[0].Value);
-            Assert.Equal("latest value", updates[1].InputsDialog.InputItems[0].Value);
-            Assert.All(updates, answer =>
-            {
-                Assert.Equal(2, answer.InteractionId);
-                Assert.Equal(WatchInteractionsRequestUpdate.KindOneofCase.InputsDialog, answer.KindCase);
-                Assert.True(answer.ResponseUpdate);
-            });
-            Ui.Click(form.Primary);
-            Ui.WaitFor(() => backend.Answers.Length == baseline + 3, "the form's answer");
-            Assert.False(backend.Answers[^1].ResponseUpdate);
-            Assert.Equal("latest value", backend.Answers[^1].InputsDialog.InputItems[0].Value);
-            CompleteInteraction(backend, window, 2);
-            Assert.Empty(backend.Errors);
-        }
-        finally
+        backend.Push(Form("before"));
+        AspireInteractionDialog form = Interaction(window, "API settings");
+        TextBox input = Assert.IsType<TextBox>(form.InputControls["value"]);
+        Ui.Click(input);
+        // A form only shown sends nothing: a value goes to the AppHost as the person changes it.
+        Assert.DoesNotContain(backend.Answers, answer => answer.InteractionId == 2);
+        int baseline = backend.Answers.Length;
+        AspireInteractionHost.WireBarrier sending = backend.HoldNextAnswer();
+        string firstValue = new string('x', 256 * 1024) + "typed while connected";
+        ReplaceDuringWork(form, firstValue);
+        Ui.PumpUntil(() => sending.Entered.Task.IsCompleted, "the typed value's update to reach the held frame");
+        Assert.Equal(baseline, backend.Answers.Length);
+        WatchInteractionsResponseUpdate update = Form("server update");
+        update.InputsDialog.InputItems[0].ValidationErrors.Add("Choose another value");
+        backend.Push(update);
+        Ui.PumpUntil(() => form.Problem.Text?.Contains("Choose another value", StringComparison.Ordinal) == true,
+            "the AppHost's update while the first answer is still on its way");
+        input = Assert.IsType<TextBox>(form.InputControls["value"]);
+        Assert.Equal(firstValue, input.Text);
+        Ui.Click(input, settle: false);
+        ReplaceDuringWork(form, "superseded value");
+        ReplaceDuringWork(form, "latest value");
+        sending.Release.TrySetResult();
+        Ui.WaitFor(() => backend.Answers.Length == baseline + 2, "the first update and the latest value after it");
+        WatchInteractionsRequestUpdate[] updates = backend.Answers.Skip(baseline).ToArray();
+        Assert.Equal(firstValue, updates[0].InputsDialog.InputItems[0].Value);
+        Assert.Equal("latest value", updates[1].InputsDialog.InputItems[0].Value);
+        Assert.All(updates, answer =>
         {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+            Assert.Equal(2, answer.InteractionId);
+            Assert.Equal(WatchInteractionsRequestUpdate.KindOneofCase.InputsDialog, answer.KindCase);
+            Assert.True(answer.ResponseUpdate);
+        });
+        Ui.Click(form.Primary);
+        Ui.WaitFor(() => backend.Answers.Length == baseline + 3, "the form's answer");
+        Assert.False(backend.Answers[^1].ResponseUpdate);
+        Assert.Equal("latest value", backend.Answers[^1].InputsDialog.InputItems[0].Value);
+        CompleteInteraction(backend, window, 2);
+        Assert.Empty(backend.Errors);
     }
 
     /// <summary>A notification the AppHost sends whenever its start gets to it (a real AppHost's development certificate's)
     /// shows over the window without taking its keys: what the person goes on typing in Find Action as it comes stays
     /// there, and Enter runs the action they typed. With no button of its own, its Close dismisses it.</summary>
-    private void A_notification_the_AppHost_sends_while_the_person_types_leaves_the_keys_where_they_are()
+    private static void A_notification_the_AppHost_sends_while_the_person_types_leaves_the_keys_where_they_are(AspireInteractionHost backend, MainWindow window)
     {
-        project.Reset();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
-        try
+        Assert.NotEqual(Passenger.App.ToolWindows.RunWindows.DetailsTab, window.Aspire.ShownPage);
+        Ui.Run(window, AppActions.FindAction);
+        Passenger.App.Navigation.ActionPopup popup = Assert.IsType<Passenger.App.Navigation.ActionPopup>(window.Popup);
+        backend.Push(new WatchInteractionsResponseUpdate
         {
-            Assert.NotEqual(Passenger.App.ToolWindows.RunWindows.DetailsTab, window.Aspire.ShownPage);
-            Ui.Run(window, AppActions.FindAction);
-            Passenger.App.Navigation.ActionPopup popup = Assert.IsType<Passenger.App.Navigation.ActionPopup>(window.Popup);
-            backend.Push(new WatchInteractionsResponseUpdate
-            {
-                InteractionId = 3,
-                Title = "No trusted development certificate",
-                Message = "No trusted development certificate was found.",
-                Notification = new InteractionNotification { Intent = MessageIntent.Error },
-            });
-            AspireInteractionDialog notification = Interaction(window, "No trusted development certificate");
-            Ui.Settle();
-            window.KeyTextInput("Show Aspire Resources");
-            Ui.Settle();
-            Assert.True(popup.Query == "Show Aspire Resources",
-                $"The AppHost's notification took the keys typed in Find Action as it came: Find Action holds \"{popup.Query}\", "
-                + $"the keys are with {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}");
-            Ui.Press(window, "ENTER");
-            Assert.Null(window.Popup);
-            Assert.Equal(Passenger.App.ToolWindows.RunWindows.DetailsTab, window.Aspire.ShownPage);
-            Assert.True(notification.IsVisible, "The AppHost's notification went before the person answered it");
-            // A notification of no button of its own closes, dismissed as the dashboard dismisses one.
-            Assert.True(notification.Secondary.IsEffectivelyVisible && Equals(notification.Secondary.Content, SharedWords.Close.Shown),
-                $"The AppHost's notification offers {(notification.Secondary.IsEffectivelyVisible ? notification.Secondary.Content : "nothing")} to close it, where it offers {SharedWords.Close.Shown}");
-            int answered = backend.Answers.Length;
-            Ui.Click(notification.Secondary);
-            Ui.WaitFor(() => backend.Answers.Length == answered + 1, "the notification's dismissal");
-            Assert.Equal(WatchInteractionsRequestUpdate.KindOneofCase.Complete, backend.Answers[^1].KindCase);
-            CompleteInteraction(backend, window, 3);
-            Assert.Empty(backend.Errors);
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+            InteractionId = 4,
+            Title = "No trusted development certificate",
+            Message = "No trusted development certificate was found.",
+            Notification = new InteractionNotification { Intent = MessageIntent.Error },
+        });
+        AspireInteractionDialog notification = Interaction(window, "No trusted development certificate");
+        Ui.Settle();
+        window.KeyTextInput("Show Aspire Resources");
+        Ui.Settle();
+        Assert.True(popup.Query == "Show Aspire Resources",
+            $"The AppHost's notification took the keys typed in Find Action as it came: Find Action holds \"{popup.Query}\", "
+            + $"the keys are with {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}");
+        Ui.Press(window, "ENTER");
+        Assert.Null(window.Popup);
+        Assert.Equal(Passenger.App.ToolWindows.RunWindows.DetailsTab, window.Aspire.ShownPage);
+        Assert.True(notification.IsVisible, "The AppHost's notification went before the person answered it");
+        // A notification of no button of its own closes, dismissed as the dashboard dismisses one.
+        Assert.True(notification.Secondary.IsEffectivelyVisible && Equals(notification.Secondary.Content, SharedWords.Close.Shown),
+            $"The AppHost's notification offers {(notification.Secondary.IsEffectivelyVisible ? notification.Secondary.Content : "nothing")} to close it, where it offers {SharedWords.Close.Shown}");
+        int answered = backend.Answers.Length;
+        Ui.Click(notification.Secondary);
+        Ui.WaitFor(() => backend.Answers.Length == answered + 1, "the notification's dismissal");
+        Assert.Equal(WatchInteractionsRequestUpdate.KindOneofCase.Complete, backend.Answers[^1].KindCase);
+        CompleteInteraction(backend, window, 4);
+        Assert.Empty(backend.Errors);
     }
 
     /// <summary>A prompt the AppHost shows (a real AppHost's own, as the development certificate's notification is)
     /// never keeps the main window open: the window's close closes it with it, and ends the AppHost as Stop
     /// would.</summary>
-    private void A_prompt_the_AppHost_shows_closes_with_the_window_whose_close_ends_the_AppHost()
+    private static void A_prompt_the_AppHost_shows_closes_with_the_window_whose_close_ends_the_AppHost(AspireInteractionHost backend, MainWindow window)
     {
-        project.Reset();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
-        try
+        int host = Assert.Single(window.AspireRuntime.Apps).ProcessId!.Value;
+        backend.Push(new WatchInteractionsResponseUpdate
         {
-            int host = Assert.Single(window.AspireRuntime.Apps).ProcessId!.Value;
-            backend.Push(new WatchInteractionsResponseUpdate
-            {
-                InteractionId = 7,
-                Title = "No trusted development certificate",
-                MessageBox = new InteractionMessageBox { Intent = MessageIntent.Warning },
-            });
-            Interaction(window, "No trusted development certificate");
-            window.Close();
-            Assert.False(window.IsVisible, "The AppHost's prompt kept the window open as it was closed");
-            Assert.True(window.Ended is not null, "The window's close did not end what its folder runs");
-            Ui.WaitFor(() => !Processes.IsRunning(host), "the window's close to end the AppHost", TimeSpan.FromSeconds(30));
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+            InteractionId = 7,
+            Title = "No trusted development certificate",
+            MessageBox = new InteractionMessageBox { Intent = MessageIntent.Warning },
+        });
+        Interaction(window, "No trusted development certificate");
+        window.Close();
+        Assert.False(window.IsVisible, "The AppHost's prompt kept the window open as it was closed");
+        Assert.True(window.Ended is not null, "The window's close did not end what its folder runs");
+        Ui.WaitFor(() => !Processes.IsRunning(host), "the window's close to end the AppHost", TimeSpan.FromSeconds(30));
     }
 
     /// <summary>A terminal prompt, which Passenger cannot give, closed by its button, by Escape and by the window's close, each
     /// answered as cancelled for the request it shows last, the connection and the next prompt going on.</summary>
-    private void A_terminal_prompt_closed_any_way_is_answered_cancelled_and_ordinary_prompts_go_on()
+    private static void A_terminal_prompt_closed_any_way_is_answered_cancelled_and_ordinary_prompts_go_on(AspireInteractionHost backend, MainWindow window)
     {
-        project.Reset();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
-        try
+        int id = 900;
+        foreach (string close in (string[])["button", "escape", "window"])
         {
-            int id = 900;
-            foreach (string close in (string[])["button", "escape", "window"])
-            {
-                WatchInteractionsResponseUpdate update = new()
-                {
-                    InteractionId = id,
-                    Title = $"Open a terminal ({close})",
-                    PrimaryButtonText = "Open terminal",
-                    PromptTerminal = new InteractionPromptTerminal { TerminalId = "terminal-before" },
-                };
-                backend.Push(update);
-                AspireInteractionDialog terminal = Interaction(window, update.Title);
-                Assert.Equal("Close", Ui.WordsOf(terminal.Primary));
-                Assert.Contains(terminal.GetVisualDescendants().OfType<TextBlock>(), block =>
-                    block.Text?.Contains("Terminal interactions are not supported", StringComparison.Ordinal) == true);
-                update.PromptTerminal.TerminalId = "terminal-current";
-                update.Title = $"Current terminal request ({close})";
-                backend.Push(update);
-                Ui.WaitFor(() => terminal.Title?.EndsWith(" · " + update.Title, StringComparison.Ordinal) == true,
-                    "the prompt's newer request");
-                int answered = backend.Answers.Length;
-                switch (close)
-                {
-                    case "button":
-                        Ui.Click(terminal.Primary);
-                        break;
-                    case "escape":
-                        Ui.Press(terminal, "ESCAPE");
-                        break;
-                    default:
-                        // The system's close, which the headless platform draws no button for.
-                        terminal.Close();
-                        break;
-                }
-                Ui.WaitFor(() => backend.Answers.Length == answered + 1, $"the terminal prompt closed by its {close} to be answered");
-                WatchInteractionsRequestUpdate rejected = backend.Answers[^1];
-                Assert.Equal(id, rejected.InteractionId);
-                Assert.Equal(WatchInteractionsRequestUpdate.KindOneofCase.PromptTerminal, rejected.KindCase);
-                Assert.Equal("terminal-current", rejected.PromptTerminal.TerminalId);
-                Assert.True(rejected.PromptTerminal.HasResult);
-                Assert.False(rejected.PromptTerminal.Result);
-                Assert.False(backend.Disconnected.Task.IsCompleted, $"Closing a terminal prompt by its {close} ended the connection");
-                CompleteInteraction(backend, window, id);
-                id++;
-            }
-
-            backend.Push(new WatchInteractionsResponseUpdate
+            WatchInteractionsResponseUpdate update = new()
             {
                 InteractionId = id,
-                Title = "Continue normally",
-                MessageBox = new InteractionMessageBox { Intent = MessageIntent.Confirmation },
-            });
-            AspireInteractionDialog ordinary = Interaction(window, "Continue normally");
-            int before = backend.Answers.Length;
-            Ui.Click(ordinary.Primary);
-            Ui.WaitFor(() => backend.Answers.Length == before + 1, "the ordinary prompt's answer");
-            Assert.Equal(id, backend.Answers[^1].InteractionId);
-            Assert.Equal(WatchInteractionsRequestUpdate.KindOneofCase.MessageBox, backend.Answers[^1].KindCase);
-            Assert.True(backend.Answers[^1].MessageBox.Result);
-            Assert.False(backend.Disconnected.Task.IsCompleted);
+                Title = $"Open a terminal ({close})",
+                PrimaryButtonText = "Open terminal",
+                PromptTerminal = new InteractionPromptTerminal { TerminalId = "terminal-before" },
+            };
+            backend.Push(update);
+            AspireInteractionDialog terminal = Interaction(window, update.Title);
+            Assert.Equal("Close", Ui.WordsOf(terminal.Primary));
+            Assert.Contains(terminal.GetVisualDescendants().OfType<TextBlock>(), block =>
+                block.Text?.Contains("Terminal interactions are not supported", StringComparison.Ordinal) == true);
+            update.PromptTerminal.TerminalId = "terminal-current";
+            update.Title = $"Current terminal request ({close})";
+            backend.Push(update);
+            Ui.WaitFor(() => terminal.Title?.EndsWith(" · " + update.Title, StringComparison.Ordinal) == true,
+                "the prompt's newer request");
+            int answered = backend.Answers.Length;
+            switch (close)
+            {
+                case "button":
+                    Ui.Click(terminal.Primary);
+                    break;
+                case "escape":
+                    Ui.Press(terminal, "ESCAPE");
+                    break;
+                default:
+                    // The system's close, which the headless platform draws no button for.
+                    terminal.Close();
+                    break;
+            }
+            Ui.WaitFor(() => backend.Answers.Length == answered + 1, $"the terminal prompt closed by its {close} to be answered");
+            WatchInteractionsRequestUpdate rejected = backend.Answers[^1];
+            Assert.Equal(id, rejected.InteractionId);
+            Assert.Equal(WatchInteractionsRequestUpdate.KindOneofCase.PromptTerminal, rejected.KindCase);
+            Assert.Equal("terminal-current", rejected.PromptTerminal.TerminalId);
+            Assert.True(rejected.PromptTerminal.HasResult);
+            Assert.False(rejected.PromptTerminal.Result);
+            Assert.False(backend.Disconnected.Task.IsCompleted, $"Closing a terminal prompt by its {close} ended the connection");
             CompleteInteraction(backend, window, id);
-            Assert.Empty(backend.Errors);
+            id++;
         }
-        finally
+
+        backend.Push(new WatchInteractionsResponseUpdate
         {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+            InteractionId = id,
+            Title = "Continue normally",
+            MessageBox = new InteractionMessageBox { Intent = MessageIntent.Confirmation },
+        });
+        AspireInteractionDialog ordinary = Interaction(window, "Continue normally");
+        int before = backend.Answers.Length;
+        Ui.Click(ordinary.Primary);
+        Ui.WaitFor(() => backend.Answers.Length == before + 1, "the ordinary prompt's answer");
+        Assert.Equal(id, backend.Answers[^1].InteractionId);
+        Assert.Equal(WatchInteractionsRequestUpdate.KindOneofCase.MessageBox, backend.Answers[^1].KindCase);
+        Assert.True(backend.Answers[^1].MessageBox.Result);
+        Assert.False(backend.Disconnected.Task.IsCompleted);
+        CompleteInteraction(backend, window, id);
+        Assert.Empty(backend.Errors);
     }
 
-    private void A_file_input_the_AppHost_replaces_refuses_the_upload_under_way_and_takes_the_file_chosen_again()
+    private void A_file_input_the_AppHost_replaces_refuses_the_upload_under_way_and_takes_the_file_chosen_again(AspireInteractionHost backend, MainWindow window)
     {
-        project.Reset();
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        MainWindow window = OpenRunning(backend);
-        try
-        {
-            backend.Push(FileForm());
-            AspireInteractionDialog dialog = Interaction(window, "Upload API settings");
-            PickUploadFile(window, dialog, project.Program);
-            Ui.PumpUntil(() => backend.FirstUpload.Entered.Task.IsCompleted, "the chosen file's upload to reach the held reply");
-            UploadFileChunk[] oldUpload = Assert.Single(backend.Uploads);
-            Assert.Equal(3, oldUpload[0].InteractionId);
-            Assert.Equal("attachment", oldUpload[0].InputName);
-            Assert.Equal(Path.GetFileName(project.Program), oldUpload[0].FileName);
-            Assert.Equal(File.ReadAllBytes(project.Program), oldUpload.SelectMany(chunk => chunk.Data.ToByteArray()).ToArray());
-            WatchInteractionsResponseUpdate update = FileForm();
-            update.Message = "The server replaced this file input";
-            backend.Push(update);
-            Ui.PumpUntil(() => dialog.GetVisualDescendants().OfType<TextBlock>().Any(block => block.Text == update.Message),
-                "the replaced file input while the first upload is held");
-            Assert.Same(window, dialog.Owner);
-            backend.FirstUpload.Release.TrySetResult();
-            Ui.WaitFor(() => dialog.Problem.IsEffectivelyVisible && dialog.Problem.Text!.Contains("Choose the file again", StringComparison.Ordinal),
-                "the dialog to refuse the upload made for the input replaced");
-            Ui.Click(dialog.Primary);
-            Ui.WaitFor(() => backend.Answers.Length == 1, "the answer with no file");
-            WatchInteractionsRequestUpdate rejected = Assert.Single(backend.Answers);
-            Assert.Equal(string.Empty, Assert.Single(rejected.InputsDialog.InputItems).Value);
-            Assert.DoesNotContain("stale-file-id", rejected.ToString(), StringComparison.Ordinal);
+        int before = backend.Answers.Length;
+        backend.Push(FileForm());
+        AspireInteractionDialog dialog = Interaction(window, "Upload API settings");
+        PickUploadFile(window, dialog, project.Program);
+        Ui.PumpUntil(() => backend.FirstUpload.Entered.Task.IsCompleted, "the chosen file's upload to reach the held reply");
+        UploadFileChunk[] oldUpload = Assert.Single(backend.Uploads);
+        Assert.Equal(3, oldUpload[0].InteractionId);
+        Assert.Equal("attachment", oldUpload[0].InputName);
+        Assert.Equal(Path.GetFileName(project.Program), oldUpload[0].FileName);
+        Assert.Equal(File.ReadAllBytes(project.Program), oldUpload.SelectMany(chunk => chunk.Data.ToByteArray()).ToArray());
+        WatchInteractionsResponseUpdate update = FileForm();
+        update.Message = "The server replaced this file input";
+        backend.Push(update);
+        Ui.PumpUntil(() => dialog.GetVisualDescendants().OfType<TextBlock>().Any(block => block.Text == update.Message),
+            "the replaced file input while the first upload is held");
+        Assert.Same(window, dialog.Owner);
+        backend.FirstUpload.Release.TrySetResult();
+        Ui.WaitFor(() => dialog.Problem.IsEffectivelyVisible && dialog.Problem.Text!.Contains("Choose the file again", StringComparison.Ordinal),
+            "the dialog to refuse the upload made for the input replaced");
+        Ui.Click(dialog.Primary);
+        Ui.WaitFor(() => backend.Answers.Length == before + 1, "the answer with no file");
+        WatchInteractionsRequestUpdate rejected = backend.Answers[^1];
+        Assert.Equal(string.Empty, Assert.Single(rejected.InputsDialog.InputItems).Value);
+        Assert.DoesNotContain("stale-file-id", rejected.ToString(), StringComparison.Ordinal);
 
-            PickUploadFile(window, dialog, project.ProjectFile);
-            Ui.WaitFor(() => Equals(((Button)dialog.InputControls["attachment"]).Content, AspireWords.FilesUploaded(1).Shown), "the second upload to finish");
-            Assert.Equal(2, backend.Uploads.Length);
-            Assert.Equal(File.ReadAllBytes(project.ProjectFile), backend.Uploads[1].SelectMany(chunk => chunk.Data.ToByteArray()).ToArray());
-            Ui.Click(dialog.Primary);
-            Ui.WaitFor(() => backend.Answers.Length == 2, "the answer with the file chosen again");
-            Assert.False(backend.Answers[^1].ResponseUpdate);
-            string value = Assert.Single(backend.Answers[^1].InputsDialog.InputItems).Value;
-            using JsonDocument references = JsonDocument.Parse(value);
-            JsonElement reference = Assert.Single(references.RootElement.EnumerateArray());
-            Assert.Equal("current-file-id", reference.GetProperty("Id").GetString());
-            Assert.Equal(Path.GetFileName(project.ProjectFile), reference.GetProperty("Name").GetString());
-            Assert.DoesNotContain("stale-file-id", backend.Answers[^1].ToString(), StringComparison.Ordinal);
-            CompleteInteraction(backend, window, 3);
-            Assert.Empty(backend.Errors);
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        PickUploadFile(window, dialog, project.ProjectFile);
+        Ui.WaitFor(() => Equals(((Button)dialog.InputControls["attachment"]).Content, AspireWords.FilesUploaded(1).Shown), "the second upload to finish");
+        Assert.Equal(2, backend.Uploads.Length);
+        Assert.Equal(File.ReadAllBytes(project.ProjectFile), backend.Uploads[1].SelectMany(chunk => chunk.Data.ToByteArray()).ToArray());
+        Ui.Click(dialog.Primary);
+        Ui.WaitFor(() => backend.Answers.Length == before + 2, "the answer with the file chosen again");
+        Assert.False(backend.Answers[^1].ResponseUpdate);
+        string value = Assert.Single(backend.Answers[^1].InputsDialog.InputItems).Value;
+        using JsonDocument references = JsonDocument.Parse(value);
+        JsonElement reference = Assert.Single(references.RootElement.EnumerateArray());
+        Assert.Equal("current-file-id", reference.GetProperty("Id").GetString());
+        Assert.Equal(Path.GetFileName(project.ProjectFile), reference.GetProperty("Name").GetString());
+        Assert.DoesNotContain("stale-file-id", backend.Answers[^1].ToString(), StringComparison.Ordinal);
+        CompleteInteraction(backend, window, 3);
+        Assert.Empty(backend.Errors);
 
         static WatchInteractionsResponseUpdate FileForm() => new()
         {
@@ -3090,60 +3063,45 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// <summary>Discover asks the window's aspire CLI (a stand-in's, <see cref="MainWindow.AspireCliFrom"/>) its version first:
     /// of a supported line from its least release on (<see cref="AspireVersions"/>), any patch or minor, it lists the AppHosts
     /// the CLI finds; below a line's least, or of a line none supports, it says why and lists none.</summary>
-    private void Discover_takes_a_CLI_of_a_supported_line_from_its_least_release_and_says_why_it_will_not_take_another()
+    private void Discover_takes_a_CLI_of_a_supported_line_from_its_least_release_and_says_why_it_will_not_take_another(string folder, MainWindow window)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in aspire CLI is a shell script, and Windows runs no shell script as a program");
-        project.Reset();
-        string cli = StandInCli();
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(cli)!, "ps.json"), JsonSerializer.Serialize(new[]
+        File.WriteAllText(Path.Combine(folder, "ps.json"), JsonSerializer.Serialize(new[]
         {
             new { appHostPath = PathNames.Canonical(project.ProjectFile), appHostPid = Environment.ProcessId, status = "Running" },
         }));
-        MainWindow window = OpenWithCli(cli);
-        try
+        // Each line's least, a patch and a minor past it; the release before a line's least; and the line after one none supports.
+        List<(Version Version, Passenger.Core.Words? Refusal)> asked = [];
+        foreach ((int line, Version? from) in AspireVersions.Lines)
         {
-            // Each line's least, a patch and a minor past it; the release before a line's least; and the line after one none supports.
-            List<(Version Version, Passenger.Core.Words? Refusal)> asked = [];
-            foreach ((int line, Version? from) in AspireVersions.Lines)
+            Version least = from ?? new Version(line, 0, 0);
+            asked.AddRange([(least, null), (new Version(line, least.Minor, least.Build + 3), null), (new Version(line, least.Minor + 1, 0), null)]);
+            if (from is { Minor: > 0 })
             {
-                Version least = from ?? new Version(line, 0, 0);
-                asked.AddRange([(least, null), (new Version(line, least.Minor, least.Build + 3), null), (new Version(line, least.Minor + 1, 0), null)]);
-                if (from is { Minor: > 0 })
-                {
-                    Version older = new(line, from.Minor - 1, 4);
-                    asked.Add((older, AspireWords.CliTooOld(Passenger.Core.Words.Verbatim(older.ToString()), Passenger.Core.Words.Verbatim(from.ToString()))));
-                }
-                if (AspireVersions.Lines.All(other => other.Line != line + 1))
-                {
-                    Version newer = new(line + 1, 0, 0);
-                    asked.Add((newer, AspireWords.CliUnverifiedMajor(Passenger.Core.Words.Verbatim(newer.ToString()), AspireVersions.Supported)));
-                }
+                Version older = new(line, from.Minor - 1, 4);
+                asked.Add((older, AspireWords.CliTooOld(Passenger.Core.Words.Verbatim(older.ToString()), Passenger.Core.Words.Verbatim(from.ToString()))));
             }
-            foreach ((Version version, Passenger.Core.Words? refusal) in asked)
+            if (AspireVersions.Lines.All(other => other.Line != line + 1))
             {
-                File.WriteAllText(Path.Combine(Path.GetDirectoryName(cli)!, "version"), version + "\n");
-                FindAction(window, "Discover Aspire AppHosts");
-                Ui.WaitFor(() => refusal is null
-                    ? window.Aspire.Apps.Any(app => PathNames.Same(app.AppHostPath, PathNames.Canonical(project.ProjectFile)))
-                    : window.Aspire.Status.Shown.Contains(refusal.Shown, StringComparison.Ordinal) && window.AspireWindow.AppSelector.Items.Count == 0,
-                    $"Discover with aspire {version} ({window.Aspire.Status})");
+                Version newer = new(line + 1, 0, 0);
+                asked.Add((newer, AspireWords.CliUnverifiedMajor(Passenger.Core.Words.Verbatim(newer.ToString()), AspireVersions.Supported)));
             }
         }
-        finally
+        foreach ((Version version, Passenger.Core.Words? refusal) in asked)
         {
-            window.Close();
+            File.WriteAllText(Path.Combine(folder, "version"), version + "\n");
+            FindAction(window, "Discover Aspire AppHosts");
+            Ui.WaitFor(() => refusal is null
+                ? window.Aspire.Apps.Any(app => PathNames.Same(app.AppHostPath, PathNames.Canonical(project.ProjectFile)))
+                : window.Aspire.Status.Shown.Contains(refusal.Shown, StringComparison.Ordinal) && window.AspireWindow.AppSelector.Items.Count == 0,
+                $"Discover with aspire {version} ({window.Aspire.Status})");
         }
     }
 
     /// <summary>An AppHost the window did not start is read through the CLI: its addresses shown without the credentials or
     /// query keys they carried, one that is no web address not offered at all, and the CLI's failure said with its secrets
     /// masked.</summary>
-    private void An_AppHost_read_through_the_CLI_shows_its_addresses_without_credentials_and_its_failure_masked()
+    private void An_AppHost_read_through_the_CLI_shows_its_addresses_without_credentials_and_its_failure_masked(string folder, MainWindow window)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in aspire CLI is a shell script, and Windows runs no shell script as a program");
-        project.Reset();
-        string cli = StandInCli();
-        string folder = Path.GetDirectoryName(cli)!;
         File.WriteAllText(Path.Combine(folder, "version"), "13.6.3\n");
         File.WriteAllText(Path.Combine(folder, "ps.json"), JsonSerializer.Serialize(new[]
         {
@@ -3166,52 +3124,39 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 },
             },
         }));
-        MainWindow window = OpenWithCli(cli);
-        try
-        {
-            FindAction(window, "Discover Aspire AppHosts");
-            Ui.WaitFor(() => window.AspireWindow.AppSelector.Items.Count == 1, $"the CLI's AppHost ({window.Aspire.Status})");
-            ComboBox chooser = window.AspireWindow.AppSelector;
-            Ui.Click(chooser);
-            Ui.Press(window, "HOME");
-            Ui.Press(window, "ENTER");
-            Ui.WaitFor(() => window.Aspire.ResourceSnapshots.Any(resource => resource.DisplayName == "api"), $"the CLI's resource ({window.Aspire.Status})");
-            FindAction(window, "Show Aspire Resources");
-            string[] Tips() => [.. window.AspireWindow.ResourceList.GetVisualDescendants().OfType<Button>().Select(button => ToolTip.GetTip(button) as string).OfType<string>()];
-            Ui.WaitFor(() => Tips().Any(tip => tip.TrimEnd('/') == "http://localhost:8080/?view=1"), $"the resource's address as a link ({string.Join(", ", Tips())})");
-            string[] tips = Tips();
-            Assert.DoesNotContain(tips, tip => tip.Contains("password", StringComparison.Ordinal) || tip.Contains("private", StringComparison.Ordinal)
-                || tip.StartsWith("javascript", StringComparison.OrdinalIgnoreCase));
-            Assert.DoesNotContain("password", window.Aspire.ResourceSnapshots.Single().Data.GetRawText(), StringComparison.Ordinal);
+        FindAction(window, "Discover Aspire AppHosts");
+        Ui.WaitFor(() => window.AspireWindow.AppSelector.Items.Count == 1, $"the CLI's AppHost ({window.Aspire.Status})");
+        ComboBox chooser = window.AspireWindow.AppSelector;
+        Ui.Click(chooser);
+        Ui.Press(window, "HOME");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.Aspire.ResourceSnapshots.Any(resource => resource.DisplayName == "api"), $"the CLI's resource ({window.Aspire.Status})");
+        FindAction(window, "Show Aspire Resources");
+        string[] Tips() => [.. window.AspireWindow.ResourceList.GetVisualDescendants().OfType<Button>().Select(button => ToolTip.GetTip(button) as string).OfType<string>()];
+        Ui.WaitFor(() => Tips().Any(tip => tip.TrimEnd('/') == "http://localhost:8080/?view=1"), $"the resource's address as a link ({string.Join(", ", Tips())})");
+        string[] tips = Tips();
+        Assert.DoesNotContain(tips, tip => tip.Contains("password", StringComparison.Ordinal) || tip.Contains("private", StringComparison.Ordinal)
+            || tip.StartsWith("javascript", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain("password", window.Aspire.ResourceSnapshots.Single().Data.GetRawText(), StringComparison.Ordinal);
 
-            File.WriteAllText(Path.Combine(folder, "failure"), "Configuration failed: Password=synthetic-password; Authorization=Bearer synthetic-token");
-            FindAction(window, "Refresh Aspire Resources");
-            Ui.WaitFor(() => window.Aspire.Status.Shown.Contains("Configuration failed", StringComparison.Ordinal), $"the CLI's failure said ({window.Aspire.Status})");
-            Assert.DoesNotContain("synthetic-password", window.Aspire.Status.Shown, StringComparison.Ordinal);
-            Assert.DoesNotContain("synthetic-token", window.Aspire.Status.Shown, StringComparison.Ordinal);
-        }
-        finally
-        {
-            window.Close();
-        }
+        File.WriteAllText(Path.Combine(folder, "failure"), "Configuration failed: Password=synthetic-password; Authorization=Bearer synthetic-token");
+        FindAction(window, "Refresh Aspire Resources");
+        Ui.WaitFor(() => window.Aspire.Status.Shown.Contains("Configuration failed", StringComparison.Ordinal), $"the CLI's failure said ({window.Aspire.Status})");
+        Assert.DoesNotContain("synthetic-password", window.Aspire.Status.Shown, StringComparison.Ordinal);
+        Assert.DoesNotContain("synthetic-token", window.Aspire.Status.Shown, StringComparison.Ordinal);
     }
 
     /// <summary>A .NET service of an AppHost that runs outside Passenger (aspire start's, which the CLI lists) is attached to
     /// as it runs, never restarted: Attach to Service attaches the debugger to the program its AppHost says it runs as, its
     /// session named for the resource and its AppHost, where Debug, Run without Debugger and Profile say Passenger does not
     /// run the AppHost; and a Go program it runs is refused all four, saying Passenger has no Go debugger.</summary>
-    private void A_NET_service_of_an_AppHost_run_outside_Passenger_is_attached_to_as_it_runs_and_a_Go_program_is_refused_saying_why()
+    private void A_NET_service_of_an_AppHost_run_outside_Passenger_is_attached_to_as_it_runs_and_a_Go_program_is_refused_saying_why(string folder, MainWindow window)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in aspire CLI is a shell script, and Windows runs no shell script as a program");
-        project.Reset();
         project.BuildApi();
-        string cli = StandInCli();
-        string folder = Path.GetDirectoryName(cli)!;
         string pidFile = Path.Combine(folder, "api.pid");
         System.Diagnostics.ProcessStartInfo start = ChildProcesses.DotnetCommand([Path.Combine(project.PathOf(StandInAppHost.Api), "bin", "Debug", TestProjects.Framework, $"{StandInAppHost.Api}.dll")]);
         start.Environment["STAND_IN_PID_FILE"] = pidFile;
         using System.Diagnostics.Process api = ChildProcesses.Start(start);
-        MainWindow? window = null;
         try
         {
             Ui.WaitFor(() => File.Exists(pidFile), "the service run outside Passenger to say it is up");
@@ -3231,7 +3176,6 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 ["resources"] = new JsonArray(Resource("api", "Project", "dotnet", api.Id, PathNames.Canonical(project.ApiProject)),
                     Resource("goapi", "Executable", "/usr/local/go/bin/go", api.Id, null)),
             }.ToJsonString());
-            window = OpenWithCli(cli);
             FindAction(window, "Discover Aspire AppHosts");
             Ui.WaitFor(() => window.AspireWindow.AppSelector.Items.Count == 1, $"the AppHost the CLI lists ({window.Aspire.Status})");
             Ui.Click(window.AspireWindow.AppSelector);
@@ -3266,7 +3210,6 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         }
         finally
         {
-            window?.Close();
             ChildProcesses.Kill(api);
         }
     }
@@ -3443,94 +3386,47 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
     /// says it, in the same words: the status bar, whose click starts Docker Desktop where it is installed (never
     /// clicked here), and Problems' Containers tab, which empties as the engine comes back; an engine with no Compose
     /// serves the run, which needs none. A stand-in engine stops and starts, never Docker Desktop.</summary>
-    private void A_container_engine_that_stops_while_an_AppHost_runs_is_said_in_the_status_bar_and_Problems_as_for_a_container_run()
+    private static void A_container_engine_that_stops_while_an_AppHost_runs_is_said_in_the_status_bar_and_Problems_as_for_a_container_run(AspireInteractionHost backend, MainWindow window, string state)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
-        project.Reset();
-        (string cli, string state) = ContainersTests.StandInEngine(TestFolders.Create("aspire-engine-"), up: true);
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        project.Serve(backend);
-        MainWindow window = new()
-        {
-            Width = 1200, Height = 800, Autosaves = false, WarmServer = project.Server, StartsLanguageServer = false,
-            Engine = new Passenger.App.Containers.ContainerEngine(cli: cli),
-        };
-        window.Show();
-        window.OpenFolder(project.Folder);
-        Ui.Settle();
-        try
-        {
-            Ui.WaitFor(() => window.Configurations.Any(configuration => configuration.Name == StandInAppHost.Configuration),
-                "the stand-in AppHost's Aspire configuration");
-            Assert.True(window.SelectConfiguration(StandInAppHost.Configuration));
-            Ui.Run(window, AppActions.RunProgram);
-            Ui.WaitFor(() => backend.Connected.Task.IsCompleted && window.AspireRuntime.Apps.Count == 1,
-                $"the window to connect to the stand-in AppHost's resource service ({window.Status})");
-            Assert.Empty(window.BottomPanel.Problems.ContainerProblems);
+        Ui.Run(window, AppActions.RunProgram);
+        Ui.WaitFor(() => backend.Connected.Task.IsCompleted && window.AspireRuntime.Apps.Count == 1,
+            $"the window to connect to the stand-in AppHost's resource service ({window.Status})");
+        Assert.Empty(window.BottomPanel.Problems.ContainerProblems);
 
-            File.WriteAllText(state, "down");
-            const string Down = "Docker isn't running (context stand-in)";
-            Ui.WaitFor(() => window.BottomPanel.Problems.ContainerProblems.Any(problem => problem.Message.StartsWith(Down, StringComparison.Ordinal)),
-                "the stopped engine listed in Problems' Containers tab", TimeSpan.FromMinutes(1));
-            Assert.StartsWith(Down, window.Status, StringComparison.Ordinal);
-            Assert.Equal(Passenger.App.Containers.EngineState.DesktopApp is null ? "see it in Problems, Containers" : "start Docker Desktop", window.StatusPlace?.Name.English);
-            Assert.Single(window.BottomPanel.Problems.ContainerProblems);
+        File.WriteAllText(state, "down");
+        const string Down = "Docker isn't running (context stand-in)";
+        Ui.WaitFor(() => window.BottomPanel.Problems.ContainerProblems.Any(problem => problem.Message.StartsWith(Down, StringComparison.Ordinal)),
+            "the stopped engine listed in Problems' Containers tab", TimeSpan.FromMinutes(1));
+        Assert.StartsWith(Down, window.Status, StringComparison.Ordinal);
+        Assert.Equal(Passenger.App.Containers.EngineState.DesktopApp is null ? "see it in Problems, Containers" : "start Docker Desktop", window.StatusPlace?.Name.English);
+        Assert.Single(window.BottomPanel.Problems.ContainerProblems);
 
-            File.WriteAllText(state, "up");
-            Ui.WaitFor(() => window.BottomPanel.Problems.ContainerProblems.Count == 0, "Problems' Containers tab emptied as the engine came back",
-                TimeSpan.FromMinutes(1));
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        File.WriteAllText(state, "up");
+        Ui.WaitFor(() => window.BottomPanel.Problems.ContainerProblems.Count == 0, "Problems' Containers tab emptied as the engine came back",
+            TimeSpan.FromMinutes(1));
     }
 
     /// <summary>An engine already down as an AppHost starts is said once, as the run begins: its events ending later, as a
     /// slow CLI ends them, find it as it was and leave the status bar to the run's own words. A stand-in engine is held
     /// down, its events let end once the run has said it runs.</summary>
-    private void An_engine_down_as_an_AppHost_starts_is_said_once_and_its_events_ending_leave_the_runs_own_words()
+    private static void An_engine_down_as_an_AppHost_starts_is_said_once_and_its_events_ending_leave_the_runs_own_words(MainWindow window, string engineFolder, string state)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in engine is a shell script");
-        project.Reset();
-        string engineFolder = TestFolders.Create("aspire-engine-held-");
-        (string cli, string state) = ContainersTests.StandInEngine(engineFolder, up: false);
-        File.WriteAllText(state, "held");
         string calls = Path.Combine(engineFolder, "calls");
-        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
-        project.Serve(backend);
-        MainWindow window = new()
-        {
-            Width = 1200, Height = 800, Autosaves = false, WarmServer = project.Server, StartsLanguageServer = false,
-            Engine = new Passenger.App.Containers.ContainerEngine(cli: cli),
-        };
-        window.Show();
-        window.OpenFolder(project.Folder);
-        Ui.Settle();
-        try
-        {
-            string config = StandInAppHost.Configuration;
-            Ui.WaitFor(() => window.Configurations.Any(configuration => configuration.Name == config), "the stand-in AppHost's Aspire configuration");
-            Assert.True(window.SelectConfiguration(config));
-            Ui.Launched(window, window.RunAsync(), "the stand-in AppHost to come up");
-            const string Down = "Docker isn't running (context stand-in)";
-            Assert.StartsWith(Down, Assert.Single(window.BottomPanel.Problems.ContainerProblems).Message, StringComparison.Ordinal);
-            Ui.WaitFor(() => File.ReadAllLines(calls).Contains("events"), "the run to follow the engine's events");
-            Assert.Equal($"Running {config}", window.Status);
+        File.WriteAllText(state, "held");
+        File.WriteAllText(calls, string.Empty);
+        string config = StandInAppHost.Configuration;
+        Ui.Launched(window, window.RunAsync(), "the stand-in AppHost to come up");
+        const string Down = "Docker isn't running (context stand-in)";
+        Assert.StartsWith(Down, Assert.Single(window.BottomPanel.Problems.ContainerProblems).Message, StringComparison.Ordinal);
+        Ui.WaitFor(() => File.ReadAllLines(calls).Contains("events"), "the run to follow the engine's events");
+        Assert.Equal($"Running {config}", window.Status);
 
-            File.WriteAllText(state, "down");
-            Ui.WaitFor(() => File.ReadAllLines(calls).SkipWhile(call => call != "events-ended").Contains("version"),
-                "the engine asked again as its events ended");
-            Ui.Settle();
-            Assert.Equal($"Running {config}", window.Status);
-            Assert.StartsWith(Down, Assert.Single(window.BottomPanel.Problems.ContainerProblems).Message, StringComparison.Ordinal);
-        }
-        finally
-        {
-            window.Close();
-            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
-        }
+        File.WriteAllText(state, "down");
+        Ui.WaitFor(() => File.ReadAllLines(calls).SkipWhile(call => call != "events-ended").Contains("version"),
+            "the engine asked again as its events ended");
+        Ui.Settle();
+        Assert.Equal($"Running {config}", window.Status);
+        Assert.StartsWith(Down, Assert.Single(window.BottomPanel.Problems.ContainerProblems).Message, StringComparison.Ordinal);
     }
 
     /// <summary>The Containers window's AppHost row has a merged Log and Stats over its containers: their lines each
@@ -3819,7 +3715,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
 
 /// <summary>What a program's output costs on its way into a console, counted on every thread: the class runs alone, as
 /// whatever a class beside the window tests allocates meanwhile would count as the console's.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class AspireConsoleBytesTests(StandInAppHost project) : IClassFixture<StandInAppHost>
 {
     /// <summary>A program's output costs the same small amount for each line however many come: 10,000 of the AppHost's own
@@ -4528,7 +4424,7 @@ public sealed class StandInAppHost : SharedProject
 
 /// <summary>What an AppHost's followed telemetry costs the IDE to read, counted across the process, so the class runs alone:
 /// the dashboard a stand-in on a socket of the test's own, writing envelopes made before they are counted.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class AspireTelemetryBytesTests(ITestOutputHelper testOutput)
 {
     private const string Key = "dashboard-key-6f1c2a";

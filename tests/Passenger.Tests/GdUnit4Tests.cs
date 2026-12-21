@@ -18,7 +18,7 @@ namespace Passenger.Tests;
 /// its user folders the run's, and what the headless editor GdUnit4's adapter starts writes over of the person's editor
 /// is put back. Without a Godot 4 .NET build each test skips saying why, and where the Godot's generators cannot build
 /// GdUnit4's runner, once the test that never ran says why. Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GdUnit4Tests : IDisposable
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("gdunit4-"));

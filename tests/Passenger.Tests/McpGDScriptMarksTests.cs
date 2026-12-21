@@ -7,10 +7,10 @@ using Passenger.Core;
 namespace Passenger.Tests;
 
 /// <summary>An agent's diagnostics of a GDScript give a warning's name as its code and Godot's words alone as its message,
-/// as a C# mark's: Godot's server's where a Godot is found (its headless editor's user folders the test's, so run alone),
+/// as a C# mark's: Godot's server's where a Godot is found (its headless editor's user folders the test's, so run in ProcessAlone),
 /// else Passenger's own reading's, which say the same; and of a script read only in part, the note that says so, its folder's
 /// build refused as Build greys there.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpGDScriptMarksTests : McpRig
 {
     private const string Words = "The local variable \"unused\" is declared but never used in the block. If this is intended, prefix it with an underscore: \"_unused\".";

@@ -46,7 +46,7 @@ public sealed class ConsoleColoursTests : IClassFixture<RestoredFolders>, IDispo
                 + "Console.Error.WriteLine(\"\\u001b[33mwarned\\u001b[0m on error\");\n");
             return Path.Combine(made, "Shop.csproj");
         });
-        MainWindow window = Ui.OpenFolder(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         OutputView run = window.BottomPanel.Run;
         try
         {

@@ -38,199 +38,258 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
     [AvaloniaFact]
     public void A_Dockerfile_is_completed_and_marked_by_its_language_server_asking_Docker_Hub_only_while_settings_allow()
     {
-        Flow.StepApart("a dockerfile completes an instruction and marks one docker does not have", () => new DockerFilesTests(app), t => t.A_dockerfile_completes_an_instruction_and_marks_one_docker_does_not_have());
-        Flow.StepApart("a dockerfile completes an images tags from docker hub and asks it nothing once settings turn that off", () => new DockerFilesTests(app), t => t.A_dockerfile_completes_an_images_tags_from_docker_hub_and_asks_it_nothing_once_settings_turn_that_off());
-        Flow.StepApart("a dockerfile typed over before its servers push is taken is never marked for the text before", () => new DockerFilesTests(app), t => t.A_dockerfile_typed_over_before_its_servers_push_is_taken_is_never_marked_for_the_text_before());
+        Shop.SkipWithoutNode();
+        using StandInHub hub = new();
+        MainWindow window = app.Open("ops/api.Dockerfile", hub.Place);
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("a dockerfile completes an instruction and marks one docker does not have", () =>
+            {
+                A_dockerfile_completes_an_instruction_and_marks_one_docker_does_not_have(window);
+                ResetDockerfile(window);
+            });
+            Flow.Step("a dockerfile typed over before its servers push is taken is never marked for the text before", () =>
+            {
+                A_dockerfile_typed_over_before_its_servers_push_is_taken_is_never_marked_for_the_text_before(window);
+                ResetDockerfile(window);
+            });
+            Flow.Step("a dockerfile completes an images tags from docker hub and asks it nothing once settings turn that off",
+                () => A_dockerfile_completes_an_images_tags_from_docker_hub_and_asks_it_nothing_once_settings_turn_that_off(window, hub));
+        }
+        finally
+        {
+            window.ApplySettings(defaults);
+            window.Close();
+            app.Reset();
+        }
     }
 
-    /// <summary>A compose file as one flow, every step needing Node.js and the YAML server, each in an instance of its
-    /// own: a service's keys completed by the compose schema and an unknown key marked, the names it declares completed
-    /// where a service names them, a service or volume renamed with its override as one Undo, and Go to Declaration
-    /// leading to the Dockerfile, the project, variables, env files and registry pages, the final stage's entrypoint
-    /// and variables as Compose reads them.</summary>
+    /// <summary>A compose file as one flow, every step needing Node.js and the YAML server, sharing one window over the
+    /// fixture solution: a service's keys completed by the compose schema and an unknown key marked, the names it declares
+    /// completed where a service names them, a service or volume renamed with its override as one Undo, and Go to
+    /// Declaration leading to the Dockerfile, the project, variables, env files and registry pages, the final stage's
+    /// entrypoint and variables as Compose reads them.</summary>
     [AvaloniaFact]
     public void A_compose_file_is_completed_renamed_and_navigated_as_Compose_reads_it()
     {
-        Flow.StepApart("a compose file completes a services keys by the compose schema marks a key it does not have and knows composes tags", () => new DockerFilesTests(app), t => t.A_compose_file_completes_a_services_keys_by_the_compose_schema_marks_a_key_it_does_not_have_and_knows_composes_tags());
-        Flow.StepApart("a compose file completes the names it declares where a service names them and no others", () => new DockerFilesTests(app), t => t.A_compose_file_completes_the_names_it_declares_where_a_service_names_them_and_no_others());
-        Flow.StepApart("rename in a compose file renames a service or volume where it is declared and used with its override as one undo", () => new DockerFilesTests(app), t => t.Rename_in_a_compose_file_renames_a_service_or_volume_where_it_is_declared_and_used_with_its_override_as_one_undo());
-        Flow.StepApart("go to declaration in a compose file leads to the dockerfile and project services declarations variables env files and registry pages", () => new DockerFilesTests(app), t => t.Go_to_declaration_in_a_compose_file_leads_to_the_dockerfile_and_project_services_declarations_variables_env_files_and_registry_pages());
-        Flow.StepApart("go to declaration in a compose file takes the final stages entrypoint and its variables as compose reads them", () => new DockerFilesTests(app), t => t.Go_to_declaration_in_a_compose_file_takes_the_final_stages_entrypoint_and_its_variables_as_compose_reads_them());
-    }
-
-    /// <summary>Add Docker Support and Add Docker Compose as one flow, each step one test's check in an instance of its
-    /// own: the Dockerfile and .dockerignore written under one Undo, a class library greyed, nuget.config kept out and
-    /// mounted, the SDK's container properties set, Postgres beside an Npgsql app, a project's own Dockerfile on its
-    /// ports, each connection string pointed at its service, a compose file kept, and the ASP.NET Core image where
-    /// reached.</summary>
-    [AvaloniaFact]
-    public void Add_Docker_Support_and_Compose_write_what_a_project_needs_to_run_in_a_container_as_one_undoable_change()
-    {
-        Flow.StepApart("add docker support writes the projects dockerfile and the contexts dockerignore and undo takes both away", () => new DockerFilesTests(app), t => t.Add_docker_support_writes_the_projects_dockerfile_and_the_contexts_dockerignore_and_undo_takes_both_away());
-        Flow.StepApart("add docker support is greyed on a class library saying why and its dialog shows each choice whole", () => new DockerFilesTests(app), t => t.Add_docker_support_is_greyed_on_a_class_library_saying_why_and_its_dialog_shows_each_choice_whole());
-        Flow.StepApart("add docker support adds the line keeping nuget config out to a dockerignore there and undo takes it back", () => new DockerFilesTests(app), t => t.Add_docker_support_adds_the_line_keeping_nuget_config_out_to_a_dockerignore_there_and_undo_takes_it_back());
-        Flow.StepApart("add docker support by the sdk sets a workers container properties and leaves the rest of its project file as it was", () => new DockerFilesTests(app), t => t.Add_docker_support_by_the_sdk_sets_a_workers_container_properties_and_leaves_the_rest_of_its_project_file_as_it_was());
-        Flow.StepApart("add docker compose runs an app using npgsql beside postgres it waits for with its connection string and lists the file in the solution", () => new DockerFilesTests(app), t => t.Add_docker_compose_runs_an_app_using_npgsql_beside_postgres_it_waits_for_with_its_connection_string_and_lists_the_file_in_the_solution());
-        Flow.StepApart("undo takes back an adds change to an open project or solution with what it made and redo makes them again", () => new DockerFilesTests(app), t => t.Undo_takes_back_an_adds_change_to_an_open_project_or_solution_with_what_it_made_and_redo_makes_them_again());
-        Flow.StepApart("add docker support on a project at its contexts root copies it and mounts its nuget config as named in the work folder", () => new DockerFilesTests(app), t => t.Add_docker_support_on_a_project_at_its_contexts_root_copies_it_and_mounts_its_nuget_config_as_named_in_the_work_folder());
-        Flow.StepApart("add docker compose builds a projects own dockerfile from the folder it copies from on the ports it sets", () => new DockerFilesTests(app), t => t.Add_docker_compose_builds_a_projects_own_dockerfile_from_the_folder_it_copies_from_on_the_ports_it_sets());
-        Flow.StepApart("add docker compose points each connection string at the service its value is for and keeps its database", () => new DockerFilesTests(app), t => t.Add_docker_compose_points_each_connection_string_at_the_service_its_value_is_for_and_keeps_its_database());
-        Flow.StepApart("a compose file written before keeps its backing services majors and mounts as a project joins it", () => new DockerFilesTests(app), t => t.A_compose_file_written_before_keeps_its_backing_services_majors_and_mounts_as_a_project_joins_it());
-        Flow.StepApart("add docker support gives a project that asp net core reaches through a reference or a package the aspnet image", () => new DockerFilesTests(app), t => t.Add_docker_support_gives_a_project_that_asp_net_core_reaches_through_a_reference_or_a_package_the_aspnet_image());
-    }
-
-    private void A_dockerfile_completes_an_instruction_and_marks_one_docker_does_not_have()
-    {
-        Shop.SkipWithoutNode();
-        MainWindow window = app.Open("ops/api.Dockerfile");
+        Shop.SkipWithoutNode(yaml: true);
+        MainWindow window = app.Open("ops/compose.yaml");
         try
         {
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            OpenDocument document = window.EditorArea.Active!;
-            Assert.Equal("Dockerfile", document.Language.Name);
-
-            Ui.PlaceAfter(editor, "FROM mcr.microsoft.com/dotnet/asp");
-            Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
-            Ui.WaitFor(() => window.Browsed.Count > 0, "the aspnet image's page opened");
-            Assert.Equal("https://mcr.microsoft.com/artifact/mar/dotnet/aspnet", window.Browsed[^1].AbsoluteUri);
-            Ui.PlaceAfter(editor, "FROM ba");
-            Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
-            Ui.WaitFor(() => editor.CaretPosition == new TextPosition(0, 45), $"the caret at the base stage's name, not {editor.CaretPosition}");
-            Assert.Single(window.Browsed);
-
-            editor.Selections = SelectionSet.Single(editor.Document.Snapshot.Length);
-            TypeEach(window, "WORK");
-            Ui.WaitFor(() => window.Assist.CompletionLabels.Any(l => l.StartsWith("WORKDIR", StringComparison.Ordinal)), "the Dockerfile server's instructions as one is typed");
-            Ui.Press(window, "ESCAPE");
-
-            // The typed WORK's error, carried through the text replaced, covers it all until the server's push for the new text lands.
-            editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, Shop.OpsDockerfile + "FROMM scratch\n")]);
-            Ui.WaitFor(() => document.Markers.Any(m => m.Kind == MarkerKind.Error && m.Message.Contains("FROMM", StringComparison.Ordinal)),
-                $"the error under the instruction Docker has not, not [{string.Join(", ", document.Markers.Select(m => m.Message))}]");
-            Marker error = document.Markers.First(m => m.Kind == MarkerKind.Error && m.Message.Contains("FROMM", StringComparison.Ordinal));
-            Assert.Equal("FROMM", editor.Document.Snapshot.GetText(error.Range.Start, error.Range.Length));
-            Assert.Contains("Unknown instruction: FROMM", error.Message, StringComparison.Ordinal);
+            Flow.Step("a compose file completes a services keys by the compose schema marks a key it does not have and knows composes tags", () =>
+            {
+                A_compose_file_completes_a_services_keys_by_the_compose_schema_marks_a_key_it_does_not_have_and_knows_composes_tags(window);
+                CleanShop(window);
+            });
+            Flow.Step("a compose file completes the names it declares where a service names them and no others", () =>
+            {
+                A_compose_file_completes_the_names_it_declares_where_a_service_names_them_and_no_others(window);
+                CleanShop(window);
+            });
+            Flow.Step("rename in a compose file renames a service or volume where it is declared and used with its override as one undo", () =>
+            {
+                Rename_in_a_compose_file_renames_a_service_or_volume_where_it_is_declared_and_used_with_its_override_as_one_undo(window);
+                CleanShop(window);
+            });
+            Flow.Step("go to declaration in a compose file leads to the dockerfile and project services declarations variables env files and registry pages", () =>
+            {
+                Go_to_declaration_in_a_compose_file_leads_to_the_dockerfile_and_project_services_declarations_variables_env_files_and_registry_pages(window);
+                CleanShop(window);
+            });
+            Flow.Step("go to declaration in a compose file takes the final stages entrypoint and its variables as compose reads them",
+                () => Go_to_declaration_in_a_compose_file_takes_the_final_stages_entrypoint_and_its_variables_as_compose_reads_them(window));
         }
         finally
         {
             window.Close();
             app.Reset();
         }
+    }
+
+    /// <summary>Add Docker Support and Add Docker Compose as one flow, sharing one window across compatible steps: the
+    /// Dockerfile and .dockerignore written under one Undo, a class library greyed, nuget.config kept out and mounted,
+    /// the SDK's container properties set, Postgres beside an Npgsql app, a project's own Dockerfile on its ports, each
+    /// connection string pointed at its service, a compose file kept, and the ASP.NET Core image where reached.</summary>
+    [AvaloniaFact]
+    public void Add_Docker_Support_and_Compose_write_what_a_project_needs_to_run_in_a_container_as_one_undoable_change()
+    {
+        MainWindow window = app.Open(null);
+        try
+        {
+            AwaitEvaluated(window);
+            Flow.Step("add docker support writes the projects dockerfile and the contexts dockerignore and undo takes both away", () =>
+            {
+                Add_docker_support_writes_the_projects_dockerfile_and_the_contexts_dockerignore_and_undo_takes_both_away(window);
+                CleanShop(window);
+            });
+            Flow.Step("add docker support is greyed on a class library saying why and its dialog shows each choice whole", () =>
+            {
+                Add_docker_support_is_greyed_on_a_class_library_saying_why_and_its_dialog_shows_each_choice_whole(window);
+                CleanShop(window);
+            });
+            Flow.Step("add docker support adds the line keeping nuget config out to a dockerignore there and undo takes it back", () =>
+            {
+                Add_docker_support_adds_the_line_keeping_nuget_config_out_to_a_dockerignore_there_and_undo_takes_it_back(window);
+                CleanShop(window);
+            });
+            Flow.Step("add docker compose runs an app using npgsql beside postgres it waits for with its connection string and lists the file in the solution", () =>
+            {
+                Add_docker_compose_runs_an_app_using_npgsql_beside_postgres_it_waits_for_with_its_connection_string_and_lists_the_file_in_the_solution(window);
+                CleanShop(window);
+            });
+            Flow.Step("a compose file written before keeps its backing services majors and mounts as a project joins it", () =>
+            {
+                A_compose_file_written_before_keeps_its_backing_services_majors_and_mounts_as_a_project_joins_it(window);
+                CleanShop(window);
+            });
+            Flow.Step("add docker support by the sdk sets a workers container properties and leaves the rest of its project file as it was", () =>
+            {
+                Add_docker_support_by_the_sdk_sets_a_workers_container_properties_and_leaves_the_rest_of_its_project_file_as_it_was(window);
+                Ui.ResetPrompts(window);
+                CloseAllClean(window);
+            });
+            Flow.Step("add docker support on a project at its contexts root copies it and mounts its nuget config as named in the work folder",
+                () => Add_docker_support_on_a_project_at_its_contexts_root_copies_it_and_mounts_its_nuget_config_as_named_in_the_work_folder(window));
+            // Shop is no longer open, so Worker.csproj resets cleanly without triggering a watcher reload.
+            app.Reset();
+            Flow.Step("add docker compose builds a projects own dockerfile from the folder it copies from on the ports it sets",
+                () => Add_docker_compose_builds_a_projects_own_dockerfile_from_the_folder_it_copies_from_on_the_ports_it_sets(window));
+            Flow.Step("add docker compose points each connection string at the service its value is for and keeps its database",
+                () => Add_docker_compose_points_each_connection_string_at_the_service_its_value_is_for_and_keeps_its_database(window));
+            Flow.Step("add docker support gives a project that asp net core reaches through a reference or a package the aspnet image",
+                () => Add_docker_support_gives_a_project_that_asp_net_core_reaches_through_a_reference_or_a_package_the_aspnet_image(window));
+            Flow.Step("undo takes back an adds change to an open project or solution with what it made and redo makes them again",
+                () => Undo_takes_back_an_adds_change_to_an_open_project_or_solution_with_what_it_made_and_redo_makes_them_again(window));
+        }
+        finally
+        {
+            window.Close();
+            app.Reset();
+        }
+    }
+
+    private static void A_dockerfile_completes_an_instruction_and_marks_one_docker_does_not_have(MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        Assert.Equal("Dockerfile", document.Language.Name);
+
+        Ui.PlaceAfter(editor, "FROM mcr.microsoft.com/dotnet/asp");
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => window.Browsed.Count > 0, "the aspnet image's page opened");
+        Assert.Equal("https://mcr.microsoft.com/artifact/mar/dotnet/aspnet", window.Browsed[^1].AbsoluteUri);
+        Ui.PlaceAfter(editor, "FROM ba");
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => editor.CaretPosition == new TextPosition(0, 45), $"the caret at the base stage's name, not {editor.CaretPosition}");
+        Assert.Single(window.Browsed);
+
+        editor.Selections = SelectionSet.Single(editor.Document.Snapshot.Length);
+        TypeEach(window, "WORK");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Any(l => l.StartsWith("WORKDIR", StringComparison.Ordinal)), "the Dockerfile server's instructions as one is typed");
+        Ui.Press(window, "ESCAPE");
+
+        // The typed WORK's error, carried through the text replaced, covers it all until the server's push for the new text lands.
+        editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, Shop.OpsDockerfile + "FROMM scratch\n")]);
+        Ui.WaitFor(() => document.Markers.Any(m => m.Kind == MarkerKind.Error && m.Message.Contains("FROMM", StringComparison.Ordinal)),
+            $"the error under the instruction Docker has not, not [{string.Join(", ", document.Markers.Select(m => m.Message))}]");
+        Marker error = document.Markers.First(m => m.Kind == MarkerKind.Error && m.Message.Contains("FROMM", StringComparison.Ordinal));
+        Assert.Equal("FROMM", editor.Document.Snapshot.GetText(error.Range.Start, error.Range.Length));
+        Assert.Contains("Unknown instruction: FROMM", error.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Settings' Complete image tags from Docker Hub, on at first: after FROM image: the Dockerfile server offers the
     /// image's tags, asked of Docker Hub (a stand-in on loopback here); turned off on the Docker page, beside Remote JSON
     /// Schemas, the server starts again and asks Docker Hub nothing, offering no tags.</summary>
-    private void A_dockerfile_completes_an_images_tags_from_docker_hub_and_asks_it_nothing_once_settings_turn_that_off()
+    private static void A_dockerfile_completes_an_images_tags_from_docker_hub_and_asks_it_nothing_once_settings_turn_that_off(MainWindow window, StandInHub hub)
     {
-        Shop.SkipWithoutNode();
-        using StandInHub hub = new();
-        MainWindow window = app.Open("ops/api.Dockerfile", hub.Place);
-        try
-        {
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            Assert.True(window.Settings.DockerHubTags, "Complete image tags from Docker Hub is off in a fresh Passenger");
-            editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, "FROM postgres:1\n" + Shop.OpsDockerfile)]);
-            Ui.PlaceAfter(editor, "FROM postgres:1");
-            Ui.Run(window, AppActions.Complete);
-            Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("17-alpine"), $"postgres's tags from Docker Hub (asked: {string.Join(", ", hub.Asked)})");
-            Assert.Equal(["16", "17", "17-alpine"], window.Assist.CompletionLabels.Order(StringComparer.Ordinal));
-            Assert.Equal([TokenAsked, TagsAsked], hub.Asked);
-            Ui.Press(window, "ESCAPE");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Assert.True(window.Settings.DockerHubTags, "Complete image tags from Docker Hub is off in a fresh Passenger");
+        editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, "FROM postgres:1\n" + Shop.OpsDockerfile)]);
+        Ui.PlaceAfter(editor, "FROM postgres:1");
+        Ui.Run(window, AppActions.Complete);
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("17-alpine"), $"postgres's tags from Docker Hub (asked: {string.Join(", ", hub.Asked)})");
+        Assert.Equal(["16", "17", "17-alpine"], window.Assist.CompletionLabels.Order(StringComparer.Ordinal));
+        Assert.Equal([TokenAsked, TagsAsked], hub.Asked);
+        Ui.Press(window, "ESCAPE");
 
-            SettingsDialog dialog = DialogButtonsTests.Check(window.ShowSettings());
-            dialog.Query = "docker hub";
-            Ui.Settle();
-            Assert.Equal([SettingsDialog.DockerPage], dialog.Pages);
-            Assert.Equal([HubTags], dialog.Shown);
-            CheckBox asks = Editor<CheckBox>(dialog, HubTags);
-            Assert.True(asks.IsChecked == true, "Settings shows Complete image tags from Docker Hub off while it is on");
-            Ui.Click(asks);
-            dialog.Ok();
-            Ui.Settle();
-            Assert.False(window.Settings.DockerHubTags, "Clearing Complete image tags from Docker Hub left it on");
+        SettingsDialog dialog = DialogButtonsTests.Check(window.ShowSettings());
+        dialog.Query = "docker hub";
+        Ui.Settle();
+        Assert.Equal([SettingsDialog.DockerPage], dialog.Pages);
+        Assert.Equal([HubTags], dialog.Shown);
+        CheckBox asks = Editor<CheckBox>(dialog, HubTags);
+        Assert.True(asks.IsChecked == true, "Settings shows Complete image tags from Docker Hub off while it is on");
+        Ui.Click(asks);
+        dialog.Ok();
+        Ui.Settle();
+        Assert.False(window.Settings.DockerHubTags, "Clearing Complete image tags from Docker Hub left it on");
 
-            editor.Selections = SelectionSet.Single(editor.Document.Snapshot.Length);
-            TypeEach(window, "WORK");
-            Ui.WaitFor(() => window.Assist.CompletionLabels.Any(l => l.StartsWith("WORKDIR", StringComparison.Ordinal)), "the Dockerfile server started again answering");
-            Ui.Press(window, "ESCAPE");
-            Ui.PlaceAfter(editor, "FROM postgres:1");
-            Ui.Run(window, AppActions.Complete);
-            Ui.Settle();
-            Assert.True(window.Assist.CompletionLabels.Count == 0,
-                $"With Complete image tags from Docker Hub off, FROM postgres:1 still offered [{string.Join(", ", window.Assist.CompletionLabels)}]");
-            Assert.True(hub.Asked.Count == 2, $"Docker Hub was asked with Complete image tags from Docker Hub off: {string.Join(", ", hub.Asked.Skip(2))}");
-        }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        editor.Selections = SelectionSet.Single(editor.Document.Snapshot.Length);
+        TypeEach(window, "WORK");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Any(l => l.StartsWith("WORKDIR", StringComparison.Ordinal)), "the Dockerfile server started again answering");
+        Ui.Press(window, "ESCAPE");
+        Ui.PlaceAfter(editor, "FROM postgres:1");
+        Ui.Run(window, AppActions.Complete);
+        Ui.Settle();
+        Assert.True(window.Assist.CompletionLabels.Count == 0,
+            $"With Complete image tags from Docker Hub off, FROM postgres:1 still offered [{string.Join(", ", window.Assist.CompletionLabels)}]");
+        Assert.True(hub.Asked.Count == 2, $"Docker Hub was asked with Complete image tags from Docker Hub off: {string.Join(", ", hub.Asked.Skip(2))}");
     }
 
     /// <summary>The Dockerfile server checks each text it is sent and names no version: its push for a text the person has
     /// typed over by the time the window takes it is that text's, never shown as the text now nor letting the file's
     /// checks go, so once they land the markers are the last text's.</summary>
-    private void A_dockerfile_typed_over_before_its_servers_push_is_taken_is_never_marked_for_the_text_before()
+    private static void A_dockerfile_typed_over_before_its_servers_push_is_taken_is_never_marked_for_the_text_before(MainWindow window)
     {
-        Shop.SkipWithoutNode();
-        MainWindow window = app.Open("ops/api.Dockerfile");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        Ui.WaitFor(() => window.Session.Web?.For(document) is { Lsp: not null } && !document.IsChecking, "the Dockerfile server's first checks");
+        Passenger.Lsp.LspDocument lsp = window.Session.Web!.For(document)!.Lsp!;
+        int pushes = 0;
+        int now = -1;
+        bool taken = false;
+        List<string> shown = [];
+        using ManualResetEventSlim release = new();
+        void Counted(object? sender, EventArgs e)
+        {
+            if (Interlocked.Increment(ref pushes) == 1)
+            {
+                // Runs after the window's own take of this push, posted before it; the server's next push is read once it has.
+                UiThread.Post(() => taken = true);
+                release.Wait(TimeSpan.FromSeconds(30));
+            }
+        }
+        void Watched(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(OpenDocument.Markers) && document.Text.Version == now)
+            {
+                shown.AddRange(document.Markers.Select(m => m.Message));
+            }
+        }
+        lsp.DiagnosticsPushed += Counted;
+        document.PropertyChanged += Watched;
         try
         {
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            OpenDocument document = window.EditorArea.Active!;
-            Ui.WaitFor(() => window.Session.Web?.For(document) is { Lsp: not null } && !document.IsChecking, "the Dockerfile server's first checks");
-            Passenger.Lsp.LspDocument lsp = window.Session.Web!.For(document)!.Lsp!;
-            int pushes = 0;
-            int now = -1;
-            bool taken = false;
-            List<string> shown = [];
-            using ManualResetEventSlim release = new();
-            void Counted(object? sender, EventArgs e)
-            {
-                if (Interlocked.Increment(ref pushes) == 1)
-                {
-                    // Runs after the window's own take of this push, posted before it; the server's next push is read once it has.
-                    UiThread.Post(() => taken = true);
-                    release.Wait(TimeSpan.FromSeconds(30));
-                }
-            }
-            void Watched(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-            {
-                if (e.PropertyName == nameof(OpenDocument.Markers) && document.Text.Version == now)
-                {
-                    shown.AddRange(document.Markers.Select(m => m.Message));
-                }
-            }
-            lsp.DiagnosticsPushed += Counted;
-            document.PropertyChanged += Watched;
-            try
-            {
-                const string First = "FROMM scratch\n";
-                editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, Shop.OpsDockerfile + First)]);
-                // The window's thread held until the server has pushed for that text, so the window takes the push after the next edit.
-                Assert.True(Waiting.Until(() => Volatile.Read(ref pushes) > 0, TimeSpan.FromSeconds(10)), "The Dockerfile server pushed nothing for the edit");
-                editor.ApplyEdits([new TextEdit(Shop.OpsDockerfile.Length, First.Length, "RUNN echo\n")]);
-                now = document.Text.Version;
-                Ui.PumpUntil(() => taken, "the window's take of the push for the text before");
-                release.Set();
-                Ui.Settle();
-                Assert.True(!shown.Any(m => m.Contains("FROMM", StringComparison.Ordinal)), $"The text before was marked as the text now: [{string.Join(", ", shown)}]");
-                string[] errors = [.. document.Markers.Where(m => m.Kind == MarkerKind.Error).Select(m => m.Message)];
-                Assert.True(errors.Any(e => e.Contains("Unknown instruction: RUNN", StringComparison.Ordinal)) && !errors.Any(e => e.Contains("FROMM", StringComparison.Ordinal)),
-                    $"Once its checks landed, the Dockerfile's markers were not its last text's: [{string.Join(", ", errors)}]");
-            }
-            finally
-            {
-                release.Set();
-                lsp.DiagnosticsPushed -= Counted;
-                document.PropertyChanged -= Watched;
-            }
+            const string First = "FROMM scratch\n";
+            editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, Shop.OpsDockerfile + First)]);
+            // The window's thread held until the server has pushed for that text, so the window takes the push after the next edit.
+            Assert.True(Waiting.Until(() => Volatile.Read(ref pushes) > 0, TimeSpan.FromSeconds(10)), "The Dockerfile server pushed nothing for the edit");
+            editor.ApplyEdits([new TextEdit(Shop.OpsDockerfile.Length, First.Length, "RUNN echo\n")]);
+            now = document.Text.Version;
+            Ui.PumpUntil(() => taken, "the window's take of the push for the text before");
+            release.Set();
+            Ui.Settle();
+            Assert.True(!shown.Any(m => m.Contains("FROMM", StringComparison.Ordinal)), $"The text before was marked as the text now: [{string.Join(", ", shown)}]");
+            string[] errors = [.. document.Markers.Where(m => m.Kind == MarkerKind.Error).Select(m => m.Message)];
+            Assert.True(errors.Any(e => e.Contains("Unknown instruction: RUNN", StringComparison.Ordinal)) && !errors.Any(e => e.Contains("FROMM", StringComparison.Ordinal)),
+                $"Once its checks landed, the Dockerfile's markers were not its last text's: [{string.Join(", ", errors)}]");
         }
         finally
         {
-            window.Close();
-            app.Reset();
+            release.Set();
+            lsp.DiagnosticsPushed -= Counted;
+            document.PropertyChanged -= Watched;
         }
     }
 
@@ -238,38 +297,28 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
     private const string TokenAsked = "GET /auth.docker.io/token?service=registry.docker.io&scope=repository:library/postgres:pull";
     private const string TagsAsked = "GET /registry-1.docker.io/v2/library/postgres/tags/list";
 
-    private void A_compose_file_completes_a_services_keys_by_the_compose_schema_marks_a_key_it_does_not_have_and_knows_composes_tags()
+    private static void A_compose_file_completes_a_services_keys_by_the_compose_schema_marks_a_key_it_does_not_have_and_knows_composes_tags(MainWindow window)
     {
-        Shop.SkipWithoutNode(yaml: true);
-        MainWindow window = app.Open("ops/compose.yaml");
-        try
-        {
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            OpenDocument document = window.EditorArea.Active!;
-            Ui.PlaceAfter(editor, "    image: postgres:17");
-            Ui.Press(window, "ENTER");
-            TypeEach(window, "heal");
-            Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("healthcheck"), "the Compose schema's keys of a service as one is typed");
-            Ui.Press(window, "ESCAPE");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        Ui.PlaceAfter(editor, "    image: postgres:17");
+        Ui.Press(window, "ENTER");
+        TypeEach(window, "heal");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("healthcheck"), "the Compose schema's keys of a service as one is typed");
+        Ui.Press(window, "ESCAPE");
 
-            editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, Shop.ComposeFile.Replace("    ports: !reset []", "    bogus: 1\n    ports: !reset []", StringComparison.Ordinal))]);
-            // The server's, which a running engine's Compose would say of the line too (its own marker then left off).
-            Ui.WaitFor(() => document.Markers.Any(m => m.Kind == MarkerKind.Error && m.Message.Contains("Property bogus is not allowed", StringComparison.Ordinal)),
-                "the error under the key a service does not have");
-            Marker error = document.Markers.First(m => m.Kind == MarkerKind.Error && m.Message.Contains("Property bogus is not allowed", StringComparison.Ordinal));
-            Assert.Equal("bogus", editor.Document.Snapshot.GetText(error.Range.Start, error.Range.Length));
-            Assert.DoesNotContain(document.Markers, m => m.Message.StartsWith("Compose:", StringComparison.Ordinal)
-                && editor.Document.Snapshot.GetLineFromOffset(m.Range.Start) == editor.Document.Snapshot.GetLineFromOffset(error.Range.Start));
-            // Compose's own tags are no errors: !reset's line is unmarked.
-            int reset = editor.Document.Snapshot.ToString().IndexOf("!reset", StringComparison.Ordinal);
-            Assert.DoesNotContain(document.Markers, m => m.Kind is MarkerKind.Error or MarkerKind.Warning
-                && editor.Document.Snapshot.GetLineFromOffset(m.Range.Start) == editor.Document.Snapshot.GetLineFromOffset(reset));
-        }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, Shop.ComposeFile.Replace("    ports: !reset []", "    bogus: 1\n    ports: !reset []", StringComparison.Ordinal))]);
+        // The server's, which a running engine's Compose would say of the line too (its own marker then left off).
+        Ui.WaitFor(() => document.Markers.Any(m => m.Kind == MarkerKind.Error && m.Message.Contains("Property bogus is not allowed", StringComparison.Ordinal)),
+            "the error under the key a service does not have");
+        Marker error = document.Markers.First(m => m.Kind == MarkerKind.Error && m.Message.Contains("Property bogus is not allowed", StringComparison.Ordinal));
+        Assert.Equal("bogus", editor.Document.Snapshot.GetText(error.Range.Start, error.Range.Length));
+        Assert.DoesNotContain(document.Markers, m => m.Message.StartsWith("Compose:", StringComparison.Ordinal)
+            && editor.Document.Snapshot.GetLineFromOffset(m.Range.Start) == editor.Document.Snapshot.GetLineFromOffset(error.Range.Start));
+        // Compose's own tags are no errors: !reset's line is unmarked.
+        int reset = editor.Document.Snapshot.ToString().IndexOf("!reset", StringComparison.Ordinal);
+        Assert.DoesNotContain(document.Markers, m => m.Kind is MarkerKind.Error or MarkerKind.Warning
+            && editor.Document.Snapshot.GetLineFromOffset(m.Range.Start) == editor.Document.Snapshot.GetLineFromOffset(reset));
     }
 
     /// <summary>Where a service names something the file declares, completion lists those names first, read from the file's
@@ -277,36 +326,28 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
     /// and extends (the services of the file an extends names), its volumes under a service's volumes (a short entry's source
     /// or a long one's), its networks, secrets and configs under theirs; never the service itself, nor a name its list holds
     /// already, nor names of another kind, and none where no name is typed (an image).</summary>
-    private void A_compose_file_completes_the_names_it_declares_where_a_service_names_them_and_no_others()
+    private void A_compose_file_completes_the_names_it_declares_where_a_service_names_them_and_no_others(MainWindow window)
     {
-        Shop.SkipWithoutNode(yaml: true);
         string compose = app.PathOf("ops2/compose.yaml");
         Directory.CreateDirectory(Path.GetDirectoryName(compose)!);
         File.WriteAllText(compose, Names);
-        MainWindow window = app.Open("ops2/compose.yaml");
-        try
-        {
-            Offers(window, "      - api\n    links", "      - api\n      - ‸\n    links", ["cache"]);
-            Offers(window, "      - api\n    links", "      - api\n      - ca‸\n    links", ["cache"]);
-            Offers(window, "        condition: service_started\n", "        condition: service_started\n      w‸\n", ["web"]);
-            Offers(window, "    links: [api]", "    links: [api, ‸]", ["cache"]);
-            Offers(window, "    volumes_from:\n      - api", "    volumes_from:\n      - api\n      - ‸", ["cache"]);
-            Offers(window, "    network_mode: service:api", "    network_mode: service:‸", ["api", "web"]);
-            Offers(window, "      service: base", "      service: ‸", ["base"], "service in ../ops/common.yaml");
-            Offers(window, "      - pgdata:/srv", "      - ‸:/srv", ["pgdata"]);
-            Offers(window, "        source: uploads", "        source: ‸", ["uploads"]);
-            Offers(window, "      front:\n    secrets", "      front:\n      ‸\n    secrets", ["back"]);
-            Offers(window, "      - token\n", "      - token\n      - ‸\n", ["signing"]);
-            Offers(window, "      - source: nginx", "      - source: ‸", ["nginx", "proxy"]);
-            Offers(window, "    image: nginx:1.27", "    image: ‸", []);
+        window.OpenFile(compose);
+        Ui.Settle();
+        Offers(window, "      - api\n    links", "      - api\n      - ‸\n    links", ["cache"]);
+        Offers(window, "      - api\n    links", "      - api\n      - ca‸\n    links", ["cache"]);
+        Offers(window, "        condition: service_started\n", "        condition: service_started\n      w‸\n", ["web"]);
+        Offers(window, "    links: [api]", "    links: [api, ‸]", ["cache"]);
+        Offers(window, "    volumes_from:\n      - api", "    volumes_from:\n      - api\n      - ‸", ["cache"]);
+        Offers(window, "    network_mode: service:api", "    network_mode: service:‸", ["api", "web"]);
+        Offers(window, "      service: base", "      service: ‸", ["base"], "service in ../ops/common.yaml");
+        Offers(window, "      - pgdata:/srv", "      - ‸:/srv", ["pgdata"]);
+        Offers(window, "        source: uploads", "        source: ‸", ["uploads"]);
+        Offers(window, "      front:\n    secrets", "      front:\n      ‸\n    secrets", ["back"]);
+        Offers(window, "      - token\n", "      - token\n      - ‸\n", ["signing"]);
+        Offers(window, "      - source: nginx", "      - source: ‸", ["nginx", "proxy"]);
+        Offers(window, "    image: nginx:1.27", "    image: ‸", []);
 
-            Offers(window, "    volumes_from:\n      - api", "    volumes_from:\n      - api\n      - ca‸", ["cache"], chosen: "    volumes_from:\n      - api\n      - cache\n");
-        }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        Offers(window, "    volumes_from:\n      - api", "    volumes_from:\n      - api\n      - ca‸", ["cache"], chosen: "    volumes_from:\n      - api\n      - cache\n");
     }
 
     /// <summary>Rename on a compose file's own name renames it where it is declared and wherever the file and its
@@ -314,48 +355,40 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
     /// links, volumes_from, network_mode's service:, an extends); a volume from its declaration (a short entry, a long
     /// one's source); a service another file declares, from an extends naming it, in every file. A name its kind has,
     /// or one Compose would not take, is refused, saying why.</summary>
-    private void Rename_in_a_compose_file_renames_a_service_or_volume_where_it_is_declared_and_used_with_its_override_as_one_undo()
+    private void Rename_in_a_compose_file_renames_a_service_or_volume_where_it_is_declared_and_used_with_its_override_as_one_undo(MainWindow window)
     {
-        Shop.SkipWithoutNode(yaml: true);
         string compose = app.PathOf("ops2/compose.yaml");
         string overrides = app.PathOf("ops2/compose.override.yaml");
         Directory.CreateDirectory(Path.GetDirectoryName(compose)!);
         File.WriteAllText(compose, Renamed);
         File.WriteAllText(overrides, Overridden);
-        MainWindow window = app.Open("ops2/compose.yaml");
+        window.OpenFile(compose);
+        Ui.Settle();
         window.Confirm = (_, _, _) => Task.FromResult(true);
         CodeEditor editor = window.EditorArea.CodeEditor;
-        try
-        {
-            Rename(window, "depends_on:\n      - d", "db", "postgres", "Renamed the service db to postgres in 2 files");
-            Assert.Equal(Renamed.Replace("db", "postgres", StringComparison.Ordinal), editor.Document.Snapshot.ToString());
-            Assert.Equal(Overridden.Replace("db", "postgres", StringComparison.Ordinal), File.ReadAllText(overrides));
-            Undone(window, compose, overrides);
+        Rename(window, "depends_on:\n      - d", "db", "postgres", "Renamed the service db to postgres in 2 files");
+        Assert.Equal(Renamed.Replace("db", "postgres", StringComparison.Ordinal), editor.Document.Snapshot.ToString());
+        Assert.Equal(Overridden.Replace("db", "postgres", StringComparison.Ordinal), File.ReadAllText(overrides));
+        Undone(window, compose, overrides);
 
-            Rename(window, "\nvolumes:\n  da", "data", "pgdata", "Renamed the volume data to pgdata in 2 files");
-            Assert.Equal(Renamed.Replace("      - data:", "      - pgdata:", StringComparison.Ordinal).Replace("source: data", "source: pgdata", StringComparison.Ordinal)
-                .Replace("\n  data:\n", "\n  pgdata:\n", StringComparison.Ordinal), editor.Document.Snapshot.ToString());
-            Assert.Equal(Overridden.Replace("      - data:", "      - pgdata:", StringComparison.Ordinal), File.ReadAllText(overrides));
-            Undone(window, compose, overrides);
+        Rename(window, "\nvolumes:\n  da", "data", "pgdata", "Renamed the volume data to pgdata in 2 files");
+        Assert.Equal(Renamed.Replace("      - data:", "      - pgdata:", StringComparison.Ordinal).Replace("source: data", "source: pgdata", StringComparison.Ordinal)
+            .Replace("\n  data:\n", "\n  pgdata:\n", StringComparison.Ordinal), editor.Document.Snapshot.ToString());
+        Assert.Equal(Overridden.Replace("      - data:", "      - pgdata:", StringComparison.Ordinal), File.ReadAllText(overrides));
+        Undone(window, compose, overrides);
 
-            Rename(window, "service: ba", "base", "redis", "Renamed the service base to redis in 3 files");
-            Assert.Equal(Renamed.Replace("service: base", "service: redis", StringComparison.Ordinal), editor.Document.Snapshot.ToString());
-            Assert.Equal("services:\n  redis:\n    image: redis:7\n", File.ReadAllText(app.PathOf("ops/common.yaml")));
-            Assert.Equal(Shop.ComposeFile.Replace("service: base", "service: redis", StringComparison.Ordinal), File.ReadAllText(app.PathOf("ops/compose.yaml")));
-            Undone(window, compose, overrides);
-            Assert.Equal("services:\n  base:\n    image: redis:7\n", File.ReadAllText(app.PathOf("ops/common.yaml")));
-            Assert.Equal(Shop.ComposeFile, File.ReadAllText(app.PathOf("ops/compose.yaml")));
+        Rename(window, "service: ba", "base", "redis", "Renamed the service base to redis in 3 files");
+        Assert.Equal(Renamed.Replace("service: base", "service: redis", StringComparison.Ordinal), editor.Document.Snapshot.ToString());
+        Assert.Equal("services:\n  redis:\n    image: redis:7\n", File.ReadAllText(app.PathOf("ops/common.yaml")));
+        Assert.Equal(Shop.ComposeFile.Replace("service: base", "service: redis", StringComparison.Ordinal), File.ReadAllText(app.PathOf("ops/compose.yaml")));
+        Undone(window, compose, overrides);
+        Assert.Equal("services:\n  base:\n    image: redis:7\n", File.ReadAllText(app.PathOf("ops/common.yaml")));
+        Assert.Equal(Shop.ComposeFile, File.ReadAllText(app.PathOf("ops/compose.yaml")));
 
-            Rename(window, "services:\n  w", "web", "worker", "compose.yaml has a service named worker already");
-            Rename(window, "services:\n  w", "web", "my web", "A service's name has only letters, digits, dots, dashes and underscores");
-            Assert.Equal(Renamed, editor.Document.Snapshot.ToString());
-            Assert.Equal(Overridden, File.ReadAllText(overrides));
-        }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        Rename(window, "services:\n  w", "web", "worker", "compose.yaml has a service named worker already");
+        Rename(window, "services:\n  w", "web", "my web", "A service's name has only letters, digits, dots, dashes and underscores");
+        Assert.Equal(Renamed, editor.Document.Snapshot.ToString());
+        Assert.Equal(Overridden, File.ReadAllText(overrides));
 
         static void Rename(MainWindow window, string after, string old, string name, string said)
         {
@@ -516,121 +549,93 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
         Assert.Contains(chosen, editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
     }
 
-    private void Go_to_declaration_in_a_compose_file_leads_to_the_dockerfile_and_project_services_declarations_variables_env_files_and_registry_pages()
+    private void Go_to_declaration_in_a_compose_file_leads_to_the_dockerfile_and_project_services_declarations_variables_env_files_and_registry_pages(MainWindow window)
     {
-        Shop.SkipWithoutNode(yaml: true);
-        MainWindow window = app.Open("ops/compose.yaml");
-        try
-        {
-            string compose = app.PathOf("ops/compose.yaml");
-            Ui.WaitFor(() => window.Session.Workspace?.Projects.Any(p => p.Name == "Api") == true, "the solution's projects");
+        string compose = app.PathOf("ops/compose.yaml");
+        window.OpenFile(compose);
+        Ui.Settle();
+        Ui.WaitFor(() => window.Session.Workspace?.Projects.Any(p => p.Name == "Api") == true, "the solution's projects");
 
-            Ui.Run(window, AppActions.ShowStructure);
-            Ui.WaitFor(() => window.StructureView.Rows.Any(r => r.Name == "depends_on"), "the compose file's outline in the Structure window");
-            Assert.Equal(["services", "api", "build"], window.StructureView.Rows.Take(3).Select(r => r.Name));
+        Ui.Run(window, AppActions.ShowStructure);
+        Ui.WaitFor(() => window.StructureView.Rows.Any(r => r.Name == "depends_on"), "the compose file's outline in the Structure window");
+        Assert.Equal(["services", "api", "build"], window.StructureView.Rows.Take(3).Select(r => r.Name));
 
-            GoFrom(window, compose, "dockerfile: ops/api.Dock");
-            Ui.WaitFor(() => window.Assist.Offered.Count == 2, "the build's Dockerfile and project offered");
-            Assert.Equal(["api.Dockerfile", "Api.csproj"], window.Assist.Offered);
-            Ui.Press(window, "ESCAPE");
+        GoFrom(window, compose, "dockerfile: ops/api.Dock");
+        Ui.WaitFor(() => window.Assist.Offered.Count == 2, "the build's Dockerfile and project offered");
+        Assert.Equal(["api.Dockerfile", "Api.csproj"], window.Assist.Offered);
+        Ui.Press(window, "ESCAPE");
 
-            Arrives(window, compose, "depends_on:\n      d", compose, new TextPosition(19, 2));
-            Arrives(window, compose, "links: [ca", compose, new TextPosition(25, 2));
-            Arrives(window, compose, "volumes_from:\n      - cac", compose, new TextPosition(25, 2));
-            Arrives(window, compose, "network_mode: service:d", compose, new TextPosition(19, 2));
-            Arrives(window, compose, "service: ba", app.PathOf("ops/common.yaml"), new TextPosition(1, 2));
+        Arrives(window, compose, "depends_on:\n      d", compose, new TextPosition(19, 2));
+        Arrives(window, compose, "links: [ca", compose, new TextPosition(25, 2));
+        Arrives(window, compose, "volumes_from:\n      - cac", compose, new TextPosition(25, 2));
+        Arrives(window, compose, "network_mode: service:d", compose, new TextPosition(19, 2));
+        Arrives(window, compose, "service: ba", app.PathOf("ops/common.yaml"), new TextPosition(1, 2));
 
-            Arrives(window, compose, "      - da", compose, new TextPosition(31, 2));
-            Arrives(window, compose, "      - back", compose, new TextPosition(33, 2));
-            Arrives(window, compose, "      - tok", compose, new TextPosition(35, 2));
+        Arrives(window, compose, "      - da", compose, new TextPosition(31, 2));
+        Arrives(window, compose, "      - back", compose, new TextPosition(33, 2));
+        Arrives(window, compose, "      - tok", compose, new TextPosition(35, 2));
 
-            Arrives(window, compose, "$DB_PASS", app.PathOf("ops/.env"), new TextPosition(1, 0));
-            Arrives(window, compose, "${REGIS", app.PathOf("ops/.env"), new TextPosition(0, 0));
-            Arrives(window, compose, "      - api.e", app.PathOf("ops/api.env"), new TextPosition(0, 0));
+        Arrives(window, compose, "$DB_PASS", app.PathOf("ops/.env"), new TextPosition(1, 0));
+        Arrives(window, compose, "${REGIS", app.PathOf("ops/.env"), new TextPosition(0, 0));
+        Arrives(window, compose, "      - api.e", app.PathOf("ops/api.env"), new TextPosition(0, 0));
 
-            GoFrom(window, compose, "image: postgres:1");
-            Ui.WaitFor(() => window.Browsed.Count > 0, "postgres's page opened");
-            Assert.Equal("https://hub.docker.com/_/postgres", window.Browsed[^1].AbsoluteUri);
-        }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        GoFrom(window, compose, "image: postgres:1");
+        Ui.WaitFor(() => window.Browsed.Count > 0, "postgres's page opened");
+        Assert.Equal("https://hub.docker.com/_/postgres", window.Browsed[^1].AbsoluteUri);
     }
 
     /// <summary>Add Docker Support's Dockerfile and .dockerignore come into the Explorer as their own rows alone, every other
     /// row shown staying the row it was, and Undo takes both away.</summary>
-    private void Add_docker_support_writes_the_projects_dockerfile_and_the_contexts_dockerignore_and_undo_takes_both_away()
+    private void Add_docker_support_writes_the_projects_dockerfile_and_the_contexts_dockerignore_and_undo_takes_both_away(MainWindow window)
     {
-        MainWindow window = app.Open(null);
-        try
-        {
-            AwaitEvaluated(window);
-            string dockerfile = app.PathOf("Api/Dockerfile");
-            string ignore = app.PathOf(".dockerignore");
-            window.ExplorerView.Reveal(app.PathOf("Api/Program.cs"));
-            window.ExplorerView.Reveal(app.PathOf("Worker/Program.cs"));
-            Ui.Settle();
-            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Api"), "Add", "Docker Support…");
-            DockerSupportDialog dialog = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<DockerSupportDialog>()));
-            Assert.Equal(DockerSupportKind.Dockerfile, dialog.Chosen);
-            FilesFollowed.Check(window, "Add Docker Support", [dockerfile, ignore], dialog.Accept);
-            Assert.Contains(window.ExplorerView.Tree.Rows, r => r.Path == dockerfile);
+        string dockerfile = app.PathOf("Api/Dockerfile");
+        string ignore = app.PathOf(".dockerignore");
+        window.ExplorerView.Reveal(app.PathOf("Api/Program.cs"));
+        window.ExplorerView.Reveal(app.PathOf("Worker/Program.cs"));
+        Ui.Settle();
+        Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Api"), "Add", "Docker Support…");
+        DockerSupportDialog dialog = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<DockerSupportDialog>()));
+        Assert.Equal(DockerSupportKind.Dockerfile, dialog.Chosen);
+        FilesFollowed.Check(window, "Add Docker Support", [dockerfile, ignore], dialog.Accept);
+        Assert.Contains(window.ExplorerView.Tree.Rows, r => r.Path == dockerfile);
 
-            Assert.Equal(Shop.Dockerfile, File.ReadAllText(dockerfile));
-            Assert.Equal(DockerFiles.Ignore, File.ReadAllText(ignore));
-            Assert.Equal(dockerfile, window.EditorArea.Active?.Path);
+        Assert.Equal(Shop.Dockerfile, File.ReadAllText(dockerfile));
+        Assert.Equal(DockerFiles.Ignore, File.ReadAllText(ignore));
+        Assert.Equal(dockerfile, window.EditorArea.Active?.Path);
 
-            window.OpenFile(ignore);
-            Ui.Settle();
-            Assert.Equal(("Ignore", "#"), (window.EditorArea.Active!.Language.Name, window.EditorArea.Active.Language.LineComment));
-            Assert.Equal("#", Language.ForPath(app.PathOf("ops/.env")).LineComment);
+        window.OpenFile(ignore);
+        Ui.Settle();
+        Assert.Equal(("Ignore", "#"), (window.EditorArea.Active!.Language.Name, window.EditorArea.Active.Language.LineComment));
+        Assert.Equal("#", Language.ForPath(app.PathOf("ops/.env")).LineComment);
 
-            List<string> asked = Answer(window);
-            window.ExplorerView.Reveal(app.PathOf("Api/Api.csproj"));
-            Ui.Settle();
-            Ui.ClickRow(window, Row(window, NodeKind.Project, "Api"));
-            Ui.Run(window, EditorActions.Undo);
-            Assert.Equal(["Undo"], asked);
-            Assert.False(File.Exists(dockerfile), $"Undo left the Dockerfile: {window.Status}");
-            Assert.False(File.Exists(ignore), $"Undo left the .dockerignore: {window.Status}");
-        }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        List<string> asked = Answer(window);
+        window.ExplorerView.Reveal(app.PathOf("Api/Api.csproj"));
+        Ui.Settle();
+        Ui.ClickRow(window, Row(window, NodeKind.Project, "Api"));
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal(["Undo"], asked);
+        Assert.False(File.Exists(dockerfile), $"Undo left the Dockerfile: {window.Status}");
+        Assert.False(File.Exists(ignore), $"Undo left the .dockerignore: {window.Status}");
     }
 
     /// <summary>Add > Docker Support is greyed on the class library, which makes no program to run, saying it is no service,
     /// and offered on the worker, a program; its dialog on the web app shows each way of building the image whole, its
     /// words wrapped within the dialog.</summary>
-    private void Add_docker_support_is_greyed_on_a_class_library_saying_why_and_its_dialog_shows_each_choice_whole()
+    private void Add_docker_support_is_greyed_on_a_class_library_saying_why_and_its_dialog_shows_each_choice_whole(MainWindow window)
     {
-        MainWindow window = app.Open(null);
-        try
-        {
-            AwaitEvaluated(window);
-            window.ExplorerView.Reveal(app.PathOf("Lib/Prices.cs"));
-            window.ExplorerView.Reveal(app.PathOf("Worker/Program.cs"));
-            Ui.Settle();
-            MenuItem lib = DockerSupportItem(window, "Lib");
-            Assert.False(lib.IsEnabled, "Add > Docker Support is offered on a class library, whose Dockerfile could run nothing");
-            Assert.Equal("Lib is not a service: it makes no program to run in a container", Ui.WordsOf(lib, ToolTip.TipProperty));
-            Assert.True(DockerSupportItem(window, "Worker").IsEnabled, "Add > Docker Support is greyed on the worker, which is a program");
+        window.ExplorerView.Reveal(app.PathOf("Lib/Prices.cs"));
+        window.ExplorerView.Reveal(app.PathOf("Worker/Program.cs"));
+        Ui.Settle();
+        MenuItem lib = DockerSupportItem(window, "Lib");
+        Assert.False(lib.IsEnabled, "Add > Docker Support is offered on a class library, whose Dockerfile could run nothing");
+        Assert.Equal("Lib is not a service: it makes no program to run in a container", Ui.WordsOf(lib, ToolTip.TipProperty));
+        Assert.True(DockerSupportItem(window, "Worker").IsEnabled, "Add > Docker Support is greyed on the worker, which is a program");
 
-            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Api"), "Add", "Docker Support…");
-            DockerSupportDialog dialog = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<DockerSupportDialog>()));
-            dialog.Close();
-            Ui.Settle();
-            Assert.False(File.Exists(app.PathOf("Api/Dockerfile")), "Closing Add Docker Support's dialog wrote a Dockerfile");
-        }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Api"), "Add", "Docker Support…");
+        DockerSupportDialog dialog = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<DockerSupportDialog>()));
+        dialog.Close();
+        Ui.Settle();
+        Assert.False(File.Exists(app.PathOf("Api/Dockerfile")), "Closing Add Docker Support's dialog wrote a Dockerfile");
     }
 
     /// <summary>A project's Add > Docker Support item, as its row's menu shows it, the menu closed again.</summary>
@@ -648,7 +653,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
     /// secret (its line leaves out the lower-case spelling alone), is given the line leaving every spelling out, in its own
     /// line breaks, the rest of it as it was; Undo takes the line back with the Dockerfile. One that leaves every spelling
     /// out already, or every file, is given nothing, and one taking nuget.config back after leaving it out is.</summary>
-    private void Add_docker_support_adds_the_line_keeping_nuget_config_out_to_a_dockerignore_there_and_undo_takes_it_back()
+    private void Add_docker_support_adds_the_line_keeping_nuget_config_out_to_a_dockerignore_there_and_undo_takes_it_back(MainWindow window)
     {
         foreach ((string had, bool kept) in ((string, bool)[])[(DockerFiles.Ignore, false), ("*\n", false), ("# Mine\nbin/\n**/[Nn]u[Gg]et.[Cc]onfig\n", false),
             ("**/nuget.config\n", true), ("**/[Nn][Uu][Gg][Ee][Tt].[Cc][Oo][Nn][Ff][Ii][Gg]\n!**/NuGet.Config\n", true), ("nuget.config\nNuGet.Config\n", true)])
@@ -660,156 +665,120 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
         const string Had = "# The team's own.\r\n**/bin\r\n**/obj\r\n**/nuget.config";
         string ignore = app.PathOf(".dockerignore");
         File.WriteAllText(ignore, Had);
-        MainWindow window = app.Open(null);
-        try
-        {
-            AwaitEvaluated(window);
-            string dockerfile = app.PathOf("Api/Dockerfile");
-            Assert.Null(Ui.Await(window.AddDockerSupportAsync(app.PathOf("Api/Api.csproj"), DockerSupportKind.Dockerfile), "Docker Support added"));
-            Assert.Equal($"{Had}\r\n{DockerFiles.NuGetConfigIgnored}\r\n", File.ReadAllText(ignore));
-            Assert.Contains("--mount=type=secret,id=nugetconfig,", File.ReadAllText(dockerfile), StringComparison.Ordinal);
-            Assert.Contains("the line keeping nuget.config", window.Status, StringComparison.Ordinal);
+        string dockerfile = app.PathOf("Api/Dockerfile");
+        Assert.Null(Ui.Await(window.AddDockerSupportAsync(app.PathOf("Api/Api.csproj"), DockerSupportKind.Dockerfile), "Docker Support added"));
+        Assert.Equal($"{Had}\r\n{DockerFiles.NuGetConfigIgnored}\r\n", File.ReadAllText(ignore));
+        Assert.Contains("--mount=type=secret,id=nugetconfig,", File.ReadAllText(dockerfile), StringComparison.Ordinal);
+        Assert.Contains("the line keeping nuget.config", window.Status, StringComparison.Ordinal);
 
-            List<string> asked = Answer(window);
-            window.ExplorerView.Reveal(app.PathOf("Api/Api.csproj"));
-            Ui.Settle();
-            Ui.ClickRow(window, Row(window, NodeKind.Project, "Api"));
-            Ui.Run(window, EditorActions.Undo);
-            Assert.Equal(["Undo"], asked);
-            Assert.Equal(Had, File.ReadAllText(ignore));
-            Assert.False(File.Exists(dockerfile), $"Undo left the Dockerfile: {window.Status}");
-        }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        List<string> asked = Answer(window);
+        window.ExplorerView.Reveal(app.PathOf("Api/Api.csproj"));
+        Ui.Settle();
+        Ui.ClickRow(window, Row(window, NodeKind.Project, "Api"));
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal(["Undo"], asked);
+        Assert.Equal(Had, File.ReadAllText(ignore));
+        Assert.False(File.Exists(dockerfile), $"Undo left the Dockerfile: {window.Status}");
     }
 
-    private void Add_docker_support_by_the_sdk_sets_a_workers_container_properties_and_leaves_the_rest_of_its_project_file_as_it_was()
+    private void Add_docker_support_by_the_sdk_sets_a_workers_container_properties_and_leaves_the_rest_of_its_project_file_as_it_was(MainWindow window)
     {
-        MainWindow window = app.Open(null);
-        try
-        {
-            AwaitEvaluated(window);
-            string worker = app.PathOf("Worker/Worker.csproj");
-            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Worker"), "Add", "Docker Support…");
-            DockerSupportDialog dialog = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<DockerSupportDialog>()));
-            dialog.Chosen = DockerSupportKind.Sdk;
-            dialog.Accept();
-            Ui.Settle();
+        string worker = app.PathOf("Worker/Worker.csproj");
+        Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Worker"), "Add", "Docker Support…");
+        DockerSupportDialog dialog = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<DockerSupportDialog>()));
+        dialog.Chosen = DockerSupportKind.Sdk;
+        dialog.Accept();
+        Ui.Settle();
 
-            // The property commented out stays as it was, setting nothing: the one MSBuild reads goes with the other.
-            string set = Shop.Worker.Replace("    <Nullable>enable</Nullable>\r\n", "    <Nullable>enable</Nullable>\r\n"
-                + "    <EnableSdkContainerSupport>true</EnableSdkContainerSupport>\r\n    <ContainerRepository>worker</ContainerRepository>\r\n", StringComparison.Ordinal);
-            Assert.Equal(set, File.ReadAllText(worker));
-            Assert.False(File.Exists(app.PathOf("Worker/Dockerfile")), "The SDK's container support wrote a Dockerfile too");
+        // The property commented out stays as it was, setting nothing: the one MSBuild reads goes with the other.
+        string set = Shop.Worker.Replace("    <Nullable>enable</Nullable>\r\n", "    <Nullable>enable</Nullable>\r\n"
+            + "    <EnableSdkContainerSupport>true</EnableSdkContainerSupport>\r\n    <ContainerRepository>worker</ContainerRepository>\r\n", StringComparison.Ordinal);
+        Assert.Equal(set, File.ReadAllText(worker));
+        Assert.False(File.Exists(app.PathOf("Worker/Dockerfile")), "The SDK's container support wrote a Dockerfile too");
 
-            Assert.Null(Ui.Await(window.AddDockerSupportAsync(worker, DockerSupportKind.Sdk), "Docker Support added"));
-            Assert.Equal(set, File.ReadAllText(worker));
-        }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        Assert.Null(Ui.Await(window.AddDockerSupportAsync(worker, DockerSupportKind.Sdk), "Docker Support added"));
+        Assert.Equal(set, File.ReadAllText(worker));
     }
 
-    private void Add_docker_compose_runs_an_app_using_npgsql_beside_postgres_it_waits_for_with_its_connection_string_and_lists_the_file_in_the_solution()
+    private void Add_docker_compose_runs_an_app_using_npgsql_beside_postgres_it_waits_for_with_its_connection_string_and_lists_the_file_in_the_solution(MainWindow window)
     {
-        MainWindow window = app.Open(null);
-        try
-        {
-            AwaitEvaluated(window);
-            Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Solution, "Shop"), "Add", "Docker Compose…");
-            DockerComposeDialog dialog = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<DockerComposeDialog>()));
-            UiRulesTests.HoldsToRowHeight("Add Docker Compose", dialog);
-            Assert.Equal([("Api", "no Dockerfile: Docker Support adds one"), ("Worker", "no Dockerfile: Docker Support adds one")],
-                dialog.Projects.Select(p => (p.Name, p.Detail.English)));
-            CheckChoice postgres = Assert.Single(dialog.Services);
-            Assert.Equal(("postgres", "postgres:19, for Api"), (postgres.Name, postgres.Detail.English));
-            dialog.Projects.Single(p => p.Name == "Worker").IsChosen = false;
-            dialog.Close(true);
-            Ui.Settle();
+        Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Solution, "Shop"), "Add", "Docker Compose…");
+        DockerComposeDialog dialog = DialogButtonsTests.Check(Assert.Single(window.OwnedWindows.OfType<DockerComposeDialog>()));
+        UiRulesTests.HoldsToRowHeight("Add Docker Compose", dialog);
+        Assert.Equal([("Api", "no Dockerfile: Docker Support adds one"), ("Worker", "no Dockerfile: Docker Support adds one")],
+            dialog.Projects.Select(p => (p.Name, p.Detail.English)));
+        CheckChoice postgres = Assert.Single(dialog.Services);
+        Assert.Equal(("postgres", "postgres:19, for Api"), (postgres.Name, postgres.Detail.English));
+        dialog.Projects.Single(p => p.Name == "Worker").IsChosen = false;
+        dialog.Close(true);
+        Ui.Settle();
 
-            string compose = app.PathOf("compose.yaml");
-            Assert.Equal(Shop.Compose, File.ReadAllText(compose));
-            Assert.Equal(Shop.Dockerfile, File.ReadAllText(app.PathOf("Api/Dockerfile")));
-            Assert.Contains("<Folder Name=\"/Solution Items/\">\r\n    <File Path=\"compose.yaml\" />\r\n  </Folder>", File.ReadAllText(app.PathOf("Shop.slnx")), StringComparison.Ordinal);
-            Assert.Equal(compose, window.EditorArea.Active?.Path);
+        string compose = app.PathOf("compose.yaml");
+        Assert.Equal(Shop.Compose, File.ReadAllText(compose));
+        Assert.Equal(Shop.Dockerfile, File.ReadAllText(app.PathOf("Api/Dockerfile")));
+        Assert.Contains("<Folder Name=\"/Solution Items/\">\r\n    <File Path=\"compose.yaml\" />\r\n  </Folder>", File.ReadAllText(app.PathOf("Shop.slnx")), StringComparison.Ordinal);
+        Assert.Equal(compose, window.EditorArea.Active?.Path);
 
-            List<string> asked = Answer(window);
-            Ui.ClickRow(window, Row(window, NodeKind.Solution, "Shop"));
-            Ui.Run(window, EditorActions.Undo);
-            Assert.Equal(["Undo"], asked);
-            Assert.False(File.Exists(compose), $"Undo left compose.yaml: {window.Status}");
-            Assert.False(File.Exists(app.PathOf("Api/Dockerfile")), "Undo left Api's Dockerfile");
-            Assert.Equal(Shop.Solution, File.ReadAllText(app.PathOf("Shop.slnx")));
-        }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        List<string> asked = Answer(window);
+        Ui.ClickRow(window, Row(window, NodeKind.Solution, "Shop"));
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal(["Undo"], asked);
+        Assert.False(File.Exists(compose), $"Undo left compose.yaml: {window.Status}");
+        Assert.False(File.Exists(app.PathOf("Api/Dockerfile")), "Undo left Api's Dockerfile");
+        Assert.Equal(Shop.Solution, File.ReadAllText(app.PathOf("Shop.slnx")));
     }
 
     /// <summary>An Add that changes the project file or the solution open in an editor is one command with what it made:
     /// Undo puts the open file's text back (the SDK route's, its editor's own step; Add Docker Compose's, with the files it
     /// made taken away) and Redo makes them all again.</summary>
-    private void Undo_takes_back_an_adds_change_to_an_open_project_or_solution_with_what_it_made_and_redo_makes_them_again()
+    private void Undo_takes_back_an_adds_change_to_an_open_project_or_solution_with_what_it_made_and_redo_makes_them_again(MainWindow window)
     {
         string worker = app.PathOf("Worker/Worker.csproj");
-        MainWindow window = app.Open("Worker/Worker.csproj");
-        try
-        {
-            AwaitEvaluated(window);
-            List<string> asked = Answer(window);
-            OpenDocument project = window.EditorArea.Active!;
-            Assert.Null(Ui.Await(window.AddDockerSupportAsync(worker, DockerSupportKind.Sdk), "Docker Support added"));
-            string set = File.ReadAllText(worker);
-            Assert.Contains("<ContainerRepository>worker</ContainerRepository>", set, StringComparison.Ordinal);
-            Assert.Equal(Lf(set), Lf(project.Text.Snapshot.ToString()));
-            Ui.Run(window, EditorActions.Undo);
-            Assert.Equal(Lf(Shop.Worker), Lf(project.Text.Snapshot.ToString()));
-            Ui.Run(window, EditorActions.Redo);
-            Assert.Equal(Lf(set), Lf(project.Text.Snapshot.ToString()));
+        SwitchProject(window, app.Folder, "Shop to reopen");
+        window.OpenFile(worker);
+        Ui.Settle();
+        AwaitEvaluated(window);
+        List<string> asked = Answer(window);
+        OpenDocument project = window.EditorArea.Active!;
+        Assert.Null(Ui.Await(window.AddDockerSupportAsync(worker, DockerSupportKind.Sdk), "Docker Support added"));
+        string set = File.ReadAllText(worker);
+        Assert.Contains("<ContainerRepository>worker</ContainerRepository>", set, StringComparison.Ordinal);
+        Assert.Equal(Lf(set), Lf(project.Text.Snapshot.ToString()));
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal(Lf(Shop.Worker), Lf(project.Text.Snapshot.ToString()));
+        Ui.Run(window, EditorActions.Redo);
+        Assert.Equal(Lf(set), Lf(project.Text.Snapshot.ToString()));
 
-            window.OpenFile(app.PathOf("Shop.slnx"));
-            Ui.Settle();
-            OpenDocument solution = window.EditorArea.Active!;
-            Assert.Null(Ui.Await(window.AddDockerComposeAsync([app.PathOf("Api/Api.csproj")], ["postgres"]), "compose.yaml added"));
-            string[] made = [app.PathOf("compose.yaml"), app.PathOf("Api/Dockerfile"), app.PathOf(".dockerignore")];
-            string listed = File.ReadAllText(app.PathOf("Shop.slnx"));
-            Assert.Contains("compose.yaml", solution.Text.Snapshot.ToString(), StringComparison.Ordinal);
+        window.OpenFile(app.PathOf("Shop.slnx"));
+        Ui.Settle();
+        OpenDocument solution = window.EditorArea.Active!;
+        Assert.Null(Ui.Await(window.AddDockerComposeAsync([app.PathOf("Api/Api.csproj")], ["postgres"]), "compose.yaml added"));
+        string[] made = [app.PathOf("compose.yaml"), app.PathOf("Api/Dockerfile"), app.PathOf(".dockerignore")];
+        string listed = File.ReadAllText(app.PathOf("Shop.slnx"));
+        Assert.Contains("compose.yaml", solution.Text.Snapshot.ToString(), StringComparison.Ordinal);
 
-            window.OpenFile(app.PathOf("Shop.slnx"));
-            Ui.Settle();
-            Ui.Run(window, EditorActions.Undo);
-            Assert.Equal(["Undo"], asked);
-            Assert.Equal(Lf(Shop.Solution), Lf(solution.Text.Snapshot.ToString()));
-            Assert.True(made.All(m => !File.Exists(m)), $"Undo left [{string.Join(", ", made.Where(File.Exists).Select(Path.GetFileName))}]: {window.Status}");
+        window.OpenFile(app.PathOf("Shop.slnx"));
+        Ui.Settle();
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal(["Undo"], asked);
+        Assert.Equal(Lf(Shop.Solution), Lf(solution.Text.Snapshot.ToString()));
+        Assert.True(made.All(m => !File.Exists(m)), $"Undo left [{string.Join(", ", made.Where(File.Exists).Select(Path.GetFileName))}]: {window.Status}");
 
-            window.OpenFile(app.PathOf("Shop.slnx"));
-            Ui.Settle();
-            Ui.Run(window, EditorActions.Redo);
-            Assert.True(made.All(File.Exists), $"Redo did not make [{string.Join(", ", made.Where(m => !File.Exists(m)).Select(Path.GetFileName))}]: {window.Status}");
-            Assert.Equal(Lf(listed), Lf(solution.Text.Snapshot.ToString()));
-        }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        window.OpenFile(app.PathOf("Shop.slnx"));
+        Ui.Settle();
+        Ui.Run(window, EditorActions.Redo);
+        Assert.True(made.All(File.Exists), $"Redo did not make [{string.Join(", ", made.Where(m => !File.Exists(m)).Select(Path.GetFileName))}]: {window.Status}");
+        Assert.Equal(Lf(listed), Lf(solution.Text.Snapshot.ToString()));
     }
 
     /// <summary>A project at its build's context's root, beside its solution or opened on its own, is copied into the
     /// build's work folder (./), and its NuGet.config mounted there by the name the disk gives it, since the image's file
     /// system tells letter case apart.</summary>
-    private void Add_docker_support_on_a_project_at_its_contexts_root_copies_it_and_mounts_its_nuget_config_as_named_in_the_work_folder()
+    private static void Add_docker_support_on_a_project_at_its_contexts_root_copies_it_and_mounts_its_nuget_config_as_named_in_the_work_folder(MainWindow window)
     {
         foreach (bool solution in (bool[])[true, false])
         {
-            string written = File.ReadAllText(DockerSupportAtRoot(solution));
+            string written = File.ReadAllText(DockerSupportAtRoot(solution, window));
             Assert.True(written.Contains("COPY [\"Tiny.csproj\", \"./\"]\n# nuget.config, which may hold a feed's password, is mounted for each restore as a secret, so no layer keeps it.\n"
                 + "RUN --mount=type=secret,id=nugetconfig,target=/src/NuGet.config,required=true dotnet restore \"./Tiny.csproj\"\n", StringComparison.Ordinal),
                 $"Opened as {(solution ? "Tiny.slnx" : "Tiny.csproj")}, the project at the context's root was not copied into the work folder as it is named:\n{written}");
@@ -913,19 +882,27 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
 
     /// <summary>Add Docker Support's Dockerfile for a console app at its folder's root, opened beside its solution or on
     /// its own: the Dockerfile's path.</summary>
-    private static string DockerSupportAtRoot(bool solution)
+    private static string DockerSupportAtRoot(bool solution, MainWindow? shared = null)
     {
         string folder = Tiny(solution ? "docker-beside-" : "docker-alone-", solution);
-        MainWindow window = OpenOwn(Path.Combine(folder, solution ? "Tiny.slnx" : "Tiny.csproj"));
+        string opened = Path.Combine(folder, solution ? "Tiny.slnx" : "Tiny.csproj");
+        MainWindow window = shared ?? OpenOwn(opened);
         try
         {
+            if (shared is not null)
+            {
+                SwitchProject(window, opened, "Tiny to open");
+            }
             Ui.WaitFor(() => window.Session.Workspace?.Projects is [{ IsEvaluated: true }], "the project evaluated", TimeSpan.FromMinutes(2));
             Assert.Null(Ui.Await(window.AddDockerSupportAsync(Path.Combine(PathNames.Canonical(folder), "Tiny.csproj"), DockerSupportKind.Dockerfile), "Docker Support added"));
             return Path.Combine(folder, "Dockerfile");
         }
         finally
         {
-            window.Close();
+            if (shared is null)
+            {
+                window.Close();
+            }
         }
     }
 
@@ -933,7 +910,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
     /// folder when its COPY lines read the project's files there, from the solution's when they read them from it, on the
     /// ports it sets (ASPNETCORE_HTTP_PORTS, else ASP.NET Core's 8080), never its launch profiles'; Passenger's own new
     /// Dockerfile, from the solution's folder on the launch profiles' port, given the nuget.config it mounts as a secret.</summary>
-    private void Add_docker_compose_builds_a_projects_own_dockerfile_from_the_folder_it_copies_from_on_the_ports_it_sets()
+    private static void Add_docker_compose_builds_a_projects_own_dockerfile_from_the_folder_it_copies_from_on_the_ports_it_sets(MainWindow window)
     {
         string folder = Fresh("docker-own-",
             ("Mall.slnx", "<Solution>\n  <Project Path=\"Api/Api.csproj\" />\n  <Project Path=\"Shop/Shop.csproj\" />\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n"),
@@ -947,34 +924,27 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
                 + "COPY [\"nuget.config\", \"./\"]\nCOPY [\"Web/Web.csproj\", \"Web/\"]\nRUN dotnet restore \"Web/Web.csproj\"\nCOPY . .\n"
                 + "RUN dotnet publish \"Web/Web.csproj\" -c Release -o /app/publish\n\nFROM base AS final\nCOPY --from=build /app/publish .\nENTRYPOINT [\"dotnet\", \"Web.dll\"]\n"),
             ("Shop/Shop.csproj", WebProject), ("Shop/Program.cs", WebProgram), ("Shop/Properties/launchSettings.json", Profile(5080)));
-        MainWindow window = OpenOwn(Path.Combine(folder, "Mall.slnx"));
-        try
+        SwitchProject(window, Path.Combine(folder, "Mall.slnx"), "Mall to open");
+        AwaitEvaluated(window, 3);
+        string root = PathNames.Canonical(folder);
+        Assert.Null(Ui.Await(window.AddDockerComposeAsync([.. ((string[])["Api", "Shop", "Web"]).Select(p => Path.Combine(root, p, $"{p}.csproj"))], []), "compose.yaml added"));
+        string compose = File.ReadAllText(Path.Combine(folder, "compose.yaml"));
+        Assert.Equal("services:\n"
+            + "  api:\n    build:\n      context: Api\n      dockerfile: Dockerfile\n    image: api\n    ports:\n      - \"5000:5000\"\n"
+            + "  shop:\n    build:\n      context: .\n      dockerfile: Shop/Dockerfile\n      secrets:\n        - nugetconfig\n    image: shop\n    ports:\n      - \"5080:5080\"\n"
+            + "  web:\n    build:\n      context: .\n      dockerfile: Web/Dockerfile\n    image: web\n    ports:\n      - \"8080:8080\"\n"
+            + "\nsecrets:\n  nugetconfig:\n    file: nuget.config\n", compose);
+        Assert.True(File.Exists(Path.Combine(folder, "Shop", "Dockerfile")), "Shop, with no Dockerfile, was given none");
+        if (Docker.WhyNot is null)
         {
-            AwaitEvaluated(window, 3);
-            string root = PathNames.Canonical(folder);
-            Assert.Null(Ui.Await(window.AddDockerComposeAsync([.. ((string[])["Api", "Shop", "Web"]).Select(p => Path.Combine(root, p, $"{p}.csproj"))], []), "compose.yaml added"));
-            string compose = File.ReadAllText(Path.Combine(folder, "compose.yaml"));
-            Assert.Equal("services:\n"
-                + "  api:\n    build:\n      context: Api\n      dockerfile: Dockerfile\n    image: api\n    ports:\n      - \"5000:5000\"\n"
-                + "  shop:\n    build:\n      context: .\n      dockerfile: Shop/Dockerfile\n      secrets:\n        - nugetconfig\n    image: shop\n    ports:\n      - \"5080:5080\"\n"
-                + "  web:\n    build:\n      context: .\n      dockerfile: Web/Dockerfile\n    image: web\n    ports:\n      - \"8080:8080\"\n"
-                + "\nsecrets:\n  nugetconfig:\n    file: nuget.config\n", compose);
-            Assert.True(File.Exists(Path.Combine(folder, "Shop", "Dockerfile")), "Shop, with no Dockerfile, was given none");
-            if (Docker.WhyNot is null)
-            {
-                Docker.Run("compose", "-f", Path.Combine(folder, "compose.yaml"), "config", "--quiet");
-            }
-        }
-        finally
-        {
-            window.Close();
+            Docker.Run("compose", "-f", Path.Combine(folder, "compose.yaml"), "config", "--quiet");
         }
     }
 
     /// <summary>Each connection string an app has is pointed at the backing service its value is for, its database kept:
     /// Npgsql's Host= at postgres, made with that database; SqlClient's Server= at SQL Server, whose image makes no
     /// database, as a comment says; Redis' host:port at redis; SQLite's Data Source= file left as the app has it.</summary>
-    private void Add_docker_compose_points_each_connection_string_at_the_service_its_value_is_for_and_keeps_its_database()
+    private static void Add_docker_compose_points_each_connection_string_at_the_service_its_value_is_for_and_keeps_its_database(MainWindow window)
     {
         string folder = Fresh("docker-strings-",
             ("Orders.slnx", "<Solution>\n  <Project Path=\"Orders/Orders.csproj\" />\n</Solution>\n"),
@@ -986,30 +956,23 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             ("Orders/appsettings.json", "{\n  \"ConnectionStrings\": {\n    \"Main\": \"Host=localhost;Database=orders;Username=app;Password=secret\",\n"
                 + "    \"Reports\": \"Server=localhost;Database=reports;User Id=sa;Password=secret;TrustServerCertificate=True\",\n"
                 + "    \"Cache\": \"localhost:6379,abortConnect=false\",\n    \"Local\": \"Data Source=orders.db\"\n  }\n}\n"));
-        MainWindow window = OpenOwn(Path.Combine(folder, "Orders.slnx"));
-        try
+        SwitchProject(window, Path.Combine(folder, "Orders.slnx"), "Orders to open");
+        AwaitEvaluated(window, 1);
+        Assert.Null(Ui.Await(window.AddDockerComposeAsync([Path.Combine(PathNames.Canonical(folder), "Orders", "Orders.csproj")], ["postgres", "sqlserver", "redis"]), "compose.yaml added"));
+        string compose = File.ReadAllText(Path.Combine(folder, "compose.yaml"));
+        Assert.Contains("    environment:\n"
+            + "      ConnectionStrings__Main: \"Host=postgres;Port=5432;Database=orders;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}\"\n"
+            + "      ConnectionStrings__Reports: \"Server=sqlserver,1433;Database=reports;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Passenger_dev1};TrustServerCertificate=True\"\n"
+            + "      ConnectionStrings__Cache: \"redis:6379\"\n    depends_on:\n", compose, StringComparison.Ordinal);
+        Assert.DoesNotContain("ConnectionStrings__Local", compose, StringComparison.Ordinal);
+        Assert.Contains("  postgres:\n    image: postgres:19\n    environment:\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}\n      POSTGRES_DB: orders\n"
+            + "    volumes:\n      - postgres-data:/var/lib/postgresql\n", compose, StringComparison.Ordinal);
+        Assert.Contains("  sqlserver:\n    # SQL Server's image makes no database: reports is the app's to make (EF Core's Migrate or EnsureCreated) or yours, with sqlcmd\n"
+            + "    image: mcr.microsoft.com/mssql/server:2025-latest\n    platform: linux/amd64\n    environment:\n      ACCEPT_EULA: \"Y\"\n", compose, StringComparison.Ordinal);
+        Assert.Contains("  redis:\n    image: redis:8\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n", compose, StringComparison.Ordinal);
+        if (Docker.WhyNot is null)
         {
-            AwaitEvaluated(window, 1);
-            Assert.Null(Ui.Await(window.AddDockerComposeAsync([Path.Combine(PathNames.Canonical(folder), "Orders", "Orders.csproj")], ["postgres", "sqlserver", "redis"]), "compose.yaml added"));
-            string compose = File.ReadAllText(Path.Combine(folder, "compose.yaml"));
-            Assert.Contains("    environment:\n"
-                + "      ConnectionStrings__Main: \"Host=postgres;Port=5432;Database=orders;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}\"\n"
-                + "      ConnectionStrings__Reports: \"Server=sqlserver,1433;Database=reports;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Passenger_dev1};TrustServerCertificate=True\"\n"
-                + "      ConnectionStrings__Cache: \"redis:6379\"\n    depends_on:\n", compose, StringComparison.Ordinal);
-            Assert.DoesNotContain("ConnectionStrings__Local", compose, StringComparison.Ordinal);
-            Assert.Contains("  postgres:\n    image: postgres:19\n    environment:\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}\n      POSTGRES_DB: orders\n"
-                + "    volumes:\n      - postgres-data:/var/lib/postgresql\n", compose, StringComparison.Ordinal);
-            Assert.Contains("  sqlserver:\n    # SQL Server's image makes no database: reports is the app's to make (EF Core's Migrate or EnsureCreated) or yours, with sqlcmd\n"
-                + "    image: mcr.microsoft.com/mssql/server:2025-latest\n    platform: linux/amd64\n    environment:\n      ACCEPT_EULA: \"Y\"\n", compose, StringComparison.Ordinal);
-            Assert.Contains("  redis:\n    image: redis:8\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n", compose, StringComparison.Ordinal);
-            if (Docker.WhyNot is null)
-            {
-                Docker.Run("compose", "-f", Path.Combine(folder, "compose.yaml"), "config", "--quiet");
-            }
-        }
-        finally
-        {
-            window.Close();
+            Docker.Run("compose", "-f", Path.Combine(folder, "compose.yaml"), "config", "--quiet");
         }
     }
 
@@ -1207,28 +1170,18 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
     /// at /var/lib/postgresql/data, SQL Server 2022, Redis 7) keeps them as written: Add > Docker Compose refuses, the
     /// solution having one, and a project joining it as a service leaves every line there, so no one's data is handed to
     /// a major it was not made by.</summary>
-    private void A_compose_file_written_before_keeps_its_backing_services_majors_and_mounts_as_a_project_joins_it()
+    private void A_compose_file_written_before_keeps_its_backing_services_majors_and_mounts_as_a_project_joins_it(MainWindow window)
     {
         File.WriteAllText(app.PathOf("compose.yaml"), EarlierServices + EarlierRest);
-        MainWindow window = app.Open(null);
-        try
+        Assert.Null(window.ShowDockerCompose());
+        Assert.Contains("has a compose file already", window.Status, StringComparison.Ordinal);
+        using (Passenger.App.Editors.CommandHistory.Recording made = window.EditorArea.Commands.Record("Join compose.yaml"))
         {
-            AwaitEvaluated(window);
-            Assert.Null(window.ShowDockerCompose());
-            Assert.Contains("has a compose file already", window.Status, StringComparison.Ordinal);
-            using (Passenger.App.Editors.CommandHistory.Recording made = window.EditorArea.Commands.Record("Join compose.yaml"))
-            {
-                Assert.Null(Ui.Await(window.AddComposeServiceAsync(app.PathOf("Worker/Worker.csproj"), made), "Worker to join compose.yaml"));
-            }
-            string compose = File.ReadAllText(app.PathOf("compose.yaml"));
-            Assert.True(compose.StartsWith(EarlierServices + "  worker:\n    build:\n", StringComparison.Ordinal) && compose.EndsWith(EarlierRest, StringComparison.Ordinal),
-                $"Worker's joining changed the services compose.yaml had, or what follows them:\n{compose}");
+            Assert.Null(Ui.Await(window.AddComposeServiceAsync(app.PathOf("Worker/Worker.csproj"), made), "Worker to join compose.yaml"));
         }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+        string compose = File.ReadAllText(app.PathOf("compose.yaml"));
+        Assert.True(compose.StartsWith(EarlierServices + "  worker:\n    build:\n", StringComparison.Ordinal) && compose.EndsWith(EarlierRest, StringComparison.Ordinal),
+            $"Worker's joining changed the services compose.yaml had, or what follows them:\n{compose}");
     }
 
     /// <summary>The services of a compose.yaml as Add > Docker Compose wrote it before its backing services moved a major.</summary>
@@ -1289,7 +1242,7 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
 
     /// <summary>A project gets ASP.NET Core's image when the framework reaches it through a project it references (as
     /// evaluated) or a package (as its restore says), not only through its own SDK.</summary>
-    private void Add_docker_support_gives_a_project_that_asp_net_core_reaches_through_a_reference_or_a_package_the_aspnet_image()
+    private static void Add_docker_support_gives_a_project_that_asp_net_core_reaches_through_a_reference_or_a_package_the_aspnet_image(MainWindow window)
     {
         const string Console = $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n";
         string folder = Fresh("docker-aspnet-",
@@ -1307,31 +1260,23 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             "Kit's pack", Restore.Limit + TestFolders.Spare);
         Assert.True(packed.Succeeded, $"Kit did not pack: {packed.Output}{packed.Error}");
         Restore.Run(Path.Combine(folder, "ByPackage", "ByPackage.csproj"));
-        MainWindow window = OpenOwn(Path.Combine(folder, "Kit.slnx"));
-        try
+        SwitchProject(window, Path.Combine(folder, "Kit.slnx"), "Kit to open");
+        AwaitEvaluated(window, 3);
+        string root = PathNames.Canonical(folder);
+        foreach (string project in (string[])["ByReference", "ByPackage"])
         {
-            AwaitEvaluated(window, 3);
-            string root = PathNames.Canonical(folder);
-            foreach (string project in (string[])["ByReference", "ByPackage"])
-            {
-                Assert.Null(Ui.Await(window.AddDockerSupportAsync(Path.Combine(root, project, $"{project}.csproj"), DockerSupportKind.Dockerfile), "Docker Support added"));
-                string written = File.ReadAllText(Path.Combine(folder, project, "Dockerfile"));
-                Assert.True(written.Contains($"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\n", StringComparison.Ordinal),
-                    $"{project}, which ASP.NET Core reaches, was not given the aspnet image:\n{written}");
-            }
-        }
-        finally
-        {
-            window.Close();
+            Assert.Null(Ui.Await(window.AddDockerSupportAsync(Path.Combine(root, project, $"{project}.csproj"), DockerSupportKind.Dockerfile), "Docker Support added"));
+            string written = File.ReadAllText(Path.Combine(folder, project, "Dockerfile"));
+            Assert.True(written.Contains($"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\n", StringComparison.Ordinal),
+                $"{project}, which ASP.NET Core reaches, was not given the aspnet image:\n{written}");
         }
     }
 
     /// <summary>Go to Declaration on a build takes the project the final stage's ENTRYPOINT runs (its own, or the stage's it
     /// is FROM), never an earlier stage's nor a comment's; a variable is Compose's when the .env beside the file sets it, so
     /// one only a service's env_file sets is said not set for Compose, and $$VAR, a dollar sign written whole, is none.</summary>
-    private void Go_to_declaration_in_a_compose_file_takes_the_final_stages_entrypoint_and_its_variables_as_compose_reads_them()
+    private void Go_to_declaration_in_a_compose_file_takes_the_final_stages_entrypoint_and_its_variables_as_compose_reads_them(MainWindow window)
     {
-        Shop.SkipWithoutNode(yaml: true);
         string compose = app.PathOf("ops2/compose.yaml");
         const string Text = "services:\n  earlier:\n    build:\n      context: ..\n      dockerfile: ops2/earlier.Dockerfile\n  commented:\n    build:\n      context: ..\n"
             + "      dockerfile: ops2/commented.Dockerfile\n    env_file:\n      - web.env\n    environment:\n      MODE: ${ASPNETCORE_ENVIRONMENT}\n"
@@ -1344,32 +1289,25 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             + $"FROM {SupportedVersions.Images.Containers.DotnetAspnet} AS final\nWORKDIR /app\nENTRYPOINT [\"dotnet\", \"Api.dll\"]\n");
         File.WriteAllText(app.PathOf("ops2/commented.Dockerfile"), $"# ENTRYPOINT [\"dotnet\", \"Worker.dll\"]\nFROM {SupportedVersions.Images.Containers.DotnetAspnet} AS base\n"
             + "ENTRYPOINT [\"dotnet\", \"Api.dll\"]\n\nFROM base AS final\nWORKDIR /app\n");
-        MainWindow window = app.Open("ops2/compose.yaml");
-        try
+        window.OpenFile(compose);
+        Ui.Settle();
+        Ui.WaitFor(() => window.Session.Workspace?.Projects is { Count: 3 } projects && projects.All(p => p.IsEvaluated), "the solution's projects evaluated", TimeSpan.FromMinutes(2));
+        foreach (string build in (string[])["earlier", "commented"])
         {
-            Ui.WaitFor(() => window.Session.Workspace?.Projects is { Count: 3 } projects && projects.All(p => p.IsEvaluated), "the solution's projects evaluated", TimeSpan.FromMinutes(2));
-            foreach (string build in (string[])["earlier", "commented"])
-            {
-                GoFrom(window, compose, $"dockerfile: ops2/{build}.Dock");
-                Ui.WaitFor(() => window.Assist.Offered.Count == 2, $"the {build} build's Dockerfile and project offered ({window.Status})");
-                Assert.Equal([$"{build}.Dockerfile", "Api.csproj"], window.Assist.Offered);
-                Ui.Press(window, "ESCAPE");
-            }
-
-            GoFrom(window, compose, "${ASPNETCORE_ENV");
-            Ui.WaitFor(() => window.Status?.Contains("ASPNETCORE_ENVIRONMENT is not set for Compose: web.env sets it in the commented service's container", StringComparison.Ordinal) == true,
-                $"the variable only an env_file sets said not set for Compose, not '{window.Status}'");
-            Assert.Equal(compose, window.EditorArea.Active?.Path);
-
-            GoFrom(window, compose, "$$DB_PASS");
-            Ui.Settle();
-            Assert.True(window.EditorArea.Active?.Path == compose, $"Go to Declaration on $$DB_PASSWORD, which Compose leaves as written, went to {window.EditorArea.Active?.Path}");
+            GoFrom(window, compose, $"dockerfile: ops2/{build}.Dock");
+            Ui.WaitFor(() => window.Assist.Offered.Count == 2, $"the {build} build's Dockerfile and project offered ({window.Status})");
+            Assert.Equal([$"{build}.Dockerfile", "Api.csproj"], window.Assist.Offered);
+            Ui.Press(window, "ESCAPE");
         }
-        finally
-        {
-            window.Close();
-            app.Reset();
-        }
+
+        GoFrom(window, compose, "${ASPNETCORE_ENV");
+        Ui.WaitFor(() => window.Status?.Contains("ASPNETCORE_ENVIRONMENT is not set for Compose: web.env sets it in the commented service's container", StringComparison.Ordinal) == true,
+            $"the variable only an env_file sets said not set for Compose, not '{window.Status}'");
+        Assert.Equal(compose, window.EditorArea.Active?.Path);
+
+        GoFrom(window, compose, "$$DB_PASS");
+        Ui.Settle();
+        Assert.True(window.EditorArea.Active?.Path == compose, $"Go to Declaration on $$DB_PASSWORD, which Compose leaves as written, went to {window.EditorArea.Active?.Path}");
     }
 
     private static readonly string WebProject = TestProjects.Web();
@@ -1408,6 +1346,48 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             files.Add(("Tiny.slnx", "<Solution>\n  <Project Path=\"Tiny.csproj\" />\n</Solution>\n"));
         }
         return Fresh(name, [.. files]);
+    }
+
+    /// <summary>Restores the active Dockerfile back to the fixture text and waits for diagnostics to clear.</summary>
+    private static void ResetDockerfile(MainWindow window)
+    {
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, Shop.OpsDockerfile)]);
+        Ui.WaitFor(() => !document.IsChecking
+            && !document.Markers.Any(m => m.Kind == MarkerKind.Error && (m.Message.Contains("FROMM", StringComparison.Ordinal) || m.Message.Contains("RUNN", StringComparison.Ordinal))),
+            "the Dockerfile cleared before the next step");
+        Ui.Settle();
+    }
+
+    /// <summary>Resets prompts, closes open documents without prompting, and restores changed fixture files.</summary>
+    private void CleanShop(MainWindow window)
+    {
+        Ui.ResetPrompts(window);
+        CloseAllClean(window);
+        app.Reset();
+        Ui.Settle();
+    }
+
+    private static void CloseAllClean(MainWindow window)
+    {
+        foreach (OpenDocument document in window.EditorArea.Documents.ToList())
+        {
+            if (document.IsModified && File.Exists(document.Path))
+            {
+                document.Reload(overUnsaved: true);
+            }
+        }
+        window.EditorArea.CloseAll();
+        Ui.Settle();
+    }
+
+    /// <summary>Switches a shared window to a folder, solution or project file and waits for its folder to open.</summary>
+    private static void SwitchProject(MainWindow window, string path, string what)
+    {
+        Ui.ResetPrompts(window);
+        CloseAllClean(window);
+        Ui.SwitchFolder(window, path, what);
     }
 
     /// <summary>A window on a folder of the test's own, opened as the solution or project named.</summary>
@@ -1610,6 +1590,10 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             foreach ((string path, string text) in Files)
             {
                 string full = Path.Combine(Folder, path);
+                if (File.Exists(full) && File.ReadAllText(full) == text)
+                {
+                    continue;
+                }
                 Directory.CreateDirectory(Path.GetDirectoryName(full)!);
                 File.WriteAllText(full, text);
             }

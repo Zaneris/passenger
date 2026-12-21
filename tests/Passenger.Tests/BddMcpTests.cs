@@ -21,19 +21,29 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
 
     private static Dictionary<string, object?> At(string path, int line, int column) => new() { ["path"] = path, ["line"] = line, ["column"] = column };
 
-    /// <summary>An agent's BDD as one flow, each step one test's check in an instance of its own: steps and their
-    /// definitions gone between, a feature's parts listed, a missing step defined and renamed, a feature's first
-    /// diagnostics listing its undefined step and the argument its definition cannot take, a feature read in its
-    /// project's language or found to hold none, and a scenario's run answering its failing step with its definition,
-    /// green once fixed.</summary>
+    /// <summary>An agent's restored Reqnroll flows run concurrently: steps and definitions navigated, outlined, defined
+    /// and renamed, project language diagnostics and toolset errors reported, and a failing scenario run step-by-step
+    /// then green once fixed.</summary>
     [Fact]
     public async Task An_agent_works_a_features_steps_definitions_diagnostics_and_runs_as_Reqnroll_reads_them()
     {
-        await Flow.StepApartAsync("an agent goes between steps and their definitions lists a features parts defines a missing step and renames one", () => new BddMcpTests(folders), t => t.An_agent_goes_between_steps_and_their_definitions_lists_a_features_parts_defines_a_missing_step_and_renames_one());
-        await Flow.StepApartAsync("a linked step and a shared one are found and renamed once per file", () => new BddMcpTests(folders), t => t.A_linked_step_and_a_shared_one_are_found_and_renamed_once_per_file());
-        await Flow.StepApartAsync("an agents first diagnostics of a feature lists its undefined step and the argument its definition cannot take", () => new BddMcpTests(folders), t => t.An_agents_first_diagnostics_of_a_feature_lists_its_undefined_step_and_the_argument_its_definition_cannot_take());
-        await Flow.StepApartAsync("an agents diagnostics say a feature is read in its projects language and finds no feature and what that leaves unmatched", () => new BddMcpTests(folders), t => t.An_agents_diagnostics_say_a_feature_is_read_in_its_projects_language_and_finds_no_feature_and_what_that_leaves_unmatched());
-        await Flow.StepApartAsync("an agents run of a scenario answers its failing step with its definition and arguments and runs green once the definition is fixed", () => new BddMcpTests(folders), t => t.An_agents_run_of_a_scenario_answers_its_failing_step_with_its_definition_and_arguments_and_runs_green_once_the_definition_is_fixed());
+        folders.Expect(3);
+        await Flow.ApartAllAsync(3, () => new BddMcpTests(folders),
+            ("an agents run of a scenario answers its failing step with its definition and arguments and runs green once the definition is fixed", t => t.An_agents_run_of_a_scenario_answers_its_failing_step_with_its_definition_and_arguments_and_runs_green_once_the_definition_is_fixed()),
+            ("an agent goes between steps and their definitions lists a features parts defines a missing step and renames one", t => t.An_agent_goes_between_steps_and_their_definitions_lists_a_features_parts_defines_a_missing_step_and_renames_one()),
+            ("an agents diagnostics say a feature is read in its projects language and finds no feature and what that leaves unmatched", t => t.An_agents_diagnostics_say_a_feature_is_read_in_its_projects_language_and_finds_no_feature_and_what_that_leaves_unmatched()));
+    }
+
+    /// <summary>An agent's linked, shared and unrestored Reqnroll features run concurrently: linked and shared steps
+    /// found and renamed once per file, and a feature's first diagnostics before restore listing its undefined step and
+    /// out-of-range argument.</summary>
+    [Fact]
+    public async Task An_agent_reads_linked_shared_and_unrestored_features_as_Reqnroll_compiles_them()
+    {
+        folders.Expect(1);
+        await Flow.ApartAllAsync(2, () => new BddMcpTests(folders),
+            ("a linked step and a shared one are found and renamed once per file", t => t.A_linked_step_and_a_shared_one_are_found_and_renamed_once_per_file()),
+            ("an agents first diagnostics of a feature lists its undefined step and the argument its definition cannot take", t => t.An_agents_first_diagnostics_of_a_feature_lists_its_undefined_step_and_the_argument_its_definition_cannot_take()));
     }
 
     private async Task An_agent_goes_between_steps_and_their_definitions_lists_a_features_parts_defines_a_missing_step_and_renames_one()

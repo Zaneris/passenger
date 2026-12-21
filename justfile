@@ -19,11 +19,10 @@ export PWD := justfile_directory()
 build:
     dotnet build -nodeReuse:false
 
-# The suite dealt to several test processes at once, then the Alone classes in one (tools/test-run.py; results in
-# artifacts/test-results/local). PROCESSES is PASSENGER_TEST_PROCESSES by default, else a quarter of the processors, at
-# most 4, and 1 runs one dotnet test in xunit's own order; --gate or --report runs that lane alone (the gate: the [Gate]
-# tests and the unit tests); --plan shows the deal and runs nothing. A flag may stand in either argument's place.
-# Every test, headless: just test [FILTER] [PROCESSES] [--gate | --report] [--plan]
+# The suite dealt to several test processes at once (ProcessAlone and unit tests too), then Alone in one
+# (tools/test-run.py; artifacts/test-results/local). PROCESSES is PASSENGER_TEST_PROCESSES, else 5/8 of processors
+# (at most 24, 1 per 2.5 GB; 1 runs one dotnet test). --gate or --report picks a lane; --no-build skips build; --plan shows.
+# Every test, headless: just test [FILTER] [PROCESSES] [--gate | --report] [--no-build] [--plan]
 test filter="" processes="" *args:
     python3 -I tools/test-run.py {{ quote(filter) }} {{ quote(processes) }} {{args}}
 

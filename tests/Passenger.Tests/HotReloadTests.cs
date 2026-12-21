@@ -17,18 +17,20 @@ namespace Passenger.Tests;
 /// Hot Reload tab, nothing applied, and the program restarted with its breakpoints. The tests share one project
 /// (<see cref="Greetings"/>): restored once, its warm language server and the build the last test left, each test's window
 /// never saving what it typed. Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
-public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IClassFixture<HotReloadTests.Plugins>, IClassFixture<HotReloadTests.Spins>
+[Collection(ProcessAlone.Name)]
+public sealed class HotReloadTests : IClassFixture<HotReloadTests.Projects>
 {
+    private readonly Projects all;
     private readonly Greetings project;
     private readonly Plugins plugins;
     private readonly Spins spins;
 
-    public HotReloadTests(Greetings project, Plugins plugins, Spins spins)
+    public HotReloadTests(Projects all)
     {
-        this.project = project;
-        this.plugins = plugins;
-        this.spins = spins;
+        this.all = all;
+        project = all.Greetings;
+        plugins = all.Plugins;
+        spins = all.Spins;
         project.Reset();
         plugins.Reset();
         spins.Reset();
@@ -46,33 +48,76 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
     /// <summary>An edit reaches a running program's update handlers, applies once the program runs whether made as the
     /// debugger starts it or between its build and launch, on save with a breakpoint on a line it added, to a module
     /// loaded after, and while an apply works; a rude edit restarts it or asks, and an edit to a file saved since the
-    /// build applies nothing saying why, as one flow, each step the check one test made in an instance of its
-    /// own.</summary>
+    /// build applies nothing saying why, non-mutating Greetings steps sharing one window before disk-mutating steps.</summary>
     [AvaloniaFact]
     public void Hot_Reload_applies_an_edit_to_a_running_program_however_and_whenever_it_comes()
     {
-        Flow.StepApart("commenting out a statement passes Program to both update handlers", () => new HotReloadTests(project, plugins, spins), t => t.Commenting_out_a_statement_passes_Program_to_both_update_handlers());
-        Flow.StepApart("an edit made while the debugger starts the program is applied once it runs", () => new HotReloadTests(project, plugins, spins), t => t.An_edit_made_while_the_debugger_starts_the_program_is_applied_once_it_runs());
-        Flow.StepApart("an edit made between the build and the launch is applied once the program runs", () => new HotReloadTests(project, plugins, spins), t => t.An_edit_made_between_the_build_and_the_launch_is_applied_once_the_program_runs());
-        Flow.StepApart("with apply on save a saved edit reaches the program and a breakpoint on a line it added stops there", () => new HotReloadTests(project, plugins, spins), t => t.With_apply_on_save_a_saved_edit_reaches_the_program_and_a_breakpoint_on_a_line_it_added_stops_there());
-        Flow.StepApart("a module loaded after an update takes the edits to its project from then on", () => new HotReloadTests(project, plugins, spins), t => t.A_module_loaded_after_an_update_takes_the_edits_to_its_project_from_then_on());
-        Flow.StepApart("an edit typed while an apply works is applied by the next continue and a breakpoint below it binds to its line", () => new HotReloadTests(project, plugins, spins), t => t.An_edit_typed_while_an_apply_works_is_applied_by_the_next_continue_and_a_breakpoint_below_it_binds_to_its_line());
-        Flow.StepApart("a rude edit is named at its line and restarts the program with it and with always restart off asks until never", () => new HotReloadTests(project, plugins, spins), t => t.A_rude_edit_is_named_at_its_line_and_restarts_the_program_with_it_and_with_always_restart_off_asks_until_never());
-        Flow.StepApart("an edit to a file saved since the build the program runs applies nothing and says why in Roslyns words", () => new HotReloadTests(project, plugins, spins), t => t.An_edit_to_a_file_saved_since_the_build_the_program_runs_applies_nothing_and_says_why_in_Roslyns_words());
+        MainWindow window = Open();
+        try
+        {
+            Flow.Step("an edit made between the build and the launch is applied once the program runs", () =>
+            {
+                ResetWindow(window);
+                An_edit_made_between_the_build_and_the_launch_is_applied_once_the_program_runs(window);
+            });
+            Flow.Step("an edit typed while an apply works is applied by the next continue and a breakpoint below it binds to its line", () =>
+            {
+                ResetWindow(window);
+                An_edit_typed_while_an_apply_works_is_applied_by_the_next_continue_and_a_breakpoint_below_it_binds_to_its_line(window);
+            });
+            Flow.Step("an edit made while the debugger starts the program is applied once it runs", () =>
+            {
+                ResetWindow(window);
+                An_edit_made_while_the_debugger_starts_the_program_is_applied_once_it_runs(window);
+            });
+        }
+        finally
+        {
+            End(window);
+        }
+        Flow.StepApart("with apply on save a saved edit reaches the program and a breakpoint on a line it added stops there", () => new HotReloadTests(all), t => t.With_apply_on_save_a_saved_edit_reaches_the_program_and_a_breakpoint_on_a_line_it_added_stops_there());
+        Flow.StepApart("an edit to a file saved since the build the program runs applies nothing and says why in Roslyns words", () => new HotReloadTests(all), t => t.An_edit_to_a_file_saved_since_the_build_the_program_runs_applies_nothing_and_says_why_in_Roslyns_words());
+        Flow.StepApart("commenting out a statement passes Program to both update handlers", () => new HotReloadTests(all), t => t.Commenting_out_a_statement_passes_Program_to_both_update_handlers());
+        Flow.StepApart("a rude edit is named at its line and restarts the program with it and with always restart off asks until never", () => new HotReloadTests(all), t => t.A_rude_edit_is_named_at_its_line_and_restarts_the_program_with_it_and_with_always_restart_off_asks_until_never());
+        Flow.StepApart("a module loaded after an update takes the edits to its project from then on", () => new HotReloadTests(all), t => t.A_module_loaded_after_an_update_takes_the_edits_to_its_project_from_then_on());
     }
 
     /// <summary>An edit applied while paused runs from the next call and a step goes through it, a step whose stepper
     /// cannot be made again stops where its thread stands saying why, a running program goes on in the new code from
     /// the next iteration, Set Next Statement goes to a moved line, and an edit applied again and again reaches a
-    /// spinning loop, as one flow, each step in an instance of its own.</summary>
+    /// spinning loop, non-mutating Greetings steps sharing one window.</summary>
     [AvaloniaFact]
     public void Hot_Reload_while_paused_or_stepping_goes_on_in_the_new_code()
     {
-        Flow.StepApart("an edit applied while paused runs from the next call and a step after an edit goes through the edited code", () => new HotReloadTests(project, plugins, spins), t => t.An_edit_applied_while_paused_runs_from_the_next_call_and_a_step_after_an_edit_goes_through_the_edited_code());
-        Flow.StepApart("a step whose stepper cannot be made again in the new code stops where its thread stands saying why", () => new HotReloadTests(project, plugins, spins), t => t.A_step_whose_stepper_cannot_be_made_again_in_the_new_code_stops_where_its_thread_stands_saying_why());
-        Flow.StepApart("after a step an edit applied as the program runs goes on in the new code from the next iteration", () => new HotReloadTests(project, plugins, spins), t => t.After_a_step_an_edit_applied_as_the_program_runs_goes_on_in_the_new_code_from_the_next_iteration());
-        Flow.StepApart("after lines applied above while paused set next statement goes to a moved line which runs whole", () => new HotReloadTests(project, plugins, spins), t => t.After_lines_applied_above_while_paused_set_next_statement_goes_to_a_moved_line_which_runs_whole());
-        Flow.StepApart("an edit applied again and again while its method spins in a loop reaches the loop and never leaves it crawling", () => new HotReloadTests(project, plugins, spins), t => t.An_edit_applied_again_and_again_while_its_method_spins_in_a_loop_reaches_the_loop_and_never_leaves_it_crawling());
+        MainWindow window = Open();
+        try
+        {
+            Flow.Step("an edit applied while paused runs from the next call and a step after an edit goes through the edited code", () =>
+            {
+                ResetWindow(window);
+                An_edit_applied_while_paused_runs_from_the_next_call_and_a_step_after_an_edit_goes_through_the_edited_code(window);
+            });
+            Flow.Step("a step whose stepper cannot be made again in the new code stops where its thread stands saying why", () =>
+            {
+                ResetWindow(window);
+                A_step_whose_stepper_cannot_be_made_again_in_the_new_code_stops_where_its_thread_stands_saying_why(window);
+            });
+            Flow.Step("after a step an edit applied as the program runs goes on in the new code from the next iteration", () =>
+            {
+                ResetWindow(window);
+                After_a_step_an_edit_applied_as_the_program_runs_goes_on_in_the_new_code_from_the_next_iteration(window);
+            });
+            Flow.Step("after lines applied above while paused set next statement goes to a moved line which runs whole", () =>
+            {
+                ResetWindow(window);
+                After_lines_applied_above_while_paused_set_next_statement_goes_to_a_moved_line_which_runs_whole(window);
+            });
+        }
+        finally
+        {
+            End(window);
+        }
+        Flow.StepApart("an edit applied again and again while its method spins in a loop reaches the loop and never leaves it crawling", () => new HotReloadTests(all), t => t.An_edit_applied_again_and_again_while_its_method_spins_in_a_loop_reaches_the_loop_and_never_leaves_it_crawling());
     }
 
     private void Commenting_out_a_statement_passes_Program_to_both_update_handlers()
@@ -124,65 +169,57 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
     /// <summary>An edit applied while paused before a call is what that call runs; then, paused in the edited method, a step
     /// after another edit to it applies that one with no Apply, runs the paused statement in the new code and stops at the
     /// statement the edit added.</summary>
-    private void An_edit_applied_while_paused_runs_from_the_next_call_and_a_step_after_an_edit_goes_through_the_edited_code()
+    private void An_edit_applied_while_paused_runs_from_the_next_call_and_a_step_after_an_edit_goes_through_the_edited_code(MainWindow window)
     {
-        MainWindow window = Open();
-        try
-        {
-            window.OpenFile(ProgramPath);
-            window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 4));
-            Ui.Run(window, AppActions.ToggleBreakpoint);
-            Ui.Run(window, AppActions.Debug);
-            Paused(window, "the program to stop at the breakpoint");
+        window.OpenFile(ProgramPath);
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Ui.Run(window, AppActions.Debug);
+        Paused(window, "the program to stop at the breakpoint");
 
-            window.OpenFile(GreeterPath);
-            Replace(window, "Hello", "Howdy");
-            Ui.Run(window, AppActions.ApplyHotReloadChanges);
-            HotReloadOutcome applied = Applied(window);
-            Assert.True(applied.Result == HotReloadResult.Applied, $"The edit should apply while paused: {applied.Said}");
-            Assert.Contains(GreeterPath, applied.Files);
+        window.OpenFile(GreeterPath);
+        Replace(window, "Hello", "Howdy");
+        HotReloadOutcome? beforeApply = window.Debugger.LastApplied;
+        Ui.Run(window, AppActions.ApplyHotReloadChanges);
+        HotReloadOutcome applied = Applied(window, beforeApply);
+        Assert.True(applied.Result == HotReloadResult.Applied, $"The edit should apply while paused: {applied.Said}");
+        Assert.Contains(GreeterPath, applied.Files);
 
-            window.OpenFile(ProgramPath);
-            window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 4));
-            Ui.Run(window, AppActions.ToggleBreakpoint);
-            Ui.Run(window, AppActions.Resume);
-            // The call the program was paused before is the first to run the new code.
-            Ui.WaitFor(() => Output(window).Contains("Howdy 2", StringComparison.Ordinal), $"the program to print what the edited code prints ({Output(window)})");
-            Assert.Contains("Howdy 1", Output(window), StringComparison.Ordinal);
-            Assert.DoesNotContain("Hello", Output(window), StringComparison.Ordinal);
+        window.OpenFile(ProgramPath);
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Ui.Run(window, AppActions.Resume);
+        // The call the program was paused before is the first to run the new code.
+        Ui.WaitFor(() => Output(window).Contains("Howdy 2", StringComparison.Ordinal), $"the program to print what the edited code prints ({Output(window)})");
+        Assert.Contains("Howdy 1", Output(window), StringComparison.Ordinal);
+        Assert.DoesNotContain("Hello", Output(window), StringComparison.Ordinal);
 
-            window.OpenFile(GreeterPath);
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            editor.GoTo(new TextPosition(4, 8));
-            Ui.Run(window, AppActions.ToggleBreakpoint);
-            Paused(window, "the program to stop in Greet");
-            string? greeting = null;
-            Ui.WaitFor(() => (greeting = window.BottomPanel.Debug.Tree.Rows.FirstOrDefault(r => r.Depth == 0 && r.Name == "i")?.Value) is not null,
-                "the paused greeting's number in Variables");
-            HotReloadOutcome before = window.Debugger.LastApplied!;
-            Replace(window, "        Console.WriteLine($\"Howdy {i}\");", "        Console.WriteLine($\"Hi {i}\");\n        Console.WriteLine(\"added\");");
-            Ui.Run(window, AppActions.StepOver);
-            Ui.WaitFor(() => window.Debugger.LastApplied != before && editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint && m.Line == 5),
-                $"the step to stop at the added statement ({window.Debugger.LastApplied?.Said}; marks {string.Join(", ", editor.LineMarks)})");
-            Assert.Equal(HotReloadResult.Applied, window.Debugger.LastApplied!.Result);
-            Assert.Contains($"Hi {greeting}", Output(window), StringComparison.Ordinal);
-            Ui.Run(window, AppActions.StepOver);
-            Ui.WaitFor(() => Output(window).Contains("added", StringComparison.Ordinal), $"the added statement to run ({Output(window)})");
-        }
-        finally
-        {
-            End(window);
-        }
+        window.OpenFile(GreeterPath);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.GoTo(new TextPosition(4, 8));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Paused(window, "the program to stop in Greet");
+        string? greeting = null;
+        Ui.WaitFor(() => (greeting = window.BottomPanel.Debug.Tree.Rows.FirstOrDefault(r => r.Depth == 0 && r.Name == "i")?.Value) is not null,
+            "the paused greeting's number in Variables");
+        HotReloadOutcome before = window.Debugger.LastApplied!;
+        Replace(window, "        Console.WriteLine($\"Howdy {i}\");", "        Console.WriteLine($\"Hi {i}\");\n        Console.WriteLine(\"added\");");
+        Ui.Run(window, AppActions.StepOver);
+        Ui.WaitFor(() => window.Debugger.LastApplied != before && editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint && m.Line == 5),
+            $"the step to stop at the added statement ({window.Debugger.LastApplied?.Said}; marks {string.Join(", ", editor.LineMarks)})");
+        Assert.Equal(HotReloadResult.Applied, window.Debugger.LastApplied!.Result);
+        Assert.Contains($"Hi {greeting}", Output(window), StringComparison.Ordinal);
+        Ui.Run(window, AppActions.StepOver);
+        Ui.WaitFor(() => Output(window).Contains("added", StringComparison.Ordinal), $"the added statement to run ({Output(window)})");
     }
 
     /// <summary>A step after an edit whose frame is remapped into the new code, the stepper it makes there failing to be
     /// set: the step stops where its thread stands, at the remapped statement not yet run, saying why in the Debug window's
     /// console, never letting the program run on unseen; a step from there goes on through the new code (#2029).</summary>
-    private void A_step_whose_stepper_cannot_be_made_again_in_the_new_code_stops_where_its_thread_stands_saying_why()
+    private void A_step_whose_stepper_cannot_be_made_again_in_the_new_code_stops_where_its_thread_stands_saying_why(MainWindow window)
     {
         string? was = Environment.GetEnvironmentVariable(global::Passenger.Dap.AdapterEnvironment.FailHandlingVariable);
         Environment.SetEnvironmentVariable(global::Passenger.Dap.AdapterEnvironment.FailHandlingVariable, "FunctionRemapComplete");
-        MainWindow window = Open();
         try
         {
             window.OpenFile(GreeterPath);
@@ -191,10 +228,11 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
             Ui.Run(window, AppActions.ToggleBreakpoint);
             Ui.Run(window, AppActions.Debug);
             Paused(window, "the program to stop in Greet");
+            HotReloadOutcome? before = window.Debugger.LastApplied;
             Replace(window, "        Console.WriteLine($\"Hello {i}\");", "        Console.WriteLine($\"Hi {i}\");\n        Console.WriteLine(\"added\");");
             Ui.Run(window, AppActions.StepOver);
             const string why = "The step stopped where its thread stands, as the debugger could not handle the step's FunctionRemapComplete event";
-            Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && window.Debugger.LastApplied is not null
+            Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && window.Debugger.LastApplied != before && window.Debugger.LastApplied is not null
                 && editor.LineMarks.Any(m => m.Kind == LineMarkKind.ExecutionPoint && m.Line == 4) && Output(window).Contains(why, StringComparison.Ordinal),
                 () => $"the step to stop at the remapped statement, saying why ({window.Debugger.LastApplied?.Said}; marks {string.Join(", ", editor.LineMarks)}; output: {Output(window)})");
             Assert.Equal(HotReloadResult.Applied, window.Debugger.LastApplied!.Result);
@@ -207,17 +245,15 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
         }
         finally
         {
-            End(window);
             Environment.SetEnvironmentVariable(global::Passenger.Dap.AdapterEnvironment.FailHandlingVariable, was);
         }
     }
 
     /// <summary>An edit typed while the debugger starts the program, its runtime held at its start, is one Apply Hot Reload
     /// Changes applies once the program runs: the program then greets as the edited code does.</summary>
-    private void An_edit_made_while_the_debugger_starts_the_program_is_applied_once_it_runs()
+    private void An_edit_made_while_the_debugger_starts_the_program_is_applied_once_it_runs(MainWindow window)
     {
         using Debugging.Helpers.StartHold hold = new();
-        MainWindow window = Open();
         OwnProcess program = default;
         try
         {
@@ -243,24 +279,23 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
             Task letGo = hold.LetGo();
             Ui.PumpUntil(() => letGo.IsCompleted && starting.State != DebugState.Starting, "the program to run", TimeSpan.FromSeconds(60));
             Ui.WaitFor(() => Output(window).Contains("Hello 2", StringComparison.Ordinal), $"the program to greet as it was built ({Output(window)})");
+            HotReloadOutcome? before = window.Debugger.LastApplied;
             Ui.Run(window, AppActions.ApplyHotReloadChanges);
-            HotReloadOutcome applied = Applied(window);
+            HotReloadOutcome applied = Applied(window, before);
             Assert.True(applied.Result == HotReloadResult.Applied, $"The edit made while the program started was not applied: {applied.Said}");
             Assert.Contains(GreeterPath, applied.Files);
             Ui.WaitFor(() => Output(window).Contains("Howdy", StringComparison.Ordinal), $"the program to greet as the edited code does ({Output(window)})");
         }
         finally
         {
-            End(window);
             program.Kill();
         }
     }
 
     /// <summary>An edit typed after Debug's build has saved the files, its launch held from beginning meanwhile, is one Apply
     /// Hot Reload Changes applies once the program runs: the program then greets as the edited code does.</summary>
-    private void An_edit_made_between_the_build_and_the_launch_is_applied_once_the_program_runs()
+    private void An_edit_made_between_the_build_and_the_launch_is_applied_once_the_program_runs(MainWindow window)
     {
-        MainWindow window = Open();
         TaskCompletionSource edited = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
@@ -277,8 +312,9 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
 
             edited.SetResult();
             Ui.WaitFor(() => Output(window).Contains("Hello 2", StringComparison.Ordinal), $"the program to greet as it was built ({Output(window)})");
+            HotReloadOutcome? before = window.Debugger.LastApplied;
             Ui.Run(window, AppActions.ApplyHotReloadChanges);
-            HotReloadOutcome applied = Applied(window);
+            HotReloadOutcome applied = Applied(window, before);
             Assert.True(applied.Result == HotReloadResult.Applied, $"The edit made between the build and the launch was not applied: {applied.Said}");
             Assert.Contains(GreeterPath, applied.Files);
             Ui.WaitFor(() => Output(window).Contains("Howdy", StringComparison.Ordinal), $"the program to greet as the edited code does ({Output(window)})");
@@ -286,7 +322,6 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
         finally
         {
             edited.TrySetResult();
-            End(window);
         }
     }
 
@@ -332,7 +367,7 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
     /// compiler would. Then, with always restart off, the next rude edit asks, and Never stops the asking.</summary>
     private void A_rude_edit_is_named_at_its_line_and_restarts_the_program_with_it_and_with_always_restart_off_asks_until_never()
     {
-        project.Write("Greeter.cs", $"static class Greeter\n{{\n    /* Pasted:{(char)0x2028}a{(char)0x2029}b{(char)0x85}c\rd */\n    static int count;\n\n"
+        project.Rewrite("Greeter.cs", $"static class Greeter\n{{\n    /* Pasted:{(char)0x2028}a{(char)0x2029}b{(char)0x85}c\rd */\n    static int count;\n\n"
             + "    public static void Greet(int i)\n    {\n        count++;\n        Console.WriteLine($\"Hello {i} ({count})\");\n    }\n}\n");
         MainWindow window = Open();
         try
@@ -533,12 +568,11 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
     /// the new code at the first statement the update left as it was: the next greeting is the edited one, its number
     /// following on, and the runtime offers the new code a few times, never at every statement of another pass through the
     /// old code.</summary>
-    private void After_a_step_an_edit_applied_as_the_program_runs_goes_on_in_the_new_code_from_the_next_iteration()
+    private void After_a_step_an_edit_applied_as_the_program_runs_goes_on_in_the_new_code_from_the_next_iteration(MainWindow window)
     {
         string engineLog = Path.Combine(TestFolders.Create("hotreload-engine-"), "engine.log");
         string? kept = Environment.GetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable);
         Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable, engineLog);
-        MainWindow window = Open();
         try
         {
             window.OpenFile(ProgramPath);
@@ -575,113 +609,97 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
         finally
         {
             Environment.SetEnvironmentVariable(Passenger.Dap.AdapterEnvironment.EngineLogVariable, kept);
-            End(window);
         }
     }
 
     /// <summary>Paused at the sleep, two lines typed above the greeting and applied leave the loop's frame in its code from
     /// before: Set Next Statement onto a line the edit added is refused, saying why, and onto the greeting, two lines down
     /// now, stops there, the program then greeting again, whole, before going on in the new code.</summary>
-    private void After_lines_applied_above_while_paused_set_next_statement_goes_to_a_moved_line_which_runs_whole()
+    private void After_lines_applied_above_while_paused_set_next_statement_goes_to_a_moved_line_which_runs_whole(MainWindow window)
     {
-        MainWindow window = Open();
-        try
-        {
-            window.OpenFile(ProgramPath);
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            editor.GoTo(new TextPosition(3, 4));
-            Ui.Run(window, AppActions.ToggleBreakpoint);
-            Ui.Run(window, AppActions.Debug);
-            Paused(window, "the program to stop at the sleep");
-            Ui.WaitFor(() => Greeted(window).Count == 1, () => $"the first greeting ({Output(window)})");
+        window.OpenFile(ProgramPath);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.GoTo(new TextPosition(3, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Ui.Run(window, AppActions.Debug);
+        Paused(window, "the program to stop at the sleep");
+        Ui.WaitFor(() => Greeted(window).Count == 1, () => $"the first greeting ({Output(window)})");
 
-            Replace(window, "Greeter.Greet(i);", "Console.WriteLine(\"first\");\nConsole.WriteLine(\"second\");\nGreeter.Greet(i);");
-            HotReloadOutcome outcome = Ui.Await(window.Debugger.ApplyChangesAsync(), "Hot Reload to apply the lines added", TimeSpan.FromMinutes(1));
-            Assert.True(outcome.Result == HotReloadResult.Applied, $"The lines added should apply: {outcome.Said}");
-            Assert.Contains(new LineMark(5, LineMarkKind.ExecutionPoint), editor.LineMarks);
+        Replace(window, "Greeter.Greet(i);", "Console.WriteLine(\"first\");\nConsole.WriteLine(\"second\");\nGreeter.Greet(i);");
+        HotReloadOutcome outcome = Ui.Await(window.Debugger.ApplyChangesAsync(), "Hot Reload to apply the lines added", TimeSpan.FromMinutes(1));
+        Assert.True(outcome.Result == HotReloadResult.Applied, $"The lines added should apply: {outcome.Said}");
+        Assert.Contains(new LineMark(5, LineMarkKind.ExecutionPoint), editor.LineMarks);
 
-            editor.GoTo(new TextPosition(2, 4));
-            Ui.Run(window, AppActions.SetNextStatement);
-            Ui.WaitFor(() => window.Status?.Contains("Hot Reload changed the method", StringComparison.Ordinal) == true,
-                () => $"Set Next Statement onto a line the old code lacks to be refused, saying why (status: {window.Status})");
-            Assert.Contains(new LineMark(5, LineMarkKind.ExecutionPoint), editor.LineMarks);
+        editor.GoTo(new TextPosition(2, 4));
+        Ui.Run(window, AppActions.SetNextStatement);
+        Ui.WaitFor(() => window.Status?.Contains("Hot Reload changed the method", StringComparison.Ordinal) == true,
+            () => $"Set Next Statement onto a line the old code lacks to be refused, saying why (status: {window.Status})");
+        Assert.Contains(new LineMark(5, LineMarkKind.ExecutionPoint), editor.LineMarks);
 
-            editor.GoTo(new TextPosition(4, 4));
-            Ui.Run(window, AppActions.SetNextStatement);
-            Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(4, LineMarkKind.ExecutionPoint)),
-                () => $"the arrow at the greeting Set Next Statement went back to (marks {string.Join(", ", editor.LineMarks)}; status: {window.Status})");
-            editor.GoTo(new TextPosition(5, 4));
-            Ui.Run(window, AppActions.ToggleBreakpoint);
-            Ui.Run(window, AppActions.Resume);
-            Ui.WaitFor(() => Greeted(window).Count >= 3, () => $"the program to greet on ({Output(window)})");
-            Assert.True(Greeted(window).Take(3).SequenceEqual([1, 1, 2]),
-                $"The greeting Set Next Statement went back to should run whole, then the new code: {Output(window)}");
-            Assert.Contains("Hello 1\nfirst\nsecond\nHello 2", Output(window).Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
-        }
-        finally
-        {
-            End(window);
-        }
+        editor.GoTo(new TextPosition(4, 4));
+        Ui.Run(window, AppActions.SetNextStatement);
+        Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(4, LineMarkKind.ExecutionPoint)),
+            () => $"the arrow at the greeting Set Next Statement went back to (marks {string.Join(", ", editor.LineMarks)}; status: {window.Status})");
+        editor.GoTo(new TextPosition(5, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Ui.Run(window, AppActions.Resume);
+        Ui.WaitFor(() => Greeted(window).Count >= 3, () => $"the program to greet on ({Output(window)})");
+        Assert.True(Greeted(window).Take(3).SequenceEqual([1, 1, 2]),
+            $"The greeting Set Next Statement went back to should run whole, then the new code: {Output(window)}");
+        Assert.Contains("Hello 1\nfirst\nsecond\nHello 2", Output(window).Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
     }
 
     /// <summary>Two lines typed above the greeting while an apply's update of another edit is being made, after Roslyn
     /// compiled that edit, are not the program's yet: a breakpoint on the greeting, two lines down, binds to the greeting's
     /// code, and Continue applies the two lines before the program goes on, which prints them and stops at the greeting.</summary>
-    private void An_edit_typed_while_an_apply_works_is_applied_by_the_next_continue_and_a_breakpoint_below_it_binds_to_its_line()
+    private void An_edit_typed_while_an_apply_works_is_applied_by_the_next_continue_and_a_breakpoint_below_it_binds_to_its_line(MainWindow window)
     {
-        MainWindow window = Open();
+        window.OpenFile(ProgramPath);
+        window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 4));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Ui.Run(window, AppActions.Debug);
+        Paused(window, "the program to stop before its first greeting");
+
+        window.OpenFile(GreeterPath);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Replace(window, "Hello", "Howdy");
+        HotReloadOutcome? before = window.Debugger.LastApplied;
+        TaskCompletionSource emitted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.DispatchExtensionMessage, Emits, emitted.Task);
         try
         {
-            window.OpenFile(ProgramPath);
-            window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 4));
-            Ui.Run(window, AppActions.ToggleBreakpoint);
-            Ui.Run(window, AppActions.Debug);
-            Paused(window, "the program to stop before its first greeting");
-
-            window.OpenFile(GreeterPath);
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            Replace(window, "Hello", "Howdy");
-            TaskCompletionSource emitted = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            Task held = window.CSharpService!.Session!.Server.HoldNextAnswer(Passenger.Lsp.LspMethods.DispatchExtensionMessage, Emits, emitted.Task);
-            try
-            {
-                Ui.Run(window, AppActions.ApplyHotReloadChanges, settle: false);
-                Ui.PumpUntil(() => held.IsCompleted, "Roslyn's update of the first edit, made and held", TimeSpan.FromMinutes(1));
-                editor.Focus();
-                editor.GoTo(new TextPosition(3, 5));
-                Ui.Press(window, "ENTER", settle: false);
-                window.KeyTextInput("Console.WriteLine(\"second\");");
-                Ui.Press(window, "ENTER", settle: false);
-                window.KeyTextInput("Console.WriteLine(\"third\");");
-            }
-            finally
-            {
-                emitted.SetResult();
-            }
-            HotReloadOutcome first = Applied(window);
-            Assert.True(first.Result == HotReloadResult.Applied, $"The first edit should apply: {first.Said}");
-            // The update showed the stop again, in Program.cs.
-            window.OpenFile(GreeterPath);
-            editor = window.EditorArea.CodeEditor;
-            Assert.Equal("static class Greeter\n{\n    public static void Greet(int i)\n    {\n        Console.WriteLine(\"second\");\n        Console.WriteLine(\"third\");\n"
-                + "        Console.WriteLine($\"Howdy {i}\");\n    }\n}\n", editor.Document.Snapshot.ToString());
-
-            editor.GoTo(new TextPosition(6, 8));
-            Ui.Run(window, AppActions.ToggleBreakpoint);
-            Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(6, LineMarkKind.BreakpointBound)),
-                () => $"the breakpoint on the greeting, below the lines the program does not run yet, to bind to the greeting (marks {string.Join(", ", editor.LineMarks)})");
-
-            Ui.Run(window, AppActions.Resume);
-            Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Contains(new LineMark(6, LineMarkKind.ExecutionPoint)),
-                () => $"Continue to apply the two lines and the program to stop at the greeting (applied: {window.Debugger.LastApplied?.Said}; marks {string.Join(", ", editor.LineMarks)}; output: {Output(window)})");
-            Assert.True(Output(window).Replace("\r\n", "\n", StringComparison.Ordinal).Contains("second\nthird\n", StringComparison.Ordinal),
-                $"The program should run the lines typed while the first edit was applied before stopping at the greeting: {Output(window)}");
-            Assert.DoesNotContain("Howdy", Output(window), StringComparison.Ordinal);
+            Ui.Run(window, AppActions.ApplyHotReloadChanges, settle: false);
+            Ui.PumpUntil(() => held.IsCompleted, "Roslyn's update of the first edit, made and held", TimeSpan.FromMinutes(1));
+            editor.Focus();
+            editor.GoTo(new TextPosition(3, 5));
+            Ui.Press(window, "ENTER", settle: false);
+            window.KeyTextInput("Console.WriteLine(\"second\");");
+            Ui.Press(window, "ENTER", settle: false);
+            window.KeyTextInput("Console.WriteLine(\"third\");");
         }
         finally
         {
-            End(window);
+            emitted.SetResult();
         }
+        HotReloadOutcome first = Applied(window, before);
+        Assert.True(first.Result == HotReloadResult.Applied, $"The first edit should apply: {first.Said}");
+        // The update showed the stop again, in Program.cs.
+        window.OpenFile(GreeterPath);
+        editor = window.EditorArea.CodeEditor;
+        Assert.Equal("static class Greeter\n{\n    public static void Greet(int i)\n    {\n        Console.WriteLine(\"second\");\n        Console.WriteLine(\"third\");\n"
+            + "        Console.WriteLine($\"Howdy {i}\");\n    }\n}\n", editor.Document.Snapshot.ToString());
+
+        editor.GoTo(new TextPosition(6, 8));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Ui.WaitFor(() => editor.LineMarks.Contains(new LineMark(6, LineMarkKind.BreakpointBound)),
+            () => $"the breakpoint on the greeting, below the lines the program does not run yet, to bind to the greeting (marks {string.Join(", ", editor.LineMarks)})");
+
+        Ui.Run(window, AppActions.Resume);
+        Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && editor.LineMarks.Contains(new LineMark(6, LineMarkKind.ExecutionPoint)),
+            () => $"Continue to apply the two lines and the program to stop at the greeting (applied: {window.Debugger.LastApplied?.Said}; marks {string.Join(", ", editor.LineMarks)}; output: {Output(window)})");
+        Assert.True(Output(window).Replace("\r\n", "\n", StringComparison.Ordinal).Contains("second\nthird\n", StringComparison.Ordinal),
+            $"The program should run the lines typed while the first edit was applied before stopping at the greeting: {Output(window)}");
+        Assert.DoesNotContain("Howdy", Output(window), StringComparison.Ordinal);
     }
 
     /// <summary>Whether a request to the language server asks Roslyn for Hot Reload's update.</summary>
@@ -712,9 +730,9 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
         Ui.Settle();
     }
 
-    private static HotReloadOutcome Applied(MainWindow window)
+    private static HotReloadOutcome Applied(MainWindow window, HotReloadOutcome? before = null)
     {
-        Ui.WaitFor(() => window.Debugger.LastApplied is not null, "Hot Reload to say what it applied");
+        Ui.WaitFor(() => window.Debugger.LastApplied is { } applied && applied != before, "Hot Reload to say what it applied");
         return window.Debugger.LastApplied!;
     }
 
@@ -727,6 +745,22 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
     /// on disk stays what the build was made from, but for what a build or a save the test makes writes.</summary>
     private MainWindow Open() => project.Open(null);
 
+    /// <summary>Stops any running debug session, clears breakpoints and reloads open editors from disk with no disk writes.</summary>
+    private static void ResetWindow(MainWindow window)
+    {
+        if (window.Debugger.IsDebugging)
+        {
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+        }
+        window.Debugger.Breakpoints.RemoveAllInCode();
+        foreach (Passenger.App.Workspace.OpenDocument document in window.EditorArea.Documents)
+        {
+            document.Reload(overUnsaved: true);
+        }
+        Ui.Settle();
+    }
+
     private static void End(MainWindow window)
     {
         if (window.Debugger.IsDebugging)
@@ -735,6 +769,26 @@ public sealed class HotReloadTests : IClassFixture<HotReloadTests.Greetings>, IC
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         }
         window.Close();
+    }
+
+    /// <summary>Restores Greetings, Plugins and Spins in parallel for the class.</summary>
+    public sealed class Projects : IAsyncLifetime
+    {
+        public Greetings Greetings { get; } = new();
+
+        public Plugins Plugins { get; } = new();
+
+        public Spins Spins { get; } = new();
+
+        public async ValueTask InitializeAsync() => await Task.WhenAll(
+            Greetings.InitializeAsync().AsTask(),
+            Plugins.InitializeAsync().AsTask(),
+            Spins.InitializeAsync().AsTask());
+
+        public async ValueTask DisposeAsync() => await Task.WhenAll(
+            Greetings.DisposeAsync().AsTask(),
+            Plugins.DisposeAsync().AsTask(),
+            Spins.DisposeAsync().AsTask());
     }
 
     /// <summary>A program that greets for ever, Greeter's one method printing each greeting.</summary>

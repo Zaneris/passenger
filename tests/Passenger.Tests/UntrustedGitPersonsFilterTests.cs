@@ -13,7 +13,7 @@ namespace Passenger.Tests;
 /// checkout writing it out until then, its bytes left as they were, with real git-lfs too where it is installed. Nor do a filter and a hook that `git -c` gave above Passenger run there, and a file that
 /// GIT_CONFIG names, which `git config` would read alone, keeps git from none of its work. Alone, as the system's
 /// configuration and git's environment are the process's for its length.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class UntrustedGitPersonsFilterTests : IDisposable
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("untrusted-git-persons-"));

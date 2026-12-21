@@ -20,8 +20,8 @@ namespace Passenger.Tests;
 /// already; the gutter's Debug of one service; and images mode stopping through the path map. Each skips, saying why,
 /// where no Linux engine runs; the tools are published for the engine's processor where a dev build finds them, and what
 /// the runs make carries the run's labels.</summary>
-[Collection(Alone.Name)]
-public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools tools) : IClassFixture<ContainerRunDebuggingTests.Tools>
+[Collection(ProcessAlone.Name)]
+public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Ready ready) : IClassFixture<ContainerRunDebuggingTests.Ready>
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(2) };
 
@@ -41,49 +41,74 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     private const int InMain = 1;
     private const int InRequest = 4;
 
-    /// <summary>Debugging compose services as one flow, every step needing a Linux container engine and the container
-    /// tools, each in an instance of its own: two services debugged at once and the Containers window's Restart, Stop
-    /// and Remove, a run of several parts' Compose part debugged, Hot Reload reaching a paused service and a rude edit
-    /// restarting its service, and an edit made while they come up, after a restart's build, before a Restart without a
-    /// build, or while images build applied once they run.</summary>
+    /// <summary>Multi-service container debugging, multi-part Compose runs and snapshot points, each step in an instance
+    /// of its own.</summary>
     [AvaloniaFact]
-    public void Container_services_are_debugged_and_hot_reloaded_each_edit_reaching_them_once_they_run()
+    public void Container_services_are_debugged_at_once_with_snapshot_points_and_multi_part_compose_runs()
     {
-        Flow.StepApart("two services debugged at once stop in Main and in a request and the Containers windows Restart Stop and Remove go through the run", () => new ContainerRunDebuggingTests(tools), t => t.Two_services_debugged_at_once_stop_in_Main_and_in_a_request_and_the_Containers_windows_Restart_Stop_and_Remove_go_through_the_run());
-        Flow.StepApart("a runs Compose part debugs its dotnet service to a breakpoint under the runs Debug and Stop takes it down", () => new ContainerRunDebuggingTests(tools), t => t.A_runs_Compose_part_debugs_its_dotnet_service_to_a_breakpoint_under_the_runs_Debug_and_Stop_takes_it_down());
-        Flow.StepApart("hot Reload reaches a paused service and Run with Hot Reload applies an edit and restarts a service for a rude one", () => new ContainerRunDebuggingTests(tools), t => t.Hot_Reload_reaches_a_paused_service_and_Run_with_Hot_Reload_applies_an_edit_and_restarts_a_service_for_a_rude_one());
-        Flow.StepApart("an edit made while Run with Hot Reload brings its services up is applied once they run", () => new ContainerRunDebuggingTests(tools), t => t.An_edit_made_while_Run_with_Hot_Reload_brings_its_services_up_is_applied_once_they_run());
-        Flow.StepApart("an edit made while Rerun or Hot Reloads restart is held after its build is applied once the services run again", () => new ContainerRunDebuggingTests(tools), t => t.An_edit_made_while_Rerun_or_Hot_Reloads_restart_is_held_after_its_build_is_applied_once_the_services_run_again());
-        Flow.StepApart("an edit applied before a Restart without a build is applied again once the service runs", () => new ContainerRunDebuggingTests(tools), t => t.An_edit_applied_before_a_Restart_without_a_build_is_applied_again_once_the_service_runs());
-        Flow.StepApart("in images mode an edit made while the start or a restart builds the images is applied once the service runs", () => new ContainerRunDebuggingTests(tools), t => t.In_images_mode_an_edit_made_while_the_start_or_a_restart_builds_the_images_is_applied_once_the_service_runs());
+        StepApart("two services debugged at once stop in Main and in a request and the Containers windows Restart Stop and Remove go through the run", t => t.Two_services_debugged_at_once_stop_in_Main_and_in_a_request_and_the_Containers_windows_Restart_Stop_and_Remove_go_through_the_run());
+        StepApart("a runs Compose part debugs its dotnet service to a breakpoint under the runs Debug and Stop takes it down", t => t.A_runs_Compose_part_debugs_its_dotnet_service_to_a_breakpoint_under_the_runs_Debug_and_Stop_takes_it_down());
+        StepApart("a snapshot point in a services handler captures a request it answers without a stop its frame in the workspaces file", t => t.A_snapshot_point_in_a_services_handler_captures_a_request_it_answers_without_a_stop_its_frame_in_the_workspaces_file());
     }
 
-    /// <summary>Attaching to compose services as one flow, every step needing a Linux container engine and the
-    /// container tools, each in an instance of its own: Detach of a service Hot Reload changed refused saying why,
-    /// Attach under Run with Hot Reload debugging by its session, Attach to a service its Debug tab debugs showing that
-    /// tab, a Release image stopping through the path map, a service whose environment turns its debugger off never
-    /// held, a taken port chosen again, and a snapshot point capturing a service's request without stopping it.</summary>
+    /// <summary>Hot Reload on paused container services, rude-edit restarts and edits made while Run with Hot Reload
+    /// brings its services up.</summary>
     [AvaloniaFact]
-    public void A_container_services_attach_detach_and_ports_follow_its_session_and_say_why_where_it_cannot_be_debugged()
+    public void Hot_Reload_reaches_paused_and_starting_container_services_and_restarts_for_rude_edits()
     {
-        Flow.StepApart("detach of a service Hot Reload changed is refused saying why and Run Service without Debugger restarts it", () => new ContainerRunDebuggingTests(tools), t => t.Detach_of_a_service_Hot_Reload_changed_is_refused_saying_why_and_Run_Service_without_Debugger_restarts_it());
-        Flow.StepApart("attach under Run with Hot Reload debugs by its session never stopping the service and Run Service without Debugger restarts it", () => new ContainerRunDebuggingTests(tools), t => t.Attach_under_Run_with_Hot_Reload_debugs_by_its_session_never_stopping_the_service_and_Run_Service_without_Debugger_restarts_it());
-        Flow.StepApart("attach to a service its Debug tab debugs shows that tab and never stops it", () => new ContainerRunDebuggingTests(tools), t => t.Attach_to_a_service_its_Debug_tab_debugs_shows_that_tab_and_never_stops_it());
-        Flow.StepApart("in images mode a service stops through the path map a Release build is said and one with diagnostics off runs on saying why", () => new ContainerRunDebuggingTests(tools), t => t.In_images_mode_a_service_stops_through_the_path_map_a_Release_build_is_said_and_one_with_diagnostics_off_runs_on_saying_why());
-        Flow.StepApart("a service whose environment turns its debugger off is never held and serves under Debug and Profile saying why (\"compose\")", () => new ContainerRunDebuggingTests(tools), t => t.A_service_whose_environment_turns_its_debugger_off_is_never_held_and_serves_under_Debug_and_Profile_saying_why("compose"));
-        Flow.StepApart("a service whose environment turns its debugger off is never held and serves under Debug and Profile saying why (\"Dockerfile\")", () => new ContainerRunDebuggingTests(tools), t => t.A_service_whose_environment_turns_its_debugger_off_is_never_held_and_serves_under_Debug_and_Profile_saying_why("Dockerfile"));
-        Flow.StepApart("a port Passenger chose that is taken before up is chosen again and the service comes up debugged on another", () => new ContainerRunDebuggingTests(tools), t => t.A_port_Passenger_chose_that_is_taken_before_up_is_chosen_again_and_the_service_comes_up_debugged_on_another());
-        Flow.StepApart("a snapshot point in a services handler captures a request it answers without a stop its frame in the workspaces file", () => new ContainerRunDebuggingTests(tools), t => t.A_snapshot_point_in_a_services_handler_captures_a_request_it_answers_without_a_stop_its_frame_in_the_workspaces_file());
+        StepApart("hot Reload reaches a paused service and Run with Hot Reload applies an edit and restarts a service for a rude one", t => t.Hot_Reload_reaches_a_paused_service_and_Run_with_Hot_Reload_applies_an_edit_and_restarts_a_service_for_a_rude_one());
+        StepApart("an edit made while Run with Hot Reload brings its services up is applied once they run", t => t.An_edit_made_while_Run_with_Hot_Reload_brings_its_services_up_is_applied_once_they_run());
     }
+
+    /// <summary>Hot Reload edits made while Rerun or Hot Reload restarts are held after their build, or before a Restart
+    /// without a build, applied once the services run again.</summary>
+    [AvaloniaFact]
+    public void Hot_Reload_edits_across_container_restarts_are_applied_once_services_run_again()
+    {
+        StepApart("an edit made while Rerun or Hot Reloads restart is held after its build is applied once the services run again", t => t.An_edit_made_while_Rerun_or_Hot_Reloads_restart_is_held_after_its_build_is_applied_once_the_services_run_again());
+        StepApart("an edit applied before a Restart without a build is applied again once the service runs", t => t.An_edit_applied_before_a_Restart_without_a_build_is_applied_again_once_the_service_runs());
+    }
+
+    /// <summary>Attach and Detach of container services under Debug and Run with Hot Reload: Detach refused after Hot
+    /// Reload edits, Attach reusing a Hot Reload session, and Attach showing an existing Debug tab.</summary>
+    [AvaloniaFact]
+    public void A_container_services_attach_and_detach_follow_its_debug_or_Hot_Reload_session()
+    {
+        StepApart("detach of a service Hot Reload changed is refused saying why and Run Service without Debugger restarts it", t => t.Detach_of_a_service_Hot_Reload_changed_is_refused_saying_why_and_Run_Service_without_Debugger_restarts_it());
+        StepApart("attach under Run with Hot Reload debugs by its session never stopping the service and Run Service without Debugger restarts it", t => t.Attach_under_Run_with_Hot_Reload_debugs_by_its_session_never_stopping_the_service_and_Run_Service_without_Debugger_restarts_it());
+        StepApart("attach to a service its Debug tab debugs shows that tab and never stops it", t => t.Attach_to_a_service_its_Debug_tab_debugs_shows_that_tab_and_never_stops_it());
+    }
+
+    /// <summary>Images-mode container debugging and Hot Reload: edits made while images build applied once running,
+    /// breakpoints binding through the path map, Release builds noted, and diagnostics-off services left running.</summary>
+    [AvaloniaFact]
+    public void In_images_mode_container_services_hot_reload_and_stop_through_the_path_map()
+    {
+        StepApart("in images mode an edit made while the start or a restart builds the images is applied once the service runs", t => t.In_images_mode_an_edit_made_while_the_start_or_a_restart_builds_the_images_is_applied_once_the_service_runs());
+        StepApart("in images mode a service stops through the path map a Release build is said and one with diagnostics off runs on saying why", t => t.In_images_mode_a_service_stops_through_the_path_map_a_Release_build_is_said_and_one_with_diagnostics_off_runs_on_saying_why());
+    }
+
+    /// <summary>Taken published ports chosen again before up, and services whose compose or Dockerfile environment turns
+    /// the debugger off never held under Debug or Profile.</summary>
+    [AvaloniaFact]
+    public void Container_ports_are_rechosen_when_taken_and_services_with_debugger_off_are_never_held()
+    {
+        StepApart("a port Passenger chose that is taken before up is chosen again and the service comes up debugged on another", t => t.A_port_Passenger_chose_that_is_taken_before_up_is_chosen_again_and_the_service_comes_up_debugged_on_another());
+        StepApart("a service whose environment turns its debugger off is never held and serves under Debug and Profile saying why (\"compose\")", t => t.A_service_whose_environment_turns_its_debugger_off_is_never_held_and_serves_under_Debug_and_Profile_saying_why("compose"));
+        StepApart("a service whose environment turns its debugger off is never held and serves under Debug and Profile saying why (\"Dockerfile\")", t => t.A_service_whose_environment_turns_its_debugger_off_is_never_held_and_serves_under_Debug_and_Profile_saying_why("Dockerfile"));
+    }
+
+    private void StepApart(string name, Action<ContainerRunDebuggingTests> step) =>
+        Flow.StepApart(name, () => new ContainerRunDebuggingTests(ready), step);
 
     /// <summary>A snapshot point in web's handler, its services debugged in their containers, captures a request as web answers
     /// it with no stop: the folder's snapshots list it, its top frame placed in the workspace's own Program.cs (the container's
     /// path crossing back) at the point's line, and the handler's local as it was there.</summary>
     private void A_snapshot_point_in_a_services_handler_captures_a_request_it_answers_without_a_stop_its_frame_in_the_workspaces_file()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("snap");
-        MainWindow window = ContainerRunsTests.Open(folder);
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = SharedShop();
+        MainWindow window = OpenShared(languageServer: false);
         window.Debugger.Breakpoints.ToggleSnapshot(Source(folder, "Web"), InRequest + 1);
         Assert.True(window.SelectConfiguration("Compose: compose.yaml"));
         try
@@ -114,9 +139,9 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// fails the test), the run going on; and the project's Stop is the run's, its sessions ended before its containers go.</summary>
     private void Two_services_debugged_at_once_stop_in_Main_and_in_a_request_and_the_Containers_windows_Restart_Stop_and_Remove_go_through_the_run()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("both");
-        MainWindow window = ContainerRunsTests.Open(folder);
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = SharedShop();
+        MainWindow window = OpenShared(languageServer: false);
         foreach (string app in (string[])["Web", "Api"])
         {
             window.Debugger.Breakpoints.Toggle(Source(folder, app), InMain);
@@ -205,8 +230,8 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// after it run once they are up; Stop ends web's session and takes the containers down.</summary>
     private void A_runs_Compose_part_debugs_its_dotnet_service_to_a_breakpoint_under_the_runs_Debug_and_Stop_takes_it_down()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("parts");
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = ready.Scratch.Take("dbgparts");
         string host = Dotnet.Host().Replace("\\", "/", StringComparison.Ordinal);
         TestFolders.Write(folder, Passenger.Workspace.RunsFile.FileName, $$"""
             { "passengerRuns": 1, "runs": [ { "name": "Stack", "parts": [
@@ -242,10 +267,9 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
 
     private void Hot_Reload_reaches_a_paused_service_and_Run_with_Hot_Reload_applies_an_edit_and_restarts_a_service_for_a_rude_one()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("reload");
-        MainWindow window = ContainerRunsTests.Open(folder, languageServer: true);
-        Ui.WaitFor(() => window.CSharpService is { IsReady: true }, $"the language server to load the projects ({window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = SharedShop();
+        MainWindow window = OpenShared(languageServer: true);
         string message = Path.Combine(folder, "Web", "Message.cs");
         try
         {
@@ -317,10 +341,9 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// attached to, is one Apply Hot Reload Changes applies once they run: web then answers as the edited code does.</summary>
     private void An_edit_made_while_Run_with_Hot_Reload_brings_its_services_up_is_applied_once_they_run()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("held");
-        MainWindow window = ContainerRunsTests.Open(folder, languageServer: true);
-        Ui.WaitFor(() => window.CSharpService is { IsReady: true }, $"the language server to load the projects ({window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = SharedShop();
+        MainWindow window = OpenShared(languageServer: true);
         TaskCompletionSource edited = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
@@ -362,10 +385,9 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// again: each restarted session follows the edits from its build's save, not from its attach.</summary>
     private void An_edit_made_while_Rerun_or_Hot_Reloads_restart_is_held_after_its_build_is_applied_once_the_services_run_again()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("restarted");
-        MainWindow window = ContainerRunsTests.Open(folder, languageServer: true);
-        Ui.WaitFor(() => window.CSharpService is { IsReady: true }, $"the language server to load the projects ({window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = SharedShop();
+        MainWindow window = OpenShared(languageServer: true);
         TaskCompletionSource rerunEdited = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource restartEdited = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
@@ -428,10 +450,9 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// the ended one's edits since the build as still to apply.</summary>
     private void An_edit_applied_before_a_Restart_without_a_build_is_applied_again_once_the_service_runs()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("again");
-        MainWindow window = ContainerRunsTests.Open(folder, languageServer: true);
-        Ui.WaitFor(() => window.CSharpService is { IsReady: true }, $"the language server to load the projects ({window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = SharedShop();
+        MainWindow window = OpenShared(languageServer: true);
         try
         {
             Assert.True(window.SelectConfiguration("Compose: compose.yaml"));
@@ -468,19 +489,10 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// again, each session following the edits from its images' save, not from its attach.</summary>
     private void In_images_mode_an_edit_made_while_the_start_or_a_restart_builds_the_images_is_applied_once_the_service_runs()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("imgreload");
-        foreach (string app in (string[])["Web", "Api"])
-        {
-            TestFolders.Write(folder, $"{app}/Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetAspnet}\nWORKDIR /src\nCOPY . .\nEXPOSE 8080\n"
-                + $"ENTRYPOINT [\"dotnet\", \"/src/{app}/out/{app}.dll\"]\n");
-            ChildResult built = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", Path.Combine(folder, app, $"{app}.csproj"),
-                "-o", Path.Combine(folder, app, "out"), "-nologo", "-v:q"], folder), null, TimeSpan.FromMinutes(5).Scaled(), CancellationToken.None)),
-                $"{app}'s build", TimeSpan.FromMinutes(5) + TestFolders.Spare);
-            Assert.True(built.Succeeded, $"{app} did not build: {built.Output}{built.Error}");
-        }
-        MainWindow window = ContainerRunsTests.Open(folder, languageServer: true);
-        Ui.WaitFor(() => window.CSharpService is { IsReady: true }, $"the language server to load the projects ({window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = SharedShop();
+        BuildImages(folder, [("Web", "Debug"), ("Api", "Debug")], mapPaths: false);
+        MainWindow window = OpenShared(languageServer: true);
         RunConfiguration images = window.Configurations.First(c => c.Kind == RunKind.Compose).Copied() with
         {
             Name = "Shop as deployed",
@@ -542,10 +554,9 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// the debugger again.</summary>
     private void Detach_of_a_service_Hot_Reload_changed_is_refused_saying_why_and_Run_Service_without_Debugger_restarts_it()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("changed");
-        MainWindow window = ContainerRunsTests.Open(folder, languageServer: true);
-        Ui.WaitFor(() => window.CSharpService is { IsReady: true }, $"the language server to load the projects ({window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = SharedShop();
+        MainWindow window = OpenShared(languageServer: true);
         List<string> said = [];
         using IDisposable following = Ui.FollowStatus(window, said);
         try
@@ -605,10 +616,9 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// anew; and Run Service without Debugger restarts web, which then answers as built.</summary>
     private void Attach_under_Run_with_Hot_Reload_debugs_by_its_session_never_stopping_the_service_and_Run_Service_without_Debugger_restarts_it()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("quiet");
-        MainWindow window = ContainerRunsTests.Open(folder, languageServer: true);
-        Ui.WaitFor(() => window.CSharpService is { IsReady: true }, $"the language server to load the projects ({window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = SharedShop();
+        MainWindow window = OpenShared(languageServer: true);
         try
         {
             Assert.True(window.SelectConfiguration("Compose: compose.yaml"));
@@ -663,9 +673,9 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// and answering, where Attach ended that session with Stop before, its program with it.</summary>
     private void Attach_to_a_service_its_Debug_tab_debugs_shows_that_tab_and_never_stops_it()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("again");
-        MainWindow window = ContainerRunsTests.Open(folder);
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = SharedShop();
+        MainWindow window = OpenShared(languageServer: false);
         try
         {
             Assert.True(window.SelectConfiguration("Compose: compose.yaml"));
@@ -729,17 +739,9 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// why.</summary>
     private void In_images_mode_a_service_stops_through_the_path_map_a_Release_build_is_said_and_one_with_diagnostics_off_runs_on_saying_why()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("images");
-        foreach ((string app, string configuration) in (ReadOnlySpan<(string, string)>)[("Web", "Debug"), ("Api", "Release")])
-        {
-            TestFolders.Write(folder, $"{app}/Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetAspnet}\nWORKDIR /src\nCOPY . .\nEXPOSE 8080\n"
-                + $"ENTRYPOINT [\"dotnet\", \"/src/{app}/out/{app}.dll\"]\n");
-            ChildResult built = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", Path.Combine(folder, app, $"{app}.csproj"), "-c", configuration,
-                "-o", Path.Combine(folder, app, "out"), $"-p:PathMap={folder}{Path.DirectorySeparatorChar}=/src/", "-nologo", "-v:q"], folder), null,
-                TimeSpan.FromMinutes(5).Scaled(), CancellationToken.None)), $"{app}'s build", TimeSpan.FromMinutes(5) + TestFolders.Spare);
-            Assert.True(built.Succeeded, $"{app} did not build: {built.Output}{built.Error}");
-        }
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = ready.Scratch.Take("dbgimages");
+        BuildImages(folder, [("Web", "Debug"), ("Api", "Release")], mapPaths: true);
         File.AppendAllText(Path.Combine(folder, "compose.yaml"), "  quiet:\n    build: { context: ., dockerfile: Api/Dockerfile }\n"
             + "    environment: { DOTNET_EnableDiagnostics: \"0\" }\n");
         MainWindow window = ContainerRunsTests.Open(folder);
@@ -778,8 +780,8 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// neither reaches it, Debug's status too, and Profile's refusal naming it and why.</summary>
     private void A_service_whose_environment_turns_its_debugger_off_is_never_held_and_serves_under_Debug_and_Profile_saying_why(string offBy)
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop($"off{offBy.ToLowerInvariant()[..3]}");
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = ready.Scratch.Take($"dbgoff{offBy.ToLowerInvariant()[..3]}");
         if (offBy == "compose")
         {
             string compose = File.ReadAllText(Path.Combine(folder, "compose.yaml"));
@@ -840,9 +842,9 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     /// "address already in use".</summary>
     private void A_port_Passenger_chose_that_is_taken_before_up_is_chosen_again_and_the_service_comes_up_debugged_on_another()
     {
-        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
-        (string folder, string project) = Shop("taken");
-        MainWindow window = ContainerRunsTests.Open(folder);
+        Assert.SkipWhen(ready.WhyNot is not null, ready.WhyNot ?? string.Empty);
+        (string folder, string project) = SharedShop();
+        MainWindow window = OpenShared(languageServer: false);
         window.Debugger.Breakpoints.Toggle(Source(folder, "Api"), InRequest);
         Assert.True(window.SelectConfiguration("Compose: compose.yaml"));
         TaskCompletionSource taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -882,17 +884,48 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
         }
     }
 
-    /// <summary>ContainerRunsTests' Compose solution, each service's Program.cs and Message.cs as these tests stop in them.</summary>
-    private static (string Folder, string Project) Shop(string name)
+    /// <summary>Writes ContainerRunsTests' Compose solution with these tests' Program.cs and Message.cs.</summary>
+    private static void WriteShop(string folder, string project)
     {
-        (string folder, string project) = ContainerRunsTests.Shop($"dbg{name}");
+        ContainerRunsTests.WriteShop(folder, project);
         foreach (string app in (string[])["Web", "Api"])
         {
             TestFolders.Write(folder, $"{app}/Program.cs", Program);
             TestFolders.Write(folder, $"{app}/Message.cs",
                 $"public static class Message\n{{\n    public static int Count;\n\n    public static string Text => \"{app.ToLowerInvariant()} 1\";\n}}\n");
         }
-        return (folder, project);
+    }
+
+    private (string Folder, string Project) SharedShop()
+    {
+        ready.Shop.Reset();
+        return (PathNames.Canonical(ready.Shop.Folder), ready.Shop.Project);
+    }
+
+    private MainWindow OpenShared(bool languageServer) => ready.Shop.Open(null, languageServer: languageServer);
+
+    /// <summary>Writes each service's image Dockerfile and builds Web and Api in parallel into their out folders.</summary>
+    private static void BuildImages(string folder, (string App, string Configuration)[] apps, bool mapPaths)
+    {
+        foreach ((string app, _) in apps)
+        {
+            TestFolders.Write(folder, $"{app}/Dockerfile", $"FROM {SupportedVersions.Images.Containers.DotnetAspnet}\nWORKDIR /src\nCOPY . .\nEXPOSE 8080\n"
+                + $"ENTRYPOINT [\"dotnet\", \"/src/{app}/out/{app}.dll\"]\n");
+        }
+        ChildResult[] results = Ui.Await(Waiting.Apart(() => Task.WhenAll(apps.Select(entry =>
+        {
+            List<string> words = ["build", Path.Combine(folder, entry.App, $"{entry.App}.csproj"), "-c", entry.Configuration,
+                "-o", Path.Combine(folder, entry.App, "out"), "--no-restore", "-nologo", "-v:q"];
+            if (mapPaths)
+            {
+                words.Add($"-p:PathMap={folder}{Path.DirectorySeparatorChar}=/src/");
+            }
+            return ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(words, folder), null, TimeSpan.FromMinutes(5).Scaled(), CancellationToken.None);
+        }))), "Web and Api builds", TimeSpan.FromMinutes(5) + TestFolders.Spare);
+        for (int i = 0; i < apps.Length; i++)
+        {
+            Assert.True(results[i].Succeeded, $"{apps[i].App} did not build: {results[i].Output}{results[i].Error}");
+        }
     }
 
     private static string Source(string folder, string app) => Path.Combine(folder, app, "Program.cs");
@@ -983,6 +1016,49 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
             }
         }
     });
+
+    /// <summary>Publishes the container tools and restores the shared Shop and Scratch solutions in parallel.</summary>
+    public sealed class Ready : IAsyncLifetime
+    {
+        public string? WhyNot { get; private set; }
+
+        public ShopProject Shop { get; } = new();
+
+        public ContainerRunsTests.ShopFolder Scratch { get; } = new("ctr-dbgscratch-", ContainerRunsTests.ProjectNamed("dbgscratch"), WriteShop);
+
+        public async ValueTask InitializeAsync()
+        {
+            WhyNot = await Docker.WhyNotAsync();
+            if (WhyNot is null)
+            {
+                string rid = $"linux-{await ContainerPrograms.ProcessorAsync()}";
+                await Task.WhenAll(
+                    ContainerPrograms.PublishAsync(rid),
+                    Shop.InitializeAsync().AsTask(),
+                    Scratch.InitializeAsync().AsTask());
+            }
+        }
+
+        public async ValueTask DisposeAsync() => await Task.WhenAll(Shop.DisposeAsync().AsTask(), Scratch.DisposeAsync().AsTask());
+    }
+
+    /// <summary>Shared Compose Shop solution restored once with a warm C# language server across fast-mode steps.</summary>
+    public sealed class ShopProject : SharedProject
+    {
+        public ShopProject()
+            : base("ctr-dbgshop-")
+        {
+            Project = ContainerRunsTests.ProjectNamed("dbgshop");
+            WriteShop(Folder, Project);
+            // The first build makes bin, which a reset would take for a folder the test added: made now, the folder stays as reset.
+            Directory.CreateDirectory(PathOf(Path.Combine("Web", "bin")));
+            Directory.CreateDirectory(PathOf(Path.Combine("Api", "bin")));
+        }
+
+        public string Project { get; }
+
+        public override ValueTask InitializeAsync() => new(PrepareAsync(byRealPath: true));
+    }
 
     /// <summary>Passenger's container tools for the engine's processor, published where a dev build finds them.</summary>
     public sealed class Tools : IAsyncLifetime

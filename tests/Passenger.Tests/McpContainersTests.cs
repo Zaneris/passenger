@@ -167,6 +167,7 @@ public sealed class McpContainersTests : McpRig, IClassFixture<RestoredFolders>
         string standIn = TestFolders.Create("devcerts-");
         File.WriteAllText(Path.Combine(standIn, "check"), "7");
         (string shop, string project) = ContainerRunsTests.Shop("agentcerts");
+        Restore.Run(Path.Combine(shop, "Shop.slnx"));
         File.WriteAllText(Path.Combine(shop, "compose.yaml"), File.ReadAllText(Path.Combine(shop, "compose.yaml"))
             .Replace("    ports: [\"8080\"]\n    depends_on", "    ports: [\"8081\"]\n    environment: { ASPNETCORE_HTTPS_PORTS: \"8081\", ASPNETCORE_HTTP_PORTS: \"\" }\n    depends_on", StringComparison.Ordinal));
         MainWindow window = ContainerRunsTests.Open(shop, DevCerts.In(standIn));

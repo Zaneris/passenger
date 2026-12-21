@@ -19,16 +19,19 @@ namespace Passenger.Tests;
 /// profile of its project; one removed is gone for good. The dialog opens from the Run menu's action and the toolbar's
 /// chooser. A test that runs Hello takes a restored folder (<see cref="Restored"/>); the rest open one no restore reached,
 /// as a fresh clone opens, since they build nothing.</summary>
-public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDisposable
+public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IClassFixture<RunConfigurationsTests.BuiltHello>, IDisposable
 {
     private readonly RestoredFolders folders;
+    private readonly BuiltHello built;
     private readonly string settings = TestFolders.Create("settings-");
     private string folder = TestFolders.Create("configs-");
+    private bool ownsFolder = true;
     private string project;
 
-    public RunConfigurationsTests(RestoredFolders folders)
+    public RunConfigurationsTests(RestoredFolders folders, BuiltHello built)
     {
         this.folders = folders;
+        this.built = built;
         Hello(folder);
         project = PathNames.Canonical(Path.Combine(folder, "Hello"));
     }
@@ -45,41 +48,90 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     /// anything else of the test uses it.</summary>
     private void Restored()
     {
-        TestFolders.Delete(folder);
+        if (ownsFolder)
+        {
+            TestFolders.Delete(folder);
+        }
         folder = folders.Take("configs-", Hello);
+        ownsFolder = true;
+        project = PathNames.Canonical(Path.Combine(folder, "Hello"));
+    }
+
+    /// <summary>The test's folder pointed at the class's shared restored Hello project, keeping its build output warm for
+    /// steps that run Hello unmodified.</summary>
+    private void SharedHello()
+    {
+        if (ownsFolder)
+        {
+            TestFolders.Delete(folder);
+            ownsFolder = false;
+        }
+        built.Reset();
+        folder = built.Folder;
         project = PathNames.Canonical(Path.Combine(folder, "Hello"));
     }
 
     public void Dispose()
     {
-        TestFolders.Delete(folder);
+        if (ownsFolder)
+        {
+            TestFolders.Delete(folder);
+        }
         TestFolders.Delete(settings);
     }
 
-    /// <summary>The gate's seventeen checks of run configurations, as one flow: what runs and is kept, added, copied,
-    /// changed, removed or refused in the dialog, written to and reset from a launch profile with its Undo, an older
-    /// file and a file-based program's, a compose configuration, and what the toolbar shows.</summary>
+    private void StepApart(string name, Action<RunConfigurationsTests> step) =>
+        Flow.StepApart(name, () => new RunConfigurationsTests(folders, built), step);
+
+    /// <summary>The gate's checks of run configuration dialog validation, removal, truncation, running state, adding,
+    /// and copying, as one flow.</summary>
     [Gate]
     [AvaloniaFact]
-    public void The_gates_run_configurations_hold_as_one_flow()
+    public void The_gates_run_configurations_dialog_copies_and_running_state_hold_as_one_flow()
     {
-        Flow.StepApart("a generated Aspire override keeps linked AppHost paths relative in storage", () => new RunConfigurationsTests(folders), t => t.A_generated_Aspire_override_keeps_linked_AppHost_paths_relative_in_storage());
-        Flow.StepApart("a configuration says it is running in the toolbar its chooser and Edit Configurations while a run of it is up", () => new RunConfigurationsTests(folders), t => t.A_configuration_says_it_is_running_in_the_toolbar_its_chooser_and_Edit_Configurations_while_a_run_of_it_is_up());
-        Flow.StepApart("a configuration added in the dialog runs with what was typed and is there when the folder opens again", () => new RunConfigurationsTests(folders), t => t.A_configuration_added_in_the_dialog_runs_with_what_was_typed_and_is_there_when_the_folder_opens_again());
-        Flow.StepApart("a generated configuration copied is the persons own and the generated one stays as its launch profile makes it", () => new RunConfigurationsTests(folders), t => t.A_generated_configuration_copied_is_the_persons_own_and_the_generated_one_stays_as_its_launch_profile_makes_it());
-        Flow.StepApart("a generated configurations arguments changed in place are run kept with the folder and stay over its launch profile as it changes", () => new RunConfigurationsTests(folders), t => t.A_generated_configurations_arguments_changed_in_place_are_run_kept_with_the_folder_and_stay_over_its_launch_profile_as_it_changes());
-        Flow.StepApart("write to launch profile puts the changes into launchSettings json the rest as it was and Undo takes it back", () => new RunConfigurationsTests(folders), t => t.Write_to_launch_profile_puts_the_changes_into_launchSettings_json_the_rest_as_it_was_and_Undo_takes_it_back());
-        Flow.StepApart("save as launch profile adds a configuration made here to launchSettings json which dotnet run runs and Undo takes it back", () => new RunConfigurationsTests(folders), t => t.Save_as_launch_profile_adds_a_configuration_made_here_to_launchSettings_json_which_dotnet_run_runs_and_Undo_takes_it_back());
-        Flow.StepApart("save as launch profile in a project with no launchSettings json makes it as dotnet new does and Undo takes it away", () => new RunConfigurationsTests(folders), t => t.Save_as_launch_profile_in_a_project_with_no_launchSettings_json_makes_it_as_dotnet_new_does_and_Undo_takes_it_away());
-        Flow.StepApart("a file based programs run json changed on disk reaches its run configuration, made again without a launch file read on the windows thread", () => new RunConfigurationsTests(folders), t => t.A_file_based_programs_run_json_changed_on_disk_reaches_its_run_configuration());
-        Flow.StepApart("reset to launch profile puts a changed configuration back as its profile makes it for good", () => new RunConfigurationsTests(folders), t => t.Reset_to_launch_profile_puts_a_changed_configuration_back_as_its_profile_makes_it_for_good());
-        Flow.StepApart("an older runConfigurations json opens as it was and keeps the persons copies as they stand", () => new RunConfigurationsTests(folders), t => t.An_older_runConfigurations_json_opens_as_it_was_and_keeps_the_persons_copies_as_they_stand());
-        Flow.StepApart("use external console chosen in the dialog runs the program in the terminal and is kept with the configuration", () => new RunConfigurationsTests(folders), t => t.Use_external_console_chosen_in_the_dialog_runs_the_program_in_the_terminal_and_is_kept_with_the_configuration());
-        Flow.StepApart("a launch profiles browser shows under open browser and a copy with it turned off opens none", () => new RunConfigurationsTests(folders), t => t.A_launch_profiles_browser_shows_under_open_browser_and_a_copy_with_it_turned_off_opens_none());
-        Flow.StepApart("a configuration removed in the dialog is gone from the toolbar and the folder", () => new RunConfigurationsTests(folders), t => t.A_configuration_removed_in_the_dialog_is_gone_from_the_toolbar_and_the_folder());
-        Flow.StepApart("a compose configuration added in the dialog shows its kinds page and is kept with its files and choices", () => new RunConfigurationsTests(folders), t => t.A_compose_configuration_added_in_the_dialog_shows_its_kinds_page_and_is_kept_with_its_files_and_choices());
-        Flow.StepApart("a name taken or missing is refused with why and nothing changes", () => new RunConfigurationsTests(folders), t => t.A_name_taken_or_missing_is_refused_with_why_and_nothing_changes());
-        Flow.StepApart("a configuration named longer than the list is wide ends in an ellipsis inside its row", () => new RunConfigurationsTests(folders), t => t.A_configuration_named_longer_than_the_list_is_wide_ends_in_an_ellipsis_inside_its_row());
+        Flow.Step("a generated Aspire override keeps linked AppHost paths relative in storage", A_generated_Aspire_override_keeps_linked_AppHost_paths_relative_in_storage);
+        MainWindow? window = Keeping();
+        try
+        {
+            Flow.Step("a name taken or missing is refused with why and nothing changes", () => A_name_taken_or_missing_is_refused_with_why_and_nothing_changes(window));
+            MainWindow opened = window;
+            window = null;
+            window = Flow.Step("a configuration removed in the dialog is gone from the toolbar and the folder", () => A_configuration_removed_in_the_dialog_is_gone_from_the_toolbar_and_the_folder(opened));
+            Flow.Step("a configuration named longer than the list is wide ends in an ellipsis inside its row", () => A_configuration_named_longer_than_the_list_is_wide_ends_in_an_ellipsis_inside_its_row(window));
+        }
+        finally
+        {
+            window?.Close();
+        }
+        StepApart("a configuration says it is running in the toolbar its chooser and Edit Configurations while a run of it is up", t => t.A_configuration_says_it_is_running_in_the_toolbar_its_chooser_and_Edit_Configurations_while_a_run_of_it_is_up());
+        StepApart("a configuration added in the dialog runs with what was typed and is there when the folder opens again", t => t.A_configuration_added_in_the_dialog_runs_with_what_was_typed_and_is_there_when_the_folder_opens_again());
+        StepApart("a generated configuration copied is the persons own and the generated one stays as its launch profile makes it", t => t.A_generated_configuration_copied_is_the_persons_own_and_the_generated_one_stays_as_its_launch_profile_makes_it());
+    }
+
+    /// <summary>The gate's checks of changing generated configurations in place, writing to launch profiles, and saving
+    /// new launch profiles with Undo, as one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_launch_profile_edits_and_saves_hold_as_one_flow()
+    {
+        StepApart("a generated configurations arguments changed in place are run kept with the folder and stay over its launch profile as it changes", t => t.A_generated_configurations_arguments_changed_in_place_are_run_kept_with_the_folder_and_stay_over_its_launch_profile_as_it_changes());
+        StepApart("write to launch profile puts the changes into launchSettings json the rest as it was and Undo takes it back", t => t.Write_to_launch_profile_puts_the_changes_into_launchSettings_json_the_rest_as_it_was_and_Undo_takes_it_back());
+        StepApart("save as launch profile adds a configuration made here to launchSettings json which dotnet run runs and Undo takes it back", t => t.Save_as_launch_profile_adds_a_configuration_made_here_to_launchSettings_json_which_dotnet_run_runs_and_Undo_takes_it_back());
+        StepApart("save as launch profile in a project with no launchSettings json makes it as dotnet new does and Undo takes it away", t => t.Save_as_launch_profile_in_a_project_with_no_launchSettings_json_makes_it_as_dotnet_new_does_and_Undo_takes_it_away());
+    }
+
+    /// <summary>The gate's checks of file-based program profiles, resetting profiles, older storage, external console,
+    /// browser launch, and Docker Compose configurations, as one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_console_browser_compose_and_stored_configurations_hold_as_one_flow()
+    {
+        StepApart("a file based programs run json changed on disk reaches its run configuration, made again without a launch file read on the windows thread", t => t.A_file_based_programs_run_json_changed_on_disk_reaches_its_run_configuration());
+        StepApart("reset to launch profile puts a changed configuration back as its profile makes it for good", t => t.Reset_to_launch_profile_puts_a_changed_configuration_back_as_its_profile_makes_it_for_good());
+        StepApart("an older runConfigurations json opens as it was and keeps the persons copies as they stand", t => t.An_older_runConfigurations_json_opens_as_it_was_and_keeps_the_persons_copies_as_they_stand());
+        StepApart("use external console chosen in the dialog runs the program in the terminal and is kept with the configuration", t => t.Use_external_console_chosen_in_the_dialog_runs_the_program_in_the_terminal_and_is_kept_with_the_configuration());
+        StepApart("a launch profiles browser shows under open browser and a copy with it turned off opens none", t => t.A_launch_profiles_browser_shows_under_open_browser_and_a_copy_with_it_turned_off_opens_none());
+        StepApart("a compose configuration added in the dialog shows its kinds page and is kept with its files and choices", t => t.A_compose_configuration_added_in_the_dialog_shows_its_kinds_page_and_is_kept_with_its_files_and_choices());
     }
 
     /// <summary>An AppHost's configuration first, a launch profile run in its working directory, an agent's logs kept,
@@ -90,18 +142,18 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     [AvaloniaFact]
     public void Run_configurations_are_chosen_and_run_as_their_projects_and_launch_profiles_make_them()
     {
-        Flow.StepApart("in a solution with an AppHost Runs first choice is the AppHosts configuration", () => new RunConfigurationsTests(folders), t => t.In_a_solution_with_an_AppHost_Runs_first_choice_is_the_AppHosts_configuration());
-        Flow.StepApart("the configurations are listed by their projects names each projects together in its own order", () => new RunConfigurationsTests(folders), t => t.The_configurations_are_listed_by_their_projects_names_each_projects_together_in_its_own_order());
-        Flow.StepApart("a launch profile runs in the projects RunWorkingDirectory else its output folder told its name and given RunArguments when it names none", () => new RunConfigurationsTests(folders), t => t.A_launch_profile_runs_in_the_projects_RunWorkingDirectory_else_its_output_folder_told_its_name_and_given_RunArguments_when_it_names_none());
-        Flow.StepApart("a generated configurations logs and traces turned on for an agent are kept with the folder", () => new RunConfigurationsTests(folders), t => t.A_generated_configurations_logs_and_traces_turned_on_for_an_agent_are_kept_with_the_folder());
-        Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
-        Flow.StepApart("a program drawing with a terminal package is generated running in the terminal and the person may turn it off", () => new RunConfigurationsTests(folders), t => t.A_program_drawing_with_a_terminal_package_is_generated_running_in_the_terminal_and_the_person_may_turn_it_off());
-        Flow.StepApart("a web apps page opens in the browser Settings names with its arguments and in its run configurations own over it", () => new RunConfigurationsTests(folders), t => t.A_web_apps_page_opens_in_the_browser_Settings_names_with_its_arguments_and_in_its_run_configurations_own_over_it());
-        Flow.StepApart("a plain dotnet project naming its godot games folder runs as itself and its configurations are dotnet ones", () => new RunConfigurationsTests(folders), t => t.A_plain_dotnet_project_naming_its_godot_games_folder_runs_as_itself_and_its_configurations_are_dotnet_ones());
-        Flow.StepApart("a launch profile of several projects is changed made and removed in the dialog and written as Visual Studio writes it", () => new RunConfigurationsTests(folders), t => t.A_launch_profile_of_several_projects_is_changed_made_and_removed_in_the_dialog_and_written_as_Visual_Studio_writes_it());
-        Flow.StepApart("a run given a command is kept whole in passenger runs json and goes back to slnLaunch once it holds projects alone", () => new RunConfigurationsTests(folders), t => t.A_run_given_a_command_is_kept_whole_in_passenger_runs_json_and_goes_back_to_slnLaunch_once_it_holds_projects_alone());
-        Flow.StepApart("a librarys launch profile starting a host is a configuration that builds the library and runs the host", () => new RunConfigurationsTests(folders), t => t.A_librarys_launch_profile_starting_a_host_is_a_configuration_that_builds_the_library_and_runs_the_host());
-        Flow.StepApart("a run configurations name cut short shows whole in a tip in the toolbar and its chooser and a short one keeps the toolbars words", () => new RunConfigurationsTests(folders), t => t.A_run_configurations_name_cut_short_shows_whole_in_a_tip_in_the_toolbar_and_its_chooser_and_a_short_one_keeps_the_toolbars_words());
+        Flow.Step("in a solution with an AppHost Runs first choice is the AppHosts configuration", In_a_solution_with_an_AppHost_Runs_first_choice_is_the_AppHosts_configuration);
+        Flow.StepApart("the configurations are listed by their projects names each projects together in its own order", () => new RunConfigurationsTests(folders, built), t => t.The_configurations_are_listed_by_their_projects_names_each_projects_together_in_its_own_order());
+        Flow.StepApart("a launch profile runs in the projects RunWorkingDirectory else its output folder told its name and given RunArguments when it names none", () => new RunConfigurationsTests(folders, built), t => t.A_launch_profile_runs_in_the_projects_RunWorkingDirectory_else_its_output_folder_told_its_name_and_given_RunArguments_when_it_names_none());
+        Flow.StepApart("a generated configurations logs and traces turned on for an agent are kept with the folder", () => new RunConfigurationsTests(folders, built), t => t.A_generated_configurations_logs_and_traces_turned_on_for_an_agent_are_kept_with_the_folder());
+        Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders, built), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
+        Flow.StepApart("a program drawing with a terminal package is generated running in the terminal and the person may turn it off", () => new RunConfigurationsTests(folders, built), t => t.A_program_drawing_with_a_terminal_package_is_generated_running_in_the_terminal_and_the_person_may_turn_it_off());
+        Flow.StepApart("a web apps page opens in the browser Settings names with its arguments and in its run configurations own over it", () => new RunConfigurationsTests(folders, built), t => t.A_web_apps_page_opens_in_the_browser_Settings_names_with_its_arguments_and_in_its_run_configurations_own_over_it());
+        Flow.StepApart("a plain dotnet project naming its godot games folder runs as itself and its configurations are dotnet ones", () => new RunConfigurationsTests(folders, built), t => t.A_plain_dotnet_project_naming_its_godot_games_folder_runs_as_itself_and_its_configurations_are_dotnet_ones());
+        Flow.StepApart("a launch profile of several projects is changed made and removed in the dialog and written as Visual Studio writes it", () => new RunConfigurationsTests(folders, built), t => t.A_launch_profile_of_several_projects_is_changed_made_and_removed_in_the_dialog_and_written_as_Visual_Studio_writes_it());
+        Flow.StepApart("a run given a command is kept whole in passenger runs json and goes back to slnLaunch once it holds projects alone", () => new RunConfigurationsTests(folders, built), t => t.A_run_given_a_command_is_kept_whole_in_passenger_runs_json_and_goes_back_to_slnLaunch_once_it_holds_projects_alone());
+        Flow.StepApart("a librarys launch profile starting a host is a configuration that builds the library and runs the host", () => new RunConfigurationsTests(folders, built), t => t.A_librarys_launch_profile_starting_a_host_is_a_configuration_that_builds_the_library_and_runs_the_host());
+        Flow.StepApart("a run configurations name cut short shows whole in a tip in the toolbar and its chooser and a short one keeps the toolbars words", () => new RunConfigurationsTests(folders, built), t => t.A_run_configurations_name_cut_short_shows_whole_in_a_tip_in_the_toolbar_and_its_chooser_and_a_short_one_keeps_the_toolbars_words());
     }
 
     /// <summary>Two run configurations named alike past the toolbar's width are told apart by a tip: hovering the toolbar's
@@ -266,7 +318,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
 
     private void A_configuration_added_in_the_dialog_runs_with_what_was_typed_and_is_there_when_the_folder_opens_again()
     {
-        Restored();
+        SharedHello();
         MainWindow window = Keeping();
         Assert.Equal(["Hello"], Names(window));
 
@@ -338,7 +390,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     /// makes it.</summary>
     private void A_generated_configuration_copied_is_the_persons_own_and_the_generated_one_stays_as_its_launch_profile_makes_it()
     {
-        Restored();
+        SharedHello();
         Write("Hello/Properties/launchSettings.json", """
             {
               // Comments and trailing commas, as Visual Studio writes them.
@@ -523,7 +575,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     /// arguments stay the person's, the Explorer left as it was, and the dialog marks the arguments alone as changed.</summary>
     private void A_generated_configurations_arguments_changed_in_place_are_run_kept_with_the_folder_and_stay_over_its_launch_profile_as_it_changes()
     {
-        Restored();
+        SharedHello();
         Write("Hello/Properties/launchSettings.json", Greet("Hi"));
         MainWindow window = Keeping();
         RunConfigurationsDialog dialog = window.ShowRunConfigurations();
@@ -583,7 +635,6 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     /// (<see cref="RunConfigurations.Collect"/>), collects them from then on, kept with the folder over its launch profile.</summary>
     private void A_generated_configurations_logs_and_traces_turned_on_for_an_agent_are_kept_with_the_folder()
     {
-        Restored();
         Write("Hello/Properties/launchSettings.json", Greet("Hi"));
         MainWindow window = Keeping();
         Assert.False(Assert.Single(window.Configurations).Telemetry, "A generated configuration collects logs and traces unasked");
@@ -705,7 +756,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     /// to save it again; the folder opened again lists it as generated, the console still kept here.</summary>
     private void Save_as_launch_profile_adds_a_configuration_made_here_to_launchSettings_json_which_dotnet_run_runs_and_Undo_takes_it_back()
     {
-        Restored();
+        SharedHello();
         string settingsFile = Path.Combine(project, "Properties", "launchSettings.json");
         Write("Hello/Properties/launchSettings.json", Profiles);
         MainWindow window = Keeping();
@@ -802,7 +853,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     /// Redo makes them again, and the folder opened again lists it as generated, still not built first.</summary>
     private void Save_as_launch_profile_in_a_project_with_no_launchSettings_json_makes_it_as_dotnet_new_does_and_Undo_takes_it_away()
     {
-        Restored();
+        SharedHello();
         string properties = Path.Combine(project, "Properties");
         string settingsFile = Path.Combine(properties, "launchSettings.json");
         MainWindow window = Keeping();
@@ -881,7 +932,6 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     /// makes them, not when the folder's watcher hears of them: with the watcher stopped, Go to File finds the file.</summary>
     private void Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher()
     {
-        Restored();
         string settingsFile = Path.Combine("Hello", "Properties", "launchSettings.json");
         MainWindow window = Keeping();
         try
@@ -1043,7 +1093,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
     /// the folder opens again.</summary>
     private void Use_external_console_chosen_in_the_dialog_runs_the_program_in_the_terminal_and_is_kept_with_the_configuration()
     {
-        Restored();
+        SharedHello();
         MainWindow window = Keeping();
         RunConfigurationsDialog dialog = window.ShowRunConfigurations();
         Assert.Equal("Hello", dialog.Chosen?.Name);
@@ -1279,35 +1329,42 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
         return (program, record);
     }
 
-    private void A_configuration_removed_in_the_dialog_is_gone_from_the_toolbar_and_the_folder()
+    private MainWindow A_configuration_removed_in_the_dialog_is_gone_from_the_toolbar_and_the_folder(MainWindow window)
     {
-        MainWindow window = Keeping();
-        window.SetConfigurations(
-        [
-            new RunConfiguration { Name = "First", Project = Path.Combine(project, "Hello.csproj"), Arguments = "1" },
-            new RunConfiguration { Name = "Second", Project = Path.Combine(project, "Hello.csproj"), Arguments = "2" },
-        ], "Second");
-        Assert.Equal(["Hello", "First", "Second"], Names(window));
+        try
+        {
+            window.SetConfigurations(
+            [
+                new RunConfiguration { Name = "First", Project = Path.Combine(project, "Hello.csproj"), Arguments = "1" },
+                new RunConfiguration { Name = "Second", Project = Path.Combine(project, "Hello.csproj"), Arguments = "2" },
+            ], "Second");
+            Assert.Equal(["Hello", "First", "Second"], Names(window));
 
-        RunConfigurationsDialog dialog = window.ShowRunConfigurations();
-        Assert.Equal("Second", dialog.Chosen?.Name);
-        Assert.True(dialog.Choose("First"));
-        Ui.Click(dialog.RemoveButton);
-        Assert.Equal(["Hello", "Second"], dialog.Rows.Select(r => r.Name));
-        Assert.Equal("Second", dialog.Chosen?.Name);
-        Ui.Click(dialog.OkButton);
-        Ui.Settle();
-        Assert.Equal(["Hello", "Second"], Names(window));
-        window.Close();
+            RunConfigurationsDialog dialog = window.ShowRunConfigurations();
+            Assert.Equal("Second", dialog.Chosen?.Name);
+            Assert.True(dialog.Choose("First"));
+            Ui.Click(dialog.RemoveButton);
+            Assert.Equal(["Hello", "Second"], dialog.Rows.Select(r => r.Name));
+            Assert.Equal("Second", dialog.Chosen?.Name);
+            Ui.Click(dialog.OkButton);
+            Ui.Settle();
+            Assert.Equal(["Hello", "Second"], Names(window));
+        }
+        finally
+        {
+            window.Close();
+        }
 
         MainWindow again = Keeping();
         try
         {
             Assert.Equal(["Hello", "Second"], Names(again));
+            return again;
         }
-        finally
+        catch
         {
             again.Close();
+            throw;
         }
     }
 
@@ -1397,56 +1454,40 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
         }
     }
 
-    private void A_name_taken_or_missing_is_refused_with_why_and_nothing_changes()
+    private void A_name_taken_or_missing_is_refused_with_why_and_nothing_changes(MainWindow window)
     {
-        MainWindow window = Keeping();
-        try
-        {
-            RunConfigurationsDialog dialog = window.ShowRunConfigurations();
-            Add(dialog);
-            Type(dialog.NameBox, "Hello");
-            Ui.Click(dialog.OkButton);
-            Assert.Equal("Two configurations are named Hello", dialog.Problem);
-            Assert.Same(dialog, window.RunConfigurationsDialog);
-            Assert.Equal(["Hello"], Names(window));
-            Type(dialog.NameBox, string.Empty);
-            Ui.Click(dialog.OkButton);
-            Assert.Equal(Refusals.ConfigurationUnnamed.Shown, dialog.Problem);
-            dialog.Close();
-            Ui.Settle();
-            Assert.Equal(["Hello"], Names(window));
-        }
-        finally
-        {
-            window.Close();
-        }
+        RunConfigurationsDialog dialog = window.ShowRunConfigurations();
+        Add(dialog);
+        Type(dialog.NameBox, "Hello");
+        Ui.Click(dialog.OkButton);
+        Assert.Equal("Two configurations are named Hello", dialog.Problem);
+        Assert.Same(dialog, window.RunConfigurationsDialog);
+        Assert.Equal(["Hello"], Names(window));
+        Type(dialog.NameBox, string.Empty);
+        Ui.Click(dialog.OkButton);
+        Assert.Equal(Refusals.ConfigurationUnnamed.Shown, dialog.Problem);
+        dialog.Close();
+        Ui.Settle();
+        Assert.Equal(["Hello"], Names(window));
     }
 
     /// <summary>A name longer than the list is wide ends in an ellipsis inside its row.</summary>
-    private void A_configuration_named_longer_than_the_list_is_wide_ends_in_an_ellipsis_inside_its_row()
+    private void A_configuration_named_longer_than_the_list_is_wide_ends_in_an_ellipsis_inside_its_row(MainWindow window)
     {
         const string Long = "TopLevelStatementsConsoleApp project, named at more length than the list has room for";
-        MainWindow window = Keeping();
-        try
-        {
-            RunConfigurationsDialog dialog = window.ShowRunConfigurations();
-            Add(dialog);
-            Type(dialog.NameBox, Long);
-            Ui.Click(dialog.OkButton);
-            dialog = window.ShowRunConfigurations();
-            Ui.Settle();
-            ListBox list = dialog.GetVisualDescendants().OfType<ListBox>().First();
-            TextBlock name = list.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Long && t.IsEffectivelyVisible);
-            ListBoxItem row = name.FindAncestorOfType<ListBoxItem>()!;
-            double right = Avalonia.VisualExtensions.TranslatePoint(name, new Avalonia.Point(name.Bounds.Width, 0), row)!.Value.X;
-            Assert.True(right <= row.Bounds.Width + 0.5 && name.TextTrimming == Avalonia.Media.TextTrimming.CharacterEllipsis,
-                $"'{Long}' runs {right:0.#} px into a row {row.Bounds.Width:0.#} px wide, cut at its edge rather than ending in an ellipsis");
-            dialog.Close();
-        }
-        finally
-        {
-            window.Close();
-        }
+        RunConfigurationsDialog dialog = window.ShowRunConfigurations();
+        Add(dialog);
+        Type(dialog.NameBox, Long);
+        Ui.Click(dialog.OkButton);
+        dialog = window.ShowRunConfigurations();
+        Ui.Settle();
+        ListBox list = dialog.GetVisualDescendants().OfType<ListBox>().First();
+        TextBlock name = list.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Long && t.IsEffectivelyVisible);
+        ListBoxItem row = name.FindAncestorOfType<ListBoxItem>()!;
+        double right = Avalonia.VisualExtensions.TranslatePoint(name, new Avalonia.Point(name.Bounds.Width, 0), row)!.Value.X;
+        Assert.True(right <= row.Bounds.Width + 0.5 && name.TextTrimming == Avalonia.Media.TextTrimming.CharacterEllipsis,
+            $"'{Long}' runs {right:0.#} px into a row {row.Bounds.Width:0.#} px wide, cut at its edge rather than ending in an ellipsis");
+        dialog.Close();
     }
 
     /// <summary>A solution's multi-project launch profile, as Visual Studio keeps it beside the solution, is listed and changed
@@ -1697,6 +1738,66 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
         finally
         {
             window.FolderWatcher!.Changed -= Hear;
+        }
+    }
+
+    /// <summary>One restored Hello project kept built across steps that run Hello unmodified, each step wiping extra files
+    /// while leaving bin and obj warm.</summary>
+    public sealed class BuiltHello : IAsyncLifetime
+    {
+        private string? folder;
+
+        public string Folder => folder ?? throw new InvalidOperationException("The built Hello fixture was not initialized");
+
+        public async ValueTask InitializeAsync()
+        {
+            string root = TestFolders.Unowned("configs-built-");
+            await TestFolders.PrepareAsync(() => Restore.RunAsync(Hello(root)), root);
+            folder = root;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            if (folder is not null)
+            {
+                TestFolders.Delete(folder);
+            }
+            return ValueTask.CompletedTask;
+        }
+
+        public void Reset()
+        {
+            string root = Folder;
+            foreach (string file in Directory.EnumerateFiles(root))
+            {
+                File.Delete(file);
+            }
+            foreach (string directory in Directory.EnumerateDirectories(root))
+            {
+                if (!Path.GetFileName(directory).Equals("Hello", StringComparison.Ordinal))
+                {
+                    TestFolders.Delete(directory);
+                }
+            }
+            string hello = Path.Combine(root, "Hello");
+            foreach (string file in Directory.EnumerateFiles(hello))
+            {
+                string name = Path.GetFileName(file);
+                if (!name.Equals("Hello.csproj", StringComparison.Ordinal)
+                    && !name.Equals("Program.cs", StringComparison.Ordinal))
+                {
+                    File.Delete(file);
+                }
+            }
+            foreach (string directory in Directory.EnumerateDirectories(hello))
+            {
+                string name = Path.GetFileName(directory);
+                if (!name.Equals("bin", StringComparison.Ordinal)
+                    && !name.Equals("obj", StringComparison.Ordinal))
+                {
+                    TestFolders.Delete(directory);
+                }
+            }
         }
     }
 }

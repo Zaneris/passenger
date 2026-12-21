@@ -26,16 +26,15 @@ public sealed partial class VcsTests : IDisposable
 {
     private const string Original = "class Shop\n{\n    int count;\n\n    void Add() { count++; }\n}\n";
 
+    private static readonly Lock TemplateGate = new();
+    private static string? templateFolder;
+
     private readonly string folder = TestFolders.Create("git-");
     private readonly string trash = TestFolders.Create("trash-");
 
     public VcsTests()
     {
-        TestFolders.Prepare(() =>
-        {
-            File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original);
-            TestGit.Init(folder);
-        }, folder);
+        TestFolders.Prepare(() => CopyDirectory(TemplateFolder(), folder), folder);
         Trash.Folder = trash;
     }
 
@@ -46,6 +45,81 @@ public sealed partial class VcsTests : IDisposable
         TestFolders.Delete(trash);
     }
 
+    /// <summary>Holds one window shared across compatible steps, closing it before deleting any step's folder.</summary>
+    private sealed class SharedScope(MainWindow? initial = null) : IDisposable
+    {
+        private readonly List<VcsTests> created = [];
+
+        public MainWindow? Window { get; set; } = initial;
+
+        public void Step(string name, Action<VcsTests> run) =>
+            Flow.Step(name, () =>
+            {
+                VcsTests instance = new();
+                created.Add(instance);
+                run(instance);
+            });
+
+        public void Dispose()
+        {
+            Window?.Close();
+            Window = null;
+            foreach (VcsTests instance in created)
+            {
+                instance.Dispose();
+            }
+        }
+    }
+
+    private MainWindow OpenOrSwitch(SharedScope scope, bool openShop = true) =>
+        OpenOrSwitchFolder(scope, folder, openShop);
+
+    private MainWindow OpenOrSwitchFolder(SharedScope scope, string path, bool openShop)
+    {
+        Trash.Folder = trash;
+        MainWindow? shared = scope.Window;
+        if (shared is null)
+        {
+            shared = Ui.OpenFolder(path, languageServer: false);
+            scope.Window = shared;
+        }
+        else
+        {
+            foreach (Window owned in shared.OwnedWindows.ToList())
+            {
+                owned.Close();
+            }
+            if (shared.IsPopupOpen)
+            {
+                Ui.Press(shared, "ESCAPE");
+            }
+            shared.Autosaves = true;
+            Ui.ResetPrompts(shared);
+            shared.ApplySettings(new Passenger.App.Settings.AppSettings());
+            shared.EditorArea.SaveAll();
+            shared.EditorArea.CloseAll();
+            shared.CommitView.Amend = false;
+            shared.CommitView.Message = string.Empty;
+            shared.CommitView.MovesFirst = true;
+            shared.CommitView.MovesMessage = string.Empty;
+            if (shared.CommitView.ShowsStashes)
+            {
+                shared.CommitView.ShowStashes(false);
+            }
+            shared.GitLog.FilterText = string.Empty;
+            shared.DockHost.Hide(ToolWindowIds.Commit);
+            shared.DockHost.Hide(ToolWindowIds.Git);
+            shared.DockHost.Show(ToolWindowIds.Explorer);
+            Ui.SwitchFolder(shared, path, "the next repository folder to open");
+        }
+        if (openShop)
+        {
+            shared.OpenFile(Path.Combine(path, "Shop.cs"));
+            Ui.Settle();
+        }
+        return shared;
+    }
+
     /// <summary>The gate's change bars and commits as one flow: an edit's bar cleared by a commit from the Commit
     /// window, a renamed file's bars against where the last commit has it, a bar's click and the diff's arrow putting a
     /// change back, Commit and Stash one at a time, and a submodule offered only where its commit moved, each step the
@@ -54,10 +128,14 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void Changes_show_as_bars_that_a_commit_clears_a_rename_keeps_and_a_bar_or_the_diff_puts_back()
     {
-        Flow.StepApart<VcsTests>("an edit shows a change bar and committing it from the commit window clears it", t => t.An_edit_shows_a_change_bar_and_committing_it_from_the_commit_window_clears_it());
-        Flow.StepApart<VcsTests>("a renamed file keeps its change bars against what the last commit has where it was", t => t.A_renamed_file_keeps_its_change_bars_against_what_the_last_commit_has_where_it_was());
-        Flow.StepApart<VcsTests>("a click on a change bar shows what the lines were and rolls them back", t => t.A_click_on_a_change_bar_shows_what_the_lines_were_and_rolls_them_back());
-        Flow.StepApart<VcsTests>("show diff puts the last commit beside the open file and its arrow puts a change back", t => t.Show_diff_puts_the_last_commit_beside_the_open_file_and_its_arrow_puts_a_change_back());
+        using (SharedScope scope = new(Open()))
+        {
+            Flow.Step("a click on a change bar shows what the lines were and rolls them back", () => A_click_on_a_change_bar_shows_what_the_lines_were_and_rolls_them_back(scope.Window!));
+            scope.Window!.EditorArea.CodeEditor.Focus();
+            Flow.Step("show diff puts the last commit beside the open file and its arrow puts a change back", () => Show_diff_puts_the_last_commit_beside_the_open_file_and_its_arrow_puts_a_change_back(scope.Window!));
+            scope.Step("an edit shows a change bar and committing it from the commit window clears it", t => t.An_edit_shows_a_change_bar_and_committing_it_from_the_commit_window_clears_it(scope));
+            scope.Step("a renamed file keeps its change bars against what the last commit has where it was", t => t.A_renamed_file_keeps_its_change_bars_against_what_the_last_commit_has_where_it_was(scope));
+        }
         Flow.StepApart<VcsTests>("commit and stash are off while one runs so a second press makes no second", t => t.Commit_and_stash_are_off_while_one_runs_so_a_second_press_makes_no_second());
         Flow.StepApart<VcsTests>("a submodule whose own files alone changed is not offered for commit and one whose commit moved is", t => t.A_submodule_whose_own_files_alone_changed_is_not_offered_for_commit_and_one_whose_commit_moved_is());
     }
@@ -70,10 +148,13 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void Branches_updates_and_stashes_bring_their_files_in_with_the_open_files_saved_first_and_reloaded()
     {
-        Flow.StepApart<VcsTests>("a new branch from the toolbar is checked out and going back reloads the open file", t => t.A_new_branch_from_the_toolbar_is_checked_out_and_going_back_reloads_the_open_file());
+        using (SharedScope scope = new())
+        {
+            scope.Step("a new branch from the toolbar is checked out and going back reloads the open file", t => t.A_new_branch_from_the_toolbar_is_checked_out_and_going_back_reloads_the_open_file(scope));
+            scope.Step("stashing puts every change away unsaved and new files too and unstashing brings them back", t => t.Stashing_puts_every_change_away_unsaved_and_new_files_too_and_unstashing_brings_them_back(scope));
+            scope.Step("open files are saved before a checkout or a rollback and take what git puts there with no question", t => t.Open_files_are_saved_before_a_checkout_or_a_rollback_and_take_what_git_puts_there_with_no_question(scope));
+        }
         Flow.StepApart<VcsTests>("update project brings in the upstreams commit and the open file shows it", t => t.Update_project_brings_in_the_upstreams_commit_and_the_open_file_shows_it());
-        Flow.StepApart<VcsTests>("stashing puts every change away unsaved and new files too and unstashing brings them back", t => t.Stashing_puts_every_change_away_unsaved_and_new_files_too_and_unstashing_brings_them_back());
-        Flow.StepApart<VcsTests>("open files are saved before a checkout or a rollback and take what git puts there with no question", t => t.Open_files_are_saved_before_a_checkout_or_a_rollback_and_take_what_git_puts_there_with_no_question());
     }
 
     /// <summary>The gate's log and annotations as one flow: a merge laid out in two lanes with what a commit did to a
@@ -83,8 +164,9 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void The_log_and_annotations_show_each_commit_and_what_it_did()
     {
-        Flow.StepApart<VcsTests>("the log lays out a merge in two lanes and shows what a commit did to a file", t => t.The_log_lays_out_a_merge_in_two_lanes_and_shows_what_a_commit_did_to_a_file());
-        Flow.StepApart<VcsTests>("annotations name each lines commit mark a typed line and a click chooses the commit", t => t.Annotations_name_each_lines_commit_mark_a_typed_line_and_a_click_chooses_the_commit());
+        using SharedScope scope = new();
+        scope.Step("the log lays out a merge in two lanes and shows what a commit did to a file", t => t.The_log_lays_out_a_merge_in_two_lanes_and_shows_what_a_commit_did_to_a_file(scope));
+        scope.Step("annotations name each lines commit mark a typed line and a click chooses the commit", t => t.Annotations_name_each_lines_commit_mark_a_typed_line_and_a_click_chooses_the_commit(scope));
     }
 
     /// <summary>Rollback Lines and Rollback as one flow, each step one test's check in an instance of its own: the
@@ -94,14 +176,15 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void Rollback_puts_changes_back_as_the_last_commit_has_them_losing_nothing_another_program_holds_or_added()
     {
-        Flow.StepApart<VcsTests>("rollback lines puts the change under the caret back as the last commit has it", t => t.Rollback_lines_puts_the_change_under_the_caret_back_as_the_last_commit_has_it());
-        Flow.StepApart<VcsTests>("rollback puts back a file another program was reading and deletes a new one it held once they are let go", t => t.Rollback_puts_back_a_file_another_program_was_reading_and_deletes_a_new_one_it_held_once_they_are_let_go());
-        Flow.StepApart<VcsTests>("rollback moves an unversioned file to the Trash and one undo brings it back", t => t.Rollback_moves_an_unversioned_file_to_the_Trash_and_one_undo_brings_it_back());
-        Flow.StepApart<VcsTests>("rollback keeps a new file another program added to git on disk and says so first", t => t.Rollback_keeps_a_new_file_another_program_added_to_git_on_disk_and_says_so_first());
-        Flow.StepApart<VcsTests>("blank lines added at the end of a file show an added bar and a difference and roll back", t => t.Blank_lines_added_at_the_end_of_a_file_show_an_added_bar_and_a_difference_and_roll_back());
-        Flow.StepApart<VcsTests>("a file name with brackets is that file alone to roll back and to commit", t => t.A_file_name_with_brackets_is_that_file_alone_to_roll_back_and_to_commit());
-        Flow.StepApart<VcsTests>("a file chosen in the commit window stays chosen through a refresh and rollback names and rolls back it alone", t => t.A_file_chosen_in_the_commit_window_stays_chosen_through_a_refresh_and_rollback_names_and_rolls_back_it_alone());
-        Flow.StepApart<VcsTests>("a file saved as git reads the folder is listed as changed and its saves temporary file never is", t => t.A_file_saved_as_git_reads_the_folder_is_listed_as_changed_and_its_saves_temporary_file_never_is());
+        using SharedScope scope = new();
+        scope.Step("rollback lines puts the change under the caret back as the last commit has it", t => t.Rollback_lines_puts_the_change_under_the_caret_back_as_the_last_commit_has_it(scope));
+        scope.Step("rollback puts back a file another program was reading and deletes a new one it held once they are let go", t => t.Rollback_puts_back_a_file_another_program_was_reading_and_deletes_a_new_one_it_held_once_they_are_let_go(scope));
+        scope.Step("rollback moves an unversioned file to the Trash and one undo brings it back", t => t.Rollback_moves_an_unversioned_file_to_the_Trash_and_one_undo_brings_it_back(scope));
+        scope.Step("rollback keeps a new file another program added to git on disk and says so first", t => t.Rollback_keeps_a_new_file_another_program_added_to_git_on_disk_and_says_so_first(scope));
+        scope.Step("blank lines added at the end of a file show an added bar and a difference and roll back", t => t.Blank_lines_added_at_the_end_of_a_file_show_an_added_bar_and_a_difference_and_roll_back(scope));
+        scope.Step("a file name with brackets is that file alone to roll back and to commit", t => t.A_file_name_with_brackets_is_that_file_alone_to_roll_back_and_to_commit(scope));
+        scope.Step("a file chosen in the commit window stays chosen through a refresh and rollback names and rolls back it alone", t => t.A_file_chosen_in_the_commit_window_stays_chosen_through_a_refresh_and_rollback_names_and_rolls_back_it_alone(scope));
+        scope.Step("a file saved as git reads the folder is listed as changed and its saves temporary file never is", t => t.A_file_saved_as_git_reads_the_folder_is_listed_as_changed_and_its_saves_temporary_file_never_is(scope));
     }
 
     /// <summary>The Commit window as one flow, each step one test's check in an instance of its own: git started off
@@ -112,15 +195,18 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void A_commit_takes_what_the_person_chose_and_typed_as_renames_where_files_moved_never_held_by_another_program()
     {
-        Flow.StepApart<VcsTests>("the git commands the window asks for start off its thread", t => t.The_git_commands_the_window_asks_for_start_off_its_thread());
-        Flow.StepApart<VcsTests>("the commit windows Show Diff and a diffs Settings name and take the keys of the keymap in force", t => t.The_commit_windows_Show_Diff_and_a_diffs_Settings_name_and_take_the_keys_of_the_keymap_in_force());
-        Flow.StepApart<VcsTests>("a file git mv renamed elsewhere is compared with where the last commit has it", t => t.A_file_git_mv_renamed_elsewhere_is_compared_with_where_the_last_commit_has_it());
-        Flow.StepApart<VcsTests>("amend with no file chosen rewords the last commit and leaves a rename out of it", t => t.Amend_with_no_file_chosen_rewords_the_last_commit_and_leaves_a_rename_out_of_it());
-        Flow.StepApart<VcsTests>("a file renamed in the Explorer is committed as a rename", t => t.A_file_renamed_in_the_Explorer_is_committed_as_a_rename());
-        Flow.StepApart<VcsTests>("a git add outside leaves the commit window as it was and the commit takes what is staged of a file staged in part", t => t.A_git_add_outside_leaves_the_commit_window_as_it_was_and_the_commit_takes_what_is_staged_of_a_file_staged_in_part());
-        Flow.StepApart<VcsTests>("a copy made at the name an undone rename gave its file is new and compared with nothing", t => t.A_copy_made_at_the_name_an_undone_rename_gave_its_file_is_new_and_compared_with_nothing());
-        Flow.StepApart<VcsTests>("amends last message read late keeps what was typed meanwhile and lands nowhere once amend is off", t => t.Amends_last_message_read_late_keeps_what_was_typed_meanwhile_and_lands_nowhere_once_amend_is_off());
-        Flow.StepApart<VcsTests>("a commit whose message file another program holds is made and the file goes once let go", t => t.A_commit_whose_message_file_another_program_holds_is_made_and_the_file_goes_once_let_go());
+        using (SharedScope scope = new())
+        {
+            scope.Step("the git commands the window asks for start off its thread", t => t.The_git_commands_the_window_asks_for_start_off_its_thread(scope));
+            scope.Step("the commit windows Show Diff and a diffs Settings name and take the keys of the keymap in force", t => t.The_commit_windows_Show_Diff_and_a_diffs_Settings_name_and_take_the_keys_of_the_keymap_in_force(scope));
+            scope.Step("a file git mv renamed elsewhere is compared with where the last commit has it", t => t.A_file_git_mv_renamed_elsewhere_is_compared_with_where_the_last_commit_has_it(scope));
+            scope.Step("amend with no file chosen rewords the last commit and leaves a rename out of it", t => t.Amend_with_no_file_chosen_rewords_the_last_commit_and_leaves_a_rename_out_of_it(scope));
+            scope.Step("a file renamed in the Explorer is committed as a rename", t => t.A_file_renamed_in_the_Explorer_is_committed_as_a_rename(scope));
+            scope.Step("a git add outside leaves the commit window as it was and the commit takes what is staged of a file staged in part", t => t.A_git_add_outside_leaves_the_commit_window_as_it_was_and_the_commit_takes_what_is_staged_of_a_file_staged_in_part(scope));
+            scope.Step("a copy made at the name an undone rename gave its file is new and compared with nothing", t => t.A_copy_made_at_the_name_an_undone_rename_gave_its_file_is_new_and_compared_with_nothing(scope));
+            scope.Step("amends last message read late keeps what was typed meanwhile and lands nowhere once amend is off", t => t.Amends_last_message_read_late_keeps_what_was_typed_meanwhile_and_lands_nowhere_once_amend_is_off(scope));
+            scope.Step("a commit whose message file another program holds is made and the file goes once let go", t => t.A_commit_whose_message_file_another_program_holds_is_made_and_the_file_goes_once_let_go(scope));
+        }
         Flow.StepApart<VcsTests>("a commit whose hook leaves a job holding gits output is done within seconds", t => t.A_commit_whose_hook_leaves_a_job_holding_gits_output_is_done_within_seconds());
         Flow.StepApart<VcsTests>("the commit windows message history offers each message committed newest first to change and commit again", t => t.The_commit_windows_message_history_offers_each_message_committed_newest_first_to_change_and_commit_again());
         Flow.StepApart<VcsTests>("vcs operations commit and push and new branch run from their keys", t => t.Vcs_operations_commit_and_push_and_new_branch_run_from_their_keys());
@@ -128,25 +214,41 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>The log and annotations as one flow, each step in an instance of its own: annotations in a SHA-256
     /// repository, the Commit and Log menus ignoring a file, cherry-picking only what the branch lacks, reverting a commit
-    /// and branching from one, a commit's file jumping to its source, a commit made elsewhere reaching the log, an
-    /// interactive rebase as previewed, a tag made, signed, pushed, moved and deleted, a worktree's life, one chosen in
-    /// Open Worktree or the branches panel opened as this window's folder or solution is, and a submodule's move.</summary>
+    /// and branching from one, a commit's file jumping to its source, a commit made elsewhere reaching the log, and
+    /// interactive rebases as previewed and through conflicts and edits.</summary>
     [AvaloniaFact]
     public void The_log_follows_commits_made_anywhere_and_its_menus_act_on_the_commit_or_file_chosen()
     {
-        Flow.StepApart<VcsTests>("annotations name each lines commit in a sha256 repository", t => t.Annotations_name_each_lines_commit_in_a_sha256_repository());
-        Flow.StepApart<VcsTests>("the commit and log menus ignore a file cherry pick only what the branch lacks revert a commit and branch from one", t => t.The_commit_and_log_menus_ignore_a_file_cherry_pick_only_what_the_branch_lacks_revert_a_commit_and_branch_from_one());
-        Flow.StepApart<VcsTests>("a commits file in the log jumps to its source and copies its path from its menu", t => t.A_commits_file_in_the_log_jumps_to_its_source_and_copies_its_path_from_its_menu());
-        Flow.StepApart<VcsTests>("a commit made elsewhere reaches the log of the working trees top and of a folder in it", t => t.A_commit_made_elsewhere_reaches_the_log_of_the_working_trees_top_and_of_a_folder_in_it());
-        Flow.StepApart<VcsTests>("an interactive rebase from the log moves squashes rewords and drops commits making the history its preview showed", t => t.An_interactive_rebase_from_the_log_moves_squashes_rewords_and_drops_commits_making_the_history_its_preview_showed());
-        Flow.StepApart<VcsTests>("an interactive rebase stops for conflicts and at an edit and goes on by skip commit and continue rebase", t => t.An_interactive_rebase_stops_for_conflicts_and_at_an_edit_and_goes_on_by_skip_commit_and_continue_rebase());
-        Flow.StepApart<VcsTests>("a tag made from the log annotated and signed is pushed moved and deleted here and on the remote as its preview said", t => t.A_tag_made_from_the_log_annotated_and_signed_is_pushed_moved_and_deleted_here_and_on_the_remote_as_its_preview_said());
+        Flow.Step("annotations name each lines commit in a sha256 repository", Annotations_name_each_lines_commit_in_a_sha256_repository);
+        using SharedScope scope = new();
+        scope.Step("the commit and log menus ignore a file cherry pick only what the branch lacks revert a commit and branch from one", t => t.The_commit_and_log_menus_ignore_a_file_cherry_pick_only_what_the_branch_lacks_revert_a_commit_and_branch_from_one(scope));
+        scope.Step("a commits file in the log jumps to its source and copies its path from its menu", t => t.A_commits_file_in_the_log_jumps_to_its_source_and_copies_its_path_from_its_menu(scope));
+        scope.Step("a commit made elsewhere reaches the log of the working trees top and of a folder in it", t => t.A_commit_made_elsewhere_reaches_the_log_of_the_working_trees_top_and_of_a_folder_in_it(scope));
+        scope.Step("an interactive rebase from the log moves squashes rewords and drops commits making the history its preview showed", t => t.An_interactive_rebase_from_the_log_moves_squashes_rewords_and_drops_commits_making_the_history_its_preview_showed(scope));
+        scope.Step("an interactive rebase stops for conflicts and at an edit and goes on by skip commit and continue rebase", t => t.An_interactive_rebase_stops_for_conflicts_and_at_an_edit_and_goes_on_by_skip_commit_and_continue_rebase(scope));
+    }
+
+    /// <summary>Tags, submodules and worktrees opened from a branch or folder: a tag made, signed, pushed, moved and
+    /// deleted, a submodule's move and update, a worktree's life from a branch's menu, and one opened from Open Worktree
+    /// or the branches panel as a folder.</summary>
+    [AvaloniaFact]
+    public void Tags_submodules_and_worktrees_opened_from_a_branch_act_on_the_tree_chosen()
+    {
+        Flow.Step("a tag made from the log annotated and signed is pushed moved and deleted here and on the remote as its preview said", A_tag_made_from_the_log_annotated_and_signed_is_pushed_moved_and_deleted_here_and_on_the_remote_as_its_preview_said);
+        Flow.StepApart<VcsTests>("a submodules move is told in the commit window and the log its folder marked and update submodules checks out the recorded commit", t => t.A_submodules_move_is_told_in_the_commit_window_and_the_log_its_folder_marked_and_Update_Submodules_checks_out_the_recorded_commit());
         Flow.StepApart<VcsTests>("a worktree made from a branchs menu opens in its own window is committed from and removed once asked", t => t.A_worktree_made_from_a_branchs_menu_opens_in_its_own_window_is_committed_from_and_removed_once_asked());
         Flow.StepApart<VcsTests>("a worktree chosen in Open Worktree or the branches panel opens showing what this window shows of the repository (false)", t => t.A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(false));
-        Flow.StepApart<VcsTests>("a worktree chosen in Open Worktree or the branches panel opens showing what this window shows of the repository (true)", t => t.A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(true));
+    }
+
+    /// <summary>Open Worktree on solutions and across windows: opening a worktree with the window's solution, removing a
+    /// chosen worktree once asked, and listing worktrees last used first while marking and leaving one another window has
+    /// open.</summary>
+    [AvaloniaFact]
+    public void Open_Worktree_opens_solutions_lists_last_used_first_and_deletes_only_closed_worktrees()
+    {
+        Flow.Step("a worktree chosen in Open Worktree or the branches panel opens showing what this window shows of the repository (true)", () => A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(true));
         Flow.StepApart<VcsTests>("delete in Open Worktree removes the worktree chosen once asked and keeps the rest listed", t => t.Delete_in_Open_Worktree_removes_the_worktree_chosen_once_asked_and_keeps_the_rest_listed());
         Flow.StepApart<VcsTests>("Open Worktree lists the worktrees last used first and marks one another window has open which Delete leaves", t => t.Open_Worktree_lists_the_worktrees_last_used_first_and_marks_one_another_window_has_open_which_Delete_leaves());
-        Flow.StepApart<VcsTests>("a submodules move is told in the commit window and the log its folder marked and update submodules checks out the recorded commit", t => t.A_submodules_move_is_told_in_the_commit_window_and_the_log_its_folder_marked_and_Update_Submodules_checks_out_the_recorded_commit());
     }
 
     /// <summary>Stash and Unstash as one flow, each step the check one test made in an instance of its own: nothing to
@@ -157,12 +259,13 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void Stash_and_Unstash_keep_every_stash_take_the_one_chosen_and_leave_the_log_as_it_was()
     {
-        Flow.StepApart<VcsTests>("stash changes with nothing to stash is refused saying so", t => t.Stash_changes_with_nothing_to_stash_is_refused_saying_so());
-        Flow.StepApart<VcsTests>("backspace in unstash changes keeps every stash and delete asks before dropping the chosen one once", t => t.Backspace_in_unstash_changes_keeps_every_stash_and_delete_asks_before_dropping_the_chosen_one_once());
-        Flow.StepApart<VcsTests>("enter or a double click on a stash shows its files beside the working tree and pops nothing", t => t.Enter_or_a_double_click_on_a_stash_shows_its_files_beside_the_working_tree_and_pops_nothing());
-        Flow.StepApart<VcsTests>("unstash changes takes the stash chosen though another program stashed or dropped since the list was read", t => t.Unstash_changes_takes_the_stash_chosen_though_another_program_stashed_or_dropped_since_the_list_was_read());
-        Flow.StepApart<VcsTests>("stashing a change and a new file leaves the git log as it was", t => t.Stashing_a_change_and_a_new_file_leaves_the_git_log_as_it_was());
-        Flow.StepApart<VcsTests>("the commit windows stashes list each stashs files and diffs then apply pop and drop it as said and undo brings a dropped one back", t => t.The_commit_windows_stashes_list_each_stashs_files_and_diffs_then_apply_pop_and_drop_it_as_said_and_undo_brings_a_dropped_one_back());
+        using SharedScope scope = new();
+        scope.Step("stash changes with nothing to stash is refused saying so", t => t.Stash_changes_with_nothing_to_stash_is_refused_saying_so(scope));
+        scope.Step("backspace in unstash changes keeps every stash and delete asks before dropping the chosen one once", t => t.Backspace_in_unstash_changes_keeps_every_stash_and_delete_asks_before_dropping_the_chosen_one_once(scope));
+        scope.Step("enter or a double click on a stash shows its files beside the working tree and pops nothing", t => t.Enter_or_a_double_click_on_a_stash_shows_its_files_beside_the_working_tree_and_pops_nothing(scope));
+        scope.Step("unstash changes takes the stash chosen though another program stashed or dropped since the list was read", t => t.Unstash_changes_takes_the_stash_chosen_though_another_program_stashed_or_dropped_since_the_list_was_read(scope));
+        scope.Step("stashing a change and a new file leaves the git log as it was", t => t.Stashing_a_change_and_a_new_file_leaves_the_git_log_as_it_was(scope));
+        scope.Step("the commit windows stashes list each stashs files and diffs then apply pop and drop it as said and undo brings a dropped one back", t => t.The_commit_windows_stashes_list_each_stashs_files_and_diffs_then_apply_pop_and_drop_it_as_said_and_undo_brings_a_dropped_one_back(scope));
     }
 
     /// <summary>Update Project and Push as one flow, each step the check one test made in an instance of its own: Stop
@@ -173,14 +276,15 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void Update_push_and_pull_bring_the_upstream_in_as_git_is_told_ask_for_a_login_and_stop_when_asked()
     {
-        Flow.StepApart<VcsTests>("stop ends an update whose remote stalls and a commit runs after it", t => t.Stop_ends_an_update_whose_remote_stalls_and_a_commit_runs_after_it());
-        Flow.StepApart<VcsTests>("update project merges a diverged branch where git is not told how keeping an uncommitted edit", t => t.Update_project_merges_a_diverged_branch_where_git_is_not_told_how_keeping_an_uncommitted_edit());
-        Flow.StepApart<VcsTests>("update project with pull rebase rebases onto the upstream keeping an unrelated uncommitted edit", t => t.Update_project_with_pull_rebase_rebases_onto_the_upstream_keeping_an_unrelated_uncommitted_edit());
-        Flow.StepApart<VcsTests>("push to a remote that asks for a login asks the person and goes once they sign in", t => t.Push_to_a_remote_that_asks_for_a_login_asks_the_person_and_goes_once_they_sign_in());
-        Flow.StepApart<VcsTests>("push of a new branch goes to the only remote whatever its name and asks which of several", t => t.Push_of_a_new_branch_goes_to_the_only_remote_whatever_its_name_and_asks_which_of_several());
-        Flow.StepApart<VcsTests>("force push replaces a rewritten branch on the remote once agreed but never what someone pushed since", t => t.Force_push_replaces_a_rewritten_branch_on_the_remote_once_agreed_but_never_what_someone_pushed_since());
-        Flow.StepApart<VcsTests>("a checkout asked for while update project pulls is refused as git busy and the update lands", t => t.A_checkout_asked_for_while_update_project_pulls_is_refused_as_git_busy_and_the_update_lands());
-        Flow.StepApart<VcsTests>("remotes are added pushed to renamed repointed and removed as their dialogs said a token in a url masked", t => t.Remotes_are_added_pushed_to_renamed_repointed_and_removed_as_their_dialogs_said_a_token_in_a_url_masked());
+        using SharedScope scope = new();
+        Flow.Step("stop ends an update whose remote stalls and a commit runs after it", () => Stop_ends_an_update_whose_remote_stalls_and_a_commit_runs_after_it(scope));
+        scope.Step("update project merges a diverged branch where git is not told how keeping an uncommitted edit", t => t.Update_project_merges_a_diverged_branch_where_git_is_not_told_how_keeping_an_uncommitted_edit(scope));
+        scope.Step("update project with pull rebase rebases onto the upstream keeping an unrelated uncommitted edit", t => t.Update_project_with_pull_rebase_rebases_onto_the_upstream_keeping_an_unrelated_uncommitted_edit(scope));
+        scope.Step("push to a remote that asks for a login asks the person and goes once they sign in", t => t.Push_to_a_remote_that_asks_for_a_login_asks_the_person_and_goes_once_they_sign_in(scope));
+        scope.Step("push of a new branch goes to the only remote whatever its name and asks which of several", t => t.Push_of_a_new_branch_goes_to_the_only_remote_whatever_its_name_and_asks_which_of_several(scope));
+        scope.Step("force push replaces a rewritten branch on the remote once agreed but never what someone pushed since", t => t.Force_push_replaces_a_rewritten_branch_on_the_remote_once_agreed_but_never_what_someone_pushed_since(scope));
+        scope.Step("a checkout asked for while update project pulls is refused as git busy and the update lands", t => t.A_checkout_asked_for_while_update_project_pulls_is_refused_as_git_busy_and_the_update_lands(scope));
+        scope.Step("remotes are added pushed to renamed repointed and removed as their dialogs said a token in a url masked", t => t.Remotes_are_added_pushed_to_renamed_repointed_and_removed_as_their_dialogs_said_a_token_in_a_url_masked(scope));
     }
 
     /// <summary>Create Git Repository and Add to .gitignore as one flow, each step the check one test made in an
@@ -191,11 +295,12 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void A_new_repository_and_gitignore_leave_out_what_the_person_chose_keeping_the_files_bytes()
     {
-        Flow.StepApart<VcsTests>("create git repository from the commit windows empty state leaves build output out of the changes", t => t.Create_git_repository_from_the_commit_windows_empty_state_leaves_build_output_out_of_the_changes());
-        Flow.StepApart<VcsTests>("add to gitignore keeps the files byte order mark its windows line breaks and an unsaved edit to it", t => t.Add_to_gitignore_keeps_the_files_byte_order_mark_its_windows_line_breaks_and_an_unsaved_edit_to_it());
-        Flow.StepApart<VcsTests>("add to gitignore making the file as its editorconfig asks and Undo then Redo put it back in the same bytes", t => t.Add_to_gitignore_making_the_file_as_its_editorconfig_asks_and_Undo_then_Redo_put_it_back_in_the_same_bytes());
-        Flow.StepApart<VcsTests>("add to gitignore has git ignore the chosen file and no other whatever its name holds", t => t.Add_to_gitignore_has_git_ignore_the_chosen_file_and_no_other_whatever_its_name_holds());
-        Flow.StepApart<VcsTests>("the explorer adds to gitignore and goes to the ignoring line and a gitignore says what each line ignores as git answers", t => t.The_explorer_adds_to_gitignore_and_goes_to_the_ignoring_line_and_a_gitignore_says_what_each_line_ignores_as_git_answers());
+        Flow.Step("create git repository from the commit windows empty state leaves build output out of the changes", Create_git_repository_from_the_commit_windows_empty_state_leaves_build_output_out_of_the_changes);
+        using SharedScope scope = new();
+        scope.Step("add to gitignore keeps the files byte order mark its windows line breaks and an unsaved edit to it", t => t.Add_to_gitignore_keeps_the_files_byte_order_mark_its_windows_line_breaks_and_an_unsaved_edit_to_it(scope));
+        scope.Step("add to gitignore making the file as its editorconfig asks and Undo then Redo put it back in the same bytes", t => t.Add_to_gitignore_making_the_file_as_its_editorconfig_asks_and_Undo_then_Redo_put_it_back_in_the_same_bytes(scope));
+        scope.Step("add to gitignore has git ignore the chosen file and no other whatever its name holds", t => t.Add_to_gitignore_has_git_ignore_the_chosen_file_and_no_other_whatever_its_name_holds(scope));
+        scope.Step("the explorer adds to gitignore and goes to the ignoring line and a gitignore says what each line ignores as git answers", t => t.The_explorer_adds_to_gitignore_and_goes_to_the_ignoring_line_and_a_gitignore_says_what_each_line_ignores_as_git_answers(scope));
     }
 
     /// <summary>A diff's window as one flow, each step the check one test made in an instance of its own: the IDE's keys
@@ -206,15 +311,21 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void A_diff_window_takes_the_IDEs_keys_opens_its_file_walks_its_changes_and_loses_no_edit()
     {
-        Flow.StepApart<VcsTests>("the IDEs keys work in a diffs window on the side with them and Escape still closes it", t => t.The_IDEs_keys_work_in_a_diffs_window_on_the_side_with_them_and_Escape_still_closes_it());
-        Flow.StepApart<VcsTests>("f4 in a diff opens its file at the carets line from either side", t => t.F4_in_a_diff_opens_its_file_at_the_carets_line_from_either_side());
-        Flow.StepApart<VcsTests>("a diffs next and previous difference are F7 and F8 off the Mac and F7 alone on it", t => t.A_diffs_next_and_previous_difference_are_F7_and_F8_off_the_Mac_and_F7_alone_on_it());
-        Flow.StepApart<VcsTests>("a closed diff is let go by the open file it showed", t => t.A_closed_diff_is_let_go_by_the_open_file_it_showed());
-        Flow.StepApart<VcsTests>("an edit in a diffs window after the files tab closed is saved with the others and as the window closes", t => t.An_edit_in_a_diffs_window_after_the_files_tab_closed_is_saved_with_the_others_and_as_the_window_closes());
-        Flow.StepApart<VcsTests>("a diffs sides take the editors font size and spacing follow a change and zoom with the wheel", t => t.A_diffs_sides_take_the_editors_font_size_and_spacing_follow_a_change_and_zoom_with_the_wheel());
-        Flow.StepApart<VcsTests>("a diffs Soft Wrap wraps both sides with each change still facing itself by its menu and the keys and stays as the tab takes another file", t => t.A_diffs_Soft_Wrap_wraps_both_sides_with_each_change_still_facing_itself_by_its_menu_and_the_keys_and_stays_as_the_tab_takes_another_file());
+        using (SharedScope scope = new(Open()))
+        {
+            Flow.Step("a closed diff is let go by the open file it showed", () => A_closed_diff_is_let_go_by_the_open_file_it_showed(scope.Window!));
+            scope.Window!.EditorArea.CodeEditor.Focus();
+            scope.Window!.EditorArea.CodeEditor.ApplyEdits([new TextEdit(0, scope.Window!.EditorArea.Active!.Text.Snapshot.Length, Original)]);
+            Ui.Settle();
+            Flow.Step("a diffs next and previous difference are F7 and F8 off the Mac and F7 alone on it", () => A_diffs_next_and_previous_difference_are_F7_and_F8_off_the_Mac_and_F7_alone_on_it(scope.Window!));
+            scope.Step("the IDEs keys work in a diffs window on the side with them and Escape still closes it", t => t.The_IDEs_keys_work_in_a_diffs_window_on_the_side_with_them_and_Escape_still_closes_it(scope));
+            scope.Step("f4 in a diff opens its file at the carets line from either side", t => t.F4_in_a_diff_opens_its_file_at_the_carets_line_from_either_side(scope));
+            scope.Step("an edit in a diffs window after the files tab closed is saved with the others and as the window closes", t => t.An_edit_in_a_diffs_window_after_the_files_tab_closed_is_saved_with_the_others_and_as_the_window_closes(scope));
+            scope.Step("a diffs sides take the editors font size and spacing follow a change and zoom with the wheel", t => t.A_diffs_sides_take_the_editors_font_size_and_spacing_follow_a_change_and_zoom_with_the_wheel(scope));
+            scope.Step("a diffs side of a file no tab shows takes typing saved as the files own edit", t => t.A_diffs_side_of_a_file_no_tab_shows_takes_typing_saved_as_the_files_own_edit(scope));
+            scope.Step("a diffs Soft Wrap wraps both sides with each change still facing itself by its menu and the keys and stays as the tab takes another file", t => t.A_diffs_Soft_Wrap_wraps_both_sides_with_each_change_still_facing_itself_by_its_menu_and_the_keys_and_stays_as_the_tab_takes_another_file(scope));
+        }
         Flow.StepApart<VcsTests>("go to declaration on a diffs side of a file no tab shows goes to the declaration", t => t.Go_to_Declaration_on_a_diffs_side_of_a_file_no_tab_shows_goes_to_the_declaration());
-        Flow.StepApart<VcsTests>("a diffs side of a file no tab shows takes typing saved as the files own edit", t => t.A_diffs_side_of_a_file_no_tab_shows_takes_typing_saved_as_the_files_own_edit());
     }
 
     /// <summary>Changes made outside the IDE as one flow, each step the check one test made in an instance of its own:
@@ -225,11 +336,14 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void Commits_and_branch_switches_made_outside_are_followed_by_the_bars_colours_log_and_branch()
     {
-        Flow.StepApart<VcsTests>("a commit and a branch switch from outside a linked worktree are followed by the bars colours commit list and branch", t => t.A_commit_and_a_branch_switch_from_outside_a_linked_worktree_are_followed_by_the_bars_colours_commit_list_and_branch());
+        Flow.Step("a commit and a branch switch from outside a linked worktree are followed by the bars colours commit list and branch", A_commit_and_a_branch_switch_from_outside_a_linked_worktree_are_followed_by_the_bars_colours_commit_list_and_branch);
         Flow.StepApart<VcsTests>("a commit and a branch switch from outside a folder opened below the repositorys top are followed by the bars colours commit list and branch", t => t.A_commit_and_a_branch_switch_from_outside_a_folder_opened_below_the_repositorys_top_are_followed_by_the_bars_colours_commit_list_and_branch());
-        Flow.StepApart<VcsTests>("a save leaves the explorers chosen rows the git log and go to file as they were", t => t.A_save_leaves_the_explorers_chosen_rows_the_git_log_and_go_to_file_as_they_were());
-        Flow.StepApart<VcsTests>("coming back to the window reads no last commit text again and head moved elsewhere moves every files bars in one read", t => t.Coming_back_to_the_window_reads_no_last_commit_text_again_and_head_moved_elsewhere_moves_every_files_bars_in_one_read());
-        Flow.StepApart<VcsTests>("a program writing in the folder without pause has the status read a second apart and its writes git ignores none", t => t.A_program_writing_in_the_folder_without_pause_has_the_status_read_a_second_apart_and_its_writes_git_ignores_none());
+        using (SharedScope scope = new())
+        {
+            scope.Step("a save leaves the explorers chosen rows the git log and go to file as they were", t => t.A_save_leaves_the_explorers_chosen_rows_the_git_log_and_go_to_file_as_they_were(scope));
+            scope.Step("coming back to the window reads no last commit text again and head moved elsewhere moves every files bars in one read", t => t.Coming_back_to_the_window_reads_no_last_commit_text_again_and_head_moved_elsewhere_moves_every_files_bars_in_one_read(scope));
+            scope.Step("a program writing in the folder without pause has the status read a second apart and its writes git ignores none", t => t.A_program_writing_in_the_folder_without_pause_has_the_status_read_a_second_apart_and_its_writes_git_ignores_none(scope));
+        }
         Flow.StepApart<VcsTests>("a folder holding a second repository lists and commits each from the commit windows tab of it", t => t.A_folder_holding_a_second_repository_lists_and_commits_each_from_the_commit_windows_tab_of_it());
     }
 
@@ -239,7 +353,7 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void Commits_and_branch_switches_made_outside_a_reftable_repository_are_followed()
     {
-        Flow.StepApart<VcsTests>("a commit and a branch switch from outside a reftable repository are followed by the bars colours commit list and branch (false)", t => t.A_commit_and_a_branch_switch_from_outside_a_reftable_repository_are_followed_by_the_bars_colours_commit_list_and_branch(false));
+        Flow.Step("a commit and a branch switch from outside a reftable repository are followed by the bars colours commit list and branch (false)", () => A_commit_and_a_branch_switch_from_outside_a_reftable_repository_are_followed_by_the_bars_colours_commit_list_and_branch(false));
         Flow.StepApart<VcsTests>("a commit and a branch switch from outside a reftable repository are followed by the bars colours commit list and branch (true)", t => t.A_commit_and_a_branch_switch_from_outside_a_reftable_repository_are_followed_by_the_bars_colours_commit_list_and_branch(true));
     }
 
@@ -249,26 +363,32 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void A_file_another_program_holds_on_Windows_delays_no_commit_or_gitignore_and_loses_nothing()
     {
-        Flow.StepApart<VcsTests>("a commit made while a held files save lands waits for it and commits the saved text", t => t.A_commit_made_while_a_held_files_save_lands_waits_for_it_and_commits_the_saved_text());
+        Flow.Step("a commit made while a held files save lands waits for it and commits the saved text", A_commit_made_while_a_held_files_save_lands_waits_for_it_and_commits_the_saved_text);
         Flow.StepApart<VcsTests>("add to gitignore into a gitignore another program holds says it waits and added once the file is let go", t => t.Add_to_gitignore_into_a_gitignore_another_program_holds_says_it_waits_and_added_once_the_file_is_let_go());
     }
 
-    /// <summary>What a large working tree costs as one flow, each step the check one test made in an instance of its
-    /// own: ticking a commit group of twenty thousand files counting its rows once, a save among five thousand tags
-    /// allocating what one among five does and reading no ref, and typing in a 20,000-line file rewritten since the
-    /// last commit moving its bars off the window's thread.</summary>
+    /// <summary>Ticking a commit group of twenty thousand files counts its rows once and allocates in proportion to
+    /// them.</summary>
     [AvaloniaFact]
-    public void A_large_working_tree_costs_a_key_a_save_and_a_tick_what_a_small_one_does()
-    {
-        Flow.StepApart<VcsTests>("ticking a commit group of twenty thousand files counts its rows once and allocates in proportion to them", t => t.Ticking_a_commit_group_of_twenty_thousand_files_counts_its_rows_once_and_allocates_in_proportion_to_them());
-        Flow.StepApart<VcsTests>("a save among five thousand tags allocates on the ui thread what one among five does and reads no ref", t => t.A_save_among_five_thousand_tags_allocates_on_the_ui_thread_what_one_among_five_does_and_reads_no_ref());
-        Flow.StepApart<VcsTests>("typing in a 20000 line file rewritten since the last commit moves its bars and a bar opens its change at once", t => t.Typing_in_a_20000_line_file_rewritten_since_the_last_commit_moves_its_bars_and_a_bar_opens_its_change_at_once());
-    }
+    public void A_large_working_tree_costs_a_tick_what_a_small_one_does() =>
+        Flow.Step("ticking a commit group of twenty thousand files counts its rows once and allocates in proportion to them", Ticking_a_commit_group_of_twenty_thousand_files_counts_its_rows_once_and_allocates_in_proportion_to_them);
+
+    /// <summary>A save among five thousand tags allocates on the window's thread what one among five does and reads no
+    /// ref.</summary>
+    [AvaloniaFact]
+    public void A_large_working_tree_costs_a_save_what_a_small_one_does() =>
+        Flow.Step("a save among five thousand tags allocates on the ui thread what one among five does and reads no ref", A_save_among_five_thousand_tags_allocates_on_the_ui_thread_what_one_among_five_does_and_reads_no_ref);
+
+    /// <summary>Typing in a 20,000-line file rewritten since the last commit moves its bars off the window's thread and a
+    /// bar opens its change at once.</summary>
+    [AvaloniaFact]
+    public void A_large_working_tree_costs_a_key_what_a_small_one_does() =>
+        Flow.Step("typing in a 20000 line file rewritten since the last commit moves its bars and a bar opens its change at once", Typing_in_a_20000_line_file_rewritten_since_the_last_commit_moves_its_bars_and_a_bar_opens_its_change_at_once);
 
     /// <summary>Git's commands start off the window's thread, since a fork costs a large process tens of milliseconds: the
     /// working tree's status and branch as it opens, an edit's bars, a commit and the log start none of theirs on
     /// it.</summary>
-    private void The_git_commands_the_window_asks_for_start_off_its_thread()
+    private void The_git_commands_the_window_asks_for_start_off_its_thread(SharedScope scope)
     {
         string tree = PathNames.Canonical(folder);
         List<string> onWindow = [];
@@ -291,7 +411,7 @@ public sealed partial class VcsTests : IDisposable
         ChildProcesses.Started += Heard;
         try
         {
-            MainWindow window = Open();
+            MainWindow window = OpenOrSwitch(scope);
             Ui.Landed(() => window.Vcs.Branch == "main", "the branch read as the working tree opened");
             window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 4));
             window.KeyTextInput("long ");
@@ -303,7 +423,6 @@ public sealed partial class VcsTests : IDisposable
             Ui.Landed(() => Git("log", "-1", "--format=%s").Trim() == "Count with a long", "the commit");
             window.Perform(AppActions.ShowGit);
             Ui.Landed(() => window.GitLog.Rows.Count >= 2, "the log's two commits");
-            window.Close();
         }
         finally
         {
@@ -318,9 +437,9 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>An edit's change bar, and a commit from the Commit window, made by the message's own key (Cmd+Enter, Ctrl+Enter
     /// elsewhere) rather than a new line in it, which clears the bar.</summary>
-    private void An_edit_shows_a_change_bar_and_committing_it_from_the_commit_window_clears_it()
+    private void An_edit_shows_a_change_bar_and_committing_it_from_the_commit_window_clears_it(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         CodeEditor editor = window.EditorArea.CodeEditor;
         Assert.Equal("main", window.Vcs.Branch);
 
@@ -343,17 +462,16 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => Marks(window).Count == 0 && window.Vcs.Changes.Count == 0, "the bars and the changes cleared");
         Assert.Empty(commit.Rows);
         Assert.Empty(commit.Message);
-        window.Close();
     }
 
     /// <summary>The Commit window's Show Diff names the keys it takes there, Compare Files' in Visual Studio's keymap
     /// (Duplicate's off macOS), and a diff's Settings Rider's Ctrl+Shift+D (Cmd+Shift+D); each key opens what it names, and
     /// a key the person sets for either is named and opens it in place of the keymap's.</summary>
-    private void The_commit_windows_Show_Diff_and_a_diffs_Settings_name_and_take_the_keys_of_the_keymap_in_force()
+    private void The_commit_windows_Show_Diff_and_a_diffs_Settings_name_and_take_the_keys_of_the_keymap_in_force(SharedScope scope)
     {
         File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("int count", "long count", StringComparison.Ordinal));
         string cmd = OperatingSystem.IsMacOS() ? "meta" : "control";
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         try
         {
             window.Perform(AppActions.ShowCommit);
@@ -386,7 +504,6 @@ public sealed partial class VcsTests : IDisposable
         finally
         {
             window.ApplySettings(new Passenger.App.Settings.AppSettings());
-            window.Close();
         }
 
         static IDiffHost DiffFromCommit(MainWindow window, string keys)
@@ -407,9 +524,9 @@ public sealed partial class VcsTests : IDisposable
         }
     }
 
-    private void A_renamed_file_keeps_its_change_bars_against_what_the_last_commit_has_where_it_was()
+    private void A_renamed_file_keeps_its_change_bars_against_what_the_last_commit_has_where_it_was(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(2, 4));
         window.KeyTextInput("long ");
@@ -421,17 +538,16 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => Marks(window).Any(m => m.Line == 0), "a bar for the line typed after the rename, against the last commit's Shop.cs");
         Assert.Equal("Store.cs", window.EditorArea.Active?.Name);
         Assert.Contains(Marks(window), m => m.Kind == ChangeMarkKind.Modified && m.Line == 2);
-        window.Close();
     }
 
     /// <summary>A file git mv renamed in a terminal before the folder opened, then one line of it changed, is measured from
     /// where the last commit has it: one change bar, Show Diff's one difference, and Rollback Lines putting that line back.</summary>
-    private void A_file_git_mv_renamed_elsewhere_is_compared_with_where_the_last_commit_has_it()
+    private void A_file_git_mv_renamed_elsewhere_is_compared_with_where_the_last_commit_has_it(SharedScope scope)
     {
         Git("mv", "Shop.cs", "Store.cs");
         string store = Path.Combine(folder, "Store.cs");
         File.WriteAllText(store, Original.Replace("int count", "long count", StringComparison.Ordinal));
-        MainWindow window = Ui.OpenFolder(folder);
+        MainWindow window = OpenOrSwitch(scope, openShop: false);
         window.OpenFile(store);
         Ui.Settle();
         Ui.Landed(() => window.Vcs.Changes.Any(c => c.Name == "Store.cs" && c.Kind == ChangeKind.Renamed), "Store.cs listed as renamed from Shop.cs");
@@ -450,14 +566,13 @@ public sealed partial class VcsTests : IDisposable
         window.Perform(AppActions.RollbackLines);
         Ui.Landed(() => Text(window) == Original, "Rollback Lines to put line 3 back as the last commit's Shop.cs has it");
         Ui.Landed(() => Marks(window).Count == 0, "the bar gone with the change rolled back");
-        window.Close();
     }
 
     /// <summary>Amend with no file chosen changes the last commit's message alone: the rename the Explorer made in the
     /// index goes into no commit and stays listed.</summary>
-    private void Amend_with_no_file_chosen_rewords_the_last_commit_and_leaves_a_rename_out_of_it()
+    private void Amend_with_no_file_chosen_rewords_the_last_commit_and_leaves_a_rename_out_of_it(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Assert.Null(Ui.Await(window.RenameAsync(PathNames.Canonical(Path.Combine(folder, "Shop.cs")), "Store.cs"), "the rename"));
         CommitView commit = window.CommitView;
         window.Perform(AppActions.Commit);
@@ -477,14 +592,13 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(held == "A\tShop.cs", $"Amend with no file chosen took the index's rename into the last commit, which now holds [{held}]");
         string listed = string.Join(", ", window.Vcs.Changes.Select(c => $"{c.Name} ({c.Kind})"));
         Assert.True(window.Vcs.Changes.Any(c => c.Name == "Store.cs" && c.Kind == ChangeKind.Renamed), $"After the amend the rename is no change: Git lists [{listed}]");
-        window.Close();
     }
 
     /// <summary>A file renamed in the Explorer, which stages the rename, commits with its change chosen: the old name, which
     /// only the last commit still has, is no pathspec git refuses to add.</summary>
-    private void A_file_renamed_in_the_Explorer_is_committed_as_a_rename()
+    private void A_file_renamed_in_the_Explorer_is_committed_as_a_rename(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Assert.Null(Ui.Await(window.RenameAsync(PathNames.Canonical(Path.Combine(folder, "Shop.cs")), "Store.cs"), "the rename"));
         Ui.Landed(() => window.Vcs.Changes.Any(c => c.Name == "Store.cs" && c.Kind == ChangeKind.Renamed), "Store.cs listed as renamed from Shop.cs");
 
@@ -492,14 +606,13 @@ public sealed partial class VcsTests : IDisposable
 
         Assert.True(made.Commit.Succeeded, $"Committing the renamed file failed with: {made.Commit.Message}");
         Assert.Equal("R\tShop.cs\tStore.cs", Git("show", "--name-status", "--format=", "-M", "HEAD").Trim().Replace("R100", "R", StringComparison.Ordinal));
-        window.Close();
     }
 
     /// <summary>A git add made outside the window, of two files whole and of one change of a third, leaves the Commit window
     /// as it was: one Changes group in the same order, every box as it was, the files tagged staged and partly staged. A box
     /// unticked leaves git's index as it was, and Commit takes the staged change of the file staged in part and the other
     /// ticked files whole, the index left holding what was staged and not committed.</summary>
-    private void A_git_add_outside_leaves_the_commit_window_as_it_was_and_the_commit_takes_what_is_staged_of_a_file_staged_in_part()
+    private void A_git_add_outside_leaves_the_commit_window_as_it_was_and_the_commit_takes_what_is_staged_of_a_file_staged_in_part(SharedScope scope)
     {
         const string NotesStaged = "ONE\ntwo\nthree\nfour\nfive\n";
         const string NotesNow = "ONE\ntwo\nthree\nfour\nFIVE\n";
@@ -512,43 +625,36 @@ public sealed partial class VcsTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "Other.txt"), "new\n");
         File.WriteAllText(Path.Combine(folder, "Kept.txt"), "kept, staged\n");
         File.AppendAllText(Path.Combine(folder, "Shop.cs"), "// changed\n");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            window.Perform(AppActions.ShowCommit);
-            CommitView commit = window.CommitView;
-            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 4, "the four changed files listed");
-            Avalonia.Controls.ListBox list = Find(commit, commit.Rows);
-            string before = Layout();
-            Assert.True(before == "Changes: Kept.txt+ Notes.txt+ Other.txt+ Shop.cs+", $"The Commit window listed {before}");
+        MainWindow window = OpenOrSwitch(scope, openShop: false);
+        window.Perform(AppActions.ShowCommit);
+        CommitView commit = window.CommitView;
+        Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 4, "the four changed files listed");
+        Avalonia.Controls.ListBox list = Find(commit, commit.Rows);
+        string before = Layout();
+        Assert.True(before == "Changes: Kept.txt+ Notes.txt+ Other.txt+ Shop.cs+", $"The Commit window listed {before}");
 
-            File.WriteAllText(Path.Combine(folder, "Notes.txt"), NotesStaged);
-            Git("add", "Notes.txt", "Other.txt", "Kept.txt");
-            File.WriteAllText(Path.Combine(folder, "Notes.txt"), NotesNow);
-            Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
-            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count(r => r.Change.HoldsStaged) == 3, "the three files git add staged read as staged");
-            Assert.True(Layout() == before, $"A git add outside moved the Commit window's files or turned their boxes: it listed {before}, then {Layout()}");
-            Assert.True(TagOf("Notes.txt") == VcsWords.PartlyStagedTag.Shown && TagOf("Other.txt") == VcsWords.StagedTag.Shown && TagOf("Shop.cs") is null,
-                $"The rows are tagged Notes.txt [{TagOf("Notes.txt")}], Other.txt [{TagOf("Other.txt")}] and Shop.cs [{TagOf("Shop.cs")}]");
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), NotesStaged);
+        Git("add", "Notes.txt", "Other.txt", "Kept.txt");
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), NotesNow);
+        Assert.True(window.Perform(AppActions.CommitRefresh), window.Status);
+        Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count(r => r.Change.HoldsStaged) == 3, "the three files git add staged read as staged");
+        Assert.True(Layout() == before, $"A git add outside moved the Commit window's files or turned their boxes: it listed {before}, then {Layout()}");
+        Assert.True(TagOf("Notes.txt") == VcsWords.PartlyStagedTag.Shown && TagOf("Other.txt") == VcsWords.StagedTag.Shown && TagOf("Shop.cs") is null,
+            $"The rows are tagged Notes.txt [{TagOf("Notes.txt")}], Other.txt [{TagOf("Other.txt")}] and Shop.cs [{TagOf("Shop.cs")}]");
 
-            Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Ui.Row(list, RowOf("Kept.txt"))).OfType<Avalonia.Controls.CheckBox>().First(b => b.IsVisible));
-            Ui.Landed(() => RowOf("Kept.txt").CheckState == false, "Kept.txt unticked");
-            Assert.Equal("Kept.txt\nNotes.txt\nOther.txt\n", Git("diff", "--cached", "--name-only"));
+        Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Ui.Row(list, RowOf("Kept.txt"))).OfType<Avalonia.Controls.CheckBox>().First(b => b.IsVisible));
+        Ui.Landed(() => RowOf("Kept.txt").CheckState == false, "Kept.txt unticked");
+        Assert.Equal("Kept.txt\nNotes.txt\nOther.txt\n", Git("diff", "--cached", "--name-only"));
 
-            commit.Message = "What is ticked";
-            Assert.True(Ui.Landed(commit.CommitAsync(false), "the commit"), window.Status);
-            Assert.Equal(NotesStaged, Git("show", "HEAD:Notes.txt"));
-            Assert.Equal("new\n", Git("show", "HEAD:Other.txt"));
-            Assert.EndsWith("// changed\n", Git("show", "HEAD:Shop.cs"), StringComparison.Ordinal);
-            Assert.Equal("kept\n", Git("show", "HEAD:Kept.txt"));
-            Assert.Equal(NotesNow, File.ReadAllText(Path.Combine(folder, "Notes.txt")));
-            Assert.True(Git("diff", "--cached", "--name-only") == "Kept.txt\n" && Git("diff", "--name-only") == "Notes.txt\n",
-                $"After the commit git's index holds [{Git("diff", "--cached", "--name-only").Trim()}] apart from the last commit and the working tree [{Git("diff", "--name-only").Trim()}] apart from the index");
-        }
-        finally
-        {
-            window.Close();
-        }
+        commit.Message = "What is ticked";
+        Assert.True(Ui.Landed(commit.CommitAsync(false), "the commit"), window.Status);
+        Assert.Equal(NotesStaged, Git("show", "HEAD:Notes.txt"));
+        Assert.Equal("new\n", Git("show", "HEAD:Other.txt"));
+        Assert.EndsWith("// changed\n", Git("show", "HEAD:Shop.cs"), StringComparison.Ordinal);
+        Assert.Equal("kept\n", Git("show", "HEAD:Kept.txt"));
+        Assert.Equal(NotesNow, File.ReadAllText(Path.Combine(folder, "Notes.txt")));
+        Assert.True(Git("diff", "--cached", "--name-only") == "Kept.txt\n" && Git("diff", "--name-only") == "Notes.txt\n",
+            $"After the commit git's index holds [{Git("diff", "--cached", "--name-only").Trim()}] apart from the last commit and the working tree [{Git("diff", "--name-only").Trim()}] apart from the index");
 
         // Each group with its files and their boxes: + ticked, - unticked, ~ in part.
         string Layout() => string.Join("; ", window.CommitView.Rows.OfType<CommitGroup>().Select(g =>
@@ -564,9 +670,9 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>A copy of a file made at the name a rename gave it, once Undo took the rename back, is new: Git lists it
     /// as unversioned, and its diff shows no file of the last commit's beside it, never the original's text (#2287).</summary>
-    private void A_copy_made_at_the_name_an_undone_rename_gave_its_file_is_new_and_compared_with_nothing()
+    private void A_copy_made_at_the_name_an_undone_rename_gave_its_file_is_new_and_compared_with_nothing(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         window.Confirm = (_, _, _) => Task.FromResult(true);
         string shop = PathNames.Canonical(Path.Combine(folder, "Shop.cs"));
         string store = Path.Combine(folder, "Store.cs");
@@ -585,14 +691,13 @@ public sealed partial class VcsTests : IDisposable
         IDiffHost diff = Ui.Landed(window.ShowDiffAsync(store), "the copy's diff")!;
         OpenDiffs.ShowsNoFile(OpenDiffs.ViewOf(diff), MergeSide.Left);
         diff.Close();
-        window.Close();
     }
 
     /// <summary>Amend's last-commit message, read while the person types or unticks Amend, never replaces what was typed
     /// meanwhile nor lands once Amend is off.</summary>
-    private void Amends_last_message_read_late_keeps_what_was_typed_meanwhile_and_lands_nowhere_once_amend_is_off()
+    private void Amends_last_message_read_late_keeps_what_was_typed_meanwhile_and_lands_nowhere_once_amend_is_off(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         CommitView commit = window.CommitView;
         window.Perform(AppActions.Commit);
         Ui.Settle();
@@ -617,7 +722,6 @@ public sealed partial class VcsTests : IDisposable
         Ui.Settle();
         Assert.False(commit.Amend);
         Assert.True(commit.Message.Length == 0, $"The last commit's message landed in the box after Amend was unticked: it reads \"{commit.Message}\"");
-        window.Close();
     }
 
     /// <summary>Ticking the Commit window's Unversioned Files of 20,000 new files counts its rows once, as for 200, and the
@@ -710,8 +814,7 @@ public sealed partial class VcsTests : IDisposable
                 Passenger.Core.ChildProcesses.Command("git", ["init", "-q", "-b", "main", "--ref-format=reftable"], repository), limit: TimeSpan.FromMinutes(1).Scaled())),
                 "git to make a reftable repository", TimeSpan.FromMinutes(1).Scaled() + TestFolders.Spare);
             Assert.SkipUnless(made.Succeeded, $"The git here makes no reftable repository (Git 2.45 and later do): {made.Error}{made.Output}");
-            TestGit.Run(repository, "config", GitConfigKeys.UserEmail, "tests@passenger.invalid");
-            TestGit.Run(repository, "config", "user.name", "Passenger Tests");
+            TestGit.Author(repository);
             TestGit.Run(repository, "config", "core.autocrlf", "false");
             TestGit.Run(repository, "add", "-A");
             TestGit.Run(repository, "commit", "-q", "-m", "First");
@@ -752,9 +855,9 @@ public sealed partial class VcsTests : IDisposable
         window.Close();
     }
 
-    private void Rollback_lines_puts_the_change_under_the_caret_back_as_the_last_commit_has_it()
+    private void Rollback_lines_puts_the_change_under_the_caret_back_as_the_last_commit_has_it(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.GetLineStart(4), 0, "    // added\n")]);
         editor.GoTo(new TextPosition(0, 0));
@@ -770,12 +873,11 @@ public sealed partial class VcsTests : IDisposable
         window.Perform(AppActions.RollbackLines);
         Ui.Landed(() => Text(window) == Original, "the file as committed");
         Ui.Landed(() => Marks(window).Count == 0, "the bars cleared");
-        window.Close();
     }
 
-    private void A_new_branch_from_the_toolbar_is_checked_out_and_going_back_reloads_the_open_file()
+    private void A_new_branch_from_the_toolbar_is_checked_out_and_going_back_reloads_the_open_file(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Assert.Equal("main", window.Vcs.Branch);
         window.ShowNewBranch();
         Ui.Settle();
@@ -795,14 +897,13 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal("main", window.Vcs.Branch);
         Assert.Equal(Original, Text(window));
         Assert.False(window.EditorArea.Active!.IsModified);
-        window.Close();
     }
 
     /// <summary>A save writes the new text beside the file and moves it over the file: Git reading the folder in that moment
     /// (a read under way as Save is pressed) lists the file saved as changed, never the temporary file.</summary>
-    private void A_file_saved_as_git_reads_the_folder_is_listed_as_changed_and_its_saves_temporary_file_never_is()
+    private void A_file_saved_as_git_reads_the_folder_is_listed_as_changed_and_its_saves_temporary_file_never_is(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         string saving = Path.Combine(folder, "Shop.cs" + FileText.SaveSuffix);
         List<string> listed = [];
         window.Vcs.Changed += (_, _) => listed.AddRange(window.Vcs.Changes.Select(c => c.Name));
@@ -817,15 +918,14 @@ public sealed partial class VcsTests : IDisposable
         Ui.Settle();
         Assert.Equal(["Shop.cs"], window.Vcs.Changes.Select(c => c.Name));
         Assert.DoesNotContain(Path.GetFileName(saving), listed);
-        window.Close();
     }
 
     /// <summary>Rollback from the Commit window, the new file chosen by hand (unversioned files are not chosen at first),
     /// asks first, saying the new file is deleted, then puts back the changed file and deletes the new one, once another
     /// program reading them lets them go (Windows refuses git meanwhile).</summary>
-    private void Rollback_puts_back_a_file_another_program_was_reading_and_deletes_a_new_one_it_held_once_they_are_let_go()
+    private void Rollback_puts_back_a_file_another_program_was_reading_and_deletes_a_new_one_it_held_once_they_are_let_go(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         string shop = Path.Combine(folder, "Shop.cs");
         string added = Path.Combine(folder, "Prices.cs");
         File.WriteAllText(added, "class Prices { }\n");
@@ -874,19 +974,18 @@ public sealed partial class VcsTests : IDisposable
         Assert.False(File.Exists(added), "The new file stayed after the program holding it let go");
         Ui.Landed(() => Text(window) == Original, "the open file at the last commit's text");
         Assert.Equal("Rolled back 2 files", window.Status);
-        window.Close();
     }
 
     /// <summary>Rollback of a changed file and an unversioned one puts the changed one back and moves the unversioned one to
     /// the Trash in a command of its own, as its question says first: one Undo, asked once, brings the unversioned file back
     /// out of the Trash, listed as unversioned again, the changed one staying as the last commit has it.</summary>
-    private void Rollback_moves_an_unversioned_file_to_the_Trash_and_one_undo_brings_it_back()
+    private void Rollback_moves_an_unversioned_file_to_the_Trash_and_one_undo_brings_it_back(SharedScope scope)
     {
         string shop = Path.Combine(folder, "Shop.cs");
         string added = Path.Combine(folder, "Prices.cs");
         File.WriteAllText(shop, "sealed " + Original);
         File.WriteAllText(added, "class Prices { }\n");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        MainWindow window = OpenOrSwitch(scope, openShop: false);
         Ui.Landed(() => window.Vcs.Changes.Count == 2, "a changed file and a new one listed");
         List<string> asked = [];
         window.Confirm = (_, text, _) =>
@@ -923,14 +1022,13 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => read.IsCompleted, "Git read again");
         string listed = string.Join(", ", window.Vcs.Changes.Select(c => $"{c.Name} ({c.Kind})"));
         Assert.True(listed == "Prices.cs (Unversioned)", $"After Undo Git lists [{listed}]");
-        window.Close();
     }
 
     /// <summary>Rollback of a new file another program added to Git (git add, or a merge's), which no commit holds, keeps
     /// it on disk as it is now, unversioned, as the question says first; the changed file beside it goes back.</summary>
-    private void Rollback_keeps_a_new_file_another_program_added_to_git_on_disk_and_says_so_first()
+    private void Rollback_keeps_a_new_file_another_program_added_to_git_on_disk_and_says_so_first(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         string shop = Path.Combine(folder, "Shop.cs");
         string prices = Path.Combine(folder, "Prices.cs");
         File.WriteAllText(prices, "class Prices { }\n");
@@ -959,12 +1057,10 @@ public sealed partial class VcsTests : IDisposable
         string listed = string.Join(", ", window.Vcs.Changes.Select(c => $"{c.Name} ({c.Kind})"));
         Assert.True(listed == "Prices.cs (Unversioned)", $"After the rollback Git lists [{listed}]");
         Assert.Equal("Rolled back 2 files", window.Status);
-        window.Close();
     }
 
-    private void Show_diff_puts_the_last_commit_beside_the_open_file_and_its_arrow_puts_a_change_back()
+    private void Show_diff_puts_the_last_commit_beside_the_open_file_and_its_arrow_puts_a_change_back(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.GetLineStart(4), 0, "    int total;\n")]);
         editor.GoTo(new TextPosition(2, 4));
@@ -990,14 +1086,13 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal([new DiffHunk(2, 1, 2, 1)], view.Hunks);
         Assert.True(file.IsModified, "A change put back from the diff left the file it edits unchanged");
         diff.Close();
-        window.Close();
     }
 
     /// <summary>A diff with a line wider than its sides: Soft-Wrap in its Settings menu wraps both sides, neither scrolling
     /// sideways, and scrolled from either side a change still faces itself; the Soft-Wrap action's keys turn it off again,
     /// Settings untouched. A new diff starts as Settings' Version Control page says, an open one staying as it is, and the
     /// Commit window's diff tab keeps its wrapping as it takes another file.</summary>
-    private void A_diffs_Soft_Wrap_wraps_both_sides_with_each_change_still_facing_itself_by_its_menu_and_the_keys_and_stays_as_the_tab_takes_another_file()
+    private void A_diffs_Soft_Wrap_wraps_both_sides_with_each_change_still_facing_itself_by_its_menu_and_the_keys_and_stays_as_the_tab_takes_another_file(SharedScope scope)
     {
         string wide = "    // " + string.Join(' ', Enumerable.Repeat("wrapped", 150));
         string[] fields = [.. Enumerable.Range(0, 120).Select(i => $"    int f{i};")];
@@ -1014,7 +1109,7 @@ public sealed partial class VcsTests : IDisposable
         File.WriteAllText(shop, Shop());
         File.WriteAllText(notes, "added\n" + note + "edited\n");
 
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         // A diff that fits its sides, its change a row apart on each by a line added above: the strip follows it as the wide line wraps.
         IDiffHost small = Ui.Landed(window.ShowDiffAsync(notes), "Notes.txt's diff open")!;
         DiffView few = OpenDiffs.ViewOf(small);
@@ -1103,7 +1198,6 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(both.All(v => !v.SoftWrap && !v.Left.SoftWrap && !v.Right.SoftWrap),
             $"Soft-Wrap turned off in one group of the split diff tab left the views wrapping: {string.Join(", ", both.Select(v => v.SoftWrap))}");
         diff.Close();
-        window.Close();
 
         string Shop() => "class Shop\n{\n" + string.Join('\n', fields) + "\n}\n";
 
@@ -1143,9 +1237,9 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>A diff reads as the editor does: both sides open at the editor's font size and line spacing, follow a change
     /// to them while the diff is open, and with Settings' wheel zoom on, a turn of the wheel with the command key over a
     /// side makes the text bigger, in every editor, as over a file's tab.</summary>
-    private void A_diffs_sides_take_the_editors_font_size_and_spacing_follow_a_change_and_zoom_with_the_wheel()
+    private void A_diffs_sides_take_the_editors_font_size_and_spacing_follow_a_change_and_zoom_with_the_wheel(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         window.ApplySettings(window.Settings with { EditorFontSize = 18, EditorLineSpacing = 1.5 });
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(2, 4));
@@ -1172,7 +1266,6 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(view.Left.FontSize == 21 && view.Right.FontSize == 21 && editor.FontSize == 21,
             $"A zooming turn of the wheel over the diff left it at {Sides()} and the file's editor at {editor.FontSize} pt, where both go to 21 pt");
         diff.Close();
-        window.Close();
     }
 
     /// <summary>Go to Declaration on a diff's side of a file no tab shows goes where it goes from the file's own editor: the
@@ -1201,12 +1294,12 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>A diff's side of a file no tab shows is the file's own text: what is typed there reaches the disk as the diff
     /// closes, as an edit in the file's own editor is saved; and a diff made before the file is opened shows the very text
     /// the file's tab then edits.</summary>
-    private void A_diffs_side_of_a_file_no_tab_shows_takes_typing_saved_as_the_files_own_edit()
+    private void A_diffs_side_of_a_file_no_tab_shows_takes_typing_saved_as_the_files_own_edit(SharedScope scope)
     {
         string shop = PathNames.Canonical(Path.Combine(folder, "Shop.cs"));
         string changed = Original.Replace("count++", "count += 2", StringComparison.Ordinal);
         File.WriteAllText(shop, changed);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        MainWindow window = OpenOrSwitch(scope, openShop: false);
         Ui.Settle();
         IDiffHost diff = Ui.Landed(window.ShowDiffAsync(shop), "the diff of Shop.cs, which no tab shows")!;
         DiffView view = OpenDiffs.ViewOf(diff);
@@ -1227,16 +1320,15 @@ public sealed partial class VcsTests : IDisposable
         Ui.Settle();
         Assert.True(ReferenceEquals(side, window.EditorArea.Active?.Text), "The diff made before Shop.cs was opened shows a text other than the one its tab edits");
         diff.Close();
-        window.Close();
     }
 
     /// <summary>The IDE's keys work in a diff's window as in the main one, the diff keeping its own: Find Action opens over
     /// it and Escape closes that first, the keys back on the file's side; F7 is still the diff's next difference; an
     /// editor's key goes to the side with the keys, not to the main window's editor; and Escape then closes the window.
     /// Diffs are set to open in a window of their own, the window being what this holds of.</summary>
-    private void The_IDEs_keys_work_in_a_diffs_window_on_the_side_with_them_and_Escape_still_closes_it()
+    private void The_IDEs_keys_work_in_a_diffs_window_on_the_side_with_them_and_Escape_still_closes_it(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         window.ApplySettings(window.Settings with { OpenDiffsIn = Passenger.App.Settings.DiffPlace.Window });
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(2, 4));
@@ -1265,17 +1357,16 @@ public sealed partial class VcsTests : IDisposable
 
         Ui.Press(diff, "ESCAPE");
         Assert.False(diff.IsVisible, "Escape, with nothing over the diff, left its window open");
-        window.Close();
     }
 
     /// <summary>Jump to Source goes from a diff to its file: F4 on the file's side opens it in the main window at the caret,
     /// the file shown in front of the diff; F4 on the last commit's side lands on the line that one stands at now, past
     /// the lines put in above it; and the diff's toolbar names it with its key.</summary>
-    private void F4_in_a_diff_opens_its_file_at_the_carets_line_from_either_side()
+    private void F4_in_a_diff_opens_its_file_at_the_carets_line_from_either_side(SharedScope scope)
     {
         TestFolders.Write(folder, "Notes.txt", "notes\n");
         TestFolders.Write(folder, "Shop.cs", "// One\n// Two\n" + Original);
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         string shop = window.EditorArea.Active!.Path;
         window.OpenFile(Path.Combine(folder, "Notes.txt"));
         Ui.Settle();
@@ -1301,14 +1392,12 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(OpenDiffs.Shown(window) is null && window.Frontmost == window, "Jump to Source from the last commit's side left the diff in front of the file it opened");
         Assert.True(window.EditorArea.Active?.Path == shop && window.EditorArea.CodeEditor.CaretPosition.Line == 4,
             $"F4 on the last commit's line 3 went to line {window.EditorArea.CodeEditor.CaretPosition.Line + 1} of {window.EditorArea.Active?.Path}, not to line 5 of Shop.cs, where it stands now");
-        window.Close();
     }
 
     /// <summary>A diff's Next Difference is F7 everywhere and F8 too off the Mac, as Rider's Visual Studio keymap binds them
     /// there, Shift with either going back; the Mac's keymap leaves F8 to the IDE.</summary>
-    private void A_diffs_next_and_previous_difference_are_F7_and_F8_off_the_Mac_and_F7_alone_on_it()
+    private void A_diffs_next_and_previous_difference_are_F7_and_F8_off_the_Mac_and_F7_alone_on_it(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(2, 4));
         window.KeyTextInput("long ");
@@ -1339,26 +1428,23 @@ public sealed partial class VcsTests : IDisposable
             Assert.True(view.Right.CaretPosition.Line == 2, $"Shift+F8 left a diff's caret on line {view.Right.CaretPosition.Line + 1}, not at the previous difference");
         }
         diff.Close();
-        window.Close();
     }
 
-    private void A_closed_diff_is_let_go_by_the_open_file_it_showed()
+    private void A_closed_diff_is_let_go_by_the_open_file_it_showed(MainWindow window)
     {
-        MainWindow window = Open();
         WeakReference<DiffView> closed = DiffAndClose(window);
 
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
         Assert.False(closed.TryGetTarget(out _), "The closed diff (its editors and the last commit's text) is still alive, held by the open file it showed");
-        window.Close();
     }
 
     /// <summary>A diff's window outlives its file's tab, holding the file open while it edits it: diffs are set to open in
     /// a window of their own, as a tab closes with its file's last tab.</summary>
-    private void An_edit_in_a_diffs_window_after_the_files_tab_closed_is_saved_with_the_others_and_as_the_window_closes()
+    private void An_edit_in_a_diffs_window_after_the_files_tab_closed_is_saved_with_the_others_and_as_the_window_closes(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         window.ApplySettings(window.Settings with { OpenDiffsIn = Passenger.App.Settings.DiffPlace.Window });
         string shop = window.EditorArea.Active!.Path;
         Task<IDiffHost?> opening = window.ShowDiffAsync(shop);
@@ -1382,12 +1468,10 @@ public sealed partial class VcsTests : IDisposable
         Ui.Settle();
         Assert.Contains("    long int count;", File.ReadAllText(shop), StringComparison.Ordinal);
         Assert.DoesNotContain(window.EditorArea.Documents, d => d.Path == shop);
-        window.Close();
     }
 
-    private void A_click_on_a_change_bar_shows_what_the_lines_were_and_rolls_them_back()
+    private void A_click_on_a_change_bar_shows_what_the_lines_were_and_rolls_them_back(MainWindow window)
     {
-        MainWindow window = Open();
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(4, 4));
         window.KeyTextInput("public ");
@@ -1406,7 +1490,6 @@ public sealed partial class VcsTests : IDisposable
         Ui.Click(rollback, settle: false);
         Ui.Landed(() => Text(window) == Original, "the line as committed");
         Assert.False(window.IsPopupOpen);
-        window.Close();
     }
 
     private void Typing_in_a_20000_line_file_rewritten_since_the_last_commit_moves_its_bars_and_a_bar_opens_its_change_at_once()
@@ -1467,9 +1550,9 @@ public sealed partial class VcsTests : IDisposable
         window.Close();
     }
 
-    private void Blank_lines_added_at_the_end_of_a_file_show_an_added_bar_and_a_difference_and_roll_back()
+    private void Blank_lines_added_at_the_end_of_a_file_show_an_added_bar_and_a_difference_and_roll_back(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         CodeEditor editor = window.EditorArea.CodeEditor;
 
         // Two blank lines after the last, which git diff lists as added.
@@ -1488,10 +1571,9 @@ public sealed partial class VcsTests : IDisposable
         window.Perform(AppActions.RollbackLines);
         Ui.Landed(() => Text(window) == Original, "the blank lines gone");
         Ui.Landed(() => Marks(window).Count == 0, "the bar gone");
-        window.Close();
     }
 
-    private void The_log_lays_out_a_merge_in_two_lanes_and_shows_what_a_commit_did_to_a_file()
+    private void The_log_lays_out_a_merge_in_two_lanes_and_shows_what_a_commit_did_to_a_file(SharedScope scope)
     {
         string shop = Path.Combine(folder, "Shop.cs");
         Git("switch", "-q", "-c", "side");
@@ -1503,7 +1585,7 @@ public sealed partial class VcsTests : IDisposable
         Git("commit", "-q", "-am", "Twice");
         Git("merge", "-q", "--no-ff", "-m", "Merge side", "side");
 
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         GitLogView log = window.GitLog;
         window.Perform(AppActions.ShowGit);
         Ui.Landed(() => log.Rows.Count == 4, "the four commits");
@@ -1537,7 +1619,6 @@ public sealed partial class VcsTests : IDisposable
         log.FilterText = twice.Hash[..7];
         Ui.Settle();
         Assert.Equal(twice.Hash, Assert.Single(log.Rows).Commit.Hash);
-        window.Close();
     }
 
     private void Update_project_brings_in_the_upstreams_commit_and_the_open_file_shows_it()
@@ -1547,7 +1628,7 @@ public sealed partial class VcsTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("int count", "long count", StringComparison.Ordinal));
         Git("commit", "-q", "-am", "Long");
 
-        MainWindow window = Ui.OpenFolder(clone);
+        MainWindow window = Ui.OpenFolder(clone, languageServer: false);
         window.OpenFile(Path.Combine(clone, "Shop.cs"));
         Ui.Settle();
         Assert.Equal("main", window.Vcs.Branch);
@@ -1560,12 +1641,11 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>Update Project whose remote stops answering is ended by Stop, git and all it started with it, and a commit
     /// asked for then runs: the remote holds no change to the tree for good.</summary>
-    private void Stop_ends_an_update_whose_remote_stalls_and_a_commit_runs_after_it()
+    private void Stop_ends_an_update_whose_remote_stalls_and_a_commit_runs_after_it(SharedScope scope)
     {
         string clone = TestFolders.Create("git-clone-");
         Git("clone", "-q", "-c", "core.autocrlf=false", folder, clone);
-        TestGit.Run(clone, "config", GitConfigKeys.UserEmail, "tests@passenger.invalid");
-        TestGit.Run(clone, "config", "user.name", "Passenger Tests");
+        TestGit.Author(clone);
         File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("int count", "long count", StringComparison.Ordinal));
         Git("commit", "-q", "-am", "Long");
         // The remote's side of the fetch says it is there, then stalls until go, a minute at most.
@@ -1575,7 +1655,7 @@ public sealed partial class VcsTests : IDisposable
             $"touch '{Unix(fetching)}'; i=0; while [ ! -f '{Unix(go)}' ] && [ $i -lt 600 ]; do sleep 0.1; i=$((i + 1)); done; git-upload-pack");
         string before = TestGit.Run(clone, "rev-parse", "origin/main").Trim();
 
-        MainWindow window = Ui.OpenFolder(clone, languageServer: false);
+        MainWindow window = OpenOrSwitchFolder(scope, clone, openShop: false);
         Ui.Settle();
         try
         {
@@ -1598,17 +1678,16 @@ public sealed partial class VcsTests : IDisposable
         {
             File.WriteAllText(go, string.Empty);
         }
-        window.Close();
     }
 
     /// <summary>Update Project of a branch with commits of its own and the upstream's, where git's config says neither merge
     /// nor rebase, merges them, saying so, and an uncommitted edit to a file the upstream changed is set aside and put back.</summary>
-    private void Update_project_merges_a_diverged_branch_where_git_is_not_told_how_keeping_an_uncommitted_edit()
+    private void Update_project_merges_a_diverged_branch_where_git_is_not_told_how_keeping_an_uncommitted_edit(SharedScope scope)
     {
         string clone = Diverged();
         File.WriteAllText(Path.Combine(clone, "Notes.txt"), Notes.Replace("ten", "ten, edited here", StringComparison.Ordinal));
 
-        MainWindow window = Ui.OpenFolder(clone, languageServer: false);
+        MainWindow window = OpenOrSwitchFolder(scope, clone, openShop: false);
         Ui.Settle();
         window.Perform(AppActions.UpdateProject);
         Ui.Landed(() => window.Status?.StartsWith("Update", StringComparison.Ordinal) == true && window.Actions.Work.Of(AppActions.UpdateProject) is null, "the update's end in the status bar");
@@ -1620,18 +1699,17 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(" M Notes.txt", TestGit.Run(clone, "status", "--porcelain").TrimEnd());
         Assert.True(File.Exists(Path.Combine(clone, "Local.cs")), "The branch's own commit was lost");
         Assert.Empty(TestGit.Run(clone, "stash", "list").Trim());
-        window.Close();
     }
 
     /// <summary>Update Project where pull.rebase is true rebases the branch's own commit onto the upstream's with an
     /// uncommitted edit to a file the upstream did not change, which it sets aside and puts back.</summary>
-    private void Update_project_with_pull_rebase_rebases_onto_the_upstream_keeping_an_unrelated_uncommitted_edit()
+    private void Update_project_with_pull_rebase_rebases_onto_the_upstream_keeping_an_unrelated_uncommitted_edit(SharedScope scope)
     {
         string clone = Diverged();
         TestGit.Run(clone, "config", "pull.rebase", "true");
         File.WriteAllText(Path.Combine(clone, "Shop.cs"), Original.Replace("count++", "count += 1", StringComparison.Ordinal));
 
-        MainWindow window = Ui.OpenFolder(clone, languageServer: false);
+        MainWindow window = OpenOrSwitchFolder(scope, clone, openShop: false);
         Ui.Settle();
         window.Perform(AppActions.UpdateProject);
         Ui.Landed(() => window.Status?.StartsWith("Update", StringComparison.Ordinal) == true && window.Actions.Work.Of(AppActions.UpdateProject) is null, "the update's end in the status bar");
@@ -1641,7 +1719,6 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(Original.Replace("count++", "count += 1", StringComparison.Ordinal), File.ReadAllText(Path.Combine(clone, "Shop.cs")));
         Assert.Equal(Notes.Replace("one", "one, upstream", StringComparison.Ordinal), File.ReadAllText(Path.Combine(clone, "Notes.txt")));
         Assert.Equal(" M Shop.cs", TestGit.Run(clone, "status", "--porcelain").TrimEnd());
-        window.Close();
     }
 
     private const string Notes = "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n";
@@ -1655,8 +1732,7 @@ public sealed partial class VcsTests : IDisposable
         Git("commit", "-q", "-m", "Notes");
         string clone = TestFolders.Create("git-clone-");
         Git("clone", "-q", "-c", "core.autocrlf=false", folder, clone);
-        TestGit.Run(clone, "config", GitConfigKeys.UserEmail, "tests@passenger.invalid");
-        TestGit.Run(clone, "config", "user.name", "Passenger Tests");
+        TestGit.Author(clone);
         File.WriteAllText(Path.Combine(folder, "Notes.txt"), Notes.Replace("one", "one, upstream", StringComparison.Ordinal));
         Git("commit", "-q", "-am", "Upstream");
         File.WriteAllText(Path.Combine(clone, "Local.cs"), "class Local { }\n");
@@ -1668,13 +1744,13 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>Push to a remote that asks for a login asks the person in the window (git's askpass helper answering over
     /// the window's own socket): cancelled, the push fails saying so and the remote takes nothing; signed in, the push goes,
     /// and the password is in no log.</summary>
-    private void Push_to_a_remote_that_asks_for_a_login_asks_the_person_and_goes_once_they_sign_in()
+    private void Push_to_a_remote_that_asks_for_a_login_asks_the_person_and_goes_once_they_sign_in(SharedScope scope)
     {
         string served = TestFolders.Create("git-served-");
         using StandInGitRemote remote = new(served);
         TestGit.Run(served, "init", "-q", "--bare", "repo.git");
         Git("remote", "add", "origin", remote.Url);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        MainWindow window = OpenOrSwitchFolder(scope, folder, openShop: false);
         Ui.Settle();
 
         Ui.Press(PushAsked(window), "ENTER");
@@ -1693,7 +1769,6 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(Git("rev-parse", "HEAD").Trim(), TestGit.Run(remote.Repository, "rev-parse", "main").Trim());
         Assert.True(remote.SignedIn > 0, "The remote heard no request with the login typed");
         Assert.False(Ui.IdeLog().Contains(StandInGitRemote.Password, StringComparison.Ordinal), "The password typed for git is in the IDE's log");
-        window.Close();
     }
 
     /// <summary>The window's question for the login a remote asks for, once it shows, held to the dialogs' rule.</summary>
@@ -1709,7 +1784,7 @@ public sealed partial class VcsTests : IDisposable
     /// dialog listing what it sends and saying so; Force Push asks first, leaving the remote as it was when declined, and
     /// replaces the remote's branch once agreed, with a lease: a commit someone else pushed there since it was last fetched
     /// is never replaced. Where the remote's branch has nothing the branch lacks, Force Push is greyed saying so.</summary>
-    private void Force_push_replaces_a_rewritten_branch_on_the_remote_once_agreed_but_never_what_someone_pushed_since()
+    private void Force_push_replaces_a_rewritten_branch_on_the_remote_once_agreed_but_never_what_someone_pushed_since(SharedScope scope)
     {
         string served = TestFolders.Create("git-served-");
         TestGit.Run(served, "init", "-q", "--bare");
@@ -1717,7 +1792,7 @@ public sealed partial class VcsTests : IDisposable
         Git("push", "-q", "-u", "origin", "main");
         string pushed = Git("rev-parse", "HEAD").Trim();
         Git("commit", "-q", "--amend", "-m", "Rewritten");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         List<string> asked = [];
         bool agree = false;
         window.Confirm = (title, _, yes) =>
@@ -1756,8 +1831,7 @@ public sealed partial class VcsTests : IDisposable
 
         string elsewhere = TestFolders.Create("git-elsewhere-");
         TestGit.Run(elsewhere, "clone", "-q", "-b", "main", served, ".");
-        TestGit.Run(elsewhere, "config", GitConfigKeys.UserEmail, "tests@passenger.invalid");
-        TestGit.Run(elsewhere, "config", "user.name", "Passenger Tests");
+        TestGit.Author(elsewhere);
         TestGit.Run(elsewhere, "commit", "-q", "--allow-empty", "-m", "Theirs");
         TestGit.Run(elsewhere, "push", "-q", "origin", "main");
         string theirs = TestGit.Run(elsewhere, "rev-parse", "HEAD").Trim();
@@ -1765,7 +1839,6 @@ public sealed partial class VcsTests : IDisposable
         Ui.ClickButton(PushAsked(window), "Force Push");
         Ui.Landed(() => window.Status?.StartsWith("main was not force pushed to origin/main", StringComparison.Ordinal) == true, "the force push refused by its lease");
         Assert.Equal(theirs, TestGit.Run(served, "rev-parse", "main").Trim());
-        window.Close();
     }
 
     /// <summary>The Push dialog Push… opened, once it shows, held to the dialogs' rule.</summary>
@@ -1780,14 +1853,14 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>Push of a branch that tracks none goes to the repository's only remote whatever its name, the branch tracking
     /// it there from then on; with several remotes the Push dialog asks which, and pushes to the one chosen.</summary>
-    private void Push_of_a_new_branch_goes_to_the_only_remote_whatever_its_name_and_asks_which_of_several()
+    private void Push_of_a_new_branch_goes_to_the_only_remote_whatever_its_name_and_asks_which_of_several(SharedScope scope)
     {
         string upstream = TestFolders.Create("git-upstream-");
         string other = TestFolders.Create("git-other-");
         TestGit.Run(upstream, "init", "-q", "--bare");
         TestGit.Run(other, "init", "-q", "--bare");
         Git("switch", "-q", "-c", "feature");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Assert.Equal("feature", window.Vcs.Branch);
 
         // With no remote yet nothing in the dialog clears the way, so it says why from the first.
@@ -1831,7 +1904,6 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => window.Status == "Pushed second to other/second, which it tracks from now on", "the push to the remote chosen, other");
         Assert.Equal(Git("rev-parse", "second").Trim(), TestGit.Run(other, "rev-parse", "second").Trim());
         Assert.Equal("other/second", Git("rev-parse", "--abbrev-ref", "second@{upstream}").Trim());
-        window.Close();
     }
 
     /// <summary>Manage Remotes… adds a remote and fetches it, Push to… sends a branch that tracks origin to it, saying first
@@ -1839,7 +1911,7 @@ public sealed partial class VcsTests : IDisposable
     /// and Remove Remote… asks first, naming the branch that goes: each as its dialog's preview said, in its words and git's.
     /// A URL holding a token shows masked in the list, the preview, git's words and the status bar, and an edit leaving its
     /// masked box alone keeps the URL whole; a remote never fetched is listed in the branches panel with its menu.</summary>
-    private void Remotes_are_added_pushed_to_renamed_repointed_and_removed_as_their_dialogs_said_a_token_in_a_url_masked()
+    private void Remotes_are_added_pushed_to_renamed_repointed_and_removed_as_their_dialogs_said_a_token_in_a_url_masked(SharedScope scope)
     {
         string origin = TestFolders.Create("git-origin-");
         string backup = TestFolders.Create("git-backup-");
@@ -1854,7 +1926,7 @@ public sealed partial class VcsTests : IDisposable
         Git("commit", "-q", "-am", "Twice");
         string first = GitHashes.Short(Git("rev-parse", "HEAD~1").Trim());
         string twice = GitHashes.Short(Git("rev-parse", "HEAD").Trim());
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         List<string> said = [];
         using IDisposable following = Ui.FollowStatus(window, said);
 
@@ -1977,12 +2049,11 @@ public sealed partial class VcsTests : IDisposable
         Assert.Contains("Removed the remote mirror and its branches here: the repository it named keeps everything", said);
         Assert.Equal(["origin", "server"], Git("remote").Split('\n', StringSplitOptions.RemoveEmptyEntries));
         remotes.Close();
-        window.Close();
     }
 
     /// <summary>Update Project is one of Git's changes to the tree: a checkout asked for while its pull waits on the remote
     /// (as the branches' Checkout asks) is refused as Git still busy, leaving the branch where it was, and the update lands.</summary>
-    private void A_checkout_asked_for_while_update_project_pulls_is_refused_as_git_busy_and_the_update_lands()
+    private void A_checkout_asked_for_while_update_project_pulls_is_refused_as_git_busy_and_the_update_lands(SharedScope scope)
     {
         string clone = TestFolders.Create("git-clone-");
         Git("clone", "-q", "-c", "core.autocrlf=false", folder, clone);
@@ -1995,9 +2066,7 @@ public sealed partial class VcsTests : IDisposable
         TestGit.Run(clone, "config", "remote.origin.uploadpack",
             $"touch '{Unix(pulling)}'; i=0; while [ ! -f '{Unix(go)}' ] && [ $i -lt 600 ]; do sleep 0.1; i=$((i + 1)); done; git-upload-pack");
 
-        MainWindow window = Ui.OpenFolder(clone);
-        window.OpenFile(Path.Combine(clone, "Shop.cs"));
-        Ui.Settle();
+        MainWindow window = OpenOrSwitchFolder(scope, clone, openShop: true);
         List<string> said = [];
         using IDisposable following = Ui.FollowStatus(window, said);
         window.Perform(AppActions.UpdateProject);
@@ -2017,16 +2086,15 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => Text(window).Contains("long count", StringComparison.Ordinal), "the upstream's change in the open file");
         Ui.Landed(() => window.Status?.StartsWith("Updated", StringComparison.Ordinal) == true, "the update's end in the status bar");
         Assert.Equal("main", TestGit.Run(clone, "branch", "--show-current").Trim());
-        window.Close();
     }
 
-    private void Annotations_name_each_lines_commit_mark_a_typed_line_and_a_click_chooses_the_commit()
+    private void Annotations_name_each_lines_commit_mark_a_typed_line_and_a_click_chooses_the_commit(SharedScope scope)
     {
         File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("count++", "count += 2", StringComparison.Ordinal));
         Git("commit", "-q", "-am", "Twice");
         string twice = Git("rev-parse", "HEAD").Trim();
         string first = Git("rev-parse", "HEAD~1").Trim();
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Passenger.App.Workspace.OpenDocument shop = window.EditorArea.Active!;
         Task annotating = window.ToggleAnnotationsAsync(shop);
         Ui.Landed(() => annotating.IsCompleted, "the blame");
@@ -2095,7 +2163,6 @@ public sealed partial class VcsTests : IDisposable
         {
             window.ApplySettings(window.Settings with { EditorFontSize = null });
         }
-        window.Close();
 
         void InsideTheGround(string size)
         {
@@ -2119,8 +2186,7 @@ public sealed partial class VcsTests : IDisposable
         {
             File.WriteAllText(Path.Combine(tree, "Shop.cs"), Original);
             TestGit.Run(tree, "init", "-q", "-b", "main", "--object-format=sha256");
-            TestGit.Run(tree, "config", GitConfigKeys.UserEmail, "tests@passenger.invalid");
-            TestGit.Run(tree, "config", "user.name", "Passenger Tests");
+            TestGit.Author(tree);
             TestGit.Run(tree, "config", "core.autocrlf", "false");
             TestGit.Run(tree, "add", "-A");
             TestGit.Run(tree, "commit", "-q", "-m", "First");
@@ -2130,7 +2196,7 @@ public sealed partial class VcsTests : IDisposable
             string first = TestGit.Run(tree, "rev-parse", "HEAD~1").Trim();
             Assert.Equal(64, twice.Length);
 
-            MainWindow window = Ui.OpenFolder(tree);
+            MainWindow window = Ui.OpenFolder(tree, languageServer: false);
             window.OpenFile(Path.Combine(tree, "Shop.cs"));
             Ui.Settle();
             Passenger.App.Workspace.OpenDocument shop = window.EditorArea.Active!;
@@ -2156,9 +2222,9 @@ public sealed partial class VcsTests : IDisposable
             ? solid.Color
             : throw new InvalidOperationException("The theme has no modified bar's colour");
 
-    private void Stashing_puts_every_change_away_unsaved_and_new_files_too_and_unstashing_brings_them_back()
+    private void Stashing_puts_every_change_away_unsaved_and_new_files_too_and_unstashing_brings_them_back(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Assert.Equal("main", window.Vcs.Branch);
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.GoTo(new TextPosition(2, 4));
@@ -2184,14 +2250,13 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(File.Exists(notes));
         Assert.Empty(Git("stash", "list"));
         Assert.False(window.IsPopupOpen);
-        window.Close();
     }
 
     /// <summary>Stash Changes with nothing changed makes no stash and says so, in its popup and the status bar, where git
     /// says nothing failed.</summary>
-    private void Stash_changes_with_nothing_to_stash_is_refused_saying_so()
+    private void Stash_changes_with_nothing_to_stash_is_refused_saying_so(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         NamePopup stash = window.ShowStash()!;
         Ui.Settle();
         stash.Text = "Nothing at all";
@@ -2200,16 +2265,15 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal("No local changes to save", stash.Problem);
         Assert.Equal("No local changes to save", window.Status);
         Assert.Empty(Stashes());
-        window.Close();
     }
 
-    private void Backspace_in_unstash_changes_keeps_every_stash_and_delete_asks_before_dropping_the_chosen_one_once()
+    private void Backspace_in_unstash_changes_keeps_every_stash_and_delete_asks_before_dropping_the_chosen_one_once(SharedScope scope)
     {
         File.AppendAllText(Path.Combine(folder, "Shop.cs"), "// older\n");
         Git("stash", "push", "-m", "Older");
         File.AppendAllText(Path.Combine(folder, "Shop.cs"), "// newer\n");
         Git("stash", "push", "-m", "Newer");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Assert.Equal("main", window.Vcs.Branch);
         List<string> asked = [];
         bool agree = false;
@@ -2257,13 +2321,12 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(2, asked.Count);
         Assert.Equal("On main: Older", Assert.Single(Stashes()));
         Assert.StartsWith("Dropped", window.Status, StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>Enter on a stash in Unstash Changes, and a double click, apply and drop nothing: the popup closes for a tab
     /// of the Git window listing the files the stash holds, a change and a file git did not track, each opening as the stash
     /// has it beside the working tree's, a second stash's in a tab of its own; Pop alone puts a stash back.</summary>
-    private void Enter_or_a_double_click_on_a_stash_shows_its_files_beside_the_working_tree_and_pops_nothing()
+    private void Enter_or_a_double_click_on_a_stash_shows_its_files_beside_the_working_tree_and_pops_nothing(SharedScope scope)
     {
         string shop = Path.Combine(folder, "Shop.cs");
         string longer = Original.Replace("int count", "long count", StringComparison.Ordinal);
@@ -2272,7 +2335,7 @@ public sealed partial class VcsTests : IDisposable
         File.WriteAllText(shop, longer);
         File.WriteAllText(Path.Combine(folder, "Notes.txt"), "a new file\n");
         Git("stash", "push", "--include-untracked", "-m", "Half-done count");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
 
         UnstashPopup unstash = Ui.Landed(window.ShowUnstashAsync(), "the stashes")!;
         Ui.Settle();
@@ -2308,18 +2371,17 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(["Log", "Compare stash@{0} and Working Tree", "Compare stash@{1} and Working Tree"], window.GitWindow.Titles);
         Assert.Equal(2, Stashes().Length);
         Assert.Equal(Original, File.ReadAllText(shop));
-        window.Close();
     }
 
     /// <summary>Unstash Changes acts on the stash chosen, by its commit: another program stashing while the list is open
     /// moves it down the list, and Drop and Pop still take that one, never the newer stash in its old place; one another
     /// program dropped meanwhile is refused, saying so.</summary>
-    private void Unstash_changes_takes_the_stash_chosen_though_another_program_stashed_or_dropped_since_the_list_was_read()
+    private void Unstash_changes_takes_the_stash_chosen_though_another_program_stashed_or_dropped_since_the_list_was_read(SharedScope scope)
     {
         string shop = Path.Combine(folder, "Shop.cs");
         File.AppendAllText(shop, "// older\n");
         Git("stash", "push", "-m", "Older");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         window.Confirm = (_, _, _) => Task.FromResult(true);
 
         UnstashPopup dropping = Ui.Landed(window.ShowUnstashAsync(), "the stashes")!;
@@ -2346,18 +2408,17 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => refused.IsCompleted, "the drop's refusal");
         Assert.Empty(Stashes());
         Assert.Equal("The stash \"On main: Newest\" is no longer in the list: it was popped or dropped since the list was read", window.Status);
-        window.Close();
     }
 
     /// <summary>Stash Changes leaves new files in place once its box for them is unticked and puts them away with it ticked;
     /// the Commit window's Stashes tab lists both, newest first, by message, branch and age, opens one to its files (its new
     /// file among them) and a file's diff beside what it was, says what Pop, Apply and Drop do with it in words and git's,
     /// applies one keeping it, pops the other dropping it, and drops the last once asked, whose Undo puts it back.</summary>
-    private void The_commit_windows_stashes_list_each_stashs_files_and_diffs_then_apply_pop_and_drop_it_as_said_and_undo_brings_a_dropped_one_back()
+    private void The_commit_windows_stashes_list_each_stashs_files_and_diffs_then_apply_pop_and_drop_it_as_said_and_undo_brings_a_dropped_one_back(SharedScope scope)
     {
         string shop = Path.Combine(folder, "Shop.cs");
         string notes = Path.Combine(folder, "Notes.txt");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 4));
         window.KeyTextInput("long ");
         File.WriteAllText(notes, "a new file\n");
@@ -2429,7 +2490,6 @@ public sealed partial class VcsTests : IDisposable
         Ui.Run(window, EditorActions.Undo);
         Ui.WaitFor(() => Stashes() is ["On main: Count only"] && stashes.Stashes.Count == 1, () => $"Undo to put the dropped stash back ({window.Status})");
         Assert.Equal(kept, Git("rev-parse", "stash@{0}").Trim());
-        window.Close();
     }
 
     /// <summary>A folder holding another repository below its own: the Commit window has a tab of each, by its name, branch
@@ -2481,9 +2541,9 @@ public sealed partial class VcsTests : IDisposable
         window.Close();
     }
 
-    private void Stashing_a_change_and_a_new_file_leaves_the_git_log_as_it_was()
+    private void Stashing_a_change_and_a_new_file_leaves_the_git_log_as_it_was(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Assert.Equal("main", window.Vcs.Branch);
         window.Perform(AppActions.ShowGit);
         GitLogView log = window.GitLog;
@@ -2505,7 +2565,6 @@ public sealed partial class VcsTests : IDisposable
         Task reading = log.LoadAsync();
         Ui.Landed(() => reading.IsCompleted, "the log read again");
         Assert.True(Listed(log) == before, $"After one stash the log lists\n{Listed(log)}\nwhere it listed\n{before}");
-        window.Close();
 
         static string Listed(GitLogView log) => string.Join('\n', log.Rows.Select(r => $"{r.Commit.Subject} ({string.Join(", ", r.Commit.Refs)})"));
     }
@@ -2546,13 +2605,13 @@ public sealed partial class VcsTests : IDisposable
         window.Close();
     }
 
-    private void Add_to_gitignore_keeps_the_files_byte_order_mark_its_windows_line_breaks_and_an_unsaved_edit_to_it()
+    private void Add_to_gitignore_keeps_the_files_byte_order_mark_its_windows_line_breaks_and_an_unsaved_edit_to_it(SharedScope scope)
     {
         // As Visual Studio's template writes one: a byte order mark and CRLF, its last line with no break.
         string ignore = Path.Combine(folder, ".gitignore");
         File.WriteAllBytes(ignore, [0xEF, 0xBB, 0xBF, .. "bin/\r\nobj/"u8]);
         File.WriteAllText(Path.Combine(folder, "notes.txt"), "scratch\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         window.OpenFile(ignore);
         Ui.Settle();
         window.EditorArea.CodeEditor.Selections = SelectionSet.Single(0);
@@ -2569,17 +2628,16 @@ public sealed partial class VcsTests : IDisposable
         Passenger.App.Workspace.OpenDocument shown = window.EditorArea.Documents.Single(d => d.Name == ".gitignore");
         Assert.Equal("# out bin/\r\nobj/\r\n/notes.txt\r\n", shown.Text.Snapshot.ToString());
         Assert.False(shown.IsModified, "The open .gitignore shows unsaved changes it does not have");
-        window.Close();
     }
 
     /// <summary>Add to .gitignore with no .gitignore makes one as its .editorconfig asks, a byte order mark and CRLF, and
     /// Undo then Redo in the Solution view puts it back in those same bytes, whether it was closed or open when undone.</summary>
-    private void Add_to_gitignore_making_the_file_as_its_editorconfig_asks_and_Undo_then_Redo_put_it_back_in_the_same_bytes()
+    private void Add_to_gitignore_making_the_file_as_its_editorconfig_asks_and_Undo_then_Redo_put_it_back_in_the_same_bytes(SharedScope scope)
     {
         File.WriteAllText(Path.Combine(folder, ".editorconfig"), "root = true\n\n[*]\nend_of_line = crlf\ncharset = utf-8-bom\n");
         File.WriteAllText(Path.Combine(folder, "notes.txt"), "scratch\n");
         string ignore = Path.Combine(PathNames.Canonical(folder), ".gitignore");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         List<string> asked = [];
         window.Confirm = (_, text, _) =>
         {
@@ -2607,13 +2665,12 @@ public sealed partial class VcsTests : IDisposable
             Assert.True(File.Exists(ignore) && File.ReadAllBytes(ignore).AsSpan().SequenceEqual(made),
                 $"Redo of Add to .gitignore, undone {(open ? "open" : "closed")}, wrote {(File.Exists(ignore) ? Convert.ToHexString(File.ReadAllBytes(ignore)) : "nothing")}, not {Convert.ToHexString(made)}: {window.Status}");
         }
-        window.Close();
     }
 
     /// <summary>The Explorer's Git menu adds an unversioned file to .gitignore and goes to the line ignoring a file, saying
     /// it; the open .gitignore says on hover what a line ignores, fades a line ignoring nothing, marks one a later line takes
     /// back, and completes an untracked folder, each as git answers.</summary>
-    private void The_explorer_adds_to_gitignore_and_goes_to_the_ignoring_line_and_a_gitignore_says_what_each_line_ignores_as_git_answers()
+    private void The_explorer_adds_to_gitignore_and_goes_to_the_ignoring_line_and_a_gitignore_says_what_each_line_ignores_as_git_answers(SharedScope scope)
     {
         string root = PathNames.Canonical(folder);
         string ignore = Path.Combine(root, ".gitignore");
@@ -2623,7 +2680,7 @@ public sealed partial class VcsTests : IDisposable
             Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root, name))!);
             File.WriteAllText(Path.Combine(root, name), "scratch\n");
         }
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Ui.Landed(() => window.Vcs.Changes.Any(c => c.Name == "notes.txt"), "the unversioned file listed");
         Ui.ChooseFromRowMenu(window, Row(window, Path.Combine(root, "notes.txt")), "Git", "Add to .gitignore");
         Ui.WaitFor(() => File.ReadAllText(ignore).EndsWith("\n/notes.txt\n", StringComparison.Ordinal), () => $"notes.txt added to .gitignore: {window.Status}");
@@ -2647,7 +2704,6 @@ public sealed partial class VcsTests : IDisposable
         Ui.WaitFor(() => window.Assist.CompletionLabels.FirstOrDefault() == "scratch/", () => $"Completion lists {string.Join(", ", window.Assist.CompletionLabels)} for scr");
         Ui.Press(window, "ENTER");
         Assert.EndsWith("\nscratch/", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
-        window.Close();
 
         IEnumerable<string> Marked() => shown.Markers.Select(m => $"{m.Kind} {shown.Text.Snapshot.GetText(m.Range.Start, m.Range.Length)} = {m.Message}");
     }
@@ -2676,7 +2732,7 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>Add to .gitignore has Git ignore the chosen file and no other, whatever its name holds: notes.txt at the top
     /// and not docs/notes.txt, [draft].md and not d.md (its brackets a pattern), #todo.txt and !keep.txt (a comment and a
     /// negation written plainly), and where a name can hold them a wildcard and a space it ends with.</summary>
-    private void Add_to_gitignore_has_git_ignore_the_chosen_file_and_no_other_whatever_its_name_holds()
+    private void Add_to_gitignore_has_git_ignore_the_chosen_file_and_no_other_whatever_its_name_holds(SharedScope scope)
     {
         // Windows takes no '*' in a name, and drops a space it ends with.
         string[] chosen = ["notes.txt", "[draft].md", "#todo.txt", "!keep.txt", .. OperatingSystem.IsWindows() ? (string[])[] : ["a*b.txt", "end "]];
@@ -2686,7 +2742,7 @@ public sealed partial class VcsTests : IDisposable
         {
             File.WriteAllText(Path.Combine(folder, name), "scratch\n");
         }
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         window.Perform(AppActions.ShowCommit);
         Avalonia.Controls.ListBox changes = Find(window.CommitView, window.CommitView.Rows);
         foreach (string name in chosen)
@@ -2707,7 +2763,6 @@ public sealed partial class VcsTests : IDisposable
         string[] wrong = [.. chosen.Where(n => ignoredBy.GetValueOrDefault(n) is null or "::").Select(n => $"{n} not ignored")
             .Concat(others.Where(n => ignoredBy.GetValueOrDefault(n) is not (null or "::")).Select(n => $"{n} ignored by {ignoredBy[n]}"))];
         Assert.True(wrong.Length == 0, $"After Add to .gitignore on {string.Join(", ", chosen)} alone, Git finds {string.Join("; ", wrong)}; .gitignore holds:\n{File.ReadAllText(Path.Combine(folder, ".gitignore"))}");
-        window.Close();
     }
 
     /// <summary>On Windows Add to .gitignore into a .gitignore another program holds waits for it: while it is held the
@@ -2743,7 +2798,7 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>Add to .gitignore from the Commit window; the log's Cherry-Pick greyed on a commit main has already, saying
     /// so, and offered on one only another branch has; Revert Commit, Copy Revision Number and New Branch… from the log.</summary>
-    private void The_commit_and_log_menus_ignore_a_file_cherry_pick_only_what_the_branch_lacks_revert_a_commit_and_branch_from_one()
+    private void The_commit_and_log_menus_ignore_a_file_cherry_pick_only_what_the_branch_lacks_revert_a_commit_and_branch_from_one(SharedScope scope)
     {
         File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("count++", "count += 2", StringComparison.Ordinal));
         Git("commit", "-q", "-am", "Twice");
@@ -2753,7 +2808,7 @@ public sealed partial class VcsTests : IDisposable
         Git("commit", "-q", "-m", "Side");
         Git("switch", "-q", "main");
         File.WriteAllText(Path.Combine(folder, "notes.txt"), "scratch\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Assert.Equal("main", window.Vcs.Branch);
 
         window.Perform(AppActions.ShowCommit);
@@ -2792,7 +2847,6 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(popup.Problem is null, $"The new branch was refused: {popup.Problem}");
         Assert.Equal("from-first", window.Vcs.Branch);
         Assert.Equal(first.Hash, Git("rev-parse", "HEAD").Trim());
-        window.Close();
 
         // Why the log's Cherry-Pick is greyed on a commit, as its tip says; null where it is offered.
         string? CherryPickWhyNot(CommitInfo commit)
@@ -2813,7 +2867,7 @@ public sealed partial class VcsTests : IDisposable
     /// one squashed by its key, one reworded by typing its message and one dropped from its menu, the preview showing the
     /// history it makes before anything runs; Start Rebasing makes that history, the commits' messages and files as
     /// planned, the dropped commit's file gone under one change of Local History named for the rebase.</summary>
-    private void An_interactive_rebase_from_the_log_moves_squashes_rewords_and_drops_commits_making_the_history_its_preview_showed()
+    private void An_interactive_rebase_from_the_log_moves_squashes_rewords_and_drops_commits_making_the_history_its_preview_showed(SharedScope scope)
     {
         foreach (string name in (string[])["One", "Two", "Three", "Four", "Five"])
         {
@@ -2821,7 +2875,7 @@ public sealed partial class VcsTests : IDisposable
             Git("add", $"{name}.txt");
             Git("commit", "-q", "-m", name);
         }
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         InteractiveRebaseDialog dialog = PlanRebase(window, "One");
         Assert.Equal(["Five", "Four", "Three", "Two", "One"], dialog.Rows.Select(r => r.Step.Commit.Subject));
         Assert.False(dialog.StartButton.IsEnabled, "Start Rebasing was offered for a plan that changes nothing");
@@ -2871,7 +2925,6 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => window.InteractiveRebaseWindow is null && !window.Vcs.IsBusy, "the refused rebase's end");
         Assert.Equal(RebaseTodo.MovedSince.English, window.Status);
         Assert.Equal(["Six", .. shown, "First"], Git("log", "--format=%s").Split('\n', StringSplitOptions.RemoveEmptyEntries));
-        window.Close();
     }
 
     /// <summary>An interactive rebase follows git through its stops as a rebase does: a commit moved under the one it builds
@@ -2879,7 +2932,7 @@ public sealed partial class VcsTests : IDisposable
     /// the Conflicts dialog naming the person's commit, never the twin made for its new message; Skip Commit leaves that
     /// commit out and goes on to the edit planned after it, where it stops saying so with Skip Commit refused, and
     /// Continue Rebase finishes it.</summary>
-    private void An_interactive_rebase_stops_for_conflicts_and_at_an_edit_and_goes_on_by_skip_commit_and_continue_rebase()
+    private void An_interactive_rebase_stops_for_conflicts_and_at_an_edit_and_goes_on_by_skip_commit_and_continue_rebase(SharedScope scope)
     {
         File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("count++", "count += 2", StringComparison.Ordinal));
         Git("commit", "-q", "-am", "Twice");
@@ -2888,7 +2941,7 @@ public sealed partial class VcsTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes\n");
         Git("add", "Notes.txt");
         Git("commit", "-q", "-m", "Notes");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         InteractiveRebaseDialog dialog = PlanRebase(window, "Twice");
         ListBox commits = Find(dialog, dialog.Rows);
         Ui.Click(RowView(commits, 1), new Point(300, ListRow.Height / 2));
@@ -2921,7 +2974,6 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => !window.Vcs.IsBusy && window.Vcs.Merge.Operation is MergeOperation.None, "the rebase's end");
         Assert.Equal(["Notes", "Twice", "First"], Git("log", "--format=%s").Split('\n', StringSplitOptions.RemoveEmptyEntries));
         Assert.Contains("count += 2", File.ReadAllText(Path.Combine(folder, "Shop.cs")), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>New Tag… from a commit of the log makes an annotated tag signed with the repository's SSH key and pushes it,
@@ -3597,7 +3649,7 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>A commit's file in the Git log offers what a changed file in the Commit window does: its diff, its file
     /// now, its path.</summary>
-    private void A_commits_file_in_the_log_jumps_to_its_source_and_copies_its_path_from_its_menu()
+    private void A_commits_file_in_the_log_jumps_to_its_source_and_copies_its_path_from_its_menu(SharedScope scope)
     {
         string shop = Path.Combine(folder, "Shop.cs");
         File.WriteAllText(shop, Original.Replace("count++", "count += 2", StringComparison.Ordinal));
@@ -3605,7 +3657,7 @@ public sealed partial class VcsTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "notes.md"), "notes\nmore notes\n");
         Git("add", "notes.md");
         Git("commit", "-q", "-m", "Notes");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         window.Perform(AppActions.ShowGit);
         GitLogView log = window.GitLog;
         Ui.Landed(() => log.Rows.Any(r => r.Commit.Subject == "Twice") && log.Rows.Any(r => r.Commit.Subject == "Notes"), "the log");
@@ -3628,10 +3680,9 @@ public sealed partial class VcsTests : IDisposable
         DiffWindow added = Assert.IsType<DiffWindow>(Ui.Landed(window.ShowCommitDiffAsync(notes, log.Files[0]), "the added file's diff"));
         OpenDiffs.ShowsNoFile(added.View, MergeSide.Left);
         added.Close();
-        window.Close();
     }
 
-    private void Open_files_are_saved_before_a_checkout_or_a_rollback_and_take_what_git_puts_there_with_no_question()
+    private void Open_files_are_saved_before_a_checkout_or_a_rollback_and_take_what_git_puts_there_with_no_question(SharedScope scope)
     {
         File.WriteAllText(Path.Combine(folder, "Notes.cs"), "class Notes { }\n");
         Git("add", "-A");
@@ -3640,7 +3691,7 @@ public sealed partial class VcsTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("count++", "count += 5", StringComparison.Ordinal));
         Git("commit", "-q", "-am", "Fives");
         Git("switch", "-q", "main");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         int asked = 0;
         window.AskConflict = _ => Task.FromResult<bool?>(asked++ < 0);
         window.OpenFile(Path.Combine(folder, "Notes.cs"));
@@ -3668,7 +3719,6 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(head, File.ReadAllText(Path.Combine(folder, "Shop.cs")));
         Ui.Landed(() => Text(window) == head, "the editor at HEAD");
         Assert.Equal(0, asked);
-        window.Close();
     }
 
     /// <summary>A submodule whose own files alone changed (a file it does not track put in it) has nothing to commit here:
@@ -3783,7 +3833,7 @@ public sealed partial class VcsTests : IDisposable
         }
     }
 
-    private void A_file_name_with_brackets_is_that_file_alone_to_roll_back_and_to_commit()
+    private void A_file_name_with_brackets_is_that_file_alone_to_roll_back_and_to_commit(SharedScope scope)
     {
         File.WriteAllText(Path.Combine(folder, "[ab].cs"), "class Ab { }\n");
         File.WriteAllText(Path.Combine(folder, "a.cs"), "class A { }\n");
@@ -3791,7 +3841,7 @@ public sealed partial class VcsTests : IDisposable
         Git("commit", "-q", "-m", "Brackets");
         File.WriteAllText(Path.Combine(folder, "[ab].cs"), "class Ab { int x; }\n");
         File.WriteAllText(Path.Combine(folder, "a.cs"), "class A { int x; }\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Ui.Landed(() => window.Vcs.Changes.Count == 2, "both files listed as changed");
 
         Task<VcsOutcome> rollback = window.Vcs.RollbackAsync([.. window.Vcs.Changes.Where(c => c.Name == "[ab].cs")]);
@@ -3805,7 +3855,6 @@ public sealed partial class VcsTests : IDisposable
         CommitResult made = Ui.Landed(commit, "the commit made");
         Assert.True(made.Succeeded, made.Commit.Message);
         Assert.Equal("[ab].cs", Git("show", "--name-only", "--format=", "HEAD").Trim());
-        window.Close();
     }
 
     /// <summary>Windows refuses a save while another program holds the file sharing neither writes nor its deletion, and
@@ -3836,14 +3885,14 @@ public sealed partial class VcsTests : IDisposable
         window.Close();
     }
 
-    private void A_save_leaves_the_explorers_chosen_rows_the_git_log_and_go_to_file_as_they_were()
+    private void A_save_leaves_the_explorers_chosen_rows_the_git_log_and_go_to_file_as_they_were(SharedScope scope)
     {
         Directory.CreateDirectory(Path.Combine(folder, "Models"));
         File.WriteAllText(Path.Combine(folder, "Models", "Order.cs"), "class Order { }\n");
         File.WriteAllText(Path.Combine(folder, "Models", "Line.cs"), "class Line { }\n");
         Git("add", "-A");
         Git("commit", "-q", "-m", "Models");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         window.Perform(AppActions.ShowGit);
         Ui.Landed(() => window.GitLog.Rows.Count == 2, "the log");
         Ui.Landed(() => window.FileIndex.Files.Count == 3, "the files for Go to File");
@@ -3868,7 +3917,6 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal(loads, window.GitLog.Loads);
         Assert.Equal(3, window.FileIndex.Files.Count);
         Assert.Empty(Directory.EnumerateFiles(folder, "*" + FileText.SaveSuffix, SearchOption.AllDirectories));
-        window.Close();
     }
 
     /// <summary>A save among 5,000 tags costs the UI thread what one among 5 does, the least of three saves each: Git's
@@ -3949,7 +3997,7 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>A commit another program makes reaches the log with the window left as it is: the working tree's top open,
     /// as Git's own folder is heard changing; a folder in it open, whose watcher hears nothing of Git's folder, as the
     /// next file is changed there.</summary>
-    private void A_commit_made_elsewhere_reaches_the_log_of_the_working_trees_top_and_of_a_folder_in_it()
+    private void A_commit_made_elsewhere_reaches_the_log_of_the_working_trees_top_and_of_a_folder_in_it(SharedScope scope)
     {
         Directory.CreateDirectory(Path.Combine(folder, "App"));
         File.WriteAllText(Path.Combine(folder, "App", "App.cs"), "class App { }\n");
@@ -3957,7 +4005,7 @@ public sealed partial class VcsTests : IDisposable
         Git("commit", "-q", "-m", "App");
         foreach ((string open, string what) in new[] { (folder, "the working tree's top"), (Path.Combine(folder, "App"), "a folder in it") })
         {
-            MainWindow window = Ui.OpenFolder(open, languageServer: false);
+            MainWindow window = OpenOrSwitchFolder(scope, open, openShop: false);
             window.Perform(AppActions.ShowGit);
             int listed = int.Parse(Git("rev-list", "--count", "HEAD").Trim(), System.Globalization.CultureInfo.InvariantCulture);
             Ui.Landed(() => window.GitLog.Rows.Count == listed, $"the log of {what}");
@@ -3966,11 +4014,10 @@ public sealed partial class VcsTests : IDisposable
             File.WriteAllText(Path.Combine(open, "Notes.txt"), $"{subject}\n");
             Ui.WaitFor(() => window.GitLog.Rows.Any(r => r.Commit.Subject == subject),
                 () => $"the commit made elsewhere in the log of {what}, which lists {string.Join(", ", window.GitLog.Rows.Select(r => r.Commit.Subject))}");
-            window.Close();
         }
     }
 
-    private void A_file_chosen_in_the_commit_window_stays_chosen_through_a_refresh_and_rollback_names_and_rolls_back_it_alone()
+    private void A_file_chosen_in_the_commit_window_stays_chosen_through_a_refresh_and_rollback_names_and_rolls_back_it_alone(SharedScope scope)
     {
         foreach (string name in new[] { "A.cs", "B.cs", "C.cs" })
         {
@@ -3982,7 +4029,7 @@ public sealed partial class VcsTests : IDisposable
         {
             File.AppendAllText(Path.Combine(folder, name), "// changed\n");
         }
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         window.Perform(AppActions.ShowCommit);
         CommitView commit = window.CommitView;
         Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 4, "the four changed files listed");
@@ -4015,7 +4062,6 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => window.Vcs.Changes.All(c => c.Name != "A.cs"), "A.cs rolled back");
         Assert.Equal("class A { }\n", File.ReadAllText(Path.Combine(folder, "A.cs")));
         Assert.Equal(["B.cs", "C.cs", "Notes.txt", "Shop.cs"], window.Vcs.Changes.Select(c => c.Name).Order(StringComparer.Ordinal));
-        window.Close();
     }
 
     private void Commit_and_stash_are_off_while_one_runs_so_a_second_press_makes_no_second()
@@ -4074,7 +4120,7 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>A commit's message file another program opens as git reads it (a scanner, an indexer; here a handle sharing
     /// neither writes nor its deletion, which Windows then refuses) fails nothing: the commit is made and said, and the file
     /// goes once the program lets go of it.</summary>
-    private void A_commit_whose_message_file_another_program_holds_is_made_and_the_file_goes_once_let_go()
+    private void A_commit_whose_message_file_another_program_holds_is_made_and_the_file_goes_once_let_go(SharedScope scope)
     {
         string tree = PathNames.Canonical(folder);
         Lock gate = new();
@@ -4102,7 +4148,7 @@ public sealed partial class VcsTests : IDisposable
             }
         }
         File.AppendAllText(Path.Combine(tree, "Shop.cs"), "// held\n");
-        MainWindow window = Ui.OpenFolder(tree, languageServer: false);
+        MainWindow window = OpenOrSwitchFolder(scope, tree, openShop: false);
         CommitView commit = window.CommitView;
         window.Perform(AppActions.ShowCommit);
         Ui.WaitFor(() => commit.Chosen.Any(c => c.Name == "Shop.cs"), () => $"Shop.cs listed to commit, where the Commit window lists {string.Join(", ", commit.Chosen.Select(c => c.Name))}");
@@ -4132,7 +4178,6 @@ public sealed partial class VcsTests : IDisposable
             holding!.Dispose();
         }
         Ui.WaitFor(() => !File.Exists(message), () => $"the commit's message file {message} to be deleted once let go");
-        window.Close();
     }
 
     private void A_commit_whose_hook_leaves_a_job_holding_gits_output_is_done_within_seconds()
@@ -4167,7 +4212,7 @@ public sealed partial class VcsTests : IDisposable
         window.Close();
     }
 
-    private void Coming_back_to_the_window_reads_no_last_commit_text_again_and_head_moved_elsewhere_moves_every_files_bars_in_one_read()
+    private void Coming_back_to_the_window_reads_no_last_commit_text_again_and_head_moved_elsewhere_moves_every_files_bars_in_one_read(SharedScope scope)
     {
         // Prices.cs has characters of more than a byte before its change, and New.cs, open between the others, no commit.
         const string Prices = "// Prix en €, café crème 😀\nclass Prices\n{\n    decimal euro = 1m;\n}\n";
@@ -4180,7 +4225,7 @@ public sealed partial class VcsTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("int count", "long count", StringComparison.Ordinal));
         Git("commit", "-q", "-am", "Dearer");
         File.WriteAllText(Path.Combine(folder, "New.cs"), "class New { }\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         foreach (string name in new[] { "Prices.cs", "A.cs", "New.cs", "B.cs" })
         {
             window.OpenFile(Path.Combine(folder, name));
@@ -4201,14 +4246,13 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal([new ChangeMark(3, 1, ChangeMarkKind.Modified)], Bars(window, "Prices.cs"));
         Assert.All(new[] { "A.cs", "B.cs", "New.cs" }, name => Assert.Empty(Bars(window, name)));
         Assert.True(window.Vcs.HeadReads == reads + 1, $"HEAD moving read the five open files' texts in {window.Vcs.HeadReads - reads} reads, not one");
-        window.Close();
     }
 
     /// <summary>A program writing a log git ignores, sixty times 50 ms apart, has the status read for none of it; writing a
     /// file git lists as often has it read no more than once a second, where a read followed the last at once and so ran
     /// for every few writes, the file listed once the writes stop; and the first change after a quiet spell is read at
     /// once, waiting for no pause.</summary>
-    private void A_program_writing_in_the_folder_without_pause_has_the_status_read_a_second_apart_and_its_writes_git_ignores_none()
+    private void A_program_writing_in_the_folder_without_pause_has_the_status_read_a_second_apart_and_its_writes_git_ignores_none(SharedScope scope)
     {
         File.WriteAllText(Path.Combine(folder, ".gitignore"), "logs/\n");
         Git("add", ".gitignore");
@@ -4216,7 +4260,7 @@ public sealed partial class VcsTests : IDisposable
         string log = Path.Combine(folder, "logs", "app.log");
         Directory.CreateDirectory(Path.GetDirectoryName(log)!);
         File.WriteAllText(log, "started\n");
-        MainWindow window = Open();
+        MainWindow window = OpenOrSwitch(scope);
         Task opened = window.Vcs.RefreshAsync();
         Ui.Landed(() => opened.IsCompleted && window.Vcs.Branch == "main", "the working tree read");
 
@@ -4240,7 +4284,6 @@ public sealed partial class VcsTests : IDisposable
         File.WriteAllText(late, "late\n");
         Ui.WaitFor(() => window.Vcs.Changes.Any(c => c.Name == "late.txt"), "the file written after a quiet spell listed");
         Assert.True(window.Vcs.StatusReads > reads && window.Vcs.PausedReads == paused, "The first change after a quiet spell waited for the pause between reads");
-        window.Close();
 
         // A program's writes, 50 ms apart, then the window's work landed.
         static void Write(string path, int times)
@@ -4308,7 +4351,7 @@ public sealed partial class VcsTests : IDisposable
 
     private MainWindow Open()
     {
-        MainWindow window = Ui.OpenFolder(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         window.OpenFile(Path.Combine(folder, "Shop.cs"));
         Ui.Settle();
         return window;
@@ -4381,4 +4424,50 @@ public sealed partial class VcsTests : IDisposable
     private string[] Stashes() => Git("stash", "list", "--format=%s").Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
     private string Git(params string[] arguments) => TestGit.Run(folder, arguments);
+
+    /// <summary>The base Shop.cs repository made once per run and copied into each instance's folder.</summary>
+    private static string TemplateFolder()
+    {
+        lock (TemplateGate)
+        {
+            if (templateFolder is not null && Directory.Exists(templateFolder))
+            {
+                return templateFolder;
+            }
+            string made = TestFolders.Unowned("git-template-");
+            TestFolders.Prepare(() =>
+            {
+                File.WriteAllText(Path.Combine(made, "Shop.cs"), Original);
+                TestGit.Init(made);
+            }, made);
+            templateFolder = made;
+            return made;
+        }
+    }
+
+    private static void CopyDirectory(string source, string target)
+    {
+        Directory.CreateDirectory(target);
+        foreach (string file in Directory.EnumerateFiles(source))
+        {
+            if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+            {
+                continue;
+            }
+            string destination = Path.Combine(target, Path.GetFileName(file));
+            File.Copy(file, destination, overwrite: true);
+            if (OperatingSystem.IsWindows() && (File.GetAttributes(destination) & FileAttributes.ReadOnly) != 0)
+            {
+                File.SetAttributes(destination, FileAttributes.Normal);
+            }
+        }
+        foreach (string directory in Directory.EnumerateDirectories(source))
+        {
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+            {
+                continue;
+            }
+            CopyDirectory(directory, Path.Combine(target, Path.GetFileName(directory)));
+        }
+    }
 }

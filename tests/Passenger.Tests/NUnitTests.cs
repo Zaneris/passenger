@@ -370,7 +370,7 @@ public sealed class NUnitTests : NUnitFolders
 
 /// <summary>Debug Tests on NUnit, beside VSTest's SDK and on its own runner: a breakpoint inside a test stops it, and only
 /// that test runs. Debugged through the window, so the class runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class NUnitDebuggingTests : NUnitFolders
 {
     /// <summary>Debug Tests at the caret stops at a breakpoint inside an NUnit test on VSTest and on NUnit's own

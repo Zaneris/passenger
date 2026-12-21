@@ -166,7 +166,12 @@ public class WordsTests
             {
                 continue;
             }
-            System.Xml.Linq.XElement root = System.Xml.Linq.XDocument.Load(file).Root!;
+            string raw = File.ReadAllText(file);
+            if (!raw.Contains('|') && !raw.Contains('›') && !raw.Contains("&#", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            System.Xml.Linq.XElement root = System.Xml.Linq.XDocument.Parse(raw).Root!;
             IEnumerable<(string Key, string? Said, string? Note)> units = english
                 ? root.Elements("data").Select(d => ((string)d.Attribute("name")!, (string?)d.Element("value"), (string?)d.Element("comment")))
                 : root.Descendants(xliff + "trans-unit").Select(u => ((string)u.Attribute("id")!, (string?)u.Element(xliff + "target"), (string?)null));

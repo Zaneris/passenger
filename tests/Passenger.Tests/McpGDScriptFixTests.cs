@@ -10,8 +10,8 @@ namespace Passenger.Tests;
 
 /// <summary>An agent's code_actions in a GDScript lists the fixes Show Fixes and Refactorings offers there, in its order and words,
 /// and apply_code_action makes one as the window does, saved, the person's one Undo taking it back. Godot's server for the
-/// script starts where a Godot is found (its user folders the test's), so run alone; the fixes need none.</summary>
-[Collection(Alone.Name)]
+/// script starts where a Godot is found (its user folders the test's), so run in ProcessAlone; the fixes need none.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class McpGDScriptFixTests : McpRig
 {
     private const string Script = "extends Node\n\n\nfunc _ready() -> void:\n\tvar unused := 1\n";

@@ -30,7 +30,7 @@ public sealed class NetezzaTransfersTests
     }
 
     [Fact]
-    public Task A_server_gets_no_file_whenever_it_asks() => Cases.EachAsync(
+    public Task A_server_gets_no_file_whenever_it_asks() => Cases.EachConcurrentAsync(24,
         from moment in new (string When, bool Opening, Func<NzConnection, Waits, Task> Run)[]
         {
             ("as a connection opens", true, (_, _) => Task.CompletedTask),
@@ -102,7 +102,7 @@ public sealed class NetezzaTransfersTests
                 ("after a device's name", file => $@"\\.\x/../{Path.GetRelativePath(current, file)}", false),
                 ("by a device's name", _ => "/dev/null", false),
             ];
-        return Cases.EachAsync(
+        return Cases.EachConcurrentAsync(24,
             from path in paths from asked in Enum.GetValues<Asked>() select (path.Named, path.Path, Given: path.Given || asked == Asked.Log, Asked: asked),
             row => GetsNothingAsync(row.Asked, row.Path, opening: false, async (connection, waits) => await ReadAsync(connection, waits), given: row.Given),
             row => $"{row.Asked}, {row.Named}");
@@ -113,7 +113,7 @@ public sealed class NetezzaTransfersTests
     /// <summary>The connection DB Deck opens, whatever its string says of files and pools, or where a tunnel leads. A string
     /// honoring the paths a statement declares, with no place for files, is asked each way, the driver alone let by it.</summary>
     [Fact]
-    public Task A_server_gets_no_file_whatever_the_connection_says() => Cases.EachAsync(
+    public Task A_server_gets_no_file_whatever_the_connection_says() => Cases.EachConcurrentAsync(8,
         from row in new (string Said, string? Through, bool Lets)[]
         {
             ("Pooling=true;MinPoolSize=1", null, false),

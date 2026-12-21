@@ -253,7 +253,7 @@ public sealed partial class SameOnEverySystemRulesTests
         {
             yield return $"{type.Name} has tests in the gate, which runs on every system";
         }
-        if (type.GetCustomAttributes(inherit: true).OfType<Xunit.v3.ICollectionAttribute>().Any(collection => collection.Name == Alone.Name))
+        if (type.GetCustomAttributes(inherit: true).OfType<Xunit.v3.ICollectionAttribute>().Any(collection => collection.Name is Alone.Name or ProcessAlone.Name))
         {
             yield return $"{type.Name} runs alone: it holds what it tests to a time, debugs, or counts every thread's allocations, which each system's runtime and libraries shape";
         }

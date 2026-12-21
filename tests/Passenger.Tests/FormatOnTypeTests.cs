@@ -38,23 +38,50 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
     [AvaloniaFact]
     public void C_sharp_typed_is_laid_out_at_its_semicolon_brace_and_enter_each_one_step_of_undo_and_never_where_it_is_text_or_an_agents()
     {
-        Flow.StepApart("the issue's loop typed as a person types it is laid out at its semicolon and as the caret leaves its block, each undone alone", () => new FormatOnTypeTests(project), t => t.The_issues_loop_typed_as_a_person_types_it_is_laid_out_at_its_semicolon_and_as_the_caret_leaves_its_block_each_undone_alone());
-        Flow.StepApart("a brace typed above the one Enter wrote closes the block with one brace laid out, and one Undo takes both back", () => new FormatOnTypeTests(project), t => t.A_brace_typed_above_the_one_enter_wrote_closes_the_block_with_one_brace_laid_out_and_one_undo_takes_both_back());
-        Flow.StepApart("the issue's initializer has its brace laid out on a line of its own at Enter, and one Undo takes both back", () => new FormatOnTypeTests(project), t => t.The_issues_initializer_has_its_brace_laid_out_on_a_line_of_its_own_at_enter_and_one_undo_takes_both_back());
-        Flow.StepApart("under an .editorconfig keeping braces on their line, Enter leaves the initializer's brace where it was typed", () => new FormatOnTypeTests(project), t => t.Under_an_editorconfig_keeping_braces_on_their_line_enter_leaves_the_initializers_brace_where_it_was_typed());
-        Flow.StepApart("a semicolon in a string or a comment, with the setting off, or typed on before the layout came, leaves the text as typed", () => new FormatOnTypeTests(project), t => t.A_semicolon_in_a_string_or_a_comment_with_the_setting_off_or_typed_on_before_the_layout_came_leaves_the_text_as_typed());
-        Flow.StepApart("an agent's edit is written as given and never laid out", () => new FormatOnTypeTests(project), t => t.An_agents_edit_is_written_as_given_and_never_laid_out());
-        Flow.StepApart("in Vim mode the layout joins the insert session's one step, and dot types again what the keys typed", () => new FormatOnTypeTests(project), t => t.In_vim_mode_the_layout_joins_the_insert_sessions_one_step_and_dot_types_again_what_the_keys_typed());
-        Flow.StepApart("three slashes above a method write its doc comment with the caret in its summary, and Enter goes on in it", () => new FormatOnTypeTests(project), t => t.Three_slashes_above_a_method_write_its_doc_comment_with_the_caret_in_its_summary_and_enter_goes_on_in_it());
-        Flow.StepApart("the issue's chain goes a level in at Enter after its start and back after its semicolon, one Undo taking each with its Enter", () => new FormatOnTypeTests(project), t => t.The_issues_chain_goes_a_level_in_at_enter_after_its_start_and_back_after_its_semicolon_one_undo_taking_each_with_its_enter());
+        MainWindow window = project.Open("Loop.cs");
+        Passenger.App.Settings.AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("the issue's loop typed as a person types it is laid out at its semicolon and as the caret leaves its block, each undone alone",
+                () => The_issues_loop_typed_as_a_person_types_it_is_laid_out_at_its_semicolon_and_as_the_caret_leaves_its_block_each_undone_alone(window));
+            ResetWindow(window, defaults);
+            Flow.Step("a brace typed above the one Enter wrote closes the block with one brace laid out, and one Undo takes both back",
+                () => A_brace_typed_above_the_one_enter_wrote_closes_the_block_with_one_brace_laid_out_and_one_undo_takes_both_back(window));
+            ResetWindow(window, defaults);
+            Flow.Step("the issue's initializer has its brace laid out on a line of its own at Enter, and one Undo takes both back",
+                () => The_issues_initializer_has_its_brace_laid_out_on_a_line_of_its_own_at_enter_and_one_undo_takes_both_back(window));
+            ResetWindow(window, defaults);
+            Flow.Step("under an .editorconfig keeping braces on their line, Enter leaves the initializer's brace where it was typed",
+                () => Under_an_editorconfig_keeping_braces_on_their_line_enter_leaves_the_initializers_brace_where_it_was_typed(window));
+            ResetWindow(window, defaults);
+            Flow.Step("a semicolon in a string or a comment, with the setting off, or typed on before the layout came, leaves the text as typed",
+                () => A_semicolon_in_a_string_or_a_comment_with_the_setting_off_or_typed_on_before_the_layout_came_leaves_the_text_as_typed(window));
+            ResetWindow(window, defaults);
+            Flow.Step("three slashes above a method write its doc comment with the caret in its summary, and Enter goes on in it",
+                () => Three_slashes_above_a_method_write_its_doc_comment_with_the_caret_in_its_summary_and_enter_goes_on_in_it(window));
+            ResetWindow(window, defaults);
+            Flow.Step("the issue's chain goes a level in at Enter after its start and back after its semicolon, one Undo taking each with its Enter",
+                () => The_issues_chain_goes_a_level_in_at_enter_after_its_start_and_back_after_its_semicolon_one_undo_taking_each_with_its_enter(window));
+            ResetWindow(window, defaults);
+            Flow.Step("an agent's edit is written as given and never laid out",
+                () => An_agents_edit_is_written_as_given_and_never_laid_out(window));
+            ResetWindow(window, defaults);
+            Flow.Step("in Vim mode the layout joins the insert session's one step, and dot types again what the keys typed",
+                () => In_vim_mode_the_layout_joins_the_insert_sessions_one_step_and_dot_types_again_what_the_keys_typed(window));
+        }
+        finally
+        {
+            window.ApplySettings(defaults);
+            window.Close();
+        }
     }
 
     /// <summary>#2014's chain typed in a method as a person types it: Enter after its start goes a level in from the
     /// statement, Enter after a link keeps the chain's level, and Enter after the ';' that ends it goes back to the
     /// statement's. One Undo takes Enter and the indentation it was given back together.</summary>
-    private void The_issues_chain_goes_a_level_in_at_enter_after_its_start_and_back_after_its_semicolon_one_undo_taking_each_with_its_enter()
+    private static void The_issues_chain_goes_a_level_in_at_enter_after_its_start_and_back_after_its_semicolon_one_undo_taking_each_with_its_enter(MainWindow window)
     {
-        MainWindow window = project.Open("Blocks.cs");
+        Open(window, "Blocks.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
         void Enter()
@@ -94,16 +121,15 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
         AssertAt("        ", "the chain's ';'");
         Assert.True(editor.Document.Snapshot.ToString() == Blocks.Replace("    {\n        \n", "    {\n        args\n            .Reverse()\n            .ToArray();\n        \n", StringComparison.Ordinal),
             $"The chain was not laid out a level in from its statement:\n{editor.Document.Snapshot}");
-        window.Close();
     }
 
     /// <summary>The issue's loop typed at the left margin as a person types it here, '{' and Enter writing its '}': its
     /// header's ';'s change nothing, the body's ';' lays out the statement it ends, the caret after it, and Down, leaving
     /// the block, lays out the loop whole. Each layout is a step of Undo of its own key or move: Undo takes the loop's
     /// back alone, and again the ';' with its statement's.</summary>
-    private void The_issues_loop_typed_as_a_person_types_it_is_laid_out_at_its_semicolon_and_as_the_caret_leaves_its_block_each_undone_alone()
+    private static void The_issues_loop_typed_as_a_person_types_it_is_laid_out_at_its_semicolon_and_as_the_caret_leaves_its_block_each_undone_alone(MainWindow window)
     {
-        MainWindow window = project.Open("Loop.cs");
+        Open(window, "Loop.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
         (string beforeSemicolon, string statement) = TypeTheLoop(window, editor);
@@ -124,15 +150,14 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
         Assert.True(editor.Document.Snapshot.ToString() == statement, $"One Undo did not take the loop's layout back alone:\n{editor.Document.Snapshot}");
         Ui.Run(window, EditorActions.Undo);
         Assert.True(editor.Document.Snapshot.ToString() == beforeSemicolon, $"A second Undo did not take the ';' and its layout back:\n{editor.Document.Snapshot}");
-        window.Close();
     }
 
     /// <summary>A '}' typed on a line of its own above the '}' that '{' and Enter wrote types over that one, the line it was
     /// typed on taken away, so the loop has one brace, and lays the loop out, the caret after it; one Undo takes the brace
     /// and the layout back together, the line typed on with them.</summary>
-    private void A_brace_typed_above_the_one_enter_wrote_closes_the_block_with_one_brace_laid_out_and_one_undo_takes_both_back()
+    private static void A_brace_typed_above_the_one_enter_wrote_closes_the_block_with_one_brace_laid_out_and_one_undo_takes_both_back(MainWindow window)
     {
-        MainWindow window = project.Open("Loop.cs");
+        Open(window, "Loop.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
         TypeTheLoop(window, editor);
@@ -148,7 +173,6 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
 
         Ui.Run(window, EditorActions.Undo);
         Assert.True(editor.Document.Snapshot.ToString() == above, $"One Undo did not take the '}}' and the loop's layout back together:\n{editor.Document.Snapshot}");
-        window.Close();
     }
 
     /// <summary>Types the issue's loop at the left margin of Run()'s empty line as a person types it: the header in runs
@@ -186,9 +210,9 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
     /// <summary>A ';' typed in a string or a comment changes nothing; turned off in Settings, a statement's ';' leaves it as
     /// typed; and a key typed before the server's layout came leaves the text as the keys made it. A ';' that chooses what
     /// completion offers before it still lays out the statement it ends.</summary>
-    private void A_semicolon_in_a_string_or_a_comment_with_the_setting_off_or_typed_on_before_the_layout_came_leaves_the_text_as_typed()
+    private static void A_semicolon_in_a_string_or_a_comment_with_the_setting_off_or_typed_on_before_the_layout_came_leaves_the_text_as_typed(MainWindow window)
     {
-        MainWindow window = project.Open("Loop.cs");
+        Open(window, "Loop.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
         Ui.PlaceAfter(editor, "Run()\n    {\n");
@@ -248,13 +272,12 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
         window.KeyTextInput(";");
         Ui.Settle();
         Assert.True(Line().TrimStart() == "int w = z;", $"A ';' choosing the completion did not lay out the statement it ends: '{Line()}'");
-        window.Close();
     }
 
     /// <summary>An agent's edit writing a statement and a block is written as given: only typing is laid out.</summary>
-    private void An_agents_edit_is_written_as_given_and_never_laid_out()
+    private static void An_agents_edit_is_written_as_given_and_never_laid_out(MainWindow window)
     {
-        MainWindow window = project.Open("Loop.cs");
+        Open(window, "Loop.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         PassengerTools agent = new(window);
         const string Written = "    {\nfor (var i=0;i<10;i+=1)\n{\n    var x=i+1;\n}\n";
@@ -262,15 +285,14 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
         Ui.Settle();
         Assert.True(editor.Document.Snapshot.ToString() == Empty.Replace("    {\n\n", Written, StringComparison.Ordinal),
             $"The agent's edit was not written as given:\n{editor.Document.Snapshot}");
-        window.Close();
     }
 
     /// <summary>In Vim mode a statement typed in an insert session is laid out at its ';' within the session's one step of
     /// Undo, and . on another line types again what the session's keys typed, laid out as they were, its indent the
     /// layout's alone.</summary>
-    private void In_vim_mode_the_layout_joins_the_insert_sessions_one_step_and_dot_types_again_what_the_keys_typed()
+    private static void In_vim_mode_the_layout_joins_the_insert_sessions_one_step_and_dot_types_again_what_the_keys_typed(MainWindow window)
     {
-        MainWindow window = project.Open("Twice.cs");
+        Open(window, "Twice.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         window.ApplySettings(window.Settings with { VimMode = true });
         Ui.Settle();
@@ -298,7 +320,6 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
         Ui.Settle();
         Assert.True(editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line) == "int x = 1;",
             $". did not type again what the session's keys typed, laid out as they were:\n{editor.Document.Snapshot}");
-        window.Close();
     }
 
     /// <summary>A method of parameters and a value, the indented empty line above it where its doc comment is typed.</summary>
@@ -307,9 +328,9 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
     /// <summary>'///' typed above a method, a key at a time, writes its doc comment as the server writes it: a summary, a
     /// param of each parameter and its returns, the caret in the summary; one Undo takes the comment back with the third
     /// '/'. Enter after the summary's words goes on in the comment, its next line's '///' written.</summary>
-    private void Three_slashes_above_a_method_write_its_doc_comment_with_the_caret_in_its_summary_and_enter_goes_on_in_it()
+    private static void Three_slashes_above_a_method_write_its_doc_comment_with_the_caret_in_its_summary_and_enter_goes_on_in_it(MainWindow window)
     {
-        MainWindow window = project.Open("Documented.cs");
+        Open(window, "Documented.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
         Ui.PlaceAfter(editor, "{\n    ");
@@ -338,7 +359,6 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
         Ui.Settle();
         Assert.True(Line() == "    /// " && editor.CaretPosition.Column == Line().Length,
             $"Enter in the doc comment did not go on in it: '{Line()}', the caret at {editor.CaretPosition.Column}\n{editor.Document.Snapshot}");
-        window.Close();
     }
 
     /// <summary>A class with an indented empty line in its body and one in a method's, where the block tests type.</summary>
@@ -351,9 +371,9 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
     /// between them lays the '{' out on a line of its own at the statement's indentation, as the file's formatting (C#'s
     /// default, no .editorconfig saying otherwise) puts it, the caret on the empty line between at the block's
     /// indentation. One Undo takes Enter and its layout back together, to the braces as typed.</summary>
-    private void The_issues_initializer_has_its_brace_laid_out_on_a_line_of_its_own_at_enter_and_one_undo_takes_both_back()
+    private static void The_issues_initializer_has_its_brace_laid_out_on_a_line_of_its_own_at_enter_and_one_undo_takes_both_back(MainWindow window)
     {
-        MainWindow window = project.Open("Blocks.cs");
+        Open(window, "Blocks.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "    {\n        ");
         editor.Focus();
@@ -368,14 +388,13 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
         Ui.Run(window, EditorActions.Undo);
         Assert.True(editor.Document.Snapshot.ToString() == typed && editor.Document.Snapshot[editor.Selections.Primary.Caret - 1] == '{',
             $"One Undo did not take Enter and its layout back together, to the braces as typed, the caret between:\n{editor.Document.Snapshot}");
-        window.Close();
     }
 
     /// <summary>Under an .editorconfig that keeps a block's '{' on its line, Enter between the initializer's braces leaves
     /// the '{' where it was typed, the caret on the empty line between at the block's indentation.</summary>
-    private void Under_an_editorconfig_keeping_braces_on_their_line_enter_leaves_the_initializers_brace_where_it_was_typed()
+    private static void Under_an_editorconfig_keeping_braces_on_their_line_enter_leaves_the_initializers_brace_where_it_was_typed(MainWindow window)
     {
-        MainWindow window = project.Open("Kept/Blocks.cs");
+        Open(window, "Kept/Blocks.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "    {\n        ");
         editor.Focus();
@@ -383,7 +402,65 @@ public sealed class FormatOnTypeTests : IClassFixture<FormatOnTypeTests.Project>
         Ui.Press(window, "ENTER");
         AssertOpened(editor, KeptBlocks.Replace("    {\n        \n", "    {\n        var item = new() {\n            \n        }\n", StringComparison.Ordinal),
             "the initializer's, kept on its line,");
-        window.Close();
+    }
+
+    /// <summary>Opens a project file in the shared window and gives its editor the keys.</summary>
+    private static void Open(MainWindow window, string file)
+    {
+        window.OpenFile(file);
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Settle();
+    }
+
+    /// <summary>Dismisses popups, restores settings and closes open tabs without saving so the next step starts clean.</summary>
+    private void ResetWindow(MainWindow window, Passenger.App.Settings.AppSettings defaults)
+    {
+        window.Assist.Dismiss(window);
+        if (window.IsPopupOpen || window.Assist.IsCompletionOpen || window.Assist.HoverText is not null)
+        {
+            Ui.Press(window, "ESCAPE");
+        }
+        window.ApplySettings(defaults);
+        List<(string Path, string Text)> dirty = [];
+        foreach (Passenger.App.Workspace.OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            if (open.Text.IsModified && open.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+                && PathNames.IsUnder(open.Path, project.Folder) && File.Exists(open.Path))
+            {
+                dirty.Add((open.Path, File.ReadAllText(open.Path)));
+            }
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        window.EditorArea.Commands.Clear();
+        Ui.Settle();
+        if (dirty.Count > 0 && window.CSharpService is { IsReady: true, Session: not null })
+        {
+            foreach ((string path, string text) in dirty)
+            {
+                WaitHeld(window, path, text);
+            }
+        }
+    }
+
+    /// <summary>Waits until the language server holds <paramref name="path"/> as <paramref name="text"/>.</summary>
+    private static void WaitHeld(MainWindow window, string path, string text)
+    {
+        string held = Passenger.Roslyn.Extension.TextHash.Of(text);
+        string served = PathNames.Canonical(path);
+        Task<IReadOnlyList<Passenger.Roslyn.Extension.TextHeld>>? asking = null;
+        Ui.WaitFor(() =>
+        {
+            if (asking is { IsCompletedSuccessfully: true } done && done.Result is [{ Hash: { } hash }] && hash == held)
+            {
+                return true;
+            }
+            if (asking is null || asking.IsCompleted)
+            {
+                asking = window.CSharpService!.Session!.HeldTextsAsync([served], TestContext.Current.CancellationToken);
+            }
+            return false;
+        }, $"the language server to hold {Path.GetFileName(path)} as it was written");
     }
 
     /// <summary>Types each of <paramref name="keys"/> alone, as a person types them, then '{', which writes its '}'; returns

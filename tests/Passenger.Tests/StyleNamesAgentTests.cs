@@ -11,6 +11,7 @@ namespace Passenger.Tests;
 /// changed, and nothing of a page that shares no stylesheet; where SCSS or a script puts the name together, a library's
 /// file names it, or the pages use the new name already, the rename refused, naming those places, until it is forced; and
 /// an app's scripts with the stylesheets they import (#3168).</summary>
+[Collection(Beside.Name)]
 public sealed class StyleNamesAgentTests : McpRig
 {
     private const string Index = """

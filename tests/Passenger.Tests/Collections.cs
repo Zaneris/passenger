@@ -4,16 +4,22 @@
 
 namespace Passenger.Tests;
 
-/// <summary>What runs beside nothing: a class with a test that holds what it tests to a time (a key's, a frame's, a diff's,
-/// how soon the window answered, a profile's samples, how long the debugger gives an evaluation), that debugs a program
-/// through the window, its debuggee waiting on timings a busy machine stretches, or that counts what every thread
-/// allocates, where a class beside it would count as its own. These run after the rest, one class at a time. Beside the
-/// window tests run only the debug adapter's protocol tests (DebugSession.Collection) and <see cref="Beside"/>'s
-/// classes.</summary>
+/// <summary>What runs beside nothing: a class with a test that holds what it tests to a wall-clock time or CPU sampling
+/// rate (a key's, a frame's, a diff's, how soon the window answered, a profile's samples, an unscaled evaluation timeout)
+/// or touches host-wide state that cannot share the machine. These run after the rest, one class at a time.</summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class Alone
 {
     public const string Name = "Alone";
+}
+
+/// <summary>What runs alone inside its own test process (nothing beside it in the same CLR, so thread allocations, GC
+/// state, thread-pool bounds, process environment variables and window debug sessions stay its own), while other OS test
+/// processes may run concurrently locally (treated as <see cref="Alone"/> on CI).</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class ProcessAlone
+{
+    public const string Name = "ProcessAlone";
 }
 
 /// <summary>What runs beside the window tests, one class after another: a class that opens no window and waits on

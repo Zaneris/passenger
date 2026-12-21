@@ -16,6 +16,7 @@ namespace Passenger.Tests;
 
 /// <summary>NUnit as an agent meets it, however it is installed: a run's answer says which case of a method failed,
 /// tests_list where a test its runner alone finds is, and a run takes what its project's run settings say.</summary>
+[Collection(Beside.Name)]
 public sealed class NUnitMcpTests : McpRig
 {
     /// <summary>A method of two named cases, one failing, and a method whose only case is named and fails.</summary>
@@ -56,27 +57,57 @@ public sealed class NUnitMcpTests : McpRig
 
         """;
 
-    /// <summary>An agent's NUnit tests as one flow, on VSTest and on NUnit's own runner, each in an instance of its
-    /// own: a failing case named in place of its method named in the run's answer, a generic fixture's place told, a
-    /// project's run settings reaching its tests, and an explicit test run only where a filter names it.</summary>
+    /// <summary>An agent's NUnit tests as one flow, on VSTest and on NUnit's own runner in parallel, each reusing one
+    /// restored project and one Passenger session across its four steps.</summary>
     [Fact]
     public async Task An_agents_NUnit_runs_name_cases_fixtures_and_run_settings_on_VSTest_and_on_NUnits_own_runner()
     {
-        await Flow.StepApartAsync("an agents run names a failing case named in place of its method (NUnitInstall.OnVSTest)", () => new NUnitMcpTests(), t => t.An_agents_run_names_a_failing_case_named_in_place_of_its_method(NUnitInstall.OnVSTest));
-        await Flow.StepApartAsync("an agents run names a failing case named in place of its method (NUnitInstall.OnItsRunner)", () => new NUnitMcpTests(), t => t.An_agents_run_names_a_failing_case_named_in_place_of_its_method(NUnitInstall.OnItsRunner));
-        await Flow.StepApartAsync("an agent is told where a generic fixture is however nunit is installed (NUnitInstall.OnVSTest)", () => new NUnitMcpTests(), t => t.An_agent_is_told_where_a_generic_fixture_is_however_nunit_is_installed(NUnitInstall.OnVSTest));
-        await Flow.StepApartAsync("an agent is told where a generic fixture is however nunit is installed (NUnitInstall.OnItsRunner)", () => new NUnitMcpTests(), t => t.An_agent_is_told_where_a_generic_fixture_is_however_nunit_is_installed(NUnitInstall.OnItsRunner));
-        await Flow.StepApartAsync("a projects run settings reach its tests however nunit is installed (NUnitInstall.OnVSTest)", () => new NUnitMcpTests(), t => t.A_projects_run_settings_reach_its_tests_however_nunit_is_installed(NUnitInstall.OnVSTest));
-        await Flow.StepApartAsync("a projects run settings reach its tests however nunit is installed (NUnitInstall.OnItsRunner)", () => new NUnitMcpTests(), t => t.A_projects_run_settings_reach_its_tests_however_nunit_is_installed(NUnitInstall.OnItsRunner));
-        await Flow.StepApartAsync("an agents run of every test leaves an explicit test out saying why and one naming it beside another runs both (NUnitInstall.OnVSTest)", () => new NUnitMcpTests(), t => t.An_agents_run_of_every_test_leaves_an_explicit_test_out_and_one_naming_it_beside_another_runs_both(NUnitInstall.OnVSTest));
-        await Flow.StepApartAsync("an agents run of every test leaves an explicit test out saying why and one naming it beside another runs both (NUnitInstall.OnItsRunner)", () => new NUnitMcpTests(), t => t.An_agents_run_of_every_test_leaves_an_explicit_test_out_and_one_naming_it_beside_another_runs_both(NUnitInstall.OnItsRunner));
+        await Task.WhenAll(
+            RunInstallAsync(NUnitInstall.OnVSTest),
+            RunInstallAsync(NUnitInstall.OnItsRunner));
+
+        static async Task RunInstallAsync(NUnitInstall install)
+        {
+            using NUnitMcpTests suite = new();
+            await suite.RunAllStepsAsync(install);
+        }
+    }
+
+    private async Task RunAllStepsAsync(NUnitInstall install)
+    {
+        string folder = await Restored(install, Named);
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
+        List<string> passed = [];
+
+        async Task StepAsync(string name, Func<Task> body)
+        {
+            try
+            {
+                await body();
+            }
+            catch (Exception failure) when (failure is not Xunit.Sdk.SkipException)
+            {
+                string after = passed.Count == 0 ? string.Empty : $" (the step before it: {passed[^1]})";
+                throw new Xunit.Sdk.XunitException($"The {install} flow's step {passed.Count + 1} failed, so this no longer holds: {name}{after}", failure);
+            }
+            passed.Add(name);
+        }
+
+        await StepAsync($"an agents run names a failing case named in place of its method ({install})",
+            () => An_agents_run_names_a_failing_case_named_in_place_of_its_method(client));
+        await StepAsync($"an agent is told where a generic fixture is however nunit is installed ({install})",
+            () => An_agent_is_told_where_a_generic_fixture_is_however_nunit_is_installed(folder, client));
+        await StepAsync($"an agents run of every test leaves an explicit test out and one naming it beside another runs both ({install})",
+            () => An_agents_run_of_every_test_leaves_an_explicit_test_out_and_one_naming_it_beside_another_runs_both(folder, client));
+        await StepAsync($"a projects run settings reach its tests however nunit is installed ({install})",
+            () => A_projects_run_settings_reach_its_tests_however_nunit_is_installed(folder, client));
     }
 
     /// <summary>tests_run of every test leaves NUnit's explicit test out, saying why, and with a filter reaching both tests'
     /// own names runs it beside the other, asked apart from it as NUnit's runner runs an explicit test.</summary>
-    private async Task An_agents_run_of_every_test_leaves_an_explicit_test_out_and_one_naming_it_beside_another_runs_both(NUnitInstall install)
+    private async Task An_agents_run_of_every_test_leaves_an_explicit_test_out_and_one_naming_it_beside_another_runs_both(string folder, McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", await Restored(install, Paced)], languageServer: false);
+        File.WriteAllText(Path.Combine(folder, "Cases.cs"), Paced);
         JsonElement whole = await Call(client, McpTools.TestsRun);
         Assert.True(Regex.Replace(whole.GetProperty("summary").GetString()!, $" in {SaidWhile.Pattern};", ";")
             == "Tests passed: 1, failed: 0, not run: 1 of 2; Runs_slowly is explicit: it runs only when chosen by name",
@@ -86,9 +117,8 @@ public sealed class NUnitMcpTests : McpRig
             $"A filter naming the explicit test beside another did not run both: {named}");
     }
 
-    private async Task An_agents_run_names_a_failing_case_named_in_place_of_its_method(NUnitInstall install)
+    private async Task An_agents_run_names_a_failing_case_named_in_place_of_its_method(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", await Restored(install, Named)], languageServer: false);
         JsonElement run = await Call(client, McpTools.TestsRun);
         Assert.StartsWith("Tests passed: 1, failed: 2 of 3", run.GetProperty("summary").GetString(), StringComparison.Ordinal);
         Assert.StartsWith("OneIsTwo: Failed", Details(run, "Cases.Tests.Arithmetic.Compared"), StringComparison.Ordinal);
@@ -100,10 +130,10 @@ public sealed class NUnitMcpTests : McpRig
     }
 
     /// <summary>tests_list's location of a test only a runner finds, on NUnit's own runner as on VSTest.</summary>
-    private async Task An_agent_is_told_where_a_generic_fixture_is_however_nunit_is_installed(NUnitInstall install)
+    private async Task An_agent_is_told_where_a_generic_fixture_is_however_nunit_is_installed(string folder, McpClient client)
     {
         const string Typed = "using NUnit.Framework;\n\nnamespace Cases.Tests;\n\n[TestFixture(typeof(int))]\npublic class Typed<T>\n{\n    [Test]\n    public void Named() { }\n}\n";
-        await using McpClient client = await Start(["--mcp", await Restored(install, Typed)], languageServer: false);
+        File.WriteAllText(Path.Combine(folder, "Cases.cs"), Typed);
         await Call(client, McpTools.TestsRun);
         JsonElement test = Assert.Single((await Call(client, McpTools.TestsList, new() { ["filter"] = "Typed" })).EnumerateArray());
         Assert.True(test.TryGetProperty("location", out JsonElement location) && location.GetString() == "Cases.cs:9", $"tests_list says nowhere a run of it found the test: {test}");
@@ -111,7 +141,7 @@ public sealed class NUnitMcpTests : McpRig
 
     /// <summary>A project's run settings file reaches its tests however NUnit is installed, a parameter and a variable as a
     /// run of it reads them, and a test only a runner finds still says where it is.</summary>
-    private async Task A_projects_run_settings_reach_its_tests_however_nunit_is_installed(NUnitInstall install)
+    private async Task A_projects_run_settings_reach_its_tests_however_nunit_is_installed(string folder, McpClient client)
     {
         const string Settled = """
             using NUnit.Framework;
@@ -129,11 +159,10 @@ public sealed class NUnitMcpTests : McpRig
             }
 
             """;
-        string folder = await Restored(install, Settled);
+        File.WriteAllText(Path.Combine(folder, "Cases.cs"), Settled);
         string project = Path.Combine(folder, "Sums.Tests.csproj");
         File.WriteAllText(project, File.ReadAllText(project).Replace("</PropertyGroup>", "  <RunSettingsFilePath>$(MSBuildProjectDirectory)/settled.runsettings</RunSettingsFilePath>\n  </PropertyGroup>", StringComparison.Ordinal));
         File.WriteAllText(Path.Combine(folder, "settled.runsettings"), NUnitFolders.RunSettings);
-        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
 
         JsonElement run = await Call(client, McpTools.TestsRun);
         Assert.True(run.GetProperty("summary").GetString()!.StartsWith("Tests passed: 2, failed: 0 of 2", StringComparison.Ordinal),

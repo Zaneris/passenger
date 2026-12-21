@@ -271,11 +271,14 @@ public sealed class TestDoublesTests
         }
     }
 
+    /// <summary>A shared read-only workspace for tests that only read or branch immutable solutions from Shop.</summary>
+    private static readonly Lazy<AdhocWorkspace> SharedShop = new(() => Shop());
+
     /// <summary>The fake of a type of the library, as Create Fake writes it into the test project, which compiles with a
     /// test's code beside it with no error.</summary>
     private static async Task<string> FakeAsync(string type, string uses)
     {
-        using AdhocWorkspace workspace = Shop();
+        AdhocWorkspace workspace = SharedShop.Value;
         Document code = Source(workspace);
         INamedTypeSymbol named = (await TestDoubles.TypeNamedAsync(code, (await code.GetTextAsync(Cancel)).ToString().IndexOf(type, StringComparison.Ordinal) + 1, Cancel))!;
         Project tests = Project(workspace, "Shop.Tests");
@@ -289,11 +292,8 @@ public sealed class TestDoublesTests
     }
 
     /// <summary>What is offered at a type's name where a declaration ("sealed class Clock") declares it.</summary>
-    private static async Task<DoublesOffered> OfferAsync(string declared)
-    {
-        using AdhocWorkspace workspace = Shop();
-        return await TestDoubles.OfferedAsync(Source(workspace), new DoublesAsked(PlaceOf(declared), [Tests]), Cancel);
-    }
+    private static async Task<DoublesOffered> OfferAsync(string declared) =>
+        await TestDoubles.OfferedAsync(Source(SharedShop.Value), new DoublesAsked(PlaceOf(declared), [Tests]), Cancel);
 
     /// <summary>The place of the last word of a declaration in the library's code, a letter into it.</summary>
     private static Place PlaceOf(string declared) => PlaceIn(Code, declared, declared.LastIndexOf(' ') + 2);
@@ -336,7 +336,7 @@ public sealed class TestDoublesTests
         workspace.AddProject(ProjectInfo.Create(id, VersionStamp.Create(), name, name, LanguageNames.CSharp, filePath: path,
             compilationOptions: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable),
             parseOptions: new CSharpParseOptions(LanguageVersion.Latest), projectReferences: references,
-            metadataReferences: [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)]).WithDefaultNamespace(name));
+            metadataReferences: [PlatformReferences.ObjectAssembly]).WithDefaultNamespace(name));
         return id;
     }
 }

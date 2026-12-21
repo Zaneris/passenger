@@ -22,7 +22,7 @@ namespace Passenger.Tests;
 /// <summary>Aspire for an agent: <c>run</c>, <c>debug_start</c>, <c>debug_attach</c>, <c>profile</c> and <c>stop</c> on an
 /// owned AppHost's resource, <c>telemetry</c> on its logs and traces, and an agent's start given up on or its
 /// Passenger's input ended taking down what the start made. Those needing the <c>aspire</c> CLI skip without it.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpAspireTests : McpRig, IClassFixture<RestoredFolders>
 {
     /// <summary>The fixture each step of a flow takes for an instance of its own.</summary>
@@ -35,7 +35,7 @@ public sealed class McpAspireTests : McpRig, IClassFixture<RestoredFolders>
     public async Task Aspire_tools_are_discoverable_and_refuse_to_control_an_unowned_app()
     {
         await TakeFolderAsync();
-        await using McpClient client = await Start(["--mcp", Folder]);
+        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
         IList<McpClientTool> tools = await Exchange("Listing Aspire tools", TimeSpan.FromMinutes(1),
             cancel => client.ListToolsAsync(cancellationToken: cancel).AsTask());
         foreach (string name in new[] { McpTools.Run, McpTools.DebugStart, McpTools.DebugAttach, McpTools.Profile, McpTools.Stop, McpTools.Telemetry })
@@ -227,7 +227,7 @@ public sealed class McpAspireTests : McpRig, IClassFixture<RestoredFolders>
         string pidFile = Path.Combine(Folder, "aspire-starting.pid");
         string endpointFile = Path.Combine(Folder, "aspire-starting.endpoint");
         Write("Program.cs", $"File.WriteAllText({JsonSerializer.Serialize(endpointFile)}, Environment.GetEnvironmentVariable(\"DEBUG_SESSION_PORT\"));\nFile.WriteAllText({JsonSerializer.Serialize(pidFile)}, Environment.ProcessId.ToString());\nConsole.WriteLine(\"starting\");\nawait Task.Delay(Timeout.Infinite);\n");
-        MainWindow window = AgentsWindow(Folder);
+        MainWindow window = AgentsWindow(Folder, languageServer: false);
         window.SetConfigurations([new RunConfiguration
         {
             Name = "Pending Aspire",

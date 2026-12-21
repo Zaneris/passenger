@@ -15,13 +15,11 @@ public class ReckoningTests(ITestOutputHelper testOutputHelper)
     /// variable a deconstruction declares made by its type's typeof; a property a class takes from a closed generic base
     /// is read; a proxy in another library shows its members and one in no library leaves the raw members.</summary>
     [Fact]
-    public async Task A_value_is_reckoned_at_its_own_type_through_its_enum_pointer_base_and_proxy()
-    {
-        await Flow.StepApartAsync<ReckoningTests>("a long based flags enum keeps its bits above 32 in a bitwise operation", () => new ReckoningTests(testOutputHelper), t => t.A_long_based_flags_enum_keeps_its_bits_above_32_in_a_bitwise_operation());
-        await Flow.StepApartAsync<ReckoningTests>("a pointer type is its own type never the type it points at", () => new ReckoningTests(testOutputHelper), t => t.A_pointer_type_is_its_own_type_never_the_type_it_points_at());
-        await Flow.StepApartAsync<ReckoningTests>("a property a class takes from a closed generic base is read", () => new ReckoningTests(testOutputHelper), t => t.A_property_a_class_takes_from_a_closed_generic_base_is_read());
-        await Flow.StepApartAsync<ReckoningTests>("a proxy in another library shows its members and one in no library leaves the raw members", () => new ReckoningTests(testOutputHelper), t => t.A_proxy_in_another_library_shows_its_members_and_one_in_no_library_leaves_the_raw_members());
-    }
+    public Task A_value_is_reckoned_at_its_own_type_through_its_enum_pointer_base_and_proxy() => Flow.ApartAllAsync(4, () => new ReckoningTests(testOutputHelper),
+        ("a long based flags enum keeps its bits above 32 in a bitwise operation", t => t.A_long_based_flags_enum_keeps_its_bits_above_32_in_a_bitwise_operation()),
+        ("a pointer type is its own type never the type it points at", t => t.A_pointer_type_is_its_own_type_never_the_type_it_points_at()),
+        ("a property a class takes from a closed generic base is read", t => t.A_property_a_class_takes_from_a_closed_generic_base_is_read()),
+        ("a proxy in another library shows its members and one in no library leaves the raw members", t => t.A_proxy_in_another_library_shows_its_members_and_one_in_no_library_leaves_the_raw_members()));
 
     private async Task A_long_based_flags_enum_keeps_its_bits_above_32_in_a_bitwise_operation()
     {

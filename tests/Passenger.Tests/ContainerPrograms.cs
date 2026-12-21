@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using Passenger.Core;
 
@@ -30,10 +32,22 @@ internal static class ContainerPrograms
         ChildResult published = await Published.GetOrAdd(rid, _ => new Lazy<Task<ChildResult>>(() => Waiting.Apart(async () =>
         {
             using FileStream held = await PublishingAsync(tools);
+            string? runCache = Environment.GetEnvironmentVariable("PASSENGER_TEST_RESTORE_CACHE");
+            string? stamp = string.IsNullOrEmpty(runCache) ? null : Path.Combine(runCache, $"container-tools-{rid}.done");
+            if (stamp is not null && File.Exists(stamp) && File.Exists(Path.Combine(output, "passenger-tools")))
+            {
+                return new ChildResult(0, string.Empty, string.Empty);
+            }
             // The person's checkout, as the recipe publishes: their NuGet settings, and an artifacts root apart from their build's.
-            return await Dotnet(["publish", Path.Combine(Debugging.Helpers.Debuggees.Root, "src", "Passenger.ContainerTools"),
+            ChildResult result = await Dotnet(["publish", Path.Combine(Debugging.Helpers.Debuggees.Root, "src", "Passenger.ContainerTools"),
                 "-c", "Release", "-r", rid, "--self-contained", "--artifacts-path", Path.Combine(tools, "build"), "-o", output, "-nologo", "-v:q"],
                 Debugging.Helpers.Debuggees.Root, persons: true);
+            if (result.Succeeded && stamp is not null)
+            {
+                Directory.CreateDirectory(runCache!);
+                File.WriteAllText(stamp, rid);
+            }
+            return result;
         }), LazyThreadSafetyMode.ExecutionAndPublication)).Value;
         Assert.True(published.Succeeded, $"Passenger's container tools for {rid} did not publish: {published.Output}{published.Error}");
     }
@@ -62,20 +76,120 @@ internal static class ContainerPrograms
         }
     }
 
+    /// <summary>Serializes concurrent in-process builds of the same mapped cache entry.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> BuildGates = new(StringComparer.Ordinal);
+
     /// <summary>A program's project in <paramref name="folder"/>, built in Debug into <paramref name="output"/>, its paths
-    /// mapped to <paramref name="mapped"/> (the PDB naming them so) when given.</summary>
+    /// mapped to <paramref name="mapped"/> (the PDB naming them so) when given. Mapped builds share an atomic output cache
+    /// under <c>PASSENGER_TEST_RESTORE_CACHE/container-builds</c>.</summary>
     public static async Task BuildAsync(string folder, string project, string program, string output, string? mapped = null)
     {
         Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, Path.GetFileName(folder) + ".csproj"), project);
+        string projectName = Path.GetFileName(folder);
+        string projectFile = Path.Combine(folder, projectName + ".csproj");
+        File.WriteAllText(projectFile, project);
         File.WriteAllText(Path.Combine(folder, "Program.cs"), program);
-        List<string> words = ["build", Path.Combine(folder, Path.GetFileName(folder) + ".csproj"), "-c", "Debug", "-o", output, "-nologo", "-v:q"];
+        if (mapped is not null)
+        {
+            string key = await BuildCacheKeyAsync(folder, projectName, project, program, mapped);
+            string cacheBase = Environment.GetEnvironmentVariable("PASSENGER_TEST_RESTORE_CACHE") is { Length: > 0 } shared ? shared : TestRun.Root;
+            string entry = Path.Combine(cacheBase, "container-builds", key);
+            SemaphoreSlim gate = BuildGates.GetOrAdd(key, static _ => new SemaphoreSlim(1, 1));
+            await gate.WaitAsync();
+            try
+            {
+                if (TryCopyCachedBuild(entry, output))
+                {
+                    return;
+                }
+                await RestoreAndBuildAsync(folder, projectName, projectFile, output, mapped);
+                TryStoreCachedBuild(entry, output);
+                return;
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }
+        await RestoreAndBuildAsync(folder, projectName, projectFile, output, mapped: null);
+    }
+
+    private static async Task RestoreAndBuildAsync(string folder, string projectName, string projectFile, string output, string? mapped)
+    {
+        await Restore.RunAsync(projectFile);
+        List<string> words = ["build", projectFile, "-c", "Debug", "-o", output, "--no-restore", "-nologo", "-v:q"];
         if (mapped is not null)
         {
             words.Add($"-p:PathMap={PathNames.Canonical(folder)}{Path.DirectorySeparatorChar}={mapped}");
         }
         ChildResult built = await Dotnet(words, folder);
-        Assert.True(built.Succeeded, $"{Path.GetFileName(folder)} did not build: {built.Output}{built.Error}");
+        Assert.True(built.Succeeded, $"{projectName} did not build: {built.Output}{built.Error}");
+    }
+
+    private static async Task<string> BuildCacheKeyAsync(string folder, string projectName, string project, string program, string mapped)
+    {
+        string sdk = await Passenger.Core.Dotnet.SdkAsync(folder);
+        using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        void Feed(string text) => hash.AppendData(Encoding.UTF8.GetBytes(text));
+        Feed("v1\0");
+        Feed(sdk);
+        Feed("\0");
+        Feed(RuntimeInformation.RuntimeIdentifier);
+        Feed("\0");
+        Feed(projectName);
+        Feed("\0");
+        Feed(mapped);
+        Feed("\0");
+        Feed(project);
+        Feed("\0");
+        Feed(program);
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
+
+    private static bool TryCopyCachedBuild(string entry, string output)
+    {
+        string cached = Path.Combine(entry, "out");
+        if (!File.Exists(Path.Combine(entry, ".ready")) || !Directory.Exists(cached))
+        {
+            return false;
+        }
+        try
+        {
+            CopyFolder(cached, output);
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
+    private static void TryStoreCachedBuild(string entry, string output)
+    {
+        if (File.Exists(Path.Combine(entry, ".ready")))
+        {
+            return;
+        }
+        string parent = Path.GetDirectoryName(entry)!;
+        Directory.CreateDirectory(parent);
+        string staging = $"{entry}.{Guid.NewGuid().ToString("N")[..8]}";
+        try
+        {
+            CopyFolder(output, Path.Combine(staging, "out"));
+            File.WriteAllText(Path.Combine(staging, ".ready"), "1");
+            Directory.Move(staging, entry);
+        }
+        catch (IOException)
+        {
+            // Another process populated the same cache entry concurrently.
+        }
+        finally
+        {
+            if (Directory.Exists(staging))
+            {
+                TestFolders.Delete(staging);
+            }
+        }
     }
 
     /// <summary>An image of a build on a runtime image, running <paramref name="assembly"/> with dotnet, with sources at

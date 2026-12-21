@@ -30,7 +30,8 @@ public sealed class CollectionRulesTests
             {
                 continue;
             }
-            bool runsAlone = type.GetCustomAttributes(inherit: true).OfType<Xunit.v3.ICollectionAttribute>().Any(collection => collection.Name == Alone.Name);
+            bool runsAlone = type.GetCustomAttributes(inherit: true).OfType<Xunit.v3.ICollectionAttribute>()
+                .Any(collection => collection.Name is Alone.Name or ProcessAlone.Name);
             List<MethodBase> around = [];
             for (Type? own = type; own is not null && own.Assembly == tests; own = own.BaseType)
             {
@@ -50,8 +51,8 @@ public sealed class CollectionRulesTests
         }
         TestContext.Current.TestOutputHelper?.WriteLine($"Counting what every thread allocates, alone:\n{string.Join('\n', alone)}");
         Assert.True(alone.Count > 0, "No test of the Alone collection was found counting what every thread allocates, so the built tests' calls were not read");
-        Assert.True(beside.Count == 0, "A test counting what every thread allocates (GC.GetTotalAllocatedBytes) outside the Alone collection counts what the "
-            + "classes beside it allocate as its own, failing or passing for their work: move it into a class of its own marked [Collection(Alone.Name)]:\n"
+        Assert.True(beside.Count == 0, "A test counting what every thread allocates (GC.GetTotalAllocatedBytes) outside the Alone or ProcessAlone collection counts what the "
+            + "classes beside it allocate as its own, failing or passing for their work: move it into a class of its own marked [Collection(ProcessAlone.Name)] or [Collection(Alone.Name)]:\n"
             + string.Join('\n', beside));
     }
 

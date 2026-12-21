@@ -115,9 +115,14 @@ public sealed class HeadStart
         }
     }
 
-    /// <summary>The folder's project host; null when it will not start, which the session says as it asks for it.</summary>
+    /// <summary>The folder's project host; null for a folder with no solution or project, or when it will not start.</summary>
     private async Task<ProjectHost?> HostAsync()
     {
+        WorkspaceModel read = await Read;
+        if (read.Solution is null && Projects(read).Count == 0)
+        {
+            return null;
+        }
         try
         {
             return await ProjectHosts.ForAsync(Folder);
@@ -197,7 +202,7 @@ public sealed class HeadStart
         try
         {
             WorkspaceModel read = await AsEvaluatedAsync();
-            if (await hosting is not { } host || Projects(read) is not { Count: > 0 } projects)
+            if (Projects(read) is not { Count: > 0 } projects || await hosting is not { } host)
             {
                 return new ProjectModelCache();
             }
@@ -232,7 +237,7 @@ public sealed class HeadStart
         try
         {
             WorkspaceModel read = await AsBuiltAsync();
-            if (await hosting is not { } host || Loaded(read) is not { Count: > 0 } projects)
+            if (Loaded(read) is not { Count: > 0 } projects || await hosting is not { } host)
             {
                 return new ProjectBuildCache();
             }

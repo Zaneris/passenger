@@ -7,6 +7,7 @@ namespace Passenger.Tests;
 
 /// <summary>An agent reads a running web app's requests and the SQL each issued: its own Passenger (<c>--mcp</c>) runs
 /// LiveRequestsTests' shop, and output with requests follows it and says what it served, or that nothing has come yet.</summary>
+[Collection(Beside.Name)]
 public sealed class McpRequestsTests : McpRig
 {
     [Fact]

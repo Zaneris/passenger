@@ -13,7 +13,7 @@ namespace Passenger.Tests;
 
 /// <summary>An AppHost Passenger did not start, run by the run's own aspire CLI (<see cref="AspireCli"/>) through ChildProcesses,
 /// found and read through the CLI in the Aspire window; everything it started ended with its process group.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class AspireExternalDataTests(AspireApp project) : IClassFixture<AspireApp>
 {
     [AvaloniaFact(Skip = AspireApp.AppHostSkipped, SkipType = typeof(AspireApp), SkipWhen = nameof(AspireApp.IsUnavailable))]

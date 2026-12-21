@@ -17,7 +17,7 @@ namespace Passenger.Tests;
 /// person asks, then marked with the tag it recommends as the fix, one edit of Undo; an image's Details in the Containers
 /// window saying what Scout sends and, once asked, its CVEs; and without a scout, why and how to get one. Alone: the
 /// process's DOCKER_CONFIG is the test's while it runs.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class DockerScoutTests
 {
     private const string Base = "mcr.microsoft.com/dotnet/aspnet:8.0";

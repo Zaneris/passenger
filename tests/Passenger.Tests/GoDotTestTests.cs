@@ -133,7 +133,7 @@ public static class GoDotTestGame
 /// the run's), a failure shown with its exception at its line and what the test printed, the gutter marking each test
 /// by how it ran, and debugged under .NET's debugger, a breakpoint in a test stopping there. Without a Godot 4 .NET
 /// build each test skips saying why. Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GoDotTestTests : IDisposable
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("godottest-"));
@@ -406,7 +406,7 @@ public sealed class GoDotTestFolder : IAsyncLifetime
 /// <summary>An agent testing a Godot game's GoDotTest tests: tests_list names both from the code before any build, and
 /// tests_run runs them in the game, its answer the tally and the failure with its exception at its line; debugged, it
 /// stops at a breakpoint in the test and goes on to the run's end. Without a Godot 4 .NET build each skips saying why.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpGoDotTestTests : McpRig, IClassFixture<GoDotTestFolder>
 {
     private readonly GoDotTestFolder game;

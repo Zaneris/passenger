@@ -12,13 +12,11 @@ public class VariablesRowsTests(ITestOutputHelper testOutputHelper)
     /// both frames; each row's evaluate name reads its own value; a collection's rows through its view are read-only
     /// where a list's elements and raw members are not.</summary>
     [Fact]
-    public async Task A_variables_rows_read_their_own_values_and_evaluate_nothing_unasked()
-    {
-        await Flow.StepApartAsync<VariablesRowsTests>("an indexer is no row of its object and nothing is evaluated for one", () => new VariablesRowsTests(testOutputHelper), t => t.An_indexer_is_no_row_of_its_object_and_nothing_is_evaluated_for_one());
-        await Flow.StepApartAsync<VariablesRowsTests>("a local a local function captures is listed in both frames and an iterator's frame lists no current", () => new VariablesRowsTests(testOutputHelper), t => t.A_local_a_local_function_captures_is_listed_in_both_frames_and_an_iterators_frame_lists_no_current());
-        await Flow.StepApartAsync<VariablesRowsTests>("each row's evaluate name reads its own value and a row the debugger adds has none", () => new VariablesRowsTests(testOutputHelper), t => t.Each_rows_evaluate_name_reads_its_own_value_and_a_row_the_debugger_adds_has_none());
-        await Flow.StepApartAsync<VariablesRowsTests>("a collection's rows through its view are read only and a list's elements and raw members are not", () => new VariablesRowsTests(testOutputHelper), t => t.A_collections_rows_through_its_view_are_read_only_and_a_lists_elements_and_raw_members_are_not());
-    }
+    public Task A_variables_rows_read_their_own_values_and_evaluate_nothing_unasked() => Flow.ApartAllAsync(4, () => new VariablesRowsTests(testOutputHelper),
+        ("an indexer is no row of its object and nothing is evaluated for one", t => t.An_indexer_is_no_row_of_its_object_and_nothing_is_evaluated_for_one()),
+        ("a local a local function captures is listed in both frames and an iterator's frame lists no current", t => t.A_local_a_local_function_captures_is_listed_in_both_frames_and_an_iterators_frame_lists_no_current()),
+        ("each row's evaluate name reads its own value and a row the debugger adds has none", t => t.Each_rows_evaluate_name_reads_its_own_value_and_a_row_the_debugger_adds_has_none()),
+        ("a collection's rows through its view are read only and a list's elements and raw members are not", t => t.A_collections_rows_through_its_view_are_read_only_and_a_lists_elements_and_raw_members_are_not()));
 
     /// <summary>An indexer is no row: a class with one, a list's and a dictionary's raw views and a tuple list none, and no
     /// getter is called in the program to show one; the members beside it are listed as before.</summary>

@@ -15,19 +15,15 @@ namespace Passenger.Tests;
 /// with, and on .NET 10's SDK, which speaks the earlier way, where one is installed; and a Blazor Web App with
 /// WebAssembly components, whose client's build makes its pages' browser tools, is kept up too. Debugged through the
 /// window, so run alone.</summary>
-[Collection(Alone.Name)]
-public sealed class BrowserRefreshTests : IDisposable
+[Collection(ProcessAlone.Name)]
+public sealed class BrowserRefreshTests(BrowserRefreshApps apps) : IClassFixture<BrowserRefreshApps>
 {
-    private readonly string folder = PathNames.Canonical(TestFolders.Create("browser-refresh-"));
-
-    public void Dispose() => TestFolders.Delete(folder);
-
     /// <summary>Under debug a page's stylesheets apply in place, its other files reload it and an update refreshes
     /// it.</summary>
     [AvaloniaFact]
     public void A_debugged_pages_static_files_reach_it_in_place()
     {
-        Flow.StepApart<BrowserRefreshTests>(nameof(Under_debug_a_pages_stylesheets_apply_in_place_its_other_static_files_reload_it_and_an_update_refreshes_it),
+        Flow.StepApart(nameof(Under_debug_a_pages_stylesheets_apply_in_place_its_other_static_files_reload_it_and_an_update_refreshes_it), () => new BrowserRefreshTests(apps),
             test => test.Under_debug_a_pages_stylesheets_apply_in_place_its_other_static_files_reload_it_and_an_update_refreshes_it());
     }
 
@@ -36,26 +32,20 @@ public sealed class BrowserRefreshTests : IDisposable
     [AvaloniaFact]
     public void A_blazor_web_apps_page_stays_up_through_its_clients_tools()
     {
-        Flow.StepApart<BrowserRefreshTests>(nameof(A_Blazor_Web_App_with_WebAssembly_components_keeps_its_page_up_through_its_clients_browser_tools),
+        Flow.StepApart(nameof(A_Blazor_Web_App_with_WebAssembly_components_keeps_its_page_up_through_its_clients_browser_tools), () => new BrowserRefreshTests(apps),
             test => test.A_Blazor_Web_App_with_WebAssembly_components_keeps_its_page_up_through_its_clients_browser_tools());
     }
 
     private void Under_debug_a_pages_stylesheets_apply_in_place_its_other_static_files_reload_it_and_an_update_refreshes_it()
     {
-        KeptUp(sdk: null);
+        KeptUp(apps.BellDefaultFolder);
     }
 
     [AvaloniaFact]
     public void On_the_NET_10_SDK_a_pages_stylesheets_apply_in_place_its_other_static_files_reload_it_and_an_update_refreshes_it()
     {
-        string? sdk = Ui.AwaitPumped(Waiting.Apart(async () =>
-        {
-            ChildResult listed = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["--list-sdks"]));
-            return listed.Output.Split('\n').Select(line => line.Split(' ')[0].Trim()).Where(version => Regex.IsMatch(version, @"^10\.0\.\d+$"))
-                .OrderBy(version => int.Parse(version.Split('.')[2], System.Globalization.CultureInfo.InvariantCulture)).LastOrDefault();
-        }), "the SDKs installed");
-        Assert.SkipWhen(sdk is null, "No .NET 10 SDK (a release, not a preview) is installed");
-        KeptUp(sdk);
+        Assert.SkipWhen(apps.Net10Sdk is null, "No .NET 10 SDK (a release, not a preview) is installed");
+        KeptUp(apps.BellNet10Folder!);
     }
 
     /// <summary>A Blazor Web App with WebAssembly components on the tests' framework (.NET 10), built with the machine's SDK,
@@ -63,25 +53,8 @@ public sealed class BrowserRefreshTests : IDisposable
     /// is kept up, a wwwroot stylesheet saved in the editor applied in place, with no word that it is not.</summary>
     private void A_Blazor_Web_App_with_WebAssembly_components_keeps_its_page_up_through_its_clients_browser_tools()
     {
-        Ui.AwaitPumped(Waiting.Apart(async () =>
-        {
-            ChildResult made = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
-                ["new", "blazor", "--output", folder, "--name", "Bwa", "--framework", TestProjects.Framework, "--interactivity", "WebAssembly", "--no-https", "--no-restore"]),
-                limit: TimeSpan.FromMinutes(3));
-            Assert.True(made.Succeeded, $"dotnet new blazor did not make the test's app (exit code {made.ExitCode}):\n{made.Output}{made.Error}");
-            return made;
-        }), "dotnet new blazor to make the test's app", TimeSpan.FromMinutes(3) + TestFolders.Spare);
+        string folder = apps.BwaFolder;
         string app = Path.Combine(folder, "Bwa");
-        string settings = Path.Combine(app, "Properties", "launchSettings.json");
-        JsonNode launch = JsonNode.Parse(File.ReadAllText(settings))!;
-        // A port of the system's choosing, which the app says as it listens.
-        launch["profiles"]!["http"]!["applicationUrl"] = "http://127.0.0.1:0";
-        launch["profiles"]!["http"]!["launchBrowser"] = false;
-        File.WriteAllText(settings, launch.ToJsonString());
-        // The package cache tests/BlazorGraphs fills holds the app's packages, never fetched.
-        TestFolders.Write(folder, "nuget.config", "<configuration>\n  <packageSources><clear /><add key=\"local\" value=\"feed\" /></packageSources>\n</configuration>\n");
-        Directory.CreateDirectory(Path.Combine(folder, "feed"));
-        Restore.Run(Path.Combine(app, "Bwa.csproj"));
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         RefreshClient? client = null;
         try
@@ -111,11 +84,10 @@ public sealed class BrowserRefreshTests : IDisposable
         }
     }
 
-    /// <summary>The app made on <paramref name="sdk"/> (the machine's own when null) and debugged, each change told to its
-    /// page as the SDK's client hears it.</summary>
-    private void KeptUp(string? sdk)
+    /// <summary>The app in <paramref name="folder"/> debugged, each change told to its page as the SDK's client hears
+    /// it.</summary>
+    private static void KeptUp(string folder)
     {
-        BellApp.Make(folder, sdk: sdk);
         MainWindow window = Ui.OpenFolder(folder);
         RefreshClient? client = null;
         try
@@ -186,5 +158,109 @@ public sealed class BrowserRefreshTests : IDisposable
     {
         using HttpClient http = new();
         return Ui.Await(http.GetStringAsync(new Uri($"http://127.0.0.1:{port}{path}")), $"{path} from the app", TimeSpan.FromMinutes(1));
+    }
+}
+
+/// <summary>The Blazor apps <see cref="BrowserRefreshTests"/> debugs, all generated and restored in parallel once for the
+/// class, with the installed .NET 10 SDK resolved once up front.</summary>
+public sealed class BrowserRefreshApps : IAsyncLifetime
+{
+    private static readonly TimeSpan Limit = TimeSpan.FromMinutes(3);
+
+    public string BellDefaultFolder { get; private set; } = string.Empty;
+
+    public string BwaFolder { get; private set; } = string.Empty;
+
+    public string? Net10Sdk { get; private set; }
+
+    public string? BellNet10Folder { get; private set; }
+
+    public async ValueTask InitializeAsync()
+    {
+        ChildResult listed = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["--list-sdks"]));
+        Net10Sdk = listed.Output.Split('\n').Select(line => line.Split(' ')[0].Trim()).Where(version => Regex.IsMatch(version, @"^10\.0\.\d+$"))
+            .OrderBy(version => int.Parse(version.Split('.')[2], System.Globalization.CultureInfo.InvariantCulture)).LastOrDefault();
+
+        List<Task> tasks =
+        [
+            PrepareBellAsync(sdk: null, folder => BellDefaultFolder = folder),
+            PrepareBwaAsync(),
+        ];
+        if (Net10Sdk is not null)
+        {
+            tasks.Add(PrepareBellAsync(Net10Sdk, folder => BellNet10Folder = folder));
+        }
+        await Task.WhenAll(tasks);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        if (BellDefaultFolder.Length > 0)
+        {
+            TestFolders.Delete(BellDefaultFolder);
+        }
+        if (BwaFolder.Length > 0)
+        {
+            TestFolders.Delete(BwaFolder);
+        }
+        if (BellNet10Folder is not null)
+        {
+            TestFolders.Delete(BellNet10Folder);
+        }
+        return ValueTask.CompletedTask;
+    }
+
+    private static async Task PrepareBellAsync(string? sdk, Action<string> assign)
+    {
+        string folder = PathNames.Canonical(TestFolders.Unowned("browser-refresh-bell-"));
+        await TestFolders.PrepareAsync(async () =>
+        {
+            Directory.CreateDirectory(folder);
+            if (sdk is not null)
+            {
+                TestFolders.Write(folder, "global.json", $"{{ \"sdk\": {{ \"version\": \"{sdk}\", \"rollForward\": \"disable\" }} }}\n");
+            }
+            ChildResult made = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
+                ["new", "blazor", "--output", folder, "--name", "Bell", "--framework", TestProjects.Framework, "--interactivity", "Server", "--no-https", "--no-restore"], folder),
+                limit: Limit.Scaled());
+            Assert.True(made.Succeeded, $"dotnet new blazor did not make the test's app (exit code {made.ExitCode}):\n{made.Output}{made.Error}");
+            PatchLaunchSettings(Path.Combine(folder, "Properties", "launchSettings.json"));
+            TestFolders.Write(folder, "UpdateProbe.cs", "[assembly: System.Reflection.Metadata.MetadataUpdateHandler(typeof(UpdateProbe))]\n\n"
+                + "internal static class UpdateProbe\n{\n    public static void UpdateApplication(Type[]? types) => Console.WriteLine(\"" + BellApp.HandlersRan + "\");\n}\n");
+            WriteLocalFeed(folder);
+            await Restore.RunAsync(Path.Combine(folder, "Bell.csproj"));
+            assign(folder);
+        }, folder);
+    }
+
+    private async Task PrepareBwaAsync()
+    {
+        string folder = PathNames.Canonical(TestFolders.Unowned("browser-refresh-bwa-"));
+        await TestFolders.PrepareAsync(async () =>
+        {
+            ChildResult made = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(
+                ["new", "blazor", "--output", folder, "--name", "Bwa", "--framework", TestProjects.Framework, "--interactivity", "WebAssembly", "--no-https", "--no-restore"]),
+                limit: Limit.Scaled());
+            Assert.True(made.Succeeded, $"dotnet new blazor did not make the test's app (exit code {made.ExitCode}):\n{made.Output}{made.Error}");
+            string app = Path.Combine(folder, "Bwa");
+            PatchLaunchSettings(Path.Combine(app, "Properties", "launchSettings.json"));
+            WriteLocalFeed(folder);
+            await Restore.RunAsync(Path.Combine(app, "Bwa.csproj"));
+            BwaFolder = folder;
+        }, folder);
+    }
+
+    private static void PatchLaunchSettings(string settings)
+    {
+        JsonNode launch = JsonNode.Parse(File.ReadAllText(settings))!;
+        launch["profiles"]!["http"]!["applicationUrl"] = "http://127.0.0.1:0";
+        launch["profiles"]!["http"]!["launchBrowser"] = false;
+        File.WriteAllText(settings, launch.ToJsonString());
+    }
+
+    private static void WriteLocalFeed(string folder)
+    {
+        TestFolders.Write(folder, "nuget.config", "<configuration>\n  <packageSources><clear /><add key=\"local\" value=\"feed\" /></packageSources>\n</configuration>\n");
+        Directory.CreateDirectory(Path.Combine(folder, "feed"));
     }
 }

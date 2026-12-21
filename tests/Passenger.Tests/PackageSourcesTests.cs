@@ -338,7 +338,7 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
 /// <summary>A credential provider gives the NuGet window and restore what the folder's nuget.config does not. Alone: NuGet
 /// and the IDE find a credential provider on this process's own PATH, which its test changes while it runs, so nothing may
 /// run beside it and inherit that PATH.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class CredentialProviderTests : NuGetFeedsFolder
 {
     /// <summary>A feed without credentials in its nuget.config gets them from a credential provider, and a provider

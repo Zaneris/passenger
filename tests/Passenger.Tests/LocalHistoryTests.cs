@@ -45,6 +45,64 @@ public sealed class LocalHistoryTests : IDisposable
         TestFolders.Delete(trash);
     }
 
+    /// <summary>Holds one window shared across compatible steps, closing it before deleting any step's folders.</summary>
+    private sealed class SharedScope : IDisposable
+    {
+        private readonly List<LocalHistoryTests> created = [];
+
+        public MainWindow? Window { get; set; }
+
+        public void Step(string name, Action<LocalHistoryTests> run) =>
+            Flow.Step(name, () =>
+            {
+                LocalHistoryTests instance = new();
+                created.Add(instance);
+                run(instance);
+            });
+
+        public void Dispose()
+        {
+            Window?.Close();
+            Window = null;
+            foreach (LocalHistoryTests instance in created)
+            {
+                instance.Dispose();
+            }
+        }
+    }
+
+    private MainWindow OpenOrSwitch(SharedScope scope, string file)
+    {
+        Trash.Folder = trash;
+        if (scope.Window is null)
+        {
+            scope.Window = Open(file);
+            return scope.Window;
+        }
+        MainWindow window = scope.Window;
+        foreach (Window owned in window.OwnedWindows.ToList())
+        {
+            owned.Close();
+        }
+        if (window.IsPopupOpen)
+        {
+            Ui.Press(window, "ESCAPE");
+        }
+        Ui.ResetPrompts(window);
+        window.DockHost.Hide(ToolWindowIds.LocalHistory);
+        window.DockHost.Show(ToolWindowIds.Explorer);
+        foreach (Passenger.App.Workspace.OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        Ui.SwitchFolder(window, folder, "the next Local History folder to open");
+        window.OpenFile(Path.Combine(folder, file));
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Settle();
+        return window;
+    }
+
     /// <summary>A file's Local History as one flow, each step the check one test made in an instance of its own: three
     /// saves and a change made elsewhere kept as four versions newest first, an old version's diff beside the open
     /// file, Revert putting a version back as one undoable step and the diff's arrow one change, a revert across a
@@ -53,13 +111,14 @@ public sealed class LocalHistoryTests : IDisposable
     [AvaloniaFact]
     public void A_files_versions_are_kept_newest_first_and_any_is_put_back_as_one_undoable_step_in_its_own_bytes()
     {
-        Flow.StepApart<LocalHistoryTests>("three saves and a change made elsewhere are four versions newest first the last named an external change", t => t.Three_saves_and_a_change_made_elsewhere_are_four_versions_newest_first_the_last_named_an_external_change());
-        Flow.StepApart<LocalHistoryTests>("an old versions diff shows what changed since beside the open file", t => t.An_old_versions_diff_shows_what_changed_since_beside_the_open_file());
-        Flow.StepApart<LocalHistoryTests>("revert puts a version back as one undoable step and a diffs arrow puts back one change", t => t.Revert_puts_a_version_back_as_one_undoable_step_and_a_diffs_arrow_puts_back_one_change());
-        Flow.StepApart<LocalHistoryTests>("revert across a conversion brings back the versions text in its own encoding", t => t.Revert_across_a_conversion_brings_back_the_versions_text_in_its_own_encoding());
-        Flow.StepApart<LocalHistoryTests>("revert of a file open as its bytes to a version from when it was text writes that version", t => t.Revert_of_a_file_open_as_its_bytes_to_a_version_from_when_it_was_text_writes_that_version());
-        Flow.StepApart<LocalHistoryTests>("put label puts a label among the versions that shows the file as it was then", t => t.Put_label_puts_a_label_among_the_versions_that_shows_the_file_as_it_was_then());
-        Flow.StepApart<LocalHistoryTests>("a revert of a text makes no row again and one bringing back a file only its own", t => t.A_revert_of_a_text_makes_no_row_again_and_one_bringing_back_a_file_only_its_own());
+        using SharedScope scope = new();
+        scope.Step("three saves and a change made elsewhere are four versions newest first the last named an external change", t => t.Three_saves_and_a_change_made_elsewhere_are_four_versions_newest_first_the_last_named_an_external_change(scope));
+        scope.Step("an old versions diff shows what changed since beside the open file", t => t.An_old_versions_diff_shows_what_changed_since_beside_the_open_file(scope));
+        scope.Step("revert puts a version back as one undoable step and a diffs arrow puts back one change", t => t.Revert_puts_a_version_back_as_one_undoable_step_and_a_diffs_arrow_puts_back_one_change(scope));
+        scope.Step("revert across a conversion brings back the versions text in its own encoding", t => t.Revert_across_a_conversion_brings_back_the_versions_text_in_its_own_encoding(scope));
+        scope.Step("revert of a file open as its bytes to a version from when it was text writes that version", t => t.Revert_of_a_file_open_as_its_bytes_to_a_version_from_when_it_was_text_writes_that_version(scope));
+        scope.Step("put label puts a label among the versions that shows the file as it was then", t => t.Put_label_puts_a_label_among_the_versions_that_shows_the_file_as_it_was_then(scope));
+        scope.Step("a revert of a text makes no row again and one bringing back a file only its own", t => t.A_revert_of_a_text_makes_no_row_again_and_one_bringing_back_a_file_only_its_own(scope));
     }
 
     /// <summary>What Local History names each change as one flow, each step one test's check in an instance of its own: a
@@ -70,13 +129,14 @@ public sealed class LocalHistoryTests : IDisposable
     [AvaloniaFact]
     public void Each_change_is_kept_under_the_name_of_what_made_it_and_what_it_wrote_over_kept_too()
     {
-        Flow.StepApart<LocalHistoryTests>("what a git checkout an update and a stash write is kept under each ones name with what each file held", t => t.What_a_git_checkout_an_update_and_a_stash_write_is_kept_under_each_ones_name_with_what_each_file_held());
-        Flow.StepApart<LocalHistoryTests>("a conflict resolved each way is kept under that resolutions name", t => t.A_conflict_resolved_each_way_is_kept_under_that_resolutions_name());
-        Flow.StepApart<LocalHistoryTests>("a change written after a checkouts moment is an external change of its own though heard during the checkout", t => t.A_change_written_after_a_checkouts_moment_is_an_external_change_of_its_own_though_heard_during_the_checkout());
-        Flow.StepApart<LocalHistoryTests>("a save written as the history reads its file for a change heard before is kept once as the save", t => t.A_save_written_as_the_history_reads_its_file_for_a_change_heard_before_is_kept_once_as_the_save());
-        Flow.StepApart<LocalHistoryTests>("a save made while a replace writes its closed files is not filed under the replaces name", t => t.A_save_made_while_a_replace_writes_its_closed_files_is_not_filed_under_the_replaces_name());
-        Flow.StepApart<LocalHistoryTests>("a file a servers edit makes over one there keeps what it held in the history and undo puts it back", t => t.A_file_a_servers_edit_makes_over_one_there_keeps_what_it_held_in_the_history_and_undo_puts_it_back());
-        Flow.StepApart<LocalHistoryTests>("a servers rename over an open file with edits keeps them and undo writes that file back", t => t.A_servers_rename_over_an_open_file_with_edits_keeps_them_and_undo_writes_that_file_back());
+        using SharedScope scope = new();
+        scope.Step("what a git checkout an update and a stash write is kept under each ones name with what each file held", t => t.What_a_git_checkout_an_update_and_a_stash_write_is_kept_under_each_ones_name_with_what_each_file_held(scope));
+        scope.Step("a conflict resolved each way is kept under that resolutions name", t => t.A_conflict_resolved_each_way_is_kept_under_that_resolutions_name(scope));
+        scope.Step("a change written after a checkouts moment is an external change of its own though heard during the checkout", t => t.A_change_written_after_a_checkouts_moment_is_an_external_change_of_its_own_though_heard_during_the_checkout(scope));
+        scope.Step("a save written as the history reads its file for a change heard before is kept once as the save", t => t.A_save_written_as_the_history_reads_its_file_for_a_change_heard_before_is_kept_once_as_the_save(scope));
+        scope.Step("a save made while a replace writes its closed files is not filed under the replaces name", t => t.A_save_made_while_a_replace_writes_its_closed_files_is_not_filed_under_the_replaces_name(scope));
+        scope.Step("a file a servers edit makes over one there keeps what it held in the history and undo puts it back", t => t.A_file_a_servers_edit_makes_over_one_there_keeps_what_it_held_in_the_history_and_undo_puts_it_back(scope));
+        scope.Step("a servers rename over an open file with edits keeps them and undo writes that file back", t => t.A_servers_rename_over_an_open_file_with_edits_keeps_them_and_undo_writes_that_file_back(scope));
     }
 
     /// <summary>A folder's Local History as one flow, each step one test's check in an instance of its own: a folder
@@ -86,13 +146,16 @@ public sealed class LocalHistoryTests : IDisposable
     [AvaloniaFact]
     public void A_folders_history_lists_its_files_versions_and_puts_back_files_deleted_moved_or_brought_in()
     {
-        Flow.StepApart<LocalHistoryTests>("a folder named as a file in it is first read brings no change where a folder that comes brings its files", t => t.A_folder_named_as_a_file_in_it_is_first_read_brings_no_change_where_a_folder_that_comes_brings_its_files());
-        Flow.StepApart<LocalHistoryTests>("a tree brought in at once is never read while a known files change meanwhile and its own once opened are kept", t => t.A_tree_brought_in_at_once_is_never_read_while_a_known_files_change_meanwhile_and_its_own_once_opened_are_kept());
+        using (SharedScope scope = new())
+        {
+            scope.Step("a folder named as a file in it is first read brings no change where a folder that comes brings its files", t => t.A_folder_named_as_a_file_in_it_is_first_read_brings_no_change_where_a_folder_that_comes_brings_its_files(scope));
+            scope.Step("a tree brought in at once is never read while a known files change meanwhile and its own once opened are kept", t => t.A_tree_brought_in_at_once_is_never_read_while_a_known_files_change_meanwhile_and_its_own_once_opened_are_kept(scope));
+            scope.Step("a folders history lists its files versions and brings back a file deleted in the explorer", t => t.A_folders_history_lists_its_files_versions_and_brings_back_a_file_deleted_in_the_explorer(scope));
+            scope.Step("a folders revert of two closed files writes neither on the windows thread and one undo takes both back", t => t.A_folders_revert_of_two_closed_files_writes_neither_on_the_windows_thread_and_one_undo_takes_both_back(scope));
+            scope.Step("a folders revert to before a file was made moves it to the Trash and one undo brings it back", t => t.A_folders_revert_to_before_a_file_was_made_moves_it_to_the_Trash_and_one_undo_brings_it_back(scope));
+            scope.Step("a files history follows it through a rename in the solution view", t => t.A_files_history_follows_it_through_a_rename_in_the_solution_view(scope));
+        }
         Flow.StepApart<LocalHistoryTests>("what the history writes in a state folder inside the open folder is heard and starts no more writes", t => t.What_the_history_writes_in_a_state_folder_inside_the_open_folder_is_heard_and_starts_no_more_writes());
-        Flow.StepApart<LocalHistoryTests>("a folders history lists its files versions and brings back a file deleted in the explorer", t => t.A_folders_history_lists_its_files_versions_and_brings_back_a_file_deleted_in_the_explorer());
-        Flow.StepApart<LocalHistoryTests>("a folders revert of two closed files writes neither on the windows thread and one undo takes both back", t => t.A_folders_revert_of_two_closed_files_writes_neither_on_the_windows_thread_and_one_undo_takes_both_back());
-        Flow.StepApart<LocalHistoryTests>("a folders revert to before a file was made moves it to the Trash and one undo brings it back", t => t.A_folders_revert_to_before_a_file_was_made_moves_it_to_the_Trash_and_one_undo_brings_it_back());
-        Flow.StepApart<LocalHistoryTests>("a files history follows it through a rename in the solution view", t => t.A_files_history_follows_it_through_a_rename_in_the_solution_view());
     }
 
     /// <summary>Local History shared by Passengers on one state as one flow, each step the check one test made in an
@@ -107,10 +170,10 @@ public sealed class LocalHistoryTests : IDisposable
         Flow.StepApart<LocalHistoryTests>("the store keeps days of activity as Riders does and no more content than its limit", t => t.The_store_keeps_days_of_activity_as_Riders_does_and_no_more_content_than_its_limit());
     }
 
-    private void Three_saves_and_a_change_made_elsewhere_are_four_versions_newest_first_the_last_named_an_external_change()
+    private void Three_saves_and_a_change_made_elsewhere_are_four_versions_newest_first_the_last_named_an_external_change(SharedScope scope)
     {
         string shop = Write("Shop.cs", Original);
-        MainWindow window = Open("Shop.cs");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
         SaveThree(window);
 
         string elsewhere = Saved3.Replace("class Shop", "sealed class Shop", StringComparison.Ordinal);
@@ -127,13 +190,12 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Same(history.Rows[0], history.Selected);
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Saved3, "the file as saved last, before the external change");
         Assert.Equal([new DiffHunk(0, 1, 0, 1)], history.Diff!.Hunks);
-        window.Close();
     }
 
-    private void An_old_versions_diff_shows_what_changed_since_beside_the_open_file()
+    private void An_old_versions_diff_shows_what_changed_since_beside_the_open_file(SharedScope scope)
     {
         Write("Shop.cs", Original);
-        MainWindow window = Open("Shop.cs");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
         SaveThree(window);
 
         Ui.ChooseFromEditorMenu(window, "Local History", "Show History");
@@ -147,13 +209,12 @@ public sealed class LocalHistoryTests : IDisposable
         history.Select(history.Rows[1]);
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Saved1, "the version after the first save");
         Assert.Equal([new DiffHunk(6, 1, 6, 1), new DiffHunk(9, 1, 9, 1)], history.Diff!.Hunks);
-        window.Close();
     }
 
-    private void Revert_puts_a_version_back_as_one_undoable_step_and_a_diffs_arrow_puts_back_one_change()
+    private void Revert_puts_a_version_back_as_one_undoable_step_and_a_diffs_arrow_puts_back_one_change(SharedScope scope)
     {
         string shop = Write("Shop.cs", Original);
-        MainWindow window = Open("Shop.cs");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
         SaveThree(window);
         HistoryTab history = ShowFromFileMenu(window, "Show History");
         Ui.Landed(() => history.Rows.Count == 3, "the three saves");
@@ -177,14 +238,13 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.Settle();
         Assert.Equal(Saved3.Replace("count++; count++;", "count++;", StringComparison.Ordinal), Text(window));
         Assert.Equal([new DiffHunk(2, 1, 2, 1), new DiffHunk(9, 1, 9, 1)], history.Diff.Hunks);
-        window.Close();
     }
 
-    private void Revert_across_a_conversion_brings_back_the_versions_text_in_its_own_encoding()
+    private void Revert_across_a_conversion_brings_back_the_versions_text_in_its_own_encoding(SharedScope scope)
     {
         const string Cafe = "public class Café { }\n";
         string path = Write("Cafe.cs", "class Café { }\n");
-        MainWindow window = Open("Cafe.cs");
+        MainWindow window = OpenOrSwitch(scope, "Cafe.cs");
         Save(window, 0, 0, "public ");
         // Converted to Latin-1 from the status bar's encoding widget: é, two bytes in UTF-8, is one now.
         FilePropertiesTests.Click(window, "EncodingButton");
@@ -208,15 +268,14 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Equal(Cafe, Text(window));
         Assert.Equal(System.Text.Encoding.Latin1.GetBytes(Cafe), File.ReadAllBytes(path));
         Assert.Equal("ISO-8859-1", FilePropertiesTests.Shown(window, "EncodingText"));
-        window.Close();
     }
 
     /// <summary>A binary file's tab holds its bytes drawn as signs, none of the file's text: a revert to a version from
     /// when the file was text writes that version's bytes, and the tab shows them.</summary>
-    private void Revert_of_a_file_open_as_its_bytes_to_a_version_from_when_it_was_text_writes_that_version()
+    private void Revert_of_a_file_open_as_its_bytes_to_a_version_from_when_it_was_text_writes_that_version(SharedScope scope)
     {
         string path = Write("notes.dat", "First\n");
-        MainWindow window = Open("notes.dat");
+        MainWindow window = OpenOrSwitch(scope, "notes.dat");
         File.WriteAllText(path, "Second\n");
         Ui.WaitFor(() => Text(window) == "Second\n", "the tab to take the change made elsewhere");
         window.EditorArea.Close(window.EditorArea.Active!);
@@ -237,13 +296,12 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.True(File.ReadAllText(path) == "First\n", $"The revert did not write the version back: {window.Status}");
         Ui.WaitFor(() => Text(window) == "First\n", "the tab to show the bytes the revert wrote");
         Assert.False(window.EditorArea.Active!.IsModified, "The revert left the binary file's tab modified");
-        window.Close();
     }
 
-    private void Put_label_puts_a_label_among_the_versions_that_shows_the_file_as_it_was_then()
+    private void Put_label_puts_a_label_among_the_versions_that_shows_the_file_as_it_was_then(SharedScope scope)
     {
         Write("Shop.cs", Original);
-        MainWindow window = Open("Shop.cs");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
         Save(window, 2, 4, "long ");
         Ui.ChooseFromEditorMenu(window, "Local History", "Put Label…");
         Assert.IsType<NamePopup>(window.Popup);
@@ -259,13 +317,12 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.True(history.Rows[1].IsLabel, "The label is listed as a change, not a label");
         history.Select(history.Rows[1]);
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Saved1, "the file as it was when the label was put");
-        window.Close();
     }
 
     /// <summary>What a stash, an update from the upstream and a checkout write over files, the one open and those never
     /// opened here, is kept under each one's name, never as an external change or a file made, with what the file held
     /// before it: git writes a file anew, which Windows gives the old file's creation time.</summary>
-    private void What_a_git_checkout_an_update_and_a_stash_write_is_kept_under_each_ones_name_with_what_each_file_held()
+    private void What_a_git_checkout_an_update_and_a_stash_write_is_kept_under_each_ones_name_with_what_each_file_held(SharedScope scope)
     {
         string origin = TestFolders.Create("history-origin-");
         TestFolders.Write(origin, "Shop.cs", Original);
@@ -284,7 +341,7 @@ public sealed class LocalHistoryTests : IDisposable
         File.WriteAllText(Path.Combine(origin, "Readme.md"), "# Shop\n\nSells things.\n");
         TestGit.Run(origin, "commit", "-q", "-am", "Readme");
         File.WriteAllText(Path.Combine(folder, "Todo.txt"), "count\nsell\n");
-        MainWindow window = Open("Shop.cs");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
         Ui.WaitFor(() => window.Vcs.Repository is not null, "the folder's repository");
         LocalHistory history = window.LocalHistory!;
 
@@ -303,7 +360,6 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.WaitFor(() => shown.Rows.Count == 1, "the checkout's change to the open file");
         Assert.Equal("Git checkout", shown.Rows[0].Title.English);
         Ui.Landed(() => shown.Diff?.Left.Document.Snapshot.ToString() == Original, "the file as main had it");
-        window.Close();
 
         // A file never opened here, its last change kept under the operation's name with what the file held before it.
         void KeptAs(string name, string title, string before)
@@ -325,7 +381,7 @@ public sealed class LocalHistoryTests : IDisposable
 
     /// <summary>A merge's conflicts resolved by Accept Yours, Accept Theirs and the merge window's Apply are each kept under
     /// that resolution's name, never as an external change, with the file in conflict before it.</summary>
-    private void A_conflict_resolved_each_way_is_kept_under_that_resolutions_name()
+    private void A_conflict_resolved_each_way_is_kept_under_that_resolutions_name(SharedScope scope)
     {
         string[] names = ["Yours.txt", "Theirs.txt", "Merged.txt"];
         foreach (string name in names)
@@ -349,7 +405,7 @@ public sealed class LocalHistoryTests : IDisposable
             "git merge side");
         Assert.False(merging.Succeeded, $"The merge was to stop for its conflicts: {merging.Error}{merging.Output}");
         string conflicted = File.ReadAllText(Path.Combine(folder, "Merged.txt"));
-        MainWindow window = Open("Yours.txt");
+        MainWindow window = OpenOrSwitch(scope, "Yours.txt");
         Ui.WaitFor(() => window.Vcs.Conflicts.Count == 3, "the merge's three conflicts");
 
         GitConflict Of(string name) => window.Vcs.Conflicts.Single(c => Path.GetFileName(c.Path) == name);
@@ -372,17 +428,16 @@ public sealed class LocalHistoryTests : IDisposable
                 Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == conflicted, "the file as it stood in conflict, before the merge window's Apply");
             }
         }
-        window.Close();
     }
 
     /// <summary>What a file holds once Local History reads a change heard while a Git checkout was the folder's activity, but
     /// written after the checkout's moment was over (read late, behind other work), is an external change of its own at
     /// the time it was read, never kept under the checkout's name and earlier time: the checkout's row still shows, and
     /// reverts to, what the file held before the checkout, and the later write is a row of its own above it.</summary>
-    private void A_change_written_after_a_checkouts_moment_is_an_external_change_of_its_own_though_heard_during_the_checkout()
+    private void A_change_written_after_a_checkouts_moment_is_an_external_change_of_its_own_though_heard_during_the_checkout(SharedScope scope)
     {
         string shop = Write("Shop.cs", Original);
-        MainWindow window = Open("Shop.cs");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
         LocalHistory history = window.LocalHistory!;
         using (history.During("Git checkout"))
         {
@@ -402,17 +457,16 @@ public sealed class LocalHistoryTests : IDisposable
             $"A change written after the checkout's moment was kept as {string.Join(", ", rows.Select(r => r.Title.English))}, not an external change above the checkout");
         Assert.Equal(Saved1, Encoding.UTF8.GetString(history.Content(rows[0].Version!)!));
         Assert.Equal(Original, Encoding.UTF8.GetString(history.Content(rows[1].Version!)!));
-        window.Close();
     }
 
     /// <summary>A save written while Local History reads its file for a change the watcher heard before it (the last save's,
     /// heard late) is kept once, as the save: the history reads the save's bytes before the save's own record comes, as an
     /// external change, and that record takes its place, never kept beside it with an external change back to what the
     /// save wrote over.</summary>
-    private void A_save_written_as_the_history_reads_its_file_for_a_change_heard_before_is_kept_once_as_the_save()
+    private void A_save_written_as_the_history_reads_its_file_for_a_change_heard_before_is_kept_once_as_the_save(SharedScope scope)
     {
         string shop = Write("Shop.cs", Original);
-        MainWindow window = Open("Shop.cs");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
         LocalHistory history = window.LocalHistory!;
         Save(window, 2, 4, "long ");
         using ManualResetEventSlim release = new();
@@ -450,18 +504,48 @@ public sealed class LocalHistoryTests : IDisposable
             $"Two saves, the second written as the first's change heard was read, were kept as {string.Join(", ", rows.Select(r => r.Title.English))}, not two changes");
         Assert.Equal(Saved1, Encoding.UTF8.GetString(history.Content(rows[0].Version!)!));
         Assert.Equal(Original, Encoding.UTF8.GetString(history.Content(rows[1].Version!)!));
-        window.Close();
+
+        // The same race during a named activity: the notice records under the activity before OnWrote, with no bogus External change.
+        release.Reset();
+        reads = 0;
+        history.Reading += Held;
+        try
+        {
+            using (history.During("Change Signature of Scale"))
+            {
+                history.Noticed([shop], []);
+                Ui.PumpUntil(() => Volatile.Read(ref reads) > 0, "Local History reading Shop.cs during the named activity");
+                window.EditorArea.CodeEditor.GoTo(new TextPosition(9, 4));
+                window.KeyTextInput("public ");
+                Ui.Run(window, AppActions.Save, settle: false);
+                Ui.PumpUntil(() => window.EditorArea.Active?.IsModified == false, "Shop.cs saved during the named activity");
+                Assert.Equal(Saved3, File.ReadAllText(shop));
+                release.Set();
+                Ui.Settle();
+            }
+        }
+        finally
+        {
+            release.Set();
+            history.Reading -= Held;
+        }
+
+        (events, known) = history.Snapshot();
+        rows = HistoryRows.OfFile(events, known, shop);
+        Assert.True(rows.Count == 3 && rows[0].Title.English == "Change Signature of Scale" && rows.Skip(1).All(r => r.Title.English == "Change"),
+            $"A named save whose notice read it first was kept as {string.Join(", ", rows.Select(r => r.Title.English))}, not the named change above two changes");
+        Assert.Equal(Saved2, Encoding.UTF8.GetString(history.Content(rows[0].Version!)!));
     }
 
     /// <summary>A folder the watcher names though nothing came in it, as Windows names one as a file in it is first read
     /// since it was written (a scanner's read, a build's), brings no change: its files, there as the folder opened and never
     /// looked at or saved here, are not kept as made by another program. A folder that comes is looked in, its file kept.</summary>
-    private void A_folder_named_as_a_file_in_it_is_first_read_brings_no_change_where_a_folder_that_comes_brings_its_files()
+    private void A_folder_named_as_a_file_in_it_is_first_read_brings_no_change_where_a_folder_that_comes_brings_its_files(SharedScope scope)
     {
         Write("Shop.cs", Original);
         string project = Write("Lib/Lib.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />\n");
         Write("Lib/Notes.txt", "a note\n");
-        MainWindow window = Open("Shop.cs");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
         LocalHistory history = window.LocalHistory!;
         history.Noticed([Path.GetDirectoryName(project)!], []);
         Ui.WaitFor(() => !history.IsRecording, "the history to read the folder Windows named");
@@ -473,49 +557,54 @@ public sealed class LocalHistoryTests : IDisposable
         IReadOnlyList<HistoryRow> rows = HistoryRows.OfFolder(history.Snapshot().Events, folder);
         Assert.True(!rows.Any(r => r.Files.Any(f => PathNames.Within(f, Path.GetDirectoryName(project)!))),
             $"The folder Windows names as a file in it is first read is kept as changed by another program: {string.Join("; ", rows.Select(r => $"{r.Title.English} [{string.Join(", ", r.Files.Select(Path.GetFileName))}]"))}");
-        window.Close();
     }
 
     /// <summary>A tree another program brings into the open folder at once (a library copied in, an SDK unpacked) is a bulk
     /// arrival: none of its files is read, nor listed in the folder's history, while a file the history knew that another
     /// program changed meanwhile is kept as an external change; a file of the tree is read once it is opened, so a change
     /// made to it elsewhere after is kept with what it held before.</summary>
-    private void A_tree_brought_in_at_once_is_never_read_while_a_known_files_change_meanwhile_and_its_own_once_opened_are_kept()
+    private void A_tree_brought_in_at_once_is_never_read_while_a_known_files_change_meanwhile_and_its_own_once_opened_are_kept(SharedScope scope)
     {
         string shop = Write("Shop.cs", Original);
-        MainWindow window = Open("Shop.cs");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
         LocalHistory history = window.LocalHistory!;
         ConcurrentQueue<string> read = new();
         history.Reading += read.Enqueue;
-        string outside = TestFolders.Create("library-");
-        TestFolders.WriteAll(outside, Enumerable.Range(0, BulkArrivals.AtOnce + 1).Select(piece => ($"Library/Part{piece % 10}/Piece{piece}.cs", $"class Piece{piece}\n{{\n}}\n")));
+        try
+        {
+            string outside = TestFolders.Create("library-");
+            TestFolders.WriteAll(outside, Enumerable.Range(0, BulkArrivals.AtOnce + 1).Select(piece => ($"Library/Part{piece % 10}/Piece{piece}.cs", $"class Piece{piece}\n{{\n}}\n")));
 
-        Directory.Move(Path.Combine(outside, "Library"), Path.Combine(folder, "Library"));
-        File.WriteAllText(shop, Saved1);
-        Ui.WaitFor(() => window.FileIndex.Files.Contains(Path.Combine("Library", "Part0", "Piece0.cs")) && Text(window) == Saved1,
-            "the library in Go to File and the open file following its change made elsewhere");
-        Ui.Settle();
-        string library = PathNames.Canonical(Path.Combine(folder, "Library"));
-        string[] readThere = [.. read.Where(p => PathNames.IsUnder(p, library))];
-        Assert.True(readThere.Length == 0, $"Local History read {readThere.Length} files of a tree brought in at once, which it keeps none of: {string.Join(", ", readThere.Take(5))}");
-        HistoryTab all = window.ShowLocalHistory(folder)!;
-        Ui.Landed(() => all.Rows.Count > 0, "the folder's history");
-        Assert.True(all.Rows.All(r => r.Files.All(f => !PathNames.IsUnder(f, library))),
-            $"The folder's history lists the tree brought in at once: {string.Join("; ", all.Rows.Select(r => $"{r.Title.English} [{string.Join(", ", r.Files)}]"))}");
-        Assert.True(all.Rows.Any(r => r.Title.English == LocalHistory.ExternalChange && r.Files.SequenceEqual([shop])),
-            $"A known file another program changed as the tree came is not kept as an external change: {string.Join("; ", all.Rows.Select(r => r.Title.English))}");
+            Directory.Move(Path.Combine(outside, "Library"), Path.Combine(folder, "Library"));
+            File.WriteAllText(shop, Saved1);
+            Ui.WaitFor(() => window.FileIndex.Files.Contains(Path.Combine("Library", "Part0", "Piece0.cs")) && Text(window) == Saved1,
+                "the library in Go to File and the open file following its change made elsewhere");
+            Ui.Settle();
+            string library = PathNames.Canonical(Path.Combine(folder, "Library"));
+            string[] readThere = [.. read.Where(p => PathNames.IsUnder(p, library))];
+            Assert.True(readThere.Length == 0, $"Local History read {readThere.Length} files of a tree brought in at once, which it keeps none of: {string.Join(", ", readThere.Take(5))}");
+            HistoryTab all = window.ShowLocalHistory(folder)!;
+            Ui.Landed(() => all.Rows.Count > 0, "the folder's history");
+            Assert.True(all.Rows.All(r => r.Files.All(f => !PathNames.IsUnder(f, library))),
+                $"The folder's history lists the tree brought in at once: {string.Join("; ", all.Rows.Select(r => $"{r.Title.English} [{string.Join(", ", r.Files)}]"))}");
+            Assert.True(all.Rows.Any(r => r.Title.English == LocalHistory.ExternalChange && r.Files.SequenceEqual([shop])),
+                $"A known file another program changed as the tree came is not kept as an external change: {string.Join("; ", all.Rows.Select(r => r.Title.English))}");
 
-        string opened = Path.Combine(library, "Part0", "Piece0.cs");
-        window.OpenFile(opened);
-        Ui.Settle();
-        const string Changed = "sealed class Piece0\n{\n}\n";
-        File.WriteAllText(opened, Changed);
-        Ui.WaitFor(() => Text(window) == Changed, "the tree's file opened following its change made elsewhere");
-        HistoryTab its = ShowFromFileMenu(window, "Show History");
-        Ui.Landed(() => its.Rows.Count == 1, "the change made elsewhere to the tree's file once opened");
-        Assert.Equal(LocalHistory.ExternalChange, its.Rows[0].Title.English);
-        Ui.Landed(() => its.Diff?.Left.Document.Snapshot.ToString() == "class Piece0\n{\n}\n", "the tree's file as it came");
-        window.Close();
+            string opened = Path.Combine(library, "Part0", "Piece0.cs");
+            window.OpenFile(opened);
+            Ui.Settle();
+            const string Changed = "sealed class Piece0\n{\n}\n";
+            File.WriteAllText(opened, Changed);
+            Ui.WaitFor(() => Text(window) == Changed, "the tree's file opened following its change made elsewhere");
+            HistoryTab its = ShowFromFileMenu(window, "Show History");
+            Ui.Landed(() => its.Rows.Count == 1, "the change made elsewhere to the tree's file once opened");
+            Assert.Equal(LocalHistory.ExternalChange, its.Rows[0].Title.English);
+            Ui.Landed(() => its.Diff?.Left.Document.Snapshot.ToString() == "class Piece0\n{\n}\n", "the tree's file as it came");
+        }
+        finally
+        {
+            history.Reading -= read.Enqueue;
+        }
     }
 
     /// <summary>A state folder inside the open folder, named through a link to it (as macOS names its temporary folder
@@ -563,12 +652,12 @@ public sealed class LocalHistoryTests : IDisposable
         }
     }
 
-    private void A_folders_history_lists_its_files_versions_and_brings_back_a_file_deleted_in_the_explorer()
+    private void A_folders_history_lists_its_files_versions_and_brings_back_a_file_deleted_in_the_explorer(SharedScope scope)
     {
         string a = Write("src/A.cs", "class A\n{\n}\n");
         string b = Write("src/B.cs", "class B\n{\n}\n");
         Write("Notes.txt", "notes\n");
-        MainWindow window = Open("src/A.cs");
+        MainWindow window = OpenOrSwitch(scope, "src/A.cs");
         Save(window, 0, 0, "sealed ");
         window.OpenFile(b);
         Save(window, 0, 0, "sealed ");
@@ -607,18 +696,17 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.Landed(() => history.Diff?.Right.Document.Snapshot.ToString() == "sealed class A\n{\n}\n", "A.cs's diff");
         history.SelectFile(history.Files[1]);
         Ui.Landed(() => history.Diff?.Right.Document.Snapshot.ToString() == savedB, "B.cs's diff as it is chosen after A.cs, not A.cs's going taken for B.cs's");
-        window.Close();
     }
 
     /// <summary>Revert Selected and Later Changes over a folder writes its closed files in turn with every other write of
     /// closed files, off the window's thread, and is one command of Undo: one Undo, asked once, takes back both files.</summary>
-    private void A_folders_revert_of_two_closed_files_writes_neither_on_the_windows_thread_and_one_undo_takes_both_back()
+    private void A_folders_revert_of_two_closed_files_writes_neither_on_the_windows_thread_and_one_undo_takes_both_back(SharedScope scope)
     {
         const string A = "class A\n{\n}\n";
         const string B = "class B\n{\n}\n";
         string a = Write("src/A.cs", A);
         string b = Write("src/B.cs", B);
-        MainWindow window = Open("src/A.cs");
+        MainWindow window = OpenOrSwitch(scope, "src/A.cs");
         Save(window, 0, 0, "sealed ");
         window.OpenFile(b);
         Save(window, 0, 0, "sealed ");
@@ -676,19 +764,18 @@ public sealed class LocalHistoryTests : IDisposable
             () => $"one Undo to take back the revert of both files: A.cs '{File.ReadAllText(a)}', B.cs '{File.ReadAllText(b)}', {window.Status}");
         Assert.True(asked.Count == 1 && asked[0].Contains("A.cs", StringComparison.Ordinal) && asked[0].Contains("B.cs", StringComparison.Ordinal),
             $"Undo of the revert asked: {string.Join(" | ", asked)}");
-        window.Close();
     }
 
     /// <summary>A folder's revert to a set before one of its files was made moves that file to the Trash in the revert's
     /// command: one Undo, asked once, writes the other file back and brings the one made back out of the Trash.</summary>
-    private void A_folders_revert_to_before_a_file_was_made_moves_it_to_the_Trash_and_one_undo_brings_it_back()
+    private void A_folders_revert_to_before_a_file_was_made_moves_it_to_the_Trash_and_one_undo_brings_it_back(SharedScope scope)
     {
         const string A = "class A\n{\n}\n";
         const string B = "class B\n{\n}\n";
         string a = Write("src/A.cs", A);
         string src = Path.Combine(folder, "src");
         string b = Path.Combine(src, "B.cs");
-        MainWindow window = Open("src/A.cs");
+        MainWindow window = OpenOrSwitch(scope, "src/A.cs");
         Save(window, 0, 0, "sealed ");
         Assert.Null(window.CreateFile(src, "B.cs", B));
         foreach (Passenger.App.Workspace.OpenDocument open in window.EditorArea.Documents.ToList())
@@ -716,7 +803,6 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Equal(B, File.ReadAllText(b));
         Assert.True(asked.Count == 1 && asked[0].Contains("brings back B.cs", StringComparison.Ordinal), $"Undo of the revert asked: {string.Join(" | ", asked)}");
         Assert.Empty(Directory.EnumerateFileSystemEntries(trash));
-        window.Close();
     }
 
     /// <summary>A change kept twice in the log two Passengers on the same state append to, as an external change by the one
@@ -822,13 +908,13 @@ public sealed class LocalHistoryTests : IDisposable
     /// <summary>A revert follows only what it changes: a file's text put back leaves every Explorer row as it was, with Go to
     /// File's folder never walked again and the project not checked again, and a file deleted brought back puts in its own
     /// row alone.</summary>
-    private void A_revert_of_a_text_makes_no_row_again_and_one_bringing_back_a_file_only_its_own()
+    private void A_revert_of_a_text_makes_no_row_again_and_one_bringing_back_a_file_only_its_own(SharedScope scope)
     {
         Write("Shop.csproj", TestProjects.Library());
         string a = Write("src/A.cs", "class A\n{\n}\n");
         string b = Write("src/B.cs", "class B\n{\n}\n");
         Write("Notes.txt", "notes\n");
-        MainWindow window = Open("src/A.cs");
+        MainWindow window = OpenOrSwitch(scope, "src/A.cs");
         Save(window, 0, 0, "sealed ");
         Save(window, 0, 0, "public ");
         window.OpenFile(b);
@@ -864,15 +950,14 @@ public sealed class LocalHistoryTests : IDisposable
             Ui.WaitFor(() => reverting.IsCompleted, "the revert");
         }, textsAlone: true);
         Assert.Equal("class A\n{\n}\n", File.ReadAllText(a));
-        window.Close();
     }
 
-    private void A_files_history_follows_it_through_a_rename_in_the_solution_view()
+    private void A_files_history_follows_it_through_a_rename_in_the_solution_view(SharedScope scope)
     {
         Write("Shop/Shop.csproj", TestProjects.Library());
         Write("Shop.slnx", "<Solution>\n  <Project Path=\"Shop/Shop.csproj\" />\n</Solution>\n");
         string order = Write("Shop/Order.cs", Original);
-        MainWindow window = Open("Shop/Order.cs");
+        MainWindow window = OpenOrSwitch(scope, "Shop/Order.cs");
         Save(window, 2, 4, "long ");
 
         Ui.ChooseFromRowMenu(window, Show(window, order), "Rename…");
@@ -891,16 +976,15 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Equal(["Change", "Rename Order.cs to Purchase.cs", "Change"], history.Rows.Select(r => r.Title.English));
         history.Select(history.Rows[^1]);
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Original, "the file as it was under its old name");
-        window.Close();
     }
 
     /// <summary>A save made while a replace writes its closed files is the person's own change, never filed under the
     /// replace's name, which names only the replace's own writes.</summary>
-    private void A_save_made_while_a_replace_writes_its_closed_files_is_not_filed_under_the_replaces_name()
+    private void A_save_made_while_a_replace_writes_its_closed_files_is_not_filed_under_the_replaces_name(SharedScope scope)
     {
         string notes = Write("Notes.txt", "a tally of things\n");
         Write("Shop.cs", Original);
-        MainWindow window = Open("Shop.cs");
+        MainWindow window = OpenOrSwitch(scope, "Shop.cs");
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
@@ -929,18 +1013,17 @@ public sealed class LocalHistoryTests : IDisposable
         finally
         {
             release.TrySetResult();
-            window.Close();
         }
     }
 
     /// <summary>A language server's edit that makes a file over one there (a create with overwrite, then its text), as a
     /// refactoring's answer is applied: the file is written as a save writes it, so the history keeps what it held, which
     /// it never saw open, and Undo puts that back.</summary>
-    private void A_file_a_servers_edit_makes_over_one_there_keeps_what_it_held_in_the_history_and_undo_puts_it_back()
+    private void A_file_a_servers_edit_makes_over_one_there_keeps_what_it_held_in_the_history_and_undo_puts_it_back(SharedScope scope)
     {
         Write("Other.cs", "class Other\n{\n}\n");
         string notes = Write("Notes.cs", Original);
-        MainWindow window = Open("Other.cs");
+        MainWindow window = OpenOrSwitch(scope, "Other.cs");
         const string Made = "class Notes\n{\n}\n";
         string uri = Passenger.Lsp.DocumentUris.FromPath(notes);
         System.Text.Json.JsonElement edit = System.Text.Json.JsonSerializer.SerializeToElement(new
@@ -977,18 +1060,17 @@ public sealed class LocalHistoryTests : IDisposable
         {
             new FileInfo(notes).IsReadOnly = false;
         }
-        window.Close();
     }
 
     /// <summary>A language server's rename of one file over another that is open with edits not saved: the file written over
     /// is saved first, so its edits are kept, and Undo moves the renamed file back and writes the one written over back as
     /// it was, edits and all; Redo makes the rename again.</summary>
-    private void A_servers_rename_over_an_open_file_with_edits_keeps_them_and_undo_writes_that_file_back()
+    private void A_servers_rename_over_an_open_file_with_edits_keeps_them_and_undo_writes_that_file_back(SharedScope scope)
     {
         const string Renamed = "class A\n{\n}\n";
         string a = Write("A.cs", Renamed);
         string b = Write("B.cs", "class B\n{\n}\n");
-        MainWindow window = Open("B.cs");
+        MainWindow window = OpenOrSwitch(scope, "B.cs");
         window.EditorArea.CodeEditor.Selections = SelectionSet.Single(0);
         window.KeyTextInput("sealed ");
         Ui.Settle();
@@ -1018,7 +1100,6 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.WaitFor(() => window.Status?.StartsWith("Redone", StringComparison.Ordinal) == true || window.Status?.StartsWith("Cannot", StringComparison.Ordinal) == true,
             () => $"the Redo's end; the status says '{window.Status}'");
         Assert.True(!File.Exists(a) && File.ReadAllText(b) == Renamed, $"Redo left A.cs {(File.Exists(a) ? "there" : "gone")} and B.cs reading '{File.ReadAllText(b)}': {window.Status}");
-        window.Close();
     }
 
     /// <summary>A server's edit applied as Move to File applies its own: one command of Undo, its files written.</summary>

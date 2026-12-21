@@ -405,11 +405,25 @@ public static class Screenshot
         do
         {
             Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
-            Dispatcher.UIThread.RunJobs();
             if (BackgroundWork.Pending == 0)
             {
-                return true;
+                // Draw what the last UI jobs laid out (such as a fetched theme applied as its work ended), ensuring no new work starts.
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                Dispatcher.UIThread.RunJobs();
+                if (BackgroundWork.Pending == 0)
+                {
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                    Dispatcher.UIThread.RunJobs();
+                    if (BackgroundWork.Pending == 0)
+                    {
+                        return true;
+                    }
+                }
+            }
+            else
+            {
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                Dispatcher.UIThread.RunJobs();
             }
             Thread.Sleep(5);
         }

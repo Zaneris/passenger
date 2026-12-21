@@ -7,6 +7,7 @@ namespace Passenger.Tests;
 
 /// <summary>An agent's own Passenger (<c>--mcp</c>) over a new state asks nothing of the first start: nothing lies over its
 /// window's rows, as the agent finds them.</summary>
+[Collection(Beside.Name)]
 public sealed class FirstStartAgentTests : McpRig
 {
     [Fact]

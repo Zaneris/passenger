@@ -17,7 +17,7 @@ namespace Passenger.Tests;
 /// a pinned line takes its pin off. Godot runs headless at twenty frames a second, as a game drawn to a screen runs about,
 /// where a headless one runs thousands, its user folders the run's; without a Godot 4 .NET build the test skips saying
 /// why. Its game runs and is stopped, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotPinsTests : IClassFixture<GodotPinsTests.Game>
 {
     private readonly Game game;

@@ -43,7 +43,7 @@ public sealed class AspirePackageApp : SharedProject
 /// AppHost with its Aspire run configuration, and the folder's Aspire window shown; a project not yet restored is one by
 /// the package it references. The starter runs through the window as one of the SDK's does, its dashboard and orchestrator
 /// from the aspire CLI's bundle, alone as its real AppHost's ports and programs ask.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class AspirePackageAppHostTests(AspirePackageApp project) : IClassFixture<AspirePackageApp>
 {
     /// <summary>Aspire 17's AppHosts found as one flow, each step one test's check in an instance of its own: its

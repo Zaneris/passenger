@@ -13,7 +13,7 @@ namespace Passenger.Tests;
 /// own: its profiled frames' layout by control and its Live Visual Tree, each of a hundred controls against a thousand,
 /// from tests/Debuggees/FramesApp built once (<see cref="ListsApp"/>), whose "--lists" puts a panel of a hundred borders
 /// and one of a thousand text blocks in its window. Profiled and debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class AvaloniaListsTests : IClassFixture<AvaloniaListsTests.ListsApp>
 {
     private readonly ListsApp app;

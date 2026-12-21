@@ -279,6 +279,9 @@ public sealed class ServerWatchTests : IClassFixture<ServerWatchTests.Project>
         TestFolders.Write(folder, "Helper.cs", "static class Helper\n{\n}\n");
         Restore.Run(sum);
         LaunchOptions launch = LaunchOptions.Parse([folder]);
+        HashSet<string> existingLogs = Directory.Exists(CSharpService.LogFolder)
+            ? new HashSet<string>(Directory.EnumerateFiles(CSharpService.LogFolder, "server-*.log"), StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
         DateTime began = DateTime.UtcNow;
         HeadStart ahead = HeadStart.Begin(launch, languageServer: true)!;
         MainWindow window = new() { Width = 1200, Height = 800, HeadStart = ahead };
@@ -288,7 +291,7 @@ public sealed class ServerWatchTests : IClassFixture<ServerWatchTests.Project>
             string log = string.Empty;
             // The server's log as it loads, before any window: its watches of the folder are only the window's to start.
             Ui.PumpUntil(() => Directory.Exists(CSharpService.LogFolder) && new DirectoryInfo(CSharpService.LogFolder).EnumerateFiles("server-*.log")
-                .Where(f => f.CreationTimeUtc >= began).Any(f => Ui.Shared(log = f.FullName).Contains(LanguageServer.LoadedNote, StringComparison.Ordinal)),
+                .Where(f => !existingLogs.Contains(f.FullName) && f.CreationTimeUtc >= began).Any(f => Ui.Shared(log = f.FullName).Contains(LanguageServer.LoadedNote, StringComparison.Ordinal)),
                 "the server started ahead to load Sum", TimeSpan.FromMinutes(2));
             string again = Directory.EnumerateFiles(Path.Combine(folder, "obj"), "*.AssemblyInfo.cs", SearchOption.AllDirectories).Single();
             if (meanwhile)

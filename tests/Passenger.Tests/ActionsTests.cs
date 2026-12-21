@@ -23,28 +23,43 @@ public sealed class ActionsTests : IDisposable
     public void Dispose() => TestFolders.Delete(folder);
 
     /// <summary>Every action Find Action lists runs where it was asked for or says why not, a shortcut kept under a
-    /// former id runs the action it is now, and menus and popups show the keys that run each, as one flow, each step
-    /// the check one test made in an instance of its own.</summary>
+    /// former id runs the action it is now, and menus and popups show the keys that run each, as one flow.</summary>
     [AvaloniaFact]
     public void Every_action_runs_where_it_is_asked_for_and_menus_show_the_keys_that_run_it()
     {
         Flow.StepApart<ActionsTests>("every action Find Action lists runs where it was asked for or says why it cannot", t => t.Every_action_Find_Action_lists_runs_where_it_was_asked_for_or_says_why_it_cannot());
-        Flow.StepApart<ActionsTests>("a shortcut kept under a service actions former id runs the one action it is now", t => t.A_shortcut_kept_under_a_service_actions_former_id_runs_the_one_action_it_is_now());
-        Flow.StepApart<ActionsTests>("a windows branch menu and breakpoint popup show the shortcuts its own keys run", t => t.A_windows_branch_menu_and_breakpoint_popup_show_the_shortcuts_its_own_keys_run());
-        Flow.StepApart<ActionsTests>("the quit is named as the system names it and found in Find Action by Quit and by Exit", t => t.The_quit_is_named_as_the_system_names_it_and_found_in_Find_Action_by_Quit_and_by_Exit());
-        Flow.StepApart<ActionsTests>("an action Find Action greys says why in its rows tip and so does a configuration Run Anything greys", t => t.An_action_Find_Action_greys_says_why_in_its_rows_tip_and_so_does_a_configuration_Run_Anything_greys());
-        Flow.StepApart<ActionsTests>("a key in Find Action allocates in German what it does in English", t => t.A_key_in_Find_Action_allocates_in_German_what_it_does_in_English());
-        Flow.StepApart<ActionsTests>("Find Action finds a French title typed without its accents and lists German titles in German order",
-            t => t.Find_Action_finds_a_French_title_typed_without_its_accents_and_lists_German_titles_in_German_order());
+
+        MainWindow shared = Ui.OpenFolder(folder, languageServer: false, engine: new Passenger.App.Containers.ContainerEngine(cli: Path.Combine(folder, "no-docker")));
+        AppSettings defaults = shared.Settings;
+        try
+        {
+            Flow.Step("a shortcut kept under a service actions former id runs the one action it is now",
+                () => A_shortcut_kept_under_a_service_actions_former_id_runs_the_one_action_it_is_now(shared, defaults));
+            Flow.Step("the quit is named as the system names it and found in Find Action by Quit and by Exit",
+                () => The_quit_is_named_as_the_system_names_it_and_found_in_Find_Action_by_Quit_and_by_Exit(shared));
+            Flow.Step("a key in Find Action allocates in German what it does in English",
+                () => A_key_in_Find_Action_allocates_in_German_what_it_does_in_English(shared));
+            Flow.Step("Find Action finds a French title typed without its accents and lists German titles in German order",
+                () => Find_Action_finds_a_French_title_typed_without_its_accents_and_lists_German_titles_in_German_order(shared));
+            Flow.Step("an action Find Action greys says why in its rows tip and so does a configuration Run Anything greys",
+                () => An_action_Find_Action_greys_says_why_in_its_rows_tip_and_so_does_a_configuration_Run_Anything_greys(shared));
+            Flow.Step("a windows branch menu and breakpoint popup show the shortcuts its own keys run",
+                () => A_windows_branch_menu_and_breakpoint_popup_show_the_shortcuts_its_own_keys_run(shared, defaults));
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+            shared.ApplySettings(defaults);
+            shared.Close();
+        }
     }
 
     /// <summary>Find Action matches what is typed ignoring accents, as a person typing French on a keyboard without them
     /// does, finds a tool window by its tabs' names in the language in force (the Git window by its Log), and with nothing
     /// typed lists what can run before what is greyed, each in the order the person's language sorts it, German's "Ä"
     /// beside "A", never after "Z".</summary>
-    private void Find_Action_finds_a_French_title_typed_without_its_accents_and_lists_German_titles_in_German_order()
+    private static void Find_Action_finds_a_French_title_typed_without_its_accents_and_lists_German_titles_in_German_order(MainWindow window)
     {
-        MainWindow window = Ui.OpenFolder(folder);
         try
         {
             ActionPopup popup = FindAction(window);
@@ -87,14 +102,14 @@ public sealed class ActionsTests : IDisposable
         finally
         {
             UiLanguage.Put(UiLanguage.English);
+            Ui.Settle();
         }
     }
 
     /// <summary>Find Action matches each key against every action's names as said once for the language in force, so a
     /// language whose words come from its resources pays no more at a key than English, whose words are written.</summary>
-    private void A_key_in_Find_Action_allocates_in_German_what_it_does_in_English()
+    private static void A_key_in_Find_Action_allocates_in_German_what_it_does_in_English(MainWindow window)
     {
-        MainWindow window = Ui.OpenFolder(folder);
         long english = FindAllocates(window);
         UiLanguage.Put(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!);
         try
@@ -106,6 +121,7 @@ public sealed class ActionsTests : IDisposable
         finally
         {
             UiLanguage.Put(UiLanguage.English);
+            Ui.Settle();
         }
     }
 
@@ -131,7 +147,7 @@ public sealed class ActionsTests : IDisposable
     {
         File.WriteAllText(Path.Combine(folder, "One.cs"), "class One\n{\n    int Two() => 2;\n}\n");
         // Every action may run here, Prune and Remove among them: on an engine of no program, never the machine's own.
-        MainWindow window = Ui.OpenFolder(folder, engine: new Passenger.App.Containers.ContainerEngine(cli: Path.Combine(folder, "no-docker")));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false, engine: new Passenger.App.Containers.ContainerEngine(cli: Path.Combine(folder, "no-docker")));
         window.OpenFile("One.cs");
         Ui.Settle();
         List<string> ran = [];
@@ -206,9 +222,8 @@ public sealed class ActionsTests : IDisposable
     /// <summary>A shortcut a person kept under a service action's former id (one the Containers or Aspire window gave
     /// Debug) runs Debug Service, which says why it cannot act here, and an agent's ide_action naming a former id
     /// reaches the same action.</summary>
-    private void A_shortcut_kept_under_a_service_actions_former_id_runs_the_one_action_it_is_now()
+    private static void A_shortcut_kept_under_a_service_actions_former_id_runs_the_one_action_it_is_now(MainWindow window, AppSettings defaults)
     {
-        MainWindow window = Ui.OpenFolder(folder);
         string keys = OperatingSystem.IsMacOS() ? "meta alt shift K" : "control alt shift K";
         window.ApplySettings(window.Settings with { Shortcuts = new() { ["app.aspire.debug"] = [keys] } });
         try
@@ -223,26 +238,26 @@ public sealed class ActionsTests : IDisposable
         }
         finally
         {
-            // The keymap the views without a window read is the process's; the next test starts on the platform's own.
-            window.ApplySettings(new AppSettings());
-            window.Close();
+            // The keymap the views without a window read is the process's; the next step starts on the platform's own.
+            window.ApplySettings(defaults);
+            Ui.Settle();
         }
     }
 
-    private void A_windows_branch_menu_and_breakpoint_popup_show_the_shortcuts_its_own_keys_run()
+    private static void A_windows_branch_menu_and_breakpoint_popup_show_the_shortcuts_its_own_keys_run(MainWindow window, AppSettings defaults)
     {
-        File.WriteAllText(Path.Combine(folder, "One.cs"), "class One\n{\n    int Two() => 2;\n}\n");
-        TestGit.Init(folder);
+        string gitFolder = TestFolders.Create("actions-git-");
+        File.WriteAllText(Path.Combine(gitFolder, "One.cs"), "class One\n{\n    int Two() => 2;\n}\n");
+        TestGit.Init(gitFolder);
         Keymap platforms = AppActions.Keymap(new Dictionary<string, string[]>());
-        // Every action may run here, Prune and Remove among them: on an engine of no program, never the machine's own.
-        MainWindow window = Ui.OpenFolder(folder, engine: new Passenger.App.Containers.ContainerEngine(cli: Path.Combine(folder, "no-docker")));
+        Ui.SwitchFolder(window, gitFolder, "the Actions git repository folder");
         window.OpenFile("One.cs");
         Ui.Settle();
         Ui.WaitFor(() => window.Vcs.Repository is not null, "the folder's repository");
 
         string commitKeys = OperatingSystem.IsMacOS() ? "meta alt shift J" : "control alt shift J";
         string breakpointsKeys = OperatingSystem.IsMacOS() ? "meta alt shift U" : "control alt shift U";
-        MainWindow other = new() { Width = 1200, Height = 800 };
+        MainWindow other = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
         other.Show();
         other.ApplySettings(other.Settings with
         {
@@ -275,46 +290,38 @@ public sealed class ActionsTests : IDisposable
         finally
         {
             // The keymap the views without a window read is the process's; the next test starts on the platform's own.
-            other.ApplySettings(new AppSettings());
+            other.ApplySettings(defaults);
             other.Close();
-            window.Close();
         }
     }
 
     /// <summary>Passenger's quit is named in Find Action as the system names it, Quit Passenger on macOS (the application
     /// menu's) and Exit elsewhere (File's), and found by either word.</summary>
-    private void The_quit_is_named_as_the_system_names_it_and_found_in_Find_Action_by_Quit_and_by_Exit()
+    private static void The_quit_is_named_as_the_system_names_it_and_found_in_Find_Action_by_Quit_and_by_Exit(MainWindow window)
     {
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
+        IdeAction quit = window.Actions[AppActions.Exit]!;
+        Assert.Equal(OperatingSystem.IsMacOS() ? "Quit Passenger" : "Exit", quit.Title.English);
+        foreach (string asked in (string[])["Quit", "Exit"])
         {
-            IdeAction quit = window.Actions[AppActions.Exit]!;
-            Assert.Equal(OperatingSystem.IsMacOS() ? "Quit Passenger" : "Exit", quit.Title.English);
-            foreach (string asked in (string[])["Quit", "Exit"])
-            {
-                ActionPopup popup = FindAction(window);
-                popup.Query = asked;
-                Ui.Settle();
-                Assert.True(popup.Rows.Any(a => a.Id == AppActions.Exit), $"Find Action does not list {quit.Title} for '{asked}', only [{string.Join(", ", popup.Rows.Select(a => a.Title))}]");
-                Ui.Press(window, "ESCAPE");
-            }
-        }
-        finally
-        {
-            window.Close();
+            ActionPopup popup = FindAction(window);
+            popup.Query = asked;
+            Ui.Settle();
+            Assert.True(popup.Rows.Any(a => a.Id == AppActions.Exit), $"Find Action does not list {quit.Title} for '{asked}', only [{string.Join(", ", popup.Rows.Select(a => a.Title))}]");
+            Ui.Press(window, "ESCAPE");
         }
     }
 
     /// <summary>A row Find Action greys says why in its tip as the pointer rests on it, as a greyed menu item does, where
     /// it said so only once Enter ran it; a row that can run has no tip. Run Anything greys a configuration that cannot
     /// launch here the same way, its detail beside it as for every other row.</summary>
-    private void An_action_Find_Action_greys_says_why_in_its_rows_tip_and_so_does_a_configuration_Run_Anything_greys()
+    private static void An_action_Find_Action_greys_says_why_in_its_rows_tip_and_so_does_a_configuration_Run_Anything_greys(MainWindow window)
     {
-        string notes = TestFolders.Write(folder, "Notes.txt", "one\ntwo\n");
-        TestFolders.Write(folder, "Web/Web.csproj", TestProjects.Console());
-        TestFolders.Write(folder, "Web/Program.cs", "System.Console.WriteLine(1);\n");
-        TestFolders.Write(folder, "Web/Properties/launchSettings.json", """{"profiles":{"Web":{"commandName":"Project"},"Hosted":{"commandName":"IIS"}}}""");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        string greyFolder = TestFolders.Create("actions-grey-");
+        string notes = TestFolders.Write(greyFolder, "Notes.txt", "one\ntwo\n");
+        TestFolders.Write(greyFolder, "Web/Web.csproj", TestProjects.Console());
+        TestFolders.Write(greyFolder, "Web/Program.cs", "System.Console.WriteLine(1);\n");
+        TestFolders.Write(greyFolder, "Web/Properties/launchSettings.json", """{"profiles":{"Web":{"commandName":"Project"},"Hosted":{"commandName":"IIS"}}}""");
+        Ui.SwitchFolder(window, greyFolder, "the Actions folder with a launch profile");
         try
         {
             window.OpenFile(notes);
@@ -350,7 +357,7 @@ public sealed class ActionsTests : IDisposable
         }
         finally
         {
-            window.Close();
+            window.EditorArea.CloseAll();
         }
     }
 

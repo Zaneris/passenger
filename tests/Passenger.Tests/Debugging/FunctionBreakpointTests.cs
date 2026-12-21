@@ -12,15 +12,13 @@ public class FunctionBreakpointTests(ITestOutputHelper testOutputHelper)
     /// going on beside another one set.</summary>
     [Gate]
     [Fact]
-    public async Task The_gates_function_breakpoints_hold_as_one_flow()
-    {
-        await Flow.StepApartAsync("a function breakpoint by a bare method name stops in every method of that name", () => new FunctionBreakpointTests(testOutputHelper), t => t.A_function_breakpoint_by_a_bare_method_name_stops_in_every_method_of_that_name());
-        await Flow.StepApartAsync("a function breakpoint by a full name stops in that method alone", () => new FunctionBreakpointTests(testOutputHelper), t => t.A_function_breakpoint_by_a_full_name_stops_in_that_method_alone());
-        await Flow.StepApartAsync("a function breakpoint on a generic classs method stops in it", () => new FunctionBreakpointTests(testOutputHelper), t => t.A_function_breakpoint_on_a_generic_classs_method_stops_in_it());
-        await Flow.StepApartAsync("a function breakpoints hit count goes on when another is set beside it and it stops on its third hit", () => new FunctionBreakpointTests(testOutputHelper), t => t.A_function_breakpoints_hit_count_goes_on_when_another_is_set_beside_it_and_it_stops_on_its_third_hit());
-        await Flow.StepApartAsync("a function breakpoint naming no parameters stops in every overload", () => new FunctionBreakpointTests(testOutputHelper), t => t.A_function_breakpoint_naming_no_parameters_stops_in_every_overload());
-        await Flow.StepApartAsync("a function breakpoint naming its parameters stops in that overload alone", () => new FunctionBreakpointTests(testOutputHelper), t => t.A_function_breakpoint_naming_its_parameters_stops_in_that_overload_alone());
-    }
+    public Task The_gates_function_breakpoints_hold_as_one_flow() => Flow.ApartAllAsync(4, () => new FunctionBreakpointTests(testOutputHelper),
+        ("a function breakpoint by a bare method name stops in every method of that name", t => t.A_function_breakpoint_by_a_bare_method_name_stops_in_every_method_of_that_name()),
+        ("a function breakpoint by a full name stops in that method alone", t => t.A_function_breakpoint_by_a_full_name_stops_in_that_method_alone()),
+        ("a function breakpoint on a generic classs method stops in it", t => t.A_function_breakpoint_on_a_generic_classs_method_stops_in_it()),
+        ("a function breakpoints hit count goes on when another is set beside it and it stops on its third hit", t => t.A_function_breakpoints_hit_count_goes_on_when_another_is_set_beside_it_and_it_stops_on_its_third_hit()),
+        ("a function breakpoint naming no parameters stops in every overload", t => t.A_function_breakpoint_naming_no_parameters_stops_in_every_overload()),
+        ("a function breakpoint naming its parameters stops in that overload alone", t => t.A_function_breakpoint_naming_its_parameters_stops_in_that_overload_alone()));
 
     private async Task A_function_breakpoint_by_a_bare_method_name_stops_in_every_method_of_that_name()
     {

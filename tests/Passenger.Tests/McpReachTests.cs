@@ -16,6 +16,7 @@ namespace Passenger.Tests;
 /// path, by <c>..</c> and through a link in the folder, left as it was, a breakpoint there told nothing of it, though a folder
 /// elsewhere still opens as the workspace; a package's file and a source generator's code copied are read but never
 /// changed; and a setting naming a program Passenger runs is the person's alone.</summary>
+[Collection(Beside.Name)]
 public sealed class McpReachTests : McpRig
 {
     private const string Key = "-----BEGIN STAND-IN KEY-----\nnot a key, a stand-in for one\n";
@@ -167,23 +168,10 @@ public sealed class McpReachTests : McpRig
         }
     }
 
-    /// <summary>What an attached agent's edits reach as one flow, each step one test's check in an instance of its own:
-    /// in a window whose folder is not trusted the project its solution names beside it refused, its edits of the solution
-    /// and of an AppHost reaching and lending nothing beside what the person had, and a connection its terminal command
-    /// wrote refused it until the person connects it.</summary>
-    [AvaloniaFact]
-    public void An_attached_agents_edits_of_a_solution_or_AppHost_lend_it_nothing_the_person_had_not_and_an_untrusted_window_nothing()
-    {
-        Flow.StepApart<McpReachTests>("an agent in a window whose folder is not trusted is refused the project its solution names beside it", t => t.An_agent_in_a_window_whose_folder_is_not_trusted_is_refused_the_project_its_solution_names_beside_it());
-        Flow.StepApart<McpReachTests>("an agents edit of its solution reaches and lends nothing beside what the person had", t => t.An_agents_edit_of_its_solution_reaches_and_lends_nothing_beside_what_the_person_had());
-        Flow.StepApart<McpReachTests>("an agents edit of an AppHost reaches and lends nothing beside what the person had", t => t.An_agents_edit_of_an_AppHost_reaches_and_lends_nothing_beside_what_the_person_had());
-        Flow.StepApart<McpReachTests>("a connection an agents terminal command wrote is refused it until the person connects it", t => t.A_connection_an_agents_terminal_command_wrote_is_refused_it_until_the_person_connects_it());
-    }
-
     /// <summary>A connection an attached agent's terminal command writes into the folder's settings, as the folder's watcher
     /// hears it, is refused to its database tool until the person connects it in DB Deck, the person's own in the same file
     /// still tried; nothing listens at either's port.</summary>
-    private void A_connection_an_agents_terminal_command_wrote_is_refused_it_until_the_person_connects_it()
+    internal void A_connection_an_agents_terminal_command_wrote_is_refused_it_until_the_person_connects_it()
     {
         (string folder, _, _) = WorkAndHome();
         TestFolders.Write(folder, "Shop.csproj", TestProjects.Console());
@@ -384,7 +372,7 @@ public sealed class McpReachTests : McpRig
     /// <summary>A folder the person opened without trusting it lends an agent nothing beside it: the project its solution names
     /// there is refused to read and, once the person allowed edit, to edit, the file left as it was, while the folder's own
     /// files are read.</summary>
-    private void An_agent_in_a_window_whose_folder_is_not_trusted_is_refused_the_project_its_solution_names_beside_it()
+    internal void An_agent_in_a_window_whose_folder_is_not_trusted_is_refused_the_project_its_solution_names_beside_it()
     {
         (string folder, string library, _) = SolutionBeside();
         string written = File.ReadAllText(library);
@@ -418,7 +406,7 @@ public sealed class McpReachTests : McpRig
     /// open folder and a real project beside it the person never added reaches and lends nothing new: a file beside the
     /// solution and the real project's file are refused, that project's folder is never trusted, and the library the solution
     /// named before is still read and trusted with it; opened again by the person, the solution's real project is theirs.</summary>
-    private void An_agents_edit_of_its_solution_reaches_and_lends_nothing_beside_what_the_person_had()
+    internal void An_agents_edit_of_its_solution_reaches_and_lends_nothing_beside_what_the_person_had()
     {
         (string folder, string library, string beside) = SolutionBeside();
         string root = Path.GetDirectoryName(folder)!;
@@ -471,7 +459,7 @@ public sealed class McpReachTests : McpRig
     /// the service's files in an agent's reach and lends them the folder's trust; an agent's edit of the AppHost naming another
     /// project beside it reaches and lends nothing new, the service named before still read and trusted; once the person saves
     /// the AppHost themselves, the project it names is theirs.</summary>
-    private void An_agents_edit_of_an_AppHost_reaches_and_lends_nothing_beside_what_the_person_had()
+    internal void An_agents_edit_of_an_AppHost_reaches_and_lends_nothing_beside_what_the_person_had()
     {
         string root = PathNames.Canonical(TestFolders.Create("mcp-apphost-"));
         DeleteAtEnd(root);
@@ -651,5 +639,21 @@ public sealed class McpReachTests : McpRig
         Assert.True(Value("symbolServers").GetBoolean() == new AppSettings().SymbolServers && Value("symbolServerAddresses").GetString() == "https://symbols.example.com/",
             $"The symbol servers refused were changed all the same: {Value("symbolServers")}, {Value("symbolServerAddresses")}");
         Assert.True(Value("checkForUpdates").GetBoolean(), "An agent's settings_set refused turned update checks off all the same, so no security release would be heard of");
+    }
+}
+
+/// <summary>The attached-window reach flow of <see cref="McpReachTests"/>, kept in the window collection while
+/// <see cref="McpReachTests"/> runs in <see cref="Beside"/>.</summary>
+public sealed class McpReachWindowTests
+{
+    /// <summary>What an attached agent's edits reach: untrusted folders, solution edits, AppHost edits and terminal
+    /// connections.</summary>
+    [AvaloniaFact]
+    public void An_attached_agents_edits_of_a_solution_or_AppHost_lend_it_nothing_the_person_had_not_and_an_untrusted_window_nothing()
+    {
+        Flow.StepApart<McpReachTests>("an agent in a window whose folder is not trusted is refused the project its solution names beside it", t => t.An_agent_in_a_window_whose_folder_is_not_trusted_is_refused_the_project_its_solution_names_beside_it());
+        Flow.StepApart<McpReachTests>("an agents edit of its solution reaches and lends nothing beside what the person had", t => t.An_agents_edit_of_its_solution_reaches_and_lends_nothing_beside_what_the_person_had());
+        Flow.StepApart<McpReachTests>("an agents edit of an AppHost reaches and lends nothing beside what the person had", t => t.An_agents_edit_of_an_AppHost_reaches_and_lends_nothing_beside_what_the_person_had());
+        Flow.StepApart<McpReachTests>("a connection an agents terminal command wrote is refused it until the person connects it", t => t.A_connection_an_agents_terminal_command_wrote_is_refused_it_until_the_person_connects_it());
     }
 }

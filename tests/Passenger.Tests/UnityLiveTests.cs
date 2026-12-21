@@ -22,7 +22,7 @@ namespace Passenger.Tests;
 /// licence as the person's editor does. Its preferences folder, caches and application support go to a home of the test's
 /// (<see cref="FixedHome"/>); its preferences domains can't (macOS keeps them by the user whatever the home), so the project
 /// names a company and product of its own, one domain every run reuses.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class UnityLiveTests
 {
     private const string Mover = """

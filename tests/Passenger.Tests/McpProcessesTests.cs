@@ -15,6 +15,7 @@ namespace Passenger.Tests;
 /// <summary>An agent's own Passenger beside the person's window, beside another agent's and on its own: one Local History
 /// kept in their one state, and what it started gone with it when it is killed. What its builds leave for the machine's
 /// next build is <see cref="McpBuildNodesTests"/>'.</summary>
+[Collection(Beside.Name)]
 public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
 {
     /// <summary>The fixture each step of a flow takes for an instance of its own.</summary>
@@ -33,20 +34,10 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("a Passenger killed while it loads runs profiles debugs and builds a project leaves none of it running", () => new McpProcessesTests(restored), t => t.A_Passenger_killed_while_it_loads_runs_profiles_debugs_and_builds_a_project_leaves_none_of_it_running());
     }
 
-    /// <summary>Local History shared with the person's window as one flow, each step one test's check in an instance of
-    /// its own: what an agent's own Passenger keeps outlasting the person's window pruning it, and labels it puts
-    /// meanwhile all kept.</summary>
-    [AvaloniaFact]
-    public void An_agents_Local_History_and_labels_outlast_the_persons_window_pruning_the_shared_history()
-    {
-        Flow.StepApart("what an agents own passenger keeps in local history outlasts the persons window pruning the history", () => new McpProcessesTests(restored), t => t.What_an_agents_own_passenger_keeps_in_local_history_outlasts_the_persons_window_pruning_the_history());
-        Flow.StepApart("labels an agents passenger puts as the persons window prunes the shared history are all kept", () => new McpProcessesTests(restored), t => t.Labels_an_agents_passenger_puts_as_the_persons_window_prunes_the_shared_history_are_all_kept());
-    }
-
     /// <summary>An agent's windowless Passenger over the person's folder keeps its Local History in the person's store: what
     /// it kept (a file as it was before the agent changed it) outlasts the person's window pruning the history at a day's
     /// turn.</summary>
-    private void What_an_agents_own_passenger_keeps_in_local_history_outlasts_the_persons_window_pruning_the_history()
+    internal void What_an_agents_own_passenger_keeps_in_local_history_outlasts_the_persons_window_pruning_the_history()
     {
         string notes = Path.Combine(Folder, "Notes.txt");
         File.WriteAllText(notes, "first draft\n");
@@ -118,7 +109,7 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>The person's window and an agent's windowless Passenger keep one Local History in one state at the same
     /// time: every label the agent's Passenger puts is in it after the window has pruned the history again and again
     /// meanwhile, each prune of a long history holding the agent's lines back until it is done.</summary>
-    private void Labels_an_agents_passenger_puts_as_the_persons_window_prunes_the_shared_history_are_all_kept()
+    internal void Labels_an_agents_passenger_puts_as_the_persons_window_prunes_the_shared_history_are_all_kept()
     {
         // Hours of earlier labels, which both keep, so each prune reads and writes the log at length.
         string log = Path.Combine(global::Passenger.App.State.ProjectState.FolderOf(OwnState, PathNames.Canonical(Folder)), "localHistory", "changes.log");
@@ -301,5 +292,19 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
                 }
             }
         }
+    }
+}
+
+/// <summary>The window-pruning Local History flow of <see cref="McpProcessesTests"/>, kept in the window collection while
+/// <see cref="McpProcessesTests"/> runs in <see cref="Beside"/>.</summary>
+public sealed class McpProcessesWindowTests(RestoredFolders restored) : IClassFixture<RestoredFolders>
+{
+    /// <summary>Local History shared with the person's window: what an agent's own Passenger keeps and labels it puts
+    /// outlast pruning.</summary>
+    [AvaloniaFact]
+    public void An_agents_Local_History_and_labels_outlast_the_persons_window_pruning_the_shared_history()
+    {
+        Flow.StepApart("what an agents own passenger keeps in local history outlasts the persons window pruning the history", () => new McpProcessesTests(restored), t => t.What_an_agents_own_passenger_keeps_in_local_history_outlasts_the_persons_window_pruning_the_history());
+        Flow.StepApart("labels an agents passenger puts as the persons window prunes the shared history are all kept", () => new McpProcessesTests(restored), t => t.Labels_an_agents_passenger_puts_as_the_persons_window_prunes_the_shared_history_are_all_kept());
     }
 }

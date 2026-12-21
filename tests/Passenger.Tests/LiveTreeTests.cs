@@ -20,20 +20,18 @@ namespace Passenger.Tests;
 /// folder of its own with a project file on the tests' own Avalonia, built and launched by Debug as a person's app is. It
 /// runs headless, so nothing shows on the screen, and its standard input stands in for the person's pointer in its window
 /// ("click X,Y", typed into the Debug window's console). Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
-public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
+[Collection(ProcessAlone.Name)]
+public sealed class LiveTreeTests : IClassFixture<LiveTreeTests.LiveTreeProject>
 {
-    private readonly RestoredFolders folders;
+    private readonly LiveTreeProject project;
 
-    private readonly string folder;
-
-    public LiveTreeTests(RestoredFolders folders)
+    public LiveTreeTests(LiveTreeProject project)
     {
-        this.folders = folders;
-        folder = PathNames.Canonical(folders.Take("livetree-", made => AvaloniaApp.Debuggee(made, "LiveTreeApp")));
+        this.project = project;
+        project.Reset();
     }
 
-    public void Dispose() => TestFolders.Delete(folder);
+    private string Folder => PathNames.Canonical(project.Folder);
 
     /// <summary>A debugged Avalonia app's live tree: its controls with where each value and style comes from and the
     /// control clicked in it, their places at the editor's line below line breaks only an XML reader counts, a password
@@ -42,10 +40,26 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
     [AvaloniaFact]
     public void A_debugged_avalonia_apps_live_tree_shows_its_controls_values_and_places_as_the_app_and_its_xaml_have_them()
     {
-        Flow.StepApart("a debugged Avalonia app shows its controls, where each value and style comes from, and the control clicked in it", () => new LiveTreeTests(folders), t => t.A_debugged_avalonia_app_shows_its_controls_where_each_value_and_style_comes_from_and_the_control_clicked_in_it());
-        Flow.StepApart("below line breaks only an XML reader counts, the details name and go to each place at the editor's line", () => new LiveTreeTests(folders), t => t.Below_line_breaks_only_an_xml_reader_counts_the_details_name_and_go_to_each_place_at_the_editors_line());
-        Flow.StepApart("a password box's typed text shows in its details as the box shows it", () => new LiveTreeTests(folders), t => t.A_password_boxs_typed_text_shows_in_its_details_as_the_box_shows_it());
-        Flow.StepApart("an inspector socket past what a socket's address holds leaves the app running and the tree saying why", () => new LiveTreeTests(folders), t => t.An_inspector_socket_past_what_a_sockets_address_holds_leaves_the_app_running_and_the_tree_saying_why());
+        MainWindow window = Debugged();
+        try
+        {
+            Flow.Step("a debugged Avalonia app shows its controls, where each value and style comes from, and the control clicked in it", () =>
+                A_debugged_avalonia_app_shows_its_controls_where_each_value_and_style_comes_from_and_the_control_clicked_in_it(window));
+            Flow.Step("a password box's typed text shows in its details as the box shows it", () =>
+                A_password_boxs_typed_text_shows_in_its_details_as_the_box_shows_it(window));
+        }
+        finally
+        {
+            if (window.Debugger.IsDebugging)
+            {
+                Stop(window);
+            }
+            window.Close();
+        }
+        Flow.Step("an inspector socket past what a socket's address holds leaves the app running and the tree saying why",
+            An_inspector_socket_past_what_a_sockets_address_holds_leaves_the_app_running_and_the_tree_saying_why);
+        Flow.Step("below line breaks only an XML reader counts, the details name and go to each place at the editor's line",
+            Below_line_breaks_only_an_xml_reader_counts_the_details_name_and_go_to_each_place_at_the_editors_line);
     }
 
     /// <summary>The app's controls in the tree, the one chosen in the Properties window beside it (its button bringing it
@@ -53,9 +67,8 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
     /// does not apply and why, a local value and the setter it overrides, an application style's setter at its line); Go to
     /// Source on an element and a selector; the window's words in the pseudo-locale; the tree kept while the app is paused;
     /// and Select Element choosing the control clicked in the app.</summary>
-    private void A_debugged_avalonia_app_shows_its_controls_where_each_value_and_style_comes_from_and_the_control_clicked_in_it()
+    private void A_debugged_avalonia_app_shows_its_controls_where_each_value_and_style_comes_from_and_the_control_clicked_in_it(MainWindow window)
     {
-        MainWindow window = Debugged();
         LiveTreeView tree = window.LiveTree;
         Assert.True(window.DockHost.IsShown(ToolWindowIds.LiveTree), "The Live Visual Tree did not open as the app's windows came up");
         Assert.Equal("MainWindow", tree.Rows[0].Element.Type);
@@ -95,7 +108,7 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
         PropertyValue size = greeting.Properties.Single(p => p.Name == "FontSize");
         Assert.Equal(ValueSources.Style, size.Source.Key);
         Assert.Equal("TextBlock.title (Application.Styles)", size.Detail?.English);
-        Assert.Equal((Path.Combine(folder, "App.axaml"), Line("App.axaml", "Property=\"FontSize\"")), (PathNames.Canonical(size.Place!.File), size.Place.Line));
+        Assert.Equal((Path.Combine(Folder, "App.axaml"), Line("App.axaml", "Property=\"FontSize\"")), (PathNames.Canonical(size.Place!.File), size.Place.Line));
 
         // Its link kept as the tree is asked again: a copy of it would lose the click.
         Choose(window, "Delete");
@@ -103,7 +116,7 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
         Ui.Click(tree.GetLogicalDescendants().OfType<Button>().Single(b => b.Name == AppActions.LiveTreeRefresh));
         Assert.True(window.LiveDetails.GoToSource == link, "Refresh swapped Delete's Go to Source link for a copy, so a click on it pressed as the app answered would do nothing");
         Ui.Click(link);
-        string xaml = Path.Combine(folder, "MainWindow.axaml");
+        string xaml = Path.Combine(Folder, "MainWindow.axaml");
         int deleteLine = Line("MainWindow.axaml", "x:Name=\"Delete\"") - 1;
         Assert.Equal(xaml, window.EditorArea.Active?.Path);
         Assert.Equal(deleteLine, window.EditorArea.CodeEditor.CaretPosition.Line);
@@ -141,11 +154,6 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
         Ui.WaitFor(() => Console(window).Contains("Tapped Delete", StringComparison.Ordinal), () => $"the app to say the click after the pick tapped Delete ({Console(window)})",
             TimeSpan.FromSeconds(30));
         Assert.False(Console(window).Contains("Tapped Save", StringComparison.Ordinal), $"The click that picked Save tapped it in the app too: {Console(window)}");
-
-        Stop(window);
-        Assert.Empty(tree.Rows);
-        Assert.True(window.PropertiesWindow.Shown is null, $"The Properties window still lists {window.PropertiesWindow.Shown?.GetType().Name} once the app ended");
-        window.Close();
     }
 
     /// <summary>The app's XAML compiler counts lines as an XML reader does, ending one at a lone '\r' and at no U+0085, U+2028
@@ -155,7 +163,7 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
     /// it.</summary>
     private void Below_line_breaks_only_an_xml_reader_counts_the_details_name_and_go_to_each_place_at_the_editors_line()
     {
-        string xaml = Path.Combine(folder, "MainWindow.axaml");
+        string xaml = Path.Combine(Folder, "MainWindow.axaml");
         string text = File.ReadAllText(xaml)
             .Replace("Title=\"Live Tree App\" Width", "Title=\"Live Tree App\"\r        Width", StringComparison.Ordinal)
             .Replace("<Button x:Name=\"Delete\"", $"<!-- Pasted:{(char)0x2028}a{(char)0x2029}b{(char)0x85}c\rd --> <Button x:Name=\"Delete\" Classes=\"danger\"", StringComparison.Ordinal);
@@ -195,11 +203,10 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
     /// <summary>What a person types into a password box in the app shows in its details as the box shows it, a dot for
     /// each character, in its Text and in the Text of the presenter inside it, and nowhere in clear: the Live Visual Tree
     /// gives its properties to whoever looks, an agent among them.</summary>
-    private void A_password_boxs_typed_text_shows_in_its_details_as_the_box_shows_it()
+    private static void A_password_boxs_typed_text_shows_in_its_details_as_the_box_shows_it(MainWindow window)
     {
         const string Typed = "hunter2";
         string dots = $"\"{new string('•', Typed.Length)}\"";
-        MainWindow window = Debugged();
         LiveTreeView tree = window.LiveTree;
         Box pin = Choose(window, "Pin").Layout.InWindow!;
         Ui.TypeToDebugged(window, $"click {pin.X + 5},{pin.Y + 5}");
@@ -225,7 +232,8 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
         Assert.Equal(dots, inside.Properties.Single(p => p.Name == "Text").Value);
         Assert.True(!inside.Properties.Any(p => p.Value.Contains(Typed, StringComparison.Ordinal)), "The password box's presenter's details show what was typed");
         Stop(window);
-        window.Close();
+        Assert.Empty(tree.Rows);
+        Assert.True(window.PropertiesWindow.Shown is null, $"The Properties window still lists {window.PropertiesWindow.Shown?.GetType().Name} once the app ended");
 
         static Element? Find(IEnumerable<Element> elements, string name) =>
             elements.Select(e => e.Name == name ? e : Find(e.Children, name)).FirstOrDefault(e => e is not null);
@@ -240,7 +248,7 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
         LiveApp.SocketsIn = sockets;
         try
         {
-            MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+            MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
             Ui.Launched(window, window.DebugAsync(), "the app to build and start under the debugger", TimeSpan.FromMinutes(4));
             Ui.WaitFor(() => window.LiveApp is { State: LiveAppState.Refused }, () => $"the app's inspector refused for its socket's path, not {window.LiveApp?.State}");
             Assert.Contains("a Unix socket's address holds", window.LiveApp!.Problem?.English, StringComparison.Ordinal);
@@ -264,7 +272,7 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
     /// <summary>The folder opened in a window and its app launched by Debug, its tree shown.</summary>
     private MainWindow Debugged()
     {
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
+        MainWindow window = project.Open(null, width: 1400, height: 900, languageServer: false);
         Ui.Launched(window, window.DebugAsync(), "the app to build and start under the debugger", TimeSpan.FromMinutes(4));
         Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Delete"),
             $"the Live Visual Tree to show the app's window ({window.LiveApp?.State} {window.LiveApp?.Problem})", TimeSpan.FromMinutes(2));
@@ -302,5 +310,19 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
     }
 
     /// <summary>The line (from one) of a file of the app holding some text, so a test names what it means rather than a number.</summary>
-    private int Line(string file, string text) => Array.FindIndex(File.ReadAllLines(Path.Combine(folder, file)), l => l.Contains(text, StringComparison.Ordinal)) + 1;
+    private int Line(string file, string text) => Array.FindIndex(File.ReadAllLines(Path.Combine(Folder, file)), l => l.Contains(text, StringComparison.Ordinal)) + 1;
+
+    /// <summary>tests/Debuggees/LiveTreeApp in a folder of its own, restored once for the class's tests.</summary>
+    public sealed class LiveTreeProject : SharedProject
+    {
+        public LiveTreeProject()
+            : base("livetree-")
+        {
+            AvaloniaApp.Debuggee(Folder, "LiveTreeApp");
+            // The first build makes bin, which a reset would take for a file the test added: made now, the folder stays as reset.
+            Directory.CreateDirectory(PathOf("bin"));
+        }
+
+        public override ValueTask InitializeAsync() => new(PrepareAsync(byRealPath: true));
+    }
 }
