@@ -443,7 +443,9 @@ pointer's "never" is a rule.
   `CSharpAssist.GodotFollowAsync`, a copy `GodotCopiedAsync`; binary scenes `GodotBinaryResource`; text typed for a
   scene `GodotVariantText`, never `GodotFile`; shader marks `GodotShaderChecker`; the person's Godot editor is asked
   through `GodotIdeLink`, never Passenger's headless editors.
-- **Web languages.** `WebLanguages`: one Node.js server per kind but GDScript's, every per-kind switch naming each kind;
+- **Web languages.** `WebLanguages`: one Node.js server per kind but GDScript's, each one `WebServer` entry in `WebServers.All` beside its
+  `Language` and `WebServerKind`, never a per-kind switch (a family grows by one entry, RegistrationRulesTests: an agent
+  `AgentSurface.All`, a device platform `DevicePlatforms.All`, a carried theme `tools/themes.py`'s `BUILT_IN`);
   a schema's file only through `JsonSchemas.ContentAsync`; `JsonSchemas` and `PageStylesheets` reach the web only while
   Settings allows; servers start from `WebLanguages.Modules`, never `web/node_modules`; one tsserver
   (`WebLanguages.OwnTypeScript`), never `useSyntaxServer`; `typescript` stays on 6.x (7 carries no `tsserver`; a project
@@ -547,9 +549,9 @@ pointer's "never" is a rule.
   twice; a window counted only within the agent's own Git work tree, `WorkspaceTrust.WorkTreeOf`, as `MainWindow.IsOn`;
   its open through `AppSocket` bringing nothing forward, `OpenProject`'s `forward`, a window letting no agent in answering
   `held`; the connection judged ended only through `McpProxy.GoneAsync`), `AgentConnection`; a tool that changes
-  files answers once its saves landed (`SaveLandedAsync`). An agent's setup is an `AgentSetup` member and a `Setup(…)`
-  line in Settings › Agents, written from the agent's own documentation, its name in UiRulesTests' `ShownAsWritten` and
-  the site's `reading.json`; where each agent keeps its servers is `AgentSurface.All` alone, read through `AgentStates`,
+  files answers once its saves landed (`SaveLandedAsync`). An agent's setup is its `AgentSurface` entry's
+  `AgentSetupShown`, which Settings › Agents lists in order, written from the agent's own documentation, the site's
+  agents page held to the entries and its name in the site's `reading.json`; where each agent keeps its servers is `AgentSurface.All` alone, read through `AgentStates`,
   changed only through `AgentPlans` and `AgentConnector`, which asks first and is the person's alone (#2858).
 
 A security report is handled by `SECURITY.md`'s steps in its private advisory, never a public issue. Releases: `ci.yml`
