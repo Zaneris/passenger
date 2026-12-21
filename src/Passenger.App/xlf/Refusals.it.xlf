@@ -2362,6 +2362,16 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">L’SDK .NET {sdk} richiesto da {file} non è installato: installalo, o fai in modo che global.json ne indichi uno installato</target>
         <note>The .NET SDK the folder's global.json ({file}) asks for is not installed.</note>
       </trans-unit>
+      <trans-unit id="SdkAskedNotInPaths">
+        <source>The .NET SDK {sdk} that {file} asks for is in none of the places it names ({paths}): install it in one of them, or have global.json name one that is</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’SDK .NET {sdk} richiesto da {file} non si trova in nessuno dei percorsi indicati ({paths}): installalo in uno di essi, o fai in modo che global.json ne indichi uno presente</target>
+        <note>The .NET SDK {sdk} the folder's global.json ({file}) asks for is in none of the folders its sdk paths list; {paths} lists them as global.json writes them, "$host$" standing for the installation of the dotnet that runs.</note>
+      </trans-unit>
+      <trans-unit id="SdkCannotRunIn">
+        <source>The .NET SDK in {place} cannot run: the .NET runtime it runs on ({runtime}) is not in that folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">L’SDK .NET in {place} non può essere eseguito: il runtime .NET su cui viene eseguito ({runtime}) non è in quella cartella</target>
+        <note>dotnet found the .NET SDK the folder takes in {place}, a folder its global.json's sdk paths name, but not the runtime that SDK runs on beside it there ({runtime}, "Microsoft.NETCore.App 10.0.16").</note>
+      </trans-unit>
       <trans-unit id="OnlyRuntimeInstalled">
         <source>Only the .NET runtime is installed: projects need the .NET SDK to load, build, run and test</source>
         <target state="translated" state-qualifier="leveraged-mt">È installato solo il runtime .NET: i progetti richiedono l’SDK .NET per essere caricati, compilati, eseguiti e testati</target>

@@ -103,16 +103,22 @@ public static partial class Refusals
         names.Count > 3 ? NamesAndMore(string.Join(", ", names.Take(3)), names.Count - 3) : string.Join(", ", names);
 
     /// <summary>The folder's projects have no .NET SDK to load, build and run them with: the one its global.json asks
-    /// for (named from <paramref name="folder"/>) is not installed, none is, or dotnet found none for another reason it
-    /// gives.</summary>
+    /// for (named from <paramref name="folder"/>) is not installed, or in none of the places its paths name, the SDK
+    /// found lacks the runtime it runs on beside it, none is installed, or dotnet found none for another reason it gives.</summary>
     public static Words NoSdk(MissingSdk missing, string? folder) => missing switch
     {
-        { Asked: { } asked } => SdkAskedNotInstalled(asked, missing.GlobalJson is { } file ? PathNames.Shown(PathNames.Canonical(file), folder) : GlobalJsonFile),
+        { Asked: { } asked, SearchPaths.Count: > 0 } => SdkAskedNotInPaths(asked, GlobalJsonShown(missing, folder), Plural.Listed(Words.Names(missing.SearchPaths))),
+        { Asked: { } asked } => SdkAskedNotInstalled(asked, GlobalJsonShown(missing, folder)),
+        { CannotRunIn: { } place } => SdkCannotRunIn(PathNames.Shown(place, folder), missing.RuntimeLacked ?? string.Empty),
         { NoHost: true } => NoDotnet,
         { ForOtherProcessor: true } => OnlyNativeSdk,
         { NoneInstalled: true } => OnlyRuntimeInstalled,
         _ => NoSdkFound(ChildResult.FirstLineOf(missing.Said)),
     };
+
+    /// <summary>The global.json dotnet's words name, from the folder, or its file name where they name none.</summary>
+    private static string GlobalJsonShown(MissingSdk missing, string? folder) =>
+        missing.GlobalJson is { } file ? PathNames.Shown(PathNames.Canonical(file), folder) : GlobalJsonFile;
 
     /// <summary>global.json's file name, as a refusal names it where it gives no path.</summary>
     private const string GlobalJsonFile = "global.json";

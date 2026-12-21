@@ -36,6 +36,28 @@ public sealed partial record MissingSdk(string? Asked, string? GlobalJson, bool 
     /// <summary>The SDK found is built for another processor than this Passenger's.</summary>
     public bool ForOtherProcessor { get; init; }
 
+    /// <summary>The places a global.json's sdk paths name, as dotnet lists those it looked in for the SDK asked, each as
+    /// written; none where it names none or dotnet found one.</summary>
+    public IReadOnlyList<string> SearchPaths => SearchedBlock().Match(Said) is { Success: true } listed
+        ? [.. listed.Groups[1].Captures.Select(c => c.Value.Trim())]
+        : [];
+
+    /// <summary>Where dotnet found the SDK it would run but not the runtime that SDK runs on, as it names that folder; null
+    /// where it says no such thing.</summary>
+    public string? CannotRunIn => Location().Match(Said) is { Success: true } place ? place.Groups[1].Value.Trim().TrimEnd('/', '\\') : null;
+
+    /// <summary>The runtime the SDK dotnet would run needs and lacks, "Microsoft.NETCore.App 10.0.16"; null where it names none.</summary>
+    public string? RuntimeLacked => Framework().Match(Said) is { Success: true } runtime ? $"{runtime.Groups[1].Value} {runtime.Groups[2].Value}" : null;
+
+    [GeneratedRegex(@"^ *Search paths:\r?\n(?:[ \t]+(\S[^\r\n]*)\r?\n?)+", RegexOptions.Multiline)]
+    private static partial Regex SearchedBlock();
+
+    [GeneratedRegex(@"^\.NET location: *(\S.*)$", RegexOptions.Multiline)]
+    private static partial Regex Location();
+
+    [GeneratedRegex(@"^Framework: '([^']+)', version '([^']+)'", RegexOptions.Multiline)]
+    private static partial Regex Framework();
+
     [GeneratedRegex(@"^Requested SDK version: *(\S+)", RegexOptions.Multiline)]
     private static partial Regex Requested();
 

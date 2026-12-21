@@ -258,7 +258,7 @@ public static partial class ChildProcesses
     {
         try
         {
-            string first = Dotnet.PathFolder(Dotnet.Root(folder), state);
+            string first = Dotnet.PathFolder(Dotnet.HostFolder(folder), state);
             start.Environment["PATH"] = Programs.FirstOnPath(start.Environment.TryGetValue("PATH", out string? path) ? path ?? string.Empty : string.Empty, first);
         }
         catch (Exception unlent) when (unlent is IOException or UnauthorizedAccessException)

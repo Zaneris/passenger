@@ -263,16 +263,29 @@ public static partial class Dotnet
 
     /// <summary>The dotnets whose installations dotnet looks for an SDK in, in its order: each of global.json's paths in
     /// turn, its <see cref="GlobalJsonSdk.HostPath"/> the installation of whichever dotnet runs, so every one
-    /// <paramref name="found"/>, and each other folder the dotnet installed there, where there is one; without paths, every
-    /// one found.</summary>
+    /// <paramref name="found"/>, and each other folder (<see cref="InPath"/>); without paths, every one found.</summary>
     private static IEnumerable<DotnetFound> Searched(IReadOnlyList<DotnetFound> found, GlobalJsonSdk? asked)
     {
         if (asked?.Paths is not { } paths)
         {
             return found;
         }
-        return paths.SelectMany(path => path == GlobalJsonSdk.HostPath ? found
-            : Path.Join(asked.Place(path), HostName) is { } host && Programs.Runs(host) ? [new DotnetFound(host, DotnetPlace.GlobalJson)] : []);
+        return paths.SelectMany(path => path == GlobalJsonSdk.HostPath ? found : InPath(asked.Place(path), found.FirstOrDefault()));
+    }
+
+    /// <summary>The installation in a folder a global.json's paths name: its own dotnet's, else, with an sdk folder and no
+    /// dotnet, the folder itself run by the dotnet found first, as dotnet takes an SDK there and runs it on the runtime
+    /// beside it; none otherwise.</summary>
+    private static IEnumerable<DotnetFound> InPath(string place, DotnetFound? running)
+    {
+        string host = Path.Join(place, HostName);
+        if (Programs.Runs(host))
+        {
+            return [new DotnetFound(host, DotnetPlace.GlobalJson)];
+        }
+        return running is not null && Directory.Exists(Path.Join(place, "sdk"))
+            ? [new DotnetFound(running.Host, DotnetPlace.GlobalJson) { Root = PathNames.Canonical(place) }]
+            : [];
     }
 
     /// <summary>Every dotnet there is, in the order <see cref="Find()"/> takes them, the installers' places under
@@ -363,8 +376,14 @@ public static partial class Dotnet
 
     /// <summary>The folder <see cref="Host"/> is installed in, its sdk, packs and shared folders beside it: the folder of the
     /// host's real path, as a link to it (a Linux distribution's /usr/bin/dotnet) lies outside the installation. For a
-    /// folder, the installation its projects take (<see cref="Find(string?)"/>).</summary>
-    public static string Root(string? folder = null) => Path.GetDirectoryName(PathNames.Canonical(Host(folder)))!;
+    /// folder, the installation its projects take (<see cref="Find(string?)"/>), which a global.json's paths may name
+    /// apart from the dotnet that runs it (<see cref="DotnetFound.Root"/>).</summary>
+    public static string Root(string? folder = null) =>
+        HostSearch is not null ? HostFolder(folder) : Find(folder)?.Root ?? throw new DotnetMissingException(NotFound);
+
+    /// <summary>The folder of the real path of the dotnet a folder's commands run (<see cref="Host"/>), which a PATH lends
+    /// it from: its installation's own (<see cref="Root"/>) but where a global.json's paths name one with no dotnet.</summary>
+    public static string HostFolder(string? folder = null) => Path.GetDirectoryName(PathNames.Canonical(Host(folder)))!;
 
     /// <summary>The folder dotnet keeps a person's global tools and templates under, as the dotnet Passenger starts finds
     /// it: DOTNET_CLI_HOME, else the home folder (USERPROFILE on Windows, HOME elsewhere), read once the login shell's
@@ -455,6 +474,7 @@ public sealed class DotnetMissingException(Words why) : FileNotFoundException(wh
 /// <summary>A <c>dotnet</c> found, and how.</summary>
 public sealed record DotnetFound(string Host, DotnetPlace Place)
 {
-    /// <summary>The installation's folder, its sdk and shared folders beside the host's real path.</summary>
-    public string Root => Path.GetDirectoryName(PathNames.Canonical(Host))!;
+    /// <summary>The installation's folder, its sdk and shared folders beside the host's real path; for a folder a
+    /// global.json's paths name with no dotnet of its own, that folder, whose SDK and runtime the host runs.</summary>
+    public string Root { get; init; } = Path.GetDirectoryName(PathNames.Canonical(Host))!;
 }

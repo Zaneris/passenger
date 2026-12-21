@@ -242,7 +242,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
 
     /// <summary>Starts a shell in a session: the one Settings gives (<see cref="Shell"/>), else the system's; throws saying
     /// why where Settings names no program. Where the folder's projects take another .NET installation than the one found
-    /// for every folder (<see cref="Dotnet.Apart"/>), the shell finds its dotnet first, through the installation's folder
+    /// for every folder (<see cref="Dotnet.Apart"/>), the shell finds the dotnet the folder runs first, through its folder
     /// where it holds .NET's layout alone, else one lending it that dotnet alone (<see cref="Dotnet.PathFolder"/>), and has
     /// the installation as DOTNET_ROOT; elsewhere its environment is the IDE's.</summary>
     private static async Task StartShellAsync(TerminalSession session, string at, (string App, string[] Arguments)? shell)
@@ -254,7 +254,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         (FirstOnPath? first, string zsh) = await BackgroundWork.Run(() =>
         {
             string zsh = FirstOnPath.ZshFolder(State.StateStore.Cache("terminal"));
-            return (Dotnet.Apart(at) is { } root ? new FirstOnPath(Dotnet.PathFolder(root, State.StateStore.DefaultRoot), RuntimeVariables.Root, root, zsh) : null, zsh);
+            return (Dotnet.Apart(at) is { } root ? new FirstOnPath(Dotnet.PathFolder(Dotnet.HostFolder(at), State.StateStore.DefaultRoot), RuntimeVariables.Root, root, zsh) : null, zsh);
         });
         await session.StartAsync(at, shell?.App, shell?.Arguments, first: first, marks: zsh);
     }

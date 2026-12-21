@@ -46,13 +46,26 @@ public class DotnetWantTests
     public void A_global_json_decides_the_SDK_a_folder_wants() => Cases.All(
         ("the SDK global json asks for is the one missing", The_SDK_global_json_asks_for_is_the_one_missing),
         ("an SDK global json chose that does not build a project names it and the installed SDKs that do", An_SDK_global_json_chose_that_does_not_build_a_project_names_it_and_the_installed_SDKs_that_do),
-        ("a global json says whether it allows prereleases", A_global_json_says_whether_it_allows_prereleases));
+        ("a global json says whether it allows prereleases", A_global_json_says_whether_it_allows_prereleases),
+        ("dotnets words name the places a global jsons paths name and the runtime an SDK found there lacks", Dotnets_words_name_the_places_a_global_jsons_paths_name_and_the_runtime_an_SDK_found_there_lacks));
 
     private void The_SDK_global_json_asks_for_is_the_one_missing()
     {
         MissingSdk missing = MissingSdk.From("A compatible .NET SDK was not found.\n\nRequested SDK version: 9.0.100\nglobal.json file: /work/global.json\n");
         DotnetWant want = DotnetWant.Of(Machine(DotnetPlace.Path, "10.0.403"), missing, null, TenOnly);
         Assert.Equal((DotnetLack.GlobalJsonSdk, "9.0.100", (string?)"/work/global.json", true), (want.Lack, want.Missing?.Asked, want.GlobalJson, want.NoSdkAtAll));
+    }
+
+    private void Dotnets_words_name_the_places_a_global_jsons_paths_name_and_the_runtime_an_SDK_found_there_lacks()
+    {
+        MissingSdk unfound = MissingSdk.From("A compatible .NET SDK was not found.\n\nRequested SDK version: 12.0.100\nglobal.json file: /work/global.json\n"
+            + "  Search paths:\n    ./local\n    $host$\n\nInstalled SDKs:\n\nInstall the [12.0.100] .NET SDK or update [/work/global.json] to match an installed SDK.\n");
+        Assert.Equal(("12.0.100", (string?)"/work/global.json", "./local, $host$", (string?)null), (unfound.Asked, unfound.GlobalJson, string.Join(", ", unfound.SearchPaths), unfound.CannotRunIn));
+
+        MissingSdk unrunnable = MissingSdk.From("You must install or update .NET to run this application.\n\nApp: /work/local/sdk/10.0.405/dotnet.dll\nArchitecture: arm64\n"
+            + "Framework: 'Microsoft.NETCore.App', version '10.0.16' (arm64)\n.NET location: /work/local/\n\nNo frameworks were found.\n");
+        Assert.Equal(((string?)null, (string?)"/work/local", (string?)"Microsoft.NETCore.App 10.0.16", 0), (unrunnable.Asked, unrunnable.CannotRunIn, unrunnable.RuntimeLacked, unrunnable.SearchPaths.Count));
+        Assert.Equal(DotnetLack.NoSdk, DotnetWant.Of(Machine(DotnetPlace.Path, "10.0.403"), unrunnable, null, TenOnly).Lack);
     }
 
     private void A_project_targeting_a_newer_dotnet_than_the_folders_SDK_names_that_dotnet_without_refusing_its_build()

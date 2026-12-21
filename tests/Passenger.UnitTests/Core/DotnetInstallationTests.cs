@@ -56,6 +56,7 @@ public sealed class DotnetInstallationTests : IDisposable
         ("a folder whose global json asks an SDK the first dotnet lacks takes the next that holds it the homes own too", test => test.A_folder_whose_global_json_asks_an_SDK_the_first_dotnet_lacks_takes_the_next_that_holds_it_the_homes_own_too()),
         ("a global jsons sdk paths are searched in their order a relative one from its folder host being each dotnet found", test => test.A_global_jsons_sdk_paths_are_searched_in_their_order_a_relative_one_from_its_folder_host_being_each_dotnet_found()),
         ("a global json in a folder not trusted names no dotnet of its own the dotnets found searched alone", test => test.A_global_json_in_a_folder_not_trusted_names_no_dotnet_of_its_own_the_dotnets_found_searched_alone()),
+        ("a folder a global jsons paths name holding an SDK and its runtime but no dotnet is the installation the dotnet found first runs", test => test.A_folder_a_global_jsons_paths_name_holding_an_SDK_and_its_runtime_but_no_dotnet_is_the_installation_the_dotnet_found_first_runs()),
         ("a folder whose projects target a dotnet the first installation builds none of takes the next whose newest SDK builds it where no global json version decides", test => test.A_folder_whose_projects_target_a_dotnet_the_first_installation_builds_none_of_takes_the_next_whose_newest_SDK_builds_it_where_no_global_json_version_decides()),
         ("the homes own dotnet is looked for after DOTNET ROOT the PATH and the installers places", test => test.The_homes_own_dotnet_is_looked_for_after_DOTNET_ROOT_the_PATH_and_the_installers_places()));
 
@@ -125,6 +126,23 @@ public sealed class DotnetInstallationTests : IDisposable
         // Without $host$ the installations found are never looked in, the one holding the SDK neither: dotnet finds none.
         Assert.Equal((system, false), Asking("""[ "missing" ]"""));
         Assert.Equal((system, false), Asking("[]"));
+    }
+
+    private void A_folder_a_global_jsons_paths_name_holding_an_SDK_and_its_runtime_but_no_dotnet_is_the_installation_the_dotnet_found_first_runs()
+    {
+        DotnetFound system = Installation("system", "10.0.403");
+        DotnetFound home = Installation(Path.Join("home", ".dotnet"), "11.0.200");
+        string own = PathNames.Canonical(Path.GetDirectoryName(Installation(Path.Join("work", "local"), "11.0.101").Host)!);
+        File.Delete(Path.Join(own, Dotnet.HostName));
+        string folder = Directory.CreateDirectory(Path.Join(root, "work", "src")).FullName;
+        File.WriteAllText(Path.Join(root, "work", "global.json"), """{ "sdk": { "version": "11.0.101", "rollForward": "latestMajor", "allowPrerelease": true, "paths": [ "./local", "$host$" ] } }""");
+
+        (DotnetFound? found, bool takes) = Dotnet.Choose([system, home], folder, DotnetInstallation.Read, trusts: _ => true);
+        Assert.Equal((system.Host, DotnetPlace.GlobalJson, own, true), (found!.Host, found.Place, found.Root, takes));
+
+        // Without the runtime its SDK runs on beside it there is no installation there to run; dotnet's own words say so.
+        Directory.Delete(Path.Join(own, "shared"), recursive: true);
+        Assert.Equal((home, true), Dotnet.Choose([system, home], folder, DotnetInstallation.Read, trusts: _ => true));
     }
 
     private void A_global_json_in_a_folder_not_trusted_names_no_dotnet_of_its_own_the_dotnets_found_searched_alone()

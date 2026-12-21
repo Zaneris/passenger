@@ -1893,6 +1893,14 @@ The databases its files name</value>
     <value>The .NET SDK {sdk} that {file} asks for is not installed: install it, or have global.json name one that is</value>
     <comment>The .NET SDK the folder's global.json ({file}) asks for is not installed.</comment>
   </data>
+  <data name="SdkAskedNotInPaths" xml:space="preserve">
+    <value>The .NET SDK {sdk} that {file} asks for is in none of the places it names ({paths}): install it in one of them, or have global.json name one that is</value>
+    <comment>The .NET SDK {sdk} the folder's global.json ({file}) asks for is in none of the folders its sdk paths list; {paths} lists them as global.json writes them, "$host$" standing for the installation of the dotnet that runs.</comment>
+  </data>
+  <data name="SdkCannotRunIn" xml:space="preserve">
+    <value>The .NET SDK in {place} cannot run: the .NET runtime it runs on ({runtime}) is not in that folder</value>
+    <comment>dotnet found the .NET SDK the folder takes in {place}, a folder its global.json's sdk paths name, but not the runtime that SDK runs on beside it there ({runtime}, "Microsoft.NETCore.App 10.0.16").</comment>
+  </data>
   <data name="OnlyRuntimeInstalled" xml:space="preserve">
     <value>Only the .NET runtime is installed: projects need the .NET SDK to load, build, run and test</value>
     <comment>dotnet has runtimes alone, no SDK.</comment>

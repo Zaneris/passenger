@@ -162,13 +162,17 @@ public sealed class ProjectHost : IAsyncDisposable
             Words said = ProjectHostWords.SystemsOwnSdk(Path.GetDirectoryName(PathNames.Canonical(dotnet)) ?? string.Empty, own.NewestSdk ?? string.Empty, own.Root);
             throw new ProjectHostFailed(said) { MissingSdk = MissingSdk.OtherProcessor(said.English) };
         }
+        string installation = Dotnet.Root(folder);
+        string[] arguments = await PathsSdkAsync(folder, installation, cancel).ConfigureAwait(false) is { } named
+            ? [Assembly, "--folder", folder, "--sdk", named]
+            : [Assembly, "--folder", folder];
         ProcessStartInfo start;
         try
         {
             // Run in the IDE's folder, not the one it evaluates for, which may be deleted under it.
             start = ChildProcesses.ConservingMemory(onMachine
-                ? ChildProcesses.DotnetCommand(dotnet, [Assembly, "--folder", folder], null)
-                : ChildProcesses.HelperCommand(Assembly, ["--folder", folder]));
+                ? ChildProcesses.DotnetCommand(dotnet, arguments, null)
+                : ChildProcesses.HelperCommand(Assembly, arguments[1..]));
         }
         catch (FileNotFoundException missing)
         {
@@ -179,7 +183,7 @@ public sealed class ProjectHost : IAsyncDisposable
         // MSBuild's temporary folder in each of its processes, which one ended with the IDE has no time to take away.
         SdkTemporary.GiveHost(start);
         // The locator takes its SDK where DOTNET_ROOT says, before the dotnet running the host or the folder's own.
-        start.Environment[RuntimeVariables.Root] = Path.GetDirectoryName(PathNames.Canonical(dotnet));
+        start.Environment[RuntimeVariables.Root] = installation;
         // The newest runtime there is, a prerelease too, for a host on the machine's and for what MSBuild starts.
         start.Environment[RuntimeVariables.RollForwardToPrerelease] = "1";
         start.RedirectStandardInput = true;
@@ -214,7 +218,7 @@ public sealed class ProjectHost : IAsyncDisposable
             ReadOnlyMemory<byte> first = await lines.NextAsync(cancel).AsTask().WaitAsync(TimeSpan.FromMinutes(1), cancel)
                 ?? throw new ProjectHostFailed(ProjectHostWords.EndedAsStarted(Ended(process)));
             HostReady ready = Ready(first.Span);
-            ProjectHost host = started = new(process, lines, errorsHeard, ready, folder, globalJson, Path.GetDirectoryName(PathNames.Canonical(dotnet))!);
+            ProjectHost host = started = new(process, lines, errorsHeard, ready, folder, globalJson, installation);
             // Not held: it reads the host's answers for as long as the host lives.
             UnawaitedWork.Observe(BackgroundWork.Unheld(host.ReadAsync));
             return host;
@@ -242,6 +246,33 @@ public sealed class ProjectHost : IAsyncDisposable
             : reply.Value.IsEmpty || reply.Partial || JsonSerializer.Deserialize<HostReady>(reply.Value, PeerJson.Options) is not { } ready
                 ? throw new ProjectHostFailed(ProjectHostWords.NoSdkSaid)
             : ready;
+    }
+
+    /// <summary>The SDK the folder's dotnet names there (<see cref="Dotnet.SdkAsync"/>), in the installation its projects take,
+    /// where a trusted global.json over it names sdk paths: MSBuild's locator lists only a dotnet's own SDKs, so one in a
+    /// folder of those paths with no dotnet of its own is the host's only as named. Where dotnet finds none it takes, or
+    /// one it cannot run, the host is refused in dotnet's words; null elsewhere, the host's own search then deciding.</summary>
+    private static async Task<string?> PathsSdkAsync(string folder, string installation, CancellationToken cancel)
+    {
+        if (!Dotnet.TakesOnlyTrusted(folder) || GlobalJsonSdk.Read(Dotnet.GlobalJsonIn(folder)?.FullName) is not { Paths: not null })
+        {
+            return null;
+        }
+        string version;
+        try
+        {
+            version = await Dotnet.SdkAsync(folder, cancel).ConfigureAwait(false);
+        }
+        catch (RefusedOperationException failed) when (MissingSdk.From(failed.Message) is var missing && (missing.Asked is not null || missing.CannotRunIn is not null))
+        {
+            throw new ProjectHostFailed(failed.Why, failed) { MissingSdk = missing };
+        }
+        catch (Exception unnamed) when (unnamed is InvalidOperationException or IOException or TimeoutException)
+        {
+            return null;
+        }
+        string named = Path.Combine(installation, "sdk", version);
+        return File.Exists(Path.Combine(named, "Microsoft.Build.dll")) ? named : null;
     }
 
     private static Words Ended(Process process)
