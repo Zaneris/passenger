@@ -151,8 +151,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
                 t => t.An_agents_subtypes_of_a_class_another_project_links_list_every_one_the_solution_declares()),
             ("an agents rename of a type answers once gits index holds its files move",
                 t => t.An_agents_rename_of_a_type_answers_once_gits_index_holds_its_files_move()),
-            ("an agents usages and callers of a member a project that failed to load may use say they are without its uses",
-                t => t.An_agents_usages_and_callers_of_a_member_a_project_that_failed_to_load_may_use_say_they_are_without_its_uses()));
+            ("an agents usages callers subtypes and implementations where a project that failed to load may add to them say what they are without",
+                t => t.An_agents_usages_callers_subtypes_and_implementations_where_a_project_that_failed_to_load_may_add_to_them_say_what_they_are_without()));
     }
 
     /// <summary>What an agent's calls leave and ask on one warm traced session: cached diagnostics pulls, open-file
@@ -1164,8 +1164,9 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>usages and hierarchy's callers of Lib's Service.Twice, which Web may use but which did not load into the C#
     /// language server, its design-time build meeting an error (#3371): Lib's own use comes with a note that the answer is
-    /// without Web's uses, naming Web and why, never answered as if it were all of them.</summary>
-    private async Task An_agents_usages_and_callers_of_a_member_a_project_that_failed_to_load_may_use_say_they_are_without_its_uses()
+    /// without Web's uses, naming Web and why, never answered as if it were all of them; IShape's subtypes and
+    /// implementations, likewise without what Web declares.</summary>
+    private async Task An_agents_usages_callers_subtypes_and_implementations_where_a_project_that_failed_to_load_may_add_to_them_say_what_they_are_without()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-unloaded-"));
         DeleteAtEnd(folder);
@@ -1173,7 +1174,9 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         TestFolders.Write(folder, "Lib/Service.cs", "namespace Lib;\n\npublic static class Service\n{\n    public static int Twice(int value) => value * 2;\n\n    public static int Four() => Twice(2);\n}\n");
         TestFolders.Write(folder, "Web/Web.csproj", TestProjects.Console().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"
             + "  <Target Name=\"Broken\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"Web is broken on purpose\" />\n  </Target>\n"));
+        TestFolders.Write(folder, "Lib/Shapes.cs", "namespace Lib;\n\npublic interface IShape\n{\n    int Sides { get; }\n}\n\npublic sealed class Square : IShape\n{\n    public int Sides => 4;\n}\n\npublic sealed class Triangle : IShape\n{\n    public int Sides => 3;\n}\n");
         TestFolders.Write(folder, "Web/Program.cs", "System.Console.WriteLine(Lib.Service.Twice(3));\n");
+        TestFolders.Write(folder, "Web/Circle.cs", "sealed class Circle : Lib.IShape\n{\n    public int Sides => 0;\n}\n");
         TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n");
         await Restore.RunAsync(Path.Combine(folder, "Web"));
         await using McpClient client = await Start(["--mcp", folder]);
@@ -1188,6 +1191,15 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         CallToolResult callers = await Result(client, McpTools.Hierarchy, twice);
         Assert.True(callers.IsError != true && Without(Text(callers)),
             $"hierarchy's callers of Twice, which Web may use but did not load, answered {Text(callers)}, not that it went without Web's uses");
+
+        // IShape's subtypes and implementations, Lib's alone, say they are without what Web declares.
+        string[] declaring = Refusals.WithoutUnloadedDeclared("Web", Passenger.Core.Words.Verbatim("\u0001")).English.Split('\u0001');
+        foreach (string direction in new[] { "subtypes", "implementations" })
+        {
+            CallToolResult found = await Result(client, McpTools.Hierarchy, new() { ["path"] = "Lib/Shapes.cs", ["line"] = 3, ["column"] = 18, ["direction"] = direction });
+            Assert.True(found.IsError != true && Text(found).Contains(declaring[0], StringComparison.Ordinal) && Text(found).Contains("Web is broken on purpose", StringComparison.Ordinal),
+                $"hierarchy's {direction} of IShape, which Web may implement but did not load, answered {Text(found)}, not that it went without what Web declares");
+        }
     }
 
     /// <summary>An agent reads the dependency map a level at a time, as the compiler binds the code: the projects, a project's

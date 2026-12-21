@@ -347,6 +347,14 @@ public sealed class CodeAssist
         set => context.UsesWithout = value;
     }
 
+    /// <summary>What a list of what implements, overrides or derives from what a file declares went without (<see
+    /// cref="AssistContext.DeclaredWithout"/>).</summary>
+    public Func<OpenDocument, Words?> DeclaredWithout
+    {
+        get => context.DeclaredWithout;
+        set => context.DeclaredWithout = value;
+    }
+
     /// <summary>How a refactoring's change of files beyond the open ones is run: the window runs it and follows what it made,
     /// moved or deleted among the paths given, and the projects that read a text it changed.</summary>
     public Func<IReadOnlyCollection<string>, CommandHistory.Recording, Action, Task>? FilesChanging

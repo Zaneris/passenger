@@ -1265,6 +1265,10 @@ The databases its files name</value>
     <value>Without the uses in {project}, which did not load into the C# language server: {error}</value>
     <comment>What a list of a declaration's usages or callers went without: a project that may use it (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list's count, its first letter made small there.</comment>
   </data>
+  <data name="WithoutUnloadedDeclared" xml:space="preserve">
+    <value>Without what is declared in {project}, which did not load into the C# language server: {error}</value>
+    <comment>What a list of what implements, overrides or derives from a declaration went without (subtypes, implementations, derived symbols): a project that may declare some (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list, or alone where it found none, its first letter made small after other words.</comment>
+  </data>
   <data name="InspectionNotRun" xml:space="preserve">
     <value>{rule} could not be run: {why}</value>
     <comment>Why a code inspection did not run: the C# language server failed; {rule} the inspection's id (CA1822), {why} the failure, as a clause.</comment>

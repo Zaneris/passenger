@@ -291,6 +291,7 @@ public partial class MainWindow : IdeWindow
         assist.DotnetFormat = DotnetFormatAsync;
         assist.KeepsPlaces = () => settings.FindResultsIn() == FindResults.FindWindow;
         assist.UsesWithout = document => session.UsesWithout(document.Path);
+        assist.DeclaredWithout = document => session.DeclaredWithout(document.Path);
         assist.HttpRouteTargets = HttpRouteTargets;
         assist.RouteCallers = RouteCallers;
         assist.HttpSent = path => session.SentRequests.Of(path);

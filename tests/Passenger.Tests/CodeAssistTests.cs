@@ -415,6 +415,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             A_member_a_project_that_failed_to_load_may_use_says_its_usages_are_not_counted_naming_that_project_and_counts_them_once_it_loads);
         Flow.Step("Find Usages and Show Usages of a member a project that failed to load may use say they are without its uses, naming it and why",
             Find_and_show_usages_of_a_member_a_project_that_failed_to_load_may_use_say_they_are_without_its_uses_naming_it_and_why);
+        Flow.Step("the Hierarchy window over a member's callers and an interface's subtypes says what they are without where a project that may add to them failed to load",
+            The_hierarchy_window_over_callers_and_subtypes_says_what_they_are_without_where_a_project_that_may_add_to_them_failed_to_load);
+        Flow.Step("Go to Implementation of an interface a project that failed to load may implement says in its list and the status bar what it is without",
+            Go_to_implementation_of_an_interface_a_project_that_failed_to_load_may_implement_says_in_its_list_and_the_status_bar_what_it_is_without);
     }
 
     /// <summary>Reformat Code of a method, on save as one step of Undo or turned off, changes only its own file and
@@ -3036,9 +3040,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>Web's reference to Lib, as its project file writes it.</summary>
     private const string UsesLib = "  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n";
 
-    /// <summary>A solution of Lib, whose Service.Twice its own Four uses, and Web, which uses it too but whose design-time
-    /// build meets an error, so the C# language server takes nothing of it though MSBuild reads it whole (#3371): the folder,
-    /// Web's project file and Service.cs.</summary>
+    /// <summary>A solution of Lib, whose Service.Twice its own Four uses and whose IShape its Square and Triangle implement,
+    /// and Web, which uses Twice and implements IShape too but whose design-time build meets an error, so the C# language
+    /// server takes nothing of it though MSBuild reads it whole (#3371): the folder, Web's project file and Service.cs.</summary>
     private static (string Folder, string Web, string Service) UnloadedUser()
     {
         string folder = PathNames.Canonical(TestFolders.Create("assist-unloaded-"));
@@ -3046,7 +3050,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         TestFolders.Write(folder, Path.Combine("Lib", "Lib.csproj"), TestProjects.Library());
         string service = TestFolders.Write(folder, Path.Combine("Lib", "Service.cs"),
             "namespace Lib;\n\npublic static class Service\n{\n    public static int Twice(int value) => value * 2;\n\n    public static int Four() => Twice(2);\n}\n");
+        TestFolders.Write(folder, Path.Combine("Lib", "Shapes.cs"), "namespace Lib;\n\npublic interface IShape\n{\n    int Sides { get; }\n}\n\npublic sealed class Square : IShape\n{\n    public int Sides => 4;\n}\n\npublic sealed class Triangle : IShape\n{\n    public int Sides => 3;\n}\n");
         TestFolders.Write(folder, Path.Combine("Web", "Program.cs"), "System.Console.WriteLine(Lib.Service.Twice(3));\n");
+        TestFolders.Write(folder, Path.Combine("Web", "Circle.cs"), "sealed class Circle : Lib.IShape\n{\n    public int Sides => 0;\n}\n");
         File.WriteAllText(web, TestProjects.Console().With(UsesLib + "  <Target Name=\"Broken\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"Web is broken on purpose\" />\n  </Target>\n"));
         TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n");
         Restore.Run(Path.Combine(folder, "Web"));
@@ -3080,6 +3086,73 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.WaitFor(() => window.Assist.AtLine is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages of Twice ({window.Status})");
             Assert.True(window.Status?.EndsWith(without, StringComparison.Ordinal) == true,
                 $"Show Usages of Twice, which Web may use but did not load, said '{window.Status}', not that it went without Web's uses: '{without}'");
+            Ui.Press(window, "ESCAPE");
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>The Hierarchy window over a member Web may call and an interface Web may implement, Web not loaded (#3371):
+    /// over Twice's callers it says they are without Web's uses, over IShape's subtypes that they are without what Web
+    /// declares, each naming Web and why, and over supertypes, which no project of Web's adds to, nothing.</summary>
+    private void The_hierarchy_window_over_callers_and_subtypes_says_what_they_are_without_where_a_project_that_may_add_to_them_failed_to_load()
+    {
+        (string folder, string web, string service) = UnloadedUser();
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile(service);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.FailedLoadOf(web) is not null,
+                () => $"Web's load to fail as Lib loads (C# {window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+            Words failed = window.CSharpService!.FailedLoadOf(web)!.Said;
+
+            Ui.PlaceAfter(editor, "int Twi");
+            Ui.Run(window, AppActions.CallHierarchy);
+            Ui.WaitFor(() => window.Hierarchy.Rows.Count >= 2, () => $"Twice's callers in the Hierarchy window ({window.Status})");
+            string uses = Refusals.WithoutUnloaded("Web", failed).Shown;
+            Assert.True(window.Hierarchy.Summary == uses, $"The Hierarchy window over Twice's callers says '{window.Hierarchy.Summary}', not that they are without Web's uses: '{uses}'");
+
+            window.OpenFile(Path.Combine(folder, "Lib", "Shapes.cs"));
+            Ui.Settle();
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "interface ISha");
+            Ui.Run(window, AppActions.TypeHierarchy);
+            Ui.WaitFor(() => window.Hierarchy.Rows.Count >= 3, () => $"IShape's subtypes in the Hierarchy window ({window.Status})");
+            string declared = Refusals.WithoutUnloadedDeclared("Web", failed).Shown;
+            Assert.True(window.Hierarchy.Summary == declared, $"The Hierarchy window over IShape's subtypes says '{window.Hierarchy.Summary}', not that they are without what Web declares: '{declared}'");
+            Ui.Await(window.Hierarchy.ChooseAsync(first: true), "IShape's supertypes");
+            Assert.True(window.Hierarchy.Summary is null, $"The Hierarchy window over IShape's supertypes, which Web adds none to, says '{window.Hierarchy.Summary}'");
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>Go to Implementation of IShape, which Web may implement but did not load (#3371): its list of Lib's two
+    /// implementations says under its rows, and the status bar says, that it is without what Web declares, naming Web and why.</summary>
+    private void Go_to_implementation_of_an_interface_a_project_that_failed_to_load_may_implement_says_in_its_list_and_the_status_bar_what_it_is_without()
+    {
+        (string folder, string web, _) = UnloadedUser();
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile(Path.Combine(folder, "Lib", "Shapes.cs"));
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.FailedLoadOf(web) is not null,
+                () => $"Web's load to fail as Lib loads (C# {window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+            string declared = Refusals.WithoutUnloadedDeclared("Web", window.CSharpService!.FailedLoadOf(web)!.Said).Shown;
+
+            Ui.PlaceAfter(editor, "interface ISha");
+            Ui.Run(window, AppActions.GoToImplementation);
+            Ui.WaitFor(() => window.Assist.Offered.Count == 2, () => $"Lib's two implementations of IShape to choose from ({window.Status})");
+            Passenger.App.CSharp.ChoicePopup list = Assert.IsType<Passenger.App.CSharp.ChoicePopup>(window.Assist.AtLine);
+            Assert.True(list.Under == declared && window.Status == declared,
+                $"Go to Implementation of IShape says '{list.Under}' under its list and '{window.Status}' in the status bar, not that it is without what Web declares: '{declared}'");
             Ui.Press(window, "ESCAPE");
         }
         finally

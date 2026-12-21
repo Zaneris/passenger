@@ -1577,6 +1577,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Sans les utilisations dans {project}, qui n’a pas été chargé dans le serveur de langage C# : {error}</target>
         <note>What a list of a declaration's usages or callers went without: a project that may use it (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list's count, its first letter made small there.</note>
       </trans-unit>
+      <trans-unit id="WithoutUnloadedDeclared">
+        <source>Without what is declared in {project}, which did not load into the C# language server: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sans ce qui est déclaré dans {project}, qui n’a pas été chargé dans le serveur de langage C# : {error}</target>
+        <note>What a list of what implements, overrides or derives from a declaration went without (subtypes, implementations, derived symbols): a project that may declare some (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list, or alone where it found none, its first letter made small after other words.</note>
+      </trans-unit>
       <trans-unit id="InspectionNotRun">
         <source>{rule} could not be run: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{rule} n’a pas pu être exécutée : {why}</target>

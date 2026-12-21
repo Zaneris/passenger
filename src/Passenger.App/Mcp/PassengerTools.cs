@@ -927,9 +927,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         string? inside = Within(within);
         (IReadOnlyList<HierarchyEntry> found, string of) = await HierarchyOfAsync(path, line, column, direction, symbol, cancel);
-        // Callers a project that did not load holds are none the server sees: the list says it is without them.
+        // What a project that did not load holds is none the server sees: the list says it is without it.
         return Held(inside is null ? found : [.. found.Where(e => Inside(e.Path, inside))], direction[..^1], "within, a folder or file, lists those there",
-            note: direction == "callers" ? Session.UsesWithout(of)?.English : null);
+            note: direction switch
+            {
+                "callers" => Session.UsesWithout(of)?.English,
+                "subtypes" or "implementations" => Session.DeclaredWithout(of)?.English,
+                _ => null,
+            });
     });
 
     [McpServerTool(Name = McpTools.Dependencies, Title = "Dependency map", ReadOnly = true), Description(

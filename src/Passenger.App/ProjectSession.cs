@@ -552,6 +552,11 @@ public sealed class ProjectSession : IAsyncDisposable
     public Words? UsesWithout(string path) =>
         UnloadedUser(path) is ({ } project, { } failed) ? Refusals.WithoutUnloaded(project.Name, failed.Said) : null;
 
+    /// <summary>What a list of what implements, overrides or derives from what a file declares went without (<see
+    /// cref="UnloadedUser"/>), said after the list; null where it went without none.</summary>
+    public Words? DeclaredWithout(string path) =>
+        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.WithoutUnloadedDeclared(project.Name, failed.Said) : null;
+
     /// <summary>The project the C# language server sees none of the uses in of what a file declares, with its load's first
     /// error: the file's own, or one that may use it (referencing it, or one MSBuild could not read), that did not load into
     /// it; null where each loaded, or the file is of no project of the folder's.</summary>

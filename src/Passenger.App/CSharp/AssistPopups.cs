@@ -1271,6 +1271,9 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     /// <summary>What each choice says beside its words.</summary>
     public IReadOnlyList<string> Details => [.. choices.Select(c => c.Detail.Shown)];
 
+    /// <summary>What it says under its rows, as shown; null while it says nothing there.</summary>
+    public string? Under => comes.IsVisible ? comes.Text : null;
+
     /// <summary>What the list is titled.</summary>
     public Words Title { get; }
 
@@ -1321,7 +1324,21 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
         set
         {
             coming = value;
-            MutedText.Say(comes, value);
+            MutedText.Say(comes, value ?? note);
+        }
+    }
+
+    private Words? note;
+
+    /// <summary>What the list went without (a project that may add to it did not load), said under its rows where nothing
+    /// is still to come.</summary>
+    public Words? Note
+    {
+        get => note;
+        init
+        {
+            note = value;
+            MutedText.Say(comes, coming ?? value);
         }
     }
 

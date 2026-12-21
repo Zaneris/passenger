@@ -272,6 +272,10 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// null where it went without none.</summary>
     public Func<OpenDocument, Words?> UsesWithout { get; set; } = _ => null;
 
+    /// <summary>What a list of what implements, overrides or derives from what a file declares went without (<see
+    /// cref="ProjectSession.DeclaredWithout"/>); null where it went without none.</summary>
+    public Func<OpenDocument, Words?> DeclaredWithout { get; set; } = _ => null;
+
     /// <summary>Find Usages' answer, for the Find window, or Show Usages' for its popup at an offset: what was searched for,
     /// where it is used, and what the answer went without, when it did.</summary>
     public void ShowUsages(Words title, IReadOnlyList<LspLocation> usages, int? popupAt, Words? note = null) =>
