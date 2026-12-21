@@ -411,6 +411,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
         Flow.Step("a file in no project the server loaded says its usages are not counted, asking the server once, and an agent's usages there say why",
             A_file_in_no_project_the_server_loaded_says_its_usages_are_not_counted_asking_the_server_once_and_an_agents_usages_there_say_why);
+        Flow.Step("a member a project that failed to load may use says its usages are not counted, naming that project, and counts them once it loads",
+            A_member_a_project_that_failed_to_load_may_use_says_its_usages_are_not_counted_naming_that_project_and_counts_them_once_it_loads);
     }
 
     /// <summary>Reformat Code of a method, on save as one step of Undo or turned off, changes only its own file and
@@ -2966,6 +2968,49 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             {
                 window.ApplySettings(before);
             }
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>A member of a project that loaded, used by one that failed to load (#3371): the server sees none of that one's code,
+    /// so its count would be of the loaded project's uses alone, read as all of them. Each signpost says its usages are not
+    /// counted, a press naming the project that did not load and why, and once that project loads its uses are counted.</summary>
+    private void A_member_a_project_that_failed_to_load_may_use_says_its_usages_are_not_counted_naming_that_project_and_counts_them_once_it_loads()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("assist-unloaded-"));
+        string web = Path.Combine(folder, "Web", "Web.csproj");
+        string referencing = "  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n";
+        TestFolders.Write(folder, Path.Combine("Lib", "Lib.csproj"), TestProjects.Library());
+        string service = TestFolders.Write(folder, Path.Combine("Lib", "Service.cs"),
+            "namespace Lib;\n\npublic static class Service\n{\n    public static int Twice(int value) => value * 2;\n\n    public static int Four() => Twice(2);\n}\n");
+        TestFolders.Write(folder, Path.Combine("Web", "Program.cs"), "System.Console.WriteLine(Lib.Service.Twice(3));\n");
+        // Read whole by MSBuild, but its design-time build meets an error, so the server takes nothing of it.
+        File.WriteAllText(web, TestProjects.Console().With(referencing + "  <Target Name=\"Broken\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"Web is broken on purpose\" />\n  </Target>\n"));
+        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n");
+        Restore.Run(Path.Combine(folder, "Web"));
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile(service);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string Said(int line) => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text));
+            string uncounted = Passenger.Languages.CSharp.SignpostDeclarations.Uncounted.Shown;
+            Ui.WaitFor(() => window.CSharpService?.FailedLoadOf(web) is not null && Said(4) == uncounted && Said(6) == uncounted,
+                () => $"the signposts of Lib's Service, which Web uses but did not load, to say '{uncounted}', where Twice's says '{Said(4)}' and Four's '{Said(6)}' "
+                    + $"(C# {window.CSharpService?.State}; Web's load {window.CSharpService?.FailedLoadOf(web)?.Message ?? "did not fail"})", TimeSpan.FromMinutes(3));
+
+            Ui.Click(editor, editor.RowAbovePoint(4, 0, 0) ?? throw new InvalidOperationException("Twice's signpost is not drawn"));
+            string why = Refusals.UsagesUnread("Twice", Refusals.NotLoadedIntoServer("Web", window.CSharpService!.FailedLoadOf(web)!.Said)).Shown;
+            Ui.WaitFor(() => window.Status == why, () => $"a press on Twice's '{uncounted}' to say '{why}', where the window says '{window.Status}'");
+
+            // Mended, Web loads, and its use of Twice is counted with Four's.
+            File.WriteAllText(web, TestProjects.Console().With(referencing));
+            string counted = Passenger.Languages.CSharp.SignpostDeclarations.Usages(2).Shown;
+            Ui.WaitFor(() => Said(4) == counted, () => $"Twice's signpost to say '{counted}' once Web loads, where it says '{Said(4)}' (C# {window.CSharpService?.State})", TimeSpan.FromMinutes(3));
         }
         finally
         {

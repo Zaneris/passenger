@@ -89,6 +89,10 @@ internal sealed class Signposts
     /// an offset beside the places the server counted; null for any other file.</summary>
     public Func<OpenDocument, Task<Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>?>>? UsedBeside { get; init; }
 
+    /// <summary>Why a file's uses can't be counted whole (<see cref="ProjectSession.WhyUsesUncounted"/>), said in the place of
+    /// every count of it; null where they can.</summary>
+    public Func<OpenDocument, Words?>? Uncountable { get; init; }
+
     public Signposts(EditorArea editors, Func<CSharpService?> csharp, VcsController vcs, AppSettings settings)
     {
         this.editors = editors;
@@ -432,6 +436,16 @@ internal sealed class Signposts
         // A library's code the server writes apart from the solution: nothing of the solution's is counted in it.
         if (MetadataAsSource.HoldsDocument(lsp.Uri))
         {
+            return;
+        }
+        // A project that may use the file's code did not load: a count leaving its uses out would read as the whole.
+        if (Uncountable?.Invoke(document) is { } unloaded)
+        {
+            if (known.Refused is not { } was || !Equals(was.Why, unloaded))
+            {
+                known.Refused = (unloaded, generation);
+                Set(document, known);
+            }
             return;
         }
         Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>? beside = settings.SignpostUsages && UsedBeside is { } used ? await used(document) : null;

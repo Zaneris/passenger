@@ -25,6 +25,7 @@ public partial class MainWindow
             UsedBeside = async document => await assist.Languages.IsUsedBesideServerAsync(document)
                 ? (lsp, offset, served) => assist.Languages.UsedBesideServerAsync(document, lsp, offset, served)
                 : null,
+            Uncountable = document => session.WhyUsesUncounted(document.Path),
         };
         assist.AboveWords = Signposts.HoverOf;
         Editors.ForEachEditor(editor => editor.RowAbovePressed += (_, press) => IdeErrors.Observe(PressSignpostAsync(editor, press)));

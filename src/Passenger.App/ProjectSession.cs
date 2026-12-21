@@ -542,6 +542,28 @@ public sealed class ProjectSession : IAsyncDisposable
     public Words WhyCSharpCannot(Words what) => CSharp is not { } csharp ? WhyNoCSharp : csharp.IsStopped ? Refusals.CSharpStopped
         : csharp.Unavailable is { } down ? Refusals.CSharpUnavailable(down) : csharp.Unready(what);
 
+    /// <summary>Why the C# language server can't count the uses of what a file declares whole: the file's project, or one that
+    /// may use it (referencing it, or one MSBuild could not read), did not load into it, which then sees none of that project's
+    /// code; null where each loaded, or the file is of no project of the folder's.</summary>
+    public Words? WhyUsesUncounted(string path)
+    {
+        UiThread.Check();
+        IReadOnlyList<ProjectModel> projects = Projects;
+        if (CSharp is not { } csharp || ProjectModel.Owning(projects, path) is not { } owner)
+        {
+            return null;
+        }
+        HashSet<string> users = ProjectModel.Dependents(projects, owner.Path);
+        foreach (ProjectModel project in projects.OrderBy(p => !PathNames.Same(p.Path, owner.Path)))
+        {
+            if ((PathNames.Same(project.Path, owner.Path) || users.Contains(project.Path) || !project.IsEvaluated) && csharp.FailedLoadOf(project.Path) is { } failed)
+            {
+                return Refusals.NotLoadedIntoServer(project.Name, failed.Said);
+            }
+        }
+        return null;
+    }
+
     /// <summary>The folder came to be trusted: what the session held back begins as an open begins it, Git's status read
     /// with the repository's configuration, the language server, the projects' evaluations (and so their design-time
     /// builds), the build configurations read, and its web languages' own code. Once.</summary>
