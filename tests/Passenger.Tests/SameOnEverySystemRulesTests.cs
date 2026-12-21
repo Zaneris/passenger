@@ -105,8 +105,9 @@ public sealed partial class SameOnEverySystemRulesTests
     /// <summary>The rig's own methods not followed, as Type.Method: what they run never decides a test's outcome.</summary>
     private static readonly HashSet<string> RigsOwn = new(StringComparer.Ordinal)
     {
-        // Naming the programs still running where a wait gives up.
+        // Naming the programs still running, and the builds under way with their processes, where a wait gives up.
         "Ui.ProgramsRunning",
+        "Ui.BuildsUnderWay",
         // Deleting a test's folders once it has ended, waiting out what holds them on Windows.
         "TestFolders.Delete",
         // A table's skip where each of its rows skipped, which the rows' own code, followed, shows.
