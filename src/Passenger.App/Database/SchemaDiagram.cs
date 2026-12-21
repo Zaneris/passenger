@@ -288,9 +288,9 @@ public sealed class DiagramPanel : Panel
         return finalSize;
     }
 
-    /// <summary>The foreign keys' lines, beneath the boxes as the panel's first child, each the way every graph's edge runs
-    /// (<see cref="GraphEdges.WayOf"/>): out of the referring column's row to the referenced key's, round the side of two
-    /// boxes one over the other and past those in the way, its head at the table referred to; the chosen table's in the
+    /// <summary>The foreign keys' lines, beneath the boxes as the panel's first child, each along its lanes through the gaps
+    /// between the tables (<see cref="DiagramLayout"/>), out of the referring column's row to the referenced key's, drawn as
+    /// every graph's edge is (<see cref="GraphEdges.Draw"/>), its head at the table referred to; the chosen table's in the
     /// accent's colour over the rest.</summary>
     private sealed class DiagramLines : Control
     {
@@ -306,29 +306,27 @@ public sealed class DiagramPanel : Panel
         {
             IBrush muted = Tokens.Brush(this, TokenKeys.TextMuted);
             IBrush accent = Tokens.Brush(this, TokenKeys.Accent);
-            Dictionary<string, Rect> boxes = owner.Boxes.ToDictionary(b => b.Table.Name, b => new Rect(b.X, b.Y, b.Width, b.Height), StringComparer.Ordinal);
             foreach (DiagramLine line in owner.Lines.Where(l => !Of(l)))
             {
-                Draw(context, boxes, line, muted, 1);
+                Draw(context, line, muted, 1);
             }
             foreach (DiagramLine line in owner.Lines.Where(Of))
             {
-                Draw(context, boxes, line, accent, 2);
+                Draw(context, line, accent, 2);
             }
         }
 
         private bool Of(DiagramLine line) => owner.chosen is { } table && (line.From == table || line.To == table);
 
-        private static void Draw(DrawingContext context, Dictionary<string, Rect> boxes, DiagramLine line, IBrush brush, double thickness)
+        private static void Draw(DrawingContext context, DiagramLine line, IBrush brush, double thickness)
         {
-            if (!boxes.TryGetValue(line.From, out Rect from) || !boxes.TryGetValue(line.To, out Rect to) || line.Points.Count == 0)
+            if (line.Points.Count < 2)
             {
                 return;
             }
-            (Point start, Point first, Point second, Point end) = GraphEdges.WayOf(from, to, line.Points[0].Y, line.Points[^1].Y, fromRow: true, roundSides: true,
-                boxes.Where(box => box.Key != line.From && box.Key != line.To).Select(box => box.Value));
-            GraphEdges.Curve(context, new Pen(brush, thickness), start, first, second, end);
-            GraphEdges.Filled(context, brush, second, end);
+            EdgeWay way = new([.. line.Points.Select(point => new Point(point.X, point.Y))], Curved: false);
+            GraphEdges.Draw(context, new Pen(brush, thickness), way);
+            GraphEdges.Filled(context, brush, way.Before, way.End);
         }
     }
 

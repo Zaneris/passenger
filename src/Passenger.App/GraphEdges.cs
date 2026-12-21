@@ -3,11 +3,55 @@ using Avalonia.Media;
 
 namespace Passenger.App;
 
+/// <summary>The way an edge runs (<see cref="GraphEdges.WayOf"/>): a curve from its first point to its last bent through the
+/// two between, where <see cref="Curved"/>; else straight runs turning at each point between its ends, round a corner.</summary>
+public sealed record EdgeWay(IReadOnlyList<Point> Points, bool Curved)
+{
+    public Point Start => Points[0];
+
+    public Point End => Points[^1];
+
+    /// <summary>The point the end is reached from, which a head lies back along.</summary>
+    public Point Before => Points[^2];
+
+    /// <summary>What it reaches: its points', a curve lying within them (by their least and most, as a union passes over a
+    /// rectangle of no size).</summary>
+    public Rect Bounds => new(new Point(Points.Min(point => point.X), Points.Min(point => point.Y)), new Point(Points.Max(point => point.X), Points.Max(point => point.Y)));
+
+    /// <summary>Whether it passes through a box, but along the box's own sides.</summary>
+    public bool Crosses(Rect box)
+    {
+        Rect inside = box.Deflate(1);
+        if (Curved)
+        {
+            for (int step = 1; step < 32; step++)
+            {
+                double at = step / 32.0;
+                double back = 1 - at;
+                Point on = (Start * (back * back * back)) + (Points[1] * (3 * back * back * at)) + (Points[2] * (3 * back * at * at)) + (End * (at * at * at));
+                if (inside.Contains(on))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+        for (int at = 1; at < Points.Count; at++)
+        {
+            if (new Rect(Points[at - 1], Points[at]).Normalize().Intersects(inside))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
 /// <summary>An edge between two nodes of a graph, drawn one way wherever a graph is (<see cref="GraphPicture{TNode}"/>: the
-/// Aspire graph, the dependency map, a class diagram, a schema's diagram): run the one way <see cref="WayOf"/> lays, a curve
-/// from its start to its end bent through two points, and its head's sides drawn back from the end along the curve's last
-/// stretch, the head open, filled or a hollow triangle.</summary>
-public static class GraphEdges
+/// Aspire graph, the dependency map, a class diagram, a schema's diagram): run the one way <see cref="WayOf"/> lays (or
+/// a layout's own, a schema's lanes), and its head's sides drawn back from the end along its last stretch, the head open,
+/// filled or a hollow triangle.</summary>
+public static partial class GraphEdges
 {
     /// <summary>How long a head's sides run back from the end.</summary>
     private const double HeadLength = 7;
@@ -15,17 +59,41 @@ public static class GraphEdges
     /// <summary>How far a head's sides stand apart, for each of their length.</summary>
     private const double HeadSpread = 0.55;
 
-    public static void Curve(DrawingContext context, IPen pen, Point start, Point first, Point second, Point end)
+    /// <summary>How round a route's corners are, at most.</summary>
+    private const double Corner = Gaps.Normal;
+
+    /// <summary>An edge along its way: its curve, or its runs, each corner rounded as far as the runs beside it allow.</summary>
+    public static void Draw(DrawingContext context, IPen pen, EdgeWay way)
     {
-        StreamGeometry curve = new();
-        using (StreamGeometryContext draw = curve.Open())
+        StreamGeometry drawn = new();
+        using (StreamGeometryContext draw = drawn.Open())
         {
-            draw.BeginFigure(start, false);
-            draw.CubicBezierTo(first, second, end);
+            draw.BeginFigure(way.Start, false);
+            if (way.Curved)
+            {
+                draw.CubicBezierTo(way.Points[1], way.Points[2], way.End);
+            }
+            else
+            {
+                for (int at = 1; at < way.Points.Count - 1; at++)
+                {
+                    Point before = way.Points[at - 1];
+                    Point corner = way.Points[at];
+                    Point after = way.Points[at + 1];
+                    double round = Math.Min(Corner, Math.Min(Length(corner - before), Length(after - corner)) / 2);
+                    draw.LineTo(corner + (Unit(before - corner) * round));
+                    draw.QuadraticBezierTo(corner, corner + (Unit(after - corner) * round));
+                }
+                draw.LineTo(way.End);
+            }
             draw.EndFigure(false);
         }
-        context.DrawGeometry(null, pen, curve);
+        context.DrawGeometry(null, pen, drawn);
     }
+
+    private static double Length(Vector run) => Math.Sqrt((run.X * run.X) + (run.Y * run.Y));
+
+    private static Vector Unit(Vector run) => Length(run) is > 0 and double length ? run / length : default;
 
     /// <summary>An open head, its two sides drawn; <paramref name="doubled"/>, a second behind it, as a head for several.</summary>
     public static void Open(DrawingContext context, IPen pen, Point second, Point end, bool doubled = false)
@@ -60,15 +128,13 @@ public static class GraphEdges
     /// <summary>The way an edge runs between two boxes, every graph's one router: from the side of <paramref name="from"/>
     /// facing <paramref name="to"/>, out of the top or bottom where one stands wholly above the other and <paramref name="fromRow"/>
     /// is false, else out of a side at <paramref name="startY"/> into a side at <paramref name="endY"/>, round the boxes' side
-    /// where they overlap across and <paramref name="roundSides"/> holds; bowing past the boxes of <paramref name="standing"/>
-    /// its curve would cross, to whichever side clears them nearer: above or below side to side, else left or right.</summary>
-    public static (Point Start, Point First, Point Second, Point End) WayOf(Rect from, Rect to, double startY, double endY, bool fromRow, bool roundSides,
-        IEnumerable<Rect> standing)
+    /// where they overlap across and <paramref name="roundSides"/> holds; a curve where it crosses no box of <paramref name="standing"/>,
+    /// else through the gaps between them (<see cref="Routed"/>), within what the boxes span.</summary>
+    public static EdgeWay WayOf(Rect from, Rect to, double startY, double endY, bool fromRow, bool roundSides, IEnumerable<Rect> standing)
     {
         Point start;
         Point end;
         Vector bend;
-        bool sideways = false;
         if (!fromRow && to.Y >= from.Bottom)
         {
             start = new Point(from.X + (from.Width / 2), from.Bottom);
@@ -87,68 +153,23 @@ public static class GraphEdges
             start = new Point(right ? from.Right : from.X, startY);
             end = new Point(right ? to.Right : to.X, endY);
             double side = right ? Math.Max(from.Right, to.Right) + Gaps.Group : Math.Min(from.X, to.X) - Gaps.Group;
-            return (start, new Point(side, start.Y), new Point(side, end.Y), end);
+            return new EdgeWay([start, new Point(side, start.Y), new Point(side, end.Y), end], Curved: true);
         }
         else
         {
             bool right = to.X >= from.Right;
-            sideways = true;
             start = new Point(right ? from.Right : from.X, startY);
             end = new Point(right ? to.X : to.Right, endY);
             bend = new Vector(right ? Math.Max(16, (end.X - start.X) / 2) : -Math.Max(16, (start.X - end.X) / 2), 0);
         }
-        IReadOnlyCollection<Rect> others = standing as IReadOnlyCollection<Rect> ?? [.. standing];
-        (Point First, Point Second, double Off, bool Clear)? ahead = Bowed(start, end, bend, sideways, others, 1);
-        if (ahead is not { } one)
+        EdgeWay curve = new([start, start + bend, end - bend, end], Curved: true);
+        Rect[] others = [.. standing];
+        if (!others.Any(curve.Crosses))
         {
-            return (start, start + bend, end - bend, end);
+            return curve;
         }
-        (Point First, Point Second, double Off, bool Clear) other = Bowed(start, end, bend, sideways, others, -1) ?? one;
-        (Point First, Point Second, double Off, bool Clear) way = one.Clear != other.Clear ? (one.Clear ? one : other) : one.Off <= other.Off ? one : other;
-        return (start, way.First, way.Second, end);
-    }
-
-    /// <summary>An edge's bends bowed to one side, below or right where <paramref name="side"/> is 1, above or left where -1, as
-    /// far as clears each box its curve would cross, then each the bow meets: none where it crosses none; how far the bends
-    /// stand off the middle of its ends, and whether it came clear within eight rounds.</summary>
-    private static (Point First, Point Second, double Off, bool Clear)? Bowed(Point start, Point end, Vector bend, bool sideways,
-        IReadOnlyCollection<Rect> standing, int side)
-    {
-        Point first = start + bend;
-        Point second = end - bend;
-        double? reach = null;
-        for (int round = 0; round < 8; round++)
-        {
-            double? needed = null;
-            foreach (Rect box in standing)
-            {
-                for (int step = 1; step < 16; step++)
-                {
-                    double at = step / 16.0;
-                    double back = 1 - at;
-                    Point on = (start * (back * back * back)) + (first * (3 * back * back * at)) + (second * (3 * back * at * at)) + (end * (at * at * at));
-                    if (!box.Contains(on))
-                    {
-                        continue;
-                    }
-                    double edge = sideways ? (side > 0 ? box.Bottom + Gaps.Group : box.Y - Gaps.Group) : (side > 0 ? box.Right + Gaps.Group : box.X - Gaps.Group);
-                    // With both bends at reach, the curve stands 3t(1-t) of the way there from its ends' mix.
-                    double ends = sideways ? (start.Y * back * back * back) + (end.Y * at * at * at) : (start.X * back * back * back) + (end.X * at * at * at);
-                    double want = (edge - ends) / (3 * back * at);
-                    needed = needed is not { } most ? want : side > 0 ? Math.Max(most, want) : Math.Min(most, want);
-                }
-            }
-            if (needed is not { } further)
-            {
-                return reach is { } clear ? (first, second, Off(clear), true) : null;
-            }
-            reach = reach is { } was ? (side > 0 ? Math.Max(was, further) : Math.Min(was, further)) : further;
-            (first, second) = sideways ? (new Point(start.X + bend.X, reach.Value), new Point(end.X - bend.X, reach.Value))
-                : (new Point(reach.Value, start.Y + bend.Y), new Point(reach.Value, end.Y - bend.Y));
-        }
-        return (first, second, Off(reach!.Value), false);
-
-        double Off(double at) => Math.Abs(at - (sideways ? (start.Y + end.Y) / 2 : (start.X + end.X) / 2));
+        Vector heading = Unit(bend);
+        return Routed(start, heading, end, heading, [from, to, .. others]) ?? curve;
     }
 
     private static StreamGeometry Triangle(Point tip, Point left, Point right)

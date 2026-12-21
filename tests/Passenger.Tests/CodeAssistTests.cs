@@ -6255,6 +6255,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string flowchart = window.Copied.FirstOrDefault().Text ?? string.Empty;
         Assert.True(flowchart.StartsWith("flowchart LR\n", StringComparison.Ordinal) && flowchart.Contains(" --> ", StringComparison.Ordinal)
             && flowchart.Contains("subgraph ", StringComparison.Ordinal), $"The map copied as Mermaid: {flowchart}");
+        // Each edge passes through no closed box but its ends', within what the boxes span.
+        Rect spanned = map.Picture.Boxes.Values.Select(b => new Rect(b.X, b.Y, b.Width, b.Height)).Aggregate((all, box) => all.Union(box)).Inflate(Gaps.Page);
+        foreach (MapEdge edge in map.Picture.Edges)
+        {
+            EdgeWay way = map.Picture.WayOf(edge) ?? throw new Xunit.Sdk.XunitException($"{edge.From.Name} → {edge.To.Name} is drawn along no way");
+            string[] crossed = [.. map.Picture.Boxes.Where(b => !b.Key.IsOpen && b.Key != edge.From && b.Key != edge.To && way.Crosses(new Rect(b.Value.X, b.Value.Y, b.Value.Width, b.Value.Height)))
+                .Select(b => b.Key.Name)];
+            Assert.True(crossed.Length == 0 && spanned.Contains(way.Bounds), $"{edge.From.Name} → {edge.To.Name} runs through {string.Join(", ", crossed)} "
+                + $"or out to {way.Bounds}, past the boxes' {spanned}");
+        }
         // A row the side pane's width cuts short says itself whole in its tip.
         Assert.Equal("Both(Dial, IGauge): method · uses 2 · used by 0", TipOf(Ui.Row(map.Tree, map.Rows.Single(r => r.Node == map.Chosen))));
         Assert.Equal("Uses Dial: calls 1, parameter types 1", TipOf(Ui.Row(map.EdgeList, map.EdgeRows[0])));

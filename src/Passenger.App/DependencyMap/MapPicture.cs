@@ -48,6 +48,12 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
     private readonly Dictionary<(string Words, string Brush), Label> texts = [];
     private Size content;
 
+    /// <summary>Each edge's way as the boxes stand, laid once for them (<see cref="WayOf"/>).</summary>
+    private readonly Dictionary<MapEdge, EdgeWay?> ways = [];
+
+    /// <summary>What the edges reach as laid out, which Fit shows with the boxes.</summary>
+    private Rect edgesReach;
+
     /// <summary>The class diagram shown; none while the map is.</summary>
     private MapDiagram? diagram;
 
@@ -118,7 +124,7 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
 
     protected override IEnumerable<(MapNode Node, Rect Box)> Placed => boxes.Select(placed => (placed.Key, new Rect(placed.Value.X, placed.Value.Y, placed.Value.Width, placed.Value.Height)));
 
-    protected override Rect Drawn => new(content);
+    protected override Rect Drawn => new Rect(content).Union(edgesReach);
 
     protected override Words NameOf(MapNode node) => MapWords.NameOf(node);
 
@@ -229,6 +235,21 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
         boxes = laid;
         lifted = null;
         content = new Size(width, height);
+        ways.Clear();
+        // Laid together, so routes sharing a line take lanes of their own.
+        List<(MapEdge Edge, EdgeWay Way)> laidOut = [];
+        foreach (MapEdge edge in edges)
+        {
+            if (Laid(edge) is { } way)
+            {
+                laidOut.Add((edge, way));
+            }
+        }
+        foreach (((MapEdge edge, _), EdgeWay spread) in laidOut.Zip(GraphEdges.Spread([.. laidOut.Select(laid => laid.Way)])))
+        {
+            ways[edge] = spread;
+        }
+        edgesReach = ways.Values.OfType<EdgeWay>().Select(way => way.Bounds).Aggregate(new Rect(content), (all, reach) => all.Union(reach));
         foreach (Control part in (ReadOnlySpan<Control>)[drawing, carrier, marks])
         {
             part.Width = width;
@@ -263,6 +284,7 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
                 placed[part] = box with { X = box.X + x - was.X, Y = box.Y + y - was.Y };
             }
         }
+        ways.Clear();
         carrier.InvalidateVisual();
         marks.InvalidateVisual();
     }
@@ -609,16 +631,25 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
     {
         if (WayOf(edge) is { } way)
         {
-            GraphEdges.Curve(context, pen, way.Start, way.First, way.Second, way.End);
-            GraphEdges.Filled(context, head, way.Second, way.End);
+            GraphEdges.Draw(context, pen, way);
+            GraphEdges.Filled(context, head, way.Before, way.End);
         }
     }
 
-    /// <summary>The way an edge runs (<see cref="GraphEdges.WayOf"/>): from the side of what uses facing what it uses (a
-    /// diagram's member out of its box's side at its row) to that side of what it uses, an open node's edges meeting its
-    /// title; past the map's closed nodes or a diagram's types in the way, in a diagram round the side of two boxes one over
-    /// the other.</summary>
-    private (Point Start, Point First, Point Second, Point End)? WayOf(MapEdge edge)
+    /// <summary>The way an edge runs as the boxes stand (<see cref="GraphEdges.WayOf"/>), laid once for them: from the side of
+    /// what uses facing what it uses (a diagram's member out of its box's side at its row) to that side of what it uses, an
+    /// open node's edges meeting its title; past the map's closed nodes or a diagram's types in the way, in a diagram round
+    /// the side of two boxes one over the other.</summary>
+    public EdgeWay? WayOf(MapEdge edge)
+    {
+        if (ways.TryGetValue(edge, out EdgeWay? laid))
+        {
+            return laid;
+        }
+        return ways[edge] = Laid(edge);
+    }
+
+    private EdgeWay? Laid(MapEdge edge)
     {
         MapNode user = diagram is null ? edge.From : MapDiagram.TypeOf(edge.From);
         if (!boxes.TryGetValue(user, out MapBox from) || !boxes.TryGetValue(edge.From, out MapBox row) || !boxes.TryGetValue(edge.To, out MapBox to))
@@ -804,14 +835,14 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
         bool inherits = edge.Kinds.ContainsKey(DependencyKinds.Inherits);
         bool implements = !inherits && edge.Kinds.ContainsKey(DependencyKinds.Implements);
         Pen pen = chosen ? palette.ChosenEdge : palette.Edge;
-        GraphEdges.Curve(context, implements ? chosen ? palette.ChosenImplemented : palette.Implemented : pen, way.Start, way.First, way.Second, way.End);
+        GraphEdges.Draw(context, implements ? chosen ? palette.ChosenImplemented : palette.Implemented : pen, way);
         if (inherits || implements)
         {
-            GraphEdges.Hollow(context, palette.Box, pen, way.Second, way.End);
+            GraphEdges.Hollow(context, palette.Box, pen, way.Before, way.End);
         }
         else
         {
-            GraphEdges.Open(context, pen, way.Second, way.End, doubled: shown.Many(edge));
+            GraphEdges.Open(context, pen, way.Before, way.End, doubled: shown.Many(edge));
         }
     }
 

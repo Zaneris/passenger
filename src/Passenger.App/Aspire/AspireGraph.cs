@@ -35,6 +35,9 @@ public sealed class AspireGraph : GraphPicture<string>
     private readonly Lines lines;
     private string? shown;
 
+    /// <summary>Each edge's way as the nodes stand, laid with them.</summary>
+    private IReadOnlyList<(AspireEdge Edge, EdgeWay Way)> ways = [];
+
     public AspireGraph(Action<string> choose)
     {
         this.choose = choose;
@@ -46,7 +49,9 @@ public sealed class AspireGraph : GraphPicture<string>
     protected override IEnumerable<(string Node, Rect Box)> Placed =>
         nodes.Select(node => (node.Key, new Rect(Canvas.GetLeft(node.Value), Canvas.GetTop(node.Value), NodeWidth, NodeHeight)));
 
-    protected override Rect Drawn => new(0, 0, canvas.Width is double width && double.IsFinite(width) ? width : 0, canvas.Height is double height && double.IsFinite(height) ? height : 0);
+    /// <summary>The nodes and what their edges reach, which Fit shows whole.</summary>
+    protected override Rect Drawn => ways.Aggregate(new Rect(0, 0, canvas.Width is double width && double.IsFinite(width) ? width : 0,
+        canvas.Height is double height && double.IsFinite(height) ? height : 0), (all, laid) => all.Union(laid.Way.Bounds));
 
     protected override Words NameOf(string node) => Words.Verbatim(drawn.FirstOrDefault(r => r.Name == node).Shown ?? node);
 
@@ -162,6 +167,7 @@ public sealed class AspireGraph : GraphPicture<string>
         canvas.Height = (Inset * 2) + (rows.Count == 0 ? 0 : (rows.Values.Max() * (NodeHeight + RowGap)) - RowGap);
         lines.Width = canvas.Width;
         lines.Height = canvas.Height;
+        ways = Ways(edges);
         lines.InvalidateVisual();
         InvalidateMeasure();
         FitWhenArranged();
@@ -183,9 +189,27 @@ public sealed class AspireGraph : GraphPicture<string>
         }
     }
 
-    /// <summary>The edges under the nodes, each the way every graph's runs (<see cref="GraphEdges.WayOf"/>): from a resource
-    /// to the one it waits for (an arrow) or references (dashed), in the theme's link and muted colours, past the nodes in its
-    /// way.</summary>
+    /// <summary>Each edge's way (<see cref="GraphEdges.WayOf"/>): from a resource's side to the side of the one it waits for
+    /// or references, past the nodes in its way.</summary>
+    private IReadOnlyList<(AspireEdge Edge, EdgeWay Way)> Ways(IReadOnlyList<AspireEdge> edges)
+    {
+        Dictionary<string, Rect> boxes = Placed.ToDictionary(placed => placed.Node, placed => placed.Box, StringComparer.Ordinal);
+        List<AspireEdge> drawn = [];
+        List<EdgeWay> laid = [];
+        foreach (AspireEdge edge in edges)
+        {
+            if (boxes.TryGetValue(edge.From, out Rect from) && boxes.TryGetValue(edge.To, out Rect to))
+            {
+                drawn.Add(edge);
+                laid.Add(GraphEdges.WayOf(from, to, from.Center.Y, to.Center.Y, fromRow: true, roundSides: false,
+                    boxes.Where(box => box.Key != edge.From && box.Key != edge.To).Select(box => box.Value)));
+            }
+        }
+        return [.. drawn.Zip(GraphEdges.Spread(laid))];
+    }
+
+    /// <summary>The edges under the nodes along their ways: an arrow for a wait and a dashed line for a reference, in the
+    /// theme's link and muted colours.</summary>
     private sealed class Lines : Control
     {
         private readonly AspireGraph graph;
@@ -200,21 +224,14 @@ public sealed class AspireGraph : GraphPicture<string>
         {
             IBrush? waits = Tokens.Find(this, TokenKeys.Link);
             IBrush? references = Tokens.Find(this, TokenKeys.TextMuted);
-            Dictionary<string, Rect> boxes = graph.Placed.ToDictionary(placed => placed.Node, placed => placed.Box, StringComparer.Ordinal);
-            foreach (AspireEdge edge in graph.Edges)
+            foreach ((AspireEdge edge, EdgeWay way) in graph.ways)
             {
-                if (!boxes.TryGetValue(edge.From, out Rect from) || !boxes.TryGetValue(edge.To, out Rect to))
-                {
-                    continue;
-                }
                 bool wait = edge.Type == "WaitFor";
                 Pen pen = new(wait ? waits : references, 1.5, wait ? null : new DashStyle([4, 3], 0));
-                (Point start, Point first, Point second, Point end) = GraphEdges.WayOf(from, to, from.Center.Y, to.Center.Y, fromRow: true, roundSides: false,
-                    boxes.Where(box => box.Key != edge.From && box.Key != edge.To).Select(box => box.Value));
-                GraphEdges.Curve(context, pen, start, first, second, end);
+                GraphEdges.Draw(context, pen, way);
                 if (wait)
                 {
-                    GraphEdges.Open(context, pen, second, end);
+                    GraphEdges.Open(context, pen, way.Before, way.End);
                 }
             }
         }
