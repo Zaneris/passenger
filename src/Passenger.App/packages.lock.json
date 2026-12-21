@@ -353,9 +353,9 @@
       },
       "NLayer": {
         "type": "Direct",
-        "requested": "[3.0.1, )",
-        "resolved": "3.0.1",
-        "contentHash": "wmio64yT/zvjGlVaU6uWpjUaj3CkwfPcs2BngElCAc0LA/ORVaPOzqaaq4BGS6gqIp8fa3eZecnWLHUqnR436w=="
+        "requested": "[3.1.1, )",
+        "resolved": "3.1.1",
+        "contentHash": "vIBk3gr/iU/oXBro62eEXeKkQXvlpW7msKf+NSrx1WSHfAZAGoh9t+aJOzIdzxcuYwv+T5n2JuB3u/J4haqmzQ=="
       },
       "Npgsql": {
         "type": "Direct",

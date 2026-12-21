@@ -182,7 +182,7 @@
     <!-- A Godot game's Ogg Vorbis and MP3 sounds decoded to WAV for the system's player; NVorbis's 0.10 line, as 1.0 is
          still a pre-release. -->
     <PackageVersion Include="NVorbis" Version="0.10.5" />
-    <PackageVersion Include="NLayer" Version="3.0.1" />
+    <PackageVersion Include="NLayer" Version="3.1.1" />
     <!-- An SVG file's picture. -->
     <PackageVersion Include="Svg.Skia" Version="6.0.0" />
     <!-- TextMate grammars' tokenizer, with GregsEx's managed regular expressions: colour for every
