@@ -2743,8 +2743,6 @@ public sealed class McpWorkspaceLoadTests : McpRig, IClassFixture<RestoredFolder
         File.WriteAllText(Path.Combine(trusted, "App.csproj"), TestProjects.Console());
         File.WriteAllText(Path.Combine(trusted, "Program.cs"), "System.Console.WriteLine(\"App\");\n");
         await using McpClient client = await Start(["--mcp", trusted], languageServer: false);
-        Assert.True(client.ServerInstructions?.Contains("trusts the folder it was started on", StringComparison.Ordinal) == true,
-            $"The server's instructions leave out that an agent's own Passenger trusts its folder: {client.ServerInstructions}");
         JsonElement workspace = await Call(client, McpTools.Workspace);
         Assert.True(workspace.TryGetProperty("trust", out JsonElement trust) && trust.GetString() == "trusted", $"workspace on an agent's own Passenger's folder answered: {workspace}");
 

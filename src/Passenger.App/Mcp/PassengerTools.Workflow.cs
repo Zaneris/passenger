@@ -423,7 +423,7 @@ public sealed partial class PassengerTools
     private const int MostCommitFiles = 20;
 
     [McpServerTool(Name = McpTools.VcsCheckout, Title = "Check out a branch", Destructive = true), Description(
-        "Checks out a branch (with create, a new one from the head), as the branch menu does; open files take what is on disk after. " +
+        "Checks out a branch (with create, a new one from the head); open files take what is on disk after. " +
         "changes: bring (uncommitted changes go along, as git carries them) or stash (put away first, new files too; vcs_stash pops them).")]
     public Task<string> VcsCheckout(string branch, bool create = false, string changes = "bring", CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -620,7 +620,7 @@ public sealed partial class PassengerTools
 
     [McpServerTool(Name = McpTools.NugetInstall, Title = "Install or remove a package", Destructive = true), Description(
         "Adds a package to project at a version (else the newest on the folder's enabled feeds their minimum publish age lets be chosen), or " +
-        "moves it to that version, as the NuGet window does, restoring from the folder's nuget.config feeds; with remove, takes " +
+        "moves it to that version, restoring from the folder's nuget.config feeds; with remove, takes " +
         "it out. Answers the version installed, the " +
         "files it changed (the project, its packages.lock.json, and Directory.Packages.props under central package management), " +
         "and as nuget_search says them whether that version is vulnerable, with the version that fixes it, or deprecated. " +
@@ -739,7 +739,7 @@ public sealed partial class PassengerTools
         + "without seconds the profile lasts until the program ends, when there is no heap to read: give seconds with memory";
 
     [McpServerTool(Name = McpTools.Profile, Title = "Profile a configuration", Destructive = true), Description(
-        "Profiles a configuration from its start, as Profile does, until it ends or for seconds (then the snapshot; it runs on " +
+        "Profiles a configuration from its start until it ends or for seconds (then the snapshot; it runs on " +
         "until stop). Returns its length, the hot spots by own time (the folder's with source, path:line), the busiest " +
         "thread's hot path, the async operations and what each awaited, and for an Avalonia app its frames: the UI thread's " +
         "median and longest, measure, arrange, render and compositor totals, the layout table by control type with the " +

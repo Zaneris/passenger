@@ -57,76 +57,69 @@ public static partial class McpHost
     /// (<see cref="McpTools.Untrusted"/>), else what its own Passenger does.</summary>
     internal static string Instructions(bool attached) => attached ? AttachedInstructions : OwnInstructions;
 
-    private static readonly string SharedInstructions =
-        "Passenger is a C# IDE (with XAML, MSBuild files and the web languages). These tools act on its open workspace as its user would. " +
-        "Lines and columns count from 1; relative paths are the open folder's; a file outside it, but in a project a trusted solution or AppHost names beside it, is read only where definition and usages lead (a package's file, generated or decompiled code) and never changed. Parameters several tools share: configuration, a run " +
-        "configuration (the chosen one by default); arguments, a command line in place of its own; waitSeconds, how long a call " +
-        "waits for the program to stop or end, or to be up: its UI shown (an AppHost's, its resources), its host listening, or " +
-        "its app started on a device; session, a debugged program as debug_state's sessions name it (by " +
-        "default the one paused, else the only one); resource, an Aspire resource (name or AppHostPath::name), a compose " +
-        "service of the run, or a part of a run of several parts by its Run window tab's name, as workspace lists them, which run " +
-        "and profile start alone, its configuration started if no run has it, and debug_start restarts; terminal, true to start it in a Terminal tab from now on (false: the Run " +
-        "and Debug windows), as Edit Configurations' Use external console; project, a project by its file's name, its name as " +
-        "workspace lists it, or its path; symbol, in place of path, line and column, a C# symbol of the solution's " +
-        "own code by name: Name, Type.Member or Namespace.Type, an overload as Member(string, int), or its documentation id " +
-        "(M:Namespace.Type.Member(System.String)); app, an app_ tool's app: run, debug, profile, a debugged program's or an AppHost " +
-        "service's name, or ide for Passenger's own windows, by default the one running; window, its window: @N, type or \"title\", by " +
-        "default the first; control (and filter), an element of it: @N, an id app_tree shows, or a query: a type (or one it derives " +
-        "from), #name, .class and \"text\" it shows (Button#Save, \"Save\", TextBlock.title), steps joined by / for one inside another " +
-        "(#Panel/Button), [n] for the nth match, a template's part only by its #name or @N; modifiers, keys held as app_key names them; within, a folder or file whose places alone usages or hierarchy lists, whose C# alone clones looks through (a project file: its project's), or whose projects, run configurations, open files and routes workspace; from, the line " +
-        "editor_text, outline, a file's diagnostics, its local_history or usages within it reads on from (editor_text's column, the column of a line cut short), or for clones the group, counted from 1. An answer that would run past 40,000 characters keeps what comes first " +
-        "(usages: every file it can, counted, the first files' places listed) and says how many it left out and how to ask for them, in its " +
-        "more or, after a list, in words; a place's line is shown around its column, 200 characters at most.\n\n" +
-        "Begin with workspace: the folder and solution open, their projects, run configurations and open files (open opens another folder, " +
-        "solution or file). Find your way by meaning rather than by text: find_symbol finds a type or member by name, outline lists a file's " +
-        "types and members with their lines, and symbol_info, definition, usages and hierarchy follow the symbol at a line " +
-        "and column (in C#, else the one the line declares) or named by symbol; find_in_files searches text. editor_text reads a file with its lines numbered; edit changes one as the editor does " +
-        "(an open file the editor has not changed also takes what is written on disk); diagnostics checks it. A file written a moment " +
-        "before is waited for (up to 10 s) until the language server has read it, so rename, refactor and code actions work on what was " +
-        "written: there is no need to wait or try again.\n\n" +
-        "Change code across the solution as the IDE's refactorings do rather than file by file: rename a symbol everywhere, and refactor for " +
-        "Change Signature (every call updated), Move, Safe Delete, Extract Interface, Pull Members Up, Push Members Down, Introduce Field or " +
-        "Parameter, Encapsulate Field, Optimize Imports and Code Cleanup; refactor with describe true answers what its dialog offers and the " +
-        "options to send back, changing nothing. Each change is one step of the IDE's Undo.\n\n" +
-        "build, run, tests_list and tests_run build (and publish), run and test. To debug: breakpoint_set, then debug_start (or debug_attach), debug_step, " +
-        "debug_evaluate, debug_state and debug_continue, each waiting for the program to stop and saying where, with the locals " +
-        "where it stopped. An Avalonia 12 app, a WPF, WinUI or Windows Forms one on Windows, or a MAUI one on Android, an iOS " +
-        "simulator or Mac Catalyst, that run or debug_start starts is looked at and used as a person tests it: app_tree, " +
-        "app_screenshot, app_click, app_type, app_key, app_scroll, app_binding_errors. A Godot game the same, Passenger its remote debugger: its " +
-        "nodes are the elements, input reaching it through a helper node Passenger adds under its root; ide_action app.godot.pauseLoop " +
-        "and app.godot.nextFrame pause its loop and step it a frame, and with app.liveTree.selectElement on, app_click picks the node at " +
-        "a point. Also version control (vcs_status, " +
-        "vcs_commit), NuGet (nuget_search, nuget_install), Problems and Local History (diagnostics with no path, local_history), the settings (settings, " +
-        "settings_set), the container engine (containers, container_exec, container_action), DB Deck's connections, read " +
-        "alone (database), and Passenger's own " +
-        "window (the app_ tools with app ide, ide_action, which refuses an action a tool does, naming it).";
+    /// <summary>Which tool does what, by what an agent sets out to do, told first in either mode: a client may show an agent the
+    /// tools by name alone, and Claude Code cuts the instructions at 4,096 characters, so both modes' whole texts fit there.
+    /// A tool is named from <see cref="McpTools"/>.</summary>
+    private const string ByTask = $"""
+        Passenger is an IDE for C# and .NET, and these tools act on the workspace it has open. For C# it answers from the compiler: ask it who calls, uses, overrides or declares something, and have it change code across the solution, rather than searching and editing text. It also knows XAML, project files, GDScript and the web languages.
 
-    private static readonly string Attached =
-        "Attached to a person's Passenger (--mcp-attach), the first call joins the Passenger window open on the agent's folder (the folder " +
-        "after --mcp-attach, else the agent's working folder), else one open on a folder inside it. With none open, it has the running " +
-        "Passenger open that folder, or starts Passenger on it, in a window the person sees, and waits for it. An open of a folder another " +
-        "window is on, or of a file only another's folder holds, goes to that window, where the agent works from then. Unless the person " +
-        "has turned on Enable MCP server, or let agents into that folder always, the window asks them to let the agent in. The person " +
-        "is also asked before a call of a tool that " +
-        "changes something (edit, rename, build, run, debug_start, breakpoint_set, debug_evaluate, vcs_commit, the app_ tools' input and the " +
-        "like; reading, save_all, stop and stepping never ask), allowing that call alone, or the tool for any agent until the window closes or always in the folder, an app_ " +
-        "tool's input to app ide apart from an app's; and before it opens another folder in their window. An agent about to change " +
-        "several things asks once with request_full_access, which the person may answer by allowing every tool, for it until it disconnects, or as a tool's. " +
-        "A call waits for each answer 2 minutes at most, telling its progress meanwhile when asked to; one refused or left unanswered says so, and a later call asks " +
-        "again. A file the agent opens or edits there comes in a tab behind the person's, whose tab, caret and keys stay as they were. " +
-        "Where the person has not trusted the folder, none of its code runs and none of the feeds it names is asked until they trust it: " +
-        $"{Plural.Listed([.. McpTools.Untrusted.Keys])} are refused at once, as are ide_action's actions that would run its code (building it " +
-        "among them) and C# answers, as its C# language server does not start.";
+        Begin with {McpTools.Workspace}: the open folder, its projects, run configurations and open files. {McpTools.Open} opens another folder, solution or file.
+
+        Find code
+        - {McpTools.Hierarchy}: who calls a method, what it calls, and what implements, overrides or derives from a symbol.
+        - {McpTools.Usages}: every place a symbol is used. {McpTools.Definition}: where it is declared. {McpTools.SymbolInfo}: its signature and documentation.
+        - {McpTools.FindSymbol}: a type or member by name. {McpTools.Outline}: a file's types and members. {McpTools.Clones}: duplicated code. {McpTools.Dependencies}: what each project, namespace and type uses. {McpTools.FindInFiles}: text.
+
+        Change code
+        - {McpTools.Edit} changes a file, and {McpTools.EditorText} reads one. A file you write on disk yourself is taken in too: no need to wait.
+        - {McpTools.Rename}: a symbol, everywhere it is used.
+        - {McpTools.Refactor}: change a signature and its calls, move, safely delete, extract an interface, pull members up, push them down, clean up code and more. With describe true it answers the options to send.
+        - {McpTools.CodeActions}: the fixes and refactorings offered at a place. {McpTools.ApplyCodeAction} applies one.
+
+        Check, build and test
+        - {McpTools.Diagnostics}: a file's errors and warnings, or with no path the Problems list. {McpTools.Build} builds or publishes.
+        - {McpTools.TestsRun}: every test, or those whose full name contains filter. {McpTools.TestsList} lists them.
+
+        Run and debug
+        - {McpTools.Run} starts a run configuration, {McpTools.Output} reads what it wrote, {McpTools.Stop} ends it. {McpTools.HotReload} applies edits as it runs. {McpTools.Profile}: where its time goes.
+        - To see why code throws or goes wrong: {McpTools.BreakpointSet} on a line, method or exception, then {McpTools.DebugStart}, {McpTools.DebugAttach}, or {McpTools.TestsRun} with debug. Each waits for the stop and answers its place and locals. Then {McpTools.DebugEvaluate}, {McpTools.DebugStep} (back too) and {McpTools.DebugContinue}.
+
+        Use an app's UI
+        - Start it with {McpTools.Run} or {McpTools.DebugStart}. {McpTools.AppTree} lists its elements, {McpTools.AppScreenshot} shows it, and {McpTools.AppClick}, {McpTools.AppType}, {McpTools.AppKey} and {McpTools.AppScroll} use it as a person would. {McpTools.AppDetails}: why an element looks as it does.
+        - The app is an Avalonia 12, WPF, WinUI, Windows Forms, MAUI or Godot one, or with app ide, Passenger itself.
+
+        Also: git (vcs_), packages (nuget_), earlier versions of files ({McpTools.LocalHistory}), {McpTools.Containers}, logs, traces and metrics ({McpTools.Telemetry}), databases, read only ({McpTools.Database}), a shell ({McpTools.TerminalRun}), {McpTools.Settings}, and the IDE's other commands ({McpTools.IdeAction}, listed by {McpTools.IdeActions}).
+        """;
+
+    /// <summary>What a person's window asks them, and what it refuses while its folder is not trusted.</summary>
+    private static readonly string Attached = $"""
+        Beside a person
+        - Your first call joins the window a person has open on your folder, or opens one. They may be asked to let you in.
+        - They may be asked before each call that changes something ({McpTools.Edit}, {McpTools.Build}, {McpTools.Run}, {McpTools.VcsCommit}, {McpTools.AppClick} and the like) or opens another folder. The call waits up to 2 minutes and says if it was refused; a later one asks again. Reading, stepping, {McpTools.Stop} and {McpTools.SaveAll} never ask.
+        - Before several changes, call {McpTools.RequestFullAccess}, which asks once for them all.
+        - Files you open or edit come in a tab behind theirs.
+        - Until they trust the folder, none of its code runs: questions about C# are refused, as are {Plural.Listed([.. McpTools.Untrusted.Keys])}.
+        """;
 
     private const string Own =
-        "Passenger --mcp FOLDER is an agent's own IDE with no window, which asks nothing, trusts the folder it was started on (the agent " +
-        "runs there already), and runs apps where nobody sees them (an Avalonia app on its headless platform), saying so when one cannot " +
-        "run there.";
+        "This Passenger is your own. It has no window, asks nobody and trusts the folder it was started on. Apps run where nobody sees them; one that can't says so.";
+
+    /// <summary>What a parameter means wherever a tool has it, said once here rather than on each.</summary>
+    private const string SharedParameters = $"""
+        Parameters several tools share
+        - Lines and columns count from 1. Relative paths are the open folder's.
+        - symbol: a C# symbol by name, in place of path, line and column: Name, Type.Member, Namespace.Type, or Member(string, int) for one overload.
+        - within: the folder or file that {McpTools.Usages}, {McpTools.Hierarchy}, {McpTools.Clones} or {McpTools.Workspace} answers about.
+        - control: an app's element, by the @id {McpTools.AppTree} shows or a query: type, #name, .class or "text" (Button#Save), / for one inside another (#Panel/Button), [2] for the second.
+        - session: which debugged program, as {McpTools.DebugState} names them.
+        - resource: one service or project of a run, as {McpTools.Workspace} names it.
+        - waitSeconds: how long to wait for the program to stop, end or be up.
+        """;
 
     // After the parts they are made of, which a static field's initializer reads in the order they are written.
-    private static readonly string AttachedInstructions = $"{SharedInstructions}\n\n{Attached}";
+    private static readonly string AttachedInstructions = $"{ByTask}\n\n{Attached}\n\n{SharedParameters}";
 
-    private static readonly string OwnInstructions = $"{SharedInstructions}\n\n{Own}";
+    private const string OwnInstructions = $"{ByTask}\n\n{Own}\n\n{SharedParameters}";
 
     /// <summary>The server as an agent sees it, whichever way it is reached.</summary>
     internal static Implementation ServerInfo => new()

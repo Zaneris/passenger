@@ -67,7 +67,7 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.SettingsSet, Title = "Change settings", Destructive = true), Description(
-        "Changes settings as the Settings dialog's OK does: changes maps each name settings lists to a JSON value of its kind " +
+        "Changes settings: changes maps each name settings lists to a JSON value of its kind " +
         "({\"editorFontSize\": 15, \"theme\": \"Dark\"}): a number brought into its range, text (null for none), a choice by " +
         "name, an object's members to change. Anything Settings lacks or refuses is refused, changing nothing. On a person's window the " +
         "change is theirs, kept; Enable MCP server, agentFolders and each setting naming a program Passenger runs or a server it asks are theirs alone. Returns each as it was and is now.")]
@@ -234,7 +234,7 @@ public sealed partial class PassengerTools
     // Find in Files
 
     [McpServerTool(Name = McpTools.FindInFiles, Title = "Find in Files", ReadOnly = true), Description(
-        "Every match of text in the folder's files, as Find in Files finds them: an open file as the editor has it, every " +
+        "Every match of text in the folder's files: an open file as the editor has it, every " +
         "other text file on disk (binary and very large files left out, and build output, dependencies and version control " +
         "unless the directory scope is inside one), each with its line's text, at most limit (1000; capped says so); stopped names the files a regex ran too long in. scope: solution (the default; project or directory given alone takes its own), project (project, a .shproj too), " +
         "directory (directory, its subdirectories unless recursive is false), openFiles, currentFile or recentlyViewed. mask: " +
@@ -264,7 +264,7 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.ReplaceInFiles, Title = "Replace in Files", Destructive = true), Description(
-        "Replaces every match find_in_files finds (its text, options, scope and mask) with replacement, as Replace All does, as " +
+        "Replaces every match find_in_files finds (its text, options, scope and mask) with replacement, as " +
         "one Undo step: an open file's saved; a closed one's in its own encoding (UTF-8 where that cannot hold the " +
         "replacement, as the answer says). A regex's replacement takes its groups ($1, ${name}) and \\n, \\t, \\\\ for a line break, a tab, a backslash; " +
         "every line break is written as the file's own. Returns how many matches in " +
@@ -569,8 +569,8 @@ public sealed partial class PassengerTools
     private const int MostRowFiles = 10;
 
     [McpServerTool(Name = McpTools.LocalHistoryRevert, Title = "Revert to a Local History version", Destructive = true), Description(
-        "Puts a file or folder back as it was before Local History's change set set, as Revert Selected and Later Changes " +
-        "does: an open file's text as one Undo step, saved; a closed one's bytes; a file that did not exist then deleted. The " +
+        "Puts a file or folder back as it was before Local History's change set set: " +
+        "an open file's text as one Undo step, saved; a closed one's bytes; a file that did not exist then deleted. The " +
         "revert is kept in the history too.")]
     public Task<string> LocalHistoryRevert(string path, long set, CancellationToken cancel = default) =>
         OnUi(cancel, async () =>
@@ -586,7 +586,7 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.LocalHistoryLabel, Title = "Put a Local History label", Destructive = false), Description(
-        "Puts a label across the folder's Local History now, as Put Label does: a point local_history lists by its name, to go " +
+        "Puts a label across the folder's Local History now: a point local_history lists by its name, to go " +
         "back to with local_history_revert.")]
     public Task<string> LocalHistoryLabel(string name, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {

@@ -311,6 +311,20 @@ public abstract class McpRig : IDisposable
         }
     }
 
+    /// <summary>What a server tells its agent as it connects, held to what an agent reads of it: whole within the characters
+    /// Claude Code keeps, and naming the tools that mean something only beside a person (<see cref="McpTools.AttachedOnly"/>)
+    /// where <paramref name="attached"/> alone.</summary>
+    protected static string Told(McpClient client, bool attached)
+    {
+        const int Kept = 4096;
+        string told = client.ServerInstructions ?? string.Empty;
+        Assert.True(told.Length is > 0 and <= Kept, $"The instructions of an agent {(attached ? "beside a person" : "with a Passenger of its own")} are {told.Length} characters, "
+            + $"of which Claude Code keeps {Kept}, so its agent never reads: {(told.Length > Kept ? told[Kept..] : "any, as there are none")}");
+        Assert.True(McpTools.AttachedOnly.All(tool => told.Contains(tool, StringComparison.Ordinal) == attached),
+            $"The instructions of an agent {(attached ? "beside a person leave out" : "with a Passenger of its own name")} a tool only a person's window has: {told}");
+        return told;
+    }
+
     /// <summary>A window over a folder whose person has let agents in; with no C# language server for a test whose agent
     /// asks nothing of C# code.</summary>
     protected static MainWindow AgentsWindow(string at, bool languageServer = true)

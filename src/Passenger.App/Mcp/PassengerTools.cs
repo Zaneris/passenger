@@ -676,7 +676,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Definition, Title = "Go to definition", ReadOnly = true), Description(
-        "Where the symbol at a position is declared, as Go to Declaration goes: a library's C# symbol in the read-only code the " +
+        "Where the symbol at a position is declared: a library's C# symbol in the read-only code the " +
         "language server writes (its sources, else decompiled), where usages work too. Beyond the language servers': from XAML, " +
         "the C# or XAML declaring a type, property, event, resource or element, a theme's XAML by Source Link; package.json's dependencies and npm " +
         "run scripts; a compose file's build (Dockerfile, project), names, variables (.env) and env_files; Aspire's AddProject, " +
@@ -716,8 +716,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Usages, Title = "Find usages", ReadOnly = true), Description(
-        "Every place the symbol at a position is used, its declaration included, as Find Usages finds them (a C# symbol's in " +
-        "XAML too), by file, each as line:column and its line's text, after the C# symbol the place took; in XAML, an " +
+        "Every place the symbol at a position is used, its declaration included and a C# symbol's uses in " +
+        "XAML too, by file, each as line:column and its line's text, after the C# symbol the place took; in XAML, an " +
         "element's name in its file, code-behind and C# expressions, a resource's key across the project, or a C# type or " +
         "member as from its declaration; a CSS class or id, in pages and scripts; a Reqnroll step's or its definition's, every step bound. JSON " +
         "and MSBuild files have none.")]
@@ -919,7 +919,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.Hierarchy, Title = "Call or type hierarchy", ReadOnly = true), Description(
-        "One level of the hierarchy of the symbol at a position, as the Hierarchy window: direction callers (one at each of its " +
+        "One level of the hierarchy of the symbol at a position: direction callers (one at each of its " +
         "calls, by file then line), callees, supertypes, subtypes (a member's: what it overrides or implements, or what " +
         "overrides or implements it, every level), or implementations (Go to Implementation's).")]
     public Task<CallToolResult> Hierarchy(string? path = null, int? line = null, int? column = null, string direction = "callers", string? symbol = null,
@@ -1536,7 +1536,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.Format, Title = "Reformat a file", Destructive = true), Description(
-        "Reformats a file as Reformat Code does, and saves it: XAML and XML (project files, NuGet.config, .resx) by its .editorconfig, " +
+        "Reformats a file and saves it: XAML and XML (project files, NuGet.config, .resx) by its .editorconfig, " +
         "GDScript by Godot's style guide, a .feature file by its gherkin_* editorconfig keys, a web " +
         "language by the formatter its folder names (Oxfmt, Biome) or its Prettier where it formats it, else the language server.")]
     public Task<string> Format(string path, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -1594,7 +1594,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.FindSymbol, Title = "Go to symbol", ReadOnly = true), Description(
         "The solution's own C# and Razor symbols (not packages') whose names match query by substring, initials or camel " +
-        "humps (\"GH\" finds GetHashCode), as Go to Symbol finds and ranks them: the name itself first, then the solution's " +
+        "humps (\"GH\" finds GetHashCode), ranked: the name itself first, then the solution's " +
         "own before what only its source generators declare (in a read-only copy of their code), names starting with it " +
         "before others; an indexer by this[] or Item. Other files' names are in their outline.")]
     public Task<CallToolResult> FindSymbol(
@@ -1970,9 +1970,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.Run, Title = "Run a configuration", Destructive = true), Description(
-        "Runs a configuration as Run does, built first when it says so, and waits for it to end or be up. Returns its output so " +
-        "far and its exit code once it has one; a run refused (one running, a failed build with its errors) is an error. A " +
-        "terminal configuration runs in a Terminal tab (terminal_run types into it); a container configuration answers once its " +
+        "Runs a configuration (the chosen one by default, with arguments in place of its own), built first when it says so, and " +
+        "waits for it to end or be up: its UI shown, its host listening, its app started on a device. With resource, that part " +
+        "alone, its configuration started if no run has it. Returns its output so far and its exit code once it has one; a run " +
+        "refused (one running, a failed build with its errors) is an error. A terminal configuration (terminal true makes it one " +
+        "from now on, false not) runs in a Terminal tab (terminal_run types into it); a container configuration answers once its " +
         "services are up, with each one's state.")]
     public Task<RunResult> Run(
         string? configuration = null,
@@ -2348,7 +2350,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // Unit tests
 
     [McpServerTool(Name = McpTools.TestsRun, Title = "Run unit tests", Destructive = true), Description(
-        "Builds and runs the unit tests, or those whose full name contains filter, as the Unit Tests window does (an explicit test only where filter reaches " +
+        "Builds and runs the unit tests, or those whose full name contains filter (an explicit test only where filter reaches " +
         "its own name, past its class's, as a person picks it, or as its project's xUnit explicit option says), each project " +
         "by the runner its build asks for (Microsoft Testing Platform for xUnit v3, MSTest's and NUnit's runners and TUnit; a Godot game's GUT " +
         "and GoDotTest in Godot; VSTest for the rest). With debug, under the debugger: a stop in a test comes back, and debug_continue goes on. Returns the tally and " +
@@ -2979,9 +2981,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.DebugStart, Title = "Debug a configuration", Destructive = true), Description(
-        "Builds and launches a configuration under the debugger, as Debug does, and waits for a stop, its end or it to be up. " +
-        "Returns where it is. It records the calls of the program's own code from its start (debug_step back) unless record " +
-        "is false or Settings turns recording off (record true records then too).")]
+        "Builds and launches a configuration, chosen as run's, under the debugger, and waits for a stop, its end or it to be up. With " +
+        "resource, that part alone, restarted if it runs. Returns where it is. It records the calls of the program's own code from " +
+        "its start (debug_step back) unless record is false or Settings turns recording off (record true records then too).")]
     public Task<DebugSnapshot> DebugStart(
         string? configuration = null,
         string? arguments = null,
@@ -3332,7 +3334,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.DebugAttach, Title = "Attach to a running program", Destructive = true), Description(
-        "Attaches the debugger to a running .NET program, as Attach to Process does: processId, or program when one has that " +
+        "Attaches the debugger to a running .NET program: processId, or program when one has that " +
         "name, in container when it runs in one (debug_state of processes lists them), or resource. Waits for a stop or its end and " +
         "returns where it is; stop with detach lets it go on, stop ends it.")]
     public Task<DebugSnapshot> DebugAttach(int? processId = null, string? program = null,
@@ -3543,7 +3545,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.DebugSetNextStatement, Title = "Set Next Statement", Destructive = false), Description(
-        "Moves where the paused program goes on to another line of its method, as Set Next Statement does, skipping or " +
+        "Moves where the paused program goes on to another line of its method, skipping or " +
         "repeating the lines between; nothing runs. Returns the new stop.")]
     public Task<DebugSnapshot> DebugSetNextStatement(string path, int line, string? session = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -3560,7 +3562,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     });
 
     [McpServerTool(Name = McpTools.DebugInput, Title = "Type into the program's console", Destructive = true), Description(
-        "Sends a line to the debugged program's standard input, as the Debug window's console does, or types it into a " +
+        "Sends a line to the debugged program's standard input, or types it into a " +
         "terminal configuration's tab, Enter for the newline.")]
     public Task<string> DebugInput(string text, bool newline = true, string? session = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -3590,7 +3592,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.DebugEvaluate, Title = "Evaluate an expression", Destructive = true), Description(
         "Evaluates a C# expression, which may call the program's methods, in a frame of the stopped thread (by default the " +
-        "stop's, whose locals debug_state lists), as the Debug window's evaluate box does; a result with members has a " +
+        "stop's, whose locals debug_state lists); a result with members has a " +
         "reference debug_state opens. With value, a C# expression, assigns it to expression (a local, member or element) as " +
         "Set Value does, answering what it now is. With letThreadsRun, one that said it probably needs another thread runs " +
         "with every thread let go, as the row's Run with every thread does, what they meet meanwhile passed over. With mark, " +
@@ -3675,12 +3677,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // The IDE itself
 
     [McpServerTool(Name = McpTools.IdeAction, Title = "Run an IDE action", Destructive = true), Description(
-        "Runs an IDE action by its id (app.build.rebuildSolution, app.vcs.push...; ide_actions lists them) as its shortcut would, waits " +
+        "Runs an IDE action by its id (app.build.rebuildSolution, app.vcs.push...; ide_actions lists them), waits " +
         "for the work it begins and says what it came to, or says why it cannot; one a tool does is refused, naming the tool. input: app.migrations.add's name (then its output folder, else the context's last), updateTo's " +
         "target, environment's name; app.saveAsLaunchProfile's configuration (else the chosen one); app.targetFramework's framework, as " +
         "Project:net9.0 where several projects target several; app.chooseRunTarget's device, emulator or simulator by name " +
         "(Configuration:name for another configuration's), app.chooseBuildConfiguration's configuration (Release, or " +
-        "Release|x64; none lists them for either).")]
+        "Release|x64; none lists them for either). In a Godot game, app.godot.pauseLoop pauses the loop, app.godot.nextFrame " +
+        "steps it a frame, and with app.liveTree.selectElement on, app_click picks the node at a point.")]
     public Task<string> IdeAction(string action, string? input = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         if (McpTools.Covered.TryGetValue(action, out string? tool))

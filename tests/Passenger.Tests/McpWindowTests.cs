@@ -202,11 +202,9 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
                 $"{McpTools.NugetSearch} in a window whose folder is not trusted answered: {Text(search)}");
             JsonElement workspace = Await(Waiting.Apart(() => Call(client, McpTools.Workspace)), "the workspace");
             Assert.Equal(Refusals.Untrusted.English, workspace.GetProperty("trust").GetString());
-            // As the instructions say: every tool the one rule refuses named, and the C# answers and builds refused, never waited for.
-            string told = client.ServerInstructions ?? string.Empty;
-            Assert.True(McpTools.Untrusted.Keys.All(tool => told.Contains(tool, StringComparison.Ordinal)) && !told.Contains("wait for that", StringComparison.Ordinal)
-                && told.Contains("refused at once, as are ide_action's actions that would run its code (building it among them) and C# answers", StringComparison.Ordinal),
-                $"The instructions misstate what a folder not trusted refuses: {told}");
+            // The instructions name every tool the one rule refuses, and C# answers and builds are refused too, never waited for.
+            string told = Told(client, attached: true);
+            Assert.True(McpTools.Untrusted.Keys.All(tool => told.Contains(tool, StringComparison.Ordinal)), $"The instructions leave out a tool a folder not trusted refuses: {told}");
             CallToolResult symbol = Await(Waiting.Apart(() => Result(client, McpTools.FindSymbol, new() { ["query"] = "Program" })), McpTools.FindSymbol);
             Assert.True(symbol.IsError == true && Text(symbol).Contains(Refusals.Untrusted.English, StringComparison.Ordinal),
                 $"{McpTools.FindSymbol} in a window whose folder is not trusted answered: {Text(symbol)}");

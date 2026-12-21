@@ -47,10 +47,7 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
         string[] built = [.. typeof(PassengerTools).GetMethods().Select(m => m.GetCustomAttribute<McpServerToolAttribute>()?.Name).OfType<string>().Order(StringComparer.Ordinal)];
         Assert.Equal(built, tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         Assert.True(client.ServerCapabilities.Resources is null && client.ServerCapabilities.Prompts is null, "The agent's session offers resources or prompts no window has");
-        foreach (string said in (string[])["Begin with workspace", "refactor with describe true", "in a window the person sees", "the window asks them to let the agent in"])
-        {
-            Assert.True(client.ServerInstructions?.Contains(said, StringComparison.Ordinal) == true, $"The server's instructions leave out \"{said}\": {client.ServerInstructions}");
-        }
+        Told(client, attached: true);
         string sockets = McpHost.SocketFolderFor(state);
         DeleteAtEnd(sockets);
         Assert.NotEqual(McpHost.SocketFolder, sockets);
