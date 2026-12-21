@@ -1572,6 +1572,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">可能使用它的 {project} 未加载到 C# 语言服务器中：{error}</target>
         <note>Why a signpost's usages, or what implements, overrides or derives from it, were not counted: a project that may use the declaration (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. A clause after the words that the usages could not be read.</note>
       </trans-unit>
+      <trans-unit id="WithoutUnloaded">
+        <source>Without the uses in {project}, which did not load into the C# language server: {error}</source>
+        <target state="translated" state-qualifier="leveraged-mt">不含 {project} 中的用法，该项目未加载到 C# 语言服务器中：{error}</target>
+        <note>What a list of a declaration's usages or callers went without: a project that may use it (its own, one referencing its project, or one MSBuild could not read) did not load into the C# language server, which sees none of that project's code; {project} its name, {error} its load's first error as MSBuild or the server said it. Said after the list's count, its first letter made small there.</note>
+      </trans-unit>
       <trans-unit id="InspectionNotRun">
         <source>{rule} could not be run: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">无法运行 {rule}：{why}</target>

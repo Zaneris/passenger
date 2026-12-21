@@ -413,6 +413,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             A_file_in_no_project_the_server_loaded_says_its_usages_are_not_counted_asking_the_server_once_and_an_agents_usages_there_say_why);
         Flow.Step("a member a project that failed to load may use says its usages are not counted, naming that project, and counts them once it loads",
             A_member_a_project_that_failed_to_load_may_use_says_its_usages_are_not_counted_naming_that_project_and_counts_them_once_it_loads);
+        Flow.Step("Find Usages and Show Usages of a member a project that failed to load may use say they are without its uses, naming it and why",
+            Find_and_show_usages_of_a_member_a_project_that_failed_to_load_may_use_say_they_are_without_its_uses_naming_it_and_why);
     }
 
     /// <summary>Reformat Code of a method, on save as one step of Undo or turned off, changes only its own file and
@@ -2981,17 +2983,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// counted, a press naming the project that did not load and why, and once that project loads its uses are counted.</summary>
     private void A_member_a_project_that_failed_to_load_may_use_says_its_usages_are_not_counted_naming_that_project_and_counts_them_once_it_loads()
     {
-        string folder = PathNames.Canonical(TestFolders.Create("assist-unloaded-"));
-        string web = Path.Combine(folder, "Web", "Web.csproj");
-        string referencing = "  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n";
-        TestFolders.Write(folder, Path.Combine("Lib", "Lib.csproj"), TestProjects.Library());
-        string service = TestFolders.Write(folder, Path.Combine("Lib", "Service.cs"),
-            "namespace Lib;\n\npublic static class Service\n{\n    public static int Twice(int value) => value * 2;\n\n    public static int Four() => Twice(2);\n}\n");
-        TestFolders.Write(folder, Path.Combine("Web", "Program.cs"), "System.Console.WriteLine(Lib.Service.Twice(3));\n");
-        // Read whole by MSBuild, but its design-time build meets an error, so the server takes nothing of it.
-        File.WriteAllText(web, TestProjects.Console().With(referencing + "  <Target Name=\"Broken\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"Web is broken on purpose\" />\n  </Target>\n"));
-        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n");
-        Restore.Run(Path.Combine(folder, "Web"));
+        (string folder, string web, string service) = UnloadedUser();
         MainWindow window = Ui.OpenFolder(folder);
         try
         {
@@ -3008,9 +3000,65 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.WaitFor(() => window.Status == why, () => $"a press on Twice's '{uncounted}' to say '{why}', where the window says '{window.Status}'");
 
             // Mended, Web loads, and its use of Twice is counted with Four's.
-            File.WriteAllText(web, TestProjects.Console().With(referencing));
+            File.WriteAllText(web, TestProjects.Console().With(UsesLib));
             string counted = Passenger.Languages.CSharp.SignpostDeclarations.Usages(2).Shown;
             Ui.WaitFor(() => Said(4) == counted, () => $"Twice's signpost to say '{counted}' once Web loads, where it says '{Said(4)}' (C# {window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>Web's reference to Lib, as its project file writes it.</summary>
+    private const string UsesLib = "  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n";
+
+    /// <summary>A solution of Lib, whose Service.Twice its own Four uses, and Web, which uses it too but whose design-time
+    /// build meets an error, so the C# language server takes nothing of it though MSBuild reads it whole (#3371): the folder,
+    /// Web's project file and Service.cs.</summary>
+    private static (string Folder, string Web, string Service) UnloadedUser()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("assist-unloaded-"));
+        string web = Path.Combine(folder, "Web", "Web.csproj");
+        TestFolders.Write(folder, Path.Combine("Lib", "Lib.csproj"), TestProjects.Library());
+        string service = TestFolders.Write(folder, Path.Combine("Lib", "Service.cs"),
+            "namespace Lib;\n\npublic static class Service\n{\n    public static int Twice(int value) => value * 2;\n\n    public static int Four() => Twice(2);\n}\n");
+        TestFolders.Write(folder, Path.Combine("Web", "Program.cs"), "System.Console.WriteLine(Lib.Service.Twice(3));\n");
+        File.WriteAllText(web, TestProjects.Console().With(UsesLib + "  <Target Name=\"Broken\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"Web is broken on purpose\" />\n  </Target>\n"));
+        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n  <Project Path=\"Web/Web.csproj\" />\n</Solution>\n");
+        Restore.Run(Path.Combine(folder, "Web"));
+        return (folder, web, service);
+    }
+
+    /// <summary>Find Usages and Show Usages of a member Web may use, which did not load (#3371): what they find, Lib's use
+    /// alone, is listed with what the search went without, the uses in Web, naming it and why, in the Find window, the popup
+    /// and the status bar alike, never as if it were all of them.</summary>
+    private void Find_and_show_usages_of_a_member_a_project_that_failed_to_load_may_use_say_they_are_without_its_uses_naming_it_and_why()
+    {
+        (string folder, string web, string service) = UnloadedUser();
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile(service);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true } csharp && csharp.FailedLoadOf(web) is not null,
+                () => $"Web's load to fail as Lib loads (C# {window.CSharpService?.State})", TimeSpan.FromMinutes(3));
+            string without = Refusals.WithoutUnloaded("Web", window.CSharpService!.FailedLoadOf(web)!.Said).Uncapitalized().Shown;
+
+            Ui.PlaceAfter(editor, "int Twi");
+            Ui.Run(window, AppActions.FindUsages);
+            Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), () => $"Find Usages of Twice in the Find window ({window.Status})");
+            Assert.True(window.Status?.EndsWith(without, StringComparison.Ordinal) == true,
+                $"Find Usages of Twice, which Web may use but did not load, said '{window.Status}', not that it went without Web's uses: '{without}'");
+
+            window.EditorArea.CodeEditor.Focus();
+            Ui.PlaceAfter(editor, "int Twi");
+            Ui.Run(window, AppActions.ShowUsages);
+            Ui.WaitFor(() => window.Assist.AtLine is Passenger.App.Navigation.UsagesPopup, () => $"Show Usages of Twice ({window.Status})");
+            Assert.True(window.Status?.EndsWith(without, StringComparison.Ordinal) == true,
+                $"Show Usages of Twice, which Web may use but did not load, said '{window.Status}', not that it went without Web's uses: '{without}'");
+            Ui.Press(window, "ESCAPE");
         }
         finally
         {

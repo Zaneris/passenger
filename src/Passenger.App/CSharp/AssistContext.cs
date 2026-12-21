@@ -268,6 +268,10 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// the Find window rather than chosen in a popup.</summary>
     public Func<bool> KeepsPlaces { get; set; } = () => false;
 
+    /// <summary>What a list of the uses of what a file declares went without (<see cref="ProjectSession.UsesWithout"/>);
+    /// null where it went without none.</summary>
+    public Func<OpenDocument, Words?> UsesWithout { get; set; } = _ => null;
+
     /// <summary>Find Usages' answer, for the Find window, or Show Usages' for its popup at an offset: what was searched for,
     /// where it is used, and what the answer went without, when it did.</summary>
     public void ShowUsages(Words title, IReadOnlyList<LspLocation> usages, int? popupAt, Words? note = null) =>

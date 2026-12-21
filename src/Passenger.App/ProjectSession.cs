@@ -542,10 +542,20 @@ public sealed class ProjectSession : IAsyncDisposable
     public Words WhyCSharpCannot(Words what) => CSharp is not { } csharp ? WhyNoCSharp : csharp.IsStopped ? Refusals.CSharpStopped
         : csharp.Unavailable is { } down ? Refusals.CSharpUnavailable(down) : csharp.Unready(what);
 
-    /// <summary>Why the C# language server can't count the uses of what a file declares whole: the file's project, or one that
-    /// may use it (referencing it, or one MSBuild could not read), did not load into it, which then sees none of that project's
-    /// code; null where each loaded, or the file is of no project of the folder's.</summary>
-    public Words? WhyUsesUncounted(string path)
+    /// <summary>Why the C# language server can't count the uses of what a file declares whole (<see cref="UnloadedUser"/>),
+    /// said in the place of a count; null where it can.</summary>
+    public Words? WhyUsesUncounted(string path) =>
+        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.NotLoadedIntoServer(project.Name, failed.Said) : null;
+
+    /// <summary>What a list of the uses or callers of what a file declares went without (<see cref="UnloadedUser"/>), said
+    /// after the list; null where it went without none.</summary>
+    public Words? UsesWithout(string path) =>
+        UnloadedUser(path) is ({ } project, { } failed) ? Refusals.WithoutUnloaded(project.Name, failed.Said) : null;
+
+    /// <summary>The project the C# language server sees none of the uses in of what a file declares, with its load's first
+    /// error: the file's own, or one that may use it (referencing it, or one MSBuild could not read), that did not load into
+    /// it; null where each loaded, or the file is of no project of the folder's.</summary>
+    private (ProjectModel Project, ProjectLoadProblem Failed)? UnloadedUser(string path)
     {
         UiThread.Check();
         IReadOnlyList<ProjectModel> projects = Projects;
@@ -558,7 +568,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             if ((PathNames.Same(project.Path, owner.Path) || users.Contains(project.Path) || !project.IsEvaluated) && csharp.FailedLoadOf(project.Path) is { } failed)
             {
-                return Refusals.NotLoadedIntoServer(project.Name, failed.Said);
+                return (project, failed);
             }
         }
         return null;

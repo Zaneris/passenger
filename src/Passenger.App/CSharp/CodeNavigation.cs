@@ -117,9 +117,11 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
                 stages(null);
             }
             IReadOnlyList<LspLocation> usages = [.. served, .. beside];
+            // A project that may use it did not load: what was found, none too, is said to be without its uses.
+            Words? without = context.UsesWithout(shown);
             if (usages.Count == 0)
             {
-                context.Say(AssistWords.NoUsagesFound);
+                context.Say(without is null ? AssistWords.NoUsagesFound : Clauses.Then(AssistWords.NoUsagesFound, without.Uncapitalized()));
                 return;
             }
             int start = context.WordStart(offset);
@@ -129,8 +131,9 @@ internal sealed class CodeNavigation(AssistContext context, PopupPlacement popup
                 end++;
             }
             string name = Editor.Document.Snapshot.GetText(start, end - start);
+            Words? untakenNote = untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Path.GetFileName(u.Path))]) : null;
             context.ShowUsages(name.Length > 0 ? AssistWords.UsagesOf(Words.Verbatim(name)) : AssistWords.UsagesOfSymbol, usages, inPopup ? asked : null,
-                untaken.Count > 0 ? Refusals.Untaken([.. untaken.Select(u => Path.GetFileName(u.Path))]) : null);
+                untakenNote is null ? without : without is null ? untakenNote : Clauses.Then(untakenNote, without.Uncapitalized()));
         }
         catch (LanguageServerFailed failed)
         {
