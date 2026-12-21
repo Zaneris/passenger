@@ -28,6 +28,26 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-21
+
+- `DockerFilesTests`' `Add_docker_compose_says_what_sql_server_runs_through_on_an_arm_engine_…`, CI 50892064217 (Linux and
+  macOS report lanes), at 431a39286: "Waited 180 s for compose.yaml's run configuration: [Orders, Orders: Dockerfile]".
+  **The IDE**: a list of run configurations made again kept what the folder's compose files made before (7598abd53), as
+  one of a solution read again with the same projects did since 1c45f4172, and the watcher left the list alone where the
+  solution was written in the same batch, so the compose file Add Docker Compose wrote with the solution was looked for
+  by no one. The files a kept list was read from are asked again now, off the window's thread (2cf016c3a, #3432).
+- `AspireTests`' `A_real_AppHost_runs_reruns_and_hot_reloads_through_the_window_restarting_only_what_changed`, step 3, the
+  same run and CI 50821907288 (Linux report lane): "Filter not matched in collection. Collection: []". **The test**: it
+  looked for a console holding the chosen log's JSON, where a log's details read as tables since 3ae24d4b1 (#3365); it
+  reads the tables (96476f7f3, #3432).
+- `GodotStringsTests`' `A_projects_names_complete_check_lead_and_rename_in_its_strings`, step 1 (Linux and Windows report
+  lanes: "Waited 180 s for jump, ui_accept to be offered"), `NewGodotGameTests`' `A_new_godot_game_is_made_opens_builds_and_runs`,
+  step 2 (Linux: "Index was out of range") and `StagingTests`' `Changes_files_and_lines_staged_and_unstaged_are_what_git_holds_…`,
+  step 1 (Windows: "Stage has no keys in the keymap in force"), the same run. **The test before them**: VimModeTests' step
+  of Ctrl+D under every keymap (db97ca4fc) left Emacs' keymap in force for the process, and the shards had dealt it to
+  the same process ahead of them. The four classes run in that order fail alike on Windows, and pass with the process's
+  settings put back after each window test (e5b0e02da, #3431).
+
 ## 2026-12-19
 
 - `ThemeBackgroundTests`' step of a key under a theme's picture, CI 49614365457 (Windows x64), at 51492606f, as written
