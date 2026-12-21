@@ -56,8 +56,33 @@ public sealed class HintList : IReadOnlyList<InlayHint>
     }
 
     /// <summary>Whether a hint ends the text before it (a type, a value), which goes with that text through an edit at its
-    /// offset and is drawn ahead of a parameter's name there, which begins the text after it.</summary>
-    public static bool Trails(InlayHint hint) => hint.Kind != InlayHintKind.Parameter;
+    /// offset and is drawn ahead of a parameter's name or a swatch there, which begin the text after it.</summary>
+    public static bool Trails(InlayHint hint) => hint.Kind is not (InlayHintKind.Parameter or InlayHintKind.Swatch);
+
+    /// <summary>Two lists drawn as one, in drawing order: at one place, a hint of <paramref name="first"/> before one of
+    /// <paramref name="second"/> that stands there on the same side. Either list itself where the other is empty.</summary>
+    public static HintList Merged(HintList first, HintList second)
+    {
+        if (second.Count == 0)
+        {
+            return first;
+        }
+        if (first.Count == 0)
+        {
+            return second;
+        }
+        InlayHint[] all = new InlayHint[first.Count + second.Count];
+        int x = 0;
+        int y = 0;
+        for (int i = 0; i < all.Length; i++)
+        {
+            bool fromFirst = y == second.Count || (x < first.Count && Order(first[x], second[y]) <= 0);
+            all[i] = fromFirst ? first[x++] : second[y++];
+        }
+        return new HintList(Cut(all, 0, all.Length), all.Length);
+
+        static int Order(InlayHint a, InlayHint b) => a.Offset != b.Offset ? a.Offset.CompareTo(b.Offset) : Rank(a).CompareTo(Rank(b));
+    }
 
     /// <summary>The hints carried through edits (sorted and apart, in this list's offsets): text typed at a parameter's name
     /// goes after it, into the argument; at a type or a value, before it, onto what it ends. The runs the edits reach are

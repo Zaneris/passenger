@@ -326,9 +326,8 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         MainWindow window = app.Open("wwwroot/css/site.css", languageServer: false);
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
-        Ui.WaitFor(() => document.ColourMarks.Count == 2, "a swatch beside each line that writes a colour");
-        Assert.Equal([1, 6], document.ColourMarks.Select(m => m.Line));
-        Assert.Equal(Avalonia.Media.Color.FromRgb(0x1b, 0x6e, 0xc2), document.ColourMarks[0].Colour);
+        Ui.WaitFor(() => document.Swatches.Count == 2, "a swatch before each colour the stylesheet writes");
+        Assert.Equal(["#FF1B6EC2", "#FFFFFFFF"], document.Swatches.Select(s => s.Label));
 
         Ui.PlaceAfter(editor, "background-color: #ffffff;");
         Ui.Press(window, "ENTER");
@@ -378,6 +377,23 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         Ui.Run(window, AppActions.Reformat);
         Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains(".card {\n    margin: 0;\n    padding: 4px;\n}", StringComparison.Ordinal),
             "the rule laid out by CSS's formatter, in the file's own indent");
+
+        // A line of three colours, each in its own form: each its own swatch, each picked written in its own form, a name as hex.
+        Ui.PlaceAfter(editor, "padding: 4px;");
+        editor.ApplyEdits([new TextEdit(editor.Selections.Primary.Caret, 0, "\n    background: linear-gradient(#ff6b6b, rgb(72, 219, 251), seagreen);")]);
+        Avalonia.Point[] swatches = [Ui.Swatch(editor, "#ff6b6b"), Ui.Swatch(editor, "rgb(72"), Ui.Swatch(editor, "seagreen")];
+        Assert.True(swatches[0].X < swatches[1].X && swatches[1].X < swatches[2].X && swatches.All(s => s.Y == swatches[0].Y),
+            $"The line's swatches stand at {string.Join(", ", swatches)}, not one before each colour along the line");
+        foreach ((string colour, string was) in (IEnumerable<(string, string)>)[("rgb(72", "#48DBFB"), ("seagreen", "#2E8B57")])
+        {
+            Ui.Click(editor, Ui.Swatch(editor, colour));
+            Assert.Equal(was, window.PickingColour);
+            window.KeyTextInput("#AA0000");
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
+        }
+        Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("linear-gradient(#ff6b6b, rgb(170, 0, 0), #aa0000);", StringComparison.Ordinal),
+            () => $"each colour written in its own form, the name as hex: {editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line)}");
         window.Close();
     }
 

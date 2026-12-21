@@ -72,6 +72,11 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             context.Say(AssistWords.NoLongerFits(fix.Title));
             return;
         }
+        if (now.Opens is { } opens)
+        {
+            opens();
+            return;
+        }
         if (now.Elsewhere is not null)
         {
             // Worked out again on the text as it stands each time it is made.

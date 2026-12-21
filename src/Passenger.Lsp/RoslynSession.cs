@@ -929,6 +929,10 @@ public sealed class LspDocument : IDisposable
         return (await Server.RequestAsync<List<ColorInformation>>(LspMethods.DocumentColor, new DocumentColorParams(Identifier), cancel) ?? [], version);
     }
 
+    /// <summary>The forms the server writes a colour in over a stretch of the text as it stands (CSS's #hex, rgb(), hsl()).</summary>
+    public async Task<IReadOnlyList<ColorPresentation>> ColourPresentationsAsync(LspColor colour, TextRange range, CancellationToken cancel = default) =>
+        await Server.RequestAsync<List<ColorPresentation>>(LspMethods.ColorPresentation, new ColorPresentationParams(Identifier, colour, RangeOf(range)), cancel) ?? [];
+
     /// <summary>The project the server answers for the document in, chosen from its <see cref="ProjectContextsAsync"/>;
     /// null for the one the server chooses.</summary>
     public ProjectContext? Context { get; set; }

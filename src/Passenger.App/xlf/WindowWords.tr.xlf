@@ -898,6 +898,11 @@ Durdur, Passenger’ın başlattığı her şeyi kapattığı gibi onları {leav
         <target state="translated" state-qualifier="leveraged-mt">Açık Çözümler</target>
         <note>The heading, in the dock's or taskbar's menu, of the solution windows open.</note>
       </trans-unit>
+      <trans-unit id="ChooseColour">
+        <source>Choose Color…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Renk seç…</target>
+        <note>Show Fixes and Refactorings' row where the caret stands on a color a file writes: it opens the color picker for that color.</note>
+      </trans-unit>
       <trans-unit id="BrushColourFixed">
         <source>A brush's own color cannot be changed here</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir fırçanın kendi rengi burada değiştirilemez</target>

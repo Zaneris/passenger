@@ -515,7 +515,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
             (IReadOnlyList<ColorInformation> colours, int coloured) = await lsp.ColoursAsync(cancel);
             if (!cancel.IsCancellationRequested && coloured == document.Text.Version)
             {
-                document.ColourMarks = Swatches(lsp, colours);
+                document.Swatches = Editors.ColourSwatches.Of(lsp, colours);
             }
         }
     }
@@ -565,14 +565,6 @@ public sealed class WebDocument : IServerDocument, IDisposable
         return await BackgroundWork.Run(() => PageStylesheets.Unknown(text, razor: false, classes), cancel);
     }
 
-    /// <summary>A swatch in the gutter for each line that writes a colour, the first on the line.</summary>
-    private static IReadOnlyList<ColourMark> Swatches(LspDocument lsp, IReadOnlyList<ColorInformation> colours) =>
-        [.. colours
-            .Select(c => (Line: lsp.Text.Snapshot.GetLineFromOffset(Math.Min(lsp.OffsetOf(c.Range.Start), lsp.Text.Snapshot.Length)), c.Color))
-            .DistinctBy(c => c.Line)
-            .Select(c => new ColourMark(c.Line, Avalonia.Media.Color.FromArgb(Byte(c.Color.Alpha), Byte(c.Color.Red), Byte(c.Color.Green), Byte(c.Color.Blue))))];
-
-    private static byte Byte(double component) => (byte)Math.Clamp(Math.Round(component * 255), 0, 255);
 }
 
 /// <summary>A file's marks of Passenger's own reading as its last server had them: those beside the server's

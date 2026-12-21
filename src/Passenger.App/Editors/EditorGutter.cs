@@ -80,9 +80,6 @@ public static class EditorGutters
         /// <summary>The run icons its gutter shows: run configurations' and routes'.</summary>
         public IReadOnlyList<RunMark> RunMarks => EditorGutter.Of(editor)?.Marks.RunMarks ?? [];
 
-        /// <summary>The colours' swatches its gutter shows.</summary>
-        public IReadOnlyList<ColourMark> ColourMarks => EditorGutter.Of(editor)?.Marks.ColourMarks ?? [];
-
         /// <summary>The text per line its gutter's annotations column shows (Git blame's), empty for none.</summary>
         public IReadOnlyList<string?> GutterAnnotations => EditorGutter.Of(editor)?.Blame.Labels ?? Vcs.BlameLabels.None;
     }

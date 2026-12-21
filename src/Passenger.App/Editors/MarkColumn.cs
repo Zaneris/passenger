@@ -21,12 +21,8 @@ public sealed record SceneMark(int Line, IReadOnlyList<SceneLead> Leads);
 /// <summary>Where a scene mark leads: its words, the scene's file, and the line (from zero) to go to.</summary>
 public sealed record SceneLead(Words Words, string File, int Line);
 
-/// <summary>A colour a line (from zero) writes or names, shown as a swatch right of the line numbers; a click on it opens
-/// its picker. <see cref="Data"/> is what the language knows it by.</summary>
-public readonly record struct ColourMark(int Line, Color Colour, object? Data = null);
-
 /// <summary>The gutter's column right of the line numbers: one icon a line, the execution point's arrow before a test's run
-/// icon before a run configuration's before a colour's swatch before a scene mark's before a feature step's outcome, and
+/// icon before a run configuration's before a scene mark's before a feature step's outcome, and
 /// the breakpoints' dots over the
 /// numbers, the number giving way, each read from the file shown for the lines on screen. A press within
 /// <see cref="Reach"/> of its left edge, as its icons reach into the change bars beside it, is its on a line with an icon:
@@ -42,7 +38,6 @@ public sealed class MarkColumn : IGutterColumn
     private readonly DebugMarks debug = new();
     private readonly Dictionary<int, TestMarkKind> tests = [];
     private readonly HashSet<int> runs = [];
-    private readonly Dictionary<int, Color> colours = [];
     private readonly HashSet<int> scenes = [];
     private readonly Dictionary<int, Passenger.Workspace.Gherkin.StepOutcome> steps = [];
     private readonly FollowedDocument file;
@@ -69,8 +64,6 @@ public sealed class MarkColumn : IGutterColumn
 
     public IReadOnlyList<RunMark> RunMarks => file.Document?.GutterRunMarks ?? [];
 
-    public IReadOnlyList<ColourMark> ColourMarks => file.Document?.ColourMarks ?? [];
-
     public IReadOnlyList<SceneMark> SceneMarks => file.Document?.SceneMarks ?? [];
 
     public IReadOnlyList<StepMark> StepMarks => file.Document?.StepMarks ?? [];
@@ -87,7 +80,7 @@ public sealed class MarkColumn : IGutterColumn
     private void OnFileChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(OpenDocument.LineMarks) or nameof(OpenDocument.TestMarks) or nameof(OpenDocument.RunMarks)
-            or nameof(OpenDocument.RouteMarks) or nameof(OpenDocument.ColourMarks) or nameof(OpenDocument.SceneMarks) or nameof(OpenDocument.StepMarks))
+            or nameof(OpenDocument.RouteMarks) or nameof(OpenDocument.SceneMarks) or nameof(OpenDocument.StepMarks))
         {
             Changed?.Invoke(this, EventArgs.Empty);
         }
@@ -112,12 +105,10 @@ public sealed class MarkColumn : IGutterColumn
         debug.Find(frame.First, frame.Last);
         tests.Clear();
         runs.Clear();
-        colours.Clear();
         scenes.Clear();
         steps.Clear();
         Shown(TestMarks, static m => m.Line, frame, tests, static (into, m) => into[m.Line] = m.Kind);
         Shown(RunMarks, static m => m.Line, frame, runs, static (into, m) => into.Add(m.Line));
-        Shown(ColourMarks, static m => m.Line, frame, colours, static (into, m) => into.TryAdd(m.Line, m.Colour));
         Shown(SceneMarks, static m => m.Line, frame, scenes, static (into, m) => into.Add(m.Line));
         Shown(StepMarks, static m => m.Line, frame, steps, static (into, m) => into.TryAdd(m.Line, m.Outcome));
         double left = frame.Left;
@@ -150,10 +141,6 @@ public sealed class MarkColumn : IGutterColumn
             {
                 // A run configuration's service or image: the run icon a test not yet run has.
                 Testing.TestMarks.Draw(frame, TestMarkKind.NotRun, left, top);
-            }
-            else if (colours.TryGetValue(line, out Color colour))
-            {
-                DrawSwatch(frame, colour, left, top);
             }
             else if (scenes.Contains(line))
             {
@@ -242,14 +229,5 @@ public sealed class MarkColumn : IGutterColumn
             path.LineTo(new Point(x, y + side));
             path.EndFigure(true);
         }
-    }
-
-    /// <summary>A colour's swatch from the column's left edge: a small square of it, ringed so a colour near the gutter's own
-    /// still shows.</summary>
-    private static void DrawSwatch(GutterFrame frame, Color colour, double left, double top)
-    {
-        double size = Math.Min(frame.LineHeight - 6, 12);
-        Rect square = new(left + 5, top + ((frame.LineHeight - size) / 2), size, size);
-        frame.Context.DrawRectangle(frame.Brush(colour), frame.Pen(TokenKeys.Editor_LineNumber, 1), square, 2, 2);
     }
 }

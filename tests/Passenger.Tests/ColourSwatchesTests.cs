@@ -13,14 +13,16 @@ using Passenger.Editor;
 
 namespace Passenger.Tests;
 
-/// <summary>A C# colour's swatch picked while its file changes: the colour chosen is written where the call is as the
-/// file now stands, a line an agent added above it kept, and refused, writing nothing, where the call's own text was
-/// changed meanwhile; and picked in an editor at the window's smallest, where the picker shows whole under its line, or
-/// over it below the navigation bar.</summary>
+/// <summary>A C# colour's swatch, drawn before the colour in its line, picked while its file changes: the colour chosen is
+/// written where the call is as the file now stands, a line an agent added above it kept, and refused, writing nothing,
+/// where the call's own text was changed meanwhile; each colour of a line its own swatch, picked alone.</summary>
 [SameOnEverySystem]
 public sealed class ColourSwatchesTests : IDisposable
 {
     private const string Palette = "class Palette\n{\n    static object Brand = Avalonia.Media.Color.FromRgb(0x33, 0x66, 0x99);\n}\n";
+
+    /// <summary>A line of three colours: two named, one a call.</summary>
+    private const string Theme = "using Avalonia.Media;\n\nclass Theme\n{\n    static object[] All = [Colors.RoyalBlue, Colors.Plum, Color.FromRgb(220, 20, 60)];\n}\n";
 
     private readonly string folder = TestFolders.Create("swatches-");
 
@@ -36,6 +38,44 @@ public sealed class ColourSwatchesTests : IDisposable
         Flow.StepApart<ColourSwatchesTests>("a colour chosen after its call's text was changed writes nothing and says so", t => t.A_colour_chosen_after_its_calls_text_was_changed_writes_nothing_and_says_so());
         Flow.StepApart<ColourSwatchesTests>("a picker closes as an editor window becomes active and the one opened there writes its own colour", t => t.A_picker_closes_as_an_editor_window_becomes_active_and_the_one_opened_there_writes_its_own_colour());
         Flow.StepApart<ColourSwatchesTests>("a shade taken at the square's grey edge keeps the hue the picker had", t => t.A_shade_taken_at_the_squares_grey_edge_keeps_the_hue_the_picker_had());
+        Flow.StepApart<ColourSwatchesTests>("each colour of a line has its own swatch before it and each is picked and written alone", t => t.Each_colour_of_a_line_has_its_own_swatch_before_it_and_each_is_picked_and_written_alone());
+    }
+
+    /// <summary>A line of three colours shows a swatch before each, left to right in the line: a click on the second opens
+    /// the picker on its colour alone and writes over its own text, the others' left as they were, and Choose Color… in
+    /// Show Fixes and Refactorings, with the caret in the third, opens the picker on that one.</summary>
+    private void Each_colour_of_a_line_has_its_own_swatch_before_it_and_each_is_picked_and_written_alone()
+    {
+        string path = TestFolders.Write(folder, "Theme.cs", Theme);
+        MainWindow window = Ui.OpenFolder(folder, 1200, 800, languageServer: false);
+        window.OpenFile(path);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        Point[] swatches = [Ui.Swatch(editor, "Colors.RoyalBlue"), Ui.Swatch(editor, "Colors.Plum"), Ui.Swatch(editor, "Color.FromRgb")];
+        Assert.True(swatches[0].X < swatches[1].X && swatches[1].X < swatches[2].X && swatches.All(s => s.Y == swatches[0].Y),
+            $"The line's swatches stand at {string.Join(", ", swatches)}, not one before each colour along the line");
+        Assert.Equal(Avalonia.Media.Colors.Plum, Ui.Pixel(window, editor.TranslatePoint(swatches[1], window)!.Value));
+
+        Ui.Click(editor, swatches[1]);
+        Assert.Equal("#DDA0DD", window.PickingColour);
+        window.KeyTextInput("#AA0000");
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Assert.Equal("    static object[] All = [Colors.RoyalBlue, Color.FromRgb(170, 0, 0), Color.FromRgb(220, 20, 60)];", editor.Document.Snapshot.GetLineText(4));
+
+        Ui.PlaceAfter(editor, "FromRgb(220");
+        Ui.Run(window, AppActions.QuickFix);
+        string choose = WindowWords.ChooseColour.Shown;
+        Ui.WaitFor(() => window.Assist.Offered.Contains(choose), () => $"'{choose}' among the fixes offered: {string.Join("; ", window.Assist.Offered)}");
+        for (int down = window.Assist.Offered.ToList().IndexOf(choose); down > 0; down--)
+        {
+            Ui.Press(window, "DOWN");
+        }
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Assert.Equal("#DC143C", window.PickingColour);
+        Ui.Press(window, "ESCAPE");
+        window.Close();
     }
 
     /// <summary>A grey has no hue of its own, so a shade taken at the square's left edge leaves the hue as it was: the
@@ -107,7 +147,7 @@ public sealed class ColourSwatchesTests : IDisposable
         using IDisposable watching = Window.WindowOpenedEvent.AddClassHandler<Window>((shown, _) => opened.Add(shown));
         window.OpenFile(accent);
         OpenDocument accentShown = window.EditorArea.Active!;
-        Ui.WaitFor(() => accentShown.ColourMarks.Any(m => m.Line == 2), "the swatch of Accent's colour");
+        Ui.WaitFor(() => accentShown.Swatches.Count == 1, "the swatch of Accent's colour");
         Ui.Press(window, "shift F4");
         Ui.Settle();
         Window editors = opened.LastOrDefault(w => w is not MainWindow && w.IsVisible) ?? throw new Xunit.Sdk.XunitException("Open Tab in New Window opened no window of its own");
@@ -116,7 +156,7 @@ public sealed class ColourSwatchesTests : IDisposable
 
         Pick(window, editor);
         Passenger.App.Xaml.ColourPicker first = window.GetVisualDescendants().OfType<Passenger.App.Xaml.ColourPicker>().Single(p => p.IsEffectivelyVisible);
-        Ui.Click(there, there.GutterColumnPoint(there.Gutter!.Marks, 2));
+        Ui.Click(there, Ui.Swatch(there, "Avalonia.Media.Color.FromRgb"));
         Assert.Equal("#112233", window.PickingColour);
         Assert.False(first.IsAttachedToVisualTree(), "The main window's picker stayed open once an editor in a window of its own became the active one and opened its own");
         Passenger.App.Xaml.ColourPicker second = editors.GetVisualDescendants().OfType<Passenger.App.Xaml.ColourPicker>().Single(p => p.IsEffectivelyVisible);
@@ -142,7 +182,7 @@ public sealed class ColourSwatchesTests : IDisposable
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.Focus();
         OpenDocument shown = window.EditorArea.Active!;
-        Ui.WaitFor(() => shown.ColourMarks.Any(m => m.Line == 2), "the swatch of the colour FromRgb makes");
+        Ui.WaitFor(() => shown.Swatches.Count == 1, "the swatch of the colour FromRgb makes");
         return (window, editor);
     }
 
@@ -157,7 +197,7 @@ public sealed class ColourSwatchesTests : IDisposable
     /// <summary>Opens the picker on the call's swatch, as a click on it does.</summary>
     private static void Pick(MainWindow window, CodeEditor editor)
     {
-        Ui.Click(editor, editor.GutterColumnPoint(editor.Gutter!.Marks, 2));
+        Ui.Click(editor, Ui.Swatch(editor, "Avalonia.Media.Color.FromRgb"));
         Assert.Equal("#336699", window.PickingColour);
     }
 }

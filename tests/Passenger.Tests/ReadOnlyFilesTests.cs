@@ -458,10 +458,7 @@ public sealed class ReadOnlyFilesTests : IDisposable
         string decompiled = Write("MetadataAsSource/Palette.cs", Palette);
         MainWindow window = Open("MetadataAsSource/Palette.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
-        OpenDocument shown = window.EditorArea.Active!;
-        Ui.WaitFor(() => shown.ColourMarks.Any(m => m.Line == 2), "the swatch of the colour Color.Parse makes");
-
-        Ui.Click(editor, editor.GutterColumnPoint(editor.Gutter!.Marks, 2));
+        Ui.Click(editor, Ui.Swatch(editor, "\"#FF0000\""));
         Assert.Equal("#FF0000", window.PickingColour);
         Button choose = window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Choose"));
         Assert.False(choose.IsEnabled, "The colour picker offers Choose over a read-only file's colour");

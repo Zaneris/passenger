@@ -341,8 +341,7 @@ public sealed class DialogButtonsTests : IDisposable
 
             window.OpenFile(palette);
             CodeEditor editor = window.EditorArea.CodeEditor;
-            Ui.WaitFor(() => window.EditorArea.Active?.ColourMarks.Any(m => m.Line == 2) == true, "the swatch of the colour FromRgb makes");
-            Ui.Click(editor, editor.GutterColumnPoint(editor.Gutter!.Marks, 2));
+            Ui.Click(editor, Ui.Swatch(editor, "Avalonia.Media.Color.FromRgb"));
             Assert.True(window.PickingColour is not null, "A click on the swatch opened no colour picker");
             InPlatformOrder(window, "The colour picker", Shown(window, "Choose"), Shown(window, "Cancel"));
             Ui.Press(window, "ESCAPE");

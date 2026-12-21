@@ -724,6 +724,10 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <value>Open Solutions</value>
     <comment>The heading, in the dock's or taskbar's menu, of the solution windows open.</comment>
   </data>
+  <data name="ChooseColour" xml:space="preserve">
+    <value>Choose Color…</value>
+    <comment>Show Fixes and Refactorings' row where the caret stands on a color a file writes: it opens the color picker for that color.</comment>
+  </data>
   <data name="BrushColourFixed" xml:space="preserve">
     <value>A brush's own color cannot be changed here</value>
     <comment>The status bar as a colour picked in the editor belongs to a brush whose colour its text does not write.</comment>

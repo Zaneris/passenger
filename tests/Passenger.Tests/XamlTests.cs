@@ -40,7 +40,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Flow.StepApart("Passenger's own XAML, which compiles, is marked with no problem", () => new XamlTests(app), t => t.Passengers_own_xaml_which_compiles_is_marked_with_no_problem());
         Flow.StepApart("an element's name renames with its code-behind's uses, and Go to Declaration from the code lands on it", () => new XamlTests(app), t => t.An_elements_name_renames_with_its_code_behinds_uses_and_go_to_declaration_from_the_code_lands_on_it());
         Flow.StepApart("an avares path completes from the project's assets, is warned of when missing and goes to its file", () => new XamlTests(app), t => t.An_avares_path_completes_from_the_projects_assets_is_warned_of_when_missing_and_goes_to_its_file());
-        Flow.StepApart("colours show as gutter swatches, and one chosen in the picker is written back as it was written", () => new XamlTests(app), t => t.Colours_show_as_gutter_swatches_and_one_chosen_in_the_picker_is_written_back_as_it_was_written());
+        Flow.StepApart("colours show as swatches before them and one chosen in the picker is written back as it was written", () => new XamlTests(app), t => t.Colours_show_as_swatches_before_them_and_one_chosen_in_the_picker_is_written_back_as_it_was_written());
         Flow.StepApart("a window closed as its preview waits for the previewer is let go", () => new XamlTests(app), t => t.A_window_closed_as_its_preview_waits_for_the_previewer_is_let_go());
     }
 
@@ -1916,16 +1916,13 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         window.Close();
     }
 
-    private void Colours_show_as_gutter_swatches_and_one_chosen_in_the_picker_is_written_back_as_it_was_written()
+    private void Colours_show_as_swatches_before_them_and_one_chosen_in_the_picker_is_written_back_as_it_was_written()
     {
         MainWindow window = app.Open(app.PathOf("MainWindow.axaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument view = window.EditorArea.Active!;
-        int button = editor.Document.Snapshot.GetLineFromOffset(editor.Document.Snapshot.ToString().IndexOf("<Button Name=\"Go\"", StringComparison.Ordinal));
-        // The button's background names the palette's Accent: its swatch is the dark theme's, which the window shows.
-        Ui.WaitFor(() => view.ColourMarks.Any(m => m.Line == button), "the swatch of the brush the button's background names");
-        Assert.Equal(Color.Parse("#3D7BF5"), view.ColourMarks.Single(m => m.Line == button).Colour);
-        Point swatch = editor.TranslatePoint(editor.GutterColumnPoint(editor.Gutter!.Marks, button), window)!.Value;
+        // The button's background names the palette's Accent: its swatch, before the key, is the dark theme's, which the window shows.
+        Point swatch = editor.TranslatePoint(Ui.Swatch(editor, "Accent}"), window)!.Value;
         Assert.Equal(Color.Parse("#3D7BF5"), Ui.Pixel(window, swatch));
 
         window.MouseDown(swatch, MouseButton.Left);
@@ -1941,18 +1938,28 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         string palette = File.ReadAllText(app.PathOf("Styles/Palette.axaml"));
         Assert.Contains("<SolidColorBrush x:Key=\"Accent\" Color=\"#E2A33F\" />", palette, StringComparison.Ordinal);
         Assert.Contains("<SolidColorBrush x:Key=\"Accent\" Color=\"#3574F0\" />", palette, StringComparison.Ordinal);
-        Ui.WaitFor(() => view.ColourMarks.SingleOrDefault(m => m.Line == button).Colour == Color.Parse("#E2A33F"), "the swatch following the palette");
+        Ui.WaitFor(() => view.Swatches.Any(s => s.Label == "#FFE2A33F"), "the swatch following the palette");
+
+        // Two colours more on the button's line: each its own swatch, the second picked and written alone.
+        Replace(editor, "<Button Name=\"Go\"", "<Button BorderBrush=\"#112233\" Foreground=\"#445566\" Name=\"Go\"");
+        Point border = Ui.Swatch(editor, "#112233");
+        Point foreground = Ui.Swatch(editor, "#445566");
+        Assert.True(border.Y == foreground.Y && border.X < foreground.X, $"The line's swatches stand at {border} and {foreground}, not one before each colour along it");
+        Ui.Click(editor, foreground);
+        Assert.Equal("#445566", window.PickingColour);
+        window.KeyTextInput("#AA0000");
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Assert.Contains("<Button BorderBrush=\"#112233\" Foreground=\"#AA0000\" Name=\"Go\"", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
 
         window.OpenFile(app.PathOf("MainWindow.axaml.cs"));
         Ui.Settle();
         CodeEditor code = window.EditorArea.CodeEditor;
-        OpenDocument behind = window.EditorArea.Active!;
         Ui.PlaceAfter(code, "Go.Content = \"Start\";");
         window.KeyTextInput("\n        Go.Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(0x33, 0x66, 0x99));");
         int line = code.CaretPosition.Line;
-        Ui.WaitFor(() => behind.ColourMarks.Any(m => m.Line == line), "the swatch of the colour FromRgb makes");
-        Assert.Equal(Color.Parse("#336699"), behind.ColourMarks.Single(m => m.Line == line).Colour);
-        Ui.Click(code, code.GutterColumnPoint(code.Gutter!.Marks, line));
+        Ui.Click(code, Ui.Swatch(code, "Avalonia.Media.Color.FromRgb(0x33"));
+        Assert.Equal("#336699", window.PickingColour);
         window.KeyTextInput("#AA0000");
         Ui.Press(window, "ENTER");
         Ui.Settle();

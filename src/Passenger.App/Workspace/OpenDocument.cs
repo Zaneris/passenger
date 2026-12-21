@@ -41,7 +41,6 @@ public sealed class OpenDocument : Observable
     /// <summary>The line of each of <see cref="sceneMarks"/>, carried by the text.</summary>
     private AnchoredLine[] sceneLines = [];
     private IReadOnlyList<TestMark> testMarks = [];
-    private IReadOnlyList<ColourMark> colourMarks = [];
     private IReadOnlyList<ChangeMark> changeMarks = [];
     private Vcs.BlameLabels gutterAnnotations = Vcs.BlameLabels.None;
     private IReadOnlyList<int> bookmarks = [];
@@ -691,13 +690,6 @@ public sealed class OpenDocument : Observable
         }
     }
 
-    /// <summary>The colours its lines write or name (XAML's, C#'s), each a swatch in the gutter.</summary>
-    public IReadOnlyList<ColourMark> ColourMarks
-    {
-        get => colourMarks;
-        set => Set(ref colourMarks, value);
-    }
-
     /// <summary>The change bars: the lines that differ from the last commit.</summary>
     public IReadOnlyList<ChangeMark> ChangeMarks
     {
@@ -791,11 +783,19 @@ public sealed class OpenDocument : Observable
     }
 
     /// <summary>The language service's words inside lines (parameter names before arguments), in this text's offsets: the
-    /// decorations' <see cref="HintList"/>, which the text carries through each edit.</summary>
+    /// decorations' <see cref="HintList"/>, which the text carries through each edit, the swatches apart.</summary>
     public IReadOnlyList<InlayHint> InlayHints
     {
-        get => Decorations.InlayHints;
+        get => Decorations.Hints;
         set => Decorations.SetInlayHints(value);
+    }
+
+    /// <summary>The colours its text writes or names (C#'s, XAML's, a web server's), each a swatch before it
+    /// (<see cref="Editors.ColourSwatches"/>), carried through each edit as the hints are.</summary>
+    public IReadOnlyList<InlayHint> Swatches
+    {
+        get => Decorations.Swatches;
+        set => Decorations.SetSwatches(value);
     }
 
     /// <summary>The debugger's text after lines: inline values, the exception it stopped on. Each goes with its line as

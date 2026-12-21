@@ -282,6 +282,11 @@ public sealed partial class CodeEditor
             e.Handled = true;
             return;
         }
+        if (left && point.Position.X >= GutterWidth && ClickSwatch(point.Position))
+        {
+            e.Handled = true;
+            return;
+        }
         if (left)
         {
             PressLink(point.Position, e.KeyModifiers, e.ClickCount);
@@ -393,6 +398,7 @@ public sealed partial class CodeEditor
         Cursor = position.X < GutterWidth || drag.Mode == DragMode.Gutter ? Cursor.Default : IbeamCursor;
         FollowLinks(position, drag.Mode != DragMode.None && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed);
         FollowAbove(position);
+        FollowSwatch(position);
         pointer = position;
         RefreshNumberHover();
         FollowGesture(e.KeyModifiers);

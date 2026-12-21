@@ -898,6 +898,11 @@ Detener los quita {leaving, select, quit {al salir de Passenger} window {al cerr
         <target state="translated" state-qualifier="leveraged-mt">Soluciones abiertas</target>
         <note>The heading, in the dock's or taskbar's menu, of the solution windows open.</note>
       </trans-unit>
+      <trans-unit id="ChooseColour">
+        <source>Choose Color…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elegir color…</target>
+        <note>Show Fixes and Refactorings' row where the caret stands on a color a file writes: it opens the color picker for that color.</note>
+      </trans-unit>
       <trans-unit id="BrushColourFixed">
         <source>A brush's own color cannot be changed here</source>
         <target state="translated" state-qualifier="leveraged-mt">Aquí no se puede cambiar el color propio de un pincel</target>

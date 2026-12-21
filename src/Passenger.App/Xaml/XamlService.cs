@@ -425,16 +425,16 @@ public sealed class XamlService : IDisposable
         }
     }
 
-    /// <summary>A C# file parsed: its colours (Color.Parse, FromRgb and the rest) found off the UI thread, and its
+    /// <summary>A C# file parsed: its colours (Color.Parse, FromRgb and the rest) found off the UI thread, and their
     /// swatches shown when the text is still the one parsed.</summary>
     private async Task ShowColoursAsync(OpenDocument document, Languages.CSharp.ParsedText parsed)
     {
         try
         {
             IReadOnlyList<Passenger.Xaml.Features.ColourUse> colours = await BackgroundWork.Run(() => Passenger.Xaml.Features.Colours.InCSharp(parsed.Root));
-            if (!disposed && document.Text.Snapshot == parsed.Text && (colours.Count > 0 || document.ColourMarks.Count > 0))
+            if (!disposed && document.Text.Snapshot == parsed.Text && (colours.Count > 0 || document.Swatches.Count > 0))
             {
-                document.ColourMarks = Marks(parsed.Text, colours);
+                document.Swatches = Editors.ColourSwatches.Of(parsed.Text, colours);
             }
         }
         catch (Exception error)
@@ -442,11 +442,6 @@ public sealed class XamlService : IDisposable
             IdeErrors.Report(error);
         }
     }
-
-    /// <summary>The gutter's swatches for colours found in a text: a line's first.</summary>
-    internal static IReadOnlyList<ColourMark> Marks(TextSnapshot text, IReadOnlyList<Passenger.Xaml.Features.ColourUse> colours) =>
-        [.. colours.Where(c => c.Offset <= text.Length).Select(c => new ColourMark(text.GetLineFromOffset(c.Offset),
-            Avalonia.Media.Color.FromArgb(c.Colour.A, c.Colour.R, c.Colour.G, c.Colour.B), c))];
 
     /// <summary>The load of the project a XAML file is in, begun if it has not been: the nearest the walk up from it finds,
     /// else the C# project the window lists holding it (<see cref="Listed"/>); null for a file in no C# project. Whether the

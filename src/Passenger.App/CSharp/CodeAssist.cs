@@ -39,6 +39,10 @@ public sealed record EditorFix(Words Title, Words Detail, TextRange Range, strin
     /// command's patience, and saying what it came to.</summary>
     public Func<TextRange, Patience?, Task<RefactorOutcome>>? Elsewhere { get; init; }
 
+    /// <summary>A fix that opens a chooser of its own (a colour's picker), in place of <see cref="Text"/>'s edit, whatever
+    /// is chosen there written as that chooser writes it.</summary>
+    public Action? Opens { get; init; }
+
     /// <summary>A fix that asks for a value before it is made (an AppHost parameter's), in place of <see cref="Text"/>'s
     /// edit: what is asked, whether the answer is a secret (masked as it is typed, never said back), and the fix made from it.</summary>
     public ValueAsked? Asks { get; init; }
@@ -1230,9 +1234,12 @@ public sealed class CodeAssist
         : GeneratedCode.IsCopy(action.File.Path) ? Refusals.Generated(action.File.Name)
         : Refusals.NotCSharp;
 
-    internal IReadOnlyList<EditorFix> OwnFixes(OpenDocument? file, int offset) => actions.OwnFixes(file, offset);
+    /// <summary>Passenger's own fixes at an offset of a file as an agent is offered them: never one that opens a chooser for
+    /// the person (<see cref="EditorFix.Opens"/>), which an agent's own tools do the work of.</summary>
+    internal IReadOnlyList<EditorFix> OwnFixes(OpenDocument? file, int offset) => [.. actions.OwnFixes(file, offset).Where(f => f.Opens is null)];
 
-    internal Task<IReadOnlyList<EditorFix>> OwnFixesAsync(OpenDocument? file, int offset) => actions.OwnFixesAsync(file, offset);
+    /// <summary>As <see cref="OwnFixes"/>, once each language's reading of the file is up to its text.</summary>
+    internal async Task<IReadOnlyList<EditorFix>> OwnFixesAsync(OpenDocument? file, int offset) => [.. (await actions.OwnFixesAsync(file, offset)).Where(f => f.Opens is null)];
 
     /// <summary>The titles of Passenger's own fixes Show Fixes and Refactorings lists first at an offset of a file, in its order.</summary>
     public async Task<IReadOnlyList<string>> OwnFixTitlesAsync(OpenDocument file, int offset) => [.. (await actions.OwnFixesAsync(file, offset)).Select(f => f.Title.English)];

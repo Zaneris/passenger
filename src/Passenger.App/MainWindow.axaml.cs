@@ -204,6 +204,13 @@ public partial class MainWindow : IdeWindow
         });
         Editors.ForEachEditor(editor => editor.CaretLimitReached += (_, _) =>
             status.Text = WindowWords.TooManyCarets(SelectionSet.MaxCount));
+        Editors.ForEachEditor(editor => editor.SwatchClicked += (_, click) =>
+        {
+            if (Editors.Active is { } active)
+            {
+                PickColour(editor, active, click.Swatch, click.Box);
+            }
+        });
         Editors.ForEachGutter(gutter =>
         {
             CodeEditor editor = gutter.Editor;
@@ -323,12 +330,12 @@ public partial class MainWindow : IdeWindow
         AddSignposts();
         assist.AnnotationCard = (annotation, card) => Editors.Active is { } annotated
             && (session.Debug.PinCard(annotated, annotation, card) || godotValues is { } live && live.Card(annotated, annotation, card));
-        // Passenger's own fixes: bindings, compose names, Aspire, configuration and localized keys, layer rules, Godot's checks; each language's own come from its assist.
+        // Passenger's own fixes: bindings, compose names, Aspire, configuration and localized keys, layer rules, Godot's checks, colours; each language's own come from its assist.
         assist.EditorFixesAsked = TestDoubleFixesAsync;
         assist.EditorFixes = (file, offset) => [.. Passenger.App.LiveTree.BindingErrors.Fixes(file, offset, buildRun.PlacedBindings),
             .. session.Web?.Checks.Fixes(file, offset) ?? [], .. assist.AspireFixes(file, offset), .. assist.ComposeReadFixes(file, offset), .. MigrationFixes(file, offset),
             .. assist.ConfigurationFixes(file, offset), .. assist.LocalizationFixes(file, offset), .. assist.LayerFixes(file, offset), .. ProjectLayerFixes(file, offset), .. assist.GodotFixes(file, offset, session.GodotMarks),
-            .. MobileFixes(file, offset), .. PackageFixes(file, offset)];
+            .. MobileFixes(file, offset), .. PackageFixes(file, offset), .. ColourFixes(file, offset)];
         assist.AskValue = AskValueAsync;
         assist.ConfirmFix = (title, text, yes) => Confirm(title.Shown, text.Shown, yes.Shown);
         // The session as each call finds it.
@@ -1415,8 +1422,7 @@ public partial class MainWindow : IdeWindow
     }
 
     /// <summary>A press on an icon of the gutter's marks: a test's menu, a route's or an .http request's, a run
-    /// configuration's, a colour's picker, a scene mark's menu or a feature step's test; false where the line has none of
-    /// these.</summary>
+    /// configuration's, a scene mark's menu or a feature step's test; false where the line has none of these.</summary>
     private bool PressMark(CodeEditor editor, OpenDocument document, GutterClick click)
     {
         if (document.TestMarks.Any(m => m.Line == click.Line))
@@ -1441,7 +1447,7 @@ public partial class MainWindow : IdeWindow
             ShowRunMarkMenu(editor, document, click.Line);
             return true;
         }
-        return PickColour(editor, document, click) || ShowSceneMarkMenu(editor, document, click.Line) || ShowStepRun(document, click.Line);
+        return ShowSceneMarkMenu(editor, document, click.Line) || ShowStepRun(document, click.Line);
     }
 
     /// <summary>At a stop of the person's own, the Breakpoints window steps aside, its edits kept, so the stop's line it may

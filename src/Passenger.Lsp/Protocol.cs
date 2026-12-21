@@ -985,6 +985,11 @@ public sealed record LspColor(double Red, double Green, double Blue, double Alph
 
 public sealed record DocumentColorParams(TextDocumentIdentifier TextDocument);
 
+public sealed record ColorPresentationParams(TextDocumentIdentifier TextDocument, LspColor Color, LspRange Range);
+
+/// <summary>A form a server writes a colour in (<c>rgb(255, 0, 0)</c>), its text the label.</summary>
+public sealed record ColorPresentation(string Label);
+
 // Messages from the server
 
 /// <summary>A message the server logs or shows, and how grave it is.</summary>

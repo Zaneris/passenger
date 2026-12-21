@@ -1925,6 +1925,22 @@ public static class Ui
         Settle();
     }
 
+    /// <summary>The middle of the swatch an editor draws before the colour <paramref name="written"/> writes, at its
+    /// <paramref name="nth"/> place in the text from the first, waited for until it is drawn.</summary>
+    public static Point Swatch(CodeEditor editor, string written, int nth = 0)
+    {
+        string text = editor.Document.Snapshot.ToString();
+        int offset = -1;
+        for (int i = 0; i <= nth; i++)
+        {
+            offset = text.IndexOf(written, offset + 1, StringComparison.Ordinal);
+        }
+        Assert.True(offset >= 0, $"The editor's text holds {written} fewer than {nth + 1} times");
+        WaitFor(() => editor.SwatchBox(offset) is not null, () => $"the swatch before {written}, at {offset}; the swatches stand at "
+            + string.Join(", ", editor.InlayHints.Where(h => h.Kind == InlayHintKind.Swatch).Select(h => h.Offset)));
+        return editor.SwatchBox(offset)!.Value.Center;
+    }
+
     /// <summary>The pointer brought to rest over a control (its centre, or a point in it) as a person's mouse brings it, with
     /// modifiers held when given, once the control is drawn and is what the pointer finds there, as
     /// <see cref="Click(Control, Point?, RawInputModifiers, bool)"/> aims; then lets what it ran land.</summary>

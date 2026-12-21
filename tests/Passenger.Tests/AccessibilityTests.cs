@@ -194,9 +194,7 @@ public sealed class AccessibilityTests : IDisposable
         {
             window.OpenFile(palette);
             CodeEditor editor = window.EditorArea.CodeEditor;
-            OpenDocument shown = window.EditorArea.Active!;
-            Ui.WaitFor(() => shown.ColourMarks.Any(m => m.Line == 2), "the swatch of the colour FromRgb makes");
-            Ui.Click(editor, editor.GutterColumnPoint(editor.Gutter!.Marks, 2));
+            Ui.Click(editor, Ui.Swatch(editor, "Avalonia.Media.Color.FromRgb"));
             Ui.Settle();
             Assert.Equal("#336699", window.PickingColour);
             AutomationPeer[] met = [.. Walk(ControlAutomationPeer.CreatePeerForElement(window))];
