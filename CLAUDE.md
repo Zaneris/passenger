@@ -184,7 +184,8 @@ holds a rule, its failure names the way through, so the line here says the rule 
   and raise events on any thread; Editor, Languages and Terminal on the UI thread. The App crosses from another thread
   only through `UiThread` (`Post`, `Marshal`, `InvokeAsync`), a load's bookkeeping (evaluations landing, the folder
   watcher's batches) posted below input, at Background, a batch of evaluations carried by its own projects (`ProjectFact`,
-  `ReachFact`, `PathPlaces`), never a pass over every project per landing.
+  `ReachFact`, `PathPlaces`), never a pass over every project per landing, a watcher's batch that may change the
+  folder's read through `ProjectSession.ReadAgainHeard`, never `ReadAgain` on the window's thread.
 - **A path read out of a program's or a file's text** (a frame, a compiler's message, a link, a PDB's document) is asked
   of the disk only where `FoundPaths.Askable` lets it (never a share's, a device's or one under an automount root; what
   a project's files name held too, `ProjectInputs`), and opened only through `FoundPaths.FileAsync`, off the window's
@@ -672,7 +673,8 @@ Each names the class that handles it, whose own comments say more.
   (`ConfigureAwaitOptions.ForceYielding`); a closing session's end must not await there (`MainWindow.Ended`); work every
   window shares runs on the thread pool, never the asking thread. A test runner calls the log it is handed on threads of
   its own (VSTest's handlers, a test host's notifications), so it is given `UiThread.Marshal(log)`, never a console's own.
-- **.NET.** A lambda shares its method's closure, so a handler outliving a session is a method; a record whose list
+- **.NET.** A lambda shares its method's closure, so a handler outliving a session is a method, and one capturing a loop's
+  local allocates at every pass, one that continues at once too, so such work is a method of its own; a record whose list
   member is new each read is never equal; `HashCode` is seeded anew per process; `ArrayPool.Shared` loses a thread's
   arrays at a Gen 2; `GC.GetAllocatedBytesForCurrentThread` counts an allocation context's unused rest at a background
   collection, so the unit tests collect blocking (#1355); on macOS the process culture comes from `LANG`/`LC_ALL`, and
