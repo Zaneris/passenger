@@ -143,7 +143,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
     public void Run_configurations_are_chosen_and_run_as_their_projects_and_launch_profiles_make_them()
     {
         Flow.Step("in a solution with an AppHost Runs first choice is the AppHosts configuration", In_a_solution_with_an_AppHost_Runs_first_choice_is_the_AppHosts_configuration);
-        Flow.StepApart("the configurations are listed by their projects names each projects together in its own order", () => new RunConfigurationsTests(folders, built), t => t.The_configurations_are_listed_by_their_projects_names_each_projects_together_in_its_own_order());
+        Flow.StepApart("the configurations are listed by their projects names each projects together in its own order and the first program the solution lists is chosen", () => new RunConfigurationsTests(folders, built), t => t.The_configurations_are_listed_by_their_projects_names_each_projects_together_in_its_own_order_and_the_first_program_the_solution_lists_is_chosen());
         Flow.StepApart("a launch profile runs in the projects RunWorkingDirectory else its output folder told its name and given RunArguments when it names none", () => new RunConfigurationsTests(folders, built), t => t.A_launch_profile_runs_in_the_projects_RunWorkingDirectory_else_its_output_folder_told_its_name_and_given_RunArguments_when_it_names_none());
         Flow.StepApart("a generated configurations logs and traces turned on for an agent are kept with the folder", () => new RunConfigurationsTests(folders, built), t => t.A_generated_configurations_logs_and_traces_turned_on_for_an_agent_are_kept_with_the_folder());
         Flow.StepApart("save as launch profile making launchSettings json follows it without the folders watcher", () => new RunConfigurationsTests(folders, built), t => t.Save_as_launch_profile_making_launchSettings_json_follows_it_without_the_folders_watcher());
@@ -253,8 +253,9 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
 
     /// <summary>The chooser lists the projects' configurations in the order their names read, whatever order the solution
     /// lists the projects in, each project's together in its own order: itself where no profile runs it, else its launch
-    /// profiles as its launchSettings.json lists them (#3233).</summary>
-    private void The_configurations_are_listed_by_their_projects_names_each_projects_together_in_its_own_order()
+    /// profiles as its launchSettings.json lists them (#3233); with none picked, the first program the solution lists is the
+    /// one chosen, as Visual Studio starts it, not the first by name (#3413).</summary>
+    private void The_configurations_are_listed_by_their_projects_names_each_projects_together_in_its_own_order_and_the_first_program_the_solution_lists_is_chosen()
     {
         foreach (string name in (string[])["Zeta", "Alpha"])
         {
@@ -268,6 +269,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, ICl
         {
             string[] listed = ["Alpha: https", "Alpha: http", "Hello", "Zeta"];
             Ui.WaitFor(() => window.Configurations.Count == listed.Length, () => $"each project's configurations: {string.Join(", ", window.Configurations.Select(c => c.Name))}");
+            Assert.True(window.Configuration?.Name == "Zeta", $"With none picked, {window.Configuration?.Name} is chosen, not Zeta, the first program the solution lists");
             Ui.Click(window.FindControl<Button>("RunConfigButton")!);
             ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
             Assert.Equal([.. listed, "Edit Configurations…"], chooser.Items.OfType<MenuItem>().Select(i => i.Header as string));

@@ -19,6 +19,10 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
 
     /// <summary>What making the list keeps for the next batch of evaluations (<see cref="GenerationKept"/>).</summary>
     private readonly GenerationKept generation = new();
+
+    /// <summary>The solution's projects by their place in it, taken once for each read of its file (<see cref="FirstListed"/>),
+    /// by what it was read from: a batch of evaluations landing gives the solution anew, its projects as evaluated.</summary>
+    private (string Solution, IReadOnlyList<Passenger.Host.Stamp> Read, Dictionary<string, int> Places)? listed;
     private StateDocument<RunConfigurationsState>? kept;
 
     /// <summary>The person's changes to generated configurations by their names, paths full (<see cref="ConfigurationEdit"/>);
@@ -133,6 +137,37 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     /// where any changed since.</summary>
     public void ConfigureAsKept(IReadOnlyList<ProjectModel> projects) => Configure(projects, picked ? preferred : null, asKept: true);
 
+    /// <summary>The configuration of the program the solution lists first, in its own order, a project's first where it makes
+    /// several; null with no solution, or none of its projects making one. A batch landing asks this of the configurations
+    /// made alone: the solution's places are taken once for each read of its file.</summary>
+    private RunConfiguration? FirstListed(IReadOnlyList<RunConfiguration> generated)
+    {
+        if (workspace?.Invoke() is not { Solution: { } solution } read)
+        {
+            return null;
+        }
+        if (listed is not { } kept || !ReferenceEquals(kept.Read, read.ReadFrom) || !PathNames.Same(kept.Solution, solution.Path))
+        {
+            Dictionary<string, int> places = new(PathNames.Comparer);
+            foreach (ProjectModel project in solution.Projects)
+            {
+                places.TryAdd(project.Path, places.Count);
+            }
+            kept = (solution.Path, read.ReadFrom, places);
+            listed = kept;
+        }
+        RunConfiguration? first = null;
+        int least = int.MaxValue;
+        for (int i = 0; i < generated.Count; i++)
+        {
+            if (generated[i].Kind == RunKind.Project && kept.Places.TryGetValue(generated[i].Project, out int place) && place < least)
+            {
+                (first, least) = (generated[i], place);
+            }
+        }
+        return first;
+    }
+
     /// <summary>Why a configuration cannot launch here among the projects loaded now, as the toolbar's menu greys it; null
     /// when it can.</summary>
     public Words? WhyNotHere(RunConfiguration configuration) => configuration.WhyNotHere(projects);
@@ -147,16 +182,18 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
             generation.Forget();
         }
         FileLook? look = asKept ? FileLook.Begin() : null;
+        IReadOnlyList<RunConfiguration> generated;
         using (look)
         {
-            IReadOnlyList<RunConfiguration> generated = [.. RunConfiguration.Generate(projects, workspace?.Invoke(), SingleFileAppHosts, Packages, generation).Select(Edited)];
+            generated = [.. RunConfiguration.Generate(projects, workspace?.Invoke(), SingleFileAppHosts, Packages, generation).Select(Edited)];
             (Profiles, IReadOnlyList<Words> problems) = Solution is { } solution ? Read(solution, generated.Select(g => g.Name).Concat(own.Select(o => o.Name))) : ([], []);
             (FileRuns, Words? fileProblem) = folder is not null ? ReadRuns(folder, generated.Select(g => g.Name).Concat(Profiles.Select(p => p.Name)).Concat(own.Select(o => o.Name))) : ([], null);
             ProfileProblems = fileProblem is null ? problems : [.. problems, fileProblem];
             All = [.. generated, .. Profiles, .. FileRuns, .. own];
         }
-        // With none picked, an AppHost's before its services', which it runs as the person means.
-        Chosen = All.FirstOrDefault(c => string.Equals(c.Name, keep, StringComparison.OrdinalIgnoreCase)) ?? All.FirstOrDefault(c => c.Aspire) ?? All.FirstOrDefault();
+        // With none picked, an AppHost's before its services', then the first program the solution lists, as Visual Studio's.
+        Chosen = All.FirstOrDefault(c => string.Equals(c.Name, keep, StringComparison.OrdinalIgnoreCase)) ?? All.FirstOrDefault(c => c.Aspire)
+            ?? FirstListed(generated) ?? All.FirstOrDefault();
         made++;
         Changed?.Invoke(this, EventArgs.Empty);
         if (look is not null)
