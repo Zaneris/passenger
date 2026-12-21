@@ -26,6 +26,7 @@ public class InterpreterTests(ITestOutputHelper testOutputHelper)
             ("a multi dimensional array is made as the program would make it", t => t.A_multi_dimensional_array_is_made_as_the_program_would_make_it()),
             ("a delegate given to a constructor is made in the program as one given to a method is", t => t.A_delegate_given_to_a_constructor_is_made_in_the_program_as_one_given_to_a_method_is()),
             ("the making of a session's first lambda in the program is not counted in the expression's time", t => t.The_making_of_a_sessions_first_lambda_in_the_program_is_not_counted_in_the_expressions_time()),
+            ("two strings are compared as the language does running nothing of the comparison in the program", t => t.Two_strings_are_compared_as_the_language_does_running_nothing_of_the_comparison_in_the_program()),
             ("a call that throws in the program is named with what its exception says", t => t.A_call_that_throws_in_the_program_is_named_with_what_its_exception_says()),
             ("an index outside an array throws the IndexOutOfRangeException the program would", t => t.An_index_outside_an_array_throws_the_IndexOutOfRangeException_the_program_would()),
             ("a null array or reference throws the NullReferenceException the program would", t => t.A_null_array_or_reference_throws_the_NullReferenceException_the_program_would()));
@@ -236,6 +237,21 @@ public class InterpreterTests(ITestOutputHelper testOutputHelper)
         int ran = lines.Count(line => line.Contains("Event: EvalComplete", StringComparison.Ordinal) || line.Contains("Event: EvalException", StringComparison.Ordinal));
         Assert.True(answered == answer && ran == calls,
             $"{expression} answered {answered} after {Plural.Of(ran, "call")} in the program, where it was to answer {answer} after {calls}; the engine's log:\n{string.Join('\n', lines)}");
+    }
+
+    /// <summary>A string's == and != compare texts as the program would, of a local, a literal, a null and a call's answer,
+    /// and run only the calls the expression names: a condition on a loop's every turn costs no more than those.</summary>
+    private async Task Two_strings_are_compared_as_the_language_does_running_nothing_of_the_comparison_in_the_program()
+    {
+        await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+        int frame = await StoppedInReadingAsync(host);
+
+        await Called(host, frame, "word == \"hello\"", "true", calls: 0);
+        await Called(host, frame, "word == \"Hello\"", "false", calls: 0);
+        await Called(host, frame, "word != \"hello\"", "false", calls: 0);
+        await Called(host, frame, "word != outOfRange", "true", calls: 0);
+        await Called(host, frame, "word == (string)null", "false", calls: 0);
+        await Called(host, frame, "word.ToUpperInvariant() == \"HELLO\"", "true", calls: 1);
     }
 
     /// <summary>A call that throws in the program is named with what its exception says, as the program's own catch reads

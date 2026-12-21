@@ -2033,10 +2033,19 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
     private static CorElementType GetPrimitiveElementType(object value) =>
         GetPrimitiveElementType(PrimitiveOf(value)) ?? throw new UnreachableException($"Value '{value.GetType().Name}' is not a primitive CIL value");
 
-    // The calls run here rather than in the program, which cannot run them: those of DefaultInterpolatedStringHandler
-    // that interpolated strings are lowered to, and Unsafe.AsRef and Nullable.GetValueRefOrDefaultRef of a reference,
-    // which the program could only be lent a copy of. Pointer and span arithmetic (the rest of Unsafe, MemoryMarshal,
-    // span-based String.Join) is not modelled, so such an expression fails rather than give a wrong value.
+    /// <summary>A string's text as the debugger reads it, running nothing: an expression's own, or the program's from its
+    /// memory; null for a null one. False for what is no string.</summary>
+    private static bool TryReadText(CilValue value, out string? text)
+    {
+        CilValue held = value.Location is null ? value : value.Dereference();
+        text = held.Value as string ?? (held.CorValue is { } read && !held.IsNull ? read.UnwrapDebugValue() as ICorDebugStringValue : null)?.String;
+        return text is not null || held.IsNull;
+    }
+
+    // The calls run here rather than in the program: a string's == and !=, read from its memory; and those it cannot run,
+    // of DefaultInterpolatedStringHandler that interpolated strings are lowered to, and Unsafe.AsRef and
+    // Nullable.GetValueRefOrDefaultRef of a reference, which it could only be lent a copy of. Pointer and span arithmetic (the
+    // rest of Unsafe, MemoryMarshal, span-based String.Join) is not modelled: such an expression fails, never a wrong value.
     private async Task<(bool Handled, CilValue? Result)> TryExecuteIntrinsicCallAsync(
         ResolvedRuntimeMethod method,
         CilValue? receiver,
@@ -2058,6 +2067,12 @@ internal sealed class CilInterpreter(ManagedDebugger debugger, RuntimeAssemblyPr
             ICorDebugObjectValue held = GetFieldReceiver(nullable);
             mdFieldDef value = held.Class.Module.GetMetaDataInterface<IMetaDataImport>().FindField(held.Class.Token, "value", 0, 0);
             return (true, CilValue.FromLocation(new CorDebugLocation(held.GetFieldValue(held.Class, value))));
+        }
+        if (declaringType == "System.String" && method.Name is "op_Equality" or "op_Inequality" && arguments is [{ } left, { } right]
+            && TryReadText(left, out string? one) && TryReadText(right, out string? other))
+        {
+            // Made in the program and compared there, a literal costs each hit of a condition two calls.
+            return (true, CilValue.FromPrimitive(string.Equals(one, other, StringComparison.Ordinal) == (method.Name == "op_Equality")));
         }
         if (declaringType != "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler")
         {
