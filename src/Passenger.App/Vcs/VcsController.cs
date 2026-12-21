@@ -1104,12 +1104,12 @@ public sealed class VcsController : IDisposable
         : null;
 
     /// <summary>Commits the chosen files with a message, each as the disk has it but a staged one (<see cref="GoesInAsStaged"/>),
-    /// signed as <paramref name="signing"/> says (as git's config says where it is null), then pushes when asked (as <see cref="PushAsync"/>
-    /// asks): the commit's outcome with the commit made, and the push's. A commit not signed says why. Given
-    /// <paramref name="movesFirst"/>, the moves of the files chosen whole are a commit of their own first, with that message
-    /// (<see cref="Git.CommitMovesAsync"/>), unless amending or finishing a merge.</summary>
+    /// signed as <paramref name="signing"/> says (null: as git's config says), then pushes when asked (<see cref="PushAsync"/>): the
+    /// commit's outcome with the commit made, and the push's. Given <paramref name="movesFirst"/>, the moves of the files chosen whole
+    /// are a commit of their own first, with that message (<see cref="Git.CommitMovesAsync"/>), unless amending or finishing a merge.
+    /// Its work is <paramref name="begun"/> where the caller began it (<see cref="BeginCommit"/>), ended before the push.</summary>
     public async Task<CommitResult> CommitAsync(IReadOnlyList<FileChange> chosen, string message, bool amend, bool push, bool ask = true, CommitSigning? signing = null,
-        IReadOnlyDictionary<string, PartialCommit>? partial = null, string? movesFirst = null)
+        IReadOnlyDictionary<string, PartialCommit>? partial = null, string? movesFirst = null, Working? begun = null)
     {
         UiThread.Check();
         if (git is not { } repository)
@@ -1120,17 +1120,19 @@ public sealed class VcsController : IDisposable
         {
             return new CommitResult(Report(false, refused), null, null);
         }
+        Working? work = begun;
+        if (work is null && BeginCommit(chosen.Count, out work) is { } underWay)
+        {
+            return new CommitResult(underWay, null, null);
+        }
+        using Working? held = work;
+        begun?.Say(VcsWords.CommittingFiles(chosen.Count));
         // With nowhere to push, nothing is committed: the commit and its push go together or not at all.
         if (push && Upstream is null && Branch is { } pushed && (await repository.RemotesAsync()).Count == 0)
         {
             return new CommitResult(Report(false, VcsWords.NoRemoteToPush(Words.Verbatim(pushed))), null, null);
         }
         bool merging = Merge.CommitsWhole && !amend;
-        if (Busy(Committing, VcsWords.CommittingFiles(chosen.Count), out Working? work) is { } underWay)
-        {
-            return new CommitResult(underWay, null, null);
-        }
-        using Working? held = work;
         CommitResult result = await OneAtATimeAsync(async () =>
         {
             if (await SavedFirstAsync(work) is { } unsaved)
@@ -1175,6 +1177,10 @@ public sealed class VcsController : IDisposable
 
         static IEnumerable<string> Paths(IEnumerable<FileChange> changes) => changes.SelectMany(c => c.From is { } from ? new[] { c.Path, from } : [c.Path]);
     }
+
+    /// <summary>Begins a commit's work, for a caller that waits for something before <see cref="CommitAsync"/> takes it: null
+    /// once begun, else, a commit under way already, the outcome told.</summary>
+    public VcsOutcome? BeginCommit(int files, out Working? work) => Busy(Committing, VcsWords.CommittingFiles(files), out work);
 
     /// <summary>Whether a chosen file goes into a commit as git's index holds it, as git commit takes it: one whose index
     /// holds some of what changed in it, its changes not chosen one by one (<paramref name="partial"/>), outside a merge's

@@ -949,11 +949,17 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             return false;
         }
+        // Begun before what is held back is waited for: a commit pressed meanwhile shows under way at once.
+        if (vcs.BeginCommit(Files.Count(r => r.IsChosen || resolving.ContainsKey(r)), out Working? work) is not null)
+        {
+            return false;
+        }
+        using Working? held = work;
         await Task.WhenAll([.. resolving.Values]);
         Dictionary<string, PartialCommit> partial = Partial();
         string? first = movesOffer.IsVisible && movesFirst.IsChecked == true && !Amend
             ? (movesMessage.Text is { } typed && typed.Trim().Length > 0 ? typed : movesWritten) : null;
-        CommitResult made = await vcs.CommitAsync(Chosen, Message, Amend, push, signing: Signing, partial: partial, movesFirst: first);
+        CommitResult made = await vcs.CommitAsync(Chosen, Message, Amend, push, signing: Signing, partial: partial, movesFirst: first, begun: work);
         bool notSigned = !made.Commit.Succeeded && SigningFailure.Begins(made.Commit.Message);
         unsigned.Text = notSigned ? made.Commit.Message : null;
         unsigned.IsVisible = notSigned;
