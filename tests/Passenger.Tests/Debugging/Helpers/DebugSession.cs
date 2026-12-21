@@ -227,25 +227,31 @@ public sealed class DebugSession : IAsyncDisposable
     {
         string log = EngineLog();
         return Count(log, " for its symbols, off the engine's lock") > Count(log, " made its symbols in ") + Count(log, " made none in ");
+    }
 
-        static int Count(string log, string said)
+    /// <summary>How many hits of a breakpoint the engine has passed over so far as its condition did not hold, by its log.</summary>
+    private int PassedOver() => Count(EngineLog(), ": condition not met: ");
+
+    private static int Count(string log, string said)
+    {
+        int count = 0;
+        for (int at = log.IndexOf(said, StringComparison.Ordinal); at >= 0; at = log.IndexOf(said, at + said.Length, StringComparison.Ordinal))
         {
-            int count = 0;
-            for (int at = log.IndexOf(said, StringComparison.Ordinal); at >= 0; at = log.IndexOf(said, at + said.Length, StringComparison.Ordinal))
-            {
-                count++;
-            }
-            return count;
+            count++;
         }
+        return count;
     }
 
     /// <summary>The time a wait for the adapter's events has, from its start (<see cref="EventLimit"/>), begun again where it
-    /// runs out while the engine decompiles symbols (<see cref="Decompiling"/>), the IDE's work the stop waits for.</summary>
+    /// runs out while the engine does the IDE's work the stop waits for: decompiles symbols (<see cref="Decompiling"/>), or
+    /// tries a condition at a loop's turn after turn (<see cref="PassedOver"/>), slow on a loaded machine; one whose
+    /// evaluation never came back passes over no more.</summary>
     private sealed class EventWait(DebugSession session) : IDisposable
     {
         private CancellationTokenSource limit = Limited();
+        private int passed = session.PassedOver();
 
-        /// <summary>The next event, or null once the wait's time has run out with no decompile under way.</summary>
+        /// <summary>The next event, or null once the wait's time has run out with none of that work done in it.</summary>
         public async Task<(string Name, JsonElement Body)?> NextAsync()
         {
             while (true)
@@ -256,10 +262,12 @@ public sealed class DebugSession : IAsyncDisposable
                 }
                 catch (OperationCanceledException) when (!TestContext.Current.CancellationToken.IsCancellationRequested)
                 {
-                    if (!session.Decompiling())
+                    int now = session.PassedOver();
+                    if (!session.Decompiling() && now == passed)
                     {
                         return null;
                     }
+                    passed = now;
                     limit.Dispose();
                     limit = Limited();
                 }
