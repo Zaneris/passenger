@@ -656,6 +656,9 @@ public sealed class IdeErrorsTests : IClassFixture<RestoredFolders>, IDisposable
     private static void A_window_test_in_which_the_ide_caught_an_error_fails_naming_it()
     {
         Dispatcher.UIThread.Post(() => throw new ArgumentException("A posted job went wrong in a test"));
+        Dispatcher.UIThread.Post(AskedForWhatFailed);
+        // A request a language server let go of, nobody waiting on it, is the log's alone.
+        IdeErrors.Report(new Passenger.Lsp.LanguageServerFailed(Words.Verbatim("the server let go of it"), Passenger.Lsp.LspMethods.Hover) { LetGo = true });
         // A timed wait's fault is never thrown, so it carries no stack: where its task was observed stands in for one.
         IdeErrors.Observe(new TaskCompletionSource().Task.WaitAsync(TimeSpan.Zero, TestContext.Current.CancellationToken));
         Ui.Settle();
@@ -666,7 +669,25 @@ public sealed class IdeErrorsTests : IClassFixture<RestoredFolders>, IDisposable
         Assert.Contains("ArgumentException: A posted job went wrong in a test", failed.Message, StringComparison.Ordinal);
         Assert.Contains($"TimeoutException: The operation has timed out.\n   at {nameof(A_window_test_in_which_the_ide_caught_an_error_fails_naming_it)} in ", failed.Message, StringComparison.Ordinal);
         Assert.Contains($"{nameof(IdeErrorsTests)}.cs:line ", failed.Message, StringComparison.Ordinal);
+        Assert.True(failed.Message.Contains(nameof(Failing), StringComparison.Ordinal) && failed.Message.Contains(nameof(AskedForWhatFailed), StringComparison.Ordinal),
+            $"An error whose cause was thrown elsewhere does not name both what failed and what asked for it: {failed.Message}");
+        Assert.DoesNotContain(nameof(Passenger.Lsp.LanguageServerFailed), failed.Message, StringComparison.Ordinal);
+        Assert.Contains(Passenger.Lsp.LspMethods.Hover, Ui.IdeLog(), StringComparison.Ordinal);
         Assert.Empty(IdeErrors.Errors);
+
+        static void AskedForWhatFailed()
+        {
+            try
+            {
+                Failing();
+            }
+            catch (IOException inner)
+            {
+                throw new InvalidOperationException("What was asked for failed", inner);
+            }
+        }
+
+        static void Failing() => throw new IOException("It could not be done");
     }
 
     private void A_language_server_that_ends_is_started_again_each_time_with_the_open_file_and_a_log_of_its_own_beside_the_ides(string project, Passenger.App.CSharp.WarmServer warm)

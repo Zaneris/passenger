@@ -34,8 +34,13 @@ public sealed class LanguageServerFailed(Words reason, string? method = null, Ex
     public bool Outdated { get; init; }
 
     /// <summary>Whether the server cancelled it itself, as a change it took in made it stale: asked again once its code rests,
-    /// it may answer.</summary>
+    /// it may answer. It has been asked again already where the texts it was asked of stand (<see
+    /// cref="LanguageServer.RequestAsync"/>).</summary>
     public bool Cancelled { get; init; }
+
+    /// <summary>Whether nothing went wrong: the server cancelled it itself, or was let go of while it waited, as its window
+    /// closed. One nobody caught is no error of the IDE's to tell a person.</summary>
+    public bool LetGo { get; init; }
 
     /// <summary>Whether the server holds the document in none of the workspaces Passenger's extension serves (a file in no
     /// project it loaded, a library's code), so none of the extension's handlers of a document answers for it until the

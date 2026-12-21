@@ -1462,11 +1462,8 @@ public sealed partial class CSharpService : IAsyncDisposable
                     askedAt.Remove(round);
                     keptThroughMoves.Remove(round);
                     streamed.Writer.TryComplete();
-                    if (!pull.IsCompleted)
-                    {
-                        // Left as the analysis ended: its end is nobody's to hear.
-                        UnawaitedWork.Dismiss(pull);
-                    }
+                    // Left as the analysis ended, answered or not: its end is nobody's to hear.
+                    UnawaitedWork.Dismiss(pull);
                 }
                 // What a pull sent before it answered or failed is the server's word as much as its answer.
                 changed += await TakeAsync([.. Drain(streamed.Reader), .. answered]);

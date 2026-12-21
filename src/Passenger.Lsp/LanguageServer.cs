@@ -122,7 +122,15 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             Interlocked.Increment(ref changes);
         }
+        if (method is LspMethods.DidChange or LspMethods.DidClose)
+        {
+            Interlocked.Increment(ref textsTold);
+        }
     }
+
+    /// <summary>A count of the open documents' texts told changed or gone: one opened moves no place a request names.</summary>
+    private long textsTold;
+
     private long partialResults;
     private long checkedAt;
     private long checkAnsweredAt;
@@ -940,10 +948,12 @@ public sealed class LanguageServer : IAsyncDisposable
 
     /// <summary>A request the server is watched answering: one still waiting after <see cref="SlowRequest"/> has the
     /// server checked, and raises <see cref="NotResponding"/> if that goes unanswered too; <paramref name="about"/> names
-    /// what it asks where the method alone does not (an extension handler's, a diagnostic pull's source). A
-    /// <see cref="LanguageServerFailed"/> when the server does not answer it.</summary>
+    /// what it asks where the method alone does not (an extension handler's, a diagnostic pull's source). One the server
+    /// cancels by itself is asked again (<see cref="AsksAgain"/>). A <see cref="LanguageServerFailed"/> when the server does
+    /// not answer it.</summary>
     public async Task<T?> RequestAsync<T>(string method, object parameters, CancellationToken cancel = default, string? about = null)
     {
+        long texts = Interlocked.Read(ref textsTold);
         long id = Interlocked.Increment(ref requests);
         lock (waiting)
         {
@@ -951,8 +961,17 @@ public sealed class LanguageServer : IAsyncDisposable
         }
         try
         {
-            // Not back on the caller's thread: an answer read where it arrives (completion's) must not wait for a window's.
-            return await InvokeAsync<T>(method, parameters, cancel).ConfigureAwait(false);
+            for (int asked = 1; ; asked++)
+            {
+                try
+                {
+                    // Not back on the caller's thread: an answer read where it arrives (completion's) must not wait for a window's.
+                    return await InvokeAsync<T>(method, parameters, cancel).ConfigureAwait(false);
+                }
+                catch (LanguageServerFailed failed) when (AsksAgain(failed, texts, asked))
+                {
+                }
+            }
         }
         finally
         {
@@ -962,6 +981,16 @@ public sealed class LanguageServer : IAsyncDisposable
             }
         }
     }
+
+    /// <summary>How many times in a row a request the server cancels by itself is asked.</summary>
+    private const int Asks = 5;
+
+    /// <summary>Whether a request the server cancelled by itself (one a change made stale) is asked again as it was:
+    /// while no open document's text was told changed since, as the places it names would be another text's, and never a
+    /// command, which may have done some of its work. One not asked again fails as cancelled, for its caller to ask of the
+    /// text as it stands.</summary>
+    private bool AsksAgain(LanguageServerFailed failed, long texts, int asked) =>
+        failed.Cancelled && asked < Asks && failed.Method != LspMethods.ExecuteCommand && !HasExited && texts == Interlocked.Read(ref textsTold);
 
     /// <summary>Marks the rest of an async method's flow as asking what nobody waits on (an open file's diagnostics pulled
     /// as the window keeps its marks): a request of it past <see cref="Patience"/> is the log's alone, unless the server
@@ -1110,14 +1139,15 @@ public sealed class LanguageServer : IAsyncDisposable
 
     /// <summary>The connection's exception as the server's failure: gone (it crashed, was ended for hanging or let go for
     /// one started again, the connection disposed or its pipe closed), refused (an error it answered with), or cancelled
-    /// by the server rather than the caller (Roslyn cancels what a change made stale). Null for anything else: the
-    /// caller's own cancellation, or a bug (an answer that does not read as asked), which must surface as itself.</summary>
+    /// by the server rather than the caller (Roslyn cancels what a change made stale, and all it still works on as it is
+    /// asked to shut down, which is its end). Null for anything else: the caller's own cancellation, or a bug (an answer
+    /// that does not read as asked), which must surface as itself.</summary>
     private LanguageServerFailed? Failure(string method, Exception error, CancellationToken cancel) => error switch
     {
         OperationCanceledException when cancel.IsCancellationRequested => null,
-        OperationCanceledException => new LanguageServerFailed(LspWords.ServerCancelled, method, error) { Cancelled = true },
-        ConnectionLostException or ObjectDisposedException or IOException => new LanguageServerFailed(
-            killed ? LspWords.StoppedResponding : LspWords.StoppedBeforeAnswering, method, error) { Ended = true },
+        OperationCanceledException when !disposing => new LanguageServerFailed(LspWords.ServerCancelled, method, error) { Cancelled = true, LetGo = true },
+        OperationCanceledException or ConnectionLostException or ObjectDisposedException or IOException => new LanguageServerFailed(
+            killed ? LspWords.StoppedResponding : LspWords.StoppedBeforeAnswering, method, error) { Ended = true, LetGo = disposing && !killed },
         RemoteRpcException refused => new LanguageServerFailed(LspWords.ServerRefused(refused.Message.Split('\n')[0].Trim()), method, error)
         {
             Outdated = refused is RemoteInvocationException { ErrorCode: ContentModified },
