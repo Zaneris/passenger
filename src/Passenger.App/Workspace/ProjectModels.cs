@@ -256,6 +256,10 @@ public sealed class ProjectModels
 
     public WorkspaceModel Apply(WorkspaceModel workspace) => workspace.WithProjects(Apply);
 
+    /// <summary>The workspace with a batch of evaluations taken in: the projects it <paramref name="changed"/> as
+    /// <see cref="Apply(ProjectModel)"/> makes them, the rest as they stand, so a landing reads its own projects alone.</summary>
+    public WorkspaceModel Apply(WorkspaceModel workspace, IReadOnlyCollection<string> changed) => workspace.WithProjects(p => changed.Contains(p.Path) ? Apply(p) : p);
+
     /// <summary>Files or folders come: the evaluation that failed of a project at or under one, and the model made of it
     /// (shown missing when its file was), are let go once its file stands there, so the project is taken as it is there
     /// and evaluated again rather than kept as missing.</summary>

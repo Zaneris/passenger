@@ -547,14 +547,30 @@ public sealed class ProjectBuilds
         {
             return;
         }
+        if (!asked.Any(waiting.ContainsKey))
+        {
+            return;
+        }
+        // Each folder the changes name or lie under, so only a project's the batch reaches is asked of the disk.
+        HashSet<string>? named = changes.Lost ? null : new(changes.Paths, PathNames.Comparer);
+        HashSet<string>? reached = named is null ? null : new(named.SelectMany(Above), PathNames.Comparer);
         foreach (string project in asked.Where(waiting.ContainsKey))
         {
             // Named by these changes too: a project missing all along fails at once in the host, holding nothing.
-            if (Path.GetDirectoryName(project) is { } place && !Directory.Exists(place)
-                && (changes.Lost || changes.Paths.Any(p => PathNames.Within(p, place) || PathNames.IsUnder(place, p))))
+            if (Path.GetDirectoryName(project) is { } place && (named is null || reached!.Contains(place) || Above(place).Skip(1).Any(named.Contains))
+                && !Directory.Exists(place))
             {
                 host.End(WorkspaceWords.FolderDeletedUnderBuild(project));
                 return;
+            }
+        }
+
+        // A path and each folder its name lies under.
+        static IEnumerable<string> Above(string path)
+        {
+            for (string? at = path; !string.IsNullOrEmpty(at); at = Path.GetDirectoryName(at))
+            {
+                yield return at;
             }
         }
     }

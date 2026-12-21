@@ -192,8 +192,9 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     private bool startupChosen;
 
     /// <summary>The folder's projects read again (an evaluation landed, a package changed, a build ended, the read of what they
-    /// declare landed), the choices kept where they still stand, else those the tool's defaults name, and the gaps found again.</summary>
-    public void Follow()
+    /// declare landed), the choices kept where they still stand, else those the tool's defaults name, and the gaps found again;
+    /// the defaults' files read again too unless <paramref name="defaultsStand"/>, as no evaluation changes them.</summary>
+    public void Follow(bool defaultsStand = false)
     {
         UiThread.Check();
         IReadOnlyList<ProjectModel> all = bound?.Projects ?? [];
@@ -218,7 +219,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         {
             Forget();
         }
-        if (bound?.Folder is { } folder)
+        if (bound?.Folder is { } folder && !defaultsStand)
         {
             BackgroundWork.Track(ReadDefaultsAsync(bound, folder));
         }
@@ -327,7 +328,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
         if (bound == session && read != defaults)
         {
             defaults = read;
-            Follow();
+            Follow(defaultsStand: true);
         }
     }
 

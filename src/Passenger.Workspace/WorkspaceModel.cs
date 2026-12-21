@@ -231,6 +231,10 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// builds C# for or runs as a host (<see cref="ProjectModel.NamedGodotFolder"/>).</summary>
     public IEnumerable<string> ScriptGames(IEnumerable<ProjectModel> projects)
     {
+        if (GodotGames.Count == 0)
+        {
+            return [];
+        }
         List<string> built = [.. projects.Select(p => p.NamedGodotFolder).OfType<string>()];
         return GodotGames.Where(g => !built.Any(b => PathNames.Same(b, g)));
     }
@@ -333,7 +337,7 @@ public sealed record WorkspaceModel(string Folder, SolutionModel? Solution, IRea
     /// <summary>The same workspace with each project as <paramref name="map"/> gives it: MSBuild's evaluation of it, in
     /// the solution's folders and in <see cref="Projects"/> alike.</summary>
     public WorkspaceModel WithProjects(Func<ProjectModel, ProjectModel> map) =>
-        this with { Solution = Solution?.WithProjects(map), Projects = [.. Projects.Select(map)] };
+        this with { Solution = Solution?.WithProjects(map), Projects = Projects.Select(map).ToArray() };
 
     /// <summary>A folder without a solution read again through the projects found before: those still there, as quick as
     /// a solution's read. Only the walk finds those added since.</summary>

@@ -16,6 +16,9 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     public static Words Place => MainMenu.PlaceOf("Run", ActionTitles.EditConfigurations);
 
     private List<RunConfiguration> own = [];
+
+    /// <summary>What making the list keeps for the next batch of evaluations (<see cref="GenerationKept"/>).</summary>
+    private readonly GenerationKept generation = new();
     private StateDocument<RunConfigurationsState>? kept;
 
     /// <summary>The person's changes to generated configurations by their names, paths full (<see cref="ConfigurationEdit"/>);
@@ -139,12 +142,16 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     private void Configure(IReadOnlyList<ProjectModel> projects, string? keep, bool asKept = false)
     {
         this.projects = projects;
+        if (!asKept)
+        {
+            generation.Forget();
+        }
         FileLook? look = asKept ? FileLook.Begin() : null;
         using (look)
         {
-            IReadOnlyList<RunConfiguration> generated = [.. RunConfiguration.Generate(projects, workspace?.Invoke(), SingleFileAppHosts, Packages).Select(Edited)];
-            (Profiles, IReadOnlyList<Words> problems) = Solution is { } solution ? Read(solution, [.. generated.Select(g => g.Name), .. own.Select(o => o.Name)]) : ([], []);
-            (FileRuns, Words? fileProblem) = folder is not null ? ReadRuns(folder, [.. generated.Select(g => g.Name), .. Profiles.Select(p => p.Name), .. own.Select(o => o.Name)]) : ([], null);
+            IReadOnlyList<RunConfiguration> generated = [.. RunConfiguration.Generate(projects, workspace?.Invoke(), SingleFileAppHosts, Packages, generation).Select(Edited)];
+            (Profiles, IReadOnlyList<Words> problems) = Solution is { } solution ? Read(solution, generated.Select(g => g.Name).Concat(own.Select(o => o.Name))) : ([], []);
+            (FileRuns, Words? fileProblem) = folder is not null ? ReadRuns(folder, generated.Select(g => g.Name).Concat(Profiles.Select(p => p.Name)).Concat(own.Select(o => o.Name))) : ([], null);
             ProfileProblems = fileProblem is null ? problems : [.. problems, fileProblem];
             All = [.. generated, .. Profiles, .. FileRuns, .. own];
         }
@@ -167,6 +174,8 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     {
         if (await BackgroundWork.Run(look.Again) && asOf == made)
         {
+            // What it kept was read from files that changed since.
+            generation.Forget();
             Configure(projects, picked ? preferred : Chosen?.Name, asKept: true);
         }
     }
@@ -188,13 +197,14 @@ public sealed class RunConfigurations(string? folder, Func<WorkspaceModel?>? wor
     }
 
     /// <summary>Configurations read from a file, each named as the file names it unless another configuration is
-    /// (<paramref name="taken"/>) or one read before it, which the file's name for it stays.</summary>
+    /// (<paramref name="taken"/>, read only where the file names any) or one read before it, which the file's name for it stays.</summary>
     private static IReadOnlyList<RunConfiguration> Named(IEnumerable<RunConfiguration> read, IEnumerable<string> taken)
     {
-        HashSet<string> names = new(taken, StringComparer.OrdinalIgnoreCase);
+        HashSet<string>? names = null;
         List<RunConfiguration> named = [];
         foreach (RunConfiguration configuration in read)
         {
+            names ??= new(taken, StringComparer.OrdinalIgnoreCase);
             string name = RunConfiguration.UniqueName(configuration.Name, names);
             names.Add(name);
             named.Add(configuration with { Name = name });

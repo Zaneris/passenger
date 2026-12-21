@@ -116,6 +116,9 @@ public partial class MainWindow
         AskMobile(again: false);
     }
 
+    /// <summary>Whether a project, evaluated, targets a mobile platform, read once for each model: each batch of evaluations asks it of every project.</summary>
+    private static readonly ProjectFact<bool> Mobile = new(p => p.IsEvaluated && MobilePlatforms.FrameworksOf(p.TargetFrameworks).Count > 0);
+
     /// <summary>Asks what the mobile projects need, off the window's thread, unless the projects and frameworks are those
     /// asked of last and <paramref name="again"/> is false; the answers another window or an earlier ask got of the same
     /// tools and projects are taken as kept (<see cref="WorkloadAnswers"/>) unless <paramref name="again"/>. Nothing the
@@ -125,7 +128,7 @@ public partial class MainWindow
     {
         UiThread.Check();
         ProjectSession asking = session;
-        List<ProjectModel> mobile = [.. asking.Projects.Where(p => asking.Trusted && p.IsEvaluated && MobilePlatforms.FrameworksOf(p.TargetFrameworks).Count > 0)];
+        List<ProjectModel> mobile = asking.Trusted ? [.. asking.Projects.Where(Mobile.Of)] : [];
         string key = string.Join('\n', mobile.Select(p => $"{p.Path}|{string.Join(';', p.TargetFrameworks)}"));
         if (!again && key == mobileAsked)
         {

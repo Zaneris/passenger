@@ -435,9 +435,13 @@ public partial class MainWindow
             ShowDotnet();
             ShowSdk();
         });
-        next.Models.Changed += (_, _) => WhileBound(next, () =>
+        next.Models.Changed += (_, changed) => WhileBound(next, () =>
         {
-            ShowDotnet();
+            // A failed round says why, one finding another SDK weighs the projects again; a batch alone moves it in ProjectsEvaluated.
+            if (changed.Count == 0 || dotnetAsked != DotnetAskedNow)
+            {
+                ShowDotnet();
+            }
             OfferGodotEditor();
             OfferAgents();
             IdeErrors.Observe(OfferGodotTemplatesAsync());
@@ -452,6 +456,8 @@ public partial class MainWindow
         next.WorkspaceChanged += (_, _) => WhileBound(next, () =>
         {
             Explorer.Reload(next.Workspace!);
+            // A project the want named may have gone.
+            ShowDotnet();
             ShowUnreadSolution();
             ShowWorkspaceName();
             FollowSymbols();
@@ -467,6 +473,10 @@ public partial class MainWindow
         });
         next.ProjectsEvaluated += (_, evaluated) => WhileBound(next, () =>
         {
+            if (DotnetWant.MovedBy(evaluated.Projects.Select(p => (p.Name, p.TargetFrameworks))))
+            {
+                ShowDotnet();
+            }
             Explorer.UpdateProjects(next.Workspace!, evaluated.Projects);
             FollowSymbols();
             ShowProjectProblems();

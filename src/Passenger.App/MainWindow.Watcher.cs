@@ -183,9 +183,10 @@ public partial class MainWindow
         {
             Explorer.UpdateProjects(session.Workspace!, composed);
         }
-        if ((changes.LaunchProfiles || composed.Count > 0) && !readAgain)
+        if ((changes.LaunchProfiles || composed.Count > 0 || changes.ComeOrGone.Any(p => Containers.ComposeFiles.IsCompose(p) || Containers.ContainerConfigurations.MayBeDockerfile(p)))
+            && !readAgain)
         {
-            // Only the run configurations are made of launch profiles and compose projects, so the solution stays as it is.
+            // Only the run configurations are made of launch profiles, compose files, Dockerfiles and compose projects, so the solution stays as it is.
             session.Configurations.Configure(Projects);
         }
         // A Godot project's page shows its export presets and plugins as their files say.

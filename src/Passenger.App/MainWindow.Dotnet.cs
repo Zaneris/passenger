@@ -29,6 +29,11 @@ public partial class MainWindow
     /// <summary>What .NET the machine or the folder open lacks, as the banner says it.</summary>
     public DotnetWant DotnetWant { get; private set; } = DotnetWant.Nothing;
 
+    /// <summary>The folder's SDK as <see cref="DotnetWant"/> was read with: a round of evaluations finds it as it begins.</summary>
+    private (MissingSdk? Missing, string? Version, GlobalJsonSdk? Asked) dotnetAsked;
+
+    private (MissingSdk? Missing, string? Version, GlobalJsonSdk? Asked) DotnetAskedNow => (session.Models.MissingSdk, session.Models.SdkVersion, session.Models.SdkAsked);
+
     /// <summary>What the banner over the window says of .NET, null while it says nothing.</summary>
     public string? DotnetSaid => DotnetBanner.Said;
 
@@ -133,6 +138,7 @@ public partial class MainWindow
     private void ShowDotnet()
     {
         UiThread.Check();
+        dotnetAsked = DotnetAskedNow;
         DotnetWant = DotnetWant.Of(machine, session.Models.MissingSdk, session.Models.SdkVersion,
             Projects.Where(p => p.IsEvaluated).Select(p => (p.Name, p.TargetFrameworks)), session.Models.SdkAsked);
         Words? said = DotnetWant.Lack == DotnetLack.OffPath && (OffPathHidden || shellPath is null) ? null : Refusals.Dotnet(DotnetWant, Folder);

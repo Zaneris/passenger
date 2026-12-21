@@ -156,6 +156,7 @@ public sealed class DesktopProgramsTests : IDisposable
             ("Serilog", null),
         ], (test, row) => test.A_project_says_what_it_is_by_the_packages_it_takes(row.Item1, row.Item2))),
         ("a project takes its ui framework from the projects it references", test => test.A_project_takes_its_ui_framework_from_the_projects_it_references()),
+        ("a projects reach is read again as a project it reaches changes or one it names comes", test => test.A_projects_reach_is_read_again_as_a_project_it_reaches_changes_or_one_it_names_comes()),
         ("a project takes xaml by any package of avalonias of its own or of the projects it references", _ => Cases.EachApart<DesktopProgramsTests, (string, bool)>(
         [
             ("Avalonia.Themes.Fluent", true),
@@ -179,6 +180,27 @@ public sealed class DesktopProgramsTests : IDisposable
         Assert.Equal(DesktopPrograms.Avalonia, DesktopPrograms.OfProject(head, projects));
         Assert.True(DesktopPrograms.Inspected(head, projects), "The inspector missed Avalonia through a shared dependency");
         Assert.False(DesktopPrograms.Inspected(head, [head, left, right]), "The inspector counted an unloaded dependency");
+    }
+
+    /// <summary>What a program's reach makes it is kept while the program and what it reaches stand (#3397), as every batch
+    /// of evaluations landing asks it of every program; each list here holds the same program's model, so only what it
+    /// reaches tells them apart, a list of other paths at the same places among them.</summary>
+    private void A_projects_reach_is_read_again_as_a_project_it_reaches_changes_or_one_it_names_comes()
+    {
+        ProjectModel shared = Model("Shared", "Library");
+        ProjectModel head = Model("App", "Exe") with { ProjectReferences = [Model("Left", "Library").Path, shared.Path] };
+        ProjectModel left = Model("Left", "Library");
+        ProjectModel taking = left with { Packages = [("Avalonia", null)] };
+        bool[] read =
+        [
+            DesktopPrograms.Inspected(head, [head, left]),
+            DesktopPrograms.Inspected(head, [head, left]),
+            DesktopPrograms.Inspected(head, [head, taking]),
+            DesktopPrograms.Inspected(head, [head, left]),
+            DesktopPrograms.Inspected(head, [head, left, shared with { Packages = [("Avalonia", null)] }]),
+            DesktopPrograms.Inspected(head, [head, Model("Other", "Library", "Avalonia")]),
+        ];
+        Assert.Equal([false, false, true, false, true, false], read);
     }
 
     private void A_mac_program_linking_what_opens_windows_is_a_desktop_app(string library)

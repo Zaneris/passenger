@@ -87,8 +87,8 @@ public sealed class ProjectEvaluationTests : IDisposable
     }
 
     /// <summary>A wait that gives up names what the project host has not answered, the project of the file shown and those
-    /// it references load in the language server first, and a design-time build that read a file since written again
-    /// stands no more, as one flow, each step the check one test made in an instance of its own.</summary>
+    /// it references load in the language server first, a design-time build that read a file since written again stands no
+    /// more, and a batch of one evaluation lands at its project's cost, as one flow, each step in an instance of its own.</summary>
     [AvaloniaFact]
     public void A_projects_evaluation_names_what_it_waits_for_and_loads_the_file_shown_first()
     {
@@ -96,6 +96,7 @@ public sealed class ProjectEvaluationTests : IDisposable
         Flow.StepApart<ProjectEvaluationTests>("the project of the file shown and those it references load in the language server before the rest", t => t.The_project_of_the_file_shown_and_those_it_references_load_in_the_language_server_before_the_rest());
         Flow.StepApart<ProjectEvaluationTests>("a design-time build that read a file since written again stands no more", t => t.A_design_time_build_that_read_a_file_since_written_again_stands_no_more());
         Flow.StepApart<ProjectEvaluationTests>("a project of no SDK is its own framework alone whatever frameworks a Directory.Build.props above it names", t => t.A_project_of_no_SDK_is_its_own_framework_alone_whatever_frameworks_a_Directory_Build_props_above_it_names());
+        Flow.StepApart<ProjectEvaluationTests>("a batch of one projects evaluation costs the window what it does in a solution of a few", t => t.A_batch_of_one_projects_evaluation_costs_the_window_what_it_does_in_a_solution_of_a_few());
     }
 
     private void A_project_shows_its_files_and_packages_as_MSBuild_evaluates_its_conditions_imports_wildcards_and_central_versions()
@@ -490,6 +491,88 @@ public sealed class ProjectEvaluationTests : IDisposable
         static IEnumerable<Stamp> Unstanding(BuiltProject built) => built.Inputs.Where(i => !i.Folder && !Stamps.Holds(i));
 
         static string Read(BuiltProject built) => string.Join(", ", built.Inputs.Where(i => !i.Folder).Select(i => $"{Path.GetFileName(i.Path)} {i.Ticks}/{i.Length}"));
+    }
+
+    /// <summary>A batch of one project's evaluation costs the window's thread its own project's work, whatever the solution
+    /// holds (#3397): one project edited in a solution of many lands allocating what it does in one of a few, but for the
+    /// lists made again of the projects and their run configurations, as every pass a landing makes is carried by the
+    /// batch's projects alone.</summary>
+    private void A_batch_of_one_projects_evaluation_costs_the_window_what_it_does_in_a_solution_of_a_few()
+    {
+        const int Few = 10;
+        const int Many = 160;
+        long few = LandingOfOne(Solution("few", Few), Few);
+        long many = LandingOfOne(Solution("many", Many), Many);
+        long each = (many - few) / (Many - Few);
+        Assert.True(each <= EachOtherProject,
+            $"A batch of one project's evaluation landing allocated {many} bytes on the window's thread in a solution of {Many} projects and {few} in one of {Few}: "
+            + $"{each} bytes for each other project, where at most {EachOtherProject} is the lists made again of them, so a large solution's load costs the square of its projects");
+    }
+
+    /// <summary>What a landing may allocate for each project it leaves as it was: the workspace's, its solution's and the
+    /// Solution view's lists made again of them, a reference each, and the run configurations' list, which grows with the
+    /// programs among them (here every tenth).</summary>
+    private const int EachOtherProject = 64;
+
+    /// <summary>A solution of <paramref name="count"/> projects in tens, each referencing the one before it in its ten, whose
+    /// last is a program.</summary>
+    private string Solution(string name, int count)
+    {
+        string at = Path.Combine(folder, name);
+        TestFolders.Write(at, "Many.slnx", $"<Solution>\n{string.Concat(Enumerable.Range(0, count).Select(i => $"  <Project Path=\"P{i}/P{i}.csproj\" />\n"))}</Solution>\n");
+        TestFolders.Write(at, "Directory.Build.props", $"<Project>\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
+        for (int i = 0; i < count; i++)
+        {
+            TestFolders.Write(at, $"P{i}/P{i}.csproj", ManyProject(i, round: 0));
+            TestFolders.Write(at, $"P{i}/C{i}.cs", $"public class C{i}\n{{\n}}\n");
+        }
+        return at;
+    }
+
+    private static string ManyProject(int i, int round) => $"""
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <OutputType>{(i % 10 == 9 ? "Exe" : "Library")}</OutputType>
+            <Description>Round {round}</Description>
+          </PropertyGroup>
+          {(i % 10 == 0 ? "" : $"<ItemGroup><ProjectReference Include=\"../P{i - 1}/P{i - 1}.csproj\" /></ItemGroup>")}
+        </Project>
+
+        """;
+
+    /// <summary>What the window's thread allocates as one project's evaluation lands, once the solution's are all in: the least
+    /// of three rounds, each the project's file written again and its round held until the window has run all else.</summary>
+    private static long LandingOfOne(string at, int count)
+    {
+        MainWindow window = Ui.OpenFolder(Path.Combine(at, "Many.slnx"), 600, 400, languageServer: false);
+        Passenger.App.Workspace.ProjectModels models = window.Session.Models;
+        Ui.WaitFor(() => models is { IsComplete: true } && models.Evaluations >= count, $"the {count} projects evaluated", TimeSpan.FromMinutes(3));
+        string edited = PathNames.Canonical(Path.Combine(at, "P1", "P1.csproj"));
+        long least = long.MaxValue;
+        for (int round = 1; round <= 3; round++)
+        {
+            Ui.Settle();
+            TaskCompletionSource release = new();
+            Task reached = models.HoldEvaluation(edited, release.Task);
+            TestFolders.Write(at, "P1/P1.csproj", ManyProject(1, round));
+            // Asked here, the round goes on at once on this thread as it is let go, never behind the landing it waits for.
+            window.Session.Evaluate();
+            Ui.PumpUntil(() => reached.IsCompleted, "P1 evaluated again as its file was written");
+            bool drained = false;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => drained = true, Avalonia.Threading.DispatcherPriority.Background);
+            Ui.PumpUntil(() => drained, "the window's work before P1's evaluation run");
+            release.SetResult();
+            Assert.True(Waiting.Until(() => models.Landing, TimeSpan.FromSeconds(60)), "P1's evaluation never came back to land once let go");
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            long after = 0;
+            // Posted below input after the landing, it runs once the landing and what it posted above it have.
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => after = GC.GetAllocatedBytesForCurrentThread(), Avalonia.Threading.DispatcherPriority.Background);
+            Ui.PumpUntil(() => after != 0, "P1's evaluation landed");
+            least = Math.Min(least, after - before);
+            Ui.Settle();
+        }
+        window.Close();
+        return least;
     }
 
     /// <summary>A window on the solution with no C# language server: the Solution view's projects are the project host's

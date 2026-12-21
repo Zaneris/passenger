@@ -19,8 +19,61 @@ public static class ContainerConfigurations
 
     public static bool IsComposeProject(string path) => WorkspaceModel.IsComposeProject(path);
 
+    /// <summary>Whether a file may be a project's Dockerfile: one of the names looked for beside it, or one an evaluation names.</summary>
+    public static bool MayBeDockerfile(string path) => Path.GetFileName(path) is var name
+        && (name.Contains("Dockerfile", StringComparison.OrdinalIgnoreCase) || name.Contains("Containerfile", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Every container configuration the workspace's files make; <paramref name="projects"/> are those loaded.</summary>
-    public static IReadOnlyList<RunConfiguration> Generate(WorkspaceModel workspace, IReadOnlyList<ProjectModel> projects)
+    public static IReadOnlyList<RunConfiguration> Generate(WorkspaceModel workspace, IReadOnlyList<ProjectModel> projects, GenerationKept? kept = null)
+    {
+        List<RunConfiguration> made = [.. kept?.ComposeOf(workspace, projects) ?? Composed(workspace, projects, kept)];
+        foreach (ProjectModel project in projects.Where(p => p.Exists && p.IsRunnable && kept?.MakesNoContainer(p) != true))
+        {
+            IReadOnlyList<LaunchProfile> profiles = LaunchProfile.Read(project);
+            string? dockerfile = profiles.Any(p => p.Is(LaunchProfile.DockerCommand)) ? null : Dockerfile(project);
+            bool sdk = !profiles.Any(p => p.Is(LaunchProfile.SdkContainerCommand)) && AsksForSdkContainer(project);
+            if (dockerfile is null && !sdk)
+            {
+                kept?.MadeNoContainer(project);
+                continue;
+            }
+            bool web = (dockerfile is not null || sdk) && IsWeb(project, projects);
+            if (dockerfile is not null)
+            {
+                made.Add(new RunConfiguration
+                {
+                    Name = $"{project.Name}: Dockerfile",
+                    Kind = RunKind.Dockerfile,
+                    Project = project.Path,
+                    Dockerfile = dockerfile,
+                    // Every port its image exposes, each on a port the engine chooses (publishAllPorts).
+                    RunArguments = "-P",
+                    LaunchBrowser = web,
+                    BrowserUrl = web ? ServiceUrl : string.Empty,
+                    Origin = ContainerWords.ForDockerfile(project.Name, Path.GetFileName(dockerfile)),
+                    Unsupported = WindowsContainer(project),
+                });
+            }
+            if (sdk)
+            {
+                made.Add(new RunConfiguration
+                {
+                    Name = SdkContainerName(project.Name),
+                    Kind = RunKind.SdkContainer,
+                    Project = project.Path,
+                    RunArguments = "-P",
+                    LaunchBrowser = web,
+                    BrowserUrl = web ? ServiceUrl : string.Empty,
+                    Origin = ContainerWords.ForSdkContainer(project.Name),
+                });
+            }
+        }
+        return made;
+    }
+
+    /// <summary>The configurations of the folder's compose files and Docker Compose projects, kept with the projects they
+    /// were found for where <paramref name="kept"/> keeps them.</summary>
+    private static List<RunConfiguration> Composed(WorkspaceModel workspace, IReadOnlyList<ProjectModel> projects, GenerationKept? kept)
     {
         List<RunConfiguration> made = [];
         HashSet<string> covered = new(StringComparer.Ordinal);
@@ -55,42 +108,7 @@ public static class ContainerConfigurations
                     : ContainerWords.ForComposeFile(relative),
             });
         }
-        foreach (ProjectModel project in projects.Where(p => p.Exists && p.IsRunnable))
-        {
-            IReadOnlyList<LaunchProfile> profiles = LaunchProfile.Read(project);
-            string? dockerfile = profiles.Any(p => p.Is(LaunchProfile.DockerCommand)) ? null : Dockerfile(project);
-            bool sdk = !profiles.Any(p => p.Is(LaunchProfile.SdkContainerCommand)) && AsksForSdkContainer(project);
-            bool web = (dockerfile is not null || sdk) && IsWeb(project, projects);
-            if (dockerfile is not null)
-            {
-                made.Add(new RunConfiguration
-                {
-                    Name = $"{project.Name}: Dockerfile",
-                    Kind = RunKind.Dockerfile,
-                    Project = project.Path,
-                    Dockerfile = dockerfile,
-                    // Every port its image exposes, each on a port the engine chooses (publishAllPorts).
-                    RunArguments = "-P",
-                    LaunchBrowser = web,
-                    BrowserUrl = web ? ServiceUrl : string.Empty,
-                    Origin = ContainerWords.ForDockerfile(project.Name, Path.GetFileName(dockerfile)),
-                    Unsupported = WindowsContainer(project),
-                });
-            }
-            if (sdk)
-            {
-                made.Add(new RunConfiguration
-                {
-                    Name = SdkContainerName(project.Name),
-                    Kind = RunKind.SdkContainer,
-                    Project = project.Path,
-                    RunArguments = "-P",
-                    LaunchBrowser = web,
-                    BrowserUrl = web ? ServiceUrl : string.Empty,
-                    Origin = ContainerWords.ForSdkContainer(project.Name),
-                });
-            }
-        }
+        kept?.Composed(workspace, projects, made);
         return made;
     }
 

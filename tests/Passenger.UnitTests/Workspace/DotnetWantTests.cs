@@ -22,7 +22,8 @@ public class DotnetWantTests
         ("nothing read yet lacks nothing", Nothing_read_yet_lacks_nothing),
         ("a runtime alone lacks an SDK and names its folder", A_runtime_alone_lacks_an_SDK_and_names_its_folder),
         ("a project targeting a newer dotnet than the folders SDK names that dotnet without refusing its build", A_project_targeting_a_newer_dotnet_than_the_folders_SDK_names_that_dotnet_without_refusing_its_build),
-        ("frameworks the SDK builds and those not of dotnet lack nothing", Frameworks_the_SDK_builds_and_those_not_of_dotnet_lack_nothing));
+        ("frameworks the SDK builds and those not of dotnet lack nothing", Frameworks_the_SDK_builds_and_those_not_of_dotnet_lack_nothing),
+        ("projects evaluated anew move the want only where they target a newer dotnet or are the project it names", Projects_evaluated_anew_move_the_want_only_where_they_target_a_newer_dotnet_or_are_the_project_it_names));
 
     private void No_dotnet_lacks_an_SDK_and_refuses_what_needs_one()
     {
@@ -76,6 +77,18 @@ public class DotnetWantTests
         Assert.False(GlobalJsonSdk.Of("/work/global.json", """{ "sdk": { "allowPrerelease": false } }""")?.AllowPrerelease);
         Assert.Null(GlobalJsonSdk.Of("/work/global.json", """{ "sdk": { "version": "10.0.500" } }""")?.AllowPrerelease);
         Assert.Null(GlobalJsonSdk.Of("/work/global.json", """{ "sdk": { "allowPrerelease": "yes" } }""")?.AllowPrerelease);
+    }
+
+    /// <summary>The window asks the want again only where a batch of evaluations may move it (#3397): asked as every batch
+    /// lands, it read every project of a large solution's again each time.</summary>
+    private void Projects_evaluated_anew_move_the_want_only_where_they_target_a_newer_dotnet_or_are_the_project_it_names()
+    {
+        DotnetWant built = DotnetWant.Of(Machine(DotnetPlace.Path, "10.0.403"), null, "10.0.403", TenOnly);
+        DotnetWant older = DotnetWant.Of(Machine(DotnetPlace.Path, "10.0.403"), null, "10.0.403", [("App", ["net11.0"])]);
+        DotnetWant none = DotnetWant.Of(Machine(DotnetPlace.Path), null, null, [("App", ["net11.0"])]);
+        Assert.Equal((false, true, true, false, false),
+            (built.MovedBy([("Lib", ["net8.0", "net10.0"])]), built.MovedBy([("Lib", ["net11.0"])]), older.MovedBy([("App", ["net10.0"])]),
+                older.MovedBy([("Lib", ["net10.0"])]), none.MovedBy([("App", ["net12.0"])])));
     }
 
     private void Frameworks_the_SDK_builds_and_those_not_of_dotnet_lack_nothing()
