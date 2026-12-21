@@ -42,20 +42,18 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
     /// method then over its await and out stops where its run goes; a step out before it suspends and past the end of
     /// a method that went on after an await stop in the caller; and a recording keeps each call's value where it completes.</summary>
     [Fact]
-    public async Task A_step_over_into_or_out_of_a_runtime_async_await_stops_where_its_own_run_goes_on()
-    {
-        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a step over an await that suspends stops on the next line once the method goes on", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_step_over_an_await_that_suspends_stops_on_the_next_line_once_the_method_goes_on());
-        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a step over an await done at once stops on the next line", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_step_over_an_await_done_at_once_stops_on_the_next_line());
-        await Flow.StepApartAsync<RuntimeAsyncStepTests>("step Into an awaited method then over its await and out stop where its run goes", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.Step_Into_an_awaited_method_then_over_its_await_and_out_stop_where_its_run_goes());
-        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a step out of a method before it suspends stops in its caller once it completes", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_step_out_of_a_method_before_it_suspends_stops_in_its_caller_once_it_completes());
-        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a step past the end of a method that went on after an await stops in the caller that awaits it", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_step_past_the_end_of_a_method_that_went_on_after_an_await_stops_in_the_caller_that_awaits_it());
-        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a step over an await in a method the runtime called stops on the next line once the method goes on", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_step_over_an_await_in_a_method_the_runtime_called_stops_on_the_next_line_once_the_method_goes_on());
-        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a step over an await stops in its own run when another run of the method goes on first", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_step_over_an_await_stops_in_its_own_run_when_another_run_of_the_method_goes_on_first());
-        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a recording keeps each runtime-async calls value where it completes in the run that called it", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_recording_keeps_each_runtime_async_calls_value_where_it_completes_in_the_run_that_called_it());
-        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a recording keeps a runtime async Mains throw from its last line as a throw never as its return", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_recording_keeps_a_runtime_async_Mains_throw_from_its_last_line_as_a_throw_never_as_its_return());
-        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a recording keeps the calls of methods passed more than a continuation before their own arguments (#2913)", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_recording_keeps_the_calls_of_methods_passed_more_than_a_continuation_before_their_own_arguments());
-        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a stop in a method gone on after its await lists the methods awaiting it as the state machine build does (#2339)", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_stop_in_a_method_gone_on_after_its_await_lists_the_methods_awaiting_it_as_the_state_machine_build_does());
-    }
+    public Task A_step_over_into_or_out_of_a_runtime_async_await_stops_where_its_own_run_goes_on() => Flow.ApartAllAsync(4, () => new RuntimeAsyncStepTests(testOutputHelper),
+        ("a step over an await that suspends stops on the next line once the method goes on", t => t.A_step_over_an_await_that_suspends_stops_on_the_next_line_once_the_method_goes_on()),
+        ("a step over an await done at once stops on the next line", t => t.A_step_over_an_await_done_at_once_stops_on_the_next_line()),
+        ("step Into an awaited method then over its await and out stop where its run goes", t => t.Step_Into_an_awaited_method_then_over_its_await_and_out_stop_where_its_run_goes()),
+        ("a step out of a method before it suspends stops in its caller once it completes", t => t.A_step_out_of_a_method_before_it_suspends_stops_in_its_caller_once_it_completes()),
+        ("a step past the end of a method that went on after an await stops in the caller that awaits it", t => t.A_step_past_the_end_of_a_method_that_went_on_after_an_await_stops_in_the_caller_that_awaits_it()),
+        ("a step over an await in a method the runtime called stops on the next line once the method goes on", t => t.A_step_over_an_await_in_a_method_the_runtime_called_stops_on_the_next_line_once_the_method_goes_on()),
+        ("a step over an await stops in its own run when another run of the method goes on first", t => t.A_step_over_an_await_stops_in_its_own_run_when_another_run_of_the_method_goes_on_first()),
+        ("a recording keeps each runtime-async calls value where it completes in the run that called it", t => t.A_recording_keeps_each_runtime_async_calls_value_where_it_completes_in_the_run_that_called_it()),
+        ("a recording keeps a runtime async Mains throw from its last line as a throw never as its return", t => t.A_recording_keeps_a_runtime_async_Mains_throw_from_its_last_line_as_a_throw_never_as_its_return()),
+        ("a recording keeps the calls of methods passed more than a continuation before their own arguments (#2913)", t => t.A_recording_keeps_the_calls_of_methods_passed_more_than_a_continuation_before_their_own_arguments()),
+        ("a stop in a method gone on after its await lists the methods awaiting it as the state machine build does (#2339)", t => t.A_stop_in_a_method_gone_on_after_its_await_lists_the_methods_awaiting_it_as_the_state_machine_build_does()));
 
     /// <summary>A stop in InnerAsync once its await went on, its run resumed by the runtime rather than called: the Call
     /// Stack lists OuterAsync awaiting it at its await, then the program's Main awaiting OuterAsync, each at the line it

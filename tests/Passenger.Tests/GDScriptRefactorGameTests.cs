@@ -17,8 +17,8 @@ namespace Passenger.Tests;
 /// connected in the script and in the scene, their parameters; Safe Delete refuses an exported variable the scene sets; and
 /// Move takes a static function to a class_name script, its call made by that name; each one command one Undo takes back, the scripts parsing clean in Godot itself. Its project
 /// restores from the packages the Godot found carries and its scripts start GDScript's server in a headless Godot editor,
-/// so without a Godot 4 .NET build each test skips saying why; a Godot editor of its own, so run alone.</summary>
-[Collection(Alone.Name)]
+/// so without a Godot 4 .NET build each test skips saying why; a Godot editor of its own, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptRefactorGameTests : IClassFixture<GDScriptRefactorGameTests.Game>
 {
     private readonly Game game;

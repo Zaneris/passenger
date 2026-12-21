@@ -25,20 +25,23 @@ public sealed partial class VcsTests
     [AvaloniaFact]
     public void Files_moved_or_renamed_anywhere_are_listed_and_committed_as_renames_their_index_moved_in_one_git()
     {
-        Flow.StepApart<VcsTests>("files and a folder dragged together in the Explorer move in the index by one git and undo moves it back", t => t.Files_and_a_folder_dragged_together_in_the_Explorer_move_in_the_index_by_one_git_and_undo_moves_it_back());
-        Flow.StepApart<VcsTests>("a project folder renamed in the Explorer lists and commits its files as renames undo and redo moving the index", t => t.A_project_folder_renamed_in_the_Explorer_lists_and_commits_its_files_as_renames_undo_and_redo_moving_the_index());
-        Flow.StepApart<VcsTests>("twelve hundred files moved at once move in the index by one git list as renamed and commit as renames", t => t.Twelve_hundred_files_moved_at_once_move_in_the_index_by_one_git_list_as_renamed_and_commit_as_renames());
-        Flow.StepApart<VcsTests>("twelve hundred files renamed and edited elsewhere are listed as renamed past gits own limit", t => t.Twelve_hundred_files_renamed_and_edited_elsewhere_are_listed_as_renamed_past_gits_own_limit());
-        Flow.StepApart<VcsTests>("a moved file edited past what git finds alike commits as a rename through the moves committed first", t => t.A_moved_file_edited_past_what_git_finds_alike_commits_as_a_rename_through_the_moves_committed_first());
-        Flow.StepApart<VcsTests>("a renamed and a moved files rows in the Commit window name where each came from", t => t.A_renamed_and_a_moved_files_rows_in_the_Commit_window_name_where_each_came_from());
-        Flow.StepApart<VcsTests>("group by directory lists changes under their folders and a folder's box chooses every file under it", t => t.Group_by_directory_lists_changes_under_their_folders_and_a_folders_box_chooses_every_file_under_it());
+        using (SharedScope scope = new())
+        {
+            scope.Step("files and a folder dragged together in the Explorer move in the index by one git and undo moves it back", t => t.Files_and_a_folder_dragged_together_in_the_Explorer_move_in_the_index_by_one_git_and_undo_moves_it_back(scope));
+            scope.Step("a project folder renamed in the Explorer lists and commits its files as renames undo and redo moving the index", t => t.A_project_folder_renamed_in_the_Explorer_lists_and_commits_its_files_as_renames_undo_and_redo_moving_the_index(scope));
+            scope.Step("twelve hundred files moved at once move in the index by one git list as renamed and commit as renames", t => t.Twelve_hundred_files_moved_at_once_move_in_the_index_by_one_git_list_as_renamed_and_commit_as_renames(scope));
+            scope.Step("twelve hundred files renamed and edited elsewhere are listed as renamed past gits own limit", t => t.Twelve_hundred_files_renamed_and_edited_elsewhere_are_listed_as_renamed_past_gits_own_limit(scope));
+            scope.Step("a moved file edited past what git finds alike commits as a rename through the moves committed first", t => t.A_moved_file_edited_past_what_git_finds_alike_commits_as_a_rename_through_the_moves_committed_first(scope));
+            scope.Step("a renamed and a moved files rows in the Commit window name where each came from", t => t.A_renamed_and_a_moved_files_rows_in_the_Commit_window_name_where_each_came_from(scope));
+        }
+        Flow.Step("group by directory lists changes under their folders and a folder's box chooses every file under it", Group_by_directory_lists_changes_under_their_folders_and_a_folders_box_chooses_every_file_under_it);
     }
 
     /// <summary>Files and a folder chosen together and dragged onto a folder in the Explorer move in the index as git mv
     /// moves them, by one git writing it: each lists as renamed, a staged edit staying staged under the new name and an
     /// edit not staged staying unstaged, a file git does not track staying untracked, a moved file unstaged keeping its move;
     /// Undo moves the index back with the files, git's status as it was before the drag.</summary>
-    private void Files_and_a_folder_dragged_together_in_the_Explorer_move_in_the_index_by_one_git_and_undo_moves_it_back()
+    private void Files_and_a_folder_dragged_together_in_the_Explorer_move_in_the_index_by_one_git_and_undo_moves_it_back(SharedScope scope)
     {
         string tree = PathNames.Canonical(folder);
         TestFolders.Write(tree, "Basket.cs", "class Basket\n{\n    int count;\n}\n");
@@ -52,7 +55,7 @@ public sealed partial class VcsTests
         File.AppendAllText(Path.Combine(tree, "Lines", "Line.cs"), "// not staged\n");
         TestFolders.Write(tree, "Lines/Draft.cs", "// untracked\n");
         string before = Git("status", "--porcelain");
-        MainWindow window = Ui.OpenFolder(tree, languageServer: false);
+        MainWindow window = OpenOrSwitchFolder(scope, tree, openShop: false);
         List<(string Title, string Text)> asked = Answer(window);
         // Found before any is chosen, as finding a row reveals it, which chooses it alone.
         ExplorerNode basket = ExplorerRow(window, Path.Combine(tree, "Basket.cs"));
@@ -94,19 +97,18 @@ public sealed partial class VcsTests
         Assert.Single(asked);
         Assert.True(File.Exists(Path.Combine(tree, "Lines", "Draft.cs")), "Undo left the files moved");
         Assert.Equal(before, Git("status", "--porcelain"));
-        window.Close();
     }
 
     /// <summary>A project's folder renamed in the Explorer lists each of its files as renamed; Undo moves the index back,
     /// Redo moves it again, and the Commit window commits the files as renames.</summary>
-    private void A_project_folder_renamed_in_the_Explorer_lists_and_commits_its_files_as_renames_undo_and_redo_moving_the_index()
+    private void A_project_folder_renamed_in_the_Explorer_lists_and_commits_its_files_as_renames_undo_and_redo_moving_the_index(SharedScope scope)
     {
         string tree = PathNames.Canonical(folder);
         TestFolders.Write(tree, "Store/Store.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n</Project>\n");
         TestFolders.Write(tree, "Store/Order.cs", "class Order\n{\n    int total;\n}\n");
         Git("add", "-A");
         Git("commit", "-q", "-m", "A store");
-        MainWindow window = Ui.OpenFolder(tree, languageServer: false);
+        MainWindow window = OpenOrSwitchFolder(scope, tree, openShop: false);
         List<(string Title, string Text)> asked = Answer(window);
         Assert.Null(Ui.Await(window.RenameAsync(Path.Combine(tree, "Store"), "Till"), "the folder's rename"));
         string[] renamed = ["R  Store/Order.cs -> Till/Order.cs", "R  Store/Store.csproj -> Till/Store.csproj"];
@@ -133,12 +135,11 @@ public sealed partial class VcsTests
         Assert.Equal("Rename the store", Git("log", "-1", "--format=%s").Trim());
         Assert.False(commit.OffersMovesFirst, $"The Commit window offered to commit unchanged moves first: {commit.MovesSaid}");
         Assert.Equal(["R100\tStore/Order.cs\tTill/Order.cs", "R100\tStore/Store.csproj\tTill/Store.csproj"], Shown("HEAD"));
-        window.Close();
     }
 
     /// <summary>Twelve hundred files moved into a folder at once, as the Explorer's Paste moves them, are moved in the index
     /// by one git, list every one as renamed in the Commit window and commit as twelve hundred renames.</summary>
-    private void Twelve_hundred_files_moved_at_once_move_in_the_index_by_one_git_list_as_renamed_and_commit_as_renames()
+    private void Twelve_hundred_files_moved_at_once_move_in_the_index_by_one_git_list_as_renamed_and_commit_as_renames(SharedScope scope)
     {
         const int Count = 1200;
         string tree = PathNames.Canonical(folder);
@@ -146,7 +147,7 @@ public sealed partial class VcsTests
         TestFolders.Write(tree, "Moved/Keep.cs", "class Keep\n{\n}\n");
         Git("add", "-A");
         Git("commit", "-q", "-m", "Many files");
-        MainWindow window = Ui.OpenFolder(tree, languageServer: false);
+        MainWindow window = OpenOrSwitchFolder(scope, tree, openShop: false);
 
         IReadOnlyList<string> writes = IndexWrites(tree, () =>
         {
@@ -166,12 +167,11 @@ public sealed partial class VcsTests
         string[] shown = Shown("HEAD");
         Assert.True(shown.Length == Count && shown.All(l => l.StartsWith("R100\tMany/F", StringComparison.Ordinal)),
             $"The commit holds {shown.Count(l => l.StartsWith('R'))} renames of {shown.Length} changes: {string.Join("; ", shown.Where(l => !l.StartsWith('R')).Take(5))}");
-        window.Close();
     }
 
     /// <summary>Twelve hundred files renamed and edited by another program and staged list every one as renamed: the
     /// status looks past git's own limit, under which it would list them as deleted and added.</summary>
-    private void Twelve_hundred_files_renamed_and_edited_elsewhere_are_listed_as_renamed_past_gits_own_limit()
+    private void Twelve_hundred_files_renamed_and_edited_elsewhere_are_listed_as_renamed_past_gits_own_limit(SharedScope scope)
     {
         const int Count = 1200;
         string tree = PathNames.Canonical(folder);
@@ -189,21 +189,20 @@ public sealed partial class VcsTests
         }
         Git("add", "-A");
         Assert.DoesNotContain(Git("status", "--porcelain").Split('\n'), l => l.StartsWith('R'));
-        MainWindow window = Ui.OpenFolder(tree, languageServer: false);
+        MainWindow window = OpenOrSwitchFolder(scope, tree, openShop: false);
 
         Ui.WaitFor(() => window.Vcs.Changes.Count == Count, () => $"the {Count} files listed, where Git lists {window.Vcs.Changes.Count}");
         Assert.True(window.Vcs.Changes.All(c => c.Kind == ChangeKind.Renamed),
             $"Of {Count} files renamed and edited {window.Vcs.Changes.Count(c => c.Kind == ChangeKind.Renamed)} are listed as renamed");
-        window.Close();
     }
 
     /// <summary>A file renamed in the Explorer and then rewritten past what git finds alike would commit as a deletion and an
     /// addition: the Commit window says so and offers to commit the move first, its message editable, and committing
     /// makes the move its own commit, a rename, and the edits a second with the person's message.</summary>
-    private void A_moved_file_edited_past_what_git_finds_alike_commits_as_a_rename_through_the_moves_committed_first()
+    private void A_moved_file_edited_past_what_git_finds_alike_commits_as_a_rename_through_the_moves_committed_first(SharedScope scope)
     {
         string tree = PathNames.Canonical(folder);
-        MainWindow window = Ui.OpenFolder(tree, languageServer: false);
+        MainWindow window = OpenOrSwitchFolder(scope, tree, openShop: false);
         Assert.Null(Ui.Await(window.RenameAsync(Path.Combine(tree, "Shop.cs"), "Store.cs"), "the rename"));
         File.WriteAllText(Path.Combine(tree, "Store.cs"), "record Store(string Name, decimal Takings);\n\nstatic class Stores\n{\n    public static Store Open(string name) => new(name, 0m);\n}\n");
         CommitView commit = window.CommitView;
@@ -225,14 +224,13 @@ public sealed partial class VcsTests
         Assert.Equal(["A\tStore.cs", "D\tShop.cs"], [.. Git("diff", "--name-status", "-M", "HEAD~2", "HEAD").Split('\n', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal)]);
         Assert.Equal("1 move committed, then 1 file committed: Rework the store", window.Status);
         Ui.Landed(() => !commit.OffersMovesFirst, "the offer gone once the move is committed");
-        window.Close();
     }
 
     /// <summary>The Commit window's rows of moved files name where each came from after its name and its change's letter
     /// (R, saying Renamed on its tip and to a screen reader): its old name where it was renamed in its folder, its old path
     /// where it went to another folder, renamed or not, the tip saying the old path whole; a file only modified, its
     /// letter M, names none.</summary>
-    private void A_renamed_and_a_moved_files_rows_in_the_Commit_window_name_where_each_came_from()
+    private void A_renamed_and_a_moved_files_rows_in_the_Commit_window_name_where_each_came_from(SharedScope scope)
     {
         string tree = PathNames.Canonical(folder);
         TestFolders.Write(tree, "Old/Basket.cs", "class Basket\n{\n    int count;\n}\n");
@@ -245,7 +243,7 @@ public sealed partial class VcsTests
         Git("mv", "Old/Basket.cs", "New/Basket.cs");
         Git("mv", "Old/Till.cs", "New/Register.cs");
         File.AppendAllText(Path.Combine(tree, "Old", "Price.cs"), "// edited\n");
-        MainWindow window = Ui.OpenFolder(tree, languageServer: false);
+        MainWindow window = OpenOrSwitchFolder(scope, tree, openShop: false);
         CommitView commit = window.CommitView;
         window.Perform(AppActions.Commit);
         Ui.WaitFor(() => commit.Rows.OfType<CommitRow>().Count() == 4, () => $"the four changes listed in the Commit window, where Git lists {Listed(window)}");
@@ -255,7 +253,6 @@ public sealed partial class VcsTests
         Assert.Equal(("Basket.cs  R  ← Old/Basket.cs  New", "Renamed", "Moved from Old/Basket.cs"), Shown("Basket.cs"));
         Assert.Equal(("Register.cs  R  ← Old/Till.cs  New", "Renamed", "Moved from Old/Till.cs"), Shown("Register.cs"));
         Assert.Equal(("Price.cs  M  Old", "Modified", null), Shown("Price.cs"));
-        window.Close();
 
         // The words a file's row shows, in order, its letter's word (its tip, and what a screen reader says) and the tip of where it came from.
         (string Words, string? Letter, string? Tip) Shown(string name)

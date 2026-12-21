@@ -21,20 +21,19 @@ namespace Passenger.Tests;
 /// the tab is no file's own; its file's side edits the file, which Save from the tab writes; it steps and puts changes
 /// back; it goes with its file's tab; it splits and moves to a window of its own, and the folder opens again without it;
 /// and a change of the setting moves the diffs open; the Commit window's tab follows the file chosen there until kept.</summary>
-public sealed class DiffTabsTests : IDisposable
+public sealed class DiffTabsTests : IClassFixture<DiffTabsTests.Template>, IDisposable
 {
     private const string Original = "class Shop\n{\n    int count;\n\n    void Add() { count++; }\n}\n";
 
+    private readonly Template template;
     private readonly string folder = TestFolders.Create("diff-tabs-");
     private readonly string state = TestFolders.Create("diff-tabs-state-");
 
-    public DiffTabsTests() => TestFolders.Prepare(() =>
+    public DiffTabsTests(Template template)
     {
-        File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original);
-        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes\n");
-        TestGit.Init(folder);
-        File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("int count", "long count", StringComparison.Ordinal).Replace("void Add", "public void Add", StringComparison.Ordinal));
-    }, folder);
+        this.template = template;
+        TestFolders.Prepare(() => template.CopyTo(folder), folder);
+    }
 
     public void Dispose()
     {
@@ -42,34 +41,82 @@ public sealed class DiffTabsTests : IDisposable
         TestFolders.Delete(state);
     }
 
-    /// <summary>Diff tabs as one flow, each step one test's check in an instance of its own: a tab from the Commit
-    /// window titled as its window, following the file chosen until kept, opening at its first change and keeping its place, its edits saved, Rollback Lines at its caret,
-    /// its strip dragged and the merge's, split, moved to a window and left out of the kept tabs, moved by Settings' Open
-    /// Diffs In, searched by Find, brought back by Back and Reopen, and let go once closed.</summary>
+    /// <summary>Holds one window shared across compatible steps, closing it before deleting any step's folder.</summary>
+    private sealed class SharedScope(Template template) : IDisposable
+    {
+        private readonly List<DiffTabsTests> created = [];
+        private readonly List<string> extraFolders = [];
+
+        public MainWindow? Window { get; set; }
+
+        public AppSettings Defaults { get; set; } = new();
+
+        public void Step(string name, Action<DiffTabsTests> run) =>
+            Flow.Step(name, () =>
+            {
+                DiffTabsTests instance = new(template);
+                created.Add(instance);
+                run(instance);
+            });
+
+        public string Track(string path)
+        {
+            extraFolders.Add(path);
+            return path;
+        }
+
+        public void Dispose()
+        {
+            if (Window is { } window)
+            {
+                window.ApplySettings(Defaults);
+                window.Close();
+                Window = null;
+            }
+            foreach (string extra in extraFolders)
+            {
+                TestFolders.Delete(extra);
+            }
+            foreach (DiffTabsTests instance in created)
+            {
+                instance.Dispose();
+            }
+        }
+    }
+
+    /// <summary>Diff tabs as one flow, each step on its own repository folder: a tab from the Commit window titled as
+    /// its window, following the file chosen until kept, opening at its first change and keeping its place, its edits
+    /// saved, Rollback Lines at its caret, its strip dragged and the merge's, split, moved to a window and left out of
+    /// the kept tabs, moved by Settings' Open Diffs In, searched by Find, brought back by Back and Reopen, and let go
+    /// once closed.</summary>
     [AvaloniaFact]
     public void A_diff_opens_in_a_tab_that_follows_the_Commit_window_saves_its_edits_and_lets_go_once_closed()
     {
-        Flow.StepApart<DiffTabsTests>("show Diff from the Commit window opens a tab of the editors titled as its window and no window", t => t.Show_Diff_from_the_Commit_window_opens_a_tab_of_the_editors_titled_as_its_window_and_no_window());
-        Flow.StepApart<DiffTabsTests>("the Commit windows diff tab follows the file chosen there until it is kept", t => t.The_Commit_windows_diff_tab_follows_the_file_chosen_there_until_it_is_kept());
-        Flow.StepApart<DiffTabsTests>("a step past the Commit windows diffs last change goes on into the next changed file there", t => t.A_step_past_the_Commit_windows_diffs_last_change_goes_on_into_the_next_changed_file_there());
-        Flow.StepApart<DiffTabsTests>("a diff opens at its first change far down keeps its place as its tab comes back and a step arrives at the other files change", t => t.A_diff_opens_at_its_first_change_far_down_keeps_its_place_as_its_tab_comes_back_and_a_step_arrives_at_the_other_files_change());
-        Flow.StepApart<DiffTabsTests>("an edit in a diff tab is saved to the file from the tab and closing the files tab closes the diff", t => t.An_edit_in_a_diff_tab_is_saved_to_the_file_from_the_tab_and_closing_the_files_tab_closes_the_diff());
-        Flow.StepApart<DiffTabsTests>("rollback lines in the commit windows diff puts back the change at the caret and the arrows tip names its keys", t => t.Rollback_lines_in_the_commit_windows_diff_puts_back_the_change_at_the_caret_and_the_arrows_tip_names_its_keys());
-        Flow.StepApart<DiffTabsTests>("a drag on the strip between a diffs sides or a merges panes moves the two it divides and its arrows still take a press", t => t.A_drag_on_the_strip_between_a_diffs_sides_or_a_merges_panes_moves_the_two_it_divides_and_its_arrows_still_take_a_press());
-        Flow.StepApart<DiffTabsTests>("a diff tab splits moves to a window of its own jumps to its file and is left out of the folders kept tabs", t => t.A_diff_tab_splits_moves_to_a_window_of_its_own_jumps_to_its_file_and_is_left_out_of_the_folders_kept_tabs());
-        Flow.StepApart<DiffTabsTests>("open diffs in on Settings Version Control page moves the diffs open between a window and a tab", t => t.Open_diffs_in_on_Settings_Version_Control_page_moves_the_diffs_open_between_a_window_and_a_tab());
-        Flow.StepApart<DiffTabsTests>("find in a diff tab searches the side with the caret marking the other and find next steps through it", t => t.Find_in_a_diff_tab_searches_the_side_with_the_caret_marking_the_other_and_find_next_steps_through_it());
-        Flow.StepApart<DiffTabsTests>("back returns to the diff tab a file was opened from and reopen closed tab brings a closed diff tab back", t => t.Back_returns_to_the_diff_tab_a_file_was_opened_from_and_reopen_closed_tab_brings_a_closed_diff_tab_back());
-        Flow.StepApart<DiffTabsTests>("a closed diff tab kept to open again holds none of its texts nor its closed file", t => t.A_closed_diff_tab_kept_to_open_again_holds_none_of_its_texts_nor_its_closed_file());
+        using (SharedScope scope = new(template))
+        {
+            scope.Step("show Diff from the Commit window opens a tab of the editors titled as its window and no window", t => t.Show_Diff_from_the_Commit_window_opens_a_tab_of_the_editors_titled_as_its_window_and_no_window(scope));
+            scope.Step("the Commit windows diff tab follows the file chosen there until it is kept", t => t.The_Commit_windows_diff_tab_follows_the_file_chosen_there_until_it_is_kept(scope));
+            scope.Step("a step past the Commit windows diffs last change goes on into the next changed file there", t => t.A_step_past_the_Commit_windows_diffs_last_change_goes_on_into_the_next_changed_file_there(scope));
+            scope.Step("a diff opens at its first change far down keeps its place as its tab comes back and a step arrives at the other files change", t => t.A_diff_opens_at_its_first_change_far_down_keeps_its_place_as_its_tab_comes_back_and_a_step_arrives_at_the_other_files_change(scope));
+            scope.Step("an edit in a diff tab is saved to the file from the tab and closing the files tab closes the diff", t => t.An_edit_in_a_diff_tab_is_saved_to_the_file_from_the_tab_and_closing_the_files_tab_closes_the_diff(scope));
+            scope.Step("rollback lines in the commit windows diff puts back the change at the caret and the arrows tip names its keys", t => t.Rollback_lines_in_the_commit_windows_diff_puts_back_the_change_at_the_caret_and_the_arrows_tip_names_its_keys(scope));
+            scope.Step("a drag on the strip between a diffs sides or a merges panes moves the two it divides and its arrows still take a press", t => t.A_drag_on_the_strip_between_a_diffs_sides_or_a_merges_panes_moves_the_two_it_divides_and_its_arrows_still_take_a_press(scope));
+            scope.Step("open diffs in on Settings Version Control page moves the diffs open between a window and a tab", t => t.Open_diffs_in_on_Settings_Version_Control_page_moves_the_diffs_open_between_a_window_and_a_tab(scope));
+            scope.Step("find in a diff tab searches the side with the caret marking the other and find next steps through it", t => t.Find_in_a_diff_tab_searches_the_side_with_the_caret_marking_the_other_and_find_next_steps_through_it(scope));
+            scope.Step("back returns to the diff tab a file was opened from and reopen closed tab brings a closed diff tab back", t => t.Back_returns_to_the_diff_tab_a_file_was_opened_from_and_reopen_closed_tab_brings_a_closed_diff_tab_back(scope));
+            scope.Step("a closed diff tab kept to open again holds none of its texts nor its closed file", t => t.A_closed_diff_tab_kept_to_open_again_holds_none_of_its_texts_nor_its_closed_file(scope));
+        }
+        Flow.StepApart("a diff tab splits moves to a window of its own jumps to its file and is left out of the folders kept tabs", () => new DiffTabsTests(template),
+            t => t.A_diff_tab_splits_moves_to_a_window_of_its_own_jumps_to_its_file_and_is_left_out_of_the_folders_kept_tabs());
     }
 
     /// <summary>The Commit window's diff opens with its sides as wide as each other; a drag on the strip between them, where
     /// it has no button, moves where they divide, the strip as wide as it was, down to the least a side keeps; a band's arrow
     /// on the strip still takes a press. In the merge window a drag on either strip moves the two panes it divides alone
     /// (#2418).</summary>
-    private void A_drag_on_the_strip_between_a_diffs_sides_or_a_merges_panes_moves_the_two_it_divides_and_its_arrows_still_take_a_press()
+    private void A_drag_on_the_strip_between_a_diffs_sides_or_a_merges_panes_moves_the_two_it_divides_and_its_arrows_still_take_a_press(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = Open(scope);
         DiffView view = Assert.IsType<DiffView>(DiffFromCommit(window, byEnter: true).View);
         Ui.Settle();
         DiffStrip strip = view.GetVisualDescendants().OfType<DiffStrip>().Single();
@@ -85,18 +132,22 @@ public sealed class DiffTabsTests : IDisposable
         Button arrow = strip.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(b) == "Roll back change 2 to HEAD");
         Ui.Click(arrow);
         Ui.Landed(() => view.Hunks.Count == 1, "the second change rolled back by its arrow on the strip");
-        window.Close();
+        window.EditorArea.SaveAll();
 
         // A conflict on the count's type: main made it long, feature short.
-        TestGit.Run(folder, "commit", "-q", "-am", "Long");
-        TestGit.Run(folder, "switch", "-q", "-c", "feature", "HEAD~1");
-        File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("int count", "short count", StringComparison.Ordinal));
-        TestGit.Run(folder, "commit", "-q", "-am", "Short");
-        TestGit.Run(folder, "switch", "-q", "main");
-        ChildResult merged = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.Command("git", ["merge", "feature"], folder), limit: TimeSpan.FromMinutes(1))),
+        string conflict = scope.Track(TestFolders.Create("diff-tabs-conflict-"));
+        template.CopyTo(conflict);
+        File.Copy(Path.Combine(folder, "Shop.cs"), Path.Combine(conflict, "Shop.cs"), overwrite: true);
+        TestGit.Run(conflict, "commit", "-q", "-am", "Long");
+        TestGit.Run(conflict, "switch", "-q", "-c", "feature", "HEAD~1");
+        File.WriteAllText(Path.Combine(conflict, "Shop.cs"), Original.Replace("int count", "short count", StringComparison.Ordinal));
+        TestGit.Run(conflict, "commit", "-q", "-am", "Short");
+        TestGit.Run(conflict, "switch", "-q", "main");
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        ChildResult merged = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.Command("git", ["merge", "feature"], conflict), limit: TimeSpan.FromMinutes(1), cancel: cancel), cancel),
             "git merge feature");
         Assert.False(merged.Succeeded, "The merge was to stop for its conflict");
-        window = Open();
+        window = Open(scope, conflict);
         Task<bool> merging = window.MergeAsync(Path.Combine(window.Folder!, "Shop.cs"));
         Ui.Landed(() => window.Frontmost is MergeWindow, "the merge window");
         MergeWindow merge = (MergeWindow)window.Frontmost;
@@ -112,7 +163,6 @@ public sealed class DiffTabsTests : IDisposable
         window.Confirm = (_, _, _) => Task.FromResult(true);
         merge.Close();
         Ui.Landed(() => merging.IsCompleted, "the merge window closed");
-        window.Close();
 
         // A point on the strip below its bands and buttons, the change at the file's end being a few lines from its top.
         static Point Below(DiffStrip strip, Visual within) =>
@@ -128,9 +178,9 @@ public sealed class DiffTabsTests : IDisposable
         public int GetHashCode(double obj) => 0;
     }
 
-    private void Show_Diff_from_the_Commit_window_opens_a_tab_of_the_editors_titled_as_its_window_and_no_window()
+    private void Show_Diff_from_the_Commit_window_opens_a_tab_of_the_editors_titled_as_its_window_and_no_window(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = Open(scope);
         string shop = window.EditorArea.Active!.Path;
         OpenDocument file = window.EditorArea.Active!;
         int windows = window.OwnedWindows.Count;
@@ -177,16 +227,15 @@ public sealed class DiffTabsTests : IDisposable
         Assert.Single(window.EditorArea.Diffs);
         Assert.Equal(1, group.Tabs.Count(t => t.Document.Diff is not null));
         Assert.True(window.OwnedWindows.Count == windows, "Show Diff from the editor opened a window with diffs set to open as tabs");
-        window.Close();
     }
 
     /// <summary>Next Difference past the last change of the Commit window's diff, or Previous Difference before its first,
     /// goes on into the changed file after or before it there: the tab takes that file's diff, its caret at the change the
     /// step comes to first.</summary>
-    private void A_step_past_the_Commit_windows_diffs_last_change_goes_on_into_the_next_changed_file_there()
+    private void A_step_past_the_Commit_windows_diffs_last_change_goes_on_into_the_next_changed_file_there(SharedScope scope)
     {
         File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes, edited\n");
-        MainWindow window = Open();
+        MainWindow window = Open(scope);
         DiffTab tab = Assert.IsType<DiffTab>(DiffFromCommit(window, byEnter: true));
         Ui.Landed(() => tab.View is { Hunks.Count: > 0 }, "Shop.cs's differences");
         List<object> rows = [.. window.CommitView.Rows];
@@ -198,14 +247,13 @@ public sealed class DiffTabsTests : IDisposable
         Ui.Press(window, notesAfter ? "F7" : "shift F7");
         Ui.Landed(() => tab.Shown.Path.EndsWith("Notes.txt", StringComparison.Ordinal), "Notes.txt's diff taken by the step past Shop.cs's last change");
         Ui.Landed(() => tab.View is { Hunks.Count: > 0 } now && now.Right.CaretPosition.Line == now.Hunks[0].NewStart, "the caret at Notes.txt's change");
-        window.Close();
     }
 
     /// <summary>A diff opens with the caret on its first change, line 121 of 200, in sight on both sides and the sides level,
     /// and Shop.cs's, whose first change stands in sight at its top, opens unscrolled; a diff's window opens as its tab does.
     /// The tab shown again after another stands where it was left, caret and scroll. Next Difference past its last change
     /// comes into the next changed file at that file's first change, line 90, Previous Difference back at this one's last.</summary>
-    private void A_diff_opens_at_its_first_change_far_down_keeps_its_place_as_its_tab_comes_back_and_a_step_arrives_at_the_other_files_change()
+    private void A_diff_opens_at_its_first_change_far_down_keeps_its_place_as_its_tab_comes_back_and_a_step_arrives_at_the_other_files_change(SharedScope scope)
     {
         static string Lines(params int[] changed) => string.Concat(Enumerable.Range(1, 200).Select(i => changed.Contains(i) ? $"line {i}, changed\n" : $"line {i}\n"));
         File.WriteAllText(Path.Combine(folder, "Long.txt"), Lines());
@@ -214,7 +262,7 @@ public sealed class DiffTabsTests : IDisposable
         TestGit.Run(folder, "commit", "-q", "-m", "Long files", "--", "Long.txt", "Longer.txt");
         File.WriteAllText(Path.Combine(folder, "Long.txt"), Lines(121, 170));
         File.WriteAllText(Path.Combine(folder, "Longer.txt"), Lines(90, 150));
-        MainWindow window = Open();
+        MainWindow window = Open(scope);
         OpenDocument shop = window.EditorArea.Active!;
         window.Perform(AppActions.ShowCommit);
         Ui.Landed(() => window.CommitView.Rows.OfType<CommitRow>().Count() == 3, "Long.txt, Longer.txt and Shop.cs listed as changed");
@@ -263,7 +311,6 @@ public sealed class DiffTabsTests : IDisposable
         Ui.WaitFor(() => own.View.Right.CaretPosition.Line == 89 && InSight(own.View.Right, 89) && InSight(own.View.Left, 89),
             () => $"Longer.txt's diff window to open at its first change on line 90, where its caret is on line {own.View.Right.CaretPosition.Line + 1}");
         own.Close();
-        window.Close();
 
         static bool InSight(CodeEditor side, int line) => side.HeightOf(line) - side.ScrollOffset.Y is double top && top >= 0 && top + side.LineHeight <= side.Bounds.Height;
 
@@ -275,11 +322,11 @@ public sealed class DiffTabsTests : IDisposable
     /// keys staying in the list. Pinned, or its file edited in it, the tab is kept, showing its own file, and the next file's
     /// diff the Commit window opens comes in a tab of its own (a new file's saying so), which follows from then on; one a kept
     /// tab shows brings it forward.</summary>
-    private void The_Commit_windows_diff_tab_follows_the_file_chosen_there_until_it_is_kept()
+    private void The_Commit_windows_diff_tab_follows_the_file_chosen_there_until_it_is_kept(SharedScope scope)
     {
         File.WriteAllText(Path.Combine(folder, "Notes.txt"), "notes, edited\n");
         File.WriteAllText(Path.Combine(folder, "Draft.txt"), "draft\n");
-        MainWindow window = Open();
+        MainWindow window = Open(scope);
         string shop = window.EditorArea.Active!.Path;
         DiffTab first = Assert.IsType<DiffTab>(DiffFromCommit(window, byEnter: true));
         Assert.True(first.Follows && Drawn(window, first).Classes.Contains(StyleClasses.Follows), "The Commit window's diff tab is not drawn as one that follows its choice");
@@ -335,12 +382,11 @@ public sealed class DiffTabsTests : IDisposable
             + $"the diff tabs being [{string.Join("; ", window.EditorArea.Diffs.Select(d => $"{d.Title}{(d.Follows ? ", following" : string.Empty)}"))}] "
             + $"and the Commit window's chosen rows [{string.Join(", ", ChangesList(window).SelectedItems?.OfType<CommitRow>().Select(r => r.Change.Name) ?? [])}]");
         Assert.True(window.EditorArea.Diffs.Count == 3 && third.Follows, $"Show Diff on a file a kept tab shows left {window.EditorArea.Diffs.Count} diff tabs");
-        window.Close();
     }
 
-    private void An_edit_in_a_diff_tab_is_saved_to_the_file_from_the_tab_and_closing_the_files_tab_closes_the_diff()
+    private void An_edit_in_a_diff_tab_is_saved_to_the_file_from_the_tab_and_closing_the_files_tab_closes_the_diff(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = Open(scope);
         OpenDocument file = window.EditorArea.Active!;
         string shop = file.Path;
         DiffTab tab = (DiffTab)DiffFromCommit(window, byEnter: false);
@@ -365,16 +411,15 @@ public sealed class DiffTabsTests : IDisposable
         Assert.Empty(window.EditorArea.Diffs);
         Assert.DoesNotContain(window.EditorArea.ActiveGroup.Tabs, t => t.Document.Diff is not null);
         Assert.DoesNotContain(window.EditorArea.Documents, d => d.Path == shop);
-        window.Close();
     }
 
     /// <summary>Rollback Lines' keys in the Commit window's diff put back the change at the caret, as its band's arrow does,
     /// whose tip names those keys: from the file's side, then from the last commit's, each an edit of the file Undo takes
     /// back. Where the file is open in no tab, the diff's side is still the file's own text: the change put back is its
     /// edit, which Undo takes back and which reaches the disk as the diff closes.</summary>
-    private void Rollback_lines_in_the_commit_windows_diff_puts_back_the_change_at_the_caret_and_the_arrows_tip_names_its_keys()
+    private void Rollback_lines_in_the_commit_windows_diff_puts_back_the_change_at_the_caret_and_the_arrows_tip_names_its_keys(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = Open(scope);
         OpenDocument file = window.EditorArea.Active!;
         DiffView view = Assert.IsType<DiffView>(DiffFromCommit(window, byEnter: true).View);
         Ui.Landed(() => view.Right.IsKeyboardFocusWithin, "the diff tab's side of the file to have the keys");
@@ -444,7 +489,6 @@ public sealed class DiffTabsTests : IDisposable
         Ui.WaitFor(() => copy.Hunks.Count == 0, () => "the change put back again");
         Ui.Run(window, AppActions.CloseTab);
         Ui.WaitFor(() => File.ReadAllText(file.Path) == Original, () => $"the change put back on disk once the diff closed, where the disk has\n{File.ReadAllText(file.Path)}");
-        window.Close();
     }
 
     private void A_diff_tab_splits_moves_to_a_window_of_its_own_jumps_to_its_file_and_is_left_out_of_the_folders_kept_tabs()
@@ -490,12 +534,9 @@ public sealed class DiffTabsTests : IDisposable
         second.Close();
     }
 
-    private void Open_diffs_in_on_Settings_Version_Control_page_moves_the_diffs_open_between_a_window_and_a_tab()
+    private void Open_diffs_in_on_Settings_Version_Control_page_moves_the_diffs_open_between_a_window_and_a_tab(SharedScope scope)
     {
-        MainWindow window = Ui.OpenFolder(folder);
-        window.ApplySettings(window.Settings with { OpenDiffsIn = DiffPlace.Window });
-        window.OpenFile(Path.Combine(folder, "Shop.cs"));
-        Ui.Settle();
+        MainWindow window = Open(scope, openDiffsIn: DiffPlace.Window);
         string shop = window.EditorArea.Active!.Path;
         DiffWindow shown = Assert.IsType<DiffWindow>(Ui.Landed(window.ShowDiffAsync(shop), "the diff in its window"));
         Assert.Same(shown, window.Frontmost);
@@ -520,26 +561,24 @@ public sealed class DiffTabsTests : IDisposable
         Assert.Equal("Shop.cs: HEAD and your version", back.Title);
         Assert.Same(window.EditorArea.Active!.Text, back.View.Right.Document);
         back.Close();
-        window.Close();
     }
 
     /// <summary>Find in a diff's tab searches the side with the caret, its matches marked there and the other side's matches
     /// of the same words marked too, Find Next stepping through those of the side searched; with the last commit's side
     /// chosen, Find searches that side.</summary>
-    private void Find_in_a_diff_tab_searches_the_side_with_the_caret_marking_the_other_and_find_next_steps_through_it()
+    private void Find_in_a_diff_tab_searches_the_side_with_the_caret_marking_the_other_and_find_next_steps_through_it(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = Open(scope);
         DiffView view = Assert.IsType<DiffView>(DiffFromCommit(window, byEnter: true).View);
         Ui.Landed(() => view.Right.IsKeyboardFocusWithin, "the diff tab's side of the file to have the keys");
         FindIn(window, view, view.Right, view.Left);
-        window.Close();
     }
 
     /// <summary>Back from a file goes to the diff's tab Jump to Source came from, at its caret, and Forward to the file again;
     /// a closed diff's tab opens again by Reopen Closed Tab, at the versions as they are now: the file's edit since in it.</summary>
-    private void Back_returns_to_the_diff_tab_a_file_was_opened_from_and_reopen_closed_tab_brings_a_closed_diff_tab_back()
+    private void Back_returns_to_the_diff_tab_a_file_was_opened_from_and_reopen_closed_tab_brings_a_closed_diff_tab_back(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = Open(scope);
         DiffTab tab = Assert.IsType<DiffTab>(DiffFromCommit(window, byEnter: true));
         DiffView view = Assert.IsType<DiffView>(tab.View);
         view.Right.GoTo(new TextPosition(4, 4));
@@ -569,15 +608,14 @@ public sealed class DiffTabsTests : IDisposable
         DiffView again = Assert.IsType<DiffView>(window.EditorArea.ActiveGroup.Diff);
         Ui.WaitFor(() => again.Hunks.Count == 3, () => $"the reopened diff to have the file's new change as its first, where it has {string.Join(", ", again.Hunks)}");
         Assert.Equal([new DiffHunk(0, 1, 0, 1), new DiffHunk(2, 1, 2, 1), new DiffHunk(4, 1, 4, 1)], again.Hunks);
-        window.Close();
     }
 
     /// <summary>A diff's tab closed, then its file's: what Reopen Closed Tab and Back keep of the diff is how it is asked for
     /// afresh, so the closed file goes, its text and colours, the last commit's text and the differences with it, and the diff
     /// still opens again.</summary>
-    private void A_closed_diff_tab_kept_to_open_again_holds_none_of_its_texts_nor_its_closed_file()
+    private void A_closed_diff_tab_kept_to_open_again_holds_none_of_its_texts_nor_its_closed_file(SharedScope scope)
     {
-        MainWindow window = Open();
+        MainWindow window = Open(scope);
         WeakReference<OpenDocument> closed = DiffThenFileClosed(window);
         Ui.Collected(closed, "Shop.cs's document, closed after its diff's tab, to be let go: kept to open the diff again, each diff tab closed "
             + "would hold its file, the last commit's text and the differences, up to fifty of them");
@@ -588,7 +626,6 @@ public sealed class DiffTabsTests : IDisposable
         Ui.Landed(() => window.EditorArea.Diffs.Count == 1 && window.EditorArea.Active?.Diff is not null, "the closed diff's tab opened again by Reopen Closed Tab");
         DiffView again = Assert.IsType<DiffView>(window.EditorArea.ActiveGroup.Diff);
         Ui.WaitFor(() => again.Hunks.Count == 2, () => $"the reopened diff to show Shop.cs's two changes, where it has {string.Join(", ", again.Hunks)}");
-        window.Close();
     }
 
     /// <summary>Shop.cs's diff shown from the Commit window as a tab, closed, then Shop.cs's own tab: the file held only weakly here.</summary>
@@ -637,21 +674,49 @@ public sealed class DiffTabsTests : IDisposable
         Ui.Press(keys, "ESCAPE");
     }
 
-    /// <summary>The folder open on Shop.cs, diffs set to open as tabs.</summary>
-    private MainWindow Open()
+    /// <summary>The folder open on Shop.cs in the shared window, diffs set to open in <paramref name="openDiffsIn"/>.</summary>
+    private MainWindow Open(SharedScope scope, string? path = null, DiffPlace openDiffsIn = DiffPlace.Tab)
     {
-        MainWindow window = Ui.OpenFolder(folder);
-        window.ApplySettings(window.Settings with { OpenDiffsIn = DiffPlace.Tab });
-        window.OpenFile(Path.Combine(folder, "Shop.cs"));
+        string target = path ?? folder;
+        MainWindow? shared = scope.Window;
+        if (shared is null)
+        {
+            shared = Ui.OpenFolder(target, languageServer: false);
+            scope.Window = shared;
+            scope.Defaults = shared.Settings;
+            shared.ApplySettings(scope.Defaults with { OpenDiffsIn = openDiffsIn });
+        }
+        else
+        {
+            foreach (Window owned in shared.OwnedWindows.ToList())
+            {
+                owned.Close();
+            }
+            if (shared.IsPopupOpen)
+            {
+                Ui.Press(shared, "ESCAPE");
+            }
+            shared.OpenContextMenu?.Close();
+            Ui.ResetPrompts(shared);
+            shared.EditorArea.SaveAll();
+            shared.EditorArea.CloseAll();
+            shared.CommitView.Amend = false;
+            shared.CommitView.Message = string.Empty;
+            shared.DockHost.Hide(ToolWindowIds.Commit);
+            shared.DockHost.Show(ToolWindowIds.Explorer);
+            shared.ApplySettings(scope.Defaults with { OpenDiffsIn = openDiffsIn });
+            Ui.SwitchFolder(shared, target, "the next diff-tabs folder to open");
+        }
+        shared.OpenFile(Path.Combine(target, "Shop.cs"));
         Ui.Settle();
-        return window;
+        return shared;
     }
 
     /// <summary>The window a person uses, keeping its state in the test's own, on the folder (Shop.cs opened in it unless
     /// <paramref name="open"/> is false), diffs set to open as tabs.</summary>
     private MainWindow Keeping(bool open = true)
     {
-        MainWindow window = new() { Width = 1400, Height = 800, StateFolder = state };
+        MainWindow window = new() { Width = 1400, Height = 800, StateFolder = state, StartsLanguageServer = false };
         window.Show();
         window.KeepLayout();
         window.ApplySettings(window.Settings with { OpenDiffsIn = DiffPlace.Tab });
@@ -663,6 +728,62 @@ public sealed class DiffTabsTests : IDisposable
             Ui.Settle();
         }
         return window;
+    }
+
+    /// <summary>The base Shop.cs repository made once per class and copied into each step's folder.</summary>
+    public sealed class Template : IAsyncLifetime
+    {
+        private string? root;
+
+        public async ValueTask InitializeAsync()
+        {
+            string work = TestFolders.Unowned("diff-tabs-template-");
+            await TestFolders.PrepareAsync(async () =>
+            {
+                File.WriteAllText(Path.Combine(work, "Shop.cs"), Original);
+                File.WriteAllText(Path.Combine(work, "Notes.txt"), "notes\n");
+                await TestGit.InitAsync(work);
+                File.WriteAllText(Path.Combine(work, "Shop.cs"), Original.Replace("int count", "long count", StringComparison.Ordinal).Replace("void Add", "public void Add", StringComparison.Ordinal));
+            }, work);
+            root = work;
+        }
+
+        public void CopyTo(string destination) => CopyTree(root ?? throw new InvalidOperationException("Template not initialized"), destination);
+
+        public ValueTask DisposeAsync()
+        {
+            if (root is not null)
+            {
+                TestFolders.Delete(root);
+            }
+            return ValueTask.CompletedTask;
+        }
+
+        private static void CopyTree(string source, string target)
+        {
+            Directory.CreateDirectory(target);
+            foreach (string entry in Directory.EnumerateFileSystemEntries(source))
+            {
+                FileAttributes attributes = File.GetAttributes(entry);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                {
+                    continue;
+                }
+                string destination = Path.Combine(target, Path.GetFileName(entry));
+                if ((attributes & FileAttributes.Directory) != 0)
+                {
+                    CopyTree(entry, destination);
+                }
+                else
+                {
+                    File.Copy(entry, destination, overwrite: true);
+                    if (OperatingSystem.IsWindows() && (File.GetAttributes(destination) & FileAttributes.ReadOnly) != 0)
+                    {
+                        File.SetAttributes(destination, FileAttributes.Normal);
+                    }
+                }
+            }
+        }
     }
 
     /// <summary>The Commit window's list of changed files.</summary>

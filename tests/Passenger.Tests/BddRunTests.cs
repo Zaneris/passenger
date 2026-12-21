@@ -17,7 +17,7 @@ namespace Passenger.Tests;
 /// test, its mark taking the result; a breakpoint on a step's line stopping there, Step Into going into the step's
 /// definition and Step Over from a step to the next, an outline's placeholder hovered showing its example's value, and a
 /// Scenario with examples bound and run once for each row. Debugged through the window, so the class runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class BddRunTests : IClassFixture<RestoredFolders>, IDisposable
 {
     private readonly string folder;
@@ -39,9 +39,9 @@ public sealed class BddRunTests : IClassFixture<RestoredFolders>, IDisposable
 
     private string Specs => Path.Combine(folder, "Calc.Specs", "Calc.Specs.csproj");
 
-    private MainWindow Open()
+    private MainWindow Open(bool languageServer = false)
     {
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900);
+        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: languageServer);
         Assert.Null(window.OpenFile(FeatureFile));
         Ui.Settle();
         return window;
@@ -114,7 +114,7 @@ public sealed class BddRunTests : IClassFixture<RestoredFolders>, IDisposable
     {
         TestFolders.Write(folder, "Calc.Specs/Features/Calculator.feature",
             ReqnrollProjects.Feature.Replace("Scenario Outline: Add numbers", "Scenario: Add numbers", StringComparison.Ordinal));
-        MainWindow window = Open();
+        MainWindow window = Open(languageServer: true);
         try
         {
             OpenDocument feature = window.EditorArea.Active!;
@@ -209,7 +209,7 @@ public sealed class BddIntermediateRunTests : IDisposable
 
     internal void A_scenario_whose_code_behind_is_under_obj_runs_from_its_caret()
     {
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900);
+        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
         try
         {
             Assert.Null(window.OpenFile(Path.Combine(folder, "Calc.Specs", "Features", "Calculator.feature")));

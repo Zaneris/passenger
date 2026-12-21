@@ -10,7 +10,7 @@ namespace Passenger.Tests;
 /// <summary>The build configuration chosen reaches what starts a program as Run does: Debug stops in the chosen
 /// configuration's build, Profile starts it, and Run with Hot Reload has dotnet watch build and run it, none building
 /// anything as Debug. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class BuildConfigurationLaunchTests : IDisposable
 {
     /// <summary>The program: the folder it was built into, then a line of its own for Debug's build and another for every

@@ -40,9 +40,21 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
 
     private readonly RestoredFolders folders;
 
-    private readonly string folder;
+    private string? created;
 
-    public TypeRenameTests(RestoredFolders folders) => (this.folders, folder) = (folders, PathNames.Canonical(folders.Take("type-rename-", made =>
+    public TypeRenameTests(RestoredFolders folders) => this.folders = folders;
+
+    public void Dispose()
+    {
+        if (created is not null)
+        {
+            TestFolders.Delete(created);
+        }
+    }
+
+    private string Folder => created ??= PathNames.Canonical(folders.Take("type-rename-", WriteProject));
+
+    private static string WriteProject(string made)
     {
         string project = PathNames.Canonical(made);
         TestFolders.Write(project, "Shop.csproj", TestProjects.Library());
@@ -64,22 +76,11 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         TestFolders.Write(project, "Desk.cs", Desk);
         TestGit.Init(project);
         return project;
-    })));
-
-    public void Dispose() => TestFolders.Delete(folder);
-
-    private string OrderPath => Path.Combine(folder, "Order.cs");
-
-    private string PurchasePath => Path.Combine(folder, "Purchase.cs");
-
-    /// <summary>The gate's renames of a class with its file, as one flow.</summary>
-    [Gate]
-    [AvaloniaFact]
-    public void A_class_and_its_partial_parts_are_renamed_with_their_files_as_one_command_of_undo()
-    {
-        Flow.StepApart("renaming a class named like its file renames the file, Git sees a rename, and Undo and Redo take it back whole", () => new TypeRenameTests(folders), t => t.Renaming_a_class_named_like_its_file_renames_the_file_Git_sees_a_rename_and_undo_and_redo_take_it_back_whole());
-        Flow.StepApart("each partial part named after its class is renamed with it, and with the file option turned off only the code is, and it stays off", () => new TypeRenameTests(folders), t => t.Each_partial_part_named_after_its_class_is_renamed_with_it_and_with_the_file_option_turned_off_only_the_code_is_and_it_stays_off());
     }
+
+    private string OrderPath => Path.Combine(Folder, "Order.cs");
+
+    private string PurchasePath => Path.Combine(Folder, "Purchase.cs");
 
     /// <summary>A class renamed with its file, as the person, an agent, the solution view or a fix asks it: the file
     /// and its nested files renamed with it, Git seeing renames, a file whose name differs only in letter case renamed
@@ -87,11 +88,41 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     [AvaloniaFact]
     public void A_class_renamed_with_its_file_is_one_command_of_undo_and_git_sees_renames_however_the_rename_was_asked()
     {
+        folders.Expect(2);
         Flow.StepApart("a class renamed with its file and one an agent renames commit as renames, the moves first where Git would lose one", () => new TypeRenameTests(folders), t => t.A_class_renamed_with_its_file_and_one_an_agent_renames_commit_as_renames_the_moves_first_where_git_would_lose_one());
-        Flow.StepApart("renaming a file in the solution view offers to rename its class, takes a form's nested files, and renames a file of other types alone", () => new TypeRenameTests(folders), t => t.Renaming_a_file_in_the_solution_view_offers_to_rename_its_class_takes_a_forms_nested_files_and_renames_a_file_of_other_types_alone());
-        Flow.StepApart("a copy of a class's file renamed with its class in the solution view renames the copy alone", () => new TypeRenameTests(folders), t => t.A_copy_of_a_classs_file_renamed_with_its_class_in_the_solution_view_renames_the_copy_alone());
-        Flow.StepApart("Fix Name Violation on a class named like its file renames the file in letter case, and Undo takes both back", () => new TypeRenameTests(folders), t => t.Fix_name_violation_on_a_class_named_like_its_file_renames_the_file_in_letter_case_and_undo_takes_both_back());
-        Flow.StepApart("the rename of a class whose file cannot be renamed is refused before anything changes, and made once the file is let go", () => new TypeRenameTests(folders), t => t.Rename_of_a_class_whose_file_cannot_be_renamed_is_refused_before_anything_changes_and_made_once_the_file_is_let_go());
+        using TypeRenameTests run = new(folders);
+        (string ledger, List<string> ledgerUses) = run.WriteLedger();
+        MainWindow window = run.Open(Path.Combine("Ledgers", "Ledger.cs"));
+        try
+        {
+            Flow.Step("the rename of a class whose file cannot be renamed is refused before anything changes, and made once the file is let go", () =>
+            {
+                run.Rename_of_a_class_whose_file_cannot_be_renamed_is_refused_before_anything_changes_and_made_once_the_file_is_let_go(window, ledger, ledgerUses);
+                run.ResetWindow(window);
+            });
+            Flow.Step("renaming a file in the solution view offers to rename its class, takes a form's nested files, and renames a file of other types alone", () =>
+            {
+                run.Renaming_a_file_in_the_solution_view_offers_to_rename_its_class_takes_a_forms_nested_files_and_renames_a_file_of_other_types_alone(window);
+                run.ResetWindow(window);
+                WaitHeld(window, new Dictionary<string, string?>(PathNames.Comparer)
+                {
+                    [Path.Combine(run.Folder, "shelf.cs")] = Shelf,
+                    [Path.Combine(run.Folder, "Stock.cs")] = Stock,
+                    [Path.Combine(run.Folder, "Figures.cs")] = null,
+                });
+            });
+            Flow.Step("Fix Name Violation on a class named like its file renames the file in letter case, and Undo takes both back", () =>
+            {
+                run.Fix_name_violation_on_a_class_named_like_its_file_renames_the_file_in_letter_case_and_undo_takes_both_back(window);
+                run.ResetWindow(window);
+            });
+            Flow.Step("a copy of a class's file renamed with its class in the solution view renames the copy alone", () =>
+                run.A_copy_of_a_classs_file_renamed_with_its_class_in_the_solution_view_renames_the_copy_alone(window));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A rename meeting what else goes on loses nothing: its box's question for the files cancelled by the server,
@@ -101,12 +132,64 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     [AvaloniaFact]
     public void A_rename_meeting_typing_an_undo_or_a_file_gone_loses_nothing_and_costs_the_window_what_a_small_one_does()
     {
-        Flow.StepApart("Rename's box on a class named like its file offers the file where the server cancelled the first question for it", () => new TypeRenameTests(folders), t => t.Renames_box_on_a_class_named_like_its_file_offers_the_file_where_the_server_cancelled_the_first_question_for_it());
-        Flow.StepApart("a line typed in a class's file while its rename is out still renames the class and its file", () => new TypeRenameTests(folders), t => t.A_line_typed_in_a_classs_file_while_its_rename_is_out_still_renames_the_class_and_its_file());
-        Flow.StepApart("a line typed in a file the solution view renames with its class still takes the class's other part along", () => new TypeRenameTests(folders), t => t.A_line_typed_in_a_file_the_solution_view_renames_with_its_class_still_takes_the_classs_other_part_along());
-        Flow.StepApart("Undo pressed while a rename writes its closed files waits for it and takes the whole rename back", () => new TypeRenameTests(folders), t => t.Undo_pressed_while_a_rename_writes_its_closed_files_waits_for_it_and_takes_the_whole_rename_back());
-        Flow.StepApart("a rename asked for while an Undo's writes are held waits for them and renames every use as Undo left it", () => new TypeRenameTests(folders), t => t.A_rename_asked_for_while_an_undos_writes_are_held_waits_for_them_and_renames_every_use_as_undo_left_it());
-        Flow.StepApart("a rename refused partway by a closed file gone takes back every change and leaves nothing unsaved", () => new TypeRenameTests(folders), t => t.A_rename_refused_partway_by_a_closed_file_gone_takes_back_every_change_and_leaves_nothing_unsaved());
+        folders.Expect(3);
+        using (TypeRenameTests run = new(folders))
+        {
+            IReadOnlyList<string> uses = run.WriteTally(4);
+            MainWindow window = run.Open("Order.cs");
+            try
+            {
+                Flow.Step("Rename's box on a class named like its file offers the file where the server cancelled the first question for it", () =>
+                {
+                    run.Renames_box_on_a_class_named_like_its_file_offers_the_file_where_the_server_cancelled_the_first_question_for_it(window);
+                    run.ResetWindow(window);
+                });
+                Flow.Step("a rename refused partway by a closed file gone takes back every change and leaves nothing unsaved", () =>
+                {
+                    string gone = run.A_rename_refused_partway_by_a_closed_file_gone_takes_back_every_change_and_leaves_nothing_unsaved(window, uses);
+                    run.ResetWindow(window);
+                    WaitHeld(window, new Dictionary<string, string?>(PathNames.Comparer)
+                    {
+                        [gone] = null,
+                        [run.OrderPath] = Order,
+                    });
+                });
+                Flow.Step("a line typed in a class's file while its rename is out still renames the class and its file", () =>
+                {
+                    run.A_line_typed_in_a_classs_file_while_its_rename_is_out_still_renames_the_class_and_its_file(window);
+                    run.ResetWindow(window);
+                    string basket = Path.Combine(run.Folder, "Basket.cs");
+                    WaitHeld(window, new Dictionary<string, string?>(PathNames.Comparer)
+                    {
+                        [run.OrderPath] = null,
+                        [basket] = File.ReadAllText(basket),
+                    });
+                });
+                Flow.Step("a line typed in a file the solution view renames with its class still takes the class's other part along", () =>
+                    run.A_line_typed_in_a_file_the_solution_view_renames_with_its_class_still_takes_the_classs_other_part_along(window));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        using (TypeRenameTests run = new(folders))
+        {
+            IReadOnlyList<string> uses = run.WriteTally(6);
+            MainWindow window = run.Open("Tally.cs");
+            try
+            {
+                Flow.Step("Undo pressed while a rename writes its closed files waits for it and takes the whole rename back", () =>
+                    run.Undo_pressed_while_a_rename_writes_its_closed_files_waits_for_it_and_takes_the_whole_rename_back(window, uses));
+                IReadOnlyList<string> four = run.TrimTally(window, uses, 4);
+                Flow.Step("a rename asked for while an Undo's writes are held waits for them and renames every use as Undo left it", () =>
+                    run.A_rename_asked_for_while_an_undos_writes_are_held_waits_for_them_and_renames_every_use_as_undo_left_it(window, four));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
         Flow.StepApart("a rename across large closed files costs the window's thread what one across small ones does, and Undo takes it back whole", () => new TypeRenameTests(folders), t => t.A_rename_across_large_closed_files_costs_the_window_thread_what_one_across_small_ones_does_and_undo_takes_it_back_whole());
     }
 
@@ -114,71 +197,79 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     /// its uses changing and Git seeing a rename; then Undo in the editor takes back what was typed after it on its own,
     /// and the next Undo the class, its file and the other file together, asked first, and Redo makes it all again, the
     /// moved file never a program of its own to the server meanwhile.</summary>
-    private void Renaming_a_class_named_like_its_file_renames_the_file_Git_sees_a_rename_and_undo_and_redo_take_it_back_whole()
+    [Gate]
+    [AvaloniaFact]
+    public void Renaming_a_class_named_like_its_file_renames_the_file_Git_sees_a_rename_and_undo_and_redo_take_it_back_whole()
     {
-        string till = Path.Combine(folder, "Till.cs");
         MainWindow window = Open("Order.cs");
-        List<(string Title, string Text)> asked = Answer(window);
-        OpenDocument document = window.EditorArea.Active!;
-        CodeEditor editor = window.EditorArea.CodeEditor;
-        Ui.PlaceAfter(editor, "Total;");
-        Ui.Run(window, AppActions.ToggleBreakpoint);
-        Ui.Run(window, AppActions.ToggleBookmark);
+        try
+        {
+            string till = Path.Combine(Folder, "Till.cs");
+            List<(string Title, string Text)> asked = Answer(window);
+            OpenDocument document = window.EditorArea.Active!;
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.PlaceAfter(editor, "Total;");
+            Ui.Run(window, AppActions.ToggleBreakpoint);
+            Ui.Run(window, AppActions.ToggleBookmark);
 
-        RenameAt(window, "class Ord", "Purchase");
+            RenameAt(window, "class Ord", "Purchase");
 
-        Assert.False(File.Exists(OrderPath), $"Order.cs is still there after its class was renamed: {window.Status}");
-        Assert.True(File.Exists(PurchasePath), $"Order.cs was not renamed with its class: {window.Status}");
-        Assert.True(ReferenceEquals(document, Assert.Single(window.EditorArea.Documents)), "The renamed file's tab was closed and opened again");
-        Assert.Equal(PurchasePath, document.Path);
-        Assert.Equal("Purchase.cs", window.EditorArea.Active?.Name);
-        Assert.Equal(4, Assert.Single(window.Debugger.Breakpoints.In(PurchasePath)).Line);
-        Assert.Empty(window.Debugger.Breakpoints.In(OrderPath));
-        Assert.Equal(PurchasePath, Assert.Single(window.Bookmarks.All).Path);
-        Assert.Equal(Order.Replace("Order", "Purchase", StringComparison.Ordinal), File.ReadAllText(PurchasePath));
-        Assert.Equal(Till.Replace("Order", "Purchase", StringComparison.Ordinal), File.ReadAllText(till));
+            Assert.False(File.Exists(OrderPath), $"Order.cs is still there after its class was renamed: {window.Status}");
+            Assert.True(File.Exists(PurchasePath), $"Order.cs was not renamed with its class: {window.Status}");
+            Assert.True(ReferenceEquals(document, Assert.Single(window.EditorArea.Documents)), "The renamed file's tab was closed and opened again");
+            Assert.Equal(PurchasePath, document.Path);
+            Assert.Equal("Purchase.cs", window.EditorArea.Active?.Name);
+            Assert.Equal(4, Assert.Single(window.Debugger.Breakpoints.In(PurchasePath)).Line);
+            Assert.Empty(window.Debugger.Breakpoints.In(OrderPath));
+            Assert.Equal(PurchasePath, Assert.Single(window.Bookmarks.All).Path);
+            Assert.Equal(Order.Replace("Order", "Purchase", StringComparison.Ordinal), File.ReadAllText(PurchasePath));
+            Assert.Equal(Till.Replace("Order", "Purchase", StringComparison.Ordinal), File.ReadAllText(till));
 
-        Ui.WaitFor(() => window.Vcs.Changes.Any(c => c.Kind == ChangeKind.Renamed && c.Path == PurchasePath && c.From == OrderPath), "Git to list Order.cs renamed to Purchase.cs");
-        string status = Git("status", "--porcelain");
-        Assert.True(status.Split('\n').Any(l => l.StartsWith('R') && l.EndsWith("Order.cs -> Purchase.cs", StringComparison.Ordinal)), $"git status shows no rename:\n{status}");
+            Ui.WaitFor(() => window.Vcs.Changes.Any(c => c.Kind == ChangeKind.Renamed && c.Path == PurchasePath && c.From == OrderPath), "Git to list Order.cs renamed to Purchase.cs");
+            string status = Git("status", "--porcelain");
+            Assert.True(status.Split('\n').Any(l => l.StartsWith('R') && l.EndsWith("Order.cs -> Purchase.cs", StringComparison.Ordinal)), $"git status shows no rename:\n{status}");
 
-        editor.Focus();
-        Ui.PlaceAfter(editor, "Total;");
-        window.KeyTextInput(" // kept");
-        string serverLog = window.CSharpService!.Session!.Server.LogPath;
-        int undone = Ui.Shared(serverLog).Length;
-        Ui.Run(window, EditorActions.Undo);
-        Assert.Empty(asked);
-        Assert.Equal(Order.Replace("Order", "Purchase", StringComparison.Ordinal), document.Text.Snapshot.ToString());
+            editor.Focus();
+            Ui.PlaceAfter(editor, "Total;");
+            window.KeyTextInput(" // kept");
+            string serverLog = window.CSharpService!.Session!.Server.LogPath;
+            int undone = Ui.Shared(serverLog).Length;
+            Ui.Run(window, EditorActions.Undo);
+            Assert.Empty(asked);
+            Assert.Equal(Order.Replace("Order", "Purchase", StringComparison.Ordinal), document.Text.Snapshot.ToString());
 
-        Ui.Run(window, EditorActions.Undo);
-        Assert.Equal([("Undo", "Undo Rename Order to Purchase? It changes Purchase.cs and Till.cs, and renames Purchase.cs back to Order.cs.")], asked);
-        Assert.True(File.Exists(OrderPath), $"Undo did not rename Purchase.cs back: {window.Status}");
-        Assert.False(File.Exists(PurchasePath), "Undo left Purchase.cs");
-        Assert.Equal(OrderPath, document.Path);
-        Assert.Equal("Order.cs", window.EditorArea.Active?.Name);
-        Assert.Equal(Order, document.Text.Snapshot.ToString());
-        Assert.Equal(Till, File.ReadAllText(till));
-        window.EditorArea.SaveAll();
-        _ = window.Vcs.RefreshAsync();
-        Ui.WaitFor(() => window.Vcs.Changes.Count == 0, "Git to list nothing changed once the rename was undone");
-        Assert.Equal(string.Empty, Git("status", "--porcelain"));
+            Ui.Run(window, EditorActions.Undo);
+            Assert.Equal([("Undo", "Undo Rename Order to Purchase? It changes Purchase.cs and Till.cs, and renames Purchase.cs back to Order.cs.")], asked);
+            Assert.True(File.Exists(OrderPath), $"Undo did not rename Purchase.cs back: {window.Status}");
+            Assert.False(File.Exists(PurchasePath), "Undo left Purchase.cs");
+            Assert.Equal(OrderPath, document.Path);
+            Assert.Equal("Order.cs", window.EditorArea.Active?.Name);
+            Assert.Equal(Order, document.Text.Snapshot.ToString());
+            Assert.Equal(Till, File.ReadAllText(till));
+            window.EditorArea.SaveAll();
+            _ = window.Vcs.RefreshAsync();
+            Ui.WaitFor(() => window.Vcs.Changes.Count == 0, "Git to list nothing changed once the rename was undone");
+            Assert.Equal(string.Empty, Git("status", "--porcelain"));
 
-        int redone = Ui.Shared(serverLog).Length;
-        Ui.Run(window, EditorActions.Redo);
-        Assert.Equal(("Redo", "Redo Rename Order to Purchase? It changes Order.cs and Till.cs, and renames Order.cs to Purchase.cs."), asked[^1]);
-        Assert.True(File.Exists(PurchasePath), $"Redo did not rename Order.cs again: {window.Status}");
-        Assert.Equal(PurchasePath, document.Path);
-        Assert.Equal(Order.Replace("Order", "Purchase", StringComparison.Ordinal), document.Text.Snapshot.ToString());
-        Assert.Equal(Till.Replace("Order", "Purchase", StringComparison.Ordinal), File.ReadAllText(till));
+            int redone = Ui.Shared(serverLog).Length;
+            Ui.Run(window, EditorActions.Redo);
+            Assert.Equal(("Redo", "Redo Rename Order to Purchase? It changes Order.cs and Till.cs, and renames Order.cs to Purchase.cs."), asked[^1]);
+            Assert.True(File.Exists(PurchasePath), $"Redo did not rename Order.cs again: {window.Status}");
+            Assert.Equal(PurchasePath, document.Path);
+            Assert.Equal(Order.Replace("Order", "Purchase", StringComparison.Ordinal), document.Text.Snapshot.ToString());
+            Assert.Equal(Till.Replace("Order", "Purchase", StringComparison.Ordinal), File.ReadAllText(till));
 
-        // The file moved back and forth waits for Shop's load each time, so the server never takes it for a program of its own.
-        Ui.WaitFor(() => Ui.Shared(serverLog)[redone..].Contains(LanguageServer.LoadedNote, StringComparison.Ordinal), "the server to load Shop again after the Redo");
-        Ui.Hold(TimeSpan.FromSeconds(2), "a moment for a load of the moved file as a program of its own to show in the server's log, were one made");
-        string[] programs = [.. Ui.Shared(serverLog)[undone..].Split('\n').Where(line => line.Contains("[FileBasedProgramsProjectSystem]", StringComparison.Ordinal)
-            && (line.Contains("Order.cs", StringComparison.Ordinal) || line.Contains("Purchase.cs", StringComparison.Ordinal)))];
-        Assert.True(programs.Length == 0, $"The server loaded the moved file as a program of its own, out of Shop, before Shop's load took it in:\n{string.Join('\n', programs)}");
-        window.Close();
+            // The file moved back and forth waits for Shop's load each time, so the server never takes it for a program of its own.
+            Ui.WaitFor(() => Ui.Shared(serverLog)[redone..].Contains(LanguageServer.LoadedNote, StringComparison.Ordinal), "the server to load Shop again after the Redo");
+            Ui.Hold(TimeSpan.FromSeconds(2), "a moment for a load of the moved file as a program of its own to show in the server's log, were one made");
+            string[] programs = [.. Ui.Shared(serverLog)[undone..].Split('\n').Where(line => line.Contains("[FileBasedProgramsProjectSystem]", StringComparison.Ordinal)
+                && (line.Contains("Order.cs", StringComparison.Ordinal) || line.Contains("Purchase.cs", StringComparison.Ordinal)))];
+            Assert.True(programs.Length == 0, $"The server loaded the moved file as a program of its own, out of Shop, before Shop's load took it in:\n{string.Join('\n', programs)}");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A class renamed with its file in the editor, and another an agent renames, each list as renamed, and the
@@ -186,8 +277,8 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     /// git finds alike, so the window offers the moves first, and they are a commit of their own before the edits.</summary>
     private void A_class_renamed_with_its_file_and_one_an_agent_renames_commit_as_renames_the_moves_first_where_git_would_lose_one()
     {
-        string till = Path.Combine(folder, "Till.cs");
-        string register = Path.Combine(folder, "Register.cs");
+        string till = Path.Combine(Folder, "Till.cs");
+        string register = Path.Combine(Folder, "Register.cs");
         MainWindow window = Open("Order.cs");
         Answer(window);
 
@@ -216,100 +307,111 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     /// <summary>Every part of a partial class in a file named after it is renamed with it, a part named otherwise is not;
     /// then, with Also rename files to reflect this change turned off, by a click and by Tab and Space in the box, which
     /// keeps the keys, Enter on it renaming, only the code is renamed, and the option stays off for the next rename.</summary>
-    private void Each_partial_part_named_after_its_class_is_renamed_with_it_and_with_the_file_option_turned_off_only_the_code_is_and_it_stays_off()
+    [Gate]
+    [AvaloniaFact]
+    public void Each_partial_part_named_after_its_class_is_renamed_with_it_and_with_the_file_option_turned_off_only_the_code_is_and_it_stays_off()
     {
         MainWindow window = Open("Basket.Lines.cs");
+        try
+        {
+            IReadOnlyList<string> offered = RenameAt(window, "class Bask", "Cart");
 
-        IReadOnlyList<string> offered = RenameAt(window, "class Bask", "Cart");
+            Assert.Equal(["Basket.Lines.cs", "Basket.cs"], offered.Select(Path.GetFileName).Order(StringComparer.Ordinal));
+            Assert.True(File.Exists(Path.Combine(Folder, "Cart.cs")), $"Basket.cs was not renamed with its class: {window.Status}");
+            Assert.True(File.Exists(Path.Combine(Folder, "Cart.Lines.cs")), $"Basket.Lines.cs was not renamed with its class: {window.Status}");
+            Assert.Equal("Cart.Lines.cs", window.EditorArea.Active?.Name);
+            Assert.Contains("public partial class Cart", File.ReadAllText(Path.Combine(Folder, "BasketExtras.cs")), StringComparison.Ordinal);
+            Assert.False(File.Exists(Path.Combine(Folder, "Basket.cs")), "Basket.cs is still there");
 
-        Assert.Equal(["Basket.Lines.cs", "Basket.cs"], offered.Select(Path.GetFileName).Order(StringComparer.Ordinal));
-        Assert.True(File.Exists(Path.Combine(folder, "Cart.cs")), $"Basket.cs was not renamed with its class: {window.Status}");
-        Assert.True(File.Exists(Path.Combine(folder, "Cart.Lines.cs")), $"Basket.Lines.cs was not renamed with its class: {window.Status}");
-        Assert.Equal("Cart.Lines.cs", window.EditorArea.Active?.Name);
-        Assert.Contains("public partial class Cart", File.ReadAllText(Path.Combine(folder, "BasketExtras.cs")), StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(folder, "Basket.cs")), "Basket.cs is still there");
+            window.OpenFile(OrderPath);
+            Ui.Settle();
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Ord");
+            Ui.Run(window, AppActions.Rename);
+            Ui.WaitFor(() => window.Assist.RenameOffersFiles.Count > 0, "the rename to offer Order.cs");
+            CheckBox option = Option(window, "Also rename files to reflect this change");
+            Assert.True(option.IsChecked, "Renaming a class named like its file does not rename the file unless asked, as Rider's does");
+            Ui.Click(option);
+            Assert.False(option.IsChecked, "A click did not clear Also rename files to reflect this change");
+            window.KeyTextInput("Purchase");
+            Control box = option.FindAncestorOfType<Passenger.App.CSharp.RenameBox>() ?? throw new Xunit.Sdk.XunitException("The option stands in no rename box");
+            TextBox name = box.GetVisualDescendants().OfType<TextBox>().Single();
+            KeysGo(window, box, "TAB", option);
+            Ui.Press(window, "SPACE");
+            Assert.True(option.IsChecked, "Space on Also rename files did not check it");
+            KeysGo(window, box, "shift TAB", name);
+            Assert.True(name.Text == "Purchase" && name.CaretIndex == "Purchase".Length && name.SelectedText.Length == 0,
+                $"Back in the box the name reads \"{name.Text}\", its caret at {name.CaretIndex} choosing \"{name.SelectedText}\", where it stood after Purchase as typed");
+            KeysGo(window, box, "TAB", option);
+            Ui.Press(window, "SPACE");
+            Assert.False(option.IsChecked, "Space on Also rename files did not clear it again");
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
 
-        window.OpenFile(OrderPath);
-        Ui.Settle();
-        Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Ord");
-        Ui.Run(window, AppActions.Rename);
-        Ui.WaitFor(() => window.Assist.RenameOffersFiles.Count > 0, "the rename to offer Order.cs");
-        CheckBox option = Option(window, "Also rename files to reflect this change");
-        Assert.True(option.IsChecked, "Renaming a class named like its file does not rename the file unless asked, as Rider's does");
-        Ui.Click(option);
-        Assert.False(option.IsChecked, "A click did not clear Also rename files to reflect this change");
-        window.KeyTextInput("Purchase");
-        Control box = option.FindAncestorOfType<Passenger.App.CSharp.RenameBox>() ?? throw new Xunit.Sdk.XunitException("The option stands in no rename box");
-        TextBox name = box.GetVisualDescendants().OfType<TextBox>().Single();
-        KeysGo(window, box, "TAB", option);
-        Ui.Press(window, "SPACE");
-        Assert.True(option.IsChecked, "Space on Also rename files did not check it");
-        KeysGo(window, box, "shift TAB", name);
-        Assert.True(name.Text == "Purchase" && name.CaretIndex == "Purchase".Length && name.SelectedText.Length == 0,
-            $"Back in the box the name reads \"{name.Text}\", its caret at {name.CaretIndex} choosing \"{name.SelectedText}\", where it stood after Purchase as typed");
-        KeysGo(window, box, "TAB", option);
-        Ui.Press(window, "SPACE");
-        Assert.False(option.IsChecked, "Space on Also rename files did not clear it again");
-        Ui.Press(window, "ENTER");
-        Ui.Settle();
+            Assert.False(File.Exists(PurchasePath), "The file was renamed with the option turned off");
+            Assert.Equal("Order.cs", window.EditorArea.Active?.Name);
+            Assert.Equal(Order.Replace("class Order", "class Purchase", StringComparison.Ordinal), window.EditorArea.Active?.Text.Snapshot.ToString());
+            Assert.Equal(Till.Replace("Order", "Purchase", StringComparison.Ordinal), File.ReadAllText(Path.Combine(Folder, "Till.cs")));
 
-        Assert.False(File.Exists(PurchasePath), "The file was renamed with the option turned off");
-        Assert.Equal("Order.cs", window.EditorArea.Active?.Name);
-        Assert.Equal(Order.Replace("class Order", "class Purchase", StringComparison.Ordinal), window.EditorArea.Active?.Text.Snapshot.ToString());
-        Assert.Equal(Till.Replace("Order", "Purchase", StringComparison.Ordinal), File.ReadAllText(Path.Combine(folder, "Till.cs")));
-
-        window.OpenFile(Path.Combine(folder, "Till.cs"));
-        Ui.Settle();
-        Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Ti");
-        Ui.Run(window, AppActions.Rename);
-        Ui.WaitFor(() => window.Assist.RenameOffersFiles.Count > 0, "the rename to offer Till.cs");
-        Assert.False(Option(window, "Also rename files to reflect this change").IsChecked, "The file option turned off came back on");
-        Ui.Press(window, "ESCAPE");
-        Assert.Null(window.Assist.Renaming);
-        window.Close();
+            window.OpenFile(Path.Combine(Folder, "Till.cs"));
+            Ui.Settle();
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Ti");
+            Ui.Run(window, AppActions.Rename);
+            Ui.WaitFor(() => window.Assist.RenameOffersFiles.Count > 0, "the rename to offer Till.cs");
+            Assert.False(Option(window, "Also rename files to reflect this change").IsChecked, "The file option turned off came back on");
+            Ui.Press(window, "ESCAPE");
+            Assert.Null(window.Assist.Renaming);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A copy of a class's file in another folder declares the class again (CS0101); renamed in the solution view
     /// with its class, or its class renamed in its editor, the copy alone takes the new name: the original keeps its file
     /// and its class, and what uses the class is left as it was (#2284).</summary>
-    private void A_copy_of_a_classs_file_renamed_with_its_class_in_the_solution_view_renames_the_copy_alone()
+    private void A_copy_of_a_classs_file_renamed_with_its_class_in_the_solution_view_renames_the_copy_alone(MainWindow window)
     {
-        string original = Path.Combine(folder, "Ticket.cs");
-        string copies = Path.Combine(folder, "Copies");
-        string copy = TestFolders.Write(folder, "Copies/Ticket.cs", Ticket);
+        string original = Path.Combine(Folder, "Ticket.cs");
+        string copies = Path.Combine(Folder, "Copies");
+        string copy = TestFolders.Write(Folder, "Copies/Ticket.cs", Ticket);
+        File.SetLastWriteTimeUtc(copy, DateTime.UtcNow - TimeSpan.FromMinutes(1));
         string voucher = Path.Combine(copies, "Voucher.cs");
-        MainWindow window = Open("Desk.cs");
-        try
+        Ui.WaitFor(() =>
         {
-            Choose(window, copy);
-            Ui.Run(window, AppActions.Rename);
-            NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
-            Assert.True(popup.Option?.IsChecked == true, "Renaming the copy of Ticket.cs did not offer to rename its class with it");
-            window.KeyTextInput("Voucher");
-            Ui.Press(window, "ENTER");
-            Ui.WaitFor(() => !window.IsPopupOpen, $"the rename to finish: {popup.Problem}");
-            Assert.True(File.Exists(original) && File.ReadAllText(original) == Ticket,
-                $"Renaming the copy renamed its original too: {(File.Exists(original) ? File.ReadAllText(original) : "Ticket.cs is gone")}");
-            Assert.False(File.Exists(copy), "The copy kept its name");
-            Assert.Equal(Ticket.Replace("Ticket", "Voucher", StringComparison.Ordinal), File.ReadAllText(voucher));
-            Assert.Equal(Desk, window.EditorArea.CodeEditor.Document.Snapshot.ToString());
+            window.ExplorerView.Reveal(copy);
+            return window.ExplorerView.Tree.Rows.Any(r => r.Path == copy);
+        }, "the Explorer to list Copies/Ticket.cs");
+        WaitHeld(window, new Dictionary<string, string?>(PathNames.Comparer)
+        {
+            [copy] = Ticket,
+            [original] = Ticket,
+            [Path.Combine(Folder, "Desk.cs")] = Desk,
+        });
+        OpenIn(window, "Desk.cs");
+        Choose(window, copy);
+        Ui.Run(window, AppActions.Rename);
+        NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
+        Assert.True(popup.Option?.IsChecked == true, "Renaming the copy of Ticket.cs did not offer to rename its class with it");
+        window.KeyTextInput("Voucher");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => !window.IsPopupOpen, $"the rename to finish: {popup.Problem}");
+        Assert.True(File.Exists(original) && File.ReadAllText(original) == Ticket,
+            $"Renaming the copy renamed its original too: {(File.Exists(original) ? File.ReadAllText(original) : "Ticket.cs is gone")}");
+        Assert.False(File.Exists(copy), "The copy kept its name");
+        Assert.Equal(Ticket.Replace("Ticket", "Voucher", StringComparison.Ordinal), File.ReadAllText(voucher));
+        Assert.Equal(Desk, window.EditorArea.CodeEditor.Document.Snapshot.ToString());
 
-            // Renamed in the editor of another copy, the class is that copy's alone, and its file the one offered.
-            string again = TestFolders.Write(folder, "Copies/Ticket.cs", Ticket);
-            window.OpenFile(again);
-            Ui.Settle();
-            Assert.Equal([again], RenameAt(window, "class Tick", "Pass"));
-            string pass = Path.Combine(copies, "Pass.cs");
-            Ui.WaitFor(() => File.Exists(pass), $"the copy renamed with its class: {window.Status}");
-            Assert.Equal(Ticket.Replace("Ticket", "Pass", StringComparison.Ordinal), window.EditorArea.Active?.Text.Snapshot.ToString());
-            Assert.True(File.ReadAllText(original) == Ticket, $"Renaming the copy's class renamed its original's too: {File.ReadAllText(original)}");
-            Assert.Equal(Desk, File.ReadAllText(Path.Combine(folder, "Desk.cs")));
-        }
-        finally
-        {
-            window.Close();
-            Directory.Delete(copies, recursive: true);
-        }
+        // Renamed in the editor of another copy, the class is that copy's alone, and its file the one offered.
+        string again = TestFolders.Write(Folder, "Copies/Ticket.cs", Ticket);
+        window.OpenFile(again);
+        Ui.Settle();
+        Assert.Equal([again], RenameAt(window, "class Tick", "Pass"));
+        string pass = Path.Combine(copies, "Pass.cs");
+        Ui.WaitFor(() => File.Exists(pass), $"the copy renamed with its class: {window.Status}");
+        Assert.Equal(Ticket.Replace("Ticket", "Pass", StringComparison.Ordinal), window.EditorArea.Active?.Text.Snapshot.ToString());
+        Assert.True(File.ReadAllText(original) == Ticket, $"Renaming the copy's class renamed its original's too: {File.ReadAllText(original)}");
+        Assert.Equal(Desk, File.ReadAllText(Path.Combine(Folder, "Desk.cs")));
     }
 
     /// <summary>Rename on a file in the Solution view offers to rename the class it is named after (Tab and Space reach and
@@ -317,9 +419,9 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     /// first in words that name the file's name going back too; a form's files nested under it go along; and a file holding
     /// types of other names keeps its name when one of them is renamed, is renamed alone in the Solution view, and named
     /// back by Undo there.</summary>
-    private void Renaming_a_file_in_the_solution_view_offers_to_rename_its_class_takes_a_forms_nested_files_and_renames_a_file_of_other_types_alone()
+    private void Renaming_a_file_in_the_solution_view_offers_to_rename_its_class_takes_a_forms_nested_files_and_renames_a_file_of_other_types_alone(MainWindow window)
     {
-        MainWindow window = Open("Till.cs");
+        OpenIn(window, "Till.cs");
         List<(string Title, string Text)> asked = Answer(window);
         Choose(window, OrderPath);
         Ui.Run(window, AppActions.Rename);
@@ -360,19 +462,19 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         Assert.Equal(Order, File.ReadAllText(OrderPath));
         Assert.Equal(Till, editor.Document.Snapshot.ToString());
 
-        Choose(window, Path.Combine(folder, "Form1.cs"));
+        Choose(window, Path.Combine(Folder, "Form1.cs"));
         Ui.Run(window, AppActions.Rename);
         popup = Assert.IsType<NamePopup>(window.Popup);
         Assert.True(popup.Option?.IsChecked == true, "Renaming Form1.cs did not offer to rename the class Form1 with it");
         window.KeyTextInput("Window1");
         Ui.Press(window, "ENTER");
         Ui.WaitFor(() => !window.IsPopupOpen, $"the rename to finish: {popup.Problem}");
-        Assert.Equal(["Window1.Designer.cs", "Window1.cs", "Window1.resx"], Directory.GetFiles(folder, "Window1*").Select(Path.GetFileName).Order(StringComparer.Ordinal));
-        Assert.Empty(Directory.GetFiles(folder, "Form1*"));
-        Assert.Contains("public partial class Window1", File.ReadAllText(Path.Combine(folder, "Window1.Designer.cs")), StringComparison.Ordinal);
+        Assert.Equal(["Window1.Designer.cs", "Window1.cs", "Window1.resx"], Directory.GetFiles(Folder, "Window1*").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Empty(Directory.GetFiles(Folder, "Form1*"));
+        Assert.Contains("public partial class Window1", File.ReadAllText(Path.Combine(Folder, "Window1.Designer.cs")), StringComparison.Ordinal);
 
-        string shapes = Path.Combine(folder, "Shapes.cs");
-        string figures = Path.Combine(folder, "Figures.cs");
+        string shapes = Path.Combine(Folder, "Shapes.cs");
+        string figures = Path.Combine(Folder, "Figures.cs");
         window.OpenFile(shapes);
         Ui.Settle();
         RenameAt(window, "class Circ", "Ring", offered: false);
@@ -397,15 +499,13 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         Assert.Equal([("Undo", "Undo Rename Shapes.cs to Figures.cs? It renames Figures.cs back to Shapes.cs.")], asked);
         Assert.True(File.Exists(shapes), $"Undo did not name Figures.cs back: {window.Status}");
         Assert.Equal("Shapes.cs", window.EditorArea.Active?.Name);
-        window.Close();
     }
 
     /// <summary>Rename's box on a class named like its file offers to rename the file with it though the server cancelled its
     /// first question for the class's declarations, as Roslyn's server cancels one a change it took in made stale: asked
     /// again, the box offers the file all the same.</summary>
-    private void Renames_box_on_a_class_named_like_its_file_offers_the_file_where_the_server_cancelled_the_first_question_for_it()
+    private void Renames_box_on_a_class_named_like_its_file_offers_the_file_where_the_server_cancelled_the_first_question_for_it(MainWindow window)
     {
-        MainWindow window = Open("Order.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "class Ord");
         editor.Focus();
@@ -419,15 +519,14 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         Ui.Press(window, "ESCAPE");
         Assert.Null(window.Assist.Renaming);
         Assert.Equal(Order, window.EditorArea.Active?.Text.Snapshot.ToString());
-        window.Close();
     }
 
     /// <summary>A line typed at the top of a class's file while the class's rename is out goes in above it, and the rename
     /// still lands on the class: its declaration and uses renamed and its file renamed with it, where the place the rename
     /// was asked at, and the places the server named the class's files by, no longer named the class.</summary>
-    private void A_line_typed_in_a_classs_file_while_its_rename_is_out_still_renames_the_class_and_its_file()
+    private void A_line_typed_in_a_classs_file_while_its_rename_is_out_still_renames_the_class_and_its_file(MainWindow window)
     {
-        MainWindow window = Open("Order.cs");
+        OpenIn(window, "Order.cs");
         OpenDocument document = window.EditorArea.Active!;
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "class Ord");
@@ -443,8 +542,7 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         Assert.False(File.Exists(OrderPath), "Order.cs is still there");
         Assert.Equal(PurchasePath, document.Path);
         Assert.Equal("// typed meanwhile\n" + Order.Replace("Order", "Purchase", StringComparison.Ordinal), document.Text.Snapshot.ToString());
-        Assert.Equal(Till.Replace("Order", "Purchase", StringComparison.Ordinal), File.ReadAllText(Path.Combine(folder, "Till.cs")));
-        window.Close();
+        Assert.Equal(Till.Replace("Order", "Purchase", StringComparison.Ordinal), File.ReadAllText(Path.Combine(Folder, "Till.cs")));
     }
 
     /// <summary>A rename reads and writes the closed files it changes off the window's thread: renaming a method used in
@@ -455,19 +553,19 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         const int Large = 2 * 1024 * 1024;
         const string Filler = "// a line of filler, with nothing in it to rename\n";
         string filler = string.Concat(Enumerable.Repeat(Filler, Large / Filler.Length + 1));
-        TestFolders.Write(folder, "Tally.cs", "namespace Shop;\n\npublic static class Tally\n{\n    public static int Few(int value) => value;\n\n    public static int Many(int value) => value;\n}\n");
-        List<string> written = [Path.Combine(folder, "Tally.cs")];
+        TestFolders.Write(Folder, "Tally.cs", "namespace Shop;\n\npublic static class Tally\n{\n    public static int Few(int value) => value;\n\n    public static int Many(int value) => value;\n}\n");
+        List<string> written = [Path.Combine(Folder, "Tally.cs")];
         for (int i = 0; i < 3; i++)
         {
-            written.Add(TestFolders.Write(folder, $"Small{i}.cs", $"namespace Shop;\n\npublic static class Small{i}\n{{\n    public static int Use() => Tally.Few({i});\n}}\n"));
-            written.Add(TestFolders.Write(folder, $"Large{i}.cs", $"namespace Shop;\n\npublic static class Large{i}\n{{\n    public static int Use() => Tally.Many({i});\n}}\n" + filler));
+            written.Add(TestFolders.Write(Folder, $"Small{i}.cs", $"namespace Shop;\n\npublic static class Small{i}\n{{\n    public static int Use() => Tally.Few({i});\n}}\n"));
+            written.Add(TestFolders.Write(Folder, $"Large{i}.cs", $"namespace Shop;\n\npublic static class Large{i}\n{{\n    public static int Use() => Tally.Many({i});\n}}\n" + filler));
         }
         // Long written: a rename waits for its server to read a file written a moment before, which the measure would count.
         foreach (string path in written)
         {
             File.SetLastWriteTimeUtc(path, DateTime.UtcNow - TimeSpan.FromMinutes(1));
         }
-        string large = Path.Combine(folder, "Large0.cs");
+        string large = Path.Combine(Folder, "Large0.cs");
         string before = File.ReadAllText(large);
         MainWindow window = Open("Tally.cs");
         List<(string Title, string Text)> asked = Answer(window);
@@ -478,7 +576,7 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
             Assert.True(many < few + Large,
                 $"A rename across three closed files of 2 MB allocated {many / 1024} KB on the window's thread, across three small ones {few / 1024} KB: the files are read or written there, freezing the window as they grow");
             Assert.Equal(before.Replace("Tally.Many(", "Tally.More(", StringComparison.Ordinal), File.ReadAllText(large));
-            Assert.Contains("Tally.Fewer(1)", File.ReadAllText(Path.Combine(folder, "Small1.cs")), StringComparison.Ordinal);
+            Assert.Contains("Tally.Fewer(1)", File.ReadAllText(Path.Combine(Folder, "Small1.cs")), StringComparison.Ordinal);
 
             Ui.Run(window, EditorActions.Undo);
             Ui.WaitFor(() => window.Status == "Undone: Rename Many to More", () => $"Undo of the rename across the large files; the status says '{window.Status}'");
@@ -487,7 +585,7 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
             Assert.True(text.StartsWith("Undo Rename Many to More? It changes ", StringComparison.Ordinal) && new[] { "Large0.cs", "Large1.cs", "Large2.cs", "Tally.cs" }.All(n => text.Contains(n, StringComparison.Ordinal)),
                 $"Undo asked '{text}', not once for the whole rename");
             Assert.Equal(before, File.ReadAllText(large));
-            Assert.Contains("Tally.Fewer(1)", File.ReadAllText(Path.Combine(folder, "Small1.cs")), StringComparison.Ordinal);
+            Assert.Contains("Tally.Fewer(1)", File.ReadAllText(Path.Combine(Folder, "Small1.cs")), StringComparison.Ordinal);
             Assert.Contains("int Many(int value)", window.EditorArea.Active?.Text.Snapshot.ToString(), StringComparison.Ordinal);
             Assert.Contains("int Fewer(int value)", window.EditorArea.Active?.Text.Snapshot.ToString(), StringComparison.Ordinal);
         }
@@ -515,10 +613,8 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     /// <summary>Undo pressed in the open file as soon as a rename across closed files shows there, while those files are
     /// still being written, waits for the rename and then takes all of it back, asked once: the open file's change is
     /// never undone on its own, which would leave the rename's Undo refused and the solution half renamed.</summary>
-    private void Undo_pressed_while_a_rename_writes_its_closed_files_waits_for_it_and_takes_the_whole_rename_back()
+    private void Undo_pressed_while_a_rename_writes_its_closed_files_waits_for_it_and_takes_the_whole_rename_back(MainWindow window, IReadOnlyList<string> uses)
     {
-        IReadOnlyList<string> uses = WriteTally(6);
-        MainWindow window = Open("Tally.cs");
         List<(string Title, string Text)> asked = Answer(window);
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
@@ -547,17 +643,15 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         finally
         {
             release.TrySetResult();
-            window.Close();
         }
     }
 
     /// <summary>A rename asked for while an Undo's writes of closed files are held waits for them, then is worked out on the
     /// files as Undo left them: never made on the text before the Undo, nor only in the open file while Undo puts the
     /// closed files back, either of which leaves the solution half renamed.</summary>
-    private void A_rename_asked_for_while_an_undos_writes_are_held_waits_for_them_and_renames_every_use_as_undo_left_it()
+    private void A_rename_asked_for_while_an_undos_writes_are_held_waits_for_them_and_renames_every_use_as_undo_left_it(MainWindow window, IReadOnlyList<string> uses)
     {
-        IReadOnlyList<string> uses = WriteTally(4);
-        MainWindow window = Open("Tally.cs");
+        OpenIn(window, "Tally.cs");
         Answer(window);
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
@@ -586,19 +680,16 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         finally
         {
             release.TrySetResult();
-            window.Close();
         }
     }
 
     /// <summary>A rename refused partway, a closed file gone as its writes reach it, takes back all it did: the open files
     /// as they were with nothing left unsaved, the closed files it had written put back, and no command left for Undo.</summary>
-    private void A_rename_refused_partway_by_a_closed_file_gone_takes_back_every_change_and_leaves_nothing_unsaved()
+    private string A_rename_refused_partway_by_a_closed_file_gone_takes_back_every_change_and_leaves_nothing_unsaved(MainWindow window, IReadOnlyList<string> uses)
     {
-        IReadOnlyList<string> uses = WriteTally(4);
         Dictionary<string, string> before = uses.ToDictionary(u => u, File.ReadAllText);
-        MainWindow window = Open(Path.GetFileName(uses[0]));
-        window.OpenFile(Path.Combine(folder, "Tally.cs"));
-        Ui.Settle();
+        OpenIn(window, Path.GetFileName(uses[0]));
+        OpenIn(window, "Tally.cs");
         string tally = Text(window);
         OpenDocument use = window.EditorArea.Find(uses[0]) ?? throw new Xunit.Sdk.XunitException("Use0.cs is not open");
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -630,33 +721,22 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
                 Assert.True(File.GetLastWriteTimeUtc(written) > DateTime.UtcNow - TimeSpan.FromSeconds(30), $"{Path.GetFileName(written)} was never written, so the rename was refused before it began");
             }
             Assert.True(window.EditorArea.Commands.ToUndo(null) is null, "The rename refused left a command for Undo to take back");
+            return gone;
         }
         finally
         {
             release.TrySetResult();
-            window.Close();
         }
     }
 
     /// <summary>Rename of a class whose file the disk will not rename (held open by another program on Windows, its folder
     /// read-only elsewhere) is refused before anything changes, naming the file: no file's code renamed, none written, no
     /// command left for Undo; asked again once the file is let go, it renames the code and the file.</summary>
-    private void Rename_of_a_class_whose_file_cannot_be_renamed_is_refused_before_anything_changes_and_made_once_the_file_is_let_go()
+    private void Rename_of_a_class_whose_file_cannot_be_renamed_is_refused_before_anything_changes_and_made_once_the_file_is_let_go(MainWindow window, string ledger, List<string> uses)
     {
         const string Declared = "namespace Shop;\n\npublic class Ledger\n{\n    public int Lines;\n}\n";
-        string ledger = TestFolders.Write(folder, "Ledgers/Ledger.cs", Declared);
-        string journal = Path.Combine(folder, "Ledgers", "Journal.cs");
-        List<string> uses = [];
-        for (int i = 0; i < 3; i++)
-        {
-            uses.Add(TestFolders.Write(folder, $"Book{i}.cs", $"namespace Shop;\n\npublic static class Book{i}\n{{\n    public static int Count(Ledger ledger) => ledger.Lines + {i};\n}}\n"));
-        }
-        foreach (string path in uses.Append(ledger))
-        {
-            File.SetLastWriteTimeUtc(path, DateTime.UtcNow - TimeSpan.FromMinutes(1));
-        }
+        string journal = Path.Combine(Folder, "Ledgers", "Journal.cs");
         Dictionary<string, string> before = uses.ToDictionary(u => u, File.ReadAllText);
-        MainWindow window = Open(Path.Combine("Ledgers", "Ledger.cs"));
         Answer(window);
         IDisposable? held = Unrenamable(ledger);
         try
@@ -675,19 +755,33 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
 
             held.Dispose();
             held = null;
-            RenameAt(window, "class Led", "Journal");
-            Assert.Equal("Renamed in 4 files; Ledger.cs to Journal.cs", window.Status);
-            Assert.True(File.Exists(journal) && !File.Exists(ledger), "Ledger.cs was not renamed with its class once the disk let it go");
-            Assert.Contains("public class Journal", Text(window), StringComparison.Ordinal);
-            foreach (string use in uses)
+            Ui.Settle();
+            bool heard = false;
+            string[] moved = [PathNames.Canonical(ledger), PathNames.Canonical(journal)];
+            void Hear(object? sender, Passenger.App.Workspace.FolderChanges changes) =>
+                heard |= changes.Lost || changes.Paths.Any(p => moved.Any(c => PathNames.Within(p, c) || PathNames.Within(c, p)));
+            window.FolderWatcher!.Changed += Hear;
+            try
             {
-                Assert.True(File.ReadAllText(use).Contains("(Journal ledger)", StringComparison.Ordinal), $"{Path.GetFileName(use)} was left calling Ledger: {File.ReadAllText(use)}");
+                RenameAt(window, "class Led", "Journal");
+                Assert.Equal("Renamed in 4 files; Ledger.cs to Journal.cs", window.Status);
+                Assert.True(File.Exists(journal) && !File.Exists(ledger), "Ledger.cs was not renamed with its class once the disk let it go");
+                Assert.Contains("public class Journal", Text(window), StringComparison.Ordinal);
+                foreach (string use in uses)
+                {
+                    Assert.True(File.ReadAllText(use).Contains("(Journal ledger)", StringComparison.Ordinal), $"{Path.GetFileName(use)} was left calling Ledger: {File.ReadAllText(use)}");
+                }
+                Ui.WaitFor(() => heard, "the folder watcher to hear of Ledger.cs renamed to Journal.cs");
+                Ui.Settle();
+            }
+            finally
+            {
+                window.FolderWatcher!.Changed -= Hear;
             }
         }
         finally
         {
             held?.Dispose();
-            window.Close();
         }
     }
 
@@ -721,11 +815,11 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
 
     /// <summary>A line typed at the top of a partial class's open file while the Solution view renames the file with its
     /// class goes in above it, and the class's other part named after it is renamed with it all the same.</summary>
-    private void A_line_typed_in_a_file_the_solution_view_renames_with_its_class_still_takes_the_classs_other_part_along()
+    private void A_line_typed_in_a_file_the_solution_view_renames_with_its_class_still_takes_the_classs_other_part_along(MainWindow window)
     {
-        MainWindow window = Open("Basket.cs");
+        OpenIn(window, "Basket.cs");
         OpenDocument document = window.EditorArea.Active!;
-        Choose(window, Path.Combine(folder, "Basket.cs"));
+        Choose(window, Path.Combine(Folder, "Basket.cs"));
         Ui.Run(window, AppActions.Rename);
         NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
         Assert.True(popup.Option?.IsChecked == true, "Renaming Basket.cs did not offer to rename the class Basket with it");
@@ -735,24 +829,23 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         Ui.WaitFor(() => !window.IsPopupOpen, $"the rename to finish: {popup.Problem}");
         Ui.Settle();
 
-        Assert.Equal(["Cart.Lines.cs", "Cart.cs"], Directory.GetFiles(folder, "Cart*").Select(Path.GetFileName).Order(StringComparer.Ordinal));
-        Assert.Empty(Directory.GetFiles(folder, "Basket.*"));
-        Assert.Equal(Path.Combine(folder, "Cart.cs"), document.Path);
+        Assert.Equal(["Cart.Lines.cs", "Cart.cs"], Directory.GetFiles(Folder, "Cart*").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Empty(Directory.GetFiles(Folder, "Basket.*"));
+        Assert.Equal(Path.Combine(Folder, "Cart.cs"), document.Path);
         Assert.StartsWith("// typed meanwhile\nnamespace Shop;\n\npublic partial class Cart\n", document.Text.Snapshot.ToString(), StringComparison.Ordinal);
-        Assert.Contains("public partial class Cart", File.ReadAllText(Path.Combine(folder, "BasketExtras.cs")), StringComparison.Ordinal);
-        window.Close();
+        Assert.Contains("public partial class Cart", File.ReadAllText(Path.Combine(Folder, "BasketExtras.cs")), StringComparison.Ordinal);
     }
 
     /// <summary>Show Fixes and Refactorings' Fix name violation on a class named like its file renames the file with it, in letter
     /// case alone, as Rename does: the tab follows, the language server takes the file under its new name, and one Undo takes
     /// the class, its use and the file's name back, asked first. With Also rename files to reflect this change turned off,
     /// the fix leaves the file's name as Rename does. Where the file kept its name, the server went on offering to rename it.</summary>
-    private void Fix_name_violation_on_a_class_named_like_its_file_renames_the_file_in_letter_case_and_undo_takes_both_back()
+    private void Fix_name_violation_on_a_class_named_like_its_file_renames_the_file_in_letter_case_and_undo_takes_both_back(MainWindow window)
     {
-        string lower = Path.Combine(folder, "shelf.cs");
-        string upper = Path.Combine(folder, "Shelf.cs");
-        string stock = Path.Combine(folder, "Stock.cs");
-        MainWindow window = Open("shelf.cs");
+        string lower = Path.Combine(Folder, "shelf.cs");
+        string upper = Path.Combine(Folder, "Shelf.cs");
+        string stock = Path.Combine(Folder, "Stock.cs");
+        OpenIn(window, "shelf.cs");
         List<(string Title, string Text)> asked = Answer(window);
         OpenDocument document = window.EditorArea.Active!;
 
@@ -784,11 +877,10 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         Ui.WaitFor(() => document.Text.Snapshot.ToString().Contains("class Shelf", StringComparison.Ordinal), () => $"the fix with the file option off: {window.Status}");
         Assert.Contains("shelf.cs", Names());
         Assert.Equal(lower, document.Path);
-        window.Close();
     }
 
     /// <summary>The C# files in the folder by their names as the disk spells them.</summary>
-    private IReadOnlyList<string> Names() => [.. Directory.GetFiles(folder, "*.cs").Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
+    private IReadOnlyList<string> Names() => [.. Directory.GetFiles(Folder, "*.cs").Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
 
     /// <summary>Show Fixes and Refactorings by its key at the end of a piece of the active file, and the action of that title
     /// chosen once offered.</summary>
@@ -807,11 +899,117 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
 
     private MainWindow Open(string file)
     {
-        MainWindow window = Ui.OpenFolder(folder, autosaves: false);
-        window.OpenFile(Path.Combine(folder, file));
+        MainWindow window = Ui.OpenFolder(Folder, autosaves: false);
+        window.OpenFile(Path.Combine(Folder, file));
         Ui.Settle();
         Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         return window;
+    }
+
+    private void OpenIn(MainWindow window, string file)
+    {
+        window.OpenFile(Path.Combine(Folder, file));
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Settle();
+    }
+
+    /// <summary>Dismisses any popup or rename box, discards unsaved tabs and restores rename settings on a shared window.</summary>
+    private void ResetWindow(MainWindow window)
+    {
+        window.Confirm = null!;
+        window.Assist.RenameSettings = window.Assist.RenameSettings with { RenameFiles = true };
+        window.Assist.Dismiss(window);
+        for (int i = 0; i < 4 && (window.IsPopupOpen || window.Assist.Renaming is not null || window.Assist.Offered.Count > 0); i++)
+        {
+            Ui.Press(window, "ESCAPE");
+        }
+        Dictionary<string, string?> dirty = new(PathNames.Comparer);
+        foreach (OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            if (open.Text.IsModified && open.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+                && PathNames.IsUnder(open.Path, Folder) && File.Exists(open.Path))
+            {
+                dirty[open.Path] = File.ReadAllText(open.Path);
+            }
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        Ui.Settle();
+        if (dirty.Count > 0 && window.CSharpService is { IsReady: true, Session: not null })
+        {
+            WaitHeld(window, dirty);
+        }
+    }
+
+    /// <summary>Waits until the language server holds each path's expected text, or has dropped it when null.</summary>
+    private static void WaitHeld(MainWindow window, IReadOnlyDictionary<string, string?> expected)
+    {
+        string[] paths = [.. expected.Keys.Select(PathNames.Canonical)];
+        Dictionary<string, string?> hashes = expected.ToDictionary(
+            e => PathNames.Canonical(e.Key),
+            e => e.Value is null ? null : Passenger.Roslyn.Extension.TextHash.Of(e.Value),
+            PathNames.Comparer);
+        Task<IReadOnlyList<Passenger.Roslyn.Extension.TextHeld>>? asking = null;
+        Ui.WaitFor(() =>
+        {
+            if (asking is { IsCompletedSuccessfully: true } done)
+            {
+                IReadOnlyList<Passenger.Roslyn.Extension.TextHeld> held = done.Result;
+                bool matched = hashes.All(want =>
+                {
+                    Passenger.Roslyn.Extension.TextHeld? got = held.FirstOrDefault(h => PathNames.SameFile(h.Path, want.Key));
+                    return want.Value is null ? got?.Hash is null : got?.Hash == want.Value;
+                });
+                if (matched)
+                {
+                    return true;
+                }
+            }
+            if (asking is null || asking.IsCompleted)
+            {
+                asking = window.CSharpService!.Session!.HeldTextsAsync(paths);
+            }
+            return false;
+        }, "the language server to hold the expected texts");
+    }
+
+    /// <summary>Ledgers/Ledger.cs and three callers long written so a rename does not wait for the server to read them.</summary>
+    private (string Ledger, List<string> Uses) WriteLedger()
+    {
+        string ledger = TestFolders.Write(Folder, "Ledgers/Ledger.cs", "namespace Shop;\n\npublic class Ledger\n{\n    public int Lines;\n}\n");
+        List<string> uses = [];
+        for (int i = 0; i < 3; i++)
+        {
+            uses.Add(TestFolders.Write(Folder, $"Book{i}.cs", $"namespace Shop;\n\npublic static class Book{i}\n{{\n    public static int Count(Ledger ledger) => ledger.Lines + {i};\n}}\n"));
+        }
+        foreach (string path in uses.Append(ledger))
+        {
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow - TimeSpan.FromMinutes(1));
+        }
+        return (ledger, uses);
+    }
+
+    /// <summary>Closes Tally.cs, removes extra Use files and waits for Roslyn to hold the remaining ones as written.</summary>
+    private IReadOnlyList<string> TrimTally(MainWindow window, IReadOnlyList<string> uses, int keep)
+    {
+        window.EditorArea.SaveAll();
+        ResetWindow(window);
+        List<string> kept = [.. uses.Take(keep)];
+        Dictionary<string, string?> expected = new(PathNames.Comparer);
+        for (int i = keep; i < uses.Count; i++)
+        {
+            File.Delete(uses[i]);
+            expected[uses[i]] = null;
+        }
+        string tally = Path.Combine(Folder, "Tally.cs");
+        DateTime ago = DateTime.UtcNow - TimeSpan.FromMinutes(1);
+        foreach (string path in kept.Append(tally))
+        {
+            File.SetLastWriteTimeUtc(path, ago);
+            expected[path] = File.ReadAllText(path);
+        }
+        WaitHeld(window, expected);
+        return kept;
     }
 
     /// <summary>Tally.cs declaring Few and Many, and closed files each calling Tally.Many, long written: a rename refuses a
@@ -819,10 +1017,10 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     private IReadOnlyList<string> WriteTally(int count)
     {
         List<string> uses = [];
-        string tally = TestFolders.Write(folder, "Tally.cs", "namespace Shop;\n\npublic static class Tally\n{\n    public static int Few(int value) => value;\n\n    public static int Many(int value) => value;\n}\n");
+        string tally = TestFolders.Write(Folder, "Tally.cs", "namespace Shop;\n\npublic static class Tally\n{\n    public static int Few(int value) => value;\n\n    public static int Many(int value) => value;\n}\n");
         for (int i = 0; i < count; i++)
         {
-            uses.Add(TestFolders.Write(folder, $"Use{i}.cs", $"namespace Shop;\n\npublic static class Use{i}\n{{\n    public static int Call() => Tally.Many({i});\n}}\n"));
+            uses.Add(TestFolders.Write(Folder, $"Use{i}.cs", $"namespace Shop;\n\npublic static class Use{i}\n{{\n    public static int Call() => Tally.Many({i});\n}}\n"));
         }
         foreach (string path in uses.Append(tally))
         {
@@ -898,7 +1096,7 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         return asked;
     }
 
-    private string Git(params string[] arguments) => TestGit.Run(folder, arguments);
+    private string Git(params string[] arguments) => TestGit.Run(Folder, arguments);
 
     /// <summary>What a commit changed as git shows it, renames found.</summary>
     private string[] Shown(string commit) =>

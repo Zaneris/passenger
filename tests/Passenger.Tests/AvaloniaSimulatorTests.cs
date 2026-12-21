@@ -17,7 +17,7 @@ namespace Passenger.Tests;
 /// the window booted is shut down as it closes. Skips, saying why, off a Mac, without the iOS workload, Xcode or an
 /// iPhone simulator, the simulator's relay, or nuget.org's Avalonia iOS packages. Alone, the simulator its own; its
 /// waits end within the run's limit on a test (<see cref="Limits.WithinHang"/>).</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class AvaloniaSimulatorTests
 {

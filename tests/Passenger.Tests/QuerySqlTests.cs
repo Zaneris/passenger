@@ -14,7 +14,7 @@ namespace Passenger.Tests;
 /// is opened (ToQueryString() run in the program then), in Variables, the hover card and an agent's debug_state
 /// alike; the SQL opens whole in a read-only tab, and what keeps a query from SQL is said as its row's value. The tests
 /// share the program as written (<see cref="Shop"/>). Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class QuerySqlTests : McpRig, IClassFixture<QuerySqlTests.Shop>, IAsyncLifetime
 {
     private readonly Shop shop;

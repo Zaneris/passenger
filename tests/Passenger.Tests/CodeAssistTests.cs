@@ -38,31 +38,55 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         project.Reset();
     }
 
-    /// <summary>The gate's completion, edits and cards of C#, as one flow.</summary>
-    [Gate]
-    [AvaloniaFact]
-    public void The_gates_completion_edits_and_cards_hold_as_one_flow()
+    /// <summary>Opens one warm window on <paramref name="firstFile"/> and runs each step, resetting the window between
+    /// them.</summary>
+    private void RunGateFlow(string firstFile, params (string Name, Action<MainWindow> Step)[] steps)
     {
-        Flow.StepApart("a member chosen from the list a dot opened with nothing typed leaves the caret after it", () => new CodeAssistTests(project), t => t.A_member_chosen_from_the_list_a_dot_opened_with_nothing_typed_leaves_the_caret_after_it());
-        Flow.StepApart("choosing await in a method not yet async makes the method async as well", () => new CodeAssistTests(project), t => t.Choosing_await_in_a_method_not_yet_async_makes_the_method_async_as_well());
-        Flow.StepApart("Undo and Redo of a paste at a file's end keep their steps and the server's copy, with an input method following", () => new CodeAssistTests(project), t => t.Undo_and_redo_of_a_paste_at_a_files_end_keep_their_steps_and_the_servers_copy_with_an_input_method_following());
-        Flow.StepApart("Code Cleanup removes unused usings, sorts the rest and reformats", () => new CodeAssistTests(project), t => t.Code_cleanup_removes_unused_usings_sorts_the_rest_and_reformats());
-        Flow.StepApart("parameter info keeps a sentence apart from a parameter its documentation names straight after it", () => new CodeAssistTests(project), t => t.Parameter_info_keeps_a_sentence_apart_from_a_parameter_its_documentation_names_straight_after_it());
-        Flow.StepApart("the error stripe marks a problem in its colour, says what it is, and a click goes there", () => new CodeAssistTests(project), t => t.The_error_stripe_marks_a_problem_in_its_colour_says_what_it_is_and_a_click_goes_there());
+        MainWindow window = project.Open(firstFile);
+        AppSettings defaults = window.Settings;
+        try
+        {
+            for (int i = 0; i < steps.Length; i++)
+            {
+                if (i > 0)
+                {
+                    ResetWindow(window, defaults);
+                }
+                Flow.Step(steps[i].Name, () => steps[i].Step(window));
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
-    /// <summary>The gate's navigation and refactorings of C#, as one flow.</summary>
+    /// <summary>The gate's completion, undo/redo, parameter info and error stripe of C#, as one flow.</summary>
     [Gate]
     [AvaloniaFact]
-    public void The_gates_navigation_and_refactorings_hold_as_one_flow()
-    {
-        Flow.StepApart("Go to Declaration, Back and Forward land where the code is, and a library type opens its decompiled source read-only", () => new CodeAssistTests(project), t => t.Go_to_declaration_back_and_forward_land_where_the_code_is_and_a_library_type_opens_its_decompiled_source_read_only());
-        Flow.StepApart("a right click on a call puts the caret there, and its menu renames it in every file that uses it and goes to an implementation", () => new CodeAssistTests(project), t => t.A_right_click_on_a_call_puts_the_caret_there_and_its_menu_renames_it_in_every_file_that_uses_it_and_goes_to_an_implementation());
-        Flow.StepApart("call and type hierarchies show who calls a method and what derives from a type", () => new CodeAssistTests(project), t => t.Call_and_type_hierarchies_show_who_calls_a_method_and_what_derives_from_a_type());
-        Flow.StepApart("Extract Method asks each new method's name and keeps the next statement on its line, and Refactor This lists only what fits", () => new CodeAssistTests(project), t => t.Extract_method_asks_each_new_methods_name_and_keeps_the_next_statement_on_its_line_and_refactor_this_lists_only_what_fits());
-        Flow.StepApart("a fix with choices offers them as a second list and makes the one chosen", () => new CodeAssistTests(project), t => t.A_fix_with_choices_offers_them_as_a_second_list_and_makes_the_one_chosen());
-        Flow.StepApart("Fix All offers its scopes and fixes every occurrence in the one chosen", () => new CodeAssistTests(project), t => t.Fix_all_offers_its_scopes_and_fixes_every_occurrence_in_the_one_chosen());
-    }
+    public void The_gates_completion_edits_and_cards_hold_as_one_flow() => RunGateFlow("Program.cs",
+        ("a member chosen from the list a dot opened with nothing typed leaves the caret after it", A_member_chosen_from_the_list_a_dot_opened_with_nothing_typed_leaves_the_caret_after_it),
+        ("choosing await in a method not yet async makes the method async as well", Choosing_await_in_a_method_not_yet_async_makes_the_method_async_as_well),
+        ("Undo and Redo of a paste at a file's end keep their steps and the server's copy, with an input method following", Undo_and_redo_of_a_paste_at_a_files_end_keep_their_steps_and_the_servers_copy_with_an_input_method_following),
+        ("parameter info keeps a sentence apart from a parameter its documentation names straight after it", Parameter_info_keeps_a_sentence_apart_from_a_parameter_its_documentation_names_straight_after_it),
+        ("the error stripe marks a problem in its colour, says what it is, and a click goes there", The_error_stripe_marks_a_problem_in_its_colour_says_what_it_is_and_a_click_goes_there));
+
+    /// <summary>The gate's navigation, decompilation, hierarchies and code cleanup of C#, as one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_navigation_and_hierarchies_hold_as_one_flow() => RunGateFlow("Program.cs",
+        ("Go to Declaration, Back and Forward land where the code is, and a library type opens its decompiled source read-only", Go_to_declaration_back_and_forward_land_where_the_code_is_and_a_library_type_opens_its_decompiled_source_read_only),
+        ("call and type hierarchies show who calls a method and what derives from a type", Call_and_type_hierarchies_show_who_calls_a_method_and_what_derives_from_a_type),
+        ("Code Cleanup removes unused usings, sorts the rest and reformats", Code_cleanup_removes_unused_usings_sorts_the_rest_and_reformats));
+
+    /// <summary>The gate's refactorings, fixes and context-menu rename of C#, as one flow.</summary>
+    [Gate]
+    [AvaloniaFact]
+    public void The_gates_refactorings_and_fixes_hold_as_one_flow() => RunGateFlow("Loop.cs",
+        ("Extract Method asks each new method's name and keeps the next statement on its line, and Refactor This lists only what fits", Extract_method_asks_each_new_methods_name_and_keeps_the_next_statement_on_its_line_and_refactor_this_lists_only_what_fits),
+        ("a fix with choices offers them as a second list and makes the one chosen", A_fix_with_choices_offers_them_as_a_second_list_and_makes_the_one_chosen),
+        ("Fix All offers its scopes and fixes every occurrence in the one chosen", Fix_all_offers_its_scopes_and_fixes_every_occurrence_in_the_one_chosen),
+        ("a right click on a call puts the caret there, and its menu renames it in every file that uses it and goes to an implementation", A_right_click_on_a_call_puts_the_caret_there_and_its_menu_renames_it_in_every_file_that_uses_it_and_goes_to_an_implementation));
 
     /// <summary>Completion writes the item chosen as C# needs it: a named argument's colon or an attribute's equals
     /// sign, one separator after a declaration keyword, an extension method's using, a method called with the caret in
@@ -72,20 +96,82 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     [AvaloniaFact]
     public void Completion_writes_the_item_chosen_with_its_separator_brackets_using_and_step_of_undo()
     {
-        Flow.StepApart("a named argument chosen by Enter writes its colon", () => new CodeAssistTests(project), t => t.Choosing_a_named_argument_writes_its_colon("ENTER", false));
-        Flow.StepApart("an attribute's named argument chosen by Tab before an equals sign keeps one", () => new CodeAssistTests(project), t => t.Choosing_an_attributes_named_argument_keeps_its_equals_sign("TAB", true));
-        Flow.StepApart("a declaration keyword chosen leaves the caret after one separator", () => new CodeAssistTests(project), t => t.Declaration_completion_leaves_the_caret_after_one_separator("ENTER", " "));
-        Flow.StepApart("completion lists first the names of the type the place takes, keeping the rest", () => new CodeAssistTests(project), t => t.Completion_lists_first_the_names_of_the_type_the_place_takes_keeping_the_rest());
-        Flow.StepApart("an extension method chosen after a dot adds its using above and leaves the caret after the method", () => new CodeAssistTests(project), t => t.An_extension_method_chosen_after_a_dot_adds_its_using_above_and_leaves_the_caret_after_the_method());
-        Flow.StepApart("a method chosen from the list is written called, the caret inside its brackets when it takes arguments", () => new CodeAssistTests(project), t => t.A_method_chosen_from_the_list_is_written_called_the_caret_inside_its_brackets_when_it_takes_arguments());
-        Flow.StepApart("a method chosen is written at once, its brackets following in its step of Undo unless typed on before they came", () => new CodeAssistTests(project), t => t.A_method_chosen_is_written_at_once_its_brackets_following_in_its_step_of_undo_unless_typed_on_before_they_came());
-        Flow.StepApart("with parentheses turned off a method chosen from the list is written as its name alone", () => new CodeAssistTests(project), t => t.With_parentheses_turned_off_a_method_chosen_from_the_list_is_written_as_its_name_alone());
-        Flow.StepApart("typing after a dot completes, filtered as you type, its item's card asked again where the server cancelled the question, and Enter commits it", () => new CodeAssistTests(project), t => t.Typing_after_a_dot_completes_filtered_as_you_type_and_enter_commits_it_without_the_visual_studio_assemblies_passenger_leaves_out());
-        Flow.StepApart("CamelHumps typed offer the names they start after the prefix matches, and Enter writes the one chosen", () => new CodeAssistTests(project), t => t.CamelHumps_typed_offer_the_names_they_start_after_the_prefix_matches_and_enter_writes_the_one_chosen());
-        Flow.StepApart("a space after override lists the members to override and no template, and Enter writes one", () => new CodeAssistTests(project), t => t.A_space_after_override_lists_the_members_to_override_and_no_template_and_Enter_writes_one());
-        Flow.StepApart("a Unity message's name typed in a script offers the message, and Enter writes it whole with the caret in its body", () => new CodeAssistTests(project), t => t.A_Unity_messages_name_typed_in_a_script_offers_the_message_and_Enter_writes_it_whole_with_the_caret_in_its_body());
-        Flow.StepApart("a list still asked for is let go by an Escape or the caret moved out of its name", () => new CodeAssistTests(project), t => t.A_list_still_asked_for_is_let_go_by_an_escape_or_the_caret_moved_out_of_its_name());
-        Flow.StepApart("a commit character types the chosen item before it, and the item's documentation shows beside the list", () => new CodeAssistTests(project), t => t.A_commit_character_types_the_chosen_item_before_it_and_the_items_documentation_shows_beside_the_list());
+        MainWindow window = project.Open("Program.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("a named argument chosen by Enter writes its colon", () =>
+            {
+                Choosing_a_named_argument_writes_its_colon(window, "ENTER", false);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("an attribute's named argument chosen by Tab before an equals sign keeps one", () =>
+            {
+                Choosing_an_attributes_named_argument_keeps_its_equals_sign(window, "TAB", true);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a declaration keyword chosen leaves the caret after one separator", () =>
+            {
+                Declaration_completion_leaves_the_caret_after_one_separator(window, "ENTER", " ");
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("completion lists first the names of the type the place takes, keeping the rest", () =>
+            {
+                Completion_lists_first_the_names_of_the_type_the_place_takes_keeping_the_rest(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("an extension method chosen after a dot adds its using above and leaves the caret after the method", () =>
+            {
+                An_extension_method_chosen_after_a_dot_adds_its_using_above_and_leaves_the_caret_after_the_method(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a method chosen from the list is written called, the caret inside its brackets when it takes arguments", () =>
+            {
+                A_method_chosen_from_the_list_is_written_called_the_caret_inside_its_brackets_when_it_takes_arguments(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a method chosen is written at once, its brackets following in its step of Undo unless typed on before they came", () =>
+            {
+                A_method_chosen_is_written_at_once_its_brackets_following_in_its_step_of_undo_unless_typed_on_before_they_came(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("with parentheses turned off a method chosen from the list is written as its name alone", () =>
+            {
+                With_parentheses_turned_off_a_method_chosen_from_the_list_is_written_as_its_name_alone(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("typing after a dot completes, filtered as you type, its item's card asked again where the server cancelled the question, and Enter commits it", () =>
+            {
+                Typing_after_a_dot_completes_filtered_as_you_type_and_enter_commits_it_without_the_visual_studio_assemblies_passenger_leaves_out(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("CamelHumps typed offer the names they start after the prefix matches, and Enter writes the one chosen", () =>
+            {
+                CamelHumps_typed_offer_the_names_they_start_after_the_prefix_matches_and_enter_writes_the_one_chosen(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a space after override lists the members to override and no template, and Enter writes one", () =>
+            {
+                A_space_after_override_lists_the_members_to_override_and_no_template_and_Enter_writes_one(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a Unity message's name typed in a script offers the message, and Enter writes it whole with the caret in its body", () =>
+            {
+                A_Unity_messages_name_typed_in_a_script_offers_the_message_and_Enter_writes_it_whole_with_the_caret_in_its_body(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a list still asked for is let go by an Escape or the caret moved out of its name", () =>
+            {
+                A_list_still_asked_for_is_let_go_by_an_escape_or_the_caret_moved_out_of_its_name(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a commit character types the chosen item before it, and the item's documentation shows beside the list", () =>
+                A_commit_character_types_the_chosen_item_before_it_and_the_items_documentation_shows_beside_the_list(window));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A completion list as the window keeps it: its first rows laid out as the window opened, narrowed off
@@ -96,14 +182,48 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     [AvaloniaFact]
     public void A_completion_list_is_laid_out_ahead_narrowed_off_the_window_and_comes_in_its_parts_in_the_servers_order()
     {
-        Flow.StepApart("a window's first completion list shows in the rows laid out as the window opened", () => new CodeAssistTests(project), t => t.A_windows_first_completion_list_shows_in_the_rows_laid_out_as_the_window_opened());
-        Flow.StepApart("typing into a completion list narrows it off the window's thread, in the rows it shows", () => new CodeAssistTests(project), t => t.Typing_into_a_completion_list_narrows_it_off_the_UI_thread_in_the_rows_it_shows());
-        Flow.StepApart("a key that changes how many rows the completion list shows lays out only the rows that came or went", () => new CodeAssistTests(project), t => t.A_key_that_changes_how_many_rows_the_completion_list_shows_lays_out_only_the_rows_that_came_or_went());
-        Flow.StepApart("a list with no room for its ten rows under or over its line shows those that fit, the row chosen among them", () => new CodeAssistTests(project), t => t.A_completion_list_with_no_room_for_its_ten_rows_shows_those_that_fit_the_row_chosen_among_them());
-        Flow.StepApart("an item's card taller than the editor beside the list over a tool window settles where it shows most of itself, clear of the line typed and the list, and Escape closes it", () => new CodeAssistTests(project), t => t.An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_where_it_shows_most_of_itself_clear_of_the_line_and_list_and_escape_closes_it());
-        Flow.StepApart("a statement's first rows show before the types of namespaces not imported, which join them leaving the choice", () => new CodeAssistTests(project), t => t.A_statements_first_rows_show_before_the_types_of_namespaces_not_imported_which_join_them_leaving_the_choice());
-        Flow.StepApart("a statement's whole list narrows here as its name is typed, asking the server nothing", () => new CodeAssistTests(project), t => t.A_statements_whole_list_narrows_here_as_its_name_is_typed_asking_the_server_nothing());
-        Flow.StepApart("a statement's list of more than ten thousand lists the names found alike in the server's order", () => new CodeAssistTests(project), t => t.A_statements_list_of_more_than_ten_thousand_lists_the_names_found_alike_in_the_servers_order());
+        MainWindow window = project.Open("Program.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("a window's first completion list shows in the rows laid out as the window opened", () =>
+            {
+                A_windows_first_completion_list_shows_in_the_rows_laid_out_as_the_window_opened(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("typing into a completion list narrows it off the window's thread, in the rows it shows", () =>
+            {
+                Typing_into_a_completion_list_narrows_it_off_the_UI_thread_in_the_rows_it_shows(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a key that changes how many rows the completion list shows lays out only the rows that came or went", () =>
+            {
+                A_key_that_changes_how_many_rows_the_completion_list_shows_lays_out_only_the_rows_that_came_or_went(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a list with no room for its ten rows under or over its line shows those that fit, the row chosen among them", () =>
+            {
+                A_completion_list_with_no_room_for_its_ten_rows_shows_those_that_fit_the_row_chosen_among_them(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("an item's card taller than the editor beside the list over a tool window settles where it shows most of itself, clear of the line typed and the list, and Escape closes it", () =>
+            {
+                An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_where_it_shows_most_of_itself_clear_of_the_line_and_list_and_escape_closes_it(window, defaults);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a statement's first rows show before the types of namespaces not imported, which join them leaving the choice", () =>
+            {
+                A_statements_first_rows_show_before_the_types_of_namespaces_not_imported_which_join_them_leaving_the_choice(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a statement's whole list narrows here as its name is typed, asking the server nothing", () =>
+                A_statements_whole_list_narrows_here_as_its_name_is_typed_asking_the_server_nothing(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+        Flow.Step("a statement's list of more than ten thousand lists the names found alike in the server's order", A_statements_list_of_more_than_ten_thousand_lists_the_names_found_alike_in_the_servers_order);
     }
 
     /// <summary>What the window says of the code around the caret: the status bar's path, a hover card and File Structure, once
@@ -114,34 +234,115 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     [AvaloniaFact]
     public void The_code_around_the_caret_is_named_and_its_overloads_shown_as_the_server_has_it()
     {
-        Flow.StepApart("the path, a hover card, File Structure and Go to Symbol name the code and go to it", () => new CodeAssistTests(project), t => t.The_path_a_hover_card_file_structure_and_go_to_symbol_name_the_code_and_go_to_it());
-        Flow.StepApart("the links in a wrapped hover signature go to their own declarations", () => new CodeAssistTests(project), t => t.Hover_signature_links_go_to_their_own_declarations());
-        Flow.StepApart("File Structure finds members by their kind's words beside their names, alone or before a name, and an agent's outline names the same kinds", () => new CodeAssistTests(project), t => t.File_structure_finds_members_by_their_kinds_words_beside_their_names_alone_or_before_a_name_and_an_agents_outline_names_the_same_kinds());
-        Flow.StepApart("a method breakpoint names a parameter of a global alias by the type the server says it stands for", () => new CodeAssistTests(project), t => t.A_method_breakpoint_names_a_parameter_of_a_global_alias_by_the_type_the_server_says_it_stands_for());
-        Flow.StepApart("a file shown before its folder's server has it names the member the caret is in once it does", () => new CodeAssistTests(project), t => t.A_file_shown_before_its_folders_server_has_it_names_the_member_the_caret_is_in_once_it_does());
-        Flow.StepApart("the structure window shows the shown file's outline whenever it is shown, once the server has the file, and follows the editor", () => new CodeAssistTests(project), t => t.The_structure_window_shows_the_shown_files_outline_whenever_it_is_shown_and_once_the_server_has_the_file_and_follows_the_editor());
-        Flow.StepApart("the syntax tree window shows the shown C# file's syntax at the selection, follows its unsaved edits and the file shown, and a row chosen selects its code", () => new CodeAssistTests(project), t => t.The_syntax_tree_window_shows_the_shown_files_syntax_at_the_selection_follows_its_unsaved_edits_and_the_file_shown_and_a_row_chosen_selects_its_code());
-        Flow.StepApart("Go to Symbol lists a generated method's own declaration alone, and what only a generator wrote after", () => new CodeAssistTests(project), t => t.Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after());
-        Flow.StepApart("parameter info shows every overload, setting back those the arguments no longer fit", () => new CodeAssistTests(project), t => t.Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit());
-        Flow.StepApart("parameter info typed mid-editor stands off the line typed, its parameter strong", () => new CodeAssistTests(project), t => t.Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong());
-        Flow.StepApart("parameter info of many overloads gives way clear of its line inside the window, its chosen overload in sight", () => new CodeAssistTests(project), t => t.Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight());
-        Flow.StepApart("parameter info and the completion list at one line never cover each other, a card at the editor's foot keeps the window's gap, and stepped overloads keep the card's left edge", () => new CodeAssistTests(project),
-            t => t.Parameter_info_and_the_completion_list_at_one_line_never_cover_each_other_a_card_at_the_editors_foot_keeps_the_windows_gap_and_stepped_overloads_keep_the_cards_left_edge());
-        Flow.StepApart("parameter info at an editor's top rows stays in sight beside the completion list, given way to its signature", () => new CodeAssistTests(project),
-            t => t.Parameter_info_at_an_editors_top_rows_stays_in_sight_beside_the_completion_list_given_way_to_its_signature());
-        Flow.StepApart("the completion list and its cards show code at the code's size, their rows following, and take the display scale", () => new CodeAssistTests(project),
-            t => t.The_completion_list_and_its_cards_show_code_at_the_codes_size_their_rows_following_and_take_the_display_scale());
-        Flow.StepApart("Quick Documentation of a long description stands inside the editor, and pressed again gives its card the keys to read it and follow a link", () => new CodeAssistTests(project),
-            t => t.Quick_documentation_of_a_long_description_stands_inside_the_editor_and_pressed_again_gives_its_card_the_keys_to_read_it_and_follow_a_link());
-        Flow.StepApart("the peeks show an interface member's implementation, the caret line's problem, an expression's type and the file's folders", () => new CodeAssistTests(project), t => t.The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders());
-        Flow.StepApart("paste from history pastes a line copied before the one the clipboard holds now", () => new CodeAssistTests(project), t => t.Paste_from_history_pastes_a_line_copied_before_the_one_the_clipboard_holds_now());
-        Flow.StepApart("copy reference names the symbol at the caret whole and elsewhere the file's place", () => new CodeAssistTests(project), t => t.Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place());
-        Flow.StepApart("smart type completion lists only what fits the type expected at the caret", () => new CodeAssistTests(project), t => t.Smart_type_completion_lists_only_what_fits_the_type_expected_at_the_caret());
-        Flow.StepApart("documentation shows bold, emphasis, underline, code and links in the hover, completion and parameter cards, tags written escaped too", () => new CodeAssistTests(project), t => t.Documentation_shows_its_tags_in_the_hover_completion_and_parameter_cards_tags_written_escaped_too());
-        Flow.StepApart("Quick Documentation says a method's whole documentation, each part under its heading, which the hover card grows into at its link or by Settings", () => new CodeAssistTests(project),
-            t => t.Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_which_the_hover_card_grows_into_at_its_link_or_by_settings());
-        Flow.StepApart("a documentation comment's tags, attributes' names and values and words take colours of their own and a cref's names keep those of what they name", () => new CodeAssistTests(project), t => t.A_documentation_comments_tags_attributes_names_and_values_and_words_take_colours_of_their_own_and_a_crefs_names_keep_those_of_what_they_name());
-        Flow.StepApart("a hover's signature shows the attributes declared on the symbol and its parameters, those out of reach or the compiler's left out, and what trimming requires after its documentation", () => new CodeAssistTests(project), t => t.A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_or_the_compilers_left_out_and_what_trimming_requires_after_its_documentation());
+        MainWindow window = project.Open("AttributeUses.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("a hover's signature shows the attributes declared on the symbol and its parameters, those out of reach or the compiler's left out, and what trimming requires after its documentation", () =>
+            {
+                A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_or_the_compilers_left_out_and_what_trimming_requires_after_its_documentation(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("the path, a hover card, File Structure and Go to Symbol name the code and go to it", () =>
+            {
+                The_path_a_hover_card_file_structure_and_go_to_symbol_name_the_code_and_go_to_it(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("the links in a wrapped hover signature go to their own declarations", () =>
+            {
+                Hover_signature_links_go_to_their_own_declarations(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("File Structure finds members by their kind's words beside their names, alone or before a name, and an agent's outline names the same kinds", () =>
+            {
+                File_structure_finds_members_by_their_kinds_words_beside_their_names_alone_or_before_a_name_and_an_agents_outline_names_the_same_kinds(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a method breakpoint names a parameter of a global alias by the type the server says it stands for", () =>
+            {
+                A_method_breakpoint_names_a_parameter_of_a_global_alias_by_the_type_the_server_says_it_stands_for(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Go to Symbol lists a generated method's own declaration alone, and what only a generator wrote after", () =>
+            {
+                Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("parameter info shows every overload, setting back those the arguments no longer fit", () =>
+            {
+                Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("parameter info typed mid-editor stands off the line typed, its parameter strong", () =>
+            {
+                Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("parameter info of many overloads gives way clear of its line inside the window, its chosen overload in sight", () =>
+            {
+                Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight(window, defaults);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("parameter info and the completion list at one line never cover each other, a card at the editor's foot keeps the window's gap, and stepped overloads keep the card's left edge", () =>
+            {
+                Parameter_info_and_the_completion_list_at_one_line_never_cover_each_other_a_card_at_the_editors_foot_keeps_the_windows_gap_and_stepped_overloads_keep_the_cards_left_edge(window, defaults);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("parameter info at an editor's top rows stays in sight beside the completion list, given way to its signature", () =>
+            {
+                Parameter_info_at_an_editors_top_rows_stays_in_sight_beside_the_completion_list_given_way_to_its_signature(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("the completion list and its cards show code at the code's size, their rows following, and take the display scale", () =>
+            {
+                The_completion_list_and_its_cards_show_code_at_the_codes_size_their_rows_following_and_take_the_display_scale(window, defaults);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Quick Documentation of a long description stands inside the editor, and pressed again gives its card the keys to read it and follow a link", () =>
+            {
+                Quick_documentation_of_a_long_description_stands_inside_the_editor_and_pressed_again_gives_its_card_the_keys_to_read_it_and_follow_a_link(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("the peeks show an interface member's implementation, the caret line's problem, an expression's type and the file's folders", () =>
+            {
+                The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("paste from history pastes a line copied before the one the clipboard holds now", () =>
+            {
+                Paste_from_history_pastes_a_line_copied_before_the_one_the_clipboard_holds_now(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("copy reference names the symbol at the caret whole and elsewhere the file's place", () =>
+            {
+                Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("smart type completion lists only what fits the type expected at the caret", () =>
+            {
+                Smart_type_completion_lists_only_what_fits_the_type_expected_at_the_caret(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("documentation shows bold, emphasis, underline, code and links in the hover, completion and parameter cards, tags written escaped too", () =>
+            {
+                Documentation_shows_its_tags_in_the_hover_completion_and_parameter_cards_tags_written_escaped_too(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Quick Documentation says a method's whole documentation, each part under its heading, which the hover card grows into at its link or by Settings", () =>
+            {
+                Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_which_the_hover_card_grows_into_at_its_link_or_by_settings(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a documentation comment's tags, attributes' names and values and words take colours of their own and a cref's names keep those of what they name", () =>
+                A_documentation_comments_tags_attributes_names_and_values_and_words_take_colours_of_their_own_and_a_crefs_names_keep_those_of_what_they_name(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+        Flow.Step("a file shown before its folder's server has it names the member the caret is in once it does", A_file_shown_before_its_folders_server_has_it_names_the_member_the_caret_is_in_once_it_does);
+        Flow.Step("the structure window shows the shown file's outline whenever it is shown, once the server has the file, and follows the editor", The_structure_window_shows_the_shown_files_outline_whenever_it_is_shown_and_once_the_server_has_the_file_and_follows_the_editor);
+        Flow.Step("the syntax tree window shows the shown C# file's syntax at the selection, follows its unsaved edits and the file shown, and a row chosen selects its code", The_syntax_tree_window_shows_the_shown_files_syntax_at_the_selection_follows_its_unsaved_edits_and_the_file_shown_and_a_row_chosen_selects_its_code);
     }
 
     /// <summary>Find Usages groups, previews and keeps each search, lists each place once and gives its results the
@@ -151,20 +352,65 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     [AvaloniaFact]
     public void Usages_and_callers_are_listed_once_each_given_the_keys_and_followed_into_a_file_just_written()
     {
-        Flow.StepApart("Find Usages groups them, previews the chosen one, keeps each search and lists each place once at its line", () => new CodeAssistTests(project), t => t.Find_usages_groups_them_previews_the_chosen_one_keeps_each_search_and_lists_each_place_once_at_its_line());
-        Flow.StepApart("Show Usages lists them in a popup under the caret, goes to the one chosen and hands them to the Find window", () => new CodeAssistTests(project), t => t.Show_usages_lists_them_in_a_popup_under_the_caret_goes_to_the_one_chosen_and_hands_them_to_the_find_window());
-        Flow.StepApart("Find Usages gives its results the keys, so Down and Enter open the next usage", () => new CodeAssistTests(project), t => t.Find_usages_gives_its_results_the_keys_so_Down_and_Enter_open_the_next_usage());
-        Flow.StepApart("Find Usages in a file another program has just written lists the caller it wrote beside it", () => new CodeAssistTests(project), t => t.Find_usages_in_a_file_another_program_has_just_written_lists_the_caller_it_wrote_beside_it());
-        Flow.StepApart("the call hierarchy at a use in another file and at a record's positional property shows its callers", () => new CodeAssistTests(project), t => t.Call_hierarchy_at_a_use_in_another_file_and_at_a_records_positional_property_shows_its_callers());
-        Flow.StepApart("Inspect This offers what the caret's symbol has to inspect and follows where its value comes from and goes", () => new CodeAssistTests(project), t => t.Inspect_this_offers_what_the_carets_symbol_has_to_inspect_and_follows_where_its_value_comes_from_and_goes());
-        Flow.StepApart("signposts above each type and member count what uses and implements it, a press shows them and Settings turns them off", () => new CodeAssistTests(project), t => t.Signposts_above_each_type_and_member_count_what_uses_and_implements_it_a_press_shows_them_and_settings_turns_them_off());
-        Flow.StepApart("a symbol's usages count alike in its signpost, Show Usages and Highlight Usages in File, through its hierarchy too", () => new CodeAssistTests(project), t => t.A_symbols_usages_count_alike_in_its_signpost_show_usages_and_highlight_usages_in_file_through_its_hierarchy_too());
-        Flow.StepApart("a file in no project the server loaded says its usages are not counted, asking the server once, and an agent's usages there say why", () => new CodeAssistTests(project),
-            t => t.A_file_in_no_project_the_server_loaded_says_its_usages_are_not_counted_asking_the_server_once_and_an_agents_usages_there_say_why());
-        Flow.StepApart("a function's cognitive complexity shows in its signpost in its colour, a press showing what each line adds", () => new CodeAssistTests(project), t => t.Complexity_signposts_toggle_the_increments_at_the_line_ends_and_follow_edits());
-        Flow.StepApart("the dependency map opens at the caret and reads its nodes and edges as the compiler binds them", () => new CodeAssistTests(project), t => t.The_dependency_map_opens_at_the_caret_and_reads_its_nodes_and_edges_as_the_compiler_binds_them());
-        Flow.StepApart("a class diagram in the map lists its types' members and lines, adds derived and held types, saves as a .cd and reopens as saved, keeps a Visual Studio .cd whole but for a move, and renames a member through Rename",
-            () => new CodeAssistTests(project), t => t.A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move_and_renames_a_member_through_rename());
+        Flow.Step("Find Usages groups them, previews the chosen one, keeps each search and lists each place once at its line", Find_usages_groups_them_previews_the_chosen_one_keeps_each_search_and_lists_each_place_once_at_its_line);
+        MainWindow window = project.Open("Loop.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("Show Usages lists them in a popup under the caret, goes to the one chosen and hands them to the Find window", () =>
+            {
+                Show_usages_lists_them_in_a_popup_under_the_caret_goes_to_the_one_chosen_and_hands_them_to_the_find_window(window, defaults);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Find Usages gives its results the keys, so Down and Enter open the next usage", () =>
+            {
+                Find_usages_gives_its_results_the_keys_so_Down_and_Enter_open_the_next_usage(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("the call hierarchy at a use in another file and at a record's positional property shows its callers", () =>
+            {
+                Call_hierarchy_at_a_use_in_another_file_and_at_a_records_positional_property_shows_its_callers(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Inspect This offers what the caret's symbol has to inspect and follows where its value comes from and goes", () =>
+            {
+                Inspect_this_offers_what_the_carets_symbol_has_to_inspect_and_follows_where_its_value_comes_from_and_goes(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("signposts above each type and member count what uses and implements it, a press shows them and Settings turns them off", () =>
+            {
+                Signposts_above_each_type_and_member_count_what_uses_and_implements_it_a_press_shows_them_and_settings_turns_them_off(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a symbol's usages count alike in its signpost, Show Usages and Highlight Usages in File, through its hierarchy too", () =>
+            {
+                A_symbols_usages_count_alike_in_its_signpost_show_usages_and_highlight_usages_in_file_through_its_hierarchy_too(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a function's cognitive complexity shows in its signpost in its colour, a press showing what each line adds", () =>
+            {
+                Complexity_signposts_toggle_the_increments_at_the_line_ends_and_follow_edits(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a class diagram in the map lists its types' members and lines, adds derived and held types, saves as a .cd and reopens as saved, keeps a Visual Studio .cd whole but for a move, and renames a member through Rename", () =>
+            {
+                A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move_and_renames_a_member_through_rename(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("the dependency map opens at the caret and reads its nodes and edges as the compiler binds them", () =>
+            {
+                The_dependency_map_opens_at_the_caret_and_reads_its_nodes_and_edges_as_the_compiler_binds_them(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Find Usages in a file another program has just written lists the caller it wrote beside it", () =>
+                Find_usages_in_a_file_another_program_has_just_written_lists_the_caller_it_wrote_beside_it(window, defaults));
+        }
+        finally
+        {
+            window.Close();
+        }
+        Flow.Step("a file in no project the server loaded says its usages are not counted, asking the server once, and an agent's usages there say why",
+            A_file_in_no_project_the_server_loaded_says_its_usages_are_not_counted_asking_the_server_once_and_an_agents_usages_there_say_why);
     }
 
     /// <summary>Reformat Code of a method, on save as one step of Undo or turned off, changes only its own file and
@@ -174,15 +420,53 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     [AvaloniaFact]
     public void Reformat_and_what_a_completion_or_fix_writes_keep_the_files_indent_and_line_breaks_and_only_their_own_file()
     {
-        Flow.StepApart("a reformat started before switching tabs changes only its own file and breaks lines as the file does", () => new CodeAssistTests(project), t => t.A_reformat_started_before_switching_tabs_changes_only_its_own_file_and_breaks_lines_as_the_file_does());
-        Flow.StepApart("Reformat Code with a method selected reformats that method alone and leaves the code around it", () => new CodeAssistTests(project), t => t.Reformat_code_with_a_method_selected_reformats_that_method_alone_and_leaves_the_code_around_it());
-        Flow.StepApart("Reformat on Save lays a file out before writing it as one step of Undo, and without the server or turned off saves it as typed", () => new CodeAssistTests(project), t => t.Reformat_on_save_lays_a_file_out_before_writing_it_as_one_step_of_undo_and_without_the_server_or_turned_off_saves_it_as_typed());
-        Flow.StepApart("Reformat Code over a folder and Code Cleanup over the project from the Explorer each change every file as one step of Undo", () => new CodeAssistTests(project), t => t.Reformat_code_over_a_folder_and_code_cleanup_over_the_project_from_the_explorer_each_change_every_file_as_one_step_of_undo());
-        Flow.StepApart("a letter typed at the start of what a reformat is about to change stays once the reformat lands", () => new CodeAssistTests(project), t => t.A_letter_typed_at_the_start_of_what_a_reformat_is_about_to_change_stays_once_the_reformat_lands());
-        Flow.StepApart("what a completion or a fix writes takes the file's line breaks, whichever the server writes", () => new CodeAssistTests(project), t => t.What_a_completion_or_a_fix_writes_takes_the_files_line_breaks_whichever_the_server_writes());
-        Flow.StepApart("a tab-indented .editorconfig has Enter, Tab, a template, a completion and a fix indent with tabs", () => new CodeAssistTests(project), t => t.A_tab_indented_editorconfig_has_enter_tab_a_template_a_completion_and_a_fix_indent_with_tabs());
-        Flow.StepApart("where no .editorconfig says, completions and reformatting indent as the file's own lines", () => new CodeAssistTests(project), t => t.Where_no_editorconfig_says_completions_and_reformatting_indent_as_the_files_own_lines());
-        Flow.StepApart("an .editorconfig marks what nothing reads, says what a key does and completes Roslyn's options and their values", () => new CodeAssistTests(project), t => t.An_editorconfig_marks_what_nothing_reads_says_what_a_key_does_and_completes_roslyns_options_and_their_values());
+        MainWindow window = project.Open("Messy.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("a reformat started before switching tabs changes only its own file and breaks lines as the file does", () =>
+            {
+                A_reformat_started_before_switching_tabs_changes_only_its_own_file_and_breaks_lines_as_the_file_does(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Reformat Code with a method selected reformats that method alone and leaves the code around it", () =>
+            {
+                Reformat_code_with_a_method_selected_reformats_that_method_alone_and_leaves_the_code_around_it(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a letter typed at the start of what a reformat is about to change stays once the reformat lands", () =>
+            {
+                A_letter_typed_at_the_start_of_what_a_reformat_is_about_to_change_stays_once_the_reformat_lands(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a tab-indented .editorconfig has Enter, Tab, a template, a completion and a fix indent with tabs", () =>
+            {
+                A_tab_indented_editorconfig_has_enter_tab_a_template_a_completion_and_a_fix_indent_with_tabs(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("where no .editorconfig says, completions and reformatting indent as the file's own lines", () =>
+            {
+                Where_no_editorconfig_says_completions_and_reformatting_indent_as_the_files_own_lines(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("an .editorconfig marks what nothing reads, says what a key does and completes Roslyn's options and their values", () =>
+            {
+                An_editorconfig_marks_what_nothing_reads_says_what_a_key_does_and_completes_roslyns_options_and_their_values(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("what a completion or a fix writes takes the file's line breaks, whichever the server writes", () =>
+            {
+                What_a_completion_or_a_fix_writes_takes_the_files_line_breaks_whichever_the_server_writes(window, defaults);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Reformat Code over a folder and Code Cleanup over the project from the Explorer each change every file as one step of Undo", () =>
+                Reformat_code_over_a_folder_and_code_cleanup_over_the_project_from_the_explorer_each_change_every_file_as_one_step_of_undo(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+        Flow.Step("Reformat on Save lays a file out before writing it as one step of Undo, and without the server or turned off saves it as typed", Reformat_on_save_lays_a_file_out_before_writing_it_as_one_step_of_undo_and_without_the_server_or_turned_off_saves_it_as_typed);
     }
 
     /// <summary>Edits keep the language server in step below line breaks only Roslyn counts, between a CRLF's halves
@@ -192,10 +476,32 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     [AvaloniaFact]
     public void Edits_keep_the_server_in_step_below_line_breaks_only_roslyn_counts_and_past_what_passenger_reads()
     {
-        Flow.StepApart("code typed below a comment holding line breaks only Roslyn counts is squiggled, coloured and reformatted in place", () => new CodeAssistTests(project), t => t.Code_typed_below_a_comment_holding_line_breaks_only_roslyn_counts_is_squiggled_coloured_and_reformatted_in_place());
-        Flow.StepApart("edits that make and unmake line breaks only Roslyn counts, or fall between a CRLF's halves, keep the server in step", () => new CodeAssistTests(project), t => t.Edits_that_make_and_unmake_line_breaks_only_roslyn_counts_or_fall_between_a_crlfs_halves_keep_the_server_in_step());
-        Flow.StepApart("Go to Symbol, Declaration, Implementation and a refactoring's changed lines are the editor's below line breaks only Roslyn counts", () => new CodeAssistTests(project), t => t.Go_to_symbol_declaration_implementation_and_a_refactorings_changed_lines_are_the_editors_below_line_breaks_only_roslyn_counts());
-        Flow.StepApart("a paste past what Passenger reads is said and kept from the server until it is undone", () => new CodeAssistTests(project), t => t.A_paste_past_what_passenger_reads_is_said_and_kept_from_the_server_until_it_is_undone());
+        MainWindow window = project.Open("Separators.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("code typed below a comment holding line breaks only Roslyn counts is squiggled, coloured and reformatted in place", () =>
+            {
+                Code_typed_below_a_comment_holding_line_breaks_only_roslyn_counts_is_squiggled_coloured_and_reformatted_in_place(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("edits that make and unmake line breaks only Roslyn counts, or fall between a CRLF's halves, keep the server in step", () =>
+            {
+                Edits_that_make_and_unmake_line_breaks_only_roslyn_counts_or_fall_between_a_crlfs_halves_keep_the_server_in_step(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a paste past what Passenger reads is said and kept from the server until it is undone", () =>
+            {
+                A_paste_past_what_passenger_reads_is_said_and_kept_from_the_server_until_it_is_undone(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Go to Symbol, Declaration, Implementation and a refactoring's changed lines are the editor's below line breaks only Roslyn counts", () =>
+                Go_to_symbol_declaration_implementation_and_a_refactorings_changed_lines_are_the_editors_below_line_breaks_only_roslyn_counts(window));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A library type's decompiled source refuses every change, is marked with no problem and stays as another
@@ -204,12 +510,38 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     [AvaloniaFact]
     public void Decompiled_code_refuses_changes_and_renames_keep_the_persons_typing_and_unsaved_edits()
     {
-        Flow.StepApart("every action of the Code and Refactor menus that would change a decompiled file greys, saying it is read-only", () => new CodeAssistTests(project), t => t.Every_action_of_the_code_and_refactor_menus_that_would_change_a_decompiled_file_greys_saying_it_is_read_only());
-        Flow.StepApart("a library type's decompiled source is marked with no problem, and Problems lists none of it", () => new CodeAssistTests(project), t => t.A_library_types_decompiled_source_is_marked_with_no_problem_and_problems_lists_none_of_it());
-        Flow.StepApart("a library type's source decompiled for one window stays as another window's server decompiles one", () => new CodeAssistTests(project), t => t.A_library_types_source_decompiled_for_one_window_stays_as_another_windows_server_decompiles_one());
-        Flow.StepApart("a line typed while a rename is out still leaves the new name on the symbol", () => new CodeAssistTests(project), t => t.A_line_typed_while_a_rename_is_out_still_leaves_the_new_name_on_the_symbol());
+        MainWindow window = project.Open("Program.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("every action of the Code and Refactor menus that would change a decompiled file greys, saying it is read-only", () =>
+            {
+                Every_action_of_the_code_and_refactor_menus_that_would_change_a_decompiled_file_greys_saying_it_is_read_only(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a library type's source decompiled for one window stays as another window's server decompiles one", () =>
+            {
+                A_library_types_source_decompiled_for_one_window_stays_as_another_windows_server_decompiles_one(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("opening the open folder again through MCP keeps the open file's language server", () =>
+            {
+                Opening_the_open_folder_again_through_mcp_keeps_the_open_files_language_server(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a library type's decompiled source is marked with no problem, and Problems lists none of it", () =>
+            {
+                A_library_types_decompiled_source_is_marked_with_no_problem_and_problems_lists_none_of_it(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a line typed while a rename is out still leaves the new name on the symbol", () =>
+                A_line_typed_while_a_rename_is_out_still_leaves_the_new_name_on_the_symbol(window));
+        }
+        finally
+        {
+            window.Close();
+        }
         Flow.StepApart("renaming a file to match its type with unsaved edits leaves one file of the new name holding them", () => new CodeAssistTests(project), t => t.Renaming_a_file_to_match_its_type_with_unsaved_edits_leaves_one_file_of_the_new_name_holding_them());
-        Flow.StepApart("opening the open folder again through MCP keeps the open file's language server", () => new CodeAssistTests(project), t => t.Opening_the_open_folder_again_through_mcp_keeps_the_open_files_language_server());
     }
 
     /// <summary>Fixes and context actions are offered where they are (the light bulb, a problem's card) and do what they offer:
@@ -219,46 +551,124 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     [AvaloniaFact]
     public void Fixes_context_actions_templates_and_selection_do_what_they_offer_and_take_back_whole()
     {
-        Flow.StepApart("a light bulb stands beside the caret's line where Show Fixes and Refactorings lists something, lit for a fix of a problem there, and a click on it opens the list", () => new CodeAssistTests(project),
-            t => t.A_light_bulb_stands_beside_the_carets_line_where_fixes_and_refactorings_are_listed_lit_for_a_fix_and_a_click_on_it_opens_the_list());
-        Flow.StepApart("Show Fixes and Refactorings pressed again while its list is asked for asks the server once", () => new CodeAssistTests(project),
-            t => t.Show_fixes_pressed_again_while_its_list_is_asked_for_asks_the_server_once());
-        Flow.StepApart("Show Fixes and Refactorings lists what the server finds first while the rest is held, and the rest joins without the chosen row moving", () => new CodeAssistTests(project),
-            t => t.Show_fixes_lists_what_the_server_finds_first_and_the_rest_joins_without_the_chosen_row_moving());
-        Flow.StepApart("Choose Color… at an unresolved colour stands after the error's fixes, the list opening on them", () => new CodeAssistTests(project),
-            t => t.Choose_color_at_an_unresolved_colour_stands_after_the_errors_fixes_the_list_opening_on_them());
-        Flow.StepApart("Show Fixes and Refactorings takes over the question the light bulb has in flight", () => new CodeAssistTests(project),
-            t => t.Show_fixes_takes_over_the_question_the_light_bulb_has_in_flight());
-        Flow.StepApart("Show Fixes and Refactorings before the project has compiled opens at once on the kept using and what binds nothing, and the server's own answer replaces it", () => new CodeAssistTests(project),
-            t => t.Show_fixes_before_the_project_has_compiled_opens_at_once_on_the_kept_using_and_what_binds_nothing_and_the_servers_own_answer_replaces_it());
-        Flow.StepApart("a problem's hover card offers its first fix by name and the whole list, and one with no fix its message alone", () => new CodeAssistTests(project),
-            t => t.A_problems_hover_card_offers_its_first_fix_by_name_and_the_whole_list_and_one_with_no_fix_its_message_alone());
-        Flow.StepApart("a problem's card holds still as its fixes come, under its line, over it and at the editor's foot", () => new CodeAssistTests(project),
-            t => t.A_problems_card_holds_still_as_its_fixes_come_under_its_line_over_it_and_at_the_editors_foot());
-        Flow.StepApart("a long fix's title ends within its problem's card, alone and in a split, the fixes away from the card's line", () => new CodeAssistTests(project),
-            t => t.A_long_fixs_title_ends_within_its_problems_card_alone_and_in_a_split_the_fixes_away_from_the_cards_line());
+        MainWindow window = project.Open("Bare.cs");
+        AppSettings defaults = window.Settings;
+        try
+        {
+            Flow.Step("a light bulb stands beside the caret's line where Show Fixes and Refactorings lists something, lit for a fix of a problem there, and a click on it opens the list", () =>
+            {
+                A_light_bulb_stands_beside_the_carets_line_where_fixes_and_refactorings_are_listed_lit_for_a_fix_and_a_click_on_it_opens_the_list(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Show Fixes and Refactorings before the project has compiled opens at once on the kept using and what binds nothing, and the server's own answer replaces it", () =>
+            {
+                Show_fixes_before_the_project_has_compiled_opens_at_once_on_the_kept_using_and_what_binds_nothing_and_the_servers_own_answer_replaces_it(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Show Fixes and Refactorings pressed again while its list is asked for asks the server once", () =>
+            {
+                Show_fixes_pressed_again_while_its_list_is_asked_for_asks_the_server_once(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Show Fixes and Refactorings lists what the server finds first while the rest is held, and the rest joins without the chosen row moving", () =>
+            {
+                Show_fixes_lists_what_the_server_finds_first_and_the_rest_joins_without_the_chosen_row_moving(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Choose Color… at an unresolved colour stands after the error's fixes, the list opening on them", () =>
+            {
+                Choose_color_at_an_unresolved_colour_stands_after_the_errors_fixes_the_list_opening_on_them(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Show Fixes and Refactorings takes over the question the light bulb has in flight", () =>
+            {
+                Show_fixes_takes_over_the_question_the_light_bulb_has_in_flight(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a problem's hover card offers its first fix by name and the whole list, and one with no fix its message alone", () =>
+            {
+                A_problems_hover_card_offers_its_first_fix_by_name_and_the_whole_list_and_one_with_no_fix_its_message_alone(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a problem's card holds still as its fixes come, under its line, over it and at the editor's foot", () =>
+            {
+                A_problems_card_holds_still_as_its_fixes_come_under_its_line_over_it_and_at_the_editors_foot(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a long fix's title ends within its problem's card, alone and in a split, the fixes away from the card's line", () =>
+            {
+                A_long_fixs_title_ends_within_its_problems_card_alone_and_in_a_split_the_fixes_away_from_the_cards_line(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Fix All in the solution reaching a file not open is undone in every file it changed at once", () =>
+            {
+                Fix_all_in_the_solution_reaching_a_file_not_open_is_undone_in_every_file_it_changed_at_once(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a fix the language server will not make, once chosen, says why in the status bar", () =>
+            {
+                A_fix_the_language_server_will_not_make_once_chosen_says_why_in_the_status_bar(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a call bound only to another receiver's extension method is offered the using of one that takes its own", () =>
+            {
+                A_call_bound_only_to_another_receivers_extension_method_is_offered_the_using_of_one_that_takes_its_own(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Escape closes the lists of choices and the rename box wherever the keys are", () =>
+            {
+                Escape_closes_the_lists_of_choices_and_the_rename_box_wherever_the_keys_are(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Rename offers names from the declaration, asked again where the server cancelled the question, filters them as typed, every one for the name it opened on, and commits the editable name in one undo step", () =>
+            {
+                Rename_offers_names_filters_them_and_commits_the_editable_name(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("live and postfix templates expand where they belong, fill their variables and wrap what they follow", () =>
+            {
+                Live_and_postfix_templates_expand_where_they_belong_fill_their_variables_and_wrap_what_they_follow(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("a live template ends when its editor shows another file, and Enter there breaks the line", () =>
+            {
+                A_live_template_ends_when_its_editor_shows_another_file_and_enter_there_breaks_the_line(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("Extend Selection grows through the code around the caret, and Shrink takes it back", () =>
+            {
+                Extend_selection_grows_through_the_code_around_the_caret_and_shrink_takes_it_back(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("type and parameter name hints show, make room, step as one place and go with Settings", () =>
+            {
+                Type_and_parameter_name_hints_show_where_Rider_shows_them_make_room_step_as_one_place_and_go_with_Settings(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("with both kinds of hint off no hints are asked for, and turning one on brings its hints at once", () =>
+            {
+                With_both_kinds_of_hint_off_no_hints_are_asked_for_and_turning_one_on_brings_its_hints_at_once(window);
+                ResetWindow(window, defaults);
+            });
+            Flow.Step("through MCP an action with choices lists them, asks for one and applies the one named", () =>
+                Through_mcp_an_action_with_choices_lists_them_asks_for_one_and_applies_the_one_named(window, defaults));
+        }
+        finally
+        {
+            window.Close();
+        }
         Flow.StepApart("a file renamed from plain text into C# gets its light bulb, the caret where it was", () => new CodeAssistTests(project),
             t => t.A_file_renamed_from_plain_text_into_csharp_gets_its_light_bulb_the_caret_where_it_was());
-        Flow.StepApart("Fix All in the solution reaching a file not open is undone in every file it changed at once", () => new CodeAssistTests(project), t => t.Fix_all_in_the_solution_reaching_a_file_not_open_is_undone_in_every_file_it_changed_at_once());
-        Flow.StepApart("a fix the language server will not make, once chosen, says why in the status bar", () => new CodeAssistTests(project), t => t.A_fix_the_language_server_will_not_make_once_chosen_says_why_in_the_status_bar());
-        Flow.StepApart("a call bound only to another receiver's extension method is offered the using of one that takes its own", () => new CodeAssistTests(project), t => t.A_call_bound_only_to_another_receivers_extension_method_is_offered_the_using_of_one_that_takes_its_own());
-        Flow.StepApart("through MCP an action with choices lists them, asks for one and applies the one named", () => new CodeAssistTests(project), t => t.Through_mcp_an_action_with_choices_lists_them_asks_for_one_and_applies_the_one_named());
-        Flow.StepApart("Escape closes the lists of choices and the rename box wherever the keys are", () => new CodeAssistTests(project), t => t.Escape_closes_the_lists_of_choices_and_the_rename_box_wherever_the_keys_are());
-        Flow.StepApart("Rename offers names from the declaration, asked again where the server cancelled the question, filters them as typed, every one for the name it opened on, and commits the editable name in one undo step", () => new CodeAssistTests(project), t => t.Rename_offers_names_filters_them_and_commits_the_editable_name());
-        Flow.StepApart("live and postfix templates expand where they belong, fill their variables and wrap what they follow", () => new CodeAssistTests(project), t => t.Live_and_postfix_templates_expand_where_they_belong_fill_their_variables_and_wrap_what_they_follow());
-        Flow.StepApart("a live template ends when its editor shows another file, and Enter there breaks the line", () => new CodeAssistTests(project), t => t.A_live_template_ends_when_its_editor_shows_another_file_and_enter_there_breaks_the_line());
-        Flow.StepApart("Extend Selection grows through the code around the caret, and Shrink takes it back", () => new CodeAssistTests(project), t => t.Extend_selection_grows_through_the_code_around_the_caret_and_shrink_takes_it_back());
-        Flow.StepApart("type and parameter name hints show, make room, step as one place and go with Settings", () => new CodeAssistTests(project), t => t.Type_and_parameter_name_hints_show_where_Rider_shows_them_make_room_step_as_one_place_and_go_with_Settings());
-        Flow.StepApart("with both kinds of hint off no hints are asked for, and turning one on brings its hints at once", () => new CodeAssistTests(project), t => t.With_both_kinds_of_hint_off_no_hints_are_asked_for_and_turning_one_on_brings_its_hints_at_once());
     }
 
     /// <summary>What the window says of the code around the caret, in one window on Program.cs: the status bar's path names
     /// the file and the member the caret is in; resting the pointer on a method shows a card with its signature, which the
     /// pointer reaches and copies from; File Structure lists the file's members, opens on the caret's and filters keeping
     /// their type; and Go to Symbol finds a member in another file by name and goes to it.</summary>
-    private void The_path_a_hover_card_file_structure_and_go_to_symbol_name_the_code_and_go_to_it()
+    private void The_path_a_hover_card_file_structure_and_go_to_symbol_name_the_code_and_go_to_it(MainWindow window)
     {
-        MainWindow window = WithoutNavigationBar(project.Open("Program.cs"));
+        WithoutNavigationBar(window);
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "Helper.Tw");
         Ui.WaitFor(() => window.Breadcrumbs.Count == 3, "the member the caret is in");
@@ -299,15 +709,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Null(window.Popup);
         Assert.Equal(PathNames.Canonical(project.PathOf("Helper.cs")), window.EditorArea.Active?.Path);
         Assert.Equal(2, window.EditorArea.CodeEditor.CaretPosition.Line);
-        window.Close();
     }
 
     /// <summary>Toggle Method Breakpoint on a method taking a type by a global alias another file declares sets the breakpoint
     /// at once, then names the parameter by the type the server says the alias stands for, which the debugger's metadata has;
     /// toggled again there, the breakpoint so named goes.</summary>
-    private void A_method_breakpoint_names_a_parameter_of_a_global_alias_by_the_type_the_server_says_it_stands_for()
+    private void A_method_breakpoint_names_a_parameter_of_a_global_alias_by_the_type_the_server_says_it_stands_for(MainWindow window)
     {
-        MainWindow window = project.Open("Ledger.cs");
+        Open(window, "Ledger.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.WaitFor(() => window.CSharpService?.IsReady == true, () => $"the language server, {window.CSharpService?.State}");
         Ui.PlaceAfter(editor, "Po");
@@ -317,15 +726,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal(2, Assert.Single(window.Debugger.Breakpoints.Methods).Line);
         Assert.True(window.Perform(AppActions.ToggleMethodBreakpoint), $"Toggle Method Breakpoint did not run again: {Ui.Said(window)}");
         Assert.True(window.Debugger.Breakpoints.Methods.Count == 0, $"Toggle Method Breakpoint again left [{Named()}]");
-        window.Close();
     }
 
     /// <summary>File Structure finds members by their kind's words as well as their names: ctor a constructor, prop a property,
     /// meth (a method's word begun) the methods, and a kind's word before a name that kind's of that name, each under its type;
     /// an agent's outline of the file calls each member what File Structure does, the constructor a constructor.</summary>
-    private void File_structure_finds_members_by_their_kinds_words_beside_their_names_alone_or_before_a_name_and_an_agents_outline_names_the_same_kinds()
+    private void File_structure_finds_members_by_their_kinds_words_beside_their_names_alone_or_before_a_name_and_an_agents_outline_names_the_same_kinds(MainWindow window)
     {
-        MainWindow window = WithoutNavigationBar(project.Open("Worker.cs"));
+        WithoutNavigationBar(window);
+        Open(window, "Worker.cs");
         (string Typed, Passenger.Lsp.SymbolKind Kind, int Count)[] asked = [("ctor", Passenger.Lsp.SymbolKind.Constructor, 1),
             ("prop", Passenger.Lsp.SymbolKind.Property, 1), ("meth", Passenger.Lsp.SymbolKind.Method, 2), ("method Re", Passenger.Lsp.SymbolKind.Method, 1)];
         foreach ((string typed, Passenger.Lsp.SymbolKind kind, int count) in asked)
@@ -344,7 +753,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string outline = Await(new Passenger.App.Mcp.PassengerTools(window).Outline("Worker.cs"), "the outline an agent asks for");
         Assert.True(outline.Contains("\n  Worker() (constructor, line 3)\n", StringComparison.Ordinal) && outline.Contains("\n  Run(int) : void (method, line 11)\n", StringComparison.Ordinal),
             $"An agent's outline of Worker.cs did not call its constructor a constructor and Run a method, as File Structure does:\n{outline}");
-        window.Close();
     }
 
     /// <summary>The hover card under the word at <paramref name="word"/> takes the pointer: crossed to from its word, it
@@ -391,9 +799,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(editor.IsKeyboardFocusWithin, $"Escape on the hover card left the editor without its keys, which {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"} has");
     }
 
-    private void A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_or_the_compilers_left_out_and_what_trimming_requires_after_its_documentation()
+    private void A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_or_the_compilers_left_out_and_what_trimming_requires_after_its_documentation(MainWindow window)
     {
-        MainWindow window = WithoutNavigationBar(project.Open("AttributeUses.cs"));
+        WithoutNavigationBar(window);
         CodeEditor editor = window.EditorArea.CodeEditor;
         string text = editor.Document.Snapshot.ToString();
 
@@ -462,7 +870,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string whole = AssertSaidAfter(window.Assist.HoverText!, "Quick Documentation", heading => heading.Shown);
         Assert.True(whole.IndexOf(App.CSharp.AssistWords.DocumentedExceptions.Shown, StringComparison.Ordinal) < whole.IndexOf(App.CSharp.AssistWords.RequiredTrimmed.Shown, StringComparison.Ordinal),
             $"Quick Documentation says what trimming requires ahead of the documentation's own parts:\n{whole}");
-        window.Close();
 
         static string Headed(Words heading) => App.CSharp.AssistWords.HoverHeading(heading).Shown;
 
@@ -493,24 +900,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
     }
 
-    private void Hover_signature_links_go_to_their_own_declarations()
+    private void Hover_signature_links_go_to_their_own_declarations(MainWindow window)
     {
-        project.Write("Order.cs", "sealed class Order { }");
-        project.Write("Customer.cs", "sealed class Customer { }");
-        project.Write("OrderService.cs", """
-            static class OrderService
-            {
-                public static Order GetOrder(int id) => new();
-                public static Order GetOrder(Customer customer, string noteForTheOrderConfirmation = "Thank you for your order") => new();
-            }
-            """);
-        project.Write("OrderCall.cs", """
-            static class OrderCall
-            {
-                public static void Run(Customer customer) => OrderService.GetOrder(customer);
-            }
-            """);
-        MainWindow window = WithoutNavigationBar(project.Open("OrderCall.cs"));
+        WithoutNavigationBar(window);
+        Open(window, "OrderCall.cs");
         foreach ((string name, string file, TextPosition declaration) in new (string, string, TextPosition)[]
         {
             ("Order", "Order.cs", new TextPosition(0, 13)),
@@ -571,7 +964,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Point[] InkBelow(Rect bounds) => [.. new double[] { 0.5, 1, 1.5 }.Select(inset =>
                 text.TranslatePoint(new Point(bounds.Center.X, bounds.Bottom - inset), window)!.Value)];
         }
-        window.Close();
     }
 
     /// <summary>Where the status bar's path is drawn.</summary>
@@ -631,39 +1023,30 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// [GeneratedRegex] method is found in its own file alone, the name typed whole first, its type named by its start next,
     /// and what only the generator declares comes after, said to be generated, nothing at a path no file is at; Go to
     /// Everything ranks the name typed whole first too, before the type and the file named by its start (#2642).</summary>
-    private void Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after()
+    private void Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after(MainWindow window)
     {
-        project.Write("Words.cs", "using System.Text.RegularExpressions;\n\nstatic partial class Words\n{\n"
-            + "    [GeneratedRegex(@\"\\w+\")]\n    public static partial Regex Word();\n}\n");
-        MainWindow window = project.Open("Words.cs");
-        try
-        {
-            Ui.Run(window, AppActions.GoToSymbol);
-            SymbolPopup popup = Assert.IsType<SymbolPopup>(window.Popup);
-            window.KeyTextInput("Word");
-            Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Where?.English.StartsWith("Words.cs:", StringComparison.Ordinal) == true),
-                () => $"Word's own declaration among the server's symbols: [{string.Join(", ", popup.Rows.Select(r => $"{r.Name} {r.Where}"))}]");
-            SymbolRow[] rows = [.. popup.Rows];
-            string Listed() => string.Join(", ", rows.Select(r => $"{r.Name} {r.Where}"));
-            Assert.True(rows.Count(r => r.Name.StartsWith("Word(", StringComparison.Ordinal) || r.Name == "Word") == 1
-                && rows.SkipWhile(r => r.Generated is null).All(r => r.Generated is not null && r.Where?.English.Contains(".g.cs (generated):", StringComparison.Ordinal) == true),
-                $"Go to Symbol listed the method more than once, or a generator's symbol before the person's or unsaid: {Listed()}");
-            Assert.DoesNotContain(rows, r => r.Where is { } where && where.English.StartsWith('/'));
-            Assert.True(rows is [{ Name: "Word" or "Word()" }, { Name: "Words" }, ..], $"Go to Symbol did not list the method typed whole first and its type after it: {Listed()}");
-            Ui.Press(window, "ESCAPE");
+        Open(window, "Words.cs");
+        Ui.Run(window, AppActions.GoToSymbol);
+        SymbolPopup popup = Assert.IsType<SymbolPopup>(window.Popup);
+        window.KeyTextInput("Word");
+        Ui.WaitFor(() => popup.IsSettled && popup.Rows.Any(r => r.Where?.English.StartsWith("Words.cs:", StringComparison.Ordinal) == true),
+            () => $"Word's own declaration among the server's symbols: [{string.Join(", ", popup.Rows.Select(r => $"{r.Name} {r.Where}"))}]");
+        SymbolRow[] rows = [.. popup.Rows];
+        string Listed() => string.Join(", ", rows.Select(r => $"{r.Name} {r.Where}"));
+        Assert.True(rows.Count(r => r.Name.StartsWith("Word(", StringComparison.Ordinal) || r.Name == "Word") == 1
+            && rows.SkipWhile(r => r.Generated is null).All(r => r.Generated is not null && r.Where?.English.Contains(".g.cs (generated):", StringComparison.Ordinal) == true),
+            $"Go to Symbol listed the method more than once, or a generator's symbol before the person's or unsaid: {Listed()}");
+        Assert.DoesNotContain(rows, r => r.Where is { } where && where.English.StartsWith('/'));
+        Assert.True(rows is [{ Name: "Word" or "Word()" }, { Name: "Words" }, ..], $"Go to Symbol did not list the method typed whole first and its type after it: {Listed()}");
+        Ui.Press(window, "ESCAPE");
 
-            Ui.Run(window, AppActions.GoToEverything);
-            SymbolPopup everything = Assert.IsType<SymbolPopup>(window.Popup);
-            window.KeyTextInput("Word");
-            Ui.WaitFor(() => everything.IsSettled && everything.Rows.Any(r => r.Kind == SymbolRow.FileKind && r.Name == "Words.cs") && everything.Rows.Any(r => r.Name == "Words"),
-                () => $"Words.cs and its symbols in Go to Everything: [{string.Join(", ", everything.Rows.Select(r => $"{r.Name} {r.Where}"))}]");
-            string[] ranked = [.. everything.Rows.Select(r => r.Name)];
-            Assert.True(ranked is ["Word" or "Word()", "Words", "Words.cs", ..], $"Go to Everything ranked [{string.Join(", ", ranked)}], where the method typed whole comes first, then its type and its file by their length");
-        }
-        finally
-        {
-            window.Close();
-        }
+        Ui.Run(window, AppActions.GoToEverything);
+        SymbolPopup everything = Assert.IsType<SymbolPopup>(window.Popup);
+        window.KeyTextInput("Word");
+        Ui.WaitFor(() => everything.IsSettled && everything.Rows.Any(r => r.Kind == SymbolRow.FileKind && r.Name == "Words.cs") && everything.Rows.Any(r => r.Name == "Words"),
+            () => $"Words.cs and its symbols in Go to Everything: [{string.Join(", ", everything.Rows.Select(r => $"{r.Name} {r.Where}"))}]");
+        string[] ranked = [.. everything.Rows.Select(r => r.Name)];
+        Assert.True(ranked is ["Word" or "Word()", "Words", "Words.cs", ..], $"Go to Everything ranked [{string.Join(", ", ranked)}], where the method typed whole comes first, then its type and its file by their length");
     }
 
     /// <summary>The Syntax Tree window, at the right's top, shows the shown C# file's syntax as parsed: the node, token or
@@ -857,9 +1240,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>A named argument chosen by either key writes its colon where none follows the caret (the first) or takes the
     /// one there (the second), so the caret stands after one colon.</summary>
-    private void Choosing_a_named_argument_writes_its_colon(string key, bool existingColon)
+    private void Choosing_a_named_argument_writes_its_colon(MainWindow window, string key, bool existingColon)
     {
-        MainWindow window = project.Open("Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "Helper.Twice(");
         editor.Focus();
@@ -885,15 +1267,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string line = editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
         Assert.Equal(existingColon ? "        int result = Helper.Twice(value:2);" : "        int result = Helper.Twice(value:);", line);
         Assert.Equal(line.IndexOf(':', StringComparison.Ordinal) + 1, editor.CaretPosition.Column);
-        window.Close();
     }
 
     /// <summary>An attribute's named argument chosen by either key keeps its " =": written after the name where none follows
     /// the caret, the caret after it (the first); where one follows, the list offers the name alone, which goes in before
     /// it (the second), so one " =" stands after the name either way.</summary>
-    private void Choosing_an_attributes_named_argument_keeps_its_equals_sign(string key, bool existingEquals)
+    private void Choosing_an_attributes_named_argument_keeps_its_equals_sign(MainWindow window, string key, bool existingEquals)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "class Program\n{");
         editor.Focus();
@@ -916,17 +1297,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string line = editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
         Assert.Equal(existingEquals ? "    [System.Obsolete(DiagnosticId = \"Old\")]" : "    [System.Obsolete(DiagnosticId =)]", line);
         Assert.Equal(line.IndexOf("DiagnosticId", StringComparison.Ordinal) + named.Length, editor.CaretPosition.Column);
-        window.Close();
     }
 
     /// <summary>A declaration keyword chosen by either key takes the separator already after the caret (the first) or
     /// writes a space where none is (the next two), so the caret stands after one separator.</summary>
-    private void Declaration_completion_leaves_the_caret_after_one_separator(string key, string existing)
+    private void Declaration_completion_leaves_the_caret_after_one_separator(MainWindow window, string key, string existing)
     {
-        string path = project.PathOf("Program.cs");
-        File.WriteAllText(path, existing + "\n" + File.ReadAllText(path));
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.ApplyEdits([new TextEdit(0, 0, existing + "\n")]);
+        Ui.Settle();
         editor.Focus();
         editor.GoTo(new TextPosition(0, 0));
         Type("pu");
@@ -961,7 +1341,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.KeyTextInput("Example {}");
         Ui.Settle();
         Assert.StartsWith(prefix + "Example {}", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
-        window.Close();
 
         void Type(string letters)
         {
@@ -975,16 +1354,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Where the code takes a type, the name typed lists first what is of that type, as Roslyn's own matching says
     /// it fits, ahead of a name that begins as well, which stays listed: in an if's condition, an argument and a return.</summary>
-    private void Completion_lists_first_the_names_of_the_type_the_place_takes_keeping_the_rest()
+    private void Completion_lists_first_the_names_of_the_type_the_place_takes_keeping_the_rest(MainWindow window)
     {
-        MainWindow window = project.Open("Fits.cs");
+        Open(window, "Fits.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.Focus();
         Fits(window, editor, "if (", "a", "aef", "abc", "an if's condition takes a bool");
         Fits(window, editor, "Name(", "c", "caption", "count", "Name takes a string");
         Fits(window, editor, "return ", "a", "aef", "abc", "Check returns a bool");
         Assert.True(editor.Document.Snapshot.ToString() == FitsCode, "Completion changed the file it only listed names for");
-        window.Close();
     }
 
     /// <summary>Types a letter after some text, where the list first shows <paramref name="fitting"/>, keeps
@@ -1013,9 +1391,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>Quick Implementations, Error Description and Expression Type Info each show their card at the caret from their
     /// keys where the keymap in force has some, and Show File Path lists the file and its folders, the one chosen shown in
     /// the file manager.</summary>
-    private void The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders()
+    private void The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders(MainWindow window)
     {
-        MainWindow window = project.Open("Gauges.cs");
+        Open(window, "Gauges.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.Focus();
         void Run(string action)
@@ -1059,14 +1437,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "DOWN");
         Ui.Press(window, "ENTER");
         Assert.Equal([folder], window.ShownInFileManager);
-        window.Close();
     }
 
     /// <summary>Two lines copied in turn: Paste from History lists both, newest first, each by its text, and the older chosen
     /// goes above the caret's line as the whole line it was copied as, then stands first in the history.</summary>
-    private void Paste_from_history_pastes_a_line_copied_before_the_one_the_clipboard_holds_now()
+    private void Paste_from_history_pastes_a_line_copied_before_the_one_the_clipboard_holds_now(MainWindow window)
     {
-        MainWindow window = project.Open("Gauges.cs");
+        Open(window, "Gauges.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string before = editor.Document.Snapshot.ToString();
         editor.Focus();
@@ -1089,16 +1466,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal("    /* Read */ int Read();\n", window.Copied[0].Text);
         Ui.Press(window, Ui.Command("Z"));
         Assert.Equal(before, editor.Document.Snapshot.ToString());
-        window.Close();
     }
 
     /// <summary>Copy Reference on Dial's Read puts Dial.Read on the clipboard, as C# names it whole, and on an extension method
     /// called on its receiver the class declaring it (#3380); on a blank line, where no symbol stands, the file's path in the
     /// folder and the line. Copy Path with Line there copies the path and the line, and of Dial's lines selected their
     /// range (#3382).</summary>
-    private void Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place()
+    private void Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place(MainWindow window)
     {
-        MainWindow window = project.Open("Gauges.cs");
+        Open(window, "Gauges.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.Focus();
         Ui.PlaceAfter(editor, "dial.Re");
@@ -1114,23 +1490,20 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         editor.Selections = SelectionSet.Single(editor.Document.Snapshot.ToString().IndexOf("\n\nclass Dial", StringComparison.Ordinal) + 1);
         Ui.Press(window, Ui.Shortcut(AppActions.CopyReference));
         Ui.WaitFor(() => window.Copied.FirstOrDefault().Text == "Gauges.cs:5", () => $"Gauges.cs:5 copied, where the history starts [{window.Copied.FirstOrDefault().Text}] ({window.Status})");
-        window.Close();
-
-        window = project.Open("AttributeUses.cs");
+        Open(window, "AttributeUses.cs");
         editor = window.EditorArea.CodeEditor;
         editor.Focus();
         Ui.PlaceAfter(editor, "cache.Ext");
         Ui.Press(window, Ui.Shortcut(AppActions.CopyReference));
         Ui.WaitFor(() => window.Copied.FirstOrDefault().Text == "CacheExtensions.Extend",
             () => $"CacheExtensions.Extend copied, the class declaring the extension method cache.Extend calls, where the history starts [{window.Copied.FirstOrDefault().Text}] ({window.Status})");
-        window.Close();
     }
 
     /// <summary>Smart Type Completion after a method's arrow returning int lists what fits int there (the int parameter, the
     /// methods returning int) and none of the rest (a string parameter, a Dial).</summary>
-    private void Smart_type_completion_lists_only_what_fits_the_type_expected_at_the_caret()
+    private void Smart_type_completion_lists_only_what_fits_the_type_expected_at_the_caret(MainWindow window)
     {
-        MainWindow window = project.Open("Gauges.cs");
+        Open(window, "Gauges.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string before = editor.Document.Snapshot.ToString();
         editor.Focus();
@@ -1150,7 +1523,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Press(window, Ui.Command("Z"));
         }
         Assert.Equal(before, editor.Document.Snapshot.ToString());
-        window.Close();
     }
 
     /// <summary>Parameter Info at a call of several overloads shows each, those the arguments no longer fit set back (their
@@ -1158,9 +1530,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// argument only one takes sets the other back until it is gone, one not typed yet, or empty brackets, is no evidence
     /// against any. Arguments fit as C# converts them: a constant a smaller number, strings a params span, an interpolated
     /// string its handler. A call closed inside another hands the card back to the outer, whose close ends it.</summary>
-    private void Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit()
+    private void Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit(MainWindow window)
     {
-        MainWindow window = project.Open("Kinds.cs");
+        Open(window, "Kinds.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "_ = label;");
         editor.Focus();
@@ -1258,7 +1630,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(setBack.GetVisualDescendants().OfType<ColouredCode>().Single().Child is { Opacity: < 1 },
             "WriteLine() stepped to shows its words whole though 1 no longer fits it, set back no more than an overload that fits");
         AssertDrawnChosen(window, setBack, "WriteLine() stepped to though 1 no longer fits it,");
-        window.Close();
 
         // The overload the card marks chosen.
         string Chosen() => window.Assist.SignatureCard?.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains(StyleClasses.Chosen))
@@ -1275,9 +1646,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// alone; a parameter's own words longer than the room either side scrolled under a signature kept whole, wrapping
     /// clear of the bar (#2548). The parameter the caret's argument fills is strong at each argument: of a call of one
     /// overload, by its name, and in a params list.</summary>
-    private void Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong()
+    private void Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong(MainWindow window)
     {
-        MainWindow window = project.Open("Scenes.cs", height: 600);
+        window.Height = 600;
+        Open(window, "Scenes.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "// Typed here.");
         editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
@@ -1314,7 +1686,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         double wordsEnd = words.TranslatePoint(new Point(words.Bounds.Width, 0), window)!.Value.X;
         double barStart = bar.TranslatePoint(default, window)!.Value.X;
         Assert.True(wordsEnd <= barStart + 0.5, $"The list's words, scrolled, run under the card's scroll bar, to {wordsEnd:0.#} past its edge at {barStart:0.#}, where they wrap before it");
-        window.Close();
 
         // The stretch of each signature drawn strong.
         string[] Strong() => [.. window.Assist.SignatureCard?.GetVisualDescendants().OfType<ColouredCode>().Where(c => c.Marked is not null)
@@ -1344,12 +1715,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// editor and in the lower rows of a 1400x880 one, so neither covers the other, the list's card or the line. A card at the
     /// editor's foot, with no tool window under it, keeps the window's gap from the status bar; a call's overloads stepped
     /// through keep the card's left edge where it is (#3097).</summary>
-    private void Parameter_info_and_the_completion_list_at_one_line_never_cover_each_other_a_card_at_the_editors_foot_keeps_the_windows_gap_and_stepped_overloads_keep_the_cards_left_edge()
+    private void Parameter_info_and_the_completion_list_at_one_line_never_cover_each_other_a_card_at_the_editors_foot_keeps_the_windows_gap_and_stepped_overloads_keep_the_cards_left_edge(MainWindow window, AppSettings defaults)
     {
         foreach ((double width, double height, bool run, bool low) in new[] { (MainWindow.SmallestWidth, MainWindow.SmallestHeight, true, false), (1400.0, 880.0, false, true) })
         {
             string at = $"{width}x{height}{(run ? " with the Run window open" : "")}{(low ? " in its lower rows" : "")}";
-            MainWindow window = project.Open("Scenes.cs", width: width, height: height);
+            window.Width = width;
+            window.Height = height;
+            Open(window, "Scenes.cs");
             if (run)
             {
                 window.DockHost.Show(ToolWindowIds.Run);
@@ -1393,7 +1766,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Settle();
             AssertOffTheLine(Where(window.Assist.SignatureCard!), "Parameter Info back");
             AssertAboveTheFoot(Where(window.Assist.SignatureCard!), "Parameter Info back");
-            window.Close();
+            ResetWindow(window, defaults);
 
             Rect Where(Control control) => new(control.TranslatePoint(default, window)!.Value, control.Bounds.Size);
 
@@ -1412,49 +1785,51 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             }
         }
 
-        MainWindow foot = project.Open("Scenes.cs", width: MainWindow.SmallestWidth, height: MainWindow.SmallestHeight);
-        Ui.Settle();
-        CodeEditor footEditor = foot.EditorArea.CodeEditor;
+        window.Width = MainWindow.SmallestWidth;
+        window.Height = MainWindow.SmallestHeight;
+        Open(window, "Scenes.cs");
+        CodeEditor footEditor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(footEditor, "// Typed here.");
         footEditor.ScrollTo(new Vector(0, footEditor.ScrollOffset.Y + footEditor.PointOf(footEditor.Selections.Primary.Caret).Y - (footEditor.Bounds.Height / 3)));
         footEditor.Focus();
-        Ui.Press(foot, "ENTER");
-        foot.KeyTextInput("Out.Print(\"a\", 1,");
-        Ui.WaitFor(() => foot.Assist.SignatureText?.Contains("in the order they were added", StringComparison.Ordinal) == true, () => $"Print's card with its params list's words: {foot.Assist.SignatureText}");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("Out.Print(\"a\", 1,");
+        Ui.WaitFor(() => window.Assist.SignatureText?.Contains("in the order they were added", StringComparison.Ordinal) == true, () => $"Print's card with its params list's words: {window.Assist.SignatureText}");
         Ui.Settle();
-        Border tall = foot.Assist.SignatureCard!;
-        Rect lowered = new(tall.TranslatePoint(default, foot)!.Value, tall.Bounds.Size);
-        double statusTop = foot.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.StatusBar)).TranslatePoint(default, foot)!.Value.Y;
-        double editorFoot = footEditor.TranslatePoint(new Point(0, footEditor.Bounds.Height), foot)!.Value.Y;
+        Border tall = window.Assist.SignatureCard!;
+        Rect lowered = new(tall.TranslatePoint(default, window)!.Value, tall.Bounds.Size);
+        double statusTop = window.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.StatusBar)).TranslatePoint(default, window)!.Value.Y;
+        double editorFoot = footEditor.TranslatePoint(new Point(0, footEditor.Bounds.Height), window)!.Value.Y;
         Assert.True(statusTop - editorFoot < Gaps.Normal, $"The editor's foot at {editorFoot:0.#} stands {statusTop - editorFoot:0.#} from the status bar at {statusTop:0.#}, so no card there was near it");
         Assert.True(lowered.Bottom <= statusTop - Gaps.Normal + 0.5,
             $"Print's card, lowered under its line to the editor's foot, at {lowered} reaches {statusTop - lowered.Bottom:0.#} from the status bar at {statusTop:0.#}, closer than the window's gap of {Gaps.Normal}");
-        foot.Close();
+        ResetWindow(window, defaults);
 
-        MainWindow wide = project.Open("Scenes.cs", width: 1400, height: 880);
-        CodeEditor code = wide.EditorArea.CodeEditor;
+        window.Width = 1400;
+        window.Height = 880;
+        Open(window, "Scenes.cs");
+        CodeEditor code = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(code, "// Typed here.");
         code.ScrollTo(new Vector(0, code.ScrollOffset.Y + code.PointOf(code.Selections.Primary.Caret).Y - (code.Bounds.Height / 2)));
         code.Focus();
-        Ui.Press(wide, "ENTER");
-        wide.KeyTextInput("System.Math.Max(");
-        Ui.WaitFor(() => wide.Assist.StepsOverloads, () => $"Math.Max's overloads to step through: {wide.Assist.SignatureText}");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("System.Math.Max(");
+        Ui.WaitFor(() => window.Assist.StepsOverloads, () => $"Math.Max's overloads to step through: {window.Assist.SignatureText}");
         Ui.Settle();
-        double left = wide.Assist.SignatureCard!.TranslatePoint(default, wide)!.Value.X;
-        double widest = wide.Assist.SignatureCard!.Bounds.Width;
+        double left = window.Assist.SignatureCard!.TranslatePoint(default, window)!.Value.X;
+        double widest = window.Assist.SignatureCard!.Bounds.Width;
         for (int i = 0; i < 12; i++)
         {
-            string before = wide.Assist.SignatureText!;
-            Ui.Press(wide, Keys(AppActions.NextOverload));
-            Ui.WaitFor(() => wide.Assist.SignatureText != before, () => $"another overload chosen at step {i + 1}: {wide.Assist.SignatureText}");
+            string before = window.Assist.SignatureText!;
+            Ui.Press(window, Keys(AppActions.NextOverload));
+            Ui.WaitFor(() => window.Assist.SignatureText != before, () => $"another overload chosen at step {i + 1}: {window.Assist.SignatureText}");
             Ui.Settle();
-            Border stepped = wide.Assist.SignatureCard!;
-            double now = stepped.TranslatePoint(default, wide)!.Value.X;
+            Border stepped = window.Assist.SignatureCard!;
+            double now = stepped.TranslatePoint(default, window)!.Value.X;
             Assert.True(Math.Abs(now - left) < 0.5 && stepped.Bounds.Width >= widest - 0.5,
                 $"Parameter Info stepped to its overload {i + 2} moved its left edge from {left:0.#} to {now:0.#}, or narrowed from {widest:0.#} to {stepped.Bounds.Width:0.#}");
             widest = Math.Max(widest, stepped.Bounds.Width);
         }
-        wide.Close();
     }
 
     /// <summary>Parameter Info at an editor's top rows, where its whole card fits clear of the completion list on neither side
@@ -1462,68 +1837,63 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// line holding its signature but not its whole card, the list opens under the line and the card stands over it, lower
     /// than alone, its signature whole in sight, covering neither the list, the list's card nor the line; and back whole
     /// as the list closes.</summary>
-    private void Parameter_info_at_an_editors_top_rows_stays_in_sight_beside_the_completion_list_given_way_to_its_signature()
+    private void Parameter_info_at_an_editors_top_rows_stays_in_sight_beside_the_completion_list_given_way_to_its_signature(MainWindow window)
     {
-        MainWindow window = project.Open("Scenes.cs", width: 1400, height: 880);
-        try
-        {
-            window.ShowToolWindow(ToolWindowIds.Problems);
-            Ui.Settle();
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            Ui.PlaceAfter(editor, "// Typed here.");
-            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
-            editor.Focus();
-            Ui.Press(window, "ENTER");
-            window.KeyTextInput("child.AddChild(");
-            Ui.WaitFor(() => window.Assist.SignatureText?.Contains("Node node", StringComparison.Ordinal) == true, () => $"AddChild's card mid-editor: {window.Assist.SignatureText}");
-            Ui.Settle();
-            Border alone = window.Assist.SignatureCard!;
-            double whole = alone.Bounds.Height;
-            double head = Head(alone).Bounds.Height + alone.Padding.Top + alone.Padding.Bottom + alone.BorderThickness.Top + alone.BorderThickness.Bottom;
-            Assert.True(whole - head > editor.LineHeight, $"AddChild's card at {whole:0.#} is little more than its signature at {head:0.#}, so nothing here shows it giving way");
+        window.Width = 1400;
+        window.Height = 880;
+        Open(window, "Scenes.cs");
+        window.ShowToolWindow(ToolWindowIds.Problems);
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "// Typed here.");
+        editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
+        editor.Focus();
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("child.AddChild(");
+        Ui.WaitFor(() => window.Assist.SignatureText?.Contains("Node node", StringComparison.Ordinal) == true, () => $"AddChild's card mid-editor: {window.Assist.SignatureText}");
+        Ui.Settle();
+        Border alone = window.Assist.SignatureCard!;
+        double whole = alone.Bounds.Height;
+        double head = Head(alone).Bounds.Height + alone.Padding.Top + alone.Padding.Bottom + alone.BorderThickness.Top + alone.BorderThickness.Bottom;
+        Assert.True(whole - head > editor.LineHeight, $"AddChild's card at {whole:0.#} is little more than its signature at {head:0.#}, so nothing here shows it giving way");
 
-            // The caret's line where the room over it holds the signature but not the whole card.
-            Ui.Press(window, "ESCAPE");
-            Ui.WaitFor(() => window.Assist.SignatureCard is null, () => $"Parameter Info closed by Escape, not {window.Assist.SignatureText}");
-            double over = (head + whole) / 2;
-            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - over - Gaps.Hair));
-            Ui.Settle();
-            Ui.Press(window, "BACK");
-            window.KeyTextInput("(");
-            Ui.WaitFor(() => window.Assist.SignatureCard is not null, () => "AddChild's card at the editor's top rows");
-            window.KeyTextInput("o");
-            Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("other") && window.Assist.SignatureCard is not null,
-                () => $"other offered beside AddChild's card, where the list holds [{string.Join(", ", window.Assist.CompletionLabels.Take(10))}]");
-            Ui.Settle();
-            Rect list = window.Assist.CompletionPlace!.Value;
-            double line = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y;
-            Assert.True(list.Top >= line + editor.LineHeight - 0.5, $"The completion list at {list} stands over the line at {line:0.#}, where the top rows leave it no room");
-            Border card = window.Assist.SignatureCard!;
-            Assert.False(window.Assist.SignatureGivesWay, $"Parameter Info waits unseen beside the completion list at {list}, though its signature, {head:0.#} tall, fits in the {over:0.#} over its line");
-            Assert.True(card.Opacity == 1 && card.IsHitTestVisible, "Parameter Info stands over its line, yet is drawn unseen or takes no pointer");
-            Rect shown = Where(card);
-            Assert.True(shown.Bottom <= line + 0.5 && shown.Top >= line - over - Gaps.Hair - 0.5,
-                $"Parameter Info at {shown} stands elsewhere than in the {over:0.#} over its line at {line:0.#}");
-            Assert.True(shown.Height < whole - 0.5, $"Parameter Info at {shown} stands {shown.Height:0.#} tall, as tall as alone at {whole:0.#}, where over its line it gives way");
-            Rect signature = Where(Head(card));
-            Assert.True(Head(card).IsEffectivelyVisible && signature.Top >= shown.Top - 0.5 && signature.Bottom <= shown.Bottom + 0.5,
-                $"Parameter Info's signature at {signature} is cut short or hidden in its card at {shown}");
-            Assert.False(shown.Intersects(list), $"Parameter Info at {shown} stands over the completion list at {list}");
-            if (window.Assist.ItemCard is { IsVisible: true } item)
-            {
-                Assert.False(shown.Intersects(Where(item)), $"Parameter Info at {shown} stands over the list's card at {Where(item)}");
-                Assert.True(Where(item).Top >= line + editor.LineHeight - 0.5, $"The list's card at {Where(item)} stands on Parameter Info's side of the line at {line:0.#}, where it gives way to it");
-            }
-
-            Ui.Press(window, "ESCAPE");
-            Ui.WaitFor(() => !window.Assist.IsCompletionOpen, () => "the completion list closed by Escape");
-            Ui.WaitFor(() => window.Assist.SignatureCard is { } back && !window.Assist.SignatureGivesWay && Math.Abs(back.Bounds.Height - whole) < 0.5,
-                () => $"Parameter Info back whole, {whole:0.#} tall, as the list closed, not {window.Assist.SignatureCard?.Bounds.Height:0.#}");
-        }
-        finally
+        // The caret's line where the room over it holds the signature but not the whole card.
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => window.Assist.SignatureCard is null, () => $"Parameter Info closed by Escape, not {window.Assist.SignatureText}");
+        double over = (head + whole) / 2;
+        editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - over - Gaps.Hair));
+        Ui.Settle();
+        Ui.Press(window, "BACK");
+        window.KeyTextInput("(");
+        Ui.WaitFor(() => window.Assist.SignatureCard is not null, () => "AddChild's card at the editor's top rows");
+        window.KeyTextInput("o");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("other") && window.Assist.SignatureCard is not null,
+            () => $"other offered beside AddChild's card, where the list holds [{string.Join(", ", window.Assist.CompletionLabels.Take(10))}]");
+        Ui.Settle();
+        Rect list = window.Assist.CompletionPlace!.Value;
+        double line = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y;
+        Assert.True(list.Top >= line + editor.LineHeight - 0.5, $"The completion list at {list} stands over the line at {line:0.#}, where the top rows leave it no room");
+        Border card = window.Assist.SignatureCard!;
+        Assert.False(window.Assist.SignatureGivesWay, $"Parameter Info waits unseen beside the completion list at {list}, though its signature, {head:0.#} tall, fits in the {over:0.#} over its line");
+        Assert.True(card.Opacity == 1 && card.IsHitTestVisible, "Parameter Info stands over its line, yet is drawn unseen or takes no pointer");
+        Rect shown = Where(card);
+        Assert.True(shown.Bottom <= line + 0.5 && shown.Top >= line - over - Gaps.Hair - 0.5,
+            $"Parameter Info at {shown} stands elsewhere than in the {over:0.#} over its line at {line:0.#}");
+        Assert.True(shown.Height < whole - 0.5, $"Parameter Info at {shown} stands {shown.Height:0.#} tall, as tall as alone at {whole:0.#}, where over its line it gives way");
+        Rect signature = Where(Head(card));
+        Assert.True(Head(card).IsEffectivelyVisible && signature.Top >= shown.Top - 0.5 && signature.Bottom <= shown.Bottom + 0.5,
+            $"Parameter Info's signature at {signature} is cut short or hidden in its card at {shown}");
+        Assert.False(shown.Intersects(list), $"Parameter Info at {shown} stands over the completion list at {list}");
+        if (window.Assist.ItemCard is { IsVisible: true } item)
         {
-            window.Close();
+            Assert.False(shown.Intersects(Where(item)), $"Parameter Info at {shown} stands over the list's card at {Where(item)}");
+            Assert.True(Where(item).Top >= line + editor.LineHeight - 0.5, $"The list's card at {Where(item)} stands on Parameter Info's side of the line at {line:0.#}, where it gives way to it");
         }
+
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => !window.Assist.IsCompletionOpen, () => "the completion list closed by Escape");
+        Ui.WaitFor(() => window.Assist.SignatureCard is { } back && !window.Assist.SignatureGivesWay && Math.Abs(back.Bounds.Height - whole) < 0.5,
+            () => $"Parameter Info back whole, {whole:0.#} tall, as the list closed, not {window.Assist.SignatureCard?.Bounds.Height:0.#}");
 
         Rect Where(Control control) => new(control.TranslatePoint(default, window)!.Value, control.Bounds.Size);
 
@@ -1535,9 +1905,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// as tall as it takes and taller than a list's least, its detail at the caption's step; the item's card and Parameter
     /// Info draw their code at it, their words at the caption's step; the list and both cards are scaled as the editor is;
     /// and at 960 the list's card is never narrowed past where its code reads.</summary>
-    private void The_completion_list_and_its_cards_show_code_at_the_codes_size_their_rows_following_and_take_the_display_scale()
+    private void The_completion_list_and_its_cards_show_code_at_the_codes_size_their_rows_following_and_take_the_display_scale(MainWindow window, AppSettings defaults)
     {
-        MainWindow window = project.Open("Scenes.cs", width: 1400, height: 880);
+        window.Width = 1400;
+        window.Height = 880;
+        Open(window, "Scenes.cs");
         try
         {
             window.ApplySettings(window.Settings with { EditorFontSize = 18, DisplayScale = 1.25 });
@@ -1582,36 +1954,36 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
         finally
         {
-            window.ApplySettings(window.Settings with { EditorFontSize = null, DisplayScale = 1 });
-            window.Close();
+            ResetWindow(window, defaults);
         }
 
         // At 960 the room beside the list is narrower than its card of a short signature: the card stands where it reads whole.
-        MainWindow narrow = project.Open("Scenes.cs", width: MainWindow.SmallestWidth, height: 700);
+        window.Width = MainWindow.SmallestWidth;
+        window.Height = 700;
+        Open(window, "Scenes.cs");
         try
         {
-            narrow.ApplySettings(narrow.Settings with { EditorFontSize = 18, DisplayScale = 1.25 });
+            window.ApplySettings(window.Settings with { EditorFontSize = 18, DisplayScale = 1.25 });
             Ui.Settle();
-            CodeEditor editor = narrow.EditorArea.CodeEditor;
+            CodeEditor editor = window.EditorArea.CodeEditor;
             Ui.PlaceAfter(editor, "// Typed here.");
             editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
             editor.Focus();
-            Ui.Press(narrow, "ENTER");
-            narrow.KeyTextInput("child.AddChild(o");
-            Ui.WaitFor(() => narrow.Assist.CompletionChosen == "other" && narrow.Assist.ItemCard is not null,
-                () => $"other chosen at 960 with its card, where the list holds [{string.Join(", ", narrow.Assist.CompletionLabels.Take(10))}]");
+            Ui.Press(window, "ENTER");
+            window.KeyTextInput("child.AddChild(o");
+            Ui.WaitFor(() => window.Assist.CompletionChosen == "other" && window.Assist.ItemCard is not null,
+                () => $"other chosen at 960 with its card, where the list holds [{string.Join(", ", window.Assist.CompletionLabels.Take(10))}]");
             Ui.Settle();
-            Border card = narrow.Assist.ItemCard!;
+            Border card = window.Assist.ItemCard!;
             ColouredCode[] code = [.. card.GetVisualDescendants().OfType<ColouredCode>().Where(c => c.IsEffectivelyVisible)];
             Assert.NotEmpty(code);
             Assert.True(code.All(c => c.LinesBroken == 0),
-                $"other's card at {narrow.Assist.ItemCardPlace?.Card} beside the list at {narrow.Assist.ItemCardPlace?.List} breaks its short code into "
+                $"other's card at {window.Assist.ItemCardPlace?.Card} beside the list at {window.Assist.ItemCardPlace?.List} breaks its short code into "
                 + $"{string.Join(", ", code.Select(c => c.LinesBroken))} lines more than it lays out, narrowed past where it reads");
         }
         finally
         {
-            narrow.ApplySettings(narrow.Settings with { EditorFontSize = null, DisplayScale = 1 });
-            narrow.Close();
+            ResetWindow(window, defaults);
         }
 
         void AssertCodeAtSize(Border card, string what)
@@ -1635,37 +2007,45 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// caret and inside the window, at 960x700 with and without the Run window open and at 960x500 (#3092); the one chosen
     /// drawn as a chosen row is, its mark beside its ground, round its code on the editor's ground, in Passenger's look and
     /// Cubicle's, dark and light (#3310).</summary>
-    private void Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight()
+    private void Parameter_info_of_many_overloads_gives_way_clear_of_its_line_inside_the_window_its_chosen_overload_in_sight(MainWindow window, AppSettings defaults)
     {
         foreach ((double height, bool run) in new[] { (700.0, false), (700.0, true), (MainWindow.SmallestHeight, true) })
         {
             string at = $"{MainWindow.SmallestWidth}x{height}{(run ? " with the Run window open" : "")}";
-            MainWindow window = project.Open("Scenes.cs", width: MainWindow.SmallestWidth, height: height);
+            window.Width = MainWindow.SmallestWidth;
+            window.Height = height;
+            Open(window, "Scenes.cs");
             if (run)
             {
                 window.DockHost.Show(ToolWindowIds.Run);
             }
             Ui.Settle();
             CodeEditor editor = window.EditorArea.CodeEditor;
-            Ui.PlaceAfter(editor, "// Typed here.");
-            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
-            editor.Focus();
-            Ui.Press(window, "ENTER");
-            window.KeyTextInput("System.Text.Json.JsonSerializer.Deserialize(");
-            Ui.WaitFor(() => Chosen() is not null, () => $"Deserialize's overloads listed at {at}, where the card says {window.Assist.SignatureText ?? "nothing"}");
-            AssertPlaced("its first overload");
-            for (int i = 0; i < 3; i++)
+            try
             {
-                Ui.Press(window, Keys(AppActions.NextOverload));
+                Ui.PlaceAfter(editor, "// Typed here.");
+                editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
+                editor.Focus();
+                Ui.Press(window, "ENTER");
+                window.KeyTextInput("System.Text.Json.JsonSerializer.Deserialize(");
+                Ui.WaitFor(() => Chosen() is not null, () => $"Deserialize's overloads listed at {at}, where the card says {window.Assist.SignatureText ?? "nothing"}");
+                AssertPlaced("its first overload");
+                for (int i = 0; i < 3; i++)
+                {
+                    Ui.Press(window, Keys(AppActions.NextOverload));
+                }
+                Ui.WaitFor(() => window.Assist.SignatureText?.Contains(Passenger.App.CSharp.AssistWords.OverloadOf(at: 4, count: 40).Shown, StringComparison.Ordinal) == true,
+                    () => $"the fourth overload chosen at {at} after Next Overload's keys three times: {window.Assist.SignatureText}");
+                AssertPlaced("its fourth overload, stepped to");
+                if (!run)
+                {
+                    AssertChosenAsARow();
+                }
             }
-            Ui.WaitFor(() => window.Assist.SignatureText?.Contains(Passenger.App.CSharp.AssistWords.OverloadOf(at: 4, count: 40).Shown, StringComparison.Ordinal) == true,
-                () => $"the fourth overload chosen at {at} after Next Overload's keys three times: {window.Assist.SignatureText}");
-            AssertPlaced("its fourth overload, stepped to");
-            if (!run)
+            finally
             {
-                AssertChosenAsARow();
+                ResetWindow(window, defaults);
             }
-            window.Close();
 
             Border? Chosen() => window.Assist.SignatureCard?.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains(StyleClasses.Chosen));
 
@@ -1716,9 +2096,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// it is of, its words scrolling in the card where they are taller than the room. Pressed again it gives the card the
     /// keys (#2859): Down and Page Down read it to its end, Home back, Tab steps to a link, ringed on every side (#3110), and
     /// Enter follows it, the code unchanged; and a card the caret moves off the word of is gone.</summary>
-    private void Quick_documentation_of_a_long_description_stands_inside_the_editor_and_pressed_again_gives_its_card_the_keys_to_read_it_and_follow_a_link()
+    private void Quick_documentation_of_a_long_description_stands_inside_the_editor_and_pressed_again_gives_its_card_the_keys_to_read_it_and_follow_a_link(MainWindow window)
     {
-        MainWindow window = project.Open("Scenes.cs", height: 500);
+        window.Height = 500;
+        Open(window, "Scenes.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string code = editor.Document.Snapshot.ToString();
         Ui.PlaceAfter(editor, "public void AddCh");
@@ -1772,7 +2153,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(window.Assist.HoverCard is not null, "A card went as the caret moved within the word it is of");
         Ui.Press(window, "END");
         Ui.WaitFor(() => window.Assist.HoverCard is null, "the card gone once the caret moved off the word it is of");
-        window.Close();
 
         // The link stepped to is ringed on each side of it, at a line's start and end and the card's top as anywhere (#3110).
         void AssertRinged()
@@ -1885,9 +2265,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         + "        int count = 2;\n        string caption = \"\";\n        if ()\n        {\n        }\n        Name();\n        return ;\n    }\n\n"
         + "    private static void Name(string text)\n    {\n    }\n}\n";
 
-    private void CamelHumps_typed_offer_the_names_they_start_after_the_prefix_matches_and_enter_writes_the_one_chosen()
+    private void CamelHumps_typed_offer_the_names_they_start_after_the_prefix_matches_and_enter_writes_the_one_chosen(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "static void Main()\n    {");
         editor.Focus();
@@ -1937,7 +2317,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(window.Assist.CompletionLabels.Contains("IPAddress"),
             $"Typing IA offered [{string.Join(", ", window.Assist.CompletionLabels.Take(5))}], not IPAddress");
         Ui.Press(window, "ESCAPE");
-        window.Close();
 
         void Type(string letters)
         {
@@ -1952,9 +2331,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>A list the server is still answering is let go by an Escape, and by the caret moved back over the dot that
     /// asked for it: its answer, held until then, opens nothing, where System's members opened after the Escape, or at the
     /// caret before the dot.</summary>
-    private void A_list_still_asked_for_is_let_go_by_an_escape_or_the_caret_moved_out_of_its_name()
+    private void A_list_still_asked_for_is_let_go_by_an_escape_or_the_caret_moved_out_of_its_name(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
         string method = server.ExtensionProblem is null ? Passenger.Roslyn.Extension.ExtensionMethods.Completion : Passenger.Lsp.LspMethods.Completion;
@@ -1980,15 +2359,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 $"System's members asked for and let go by {away} opened once their answer came: {string.Join(", ", window.Assist.CompletionLabels.Take(5))}");
             Ui.Press(window, away == "LEFT" ? "DELETE" : "BACK_SPACE");
         }
-        window.Close();
     }
 
-    private void A_commit_character_types_the_chosen_item_before_it_and_the_items_documentation_shows_beside_the_list()
+    private void A_commit_character_types_the_chosen_item_before_it_and_the_items_documentation_shows_beside_the_list(MainWindow window)
     {
         Assert.SkipWhen(project.ReferencePackDownloaded,
             $"No installed .NET SDK has the {TestProjects.Framework} reference pack the newest SDK targets, so restore took it from NuGet, whose "
             + "package carries no documentation for completion to show (install the .NET 10 SDK of that version)");
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "static void Main()\n    {\n");
         window.KeyTextInput("        System.");
@@ -2013,12 +2391,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Contains("System.Console.WriteLine(", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
         Assert.False(window.Assist.IsCompletionOpen);
         Assert.Null(window.Assist.ItemDocumentation);
-        window.Close();
     }
 
-    private void A_member_chosen_from_the_list_a_dot_opened_with_nothing_typed_leaves_the_caret_after_it()
+    private void A_member_chosen_from_the_list_a_dot_opened_with_nothing_typed_leaves_the_caret_after_it(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "int result = Helper.Twice(2);");
         editor.Focus();
@@ -2034,12 +2410,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(line == "        System.Console.BackgroundColor = System.ConsoleColor.DarkBlue;",
             $"What was typed after choosing BackgroundColor with nothing typed after the dot did not follow it: '{line}'");
         Assert.Equal(line.Length, editor.CaretPosition.Column);
-        window.Close();
     }
 
-    private void An_extension_method_chosen_after_a_dot_adds_its_using_above_and_leaves_the_caret_after_the_method()
+    private void An_extension_method_chosen_after_a_dot_adds_its_using_above_and_leaves_the_caret_after_the_method(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "int result = Helper.Twice(2);");
         editor.Focus();
@@ -2066,16 +2441,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(line == "        int largest = numbers.Max();",
             $"What was typed after choosing Max, its using added above, did not follow it: '{line}'\n{text}");
         Assert.Equal(line.Length, editor.CaretPosition.Column);
-        window.Close();
     }
 
     /// <summary>A method chosen by Enter is written with its call's brackets: the caret between them where an overload
     /// takes arguments, its signature shown, and after them where none does, its name typed whole too, a '(' or ')' typed
     /// straight after as a hand used to typing them does taken as typed already, never doubling them; a method given where
     /// a delegate is asked for (an Action, a System.Delegate) stays a method group, without them.</summary>
-    private void A_method_chosen_from_the_list_is_written_called_the_caret_inside_its_brackets_when_it_takes_arguments()
+    private void A_method_chosen_from_the_list_is_written_called_the_caret_inside_its_brackets_when_it_takes_arguments(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
         Ui.PlaceAfter(editor, "int result = Helper.Twice(2);");
@@ -2148,14 +2522,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.KeyTextInput(")");
         window.KeyTextInput(")");
         Assert.True(Line() == "        System.Console.Clear())", $"A ')' typed straight after Clear's own was not taken as typed already, or the next one was too: '{Line()}'");
-        window.Close();
     }
 
     /// <summary>A method chosen by Enter is written at once, its brackets following as the server says it is called there,
     /// and one Undo takes back both; a key typed before that answer came is what follows the name, and no brackets come.</summary>
-    private void A_method_chosen_is_written_at_once_its_brackets_following_in_its_step_of_undo_unless_typed_on_before_they_came()
+    private void A_method_chosen_is_written_at_once_its_brackets_following_in_its_step_of_undo_unless_typed_on_before_they_came(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
         Ui.PlaceAfter(editor, "int result = Helper.Twice(2);");
@@ -2197,7 +2570,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, Ui.Shortcut(EditorActions.Undo));
         Assert.True(Line() == "        int doubled = Helper.Tw",
             $"One Undo after Twice was written called left '{Line()}', where it takes back the name and its brackets together");
-        window.Close();
     }
 
     /// <summary>How Passenger's extension is asked whether a method just written is called.</summary>
@@ -2206,9 +2578,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>With Settings' parentheses for a method chosen from completion turned off, a method chosen by Enter is
     /// written as its name alone, the caret after it.</summary>
-    private void With_parentheses_turned_off_a_method_chosen_from_the_list_is_written_as_its_name_alone()
+    private void With_parentheses_turned_off_a_method_chosen_from_the_list_is_written_as_its_name_alone(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
         void Change(Func<AppSettings, AppSettings> change) => window.ApplySettings(change(window.Settings));
@@ -2230,7 +2602,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         finally
         {
             Change(s => s with { CompletionParentheses = true });
-            window.Close();
         }
     }
 
@@ -2245,14 +2616,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>Typing after a dot opens completion, filtered as one types, its card listing an item's first overloads and
     /// how many more before its words, and Enter commits the item chosen, from a language server that has none of the
     /// Visual Studio assemblies Passenger leaves out.</summary>
-    private void Typing_after_a_dot_completes_filtered_as_you_type_and_enter_commits_it_without_the_visual_studio_assemblies_passenger_leaves_out()
+    private void Typing_after_a_dot_completes_filtered_as_you_type_and_enter_commits_it_without_the_visual_studio_assemblies_passenger_leaves_out(MainWindow window)
     {
         string roslyn = Path.Combine(AppContext.BaseDirectory, "roslyn");
         string[] carried = [.. Directory.EnumerateFiles(roslyn, "*.dll", SearchOption.AllDirectories)
             .Where(file => LeftOut.Any(name => Path.GetFileName(file).StartsWith(name + ".", StringComparison.Ordinal)))];
         Assert.True(carried.Length == 0, $"Passenger carries Visual Studio's own assemblies beside the language server, whose terms are not open source:\n{string.Join('\n', carried)}");
 
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "static void Main()\n    {\n");
         window.KeyTextInput("        System.Console.");
@@ -2284,7 +2655,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => (log = Ui.Shared(path)).Contains("Razor extension startup finished.", StringComparison.Ordinal), "the language server's Razor support to start");
         string[] looked = [.. log.Split('\n').Where(line => LeftOut.Any(name => line.Contains(name, StringComparison.Ordinal)))];
         Assert.True(looked.Length == 0, $"The language server looked for an assembly Passenger leaves out, so something it does needs it:\n{string.Join('\n', looked)}");
-        window.Close();
     }
 
     /// <summary>Find Usages says so with no search yet and shows nothing else; it groups usages by what they do,
@@ -2388,9 +2758,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// counts; a use another program writes into a closed file, or takes out, is counted with nothing typed; a member typed
     /// in gets its own and recounts what it uses, the rest standing as they were; they speak the language put in force, and
     /// Settings turns them, or their usages, off.</summary>
-    private void Signposts_above_each_type_and_member_count_what_uses_and_implements_it_a_press_shows_them_and_settings_turns_them_off()
+    private void Signposts_above_each_type_and_member_count_what_uses_and_implements_it_a_press_shows_them_and_settings_turns_them_off(MainWindow window)
     {
-        MainWindow window = project.Open("Shapes.cs");
+        Open(window, "Shapes.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Said(int line) => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text));
         Ui.WaitFor(() => Said(0) == "1 usage / 1 implementation" && Said(2) == "no usages / 1 implementation",
@@ -2407,11 +2777,22 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "ESCAPE");
 
         // A use another program writes into a closed file is counted with nothing typed, and so is its going (#3124).
-        string point = File.ReadAllText(project.PathOf("Point.cs"));
-        File.WriteAllText(project.PathOf("Point.cs"), point + "\nstatic class SidesOf\n{\n    public static int Count(Square square) => square.Sides;\n}\n");
-        Ui.WaitFor(() => Said(7) == "1 usage", () => $"Square's Sides, used in Point.cs as another program wrote it, says '{Said(7)}' with nothing typed, where it says '1 usage'");
-        File.WriteAllText(project.PathOf("Point.cs"), point);
-        Ui.WaitFor(() => Said(7) == "no usages", () => $"Square's Sides, its use taken out of Point.cs by another program, says '{Said(7)}' with nothing typed, where it says 'no usages'");
+        string pointPath = project.PathOf("Point.cs");
+        string point = File.ReadAllText(pointPath);
+        try
+        {
+            File.WriteAllText(pointPath, point + "\nstatic class SidesOf\n{\n    public static int Count(Square square) => square.Sides;\n}\n");
+            Ui.WaitFor(() => Said(7) == "1 usage", () => $"Square's Sides, used in Point.cs as another program wrote it, says '{Said(7)}' with nothing typed, where it says '1 usage'");
+            File.WriteAllText(pointPath, point);
+            Ui.WaitFor(() => Said(7) == "no usages", () => $"Square's Sides, its use taken out of Point.cs by another program, says '{Said(7)}' with nothing typed, where it says 'no usages'");
+        }
+        finally
+        {
+            if (File.ReadAllText(pointPath) != point)
+            {
+                File.WriteAllText(pointPath, point);
+            }
+        }
 
         // A member typed in gets its row and recounts the one it uses, the others standing as they were, and its Undo takes both back.
         string shapes = editor.Document.Snapshot.ToString();
@@ -2483,7 +2864,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         finally
         {
             window.ApplySettings(before);
-            window.Close();
         }
     }
 
@@ -2491,9 +2871,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// by a new(), an interface member with two implementations and one of them, a virtual member with an override, each
     /// member's uses through its hierarchy counted (a call made on an implementation, or through the interface an
     /// implementation stands for), the declarations listed or highlighted but none counted (#2964).</summary>
-    private void A_symbols_usages_count_alike_in_its_signpost_show_usages_and_highlight_usages_in_file_through_its_hierarchy_too()
+    private void A_symbols_usages_count_alike_in_its_signpost_show_usages_and_highlight_usages_in_file_through_its_hierarchy_too(MainWindow window)
     {
-        MainWindow window = project.Open("Meters.cs");
+        Open(window, "Meters.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Counted(int line) => editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text).FirstOrDefault() ?? string.Empty;
         foreach ((string at, int line, string name, int uses) in new[] { ("class Cra", 15, "Crate", 4), ("int Rea", 2, "Read", 2), ("public int Rea", 7, "Read", 2), ("virtual int Si", 17, "Size", 2) })
@@ -2513,7 +2893,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.True(title == $"Usages of {name}  {Plural.Of(uses, "usage")}" && highlighted.StartsWith($"{Plural.Of(uses, "usage")} of {name} found", StringComparison.Ordinal),
                 $"{at}…'s signpost counts {said}, where Show Usages' title says '{title}' and Highlight Usages in File '{highlighted}'");
         }
-        window.Close();
     }
 
     /// <summary>A C# file in no project the language server loaded, which the server holds where Passenger's extension never
@@ -2591,12 +2970,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         finally
         {
             window.Close();
+            TestFolders.Delete(folder);
         }
     }
 
-    private void Complexity_signposts_toggle_the_increments_at_the_line_ends_and_follow_edits()
+    private void Complexity_signposts_toggle_the_increments_at_the_line_ends_and_follow_edits(MainWindow window)
     {
-        MainWindow window = project.Open("Complexity.cs");
+        Open(window, "Complexity.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         AppSettings before = window.Settings;
         try
@@ -2651,15 +3031,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         finally
         {
             window.ApplySettings(before);
-            window.Close();
         }
 
         void ClickScore(int line) => Ui.Click(editor, editor.RowAbovePoint(line, 0, 0) ?? throw new InvalidOperationException("Complexity score is not drawn"));
     }
 
-    private void Show_usages_lists_them_in_a_popup_under_the_caret_goes_to_the_one_chosen_and_hands_them_to_the_find_window()
+    private void Show_usages_lists_them_in_a_popup_under_the_caret_goes_to_the_one_chosen_and_hands_them_to_the_find_window(MainWindow window, AppSettings defaults)
     {
-        MainWindow window = project.Open("Loop.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "int tot");
         Point caret = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value;
@@ -2716,35 +3094,34 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Find.Shown == "Usages of Greeter", "Open in Find Window to list Greeter's usages there");
         Assert.Equal([("Declaration", "1 declaration"), ("Usage", "3 usages")], window.Find.Rows.Where(r => r.Depth == 0).Select(r => (r.Label, r.Detail)));
         Assert.Equal(["1: Greeter", "7: Greeter", "9: Greeter new"], Marked(window.Find.Rows.Select(r => r.Usage).OfType<Usage>()));
-        window.Close();
 
         // In the narrowest window it is held to the editor as every popup at a line is, clear of the right stripe (#3097).
-        MainWindow narrow = project.Open("Loop.cs", width: MainWindow.SmallestWidth, height: MainWindow.SmallestHeight);
-        CodeEditor narrowEditor = narrow.EditorArea.CodeEditor;
+        ResetWindow(window, defaults, MainWindow.SmallestWidth, MainWindow.SmallestHeight);
+        Open(window, "Loop.cs");
+        CodeEditor narrowEditor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(narrowEditor, "return tot");
-        Ui.Run(narrow, AppActions.ShowUsages);
-        Ui.WaitFor(() => narrow.Assist.AtLine is UsagesPopup { Rows.Count: 3 }, () => $"Show Usages' popup {MainWindow.SmallestWidth} wide ({narrow.Status})");
+        Ui.Run(window, AppActions.ShowUsages);
+        Ui.WaitFor(() => window.Assist.AtLine is UsagesPopup { Rows.Count: 3 }, () => $"Show Usages' popup {MainWindow.SmallestWidth} wide ({window.Status})");
         Ui.Settle();
-        Rect held = new(narrowEditor.TranslatePoint(default, narrow)!.Value, narrowEditor.Bounds.Size);
-        Border narrowFrame = PopupFrame.FrameOf(narrow.Assist.AtLine!)!;
-        Rect framed = new(narrowFrame.TranslatePoint(default, narrow)!.Value, narrowFrame.Bounds.Size);
-        double stripe = narrow.DockHost.Children.First(c => Grid.GetColumn(c) == 6).TranslatePoint(default, narrow)!.Value.X;
+        Rect held = new(narrowEditor.TranslatePoint(default, window)!.Value, narrowEditor.Bounds.Size);
+        Border narrowFrame = PopupFrame.FrameOf(window.Assist.AtLine!)!;
+        Rect framed = new(narrowFrame.TranslatePoint(default, window)!.Value, narrowFrame.Bounds.Size);
+        double stripe = window.DockHost.Children.First(c => Grid.GetColumn(c) == 6).TranslatePoint(default, window)!.Value.X;
         Assert.True(framed.Left >= held.Left - 0.5 && framed.Right <= held.Right + 0.5 && framed.Right <= stripe,
             $"Show Usages' popup {MainWindow.SmallestWidth} wide stands at {framed}, out of the editor at {held} or over the right stripe from {stripe:0.#}");
-        List<string> faults = LayoutFaults.Of(narrow, narrowFrame, "Show Usages, narrowed");
+        List<string> faults = LayoutFaults.Of(window, narrowFrame, "Show Usages, narrowed");
         Assert.True(faults.Count == 0, string.Join("\n", faults));
-        Ui.Press(narrow, "ESCAPE");
-        Assert.True(narrow.Assist.AtLine is null && narrowEditor.IsFocused, "Escape left Show Usages' popup open, or the keys out of the editor");
-        narrow.Close();
+        Ui.Press(window, "ESCAPE");
+        Assert.True(window.Assist.AtLine is null && narrowEditor.IsFocused, "Escape left Show Usages' popup open, or the keys out of the editor");
 
         // Each row's line and the usages it marks in bold.
         static IEnumerable<string> Marked(IEnumerable<Usage> rows) =>
             rows.Select(u => $"{u.Line + 1}: {string.Join(" ", u.Marked.Select(m => u.LineText.Substring(m.Start, m.Length)))}");
     }
 
-    private void The_error_stripe_marks_a_problem_in_its_colour_says_what_it_is_and_a_click_goes_there()
+    private void The_error_stripe_marks_a_problem_in_its_colour_says_what_it_is_and_a_click_goes_there(MainWindow window)
     {
-        MainWindow window = project.Open("Loop.cs");
+        Open(window, "Loop.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Assert.Equal((0, 0), editor.ProblemCount);
         Ui.PlaceAfter(editor, "        return total;");
@@ -2765,13 +3142,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
         Avalonia.Media.Color colour = Ui.Pixel(window, at);
         Assert.True(colour.R > 180 && colour.G < 140 && colour.B < 140, $"The error's mark is {colour}, not the error colour");
-
-        window.Close();
     }
 
-    private void A_right_click_on_a_call_puts_the_caret_there_and_its_menu_renames_it_in_every_file_that_uses_it_and_goes_to_an_implementation()
+    private void A_right_click_on_a_call_puts_the_caret_there_and_its_menu_renames_it_in_every_file_that_uses_it_and_goes_to_an_implementation(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         int call = editor.Document.Snapshot.ToString().IndexOf("Twice", StringComparison.Ordinal) + 2;
         Ui.RightClick(editor, editor.PointOf(call) + new Vector(1, editor.LineHeight / 2));
@@ -2790,12 +3165,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Choose(window.OpenContextMenu, "Go To", "Go to Implementation");
         Ui.WaitFor(() => editor.CaretPosition.Line == 7, "the implementation in Square");
         Assert.Null(window.OpenContextMenu);
-        window.Close();
     }
 
-    private void A_reformat_started_before_switching_tabs_changes_only_its_own_file_and_breaks_lines_as_the_file_does()
+    private void A_reformat_started_before_switching_tabs_changes_only_its_own_file_and_breaks_lines_as_the_file_does(MainWindow window)
     {
-        MainWindow window = project.Open("Messy.cs");
         string helper = File.ReadAllText(project.PathOf("Helper.cs"));
         window.Perform(AppActions.Reformat);
         window.OpenFile(project.PathOf("Helper.cs"));
@@ -2811,12 +3184,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Run(window, AppActions.Reformat);
         const string Formatted = "static class Crlf\r\n{\r\n    public static int One()\r\n    {\r\n        return 1;\r\n    }\r\n}\r\n";
         Ui.WaitFor(() => window.EditorArea.CodeEditor.Document.Snapshot.ToString() == Formatted, "Crlf.cs reformatted with its own line breaks");
-        window.Close();
     }
 
-    private void Reformat_code_with_a_method_selected_reformats_that_method_alone_and_leaves_the_code_around_it()
+    private void Reformat_code_with_a_method_selected_reformats_that_method_alone_and_leaves_the_code_around_it(MainWindow window)
     {
-        MainWindow window = project.Open("Ragged.cs");
+        Open(window, "Ragged.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         int start = Ragged.IndexOf("    public static int Chosen()", StringComparison.Ordinal);
         int end = Ragged.LastIndexOf("    }", StringComparison.Ordinal) + "    }".Length;
@@ -2827,7 +3199,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(editor.Document.Snapshot.ToString() == Ragged[..start] + chosen,
             $"Reformat Code with Chosen() selected left the file as:\n{editor.Document.Snapshot}");
         Assert.Equal("Reformatted", window.Status);
-        window.Close();
     }
 
     /// <summary>The Explorer's Code menu: Reformat Code over a folder lays out the file open in its editor and the one not
@@ -2835,11 +3206,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// command that one Undo in the Explorer takes back whole, saying what it changed; with dotnet format as the C#
     /// formatter, the folder's open file is saved first and takes what dotnet format wrote, one Undo taking all of it back
     /// too, the folder's watcher having taken it first.</summary>
-    private void Reformat_code_over_a_folder_and_code_cleanup_over_the_project_from_the_explorer_each_change_every_file_as_one_step_of_undo()
+    private void Reformat_code_over_a_folder_and_code_cleanup_over_the_project_from_the_explorer_each_change_every_file_as_one_step_of_undo(MainWindow window)
     {
         string crooked = project.PathOf("Tidy/Crooked.cs");
         string spaced = project.PathOf("Tidy/Spaced.cs");
-        MainWindow window = project.Open(crooked);
+        Open(window, "Tidy/Crooked.cs");
         List<string> asked = [];
         window.Confirm = (_, text, _) =>
         {
@@ -2899,36 +3270,41 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.ApplySettings(window.Settings with { CSharpFormatter = CSharpFormatter.DotnetFormat });
         // The folder's watcher takes what dotnet format wrote into the open file before the run hands it back, as it may.
         Func<IReadOnlyList<string>, bool, CancellationToken, Task<Words?>> format = window.Assist.DotnetFormat!;
-        window.Assist.DotnetFormat = async (files, whitespace, cancel) =>
+        try
         {
-            TaskCompletionSource taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            void Taken(object? sender, DocumentChangedEventArgs change) => taken.TrySetResult();
-            shown.Text.Changed += Taken;
-            try
+            window.Assist.DotnetFormat = async (files, whitespace, cancel) =>
             {
-                Words? failed = await format(files, whitespace, cancel);
-                return failed ?? (await Waiting.Within(taken.Task, TimeSpan.FromSeconds(30)) ? null : Words.Verbatim("the folder's watcher never took what dotnet format wrote into Crooked.cs"));
-            }
-            finally
-            {
-                shown.Text.Changed -= Taken;
-            }
-        };
-        Ui.ChooseFromRowMenu(window, ExplorerRow(window, project.PathOf("Tidy"), Passenger.App.Explorer.NodeKind.Folder), "Code", "Reformat Code");
-        Ui.WaitFor(() => window.Status?.StartsWith("Reformat Code ", StringComparison.Ordinal) == true && window.Status != "Reformat Code: finding the files of Tidy…",
-            () => $"the folder's reformat by dotnet format; the status says '{window.Status}'");
-        Assert.Equal("Reformat Code changed 2 of the 2 files of Tidy", window.Status);
-        Assert.True(shown.Text.Snapshot.ToString() == CrookedLaid && !shown.IsModified && File.ReadAllText(crooked) == CrookedLaid && File.ReadAllText(spaced) == SpacedLaid,
-            $"dotnet format over Tidy left Crooked.cs, open, {(shown.IsModified ? "unsaved" : "saved")} as:\n{shown.Text.Snapshot}\non disk:\n{File.ReadAllText(crooked)}\nand Spaced.cs as:\n{File.ReadAllText(spaced)}");
-        Ui.ClickRow(window, ExplorerRow(window, project.PathOf("Tidy"), Passenger.App.Explorer.NodeKind.Folder));
-        Ui.Run(window, EditorActions.Undo);
-        Ui.Settle();
-        Assert.True(shown.Text.Snapshot.ToString() == Crooked && File.ReadAllText(spaced) == Spaced,
-            $"One Undo of dotnet format's run left Crooked.cs as:\n{shown.Text.Snapshot}\nand Spaced.cs as:\n{File.ReadAllText(spaced)}");
-        window.Assist.DotnetFormat = format;
-        shown.Save();
-        window.ApplySettings(window.Settings with { CSharpFormatter = CSharpFormatter.Passenger });
-        window.Close();
+                TaskCompletionSource taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                void Taken(object? sender, DocumentChangedEventArgs change) => taken.TrySetResult();
+                shown.Text.Changed += Taken;
+                try
+                {
+                    Words? failed = await format(files, whitespace, cancel);
+                    return failed ?? (await Waiting.Within(taken.Task, TimeSpan.FromSeconds(30)) ? null : Words.Verbatim("the folder's watcher never took what dotnet format wrote into Crooked.cs"));
+                }
+                finally
+                {
+                    shown.Text.Changed -= Taken;
+                }
+            };
+            Ui.ChooseFromRowMenu(window, ExplorerRow(window, project.PathOf("Tidy"), Passenger.App.Explorer.NodeKind.Folder), "Code", "Reformat Code");
+            Ui.WaitFor(() => window.Status?.StartsWith("Reformat Code ", StringComparison.Ordinal) == true && window.Status != "Reformat Code: finding the files of Tidy…",
+                () => $"the folder's reformat by dotnet format; the status says '{window.Status}'");
+            Assert.Equal("Reformat Code changed 2 of the 2 files of Tidy", window.Status);
+            Assert.True(shown.Text.Snapshot.ToString() == CrookedLaid && !shown.IsModified && File.ReadAllText(crooked) == CrookedLaid && File.ReadAllText(spaced) == SpacedLaid,
+                $"dotnet format over Tidy left Crooked.cs, open, {(shown.IsModified ? "unsaved" : "saved")} as:\n{shown.Text.Snapshot}\non disk:\n{File.ReadAllText(crooked)}\nand Spaced.cs as:\n{File.ReadAllText(spaced)}");
+            Ui.ClickRow(window, ExplorerRow(window, project.PathOf("Tidy"), Passenger.App.Explorer.NodeKind.Folder));
+            Ui.Run(window, EditorActions.Undo);
+            Ui.Settle();
+            Assert.True(shown.Text.Snapshot.ToString() == Crooked && File.ReadAllText(spaced) == Spaced,
+                $"One Undo of dotnet format's run left Crooked.cs as:\n{shown.Text.Snapshot}\nand Spaced.cs as:\n{File.ReadAllText(spaced)}");
+        }
+        finally
+        {
+            window.Assist.DotnetFormat = format;
+            shown.Save();
+            window.ApplySettings(window.Settings with { CSharpFormatter = CSharpFormatter.Passenger });
+        }
     }
 
     /// <summary>A row of the Explorer, shown, by its kind and path.</summary>
@@ -3021,9 +3397,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Text pasted past what Passenger reads would end the C# language server if it read it: the file says so where
     /// it goes too deep and is taken from the server, and once the paste is undone the file goes back to it, its error marked.</summary>
-    private void A_paste_past_what_passenger_reads_is_said_and_kept_from_the_server_until_it_is_undone()
+    private void A_paste_past_what_passenger_reads_is_said_and_kept_from_the_server_until_it_is_undone(MainWindow window)
     {
-        MainWindow window = project.Open("Separators.cs");
+        Open(window, "Separators.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Passenger.App.CSharp.CSharpService server = window.CSharpService!;
@@ -3042,12 +3418,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Run(window, EditorActions.Undo);
         Ui.WaitFor(() => server.For(document)?.Lsp is not null && document.Markers.Any(m => m.Kind == MarkerKind.Error), "the file back at the server, its error marked");
         Assert.DoesNotContain(document.Markers, m => m.Message == Languages.CSharp.CSharpParsing.TooDeep);
-        window.Close();
     }
 
-    private void Code_typed_below_a_comment_holding_line_breaks_only_roslyn_counts_is_squiggled_coloured_and_reformatted_in_place()
+    private void Code_typed_below_a_comment_holding_line_breaks_only_roslyn_counts_is_squiggled_coloured_and_reformatted_in_place(MainWindow window)
     {
-        MainWindow window = project.Open("Separators.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         string before = editor.Document.Snapshot.ToString();
@@ -3069,7 +3443,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Status is "Reformatted" or "Already formatted", "the reformat");
         Assert.Equal(before.Replace("int total = 1;\n          return", "int total = 1; int wrong = \"text\";\n        return", StringComparison.Ordinal),
             editor.Document.Snapshot.ToString());
-        window.Close();
     }
 
     /// <summary>Edits that make and unmake the line breaks only Roslyn counts (a lone '\r', a '\r' parted from its '\n'
@@ -3077,110 +3450,117 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// without reading it again, so code typed below them afterwards is squiggled and coloured on its own words. So do
     /// changes that begin or end between a "\r\n"'s halves (text put between them, a line's end replaced up to its
     /// '\r', a '\n' taken with what follows it); and the server never ends over a change it cannot place.</summary>
-    private void Edits_that_make_and_unmake_line_breaks_only_roslyn_counts_or_fall_between_a_crlfs_halves_keep_the_server_in_step()
+    private void Edits_that_make_and_unmake_line_breaks_only_roslyn_counts_or_fall_between_a_crlfs_halves_keep_the_server_in_step(MainWindow window)
     {
         string separator = ((char)0x2028).ToString();
         string paragraph = ((char)0x2029).ToString();
         string next = ((char)0x85).ToString();
-        MainWindow window = project.Open("Mixed.cs");
+        Open(window, "Mixed.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         List<string> ended = [];
-        window.CSharpService!.Stopped += (_, why) => ended.Add(why.English);
-        Ui.Settle();
-        int At(string text) => document.Text.Snapshot.ToString().IndexOf(text, StringComparison.Ordinal);
-        void Edit(string what, params TextEdit[] edits)
+        EventHandler<Words> onStopped = (_, why) => ended.Add(why.English);
+        window.CSharpService!.Stopped += onStopped;
+        try
         {
-            long before = Passenger.Lsp.ServerLines.CharactersRead;
-            document.Text.Edit(edits, editor.Selections, editor.Selections);
-            TextSnapshot text = document.Text.Snapshot;
-            Passenger.Lsp.ServerLines carried = Passenger.Lsp.ServerLines.Of(text);
-            long read = Passenger.Lsp.ServerLines.CharactersRead - before;
-            Assert.True(read < text.Length, $"{what}: {read} characters were read to find the server's lines, the whole file again");
-            Passenger.Lsp.ServerLines fresh = Passenger.Lsp.ServerLines.Of(TextSnapshot.From(text.ToString()));
-            Assert.True(fresh.LineCount == carried.LineCount,
-                $"{what}: the server's lines as they were carried are {carried.LineCount}, the file's are {fresh.LineCount}: every position sent from here on is off");
-            for (int offset = 0; offset <= text.Length; offset++)
-            {
-                Assert.True(carried.PositionOf(offset) == fresh.PositionOf(offset),
-                    $"{what}: offset {offset} is at {carried.PositionOf(offset)} on the server's lines as they were carried, at {fresh.PositionOf(offset)} on the file's: every position sent from here on is off");
-            }
-            Ui.Hold(TimeSpan.FromMilliseconds(10), "a frame between edits, as keys come");
-        }
-
-        Edit("A lone carriage return put in", new TextEdit(At("one,"), 0, "\r"));
-        Edit("A line feed given to it", new TextEdit(At("one,"), 0, "\n"));
-        Edit("Text put between a CR and its LF, and more further on", new TextEdit(At("\r\ntwo,") + 1, 0, "y"), new TextEdit(At("three."), 0, "x"));
-        Edit("The line feed taken from after a CR", new TextEdit(At("\r\none,") + 1, 1, string.Empty));
-        Edit("Separators pasted", new TextEdit(At("Pasted:"), 0, $"a{paragraph}b\r\nc\rd{separator}"));
-        Edit("A separator replaced", new TextEdit(At(separator + "\rone,"), 1, " "));
-        Edit("Edits meeting at a break", new TextEdit(At("xthree."), 1, "\r"), new TextEdit(At("xthree.") + 1, 0, "\n"));
-        Edit("Text ending in a CR put before a LF", new TextEdit(At("y\ntwo,") + 1, 0, "end\r"));
-        Edit("A CR at the end of the text", new TextEdit(document.Text.Snapshot.Length, 0, "\r"));
-        Random random = new(7);
-        string[] pieces = ["\r", "\n", "\r\n", separator, paragraph, next, "a", "bc"];
-        for (int batch = 0; batch < 150; batch++)
-        {
-            int from = At("/*") + 2;
-            int to = At("*/");
-            int[] cuts = [.. Enumerable.Range(0, random.Next(1, 4) * 2).Select(_ => random.Next(from, to + 1)).Order()];
-            TextEdit[] edits = [.. Enumerable.Range(0, cuts.Length / 2).Select(i => new TextEdit(cuts[2 * i], random.Next(3) == 0 ? cuts[2 * i + 1] - cuts[2 * i] : 0,
-                string.Concat(Enumerable.Range(0, random.Next(0, 4)).Select(_ => pieces[random.Next(pieces.Length)]))))];
-            Edit($"Random batch {batch + 1} ({string.Join("; ", edits.Select(e => $"{e.Start}+{e.Length} '{e.Text.Replace("\r", "\\r").Replace("\n", "\\n")}'"))})", edits);
-        }
-        Edit("Everything after the comment replaced", new TextEdit(At("*/") + 2, document.Text.Snapshot.Length - At("*/") - 2,
-            "\n    public static int Value()\n    {\n        int total = 1;\n          return total;\n    }\n}\n"));
-
-        Ui.PlaceAfter(editor, "int total = 1;");
-        window.KeyTextInput(" int wrong = \"text\";");
-        Ui.WaitFor(() => document.Markers.Any(m => m.Kind == MarkerKind.Error), "the squiggle under the error typed");
-        // A server that ended (a change it could not place) is started again with the whole file, which hides a drift.
-        Assert.True(ended.Count == 0, $"The language server ended as the edits went to it ({string.Join("; ", ended)}): a change "
-            + "reached it where its copy of the file has no such place, and only a server started again with the whole file had the file's lines");
-        TextSnapshot after = editor.Document.Snapshot;
-        Marker error = Assert.Single(document.Markers, m => m.Kind == MarkerKind.Error);
-        Assert.Equal("\"text\"", after.GetText(error.Range));
-        int use = after.ToString().IndexOf("return total", StringComparison.Ordinal) + "return ".Length;
-        Ui.WaitFor(() => document.Highlighter!.GetSpans(editor.Document.Snapshot, use, 1).Any(s => s.Start == use && s.Kind == TokenKind.Local),
-            "the server's colour on the local's use");
-
-        window.OpenFile(project.PathOf("Halves.cs"));
-        Ui.Settle();
-        OpenDocument halves = window.EditorArea.Active!;
-        Assert.Equal("Halves.cs", halves.Name);
-        int Within(string text) => halves.Text.Snapshot.ToString().IndexOf(text, StringComparison.Ordinal);
-        void Change(TextEdit edit)
-        {
-            halves.Text.Edit([edit], editor.Selections, editor.Selections);
             Ui.Settle();
+            int At(string text) => document.Text.Snapshot.ToString().IndexOf(text, StringComparison.Ordinal);
+            void Edit(string what, params TextEdit[] edits)
+            {
+                long before = Passenger.Lsp.ServerLines.CharactersRead;
+                document.Text.Edit(edits, editor.Selections, editor.Selections);
+                TextSnapshot text = document.Text.Snapshot;
+                Passenger.Lsp.ServerLines carried = Passenger.Lsp.ServerLines.Of(text);
+                long read = Passenger.Lsp.ServerLines.CharactersRead - before;
+                Assert.True(read < text.Length, $"{what}: {read} characters were read to find the server's lines, the whole file again");
+                Passenger.Lsp.ServerLines fresh = Passenger.Lsp.ServerLines.Of(TextSnapshot.From(text.ToString()));
+                Assert.True(fresh.LineCount == carried.LineCount,
+                    $"{what}: the server's lines as they were carried are {carried.LineCount}, the file's are {fresh.LineCount}: every position sent from here on is off");
+                for (int offset = 0; offset <= text.Length; offset++)
+                {
+                    Assert.True(carried.PositionOf(offset) == fresh.PositionOf(offset),
+                        $"{what}: offset {offset} is at {carried.PositionOf(offset)} on the server's lines as they were carried, at {fresh.PositionOf(offset)} on the file's: every position sent from here on is off");
+                }
+                Ui.Hold(TimeSpan.FromMilliseconds(10), "a frame between edits, as keys come");
+            }
+
+            Edit("A lone carriage return put in", new TextEdit(At("one,"), 0, "\r"));
+            Edit("A line feed given to it", new TextEdit(At("one,"), 0, "\n"));
+            Edit("Text put between a CR and its LF, and more further on", new TextEdit(At("\r\ntwo,") + 1, 0, "y"), new TextEdit(At("three."), 0, "x"));
+            Edit("The line feed taken from after a CR", new TextEdit(At("\r\none,") + 1, 1, string.Empty));
+            Edit("Separators pasted", new TextEdit(At("Pasted:"), 0, $"a{paragraph}b\r\nc\rd{separator}"));
+            Edit("A separator replaced", new TextEdit(At(separator + "\rone,"), 1, " "));
+            Edit("Edits meeting at a break", new TextEdit(At("xthree."), 1, "\r"), new TextEdit(At("xthree.") + 1, 0, "\n"));
+            Edit("Text ending in a CR put before a LF", new TextEdit(At("y\ntwo,") + 1, 0, "end\r"));
+            Edit("A CR at the end of the text", new TextEdit(document.Text.Snapshot.Length, 0, "\r"));
+            Random random = new(7);
+            string[] pieces = ["\r", "\n", "\r\n", separator, paragraph, next, "a", "bc"];
+            for (int batch = 0; batch < 150; batch++)
+            {
+                int from = At("/*") + 2;
+                int to = At("*/");
+                int[] cuts = [.. Enumerable.Range(0, random.Next(1, 4) * 2).Select(_ => random.Next(from, to + 1)).Order()];
+                TextEdit[] edits = [.. Enumerable.Range(0, cuts.Length / 2).Select(i => new TextEdit(cuts[2 * i], random.Next(3) == 0 ? cuts[2 * i + 1] - cuts[2 * i] : 0,
+                    string.Concat(Enumerable.Range(0, random.Next(0, 4)).Select(_ => pieces[random.Next(pieces.Length)]))))];
+                Edit($"Random batch {batch + 1} ({string.Join("; ", edits.Select(e => $"{e.Start}+{e.Length} '{e.Text.Replace("\r", "\\r").Replace("\n", "\\n")}'"))})", edits);
+            }
+            Edit("Everything after the comment replaced", new TextEdit(At("*/") + 2, document.Text.Snapshot.Length - At("*/") - 2,
+                "\n    public static int Value()\n    {\n        int total = 1;\n          return total;\n    }\n}\n"));
+
+            Ui.PlaceAfter(editor, "int total = 1;");
+            window.KeyTextInput(" int wrong = \"text\";");
+            Ui.WaitFor(() => document.Markers.Any(m => m.Kind == MarkerKind.Error), "the squiggle under the error typed");
+            // A server that ended (a change it could not place) is started again with the whole file, which hides a drift.
+            Assert.True(ended.Count == 0, $"The language server ended as the edits went to it ({string.Join("; ", ended)}): a change "
+                + "reached it where its copy of the file has no such place, and only a server started again with the whole file had the file's lines");
+            TextSnapshot after = editor.Document.Snapshot;
+            Marker error = Assert.Single(document.Markers, m => m.Kind == MarkerKind.Error);
+            Assert.Equal("\"text\"", after.GetText(error.Range));
+            int use = after.ToString().IndexOf("return total", StringComparison.Ordinal) + "return ".Length;
+            Ui.WaitFor(() => document.Highlighter!.GetSpans(editor.Document.Snapshot, use, 1).Any(s => s.Start == use && s.Kind == TokenKind.Local),
+                "the server's colour on the local's use");
+
+            window.OpenFile(project.PathOf("Halves.cs"));
+            Ui.Settle();
+            OpenDocument halves = window.EditorArea.Active!;
+            Assert.Equal("Halves.cs", halves.Name);
+            int Within(string text) => halves.Text.Snapshot.ToString().IndexOf(text, StringComparison.Ordinal);
+            void Change(TextEdit edit)
+            {
+                halves.Text.Edit([edit], editor.Selections, editor.Selections);
+                Ui.Settle();
+            }
+
+            Change(new TextEdit(Within("one,\r\n") + "one,\r".Length, 0, "x"));
+            Change(new TextEdit(Within("two,\r\n"), "two,\r".Length, "deux,\r"));
+            Change(new TextEdit(Within("deux,\r\n") + "deux,\r".Length, "\nthree".Length, string.Empty));
+            Assert.Contains("/* one,\rx\ndeux,\r. */\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+            Ui.PlaceAfter(editor, "int total = 1;");
+            window.KeyTextInput(" int wrong = \"text\";");
+            Ui.WaitFor(() => halves.Markers.Any(m => m.Kind == MarkerKind.Error), "the squiggle under the error typed below the halves");
+            Assert.True(ended.Count == 0, $"The language server ended as the changes went to it ({string.Join("; ", ended)}): one reached it "
+                + "where its copy of the file has no such place");
+            TextSnapshot changed = editor.Document.Snapshot;
+            Marker[] errors = [.. halves.Markers.Where(m => m.Kind == MarkerKind.Error)];
+            Assert.True(errors is [{ } only] && changed.GetText(only.Range) == "\"text\"",
+                $"The errors are {string.Join("; ", errors.Select(e => $"'{changed.GetText(e.Range)}' at {e.Range.Start}: {e.Message}"))}, not one under the "
+                + "string typed: the server's copy of the file is not the editor's");
+            int below = changed.ToString().IndexOf("return total", StringComparison.Ordinal) + "return ".Length;
+            Ui.WaitFor(() => halves.Highlighter!.GetSpans(editor.Document.Snapshot, below, 1).Any(s => s.Start == below && s.Kind == TokenKind.Local),
+                "the server's colour on the local's use below the halves");
         }
-
-        Change(new TextEdit(Within("one,\r\n") + "one,\r".Length, 0, "x"));
-        Change(new TextEdit(Within("two,\r\n"), "two,\r".Length, "deux,\r"));
-        Change(new TextEdit(Within("deux,\r\n") + "deux,\r".Length, "\nthree".Length, string.Empty));
-        Assert.Contains("/* one,\rx\ndeux,\r. */\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
-
-        Ui.PlaceAfter(editor, "int total = 1;");
-        window.KeyTextInput(" int wrong = \"text\";");
-        Ui.WaitFor(() => halves.Markers.Any(m => m.Kind == MarkerKind.Error), "the squiggle under the error typed below the halves");
-        Assert.True(ended.Count == 0, $"The language server ended as the changes went to it ({string.Join("; ", ended)}): one reached it "
-            + "where its copy of the file has no such place");
-        TextSnapshot changed = editor.Document.Snapshot;
-        Marker[] errors = [.. halves.Markers.Where(m => m.Kind == MarkerKind.Error)];
-        Assert.True(errors is [{ } only] && changed.GetText(only.Range) == "\"text\"",
-            $"The errors are {string.Join("; ", errors.Select(e => $"'{changed.GetText(e.Range)}' at {e.Range.Start}: {e.Message}"))}, not one under the "
-            + "string typed: the server's copy of the file is not the editor's");
-        int below = changed.ToString().IndexOf("return total", StringComparison.Ordinal) + "return ".Length;
-        Ui.WaitFor(() => halves.Highlighter!.GetSpans(editor.Document.Snapshot, below, 1).Any(s => s.Start == below && s.Kind == TokenKind.Local),
-            "the server's colour on the local's use below the halves");
-        window.Close();
+        finally
+        {
+            window.CSharpService!.Stopped -= onStopped;
+        }
     }
 
     /// <summary>A letter typed where Reformat Code's answer is about to delete a space, before the answer comes: the answer
     /// still lands, and deletes only the space it was made for, never the letter typed at its start.</summary>
-    private void A_letter_typed_at_the_start_of_what_a_reformat_is_about_to_change_stays_once_the_reformat_lands()
+    private void A_letter_typed_at_the_start_of_what_a_reformat_is_about_to_change_stays_once_the_reformat_lands(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "int result");
         window.KeyTextInput(" ");
@@ -3194,15 +3574,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string text = editor.Document.Snapshot.ToString();
         Assert.True(window.Status == "Reformatted" && text.Contains("int result s= Helper.Twice(2);", StringComparison.Ordinal),
             $"Once Reformat Code's answer came ({window.Status}), the line is not the letter typed with the space after it deleted:\n{text}");
-        window.Close();
     }
 
     /// <summary>Undo and Redo of a paste at a file's end, the platform's input method following the editor as a
     /// desktop's does: each changes the text and keeps its step for the other, and the language server holds the
     /// editor's text.</summary>
-    private void Undo_and_redo_of_a_paste_at_a_files_end_keep_their_steps_and_the_servers_copy_with_an_input_method_following()
+    private void Undo_and_redo_of_a_paste_at_a_files_end_keep_their_steps_and_the_servers_copy_with_an_input_method_following(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument program = window.EditorArea.Active!;
         Ui.WaitFor(() => program.FoldRegions.Count > 0, "the file's folds");
@@ -3213,34 +3592,42 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         editor.RaiseEvent(asked);
         Avalonia.Input.TextInput.TextInputMethodClient client = asked.Client ?? throw new InvalidOperationException("The editor gave no input method client");
         List<string> told = [];
-        client.SurroundingTextChanged += (_, _) => told.Add(client.SurroundingText);
-        client.SelectionChanged += (_, _) => told.Add($"{client.Selection.Start}:{client.Selection.End}");
+        EventHandler onSurrounding = (_, _) => told.Add(client.SurroundingText);
+        EventHandler onSelection = (_, _) => told.Add($"{client.Selection.Start}:{client.Selection.End}");
+        client.SurroundingTextChanged += onSurrounding;
+        client.SelectionChanged += onSelection;
+        try
+        {
+            // Pasted at the end, its caret is past where the text ends once it is undone.
+            string before = editor.Document.Snapshot.ToString();
+            editor.Selections = SelectionSet.Single(before.Length);
+            Task copied = window.Clipboard!.SetTextAsync("\nstatic class Pasted { }");
+            Ui.WaitFor(() => copied.IsCompleted, "the clipboard to take the text");
+            Ui.Press(window, Ui.Shortcut(EditorActions.Paste));
+            string pasted = editor.Document.Snapshot.ToString();
+            string pastedLine = pasted[(pasted.LastIndexOf('\n') + 1)..];
+            Assert.Contains("static class Pasted { }", pastedLine, StringComparison.Ordinal);
 
-        // Pasted at the end, its caret is past where the text ends once it is undone.
-        string before = editor.Document.Snapshot.ToString();
-        editor.Selections = SelectionSet.Single(before.Length);
-        Task copied = window.Clipboard!.SetTextAsync("\nstatic class Pasted { }");
-        Ui.WaitFor(() => copied.IsCompleted, "the clipboard to take the text");
-        Ui.Press(window, Ui.Shortcut(EditorActions.Paste));
-        string pasted = editor.Document.Snapshot.ToString();
-        string pastedLine = pasted[(pasted.LastIndexOf('\n') + 1)..];
-        Assert.Contains("static class Pasted { }", pastedLine, StringComparison.Ordinal);
+            told.Clear();
+            Ui.Run(window, EditorActions.Undo);
+            Assert.Equal(before, editor.Document.Snapshot.ToString());
+            Assert.True(editor.Document.CanRedo, "Undo of the paste left nothing to redo: its step was lost");
+            Assert.Equal(before.Length, editor.Selections.Primary.Caret);
+            Assert.True(told.Contains(string.Empty), $"The input method was not told the caret's line, empty at the end, once the paste was undone: [{string.Join(" | ", told)}]");
+            ServerHolds(window, program, "the paste undone");
 
-        told.Clear();
-        Ui.Run(window, EditorActions.Undo);
-        Assert.Equal(before, editor.Document.Snapshot.ToString());
-        Assert.True(editor.Document.CanRedo, "Undo of the paste left nothing to redo: its step was lost");
-        Assert.Equal(before.Length, editor.Selections.Primary.Caret);
-        Assert.True(told.Contains(string.Empty), $"The input method was not told the caret's line, empty at the end, once the paste was undone: [{string.Join(" | ", told)}]");
-        ServerHolds(window, program, "the paste undone");
-
-        told.Clear();
-        Ui.Run(window, EditorActions.Redo);
-        Assert.Equal(pasted, editor.Document.Snapshot.ToString());
-        Assert.True(editor.Document.CanUndo, "Redo of the paste left nothing to undo: its step was lost");
-        Assert.True(told.Contains(pastedLine), $"The input method was not told the caret's line, the pasted one, once the paste was redone: [{string.Join(" | ", told)}]");
-        ServerHolds(window, program, "the paste redone");
-        window.Close();
+            told.Clear();
+            Ui.Run(window, EditorActions.Redo);
+            Assert.Equal(pasted, editor.Document.Snapshot.ToString());
+            Assert.True(editor.Document.CanUndo, "Redo of the paste left nothing to undo: its step was lost");
+            Assert.True(told.Contains(pastedLine), $"The input method was not told the caret's line, the pasted one, once the paste was redone: [{string.Join(" | ", told)}]");
+            ServerHolds(window, program, "the paste redone");
+        }
+        finally
+        {
+            client.SurroundingTextChanged -= onSurrounding;
+            client.SelectionChanged -= onSelection;
+        }
     }
 
     /// <summary>Waits for the language server's copy of an open file to be the editor's text.</summary>
@@ -3262,9 +3649,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }, $"the language server to hold the editor's text after {after}");
     }
 
-    private void A_line_typed_while_a_rename_is_out_still_leaves_the_new_name_on_the_symbol()
+    private void A_line_typed_while_a_rename_is_out_still_leaves_the_new_name_on_the_symbol(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "Helper.Tw");
         Ui.Run(window, AppActions.Rename);
@@ -3276,12 +3663,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string text = editor.Document.Snapshot.ToString();
         Assert.StartsWith("// typed meanwhile\nclass Program", text, StringComparison.Ordinal);
         Assert.Contains("int result = Helper.Double(2);", text, StringComparison.Ordinal);
-        window.Close();
     }
 
-    private void Rename_offers_names_filters_them_and_commits_the_editable_name()
+    private void Rename_offers_names_filters_them_and_commits_the_editable_name(MainWindow window)
     {
-        MainWindow window = project.Open("RenameOffers.cs");
+        Open(window, "RenameOffers.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string original = editor.Document.Snapshot.ToString();
 
@@ -3386,16 +3772,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Click(OfferedRow(window, First));
         Assert.Equal(First, window.Assist.Renaming);
         Ui.Press(window, "ESCAPE");
-        window.Close();
     }
 
     /// <summary>How Passenger's extension is asked for the names Rename offers.</summary>
     private static bool AsksNames(object parameters) =>
         parameters is Passenger.Lsp.RoslynExtension.DispatchExtensionMessageParams { MessageName: Passenger.Roslyn.Extension.Handlers.RenameSuggestions };
 
-    private void Opening_the_open_folder_again_through_mcp_keeps_the_open_files_language_server()
+    private void Opening_the_open_folder_again_through_mcp_keeps_the_open_files_language_server(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         Passenger.App.Workspace.OpenDocument program = window.EditorArea.Active!;
         Passenger.App.CSharp.CSharpService server = window.CSharpService!;
         Passenger.App.Mcp.PassengerTools tools = new(window);
@@ -3408,16 +3793,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Task<object> found = tools.Diagnostics("Program.cs");
         Ui.WaitFor(() => found.IsCompleted, "the diagnostics of the file open before", TimeSpan.FromSeconds(15));
         Assert.True(found.IsCompletedSuccessfully, found.Exception?.Message);
-        window.Close();
     }
 
     /// <summary>The server counts a line at each break in Separators.cs's and Separated.cs's comments that the editor does
     /// not, so a place it names is read in the file's own text, a file not open as it is on disk: Go to Symbol's rows, Go to
     /// Declaration and Implementation, what an agent asks of the code (an outline's code metrics too), and the lines an agent's
     /// refactoring changed.</summary>
-    private void Go_to_symbol_declaration_implementation_and_a_refactorings_changed_lines_are_the_editors_below_line_breaks_only_roslyn_counts()
+    private void Go_to_symbol_declaration_implementation_and_a_refactorings_changed_lines_are_the_editors_below_line_breaks_only_roslyn_counts(MainWindow window)
     {
-        MainWindow window = project.Open("Separated.cs");
+        Open(window, "Separated.cs");
         Ui.Run(window, AppActions.GoToSymbol);
         SymbolPopup popup = Assert.IsType<SymbolPopup>(window.Popup);
         window.KeyTextInput("Separated");
@@ -3477,7 +3861,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal(["Separated.cs changed on 14", "Separators.cs changed on 4"],
             changed.Files.Select(f => $"{f.Path} {f.Change} on {string.Join(", ", f.Lines)}").Order(StringComparer.Ordinal));
         Assert.Contains("public int Value() => Separators.Value(0);", File.ReadAllText(project.PathOf("Separated.cs")), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>Go to Declaration opens the other file at the method, and Forward after Back goes there again when the caret
@@ -3485,9 +3868,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// opens its decompiled source, read-only, a framework type's from the runtime's own assembly though the project is
     /// restored, its cards documented as the reference pack documents what it calls and what it declares, from which Go to
     /// Declaration goes on to the next library type's, and Find Usages of the type lists the project's own uses of it.</summary>
-    private void Go_to_declaration_back_and_forward_land_where_the_code_is_and_a_library_type_opens_its_decompiled_source_read_only()
+    private void Go_to_declaration_back_and_forward_land_where_the_code_is_and_a_library_type_opens_its_decompiled_source_read_only(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "Helper.Tw");
         Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
@@ -3570,7 +3952,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string program = PathNames.Canonical(project.PathOf("Program.cs"));
         Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage?.Path == program),
             () => $"Find Usages of Int32 in its decompiled source to list Program.cs's int, where it lists {string.Join(", ", window.Find.Rows.Select(r => r.Usage?.Path).OfType<string>().Distinct().Select(p => Path.GetFileName(p)))}, saying {window.Status}");
-        window.Close();
     }
 
     /// <summary>On a library type's decompiled source, every action of the Code and Refactor menus that would change the file
@@ -3578,9 +3959,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// clones, inspect or measure the solution or act on the language server stay enabled, as do Go to Declaration and Find
     /// Usages, and Create Fake, which writes a test project's file, greys only for its own reasons; Code Cleanup's and
     /// Rename's keys there say so and change nothing.</summary>
-    private void Every_action_of_the_code_and_refactor_menus_that_would_change_a_decompiled_file_greys_saying_it_is_read_only()
+    private void Every_action_of_the_code_and_refactor_menus_that_would_change_a_decompiled_file_greys_saying_it_is_read_only(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
         Passenger.App.Workspace.OpenDocument decompiled = Decompiled(window, "        in");
         string before = decompiled.Text.Snapshot.ToString();
         string readOnly = $"{decompiled.Name} is read-only";
@@ -3621,7 +4001,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.True(window.Status == readOnly, $"{id}'s keys on the decompiled {decompiled.Name} said {window.Status}, not that it is read-only");
             Assert.Equal(before, decompiled.Text.Snapshot.ToString());
         }
-        window.Close();
 
         static IEnumerable<string> ActionsIn(MenuEntry menu) => menu.Action is { } id ? [id] : (menu.Items ?? []).SelectMany(ActionsIn);
     }
@@ -3631,9 +4010,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// wrote it, and opened again in one that never did, as Restart C# Language Server or the next start's tabs open it,
     /// where the server reads it as a file of no project and its own rules find much to suggest (#3049). Its signposts ask
     /// the server to count nothing (#3375), and the server restarted takes its own temporary folder with it (#3376).</summary>
-    private void A_library_types_decompiled_source_is_marked_with_no_problem_and_problems_lists_none_of_it()
+    private void A_library_types_decompiled_source_is_marked_with_no_problem_and_problems_lists_none_of_it(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         ProblemsTests.AnalyseSolution(window);
         Task counted = window.CSharpService!.Session!.Server.HoldNext(Passenger.Lsp.LspMethods.DispatchDocumentExtensionMessage,
             parameters => parameters is Passenger.Lsp.RoslynExtension.DispatchExtensionMessageParams { MessageName: Passenger.Roslyn.Extension.Handlers.Signposts } message
@@ -3665,14 +4044,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 $"{decompiled.Name}, a library's code nobody can put right, in {server} is marked with {marked.Length} problems "
                 + $"({string.Join("; ", marked.Take(3).Select(m => $"{m.Code} {m.Said}"))}), the File tab lists {problems.FileProblems.Count} and the Solution tab {listed.Length}");
         }
-        window.Close();
     }
 
     /// <summary>A library type's source the language server decompiled for one window stays where it was written, and Go
     /// to Declaration there opens it again, after another window's server, a program of its own, decompiles one too.</summary>
-    private void A_library_types_source_decompiled_for_one_window_stays_as_another_windows_server_decompiles_one()
+    private void A_library_types_source_decompiled_for_one_window_stays_as_another_windows_server_decompiles_one(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         string written = Decompiled(window, "        in").Path;
         string other = TestFolders.Create("assist-beside-");
         File.WriteAllText(Path.Combine(other, "Beside.csproj"), TestProjects.Console());
@@ -3695,7 +4073,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.OpenFile(project.PathOf("Program.cs"));
         Ui.Settle();
         Assert.Equal(written, Decompiled(window, "        in").Path);
-        window.Close();
     }
 
     /// <summary>Go to Declaration from the first keyword after <paramref name="before"/> in the file shown, a library type
@@ -3709,9 +4086,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         return window.EditorArea.Active!;
     }
 
-    private void Code_cleanup_removes_unused_usings_sorts_the_rest_and_reformats()
+    private void Code_cleanup_removes_unused_usings_sorts_the_rest_and_reformats(MainWindow window)
     {
-        MainWindow window = project.Open("Messy.cs");
+        Open(window, "Messy.cs");
         Passenger.App.Workspace.OpenDocument messy = window.EditorArea.Active!;
         Ui.WaitFor(() => window.CSharpService!.For(messy)!.Diagnostics.Any(d => d.Code?.ToString() == "IDE0005"), "the unused using to be found");
         Ui.Run(window, AppActions.CodeCleanup);
@@ -3721,16 +4098,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.DoesNotContain("System.Text", text, StringComparison.Ordinal);
         Assert.Contains("\n        List<string> names = [];\n", text, StringComparison.Ordinal);
         Assert.Contains("\n        return names.Count;\n", text, StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>Refactor This lists only the refactorings at the selection, the server's Extract method as Passenger's own
     /// Extract Method; Extract Method asks for each new method's name at
     /// once, its rename box at the call offering the method just made, not the one before; and lines selected down to the
     /// next statement leave that statement on its own line.</summary>
-    private void Extract_method_asks_each_new_methods_name_and_keeps_the_next_statement_on_its_line_and_refactor_this_lists_only_what_fits()
+    private void Extract_method_asks_each_new_methods_name_and_keeps_the_next_statement_on_its_line_and_refactor_this_lists_only_what_fits(MainWindow window)
     {
-        MainWindow window = project.Open("Loop.cs");
+        Open(window, "Loop.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string text = editor.Document.Snapshot.ToString();
         int from = text.IndexOf("for (", StringComparison.Ordinal);
@@ -3787,17 +4163,17 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "ESCAPE");
         string after = editor.Document.Snapshot.ToString();
         Assert.True(after.Contains("        return total / count;\n", StringComparison.Ordinal), $"The return after the loop was joined to the call that replaced it:\n{after}");
-        window.Close();
     }
 
     /// <summary>Choosing an override from completion writes the overriding method with the caret in its body, and what a
     /// completion or a fix writes takes the file's line breaks, whichever the server writes.</summary>
-    private void What_a_completion_or_a_fix_writes_takes_the_files_line_breaks_whichever_the_server_writes()
+    private void What_a_completion_or_a_fix_writes_takes_the_files_line_breaks_whichever_the_server_writes(MainWindow window, AppSettings defaults)
     {
-        string lfFile = File.ReadAllText(project.PathOf("Breaks/LfFile.cs"));
+        string lfPath = project.PathOf("Breaks/LfFile.cs");
+        string lfFile = File.ReadAllText(lfPath);
         try
         {
-            MainWindow window = project.Open("Breaks/CrlfFile.cs");
+            Open(window, "Breaks/CrlfFile.cs");
             CodeEditor editor = window.EditorArea.CodeEditor;
             OverrideToString(window, editor);
             AssertBreaks(editor.Document.Snapshot.ToString(), "\r\n", "    }\r\n\r\n    static void Make()", "the override in the CRLF file");
@@ -3809,12 +4185,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Run(window, AppActions.QuickFix);
             Ui.WaitFor(() => window.Assist.Offered.Contains("Generate method 'Twice'"), "the offer to generate Twice");
             Choose(window, "Generate method 'Twice'");
-            Ui.WaitFor(() => File.ReadAllText(project.PathOf("Breaks/LfFile.cs")).Contains("Twice", StringComparison.Ordinal), "Twice to be made in LfFile.cs");
-            AssertBreaks(File.ReadAllText(project.PathOf("Breaks/LfFile.cs")), "\n", "Twice(int made)\n    {\n", "the method made in the LF file on disk");
-            window.Close();
+            Ui.WaitFor(() => File.ReadAllText(lfPath).Contains("Twice", StringComparison.Ordinal), "Twice to be made in LfFile.cs");
+            AssertBreaks(File.ReadAllText(lfPath), "\n", "Twice(int made)\n    {\n", "the method made in the LF file on disk");
 
-            File.WriteAllText(project.PathOf("Breaks/LfFile.cs"), lfFile);
-            window = project.Open("Breaks/LfFile.cs");
+            ResetWindow(window, defaults);
+            File.WriteAllText(lfPath, lfFile);
+            WaitHeld(window, lfPath, lfFile);
+            Open(window, "Breaks/LfFile.cs");
             editor = window.EditorArea.CodeEditor;
             OverrideToString(window, editor);
             string overridden = editor.Document.Snapshot.ToString();
@@ -3831,11 +4208,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Choose(window, "Generate nested class 'Foo'");
             Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("class Foo", StringComparison.Ordinal), "Foo to be generated");
             AssertBreaks(editor.Document.Snapshot.ToString(), "\n", "    }\n\n    private class Foo\n    {\n    }\n}\n", "the nested type in the LF file");
-            window.Close();
         }
         finally
         {
-            File.WriteAllText(project.PathOf("Breaks/LfFile.cs"), lfFile);
+            if (File.ReadAllText(lfPath) != lfFile)
+            {
+                File.WriteAllText(lfPath, lfFile);
+            }
         }
 
         static void OverrideToString(MainWindow window, CodeEditor editor)
@@ -3866,9 +4245,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
     }
 
-    private void A_tab_indented_editorconfig_has_enter_tab_a_template_a_completion_and_a_fix_indent_with_tabs()
+    private void A_tab_indented_editorconfig_has_enter_tab_a_template_a_completion_and_a_fix_indent_with_tabs(MainWindow window)
     {
-        MainWindow window = project.Open("Tabs/Tabbed.cs");
+        Open(window, "Tabs/Tabbed.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Assert.Equal("Tab, from .editorconfig", IndentShown(window));
 
@@ -3902,12 +4281,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Choose(window, "Generate nested class 'Foo'");
         Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("class Foo", StringComparison.Ordinal), "Foo to be generated");
         AssertTabbed(editor, "\t}\n\n\tprivate class Foo\n\t{\n\t}\n}\n", "the nested type");
-        window.Close();
     }
 
-    private void An_editorconfig_marks_what_nothing_reads_says_what_a_key_does_and_completes_roslyns_options_and_their_values()
+    private void An_editorconfig_marks_what_nothing_reads_says_what_a_key_does_and_completes_roslyns_options_and_their_values(MainWindow window)
     {
-        MainWindow window = project.Open("Keys/.editorconfig");
+        Open(window, "Keys/.editorconfig");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument keys = window.EditorArea.Active!;
         string[] marked = ["ZZ9999 = No analyzer Sample runs reports ZZ9999", "csharp_unread_option = Nothing reads csharp_unread_option: no option of Roslyn's is named so",
@@ -3933,14 +4311,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Assist.CompletionLabels.SequenceEqual(["true", "false"]), () => $"The key chosen lists {string.Join(", ", window.Assist.CompletionLabels)} for its value");
         Ui.Press(window, "ENTER");
         Assert.EndsWith("\ncsharp_style_var_when_type_is_apparent = true\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
-        window.Close();
 
         IEnumerable<string> Marked() => keys.Markers.Select(m => $"{keys.Text.Snapshot.GetText(m.Range.Start, m.Range.Length)} = {m.Message}");
     }
 
-    private void Where_no_editorconfig_says_completions_and_reformatting_indent_as_the_files_own_lines()
+    private void Where_no_editorconfig_says_completions_and_reformatting_indent_as_the_files_own_lines(MainWindow window)
     {
-        MainWindow window = project.Open("Detected/TwoSpaces.cs");
+        Open(window, "Detected/TwoSpaces.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Assert.Equal("2 spaces, detected", IndentShown(window));
         OverrideAfter(window, editor, "public int X { get; }");
@@ -3957,14 +4334,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal("Tab, detected", IndentShown(window));
         OverrideAfter(window, editor, "public int X { get; }");
         AssertTabbed(editor, "\tpublic int X { get; }\n\tpublic override string ToString()\n\t{\n\t\treturn base.ToString();\n\t}\n", "the override in a file of tabs");
-        window.Close();
     }
 
     /// <summary>A space typed after override in a class lists the members it may override, with no live template among
     /// them, and Enter writes the one chosen as an override calling the base's.</summary>
-    private void A_space_after_override_lists_the_members_to_override_and_no_template_and_Enter_writes_one()
+    private void A_space_after_override_lists_the_members_to_override_and_no_template_and_Enter_writes_one(MainWindow window)
     {
-        MainWindow window = project.Open("Figures.cs");
+        Open(window, "Figures.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "public double Radius { get; set; }");
         editor.Focus();
@@ -3982,14 +4358,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string text = editor.Document.Snapshot.ToString();
         Assert.True(text.Contains("public override double Perimeter()", StringComparison.Ordinal) && !text.Contains("override public", StringComparison.Ordinal),
             $"Enter after override wrote:\n{text}");
-        window.Close();
     }
 
     /// <summary>A Unity message's name typed where a script's member begins offers the message (Passenger's extension's
     /// completion), and Enter writes its declaration whole, private as the file's style leaves it, the caret in its body.</summary>
-    private void A_Unity_messages_name_typed_in_a_script_offers_the_message_and_Enter_writes_it_whole_with_the_caret_in_its_body()
+    private void A_Unity_messages_name_typed_in_a_script_offers_the_message_and_Enter_writes_it_whole_with_the_caret_in_its_body(MainWindow window)
     {
-        MainWindow window = project.Open("Scripts.cs");
+        Open(window, "Scripts.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "public int Turns;");
         editor.Focus();
@@ -4007,7 +4382,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string above = editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line - 1);
         Assert.True(above.Trim() == "{" && line.Trim().Length == 0 && editor.CaretPosition.Column > above.IndexOf('{', StringComparison.Ordinal),
             $"The caret stands at {editor.CaretPosition.Line + 1}:{editor.CaretPosition.Column + 1} ('{line}' under '{above}'), not indented in Update's body");
-        window.Close();
     }
 
     /// <summary>Chooses ToString() from completion on a new line after some text, which overrides it there.</summary>
@@ -4036,9 +4410,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     private static string? IndentShown(MainWindow window) => Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.TextBlock>(window, "IndentText")!.Text;
 
-    private void Choosing_await_in_a_method_not_yet_async_makes_the_method_async_as_well()
+    private void Choosing_await_in_a_method_not_yet_async_makes_the_method_async_as_well(MainWindow window)
     {
-        MainWindow window = project.Open("Loop.cs");
+        Open(window, "Loop.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "int total = 0;");
         editor.Focus();
@@ -4054,7 +4428,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Matches(@"public static async [\w.<>]+ Sum\(\)\n    \{\n        int total = 0;\n        await\n", text);
         Assert.True(text.IndexOf("await", StringComparison.Ordinal) + "await".Length == editor.Selections.Primary.Caret,
             $"The caret is at {editor.CaretPosition}, not after the await:\n{text}");
-        window.Close();
     }
 
     /// <summary>A class with nothing wrong at its name, an unresolved type on one line, a problem nothing fixes on another, and
@@ -4076,10 +4449,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         """;
 
     /// <summary>The file's text typed over with <see cref="Unfixed"/>, unsaved, once its problems are marked.</summary>
-    private CodeEditor OpenUnfixed(out MainWindow window)
+    private CodeEditor OpenUnfixed(MainWindow window)
     {
-        MainWindow opened = window = project.Open("Bare.cs");
-        CodeEditor editor = opened.EditorArea.CodeEditor;
+        Open(window, "Bare.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
         editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, Unfixed.ReplaceLineEndings(editor.Document.LineEnding))], SelectionSet.Single(0));
         editor.Focus();
         Ui.WaitFor(() => editor.Markers.Any(m => m.Code == "CS0246") && editor.Markers.Any(m => m.Code == "CS0019"), () => $"the unresolved type's error and the operator's no type takes, not [{string.Join(", ", editor.Markers.Select(m => m.Message))}]");
@@ -4091,9 +4464,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// comment, while completion is open, in a library's code or with the setting off. It goes at the first move to another
     /// line and is asked for once the caret rests; it stands in the bookmarks' strip, and no text moves for it. Lit, it covers
     /// a bookmark there whole; unlit, it leaves the bookmark; one toggled at the caret shows at once, until the caret moves.</summary>
-    private void A_light_bulb_stands_beside_the_carets_line_where_fixes_and_refactorings_are_listed_lit_for_a_fix_and_a_click_on_it_opens_the_list()
+    private void A_light_bulb_stands_beside_the_carets_line_where_fixes_and_refactorings_are_listed_lit_for_a_fix_and_a_click_on_it_opens_the_list(MainWindow window)
     {
-        CodeEditor editor = OpenUnfixed(out MainWindow window);
+        CodeEditor editor = OpenUnfixed(window);
         string Marked() => window.Assist.FixMark is var (_, line, lit) ? $"{(lit ? "lit" : "unlit")} at {line + 1}" : "none";
         void Rests(string after, string expected)
         {
@@ -4136,6 +4509,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.True(ToolTip.GetServiceEnabled(mark), "The bulb's tip stays away once the list its click opened has closed");
             Assert.Equal(clicked, Listed());
         }
+        // Leave the pointer off line 5's bulb so later pixel checks compare the bulb itself rather than hover state.
+        window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
 
         Ui.Press(window, "DOWN");
         Assert.True(window.Assist.FixMark is null, $"The bulb stands {Marked()} as the caret goes to another line, where it goes at the first move");
@@ -4211,7 +4586,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.EditorArea.Active is { IsDecompiled: true }, () => $"a library's code, not {window.EditorArea.Active?.Path}");
         Ui.Settle();
         Assert.True(window.Assist.FixMark is null, $"The bulb stands {Marked()} in a library's code, which takes no change");
-        window.Close();
 
         // The bookmarks' strip beside line 5, as it is drawn.
         byte[] Strip()
@@ -4226,9 +4600,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>The card over a problem (#3114): under its message the first fix by its own title, which a click makes, and Show
     /// Fixes and Refactorings with its keys, which opens the whole list there; Tab and Enter reach both, as any of a card's
     /// links; a problem nothing fixes is its message alone.</summary>
-    private void A_problems_hover_card_offers_its_first_fix_by_name_and_the_whole_list_and_one_with_no_fix_its_message_alone()
+    private void A_problems_hover_card_offers_its_first_fix_by_name_and_the_whole_list_and_one_with_no_fix_its_message_alone(MainWindow window)
     {
-        CodeEditor editor = OpenUnfixed(out MainWindow window);
+        CodeEditor editor = OpenUnfixed(window);
         string Links() => string.Join(" | ", window.Assist.HoverCard?.GetVisualDescendants().OfType<Button>().Select(b => b.Content as string) ?? []);
         void Over(string after)
         {
@@ -4273,15 +4647,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Settle();
             Assert.True(Links().Length == 0, $"The card of a problem nothing fixes offers '{Links()}' over '{problem}'");
         }
-        window.Close();
     }
 
     /// <summary>A problem's card whose fixes come after it shows, the server's answer held back: its message stands where it
     /// stood as they come, under its line with room there, over it with none, and over it where the room holds the message
     /// but not the fixes too, the side chosen with them counted in.</summary>
-    private void A_problems_card_holds_still_as_its_fixes_come_under_its_line_over_it_and_at_the_editors_foot()
+    private void A_problems_card_holds_still_as_its_fixes_come_under_its_line_over_it_and_at_the_editors_foot(MainWindow window)
     {
-        (MainWindow window, CodeEditor editor, int at) = OpenLow("new Unknown()", "CS0246");
+        (CodeEditor editor, int at) = OpenLow(window, "new Unknown()", "CS0246");
         int line = editor.Document.Snapshot.GetLineFromOffset(at);
         double alone = 0;
         foreach ((string place, bool over) in new[] { ("under its line", false), ("over its line", true), ("at the editor's foot", true) })
@@ -4311,7 +4684,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
             Ui.WaitFor(() => window.Assist.HoverCard is null, $"the card {place} gone with the pointer");
         }
-        window.Close();
 
         Point Message(Control card) => card.GetVisualDescendants().OfType<SelectableWords>().First(w => w.Text?.StartsWith("CS0246", StringComparison.Ordinal) == true).TranslatePoint(default, window)!.Value;
     }
@@ -4319,10 +4691,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>A problem's card whose fix has a title wider than any card: the title ends in an ellipsis within the card,
     /// whole in its words, alone and in a split, and the fixes stand at the card's foot under its line and at its head over
     /// it, so its message is what stands beside the code.</summary>
-    private void A_long_fixs_title_ends_within_its_problems_card_alone_and_in_a_split_the_fixes_away_from_the_cards_line()
+    private void A_long_fixs_title_ends_within_its_problems_card_alone_and_in_a_split_the_fixes_away_from_the_cards_line(MainWindow window)
     {
         const string Long = "ComputeTheTotalOfEveryOutstandingInvoiceLineIncludingTaxesAndShippingForTheCustomer";
-        (MainWindow window, CodeEditor editor, int at) = OpenLow($"{Long}(2)", "CS0103");
+        (CodeEditor editor, int at) = OpenLow(window, $"{Long}(2)", "CS0103");
         foreach (bool split in (bool[])[false, true])
         {
             if (split)
@@ -4349,7 +4721,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 Ui.WaitFor(() => window.Assist.HoverCard is null, $"the card {place} gone with the pointer");
             }
         }
-        window.Close();
     }
 
     /// <summary>Plain text has no light bulb, nothing being offered there; renamed into C#, the file has one at the caret, which
@@ -4374,24 +4745,24 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Bare.cs typed over with a class far down whose field is given <paramref name="value"/>, once its problem is marked
     /// with <paramref name="code"/>, and the offset two characters into what names nothing there.</summary>
-    private (MainWindow Window, CodeEditor Editor, int At) OpenLow(string value, string code)
+    private (CodeEditor Editor, int At) OpenLow(MainWindow window, string value, string code)
     {
-        MainWindow window = project.Open("Bare.cs");
+        Open(window, "Bare.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string filler = string.Concat(Enumerable.Repeat("// Nothing here.\n", 80));
         string text = $"{filler}static class Low\n{{\n    static readonly object low = {value};\n}}\n{filler}";
         editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, text.ReplaceLineEndings(editor.Document.LineEnding))], SelectionSet.Single(0));
         editor.Focus();
         Ui.WaitFor(() => editor.Markers.Any(m => m.Code == code), $"{code} on {value}");
-        return (window, editor, editor.Markers.First(m => m.Code == code).Range.Start + 2);
+        return (editor, editor.Markers.First(m => m.Code == code).Range.Start + 2);
     }
 
     /// <summary>Show Fixes and Refactorings pressed three times while the server's answer is held (#3122): the later
     /// presses wait for the first one's question, so the server answers one for the caret, not a second, and one list
     /// opens once the answer comes; pressed after that, it asks again.</summary>
-    private void Show_fixes_pressed_again_while_its_list_is_asked_for_asks_the_server_once()
+    private void Show_fixes_pressed_again_while_its_list_is_asked_for_asks_the_server_once(MainWindow window)
     {
-        CodeEditor editor = OpenUnfixed(out MainWindow window);
+        CodeEditor editor = OpenUnfixed(window);
         Ui.PlaceAfter(editor, "StringBui");
         Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit, "the lit bulb beside the unresolved type, its own question answered");
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
@@ -4422,14 +4793,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Run(window, AppActions.QuickFix);
         Ui.WaitFor(() => second.IsCompleted && window.Assist.Offered.Count > 0, "the list asked for again at a press after the answer");
         Ui.Press(window, "ESCAPE");
-        window.Close();
     }
 
     /// <summary>Choose Color… at a colour whose type is unresolved (#3390) stands at the list's end, after the server's fixes
     /// of the error and all that joins them, so the list opens with the error's first fix chosen, which Enter makes.</summary>
-    private void Choose_color_at_an_unresolved_colour_stands_after_the_errors_fixes_the_list_opening_on_them()
+    private void Choose_color_at_an_unresolved_colour_stands_after_the_errors_fixes_the_list_opening_on_them(MainWindow window)
     {
-        MainWindow window = project.Open("Bare.cs");
+        Open(window, "Bare.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, "static class Tinted\n{\n    public static object Tint => Colors.RoyalBlue;\n}\n".ReplaceLineEndings(editor.Document.LineEnding))],
             SelectionSet.Single(0));
@@ -4443,7 +4813,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(listed.Count > 1 && listed[^1] == choose, $"Once all has joined, the list at the colour offers [{string.Join("; ", listed)}], '{choose}' not after the error's fixes");
         Assert.True(window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().Single().ChosenAt == 0, "The list at the colour opened with a row chosen below its first, the error's fix");
         Ui.Press(window, "ESCAPE");
-        window.Close();
     }
 
     /// <summary>Whether a request asks for the first part of a C# file's fixes and refactorings at a caret's place
@@ -4467,9 +4836,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>The list of fixes at a warning, the answer to its last part held (#3122): the list opens with what the
     /// server finds first, the fix, while the rest is held; the rest, the suppressions among it, joins at its end with the
     /// list where it stood, its rows where they were and the row chosen still chosen; and one of them, chosen, is made.</summary>
-    private void Show_fixes_lists_what_the_server_finds_first_and_the_rest_joins_without_the_chosen_row_moving()
+    private void Show_fixes_lists_what_the_server_finds_first_and_the_rest_joins_without_the_chosen_row_moving(MainWindow window)
     {
-        MainWindow window = project.Open("Bare.cs");
+        Open(window, "Bare.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.ApplyEdits([new TextEdit(0, editor.Document.Snapshot.Length, Unused.ReplaceLineEndings(editor.Document.LineEnding))], SelectionSet.Single(0));
         editor.Focus();
@@ -4525,20 +4894,20 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "ENTER");
         Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("#pragma warning disable CS0219", StringComparison.Ordinal),
             () => $"the warning suppressed in the source ({window.Status}):\n{editor.Document.Snapshot}");
-        window.Close();
     }
 
     /// <summary>Show Fixes and Refactorings pressed while the light bulb's question of the same place waits for its answer
     /// (#3122): the list takes that question over, so the server answers one for the caret, never a second, and the list
     /// opens as that one answer comes.</summary>
-    private void Show_fixes_takes_over_the_question_the_light_bulb_has_in_flight()
+    private void Show_fixes_takes_over_the_question_the_light_bulb_has_in_flight(MainWindow window)
     {
-        CodeEditor editor = OpenUnfixed(out MainWindow window);
+        CodeEditor editor = OpenUnfixed(window);
         Ui.PlaceAfter(editor, "StringBui");
         Ui.WaitFor(() => window.Assist.FixMark is var (_, _, lit) && lit, "the lit bulb beside the unresolved type, its own question answered");
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
         (int line, int column) = (editor.CaretPosition.Line, editor.CaretPosition.Column + 1);
-        bool AtCaret(object asked) => FirstPartAt(asked, line, column);
+        bool active = true;
+        bool AtCaret(object asked) => Volatile.Read(ref active) && FirstPartAt(asked, line, column);
         TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task first = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction, AtCaret, released.Task);
         Task second = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.CodeAction, AtCaret, released.Task);
@@ -4554,13 +4923,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
         finally
         {
+            Volatile.Write(ref active, false);
             released.TrySetResult();
         }
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the list, once the server answered the one question");
         Assert.True(window.Assist.Offered[0] == "using System.Text;", $"The list begins with {window.Assist.Offered[0]}, not the using the line lacks");
         Assert.Single(window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>());
         Ui.Press(window, "ESCAPE");
-        window.Close();
     }
 
     /// <summary>Show Fixes and Refactorings asked as though the file's project had yet to compile, as a load ends (#3307), the
@@ -4568,9 +4937,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// project's kept types offer for the name at the caret, saying what is coming; as the server answers, a kept using it
     /// does not offer goes, its own rows join, none of them twice, and the types are kept again from the server; and a kept
     /// using chosen is made by the server's own fix. Asked at a call, the list opens on the refactorings that bind nothing.</summary>
-    private void Show_fixes_before_the_project_has_compiled_opens_at_once_on_the_kept_using_and_what_binds_nothing_and_the_servers_own_answer_replaces_it()
+    private void Show_fixes_before_the_project_has_compiled_opens_at_once_on_the_kept_using_and_what_binds_nothing_and_the_servers_own_answer_replaces_it(MainWindow window)
     {
-        CodeEditor editor = OpenUnfixed(out MainWindow window);
+        CodeEditor editor = OpenUnfixed(window);
         OpenDocument file = window.EditorArea.Active!;
         string project = window.ProjectOf(file.Path)!.Path;
         string kept = Passenger.App.CSharp.ImportIndex.PathOf(project);
@@ -4630,7 +4999,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Passenger.Lsp.LspDocument.AsIfUncompiled = false;
             File.Delete(kept);
         }
-        window.Close();
     }
 
     /// <summary>An editor scrolled so a line stands with as much room <paramref name="under"/> it to the editor's foot.</summary>
@@ -4642,9 +5010,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>A name two namespaces declare: the list holds their usings before Generate type's part comes, more than three
     /// actions, so its choices are a second list, and the one chosen there is made.</summary>
-    private void A_fix_with_choices_offers_them_as_a_second_list_and_makes_the_one_chosen()
+    private void A_fix_with_choices_offers_them_as_a_second_list_and_makes_the_one_chosen(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument program = window.EditorArea.Active!;
         Ui.PlaceAfter(editor, "Helper.Twice(2);");
@@ -4661,15 +5029,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("class Timer", StringComparison.Ordinal), "Timer to be generated");
         string text = editor.Document.Snapshot.ToString();
         Assert.True(text.Contains("}\n\ninternal class Timer\n{\n}", StringComparison.Ordinal), $"Timer was not generated beside Program:\n{text}");
-        window.Close();
     }
 
     /// <summary>Under System.Linq's using, FirstOrDefaultAsync on an IQueryable binds to .NET's AsyncEnumerable, which takes
     /// no IQueryable (CS0411), as EF Core's does without its using: Quick Fix offers the using of the namespace whose
     /// extension method takes it, and choosing it ends the error.</summary>
-    private void A_call_bound_only_to_another_receivers_extension_method_is_offered_the_using_of_one_that_takes_its_own()
+    private void A_call_bound_only_to_another_receivers_extension_method_is_offered_the_using_of_one_that_takes_its_own(MainWindow window)
     {
-        MainWindow window = project.Open("Queried.cs");
+        Open(window, "Queried.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument queried = window.EditorArea.Active!;
         Ui.PlaceAfter(editor, "n > 1).FirstOrDefault");
@@ -4683,12 +5050,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => editor.Document.Snapshot.ToString().StartsWith("using System.Linq;\nusing Queries;\n", StringComparison.Ordinal),
             () => $"Queries' using to be written under System.Linq's:\n{editor.Document.Snapshot}");
         Ui.WaitFor(() => !Uninferred(), "the call to bind to Queries' FirstOrDefaultAsync once its using is written");
-        window.Close();
     }
 
-    private void A_fix_the_language_server_will_not_make_once_chosen_says_why_in_the_status_bar()
+    private void A_fix_the_language_server_will_not_make_once_chosen_says_why_in_the_status_bar(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument program = window.EditorArea.Active!;
         Ui.PlaceAfter(editor, "Helper.Twice(2);");
@@ -4706,12 +5072,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             $"the status bar to say the fix was not made (it says {window.Status})");
         Assert.StartsWith("Generate method 'Thrice' was not applied: the language server refused it: ", window.Status, StringComparison.Ordinal);
         Assert.DoesNotContain("Thrice(", File.ReadAllText(project.PathOf("Helper.cs")), StringComparison.Ordinal);
-        window.Close();
     }
 
-    private void Fix_all_offers_its_scopes_and_fixes_every_occurrence_in_the_one_chosen()
+    private void Fix_all_offers_its_scopes_and_fixes_every_occurrence_in_the_one_chosen(MainWindow window)
     {
-        MainWindow window = project.Open("Loop.cs");
+        Open(window, "Loop.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument loop = window.EditorArea.Active!;
         Ui.PlaceAfter(editor, "int total = 0;");
@@ -4727,14 +5092,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Contains("Solution", window.Assist.Offered);
         Choose(window, "Document");
         Ui.WaitFor(() => editor.Document.Snapshot.ToString().Contains("int one = 1; int two = 2;", StringComparison.Ordinal), "both casts removed");
-        window.Close();
     }
 
-    private void Fix_all_in_the_solution_reaching_a_file_not_open_is_undone_in_every_file_it_changed_at_once()
+    private void Fix_all_in_the_solution_reaching_a_file_not_open_is_undone_in_every_file_it_changed_at_once(MainWindow window)
     {
         string closed = project.PathOf("Casts.cs");
         string casts = File.ReadAllText(closed);
-        MainWindow window = project.Open("Loop.cs");
+        Open(window, "Loop.cs");
         List<string> asked = [];
         window.Confirm = (title, _, _) =>
         {
@@ -4762,13 +5126,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Equal(typed, editor.Document.Snapshot.ToString());
         string after = File.ReadAllText(closed);
         Assert.True(after == casts, $"Undo left the Fix All's change in Casts.cs, which was not open, with no way back but Local History:\n{after}");
-        window.Close();
+        WaitHeld(window, closed, casts);
     }
 
-    private void Through_mcp_an_action_with_choices_lists_them_asks_for_one_and_applies_the_one_named()
+    private void Through_mcp_an_action_with_choices_lists_them_asks_for_one_and_applies_the_one_named(MainWindow window, AppSettings defaults)
     {
-        string source = File.ReadAllText(project.PathOf("Program.cs"));
-        MainWindow window = project.Open("Program.cs");
+        string programPath = project.PathOf("Program.cs");
+        string source = File.ReadAllText(programPath);
+        Open(window, "Program.cs");
         try
         {
             CodeEditor editor = window.EditorArea.CodeEditor;
@@ -4787,13 +5152,13 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
             string applied = Await(tools.ApplyCodeAction("Program.cs", 5, column, "Generate type 'Foo'", choice: "Generate nested class 'Foo'"), "the action");
             Assert.Equal("Applied 'Generate type 'Foo'' (Generate nested class 'Foo') to 1 file", applied);
-            string saved = File.ReadAllText(project.PathOf("Program.cs"));
+            string saved = File.ReadAllText(programPath);
             Assert.True(saved.Contains("    private class Foo\n    {\n    }\n}", StringComparison.Ordinal), $"Foo was not nested in Program, and saved:\n{saved}");
         }
         finally
         {
-            window.Close();
-            File.WriteAllText(project.PathOf("Program.cs"), source);
+            ResetWindow(window, defaults);
+            File.WriteAllText(programPath, source);
         }
     }
 
@@ -4801,9 +5166,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// Fixes and Refactorings' list and the rename box once Find Action, closed, has given them back the keys they had, and
     /// Generate's once the Explorer has them, which keeps them; Generate's list and the rename box close on a click away
     /// too, renaming nothing.</summary>
-    private void Escape_closes_the_lists_of_choices_and_the_rename_box_wherever_the_keys_are()
+    private void Escape_closes_the_lists_of_choices_and_the_rename_box_wherever_the_keys_are(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "int res");
         editor.Focus();
@@ -4860,7 +5225,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(window.Assist.Renaming is null, $"Escape with the keys back in the rename box left it open, holding {window.Assist.Renaming}");
         Ui.Settle();
         Assert.True(editor.Document.Snapshot.ToString() == point, $"The rename box closed by a click away or Escape renamed Y:\n{editor.Document.Snapshot}");
-        window.Close();
     }
 
     /// <summary>The row of the open list of choices that shows these words.</summary>
@@ -4896,9 +5260,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     private static string Said(TextBlock block) =>
         block.Text is { Length: > 0 } text ? text : string.Concat(block.Inlines?.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text) ?? []);
 
-    private void Parameter_info_keeps_a_sentence_apart_from_a_parameter_its_documentation_names_straight_after_it()
+    private void Parameter_info_keeps_a_sentence_apart_from_a_parameter_its_documentation_names_straight_after_it(MainWindow window)
     {
-        MainWindow window = project.Open("Joins.cs");
+        Open(window, "Joins.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "=> Join(");
         Ui.Run(window, AppActions.ParameterInfo);
@@ -4918,15 +5282,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.True(said.Contains("separator. separator is included", StringComparison.Ordinal) && !said.Contains("separator.separator", StringComparison.Ordinal),
                 $"String.Join's Parameter Info reads 'separator.separator':\n{said}");
         }
-        window.Close();
     }
 
     /// <summary>A documentation comment's /// and tags, its attributes' names, their values and its words each take a colour
     /// of their own from the file's parse, four colours apart in either look; and the names a cref holds take the server's
     /// colours of what they name, as their declarations and calls have them.</summary>
-    private void A_documentation_comments_tags_attributes_names_and_values_and_words_take_colours_of_their_own_and_a_crefs_names_keep_those_of_what_they_name()
+    private void A_documentation_comments_tags_attributes_names_and_values_and_words_take_colours_of_their_own_and_a_crefs_names_keep_those_of_what_they_name(MainWindow window)
     {
-        MainWindow window = project.Open("Worker.cs");
+        Open(window, "Worker.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string text = editor.Document.Snapshot.ToString();
         TokenKind? KindAt(int offset) => editor.Highlighter!.GetSpans(editor.Document.Snapshot, offset, 1)
@@ -4956,12 +5319,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             () => $"the server's colours on the cref's names, which are {KindAt(worker)} and {KindAt(reset)}");
         Assert.Equal(KindAt(At("class Worker", "class ".Length)), KindAt(worker));
         Assert.Equal(KindAt(At("=> Reset", "=> ".Length)), KindAt(reset));
-        window.Close();
     }
 
-    private void Documentation_shows_its_tags_in_the_hover_completion_and_parameter_cards_tags_written_escaped_too()
+    private void Documentation_shows_its_tags_in_the_hover_completion_and_parameter_cards_tags_written_escaped_too(MainWindow window)
     {
-        MainWindow window = project.Open("Documented.cs");
+        Open(window, "Documented.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Uri guide = new("https://example.test/guide?x=1&y=2");
 
@@ -5016,7 +5378,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Assist.SignatureText?.Contains("The value", StringComparison.Ordinal) == true, "Echo's parameter documentation");
         AssertDocumentation(window.Assist.SignatureCard!, "value", "parameter guide", guide);
         AssertRows(window.Assist.SignatureText!, "T", "The input type");
-        window.Close();
 
         // A table's row: its term, a dash and its description, a line of their own.
         static void AssertRows(string said, params string[] cells)
@@ -5079,9 +5440,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// part under its heading in that order, a parameter's name a link. The pointer's card grows into it at its Show Full
     /// Documentation link, clicked or reached by Tab, the keys kept, or at once by Settings (#2963); one whose whole says no
     /// more than a hover offers none. Each writes an exception's type as C# does (#2973).</summary>
-    private void Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_which_the_hover_card_grows_into_at_its_link_or_by_settings()
+    private void Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_which_the_hover_card_grows_into_at_its_link_or_by_settings(MainWindow window)
     {
-        MainWindow window = project.Open("Documented.cs");
+        Open(window, "Documented.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "public static int Sca");
         Ui.Run(window, AppActions.QuickDocumentation);
@@ -5154,7 +5515,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Border automatic = window.Assist.HoverCard!;
         Assert.Single(automatic.GetVisualDescendants().OfType<ColouredCode>(), c => c.Code == "int twice = Scale<int>(2, 2);");
         Assert.DoesNotContain(automatic.GetVisualDescendants().OfType<Button>(), IsExpandButton);
-        window.Close();
 
         void HoverAgain(int? at = null)
         {
@@ -5235,9 +5595,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// hints off and on again, parameter name hints staying; the caret steps
     /// across a hint as one place and typing at a name keeps its type after it; and a literal argument shows its
     /// parameter's name before it, the text after making room, until Settings turns them off.</summary>
-    private void Type_and_parameter_name_hints_show_where_Rider_shows_them_make_room_step_as_one_place_and_go_with_Settings()
+    private void Type_and_parameter_name_hints_show_where_Rider_shows_them_make_room_step_as_one_place_and_go_with_Settings(MainWindow window)
     {
-        MainWindow window = project.Open("Inferred.cs");
+        Open(window, "Inferred.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string code = editor.Document.Snapshot.ToString();
         int After(string text) => code.IndexOf(text, StringComparison.Ordinal) + text.Length;
@@ -5342,15 +5702,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
         editor.ShowParameterHints = false;
         Assert.Equal(character, Step(literal - 1), 3);
-        window.Close();
     }
 
     /// <summary>With Settings showing neither kind of hint, typing with pauses asks the server for none, though each pause
     /// still pulls the file's diagnostics; turning parameter name hints on brings them at once, the server asked for that
     /// kind alone, and turning type name hints on brings those too. Counted in the protocol's own trace.</summary>
-    private void With_both_kinds_of_hint_off_no_hints_are_asked_for_and_turning_one_on_brings_its_hints_at_once()
+    private void With_both_kinds_of_hint_off_no_hints_are_asked_for_and_turning_one_on_brings_its_hints_at_once(MainWindow window)
     {
-        MainWindow window = project.Open("Inferred.cs");
+        Open(window, "Inferred.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string code = editor.Document.Snapshot.ToString();
         int name = code.IndexOf("var total", StringComparison.Ordinal) + "var total".Length;
@@ -5405,13 +5764,12 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         finally
         {
             Passenger.Lsp.LanguageServer.Trace = null;
-            window.Close();
         }
     }
 
-    private void Extend_selection_grows_through_the_code_around_the_caret_and_shrink_takes_it_back()
+    private void Extend_selection_grows_through_the_code_around_the_caret_and_shrink_takes_it_back(MainWindow window)
     {
-        MainWindow window = project.Open("Loop.cs");
+        Open(window, "Loop.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "            to");
         string Selected() => editor.Document.Snapshot.GetText(editor.Selections.Primary.Start, editor.Selections.Primary.Length);
@@ -5437,16 +5795,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.Run(window, AppActions.ShrinkSelection);
         }
         Assert.True(editor.Selections.Primary.IsEmpty);
-        window.Close();
     }
 
     /// <summary>Live and postfix templates in one window: an abbreviation and Tab become a live template where it
     /// belongs (prop in a type's body, cw in a method's); a live template fills every place of a variable at once, Tab
     /// goes on and back, and a caret moved away ends it; and a postfix template after an expression and a dot wraps it
     /// where it fits, asking which expression when more than one could be meant.</summary>
-    private void Live_and_postfix_templates_expand_where_they_belong_fill_their_variables_and_wrap_what_they_follow()
+    private void Live_and_postfix_templates_expand_where_they_belong_fill_their_variables_and_wrap_what_they_follow(MainWindow window)
     {
-        MainWindow window = project.Open("Point.cs");
+        Open(window, "Point.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Text() => editor.Document.Snapshot.ToString();
         string Selected() => editor.Document.Snapshot.GetText(editor.Selections.Primary.Start, editor.Selections.Primary.Length);
@@ -5541,12 +5898,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, "ESCAPE");
         Ui.Press(window, "TAB");
         Assert.DoesNotContain("if (", Text(), StringComparison.Ordinal);
-        window.Close();
     }
 
-    private void A_live_template_ends_when_its_editor_shows_another_file_and_enter_there_breaks_the_line()
+    private void A_live_template_ends_when_its_editor_shows_another_file_and_enter_there_breaks_the_line(MainWindow window)
     {
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "Helper.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "value * 2;");
         string helper = editor.Document.Snapshot.ToString();
@@ -5573,41 +5929,62 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Run(window, AppActions.NextTab);
         Assert.False(editor.IsInSnippet, "Loop.cs's template took up again after its file was left");
         Assert.Equal(loop, editor.Document.Snapshot.ToString());
-        window.Close();
     }
 
     /// <summary>A class and its caller another program wrote a moment ago (an agent in the terminal), heard by the window but
     /// not yet taken into the project by the language server: Find Usages on the class's method, opened at once, lists the
     /// caller too, where an answer from the server's Miscellaneous Files lists the declaration alone.</summary>
-    private void Find_usages_in_a_file_another_program_has_just_written_lists_the_caller_it_wrote_beside_it()
+    private void Find_usages_in_a_file_another_program_has_just_written_lists_the_caller_it_wrote_beside_it(MainWindow window, AppSettings defaults)
     {
-        MainWindow window = project.Open("Program.cs");
+        string triangle = project.PathOf("Triangle.cs");
+        string useTriangle = project.PathOf("UseTriangle.cs");
+        Open(window, "Program.cs");
         HashSet<string> heard = new(StringComparer.Ordinal);
         EventHandler<FolderChanges> hear = (_, changes) => heard.UnionWith(changes.Paths.Select(Path.GetFileName).OfType<string>());
         window.FolderWatcher!.Changed += hear;
-        File.WriteAllText(project.PathOf("Triangle.cs"), "class Triangle\n{\n    public static Triangle Make() => new();\n}\n");
-        File.WriteAllText(project.PathOf("UseTriangle.cs"), "static class UseTriangle\n{\n    public static Triangle Run() => Triangle.Make();\n}\n");
-        Ui.PumpUntil(() => heard.Contains("Triangle.cs") && heard.Contains("UseTriangle.cs"), "the folder's watcher to hear of both files");
-        window.FolderWatcher.Changed -= hear;
-        window.OpenFile(project.PathOf("Triangle.cs"));
-        Ui.PlaceAfter(window.EditorArea.CodeEditor, "Triangle Ma");
-        Ui.Run(window, AppActions.FindUsages);
-        Ui.WaitFor(() => window.Find.Rows.Any(r => r.Usage is not null), "the usages in the Find window");
-        string[] usages = [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => r.Label)];
-        Assert.True(usages.Contains("public static Triangle Run() => Triangle.Make();"),
-            $"Find Usages on a method just written missed the caller written beside it, so a rename would leave it behind: [{string.Join("; ", usages)}] ({window.Status})");
-        window.Close();
+        try
+        {
+            File.WriteAllText(triangle, "class Triangle\n{\n    public static Triangle Make() => new();\n}\n");
+            File.WriteAllText(useTriangle, "static class UseTriangle\n{\n    public static Triangle Run() => Triangle.Make();\n}\n");
+            Ui.PumpUntil(() => heard.Contains("Triangle.cs") && heard.Contains("UseTriangle.cs"), "the folder's watcher to hear of both files");
+            window.FolderWatcher.Changed -= hear;
+            window.OpenFile(triangle);
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "Triangle Ma");
+            int searchesBefore = window.Find.Searches.Count;
+            Ui.Run(window, AppActions.FindUsages);
+            Ui.WaitFor(() => window.Find.Searches.Count > searchesBefore && window.Find.Rows.Any(r => r.Usage is not null), "the usages in the Find window");
+            string[] usages = [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => r.Label)];
+            Assert.True(usages.Contains("public static Triangle Run() => Triangle.Make();"),
+                $"Find Usages on a method just written missed the caller written beside it, so a rename would leave it behind: [{string.Join("; ", usages)}] ({window.Status})");
+            ResetWindow(window, defaults);
+            File.Delete(triangle);
+            File.Delete(useTriangle);
+            WaitDropped(window, [triangle, useTriangle]);
+        }
+        finally
+        {
+            window.FolderWatcher.Changed -= hear;
+            if (File.Exists(triangle))
+            {
+                File.Delete(triangle);
+            }
+            if (File.Exists(useTriangle))
+            {
+                File.Delete(useTriangle);
+            }
+        }
     }
 
     /// <summary>Find Usages' keys put the keys on its results, the first usage chosen, so Down goes on to the next usage
     /// and Enter opens it, where the keys stayed in the editor and Down moved its caret.</summary>
-    private void Find_usages_gives_its_results_the_keys_so_Down_and_Enter_open_the_next_usage()
+    private void Find_usages_gives_its_results_the_keys_so_Down_and_Enter_open_the_next_usage(MainWindow window)
     {
-        MainWindow window = project.Open("Loop.cs");
+        Open(window, "Loop.cs");
         FindView find = window.Find;
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "int tot");
+        int searchesBefore = find.Searches.Count;
         Ui.Run(window, AppActions.FindUsages);
-        Ui.WaitFor(() => find.Rows.Count(r => r.Usage is not null) == 3, "the usages in the Find window");
+        Ui.WaitFor(() => find.Searches.Count > searchesBefore && find.Rows.Count(r => r.Usage is not null) == 3, "the usages in the Find window");
         Avalonia.Controls.ListBox list = find.GetVisualDescendants().OfType<Avalonia.Controls.ListBox>().Single();
         Assert.True(window.FocusManager?.GetFocusedElement() is Avalonia.Visual focused && list.IsVisualAncestorOf(focused),
             $"Find Usages left the keys on {window.FocusManager?.GetFocusedElement()?.GetType().Name}, not its results");
@@ -5624,12 +6001,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(window.EditorArea.CodeEditor.CaretPosition == new TextPosition(second.Line, second.Column) && window.EditorArea.CodeEditor.IsFocused,
             $"Down and Enter in Find Usages' results left the caret at {window.EditorArea.CodeEditor.CaretPosition}, not at the second usage {second.Line}:{second.Column}");
         Assert.Equal(File.ReadAllText(project.PathOf("Loop.cs")), window.EditorArea.Active!.Text.Snapshot.ToString());
-        window.Close();
     }
 
-    private void Call_and_type_hierarchies_show_who_calls_a_method_and_what_derives_from_a_type()
+    private void Call_and_type_hierarchies_show_who_calls_a_method_and_what_derives_from_a_type(MainWindow window)
     {
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "Helper.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "static int Tw");
         Assert.Null(Ui.Await(window.ShowCallHierarchyAsync(), "the call hierarchy"));
@@ -5663,16 +6039,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => square.IsCompleted, "Square's type hierarchy");
         Assert.True(window.Hierarchy.IsFirst && window.Hierarchy.Rows.Any(r => r.Depth == 1 && r.Node.Item.Name.Contains("IShape", StringComparison.Ordinal)),
             "Type Hierarchy of a class implementing an interface was to open on its supertypes, IShape among them");
-        window.Close();
     }
 
     /// <summary>Call Hierarchy at a use of a method declared in another file shows it and its callers as at its declaration,
     /// and at a record's positional property, from a use in another file or at its declaration, shows the property with the
     /// members that read or set it, as for any property, by file then line on every ask, two calls of one caller told apart by
     /// their lines in a narrow pane; what the property calls is nothing, as an auto-property's.</summary>
-    private void Call_hierarchy_at_a_use_in_another_file_and_at_a_records_positional_property_shows_its_callers()
+    private void Call_hierarchy_at_a_use_in_another_file_and_at_a_records_positional_property_shows_its_callers(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "Helper.Tw");
         Assert.Null(Ui.Await(window.ShowCallHierarchyAsync(), "the call hierarchy at a use of Twice"));
         Assert.Equal(["Helper.Twice(int) Helper.cs:3", "  Program.Main() Program.cs:5"], Listed());
@@ -5690,17 +6065,24 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
 
         // #2788: in the smallest window's narrowed side, Headline's two calls each read their own line, what they are in giving way first.
-        window.Width = MainWindow.SmallestWidth;
-        window.DockHost.Apply(window.DockHost.Capture() with { RightWidth = 200, Wide = null });
-        Ui.Settle();
-        string[] places = [.. window.Hierarchy.GetVisualDescendants().OfType<ListBoxItem>().Where(row => row.DataContext is HierarchyRow { Node.Item.Name: "Release.Headline" })
-            .SelectMany(row => row.GetVisualDescendants().OfType<TextBlock>().Where(text => text.Text?.StartsWith("Releases.cs:", StringComparison.Ordinal) == true
-                && !text.TextLayout.TextLines.Any(line => line.HasCollapsed))).Select(text => text.Text!)];
-        Assert.True(places.SequenceEqual(["Releases.cs:4", "Releases.cs:5"]), $"Headline's two calls read [{string.Join("; ", places)}] whole in a narrow Hierarchy window, not each its line");
-        Task callees = window.Hierarchy.ChooseAsync(first: false);
-        Ui.WaitFor(() => callees.IsCompleted, "what Release.Version calls");
-        Assert.Equal(["Release.Version Releases.cs:1"], Listed());
-        window.Close();
+        Passenger.App.Docking.DockLayout standing = window.DockHost.Capture();
+        try
+        {
+            window.Width = MainWindow.SmallestWidth;
+            window.DockHost.Apply(standing with { RightWidth = 200, Wide = null });
+            Ui.Settle();
+            string[] places = [.. window.Hierarchy.GetVisualDescendants().OfType<ListBoxItem>().Where(row => row.DataContext is HierarchyRow { Node.Item.Name: "Release.Headline" })
+                .SelectMany(row => row.GetVisualDescendants().OfType<TextBlock>().Where(text => text.Text?.StartsWith("Releases.cs:", StringComparison.Ordinal) == true
+                    && !text.TextLayout.TextLines.Any(line => line.HasCollapsed))).Select(text => text.Text!)];
+            Assert.True(places.SequenceEqual(["Releases.cs:4", "Releases.cs:5"]), $"Headline's two calls read [{string.Join("; ", places)}] whole in a narrow Hierarchy window, not each its line");
+            Task callees = window.Hierarchy.ChooseAsync(first: false);
+            Ui.WaitFor(() => callees.IsCompleted, "what Release.Version calls");
+            Assert.Equal(["Release.Version Releases.cs:1"], Listed());
+        }
+        finally
+        {
+            window.DockHost.Apply(standing);
+        }
 
         string[] Listed() => [.. window.Hierarchy.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{r.Node.Item.Name} {Path.GetFileName(r.Node.Path)}:{r.Node.Where.Line + 1}")];
     }
@@ -5708,9 +6090,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>Inspect This, from its keys, offers at the caret what its symbol has to inspect: at a method its value's origins
     /// and destinations beside its callers and callees, at a local its value's alone. The method's value goes where each call
     /// of it lands whole (Main's local) and comes from what it returns; the local's comes from its declaration.</summary>
-    private void Inspect_this_offers_what_the_carets_symbol_has_to_inspect_and_follows_where_its_value_comes_from_and_goes()
+    private void Inspect_this_offers_what_the_carets_symbol_has_to_inspect_and_follows_where_its_value_comes_from_and_goes(MainWindow window)
     {
-        MainWindow window = project.Open("Helper.cs");
+        Open(window, "Helper.cs");
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "static int Tw");
         Inspect(["Value Origins", "Value Destinations", "Callers", "Callees"], "Value Destinations");
         Ui.WaitFor(() => window.Hierarchy.Title == "Value of Twice" && window.Hierarchy.Rows.Count > 1, () => $"where Twice's value goes; the Hierarchy window shows "
@@ -5731,7 +6113,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Hierarchy.Title == "Value of result" && window.Hierarchy.Rows.Count > 1, () => $"where result's value comes from; the Hierarchy window shows "
             + $"{window.Hierarchy.Title}: [{string.Join("; ", Listed())}], the window saying {window.Status}");
         Assert.Equal(["result Program.cs:5", "  int result = Helper.Twice(2); Program.cs:5"], Listed());
-        window.Close();
 
         void Inspect(string[] offered, string chosen)
         {
@@ -5754,9 +6135,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// what crosses it from below, a row cut short whole in its tip; the types beside it say what they implement; a kind
     /// hidden leaves its edges out; Enter and a double click go to a row's code; an edit's new call shows once typing rests;
     /// a closed file opens it at its first type; its work tells what it came to.</summary>
-    private void The_dependency_map_opens_at_the_caret_and_reads_its_nodes_and_edges_as_the_compiler_binds_them()
+    private void The_dependency_map_opens_at_the_caret_and_reads_its_nodes_and_edges_as_the_compiler_binds_them(MainWindow window)
     {
-        MainWindow window = project.Open("Gauges.cs");
+        Open(window, "Gauges.cs");
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "static int Bo");
         // Its work is held until the map is read, and tells what it came to, as ide_action answers.
         Hearing heard = ActionWork.Hear();
@@ -5837,7 +6218,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Await(window.ShowDependencyMapAsync(new ActionContext(window.EditorArea.Active, window.EditorArea.CodeEditor, null, null, null) { ExplorerRow = shapes }),
             "the map of the closed Shapes.cs");
         Ui.WaitFor(() => map.Chosen?.Name == "IShape" && !map.IsReading, () => $"the map chosen at closed Shapes.cs's first type, not {map.Chosen?.Name ?? "nothing"} ({map.Said})");
-        window.Close();
         AnswersOutOfTurn();
 
         static string? TipOf(Control row) => row.GetVisualDescendants().Prepend(row).OfType<Control>().Select(c => ToolTip.GetTip(c)).OfType<string>().FirstOrDefault();
@@ -5848,9 +6228,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// opened from the Explorer shows the diagram as it was, its XML a bar's button away. Visual Studio's .cd shows its types
     /// where it places them, the one gone said, its compartments in the language in force, a drag or Alt and an arrow
     /// moving a place alone; an agent reads it; Rename renames a member at its declaration, its uses and the diagram too.</summary>
-    private void A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move_and_renames_a_member_through_rename()
+    private void A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move_and_renames_a_member_through_rename(MainWindow window)
     {
-        MainWindow window = project.Open("Figures.cs");
+        Open(window, "Figures.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         // Disc made to hold Points, which the diagram shows as a collection's line.
         const string corners = " public Point[] Corners = new Point[0];";
@@ -6068,7 +6448,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         editor.Select(new TextRange(at, corners.Length));
         Ui.Press(window, "BACK");
         Ui.Settle();
-        window.Close();
 
         void Run(string action, string told)
         {
@@ -6146,12 +6525,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// times the items costs the UI thread what it does in the shorter one, counted rather than timed. The lists differ in
     /// length alone: a class's members after its dot, listed whole by the server, its fields named alike, so both hold as
     /// many rows narrowed and show the same ones.</summary>
-    private void Typing_into_a_completion_list_narrows_it_off_the_UI_thread_in_the_rows_it_shows()
+    private void Typing_into_a_completion_list_narrows_it_off_the_UI_thread_in_the_rows_it_shows(MainWindow window)
     {
-        MainWindow window = Ui.OpenFolder(project.Folder, autosaves: false);
-        window.OpenFile(project.PathOf("Pantry.cs"));
-        Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         (int fewItems, long fewKey) = Narrowed(window, project.PathOf("Pantry.cs"));
         (int manyItems, long manyKey) = Narrowed(window, project.PathOf("Granary.cs"));
         TestContext.Current.TestOutputHelper?.WriteLine(
@@ -6161,7 +6536,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(manyKey - fewKey < (manyItems - fewItems) * 24L,
             $"A key narrowing a list of {manyItems} items allocated {manyKey / 1024} KB on the UI thread, against {fewKey / 1024} KB for {fewItems} items, "
             + $"{(manyKey - fewKey) / (manyItems - fewItems)} bytes for each item more: it scored them or made their rows there");
-        window.Close();
     }
 
     /// <summary>A class's members, listed after its dot typed in its own method, and narrowed a letter at a time: how many
@@ -6211,13 +6585,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// shows lays out only those that came onto the screen or left it: narrowing a class's members from 200 rows to 100, 10
     /// and 1 and widening them back costs the UI thread, key for key, less than a key that hands every row on screen another
     /// member does, counted rather than timed; so does each Down once the list scrolls, which hands each row the next member.</summary>
-    private void A_key_that_changes_how_many_rows_the_completion_list_shows_lays_out_only_the_rows_that_came_or_went()
+    private void A_key_that_changes_how_many_rows_the_completion_list_shows_lays_out_only_the_rows_that_came_or_went(MainWindow window)
     {
-        MainWindow window = Ui.OpenFolder(project.Folder, autosaves: false);
-        window.OpenFile(project.PathOf("Pantry.cs"));
+        Open(window, "Pantry.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
-        Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         Ui.PlaceAfter(editor, "        int total = 0;");
         editor.Focus();
         Ui.Press(window, "ENTER");
@@ -6274,7 +6645,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             $"A Down scrolling the completion list a row allocated {scrolled / 1024} KB on the UI thread, against {reworded / 1024} KB for a key handing every row on screen another member: "
             + "the scroll laid its rows out anew");
         Ui.Press(window, "ESCAPE");
-        window.Close();
 
         // The least the UI thread allocates from a key to the list it leaves drawn, the list then showing as many rows.
         long Key(string key, int rows)
@@ -6302,9 +6672,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>A completion list with room for fewer than its ten rows under its line and over it shows the rows the
     /// larger room has, inside the editor and clear of the line typed, and Down past them scrolls it, the row chosen
     /// still in sight.</summary>
-    private void A_completion_list_with_no_room_for_its_ten_rows_shows_those_that_fit_the_row_chosen_among_them()
+    private void A_completion_list_with_no_room_for_its_ten_rows_shows_those_that_fit_the_row_chosen_among_them(MainWindow window)
     {
-        MainWindow window = project.Open("Scenes.cs", height: 500);
+        window.Height = 500;
+        Open(window, "Scenes.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "// Typed here.");
         editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
@@ -6326,7 +6697,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Settle();
         InSight("its thirteenth row chosen");
         Ui.Press(window, "ESCAPE");
-        window.Close();
 
         // The list inside the editor's rows and clear of the line typed, the row chosen one of those it shows.
         void InSight(string when)
@@ -6349,7 +6719,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// other side, 960 wide over or under the list and its line, at 960x500 past the editor with its list, and Serialize's
     /// card, at the editor's foot and near its top, never at its least beside the list (#3062); over the window a gap from
     /// its edges and bars. Escape closes both and the editor takes the next key.</summary>
-    private void An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_where_it_shows_most_of_itself_clear_of_the_line_and_list_and_escape_closes_it()
+    private void An_items_card_taller_than_the_editor_beside_the_list_over_a_tool_window_settles_where_it_shows_most_of_itself_clear_of_the_line_and_list_and_escape_closes_it(MainWindow window, AppSettings defaults)
     {
         foreach ((double width, double height, string filter, double from) in new[]
         {
@@ -6359,15 +6729,18 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         {
             bool past = height == MainWindow.SmallestHeight;
             string item = filter.Length == 0 ? "Deserialize" : "Serialize";
-            MainWindow window = project.Open("Scenes.cs", width: width, height: height);
+            window.Width = width;
+            window.Height = height;
+            Open(window, "Scenes.cs");
             window.DockHost.Show(ToolWindowIds.Run);
             Ui.Settle();
             CodeEditor editor = window.EditorArea.CodeEditor;
             // Each size a popup at a line is laid out at, counted; one laid out without end is hidden, so the step fails rather than hangs.
             Dictionary<Control, int> sizes = [];
+            List<(Control Popup, EventHandler<SizeChangedEventArgs> Handler)> watching = [];
             foreach (Control popup in window.EditorArea.AssistLayer.Children.ToList())
             {
-                popup.SizeChanged += (_, _) =>
+                EventHandler<SizeChangedEventArgs> handler = (_, _) =>
                 {
                     sizes[popup] = sizes.GetValueOrDefault(popup) + 1;
                     if (sizes[popup] > EndlessSizes)
@@ -6375,61 +6748,73 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                         popup.IsVisible = false;
                     }
                 };
+                popup.SizeChanged += handler;
+                watching.Add((popup, handler));
             }
-            Ui.PlaceAfter(editor, "// Typed here.");
-            editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height * from)));
-            editor.Focus();
-            Ui.Press(window, "ENTER");
-            window.KeyTextInput("System.Text.Json.JsonSerializer.");
-            if (filter.Length > 0)
+            try
             {
-                Ui.WaitFor(() => window.Assist.IsCompletionOpen, "JsonSerializer's members listed");
-                window.KeyTextInput(filter);
-            }
-            Ui.WaitFor(() => sizes.Values.Any(n => n > EndlessSizes)
-                || (window.Assist.CompletionChosen == item && window.Assist.ItemCard?.GetVisualDescendants().OfType<ColouredCode>().Count() >= 8),
-                () => $"{item}'s card of overloads beside JsonSerializer's members, where it says {window.Assist.ItemDocumentation ?? "nothing"} at {width}x{height}");
-            Ui.Settle();
-            Border? card = window.Assist.ItemCard;
-            int laidOut = card is null ? sizes.Values.Max() : sizes.GetValueOrDefault(card);
-            Assert.True(card is not null && laidOut <= SettledSizes,
-                $"At {width}x{height} {item}'s card was laid out at another size {laidOut} times as it showed: placed again at every size it took, it never settles, and the window takes no key meanwhile");
-            Ui.Hold(TimeSpan.FromMilliseconds(250), "frames for a card placed again to show it");
-            Assert.True(sizes.GetValueOrDefault(card) == laidOut,
-                $"At {width}x{height} {item}'s card was laid out at another size {sizes.GetValueOrDefault(card) - laidOut} times once the window was quiet: it is placed again and again");
-            Rect room = new(editor.TranslatePoint(default, window)!.Value, editor.Bounds.Size);
-            (Rect list, Rect at) = window.Assist.ItemCardPlace!.Value;
-            Rect held = window.Assist.ItemCardRoom!.Value;
-            bool over = !room.Inflate(0.5).Contains(held);
-            Assert.True(held.Inflate(0.5).Contains(at) && (over || !past),
-                $"At {width}x{height} {item}'s card lies at {at}, past {(over ? $"its room over the window at {held}" : $"the editor's rows at {room}: its foot stands over the Run window")}");
-            Assert.True(new Rect(window.Bounds.Size).Deflate(Gaps.Normal - 0.5).Contains(at),
-                $"At {width}x{height} {item}'s card at {at} touches the window's edge or bars at {window.Bounds.Size}, where a popup over the window keeps a gap from them");
-            Rect typed = new(room.X, editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y, room.Width, editor.LineHeight);
-            Assert.False(at.Deflate(0.5).Intersects(typed) || at.Deflate(0.5).Intersects(list),
-                $"At {width}x{height} {item}'s card lies at {at}, over the {(at.Deflate(0.5).Intersects(typed) ? $"line typed at {typed}" : $"list and its filters at {list}")}: the person cannot see what they type or choose");
-            ScrollViewer scrolled = Assert.Single(card.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
-            if (!past && filter.Length == 0)
-            {
-                Assert.True(scrolled.Extent.Height > scrolled.Viewport.Height + 1,
-                    $"At {width}x{height} {item}'s card shows whole ({scrolled.Extent.Height:0.#} in {scrolled.Viewport.Height:0.#}), so the editor's room was not short for it");
-            }
-            // A card at its least beside the list is about a fifth of the narrowest window; anywhere else it shows more.
-            Assert.True(scrolled.Extent.Height <= scrolled.Viewport.Height + 1 || at.Width > MainWindow.SmallestWidth / 4,
-                $"At {width}x{height} {item}'s card stands {at.Width:0.#} wide beside its list, at its least, scrolling {scrolled.Extent.Height:0.#} in {scrolled.Viewport.Height:0.#}, where over or under them it would show more of itself");
-            // Its code broken only where it lays itself out, between tokens, never by the words' own wrapping inside a name.
-            string? within = card.GetVisualDescendants().OfType<ColouredCode>()
-                .FirstOrDefault(code => code.Child is TextBlock words && words.TextLayout.TextLines.Count > code.Shown.Split('\n').Length)?.Shown;
-            Assert.True(within is null, $"At {width}x{height} {item}'s card breaks its code inside a name:\n{within}");
+                Ui.PlaceAfter(editor, "// Typed here.");
+                editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height * from)));
+                editor.Focus();
+                Ui.Press(window, "ENTER");
+                window.KeyTextInput("System.Text.Json.JsonSerializer.");
+                if (filter.Length > 0)
+                {
+                    Ui.WaitFor(() => window.Assist.IsCompletionOpen, "JsonSerializer's members listed");
+                    window.KeyTextInput(filter);
+                }
+                Ui.WaitFor(() => sizes.Values.Any(n => n > EndlessSizes)
+                    || (window.Assist.CompletionChosen == item && window.Assist.ItemCard?.GetVisualDescendants().OfType<ColouredCode>().Count() >= 8),
+                    () => $"{item}'s card of overloads beside JsonSerializer's members, where it says {window.Assist.ItemDocumentation ?? "nothing"} at {width}x{height}");
+                Ui.Settle();
+                Border? card = window.Assist.ItemCard;
+                int laidOut = card is null ? sizes.Values.Max() : sizes.GetValueOrDefault(card);
+                Assert.True(card is not null && laidOut <= SettledSizes,
+                    $"At {width}x{height} {item}'s card was laid out at another size {laidOut} times as it showed: placed again at every size it took, it never settles, and the window takes no key meanwhile");
+                Ui.Hold(TimeSpan.FromMilliseconds(250), "frames for a card placed again to show it");
+                Assert.True(sizes.GetValueOrDefault(card) == laidOut,
+                    $"At {width}x{height} {item}'s card was laid out at another size {sizes.GetValueOrDefault(card) - laidOut} times once the window was quiet: it is placed again and again");
+                Rect room = new(editor.TranslatePoint(default, window)!.Value, editor.Bounds.Size);
+                (Rect list, Rect at) = window.Assist.ItemCardPlace!.Value;
+                Rect held = window.Assist.ItemCardRoom!.Value;
+                bool over = !room.Inflate(0.5).Contains(held);
+                Assert.True(held.Inflate(0.5).Contains(at) && (over || !past),
+                    $"At {width}x{height} {item}'s card lies at {at}, past {(over ? $"its room over the window at {held}" : $"the editor's rows at {room}: its foot stands over the Run window")}");
+                Assert.True(new Rect(window.Bounds.Size).Deflate(Gaps.Normal - 0.5).Contains(at),
+                    $"At {width}x{height} {item}'s card at {at} touches the window's edge or bars at {window.Bounds.Size}, where a popup over the window keeps a gap from them");
+                Rect typed = new(room.X, editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y, room.Width, editor.LineHeight);
+                Assert.False(at.Deflate(0.5).Intersects(typed) || at.Deflate(0.5).Intersects(list),
+                    $"At {width}x{height} {item}'s card lies at {at}, over the {(at.Deflate(0.5).Intersects(typed) ? $"line typed at {typed}" : $"list and its filters at {list}")}: the person cannot see what they type or choose");
+                ScrollViewer scrolled = Assert.Single(card.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
+                if (!past && filter.Length == 0)
+                {
+                    Assert.True(scrolled.Extent.Height > scrolled.Viewport.Height + 1,
+                        $"At {width}x{height} {item}'s card shows whole ({scrolled.Extent.Height:0.#} in {scrolled.Viewport.Height:0.#}), so the editor's room was not short for it");
+                }
+                // A card at its least beside the list is about a fifth of the narrowest window; anywhere else it shows more.
+                Assert.True(scrolled.Extent.Height <= scrolled.Viewport.Height + 1 || at.Width > MainWindow.SmallestWidth / 4,
+                    $"At {width}x{height} {item}'s card stands {at.Width:0.#} wide beside its list, at its least, scrolling {scrolled.Extent.Height:0.#} in {scrolled.Viewport.Height:0.#}, where over or under them it would show more of itself");
+                // Its code broken only where it lays itself out, between tokens, never by the words' own wrapping inside a name.
+                string? within = card.GetVisualDescendants().OfType<ColouredCode>()
+                    .FirstOrDefault(code => code.Child is TextBlock words && words.TextLayout.TextLines.Count > code.Shown.Split('\n').Length)?.Shown;
+                Assert.True(within is null, $"At {width}x{height} {item}'s card breaks its code inside a name:\n{within}");
 
-            Ui.Press(window, "ESCAPE");
-            Assert.True(!window.Assist.IsCompletionOpen && window.Assist.ItemCard is null,
-                $"At {width}x{height} Escape left the {(window.Assist.IsCompletionOpen ? "list" : "card")} open");
-            Ui.Press(window, "BACK_SPACE");
-            string line = editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
-            Assert.True(line.TrimStart() == ("System.Text.Json.JsonSerializer." + filter)[..^1],
-                $"At {width}x{height} Backspace after Escape left the line '{line}': the editor did not take the key");
-            window.Close();
+                Ui.Press(window, "ESCAPE");
+                Assert.True(!window.Assist.IsCompletionOpen && window.Assist.ItemCard is null,
+                    $"At {width}x{height} Escape left the {(window.Assist.IsCompletionOpen ? "list" : "card")} open");
+                Ui.Press(window, "BACK_SPACE");
+                string line = editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
+                Assert.True(line.TrimStart() == ("System.Text.Json.JsonSerializer." + filter)[..^1],
+                    $"At {width}x{height} Backspace after Escape left the line '{line}': the editor did not take the key");
+            }
+            finally
+            {
+                foreach ((Control popup, EventHandler<SizeChangedEventArgs> handler) in watching)
+                {
+                    popup.SizeChanged -= handler;
+                }
+                ResetWindow(window, defaults);
+            }
         }
     }
 
@@ -6441,9 +6826,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>A window's completion list is laid out once as the window opens, off screen: its first list shows in row
     /// controls made then, so the first list a person asks for waits for no control to be made, styled or shaped.</summary>
-    private void A_windows_first_completion_list_shows_in_the_rows_laid_out_as_the_window_opened()
+    private void A_windows_first_completion_list_shows_in_the_rows_laid_out_as_the_window_opened(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.Settle();
         IReadOnlyList<Avalonia.Controls.Control> ahead = window.Assist.CompletionRowsLaidOut;
@@ -6458,16 +6842,15 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(shown.Count > 0 && shown.All(ahead.Contains),
             $"The window's first list showed {shown.Count(row => !ahead.Contains(row))} of its {shown.Count} rows in controls it made then, not those laid out as the window opened");
         Ui.Press(window, "ESCAPE");
-        window.Close();
     }
 
     /// <summary>A statement's first letters show what is in scope while the server's types of namespaces not imported, held
     /// unanswered, are still to come; once they come they join the list, the row chosen meanwhile still chosen and the
     /// caret where it was, and typing on asks the server for no list. A name nothing in scope fits shows no list until
     /// they come, then theirs.</summary>
-    private void A_statements_first_rows_show_before_the_types_of_namespaces_not_imported_which_join_them_leaving_the_choice()
+    private void A_statements_first_rows_show_before_the_types_of_namespaces_not_imported_which_join_them_leaving_the_choice(MainWindow window)
     {
-        MainWindow window = project.Open("Program.cs");
+        Open(window, "Program.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "int result = Helper.Twice(2);");
         editor.Focus();
@@ -6491,6 +6874,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
         TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task held = server.HoldNextAnswer(Passenger.Roslyn.Extension.ExtensionMethods.LaterCompletion, _ => true, released.Task);
+        bool watching = true;
         try
         {
             TypedPumped("St");
@@ -6510,7 +6894,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Assert.True(inScope.Where(joined.Contains).SequenceEqual(joined.Where(inScope.Contains)),
                 $"What was in scope showed [{string.Join(", ", inScope)}], and joined by the rest [{string.Join(", ", joined.Take(12))}…]: one list in two orders");
 
-            Task asked = server.HoldNext(lsp.CompletionMethod, _ => true, Task.CompletedTask);
+            Task asked = server.HoldNext(lsp.CompletionMethod, _ => Volatile.Read(ref watching), Task.CompletedTask);
             Typed("r");
             Assert.True(window.Assist.CompletionLabels.Contains("StringBuilder"), $"Narrowed by 'Str' the list joined showed [{string.Join(", ", window.Assist.CompletionLabels.Take(12))}…]");
             Assert.False(asked.IsCompleted, "Typing on into the list joined by the types of namespaces not imported asked the server for the list again");
@@ -6519,6 +6903,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
         finally
         {
+            Volatile.Write(ref watching, false);
             released.TrySetResult();
         }
 
@@ -6540,7 +6925,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         {
             releasedAgain.TrySetResult();
         }
-        window.Close();
 
         void Typed(string letters)
         {
@@ -6576,12 +6960,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// with no word to the server, and costs the UI thread what a key into a far shorter list does, counted rather than
     /// timed. The lists differ in length alone: a statement in Pantry's method and in Silo's lists each class's fields
     /// and the same rest, Silo's thousands more than the thousand the server cuts a list it is let cut to.</summary>
-    private void A_statements_whole_list_narrows_here_as_its_name_is_typed_asking_the_server_nothing()
+    private void A_statements_whole_list_narrows_here_as_its_name_is_typed_asking_the_server_nothing(MainWindow window)
     {
-        MainWindow window = Ui.OpenFolder(project.Folder, autosaves: false);
-        window.OpenFile(project.PathOf("Pantry.cs"));
-        Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         (int fewItems, long fewKey) = StatementNarrowed(window, project.PathOf("Pantry.cs"));
         (int manyItems, long manyKey) = StatementNarrowed(window, project.PathOf("Silo.cs"));
         TestContext.Current.TestOutputHelper?.WriteLine(
@@ -6592,7 +6972,6 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.True(manyKey - fewKey < (manyItems - fewItems) * 24L,
             $"A key narrowing a statement's list of {manyItems} items allocated {manyKey / 1024} KB on the UI thread, against {fewKey / 1024} KB for {fewItems} "
             + $"items, {(manyKey - fewKey) / (manyItems - fewItems)} bytes for each item more: it scored them or made their rows there");
-        window.Close();
     }
 
     /// <summary>A statement's list of more than 10,000 items, a class's 13,500 fields among the types in reach, lists the
@@ -6666,7 +7045,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Passenger.Lsp.CompletionList? whole = Ui.Await(Waiting.Apart(() => lsp.CompletionAsync(caret, null)), $"a statement's list in {type}").List;
         Assert.True(whole is { IsIncomplete: false }, $"The server said a statement's list of {whole?.Items.Count} items in {type} left items out");
         TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task asked = window.CSharpService!.Session!.Server.HoldNext(lsp.CompletionMethod, _ => true, released.Task);
+        bool watching = true;
+        Task asked = window.CSharpService!.Session!.Server.HoldNext(lsp.CompletionMethod, _ => Volatile.Read(ref watching), released.Task);
         string typed = "R";
         long key = long.MaxValue;
         try
@@ -6687,10 +7067,113 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
         finally
         {
+            Volatile.Write(ref watching, false);
             released.TrySetResult();
         }
         Ui.Press(window, "ESCAPE");
         return (whole!.Items.Count, key);
+    }
+
+    private void Open(MainWindow window, string file)
+    {
+        Assert.Null(window.OpenFile(project.PathOf(file)));
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Settle();
+    }
+
+    /// <summary>Dismisses popups, resets settings, window size and tool panes, and discards unsaved tabs on a shared window.</summary>
+    private void ResetWindow(MainWindow window, AppSettings defaults, double width = 1200, double height = 800)
+    {
+        window.Confirm = null!;
+        window.PickDiagramSave = null!;
+        window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+        window.Assist.Dismiss(window);
+        for (int i = 0; i < 4 && (window.IsPopupOpen || window.OpenContextMenu is not null || window.Assist.AtLine is not null || window.Assist.IsCompletionOpen
+            || window.Assist.HoverCard is not null || window.Assist.SignatureCard is not null || window.Assist.Offered.Count > 0 || window.Assist.Renaming is not null); i++)
+        {
+            Ui.Press(window, "ESCAPE");
+        }
+        window.DockHost.Hide(ToolWindowIds.Find);
+        window.DockHost.Hide(ToolWindowIds.Hierarchy);
+        window.DockHost.Hide(ToolWindowIds.Structure);
+        window.DockHost.Hide(ToolWindowIds.Problems);
+        window.DockHost.Hide(ToolWindowIds.Run);
+        window.DockHost.Hide(ToolWindowIds.DependencyMap);
+        List<(string Path, string Text)> dirty = [];
+        foreach (OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            if (open.Text.IsModified && open.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+                && PathNames.IsUnder(open.Path, project.Folder) && File.Exists(open.Path))
+            {
+                dirty.Add((open.Path, File.ReadAllText(open.Path)));
+            }
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        window.RequestedThemeVariant = null;
+        if (window.Settings != defaults)
+        {
+            window.ApplySettings(defaults);
+            if (!defaults.SolutionWideAnalysis)
+            {
+                Ui.WaitFor(() => (window.CSharpService is null || !window.CSharpService.IsAnalysing) && window.BottomPanel.Problems.SolutionProblems is null,
+                    "solution-wide analysis to stop");
+            }
+        }
+        window.EditorArea.CodeEditor.ShowParameterHints = true;
+        if (Math.Abs(window.Width - width) > 0.5 || Math.Abs(window.Height - height) > 0.5)
+        {
+            window.Width = width;
+            window.Height = height;
+        }
+        Ui.Settle();
+        if (dirty.Count > 0 && window.CSharpService is { IsReady: true, Session: not null })
+        {
+            WaitHeld(window, dirty);
+        }
+    }
+
+    private static void WaitHeld(MainWindow window, string path, string text) => WaitHeld(window, [(path, text)]);
+
+    private static void WaitHeld(MainWindow window, IReadOnlyList<(string Path, string Text)> files)
+    {
+        Dictionary<string, string> hashes = files.ToDictionary(
+            f => PathNames.Canonical(f.Path),
+            f => TextHash.Of(f.Text),
+            PathNames.Comparer);
+        string[] served = [.. hashes.Keys];
+        Task<IReadOnlyList<TextHeld>>? asking = null;
+        Ui.WaitFor(() =>
+        {
+            if (asking is { IsCompletedSuccessfully: true } done
+                && hashes.All(want => done.Result.FirstOrDefault(h => PathNames.SameFile(h.Path, want.Key))?.Hash == want.Value))
+            {
+                return true;
+            }
+            if (asking is null || asking.IsCompleted)
+            {
+                asking = window.CSharpService!.Session!.HeldTextsAsync(served);
+            }
+            return false;
+        }, $"the language server to hold {string.Join(", ", files.Select(f => Path.GetFileName(f.Path)))} as written");
+    }
+
+    private static void WaitDropped(MainWindow window, IReadOnlyList<string> paths)
+    {
+        string[] served = [.. paths.Select(PathNames.Canonical)];
+        Task<IReadOnlyList<TextHeld>>? asking = null;
+        Ui.WaitFor(() =>
+        {
+            if (asking is { IsCompletedSuccessfully: true } done && done.Result.All(h => h.Hash is null))
+            {
+                return true;
+            }
+            if (asking is null || asking.IsCompleted)
+            {
+                asking = window.CSharpService!.Session!.HeldTextsAsync(served);
+            }
+            return false;
+        }, "the language server to drop the deleted files");
     }
 
     /// <summary>Two methods laid out wrongly, the second's first line indented two spaces too far.</summary>
@@ -7018,6 +7501,23 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             File.WriteAllText(PathOf("Granary.cs"), Rations("Granary", 980));
             // A class of thousands of fields, whose statements list far more than the server's thousand.
             File.WriteAllText(PathOf("Silo.cs"), Rations("Silo", 4000));
+            File.WriteAllText(PathOf("Order.cs"), "sealed class Order { }");
+            File.WriteAllText(PathOf("Customer.cs"), "sealed class Customer { }");
+            File.WriteAllText(PathOf("OrderService.cs"), """
+                static class OrderService
+                {
+                    public static Order GetOrder(int id) => new();
+                    public static Order GetOrder(Customer customer, string noteForTheOrderConfirmation = "Thank you for your order") => new();
+                }
+                """);
+            File.WriteAllText(PathOf("OrderCall.cs"), """
+                static class OrderCall
+                {
+                    public static void Run(Customer customer) => OrderService.GetOrder(customer);
+                }
+                """);
+            File.WriteAllText(PathOf("Words.cs"), "using System.Text.RegularExpressions;\n\nstatic partial class Words\n{\n"
+                + "    [GeneratedRegex(@\"\\w+\")]\n    public static partial Regex Word();\n}\n");
             // The first build makes bin, which a reset would take for a file the test added: made now, the folder stays as reset.
             Directory.CreateDirectory(PathOf("bin"));
         }
@@ -7037,7 +7537,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
 /// <summary>What reading the language server's completion costs, counted on every thread: the class runs alone, as whatever a
 /// class beside the window tests allocates meanwhile would count as the read's.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class CodeAssistBytesTests : IClassFixture<CodeAssistTests.Project>
 {
     private readonly CodeAssistTests.Project project;
@@ -7068,10 +7568,8 @@ public sealed class CodeAssistBytesTests : IClassFixture<CodeAssistTests.Project
     {
         string bare = project.PathOf("Bare.cs");
         string used = project.PathOf("Used.cs");
-        MainWindow window = Ui.OpenFolder(project.Folder, autosaves: false);
-        window.OpenFile(bare);
-        Ui.Settle();
-        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
+        project.Drop();
+        MainWindow window = project.Open("Bare.cs");
         (int fewItems, long fewRead, long fewFrame) = StatementCompletion(window, bare);
         (int manyItems, long manyRead, long manyFrame) = StatementCompletion(window, used);
         TestContext.Current.TestOutputHelper?.WriteLine(
@@ -7154,6 +7652,7 @@ public sealed class CodeAssistResponsivenessTests
     /// of code read from its closed file. Both lists' files are written at once, so one server loads them.</summary>
     internal void Find_usages_lists_ten_thousand_usages_and_derived_symbols_four_thousand_implementations()
     {
+        List<(string, string)> files = [];
         for (int file = 0; file < 4; file++)
         {
             StringBuilder text = new($"static class Uses{file}\n{{\n    public static int All()\n    {{\n        int total = 0;\n");
@@ -7161,10 +7660,10 @@ public sealed class CodeAssistResponsivenessTests
             {
                 text.Append("        total += Helper.Twice(").Append(call).Append(");\n");
             }
-            project.Write($"Uses{file}.cs", text.Append("        return total;\n    }\n}\n").ToString());
+            files.Add(($"Uses{file}.cs", text.Append("        return total;\n    }\n}\n").ToString()));
         }
-        project.Write("Notes.txt", string.Empty);
-        project.Write("Measure.cs", "interface IMeasure\n{\n    int Size();\n}\n");
+        files.Add(("Notes.txt", string.Empty));
+        files.Add(("Measure.cs", "interface IMeasure\n{\n    int Size();\n}\n"));
         for (int file = 0; file < 4; file++)
         {
             StringBuilder text = new();
@@ -7172,8 +7671,9 @@ public sealed class CodeAssistResponsivenessTests
             {
                 text.Append("sealed class Measure").Append(file).Append('_').Append(type).Append(" : IMeasure\n{\n    public int Size() => ").Append(type).Append(";\n}\n");
             }
-            project.Write($"Measures{file}.cs", text.ToString());
+            files.Add(($"Measures{file}.cs", text.ToString()));
         }
+        project.Write(files);
         MainWindow window = project.Open("Helper.cs");
         window.OpenFile(project.PathOf("Notes.txt"));
         window.OpenFile(project.PathOf("Helper.cs"));

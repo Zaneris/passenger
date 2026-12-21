@@ -116,8 +116,8 @@ public sealed class PopupHost
         Thickness shadow = MakeRoom(framed, host);
         // In the window before it is measured: one measured apart takes neither its styles nor its template.
         host.Content = framed;
-        // A layer never shown yet was never laid out: it covers what holds it.
-        Size room = layer.Bounds.Size is { Width: > 0 } laid ? laid : (layer.Parent as Visual)?.Bounds.Size ?? default;
+        // A hidden layer is not laid out when its window resizes: it covers what holds it.
+        Size room = layer.IsVisible && layer.Bounds.Size is { Width: > 0 } laid ? laid : (layer.Parent as Visual)?.Bounds.Size ?? default;
         if (at is { } point)
         {
             Fit(framed, host, room, height: false);

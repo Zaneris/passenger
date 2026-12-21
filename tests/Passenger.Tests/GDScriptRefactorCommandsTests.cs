@@ -15,8 +15,8 @@ namespace Passenger.Tests;
 /// function and whose other script calls it, by name and by a string: Extract Function, Extract Variable, Inline Variable,
 /// Inline Function, Introduce Parameter and Safe Delete in the script, and Change Signature renaming the function through
 /// the other script, the string and the scene; each one command that one Undo takes back whole, every script parsing clean
-/// in Passenger's parser and, where a Godot is found, in Godot's own. Godot's server held at its start, so run alone.</summary>
-[Collection(Alone.Name)]
+/// in Passenger's parser and, where a Godot is found, in Godot's own. Godot's server held at its start, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptRefactorCommandsTests
 {
     private const string Player = "class_name Player\nextends Node\n\n\nsignal hurt(amount)\n\n\nfunc hit(target, amount = 1):\n\tprint(target, amount)\n\n\n"

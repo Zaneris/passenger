@@ -8,7 +8,7 @@ namespace Passenger.Tests;
 
 /// <summary>Debug right after a person's Build of the program's project starts no dotnet build, the Build window saying it
 /// is up to date, and debugs what the Build built. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class BuildThenDebugTests
 {
     [AvaloniaFact]

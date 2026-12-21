@@ -23,7 +23,7 @@ namespace Passenger.Tests;
 /// /_/), stopping at its breakpoint and showing in the folder's file, case as Windows names files; and the tools downloaded
 /// from their release, checked against SHA256SUMS. Each skips, saying why, where no Linux engine runs. The program is built
 /// here for .NET 10 and copied into images of .NET's own runtime, labelled as the run's (<see cref="Turns"/>).</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class ContainerDebuggingTests(ContainerDebuggingTests.Turns turns) : IClassFixture<ContainerDebuggingTests.Turns>
 {
     /// <summary>The line (from zero) the tests stop at, and the one a step over goes on to.</summary>
@@ -525,39 +525,65 @@ public sealed class ContainerDebuggingTests(ContainerDebuggingTests.Turns turns)
             }
             Processor = await ContainerPrograms.ProcessorAsync();
             Rid = $"linux-{Processor}";
-            foreach (string rid in (string[])[Rid, $"linux-musl-{Processor}"])
+            await Task.WhenAll(ContainerPrograms.PublishAsync(Rid), ContainerPrograms.PublishAsync($"linux-musl-{Processor}"));
+            await Task.WhenAll(
+                BuildHostAsync(),
+                BuildMappedAsync(),
+                BuildWindowsAsync(),
+                BuildComposedAsync(),
+                BuildDeterministicAsync());
+
+            async Task BuildHostAsync()
             {
-                await ContainerPrograms.PublishAsync(rid);
+                string host = await Build("host", null);
+                Task<string> glibc = Image("glibc", SupportedVersions.Images.Containers.DotnetRuntime, host, null);
+                Task<string> alpine = Image("alpine", SupportedVersions.Images.Containers.DotnetRuntimeAlpine, host, null);
+                await Task.WhenAll(glibc, alpine);
+                Glibc = await glibc;
+                Alpine = await alpine;
             }
-            string host = await Build("host", null);
-            string mapped = await Build("mapped", "/src/Turns/");
-            string windows = await Build("windows", @"C:\work\Turns\");
-            Glibc = await Image("glibc", SupportedVersions.Images.Containers.DotnetRuntime, host, null);
-            Alpine = await Image("alpine", SupportedVersions.Images.Containers.DotnetRuntimeAlpine, host, null);
-            Mapped = await Image("mapped", SupportedVersions.Images.Containers.DotnetRuntime, mapped, Folder("mapped"));
-            Windows = await Image("windows", SupportedVersions.Images.Containers.DotnetRuntime, windows, null);
-            Composed = await Checkout("composed", "/src/");
-            // A copy of the program elsewhere in the folder, whose Program.cs ends as the image's does: only the Dockerfile tells them apart.
-            await File.WriteAllTextAsync(Path.Combine(Directory.CreateDirectory(Path.Combine(Composed, "samples", "Turns")).FullName, "Program.cs"), Program);
-            await File.WriteAllTextAsync(Path.Combine(Composed, "Dockerfile"), $"""
-                FROM {SupportedVersions.Images.Containers.DotnetRuntime} AS build
-                WORKDIR /src
-                COPY . .
 
-                FROM {SupportedVersions.Images.Containers.DotnetRuntime}
-                COPY --from=build /src/out/ /app/
-                ENTRYPOINT ["dotnet", "/app/Turns.dll"]
+            async Task BuildMappedAsync()
+            {
+                string mapped = await Build("mapped", "/src/Turns/");
+                Mapped = await Image("mapped", SupportedVersions.Images.Containers.DotnetRuntime, mapped, Folder("mapped"));
+            }
 
-                """);
-            Deterministic = await Checkout("deterministic", "/_/");
-            await File.WriteAllTextAsync(Path.Combine(Deterministic, "Dockerfile"), $"""
-                FROM {SupportedVersions.Images.Containers.DotnetRuntime}
-                COPY out/ /app/
-                ENTRYPOINT ["dotnet", "/app/Turns.dll"]
+            async Task BuildWindowsAsync()
+            {
+                string windows = await Build("windows", @"C:\work\Turns\");
+                Windows = await Image("windows", SupportedVersions.Images.Containers.DotnetRuntime, windows, null);
+            }
 
-                """);
-            DeterministicImage = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}-turns:deterministic";
-            await Docker.RunAsync(["build", "-q", .. await Docker.LoadAsync(), "--label", Docker.RunLabel, "-t", DeterministicImage, Deterministic]);
+            async Task BuildComposedAsync()
+            {
+                Composed = await Checkout("composed", "/src/");
+                // A copy of the program elsewhere in the folder, whose Program.cs ends as the image's does: only the Dockerfile tells them apart.
+                await File.WriteAllTextAsync(Path.Combine(Directory.CreateDirectory(Path.Combine(Composed, "samples", "Turns")).FullName, "Program.cs"), Program);
+                await File.WriteAllTextAsync(Path.Combine(Composed, "Dockerfile"), $"""
+                    FROM {SupportedVersions.Images.Containers.DotnetRuntime} AS build
+                    WORKDIR /src
+                    COPY . .
+
+                    FROM {SupportedVersions.Images.Containers.DotnetRuntime}
+                    COPY --from=build /src/out/ /app/
+                    ENTRYPOINT ["dotnet", "/app/Turns.dll"]
+
+                    """);
+            }
+
+            async Task BuildDeterministicAsync()
+            {
+                Deterministic = await Checkout("deterministic", "/_/");
+                await File.WriteAllTextAsync(Path.Combine(Deterministic, "Dockerfile"), $"""
+                    FROM {SupportedVersions.Images.Containers.DotnetRuntime}
+                    COPY out/ /app/
+                    ENTRYPOINT ["dotnet", "/app/Turns.dll"]
+
+                    """);
+                DeterministicImage = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}-turns:deterministic";
+                await Docker.RunAsync(["build", "-q", .. await Docker.LoadAsync(), "--label", Docker.RunLabel, "-t", DeterministicImage, Deterministic]);
+            }
         }
 
         /// <summary>A person's checkout of the program, Turns/ in a folder of its own, its Dockerfile's build copying the

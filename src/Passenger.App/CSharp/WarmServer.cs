@@ -209,7 +209,7 @@ public sealed class WarmServer : IAsyncDisposable
             {
                 return false;
             }
-            await Task.Delay(100).ConfigureAwait(false);
+            await Task.Delay(15).ConfigureAwait(false);
         }
     }
 

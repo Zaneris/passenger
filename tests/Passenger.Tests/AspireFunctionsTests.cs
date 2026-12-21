@@ -16,7 +16,7 @@ namespace Passenger.Tests;
 /// <summary>An Azure Functions app run and debugged through the window, as Azure Functions Core Tools' func runs it with the
 /// debugger on its worker: added to an AppHost with AddAzureFunctionsProject, and as its own project. The class shares one
 /// restored app (<see cref="AspireFunctionsApp"/>); a window starts no C# language server, as nothing here reads C#.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class AspireFunctionsTests : IClassFixture<AspireFunctionsApp>, IDisposable
 {
     private const string Resource = "fn";

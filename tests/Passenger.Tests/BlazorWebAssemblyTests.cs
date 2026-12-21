@@ -12,7 +12,7 @@ namespace Passenger.Tests;
 /// saying its components in the browser are not debugged, a component's breakpoint saying it is never hit and Problems
 /// listing it; Its packages come from the package cache tests/BlazorGraphs fills, never nuget.org. Debugged through the
 /// window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class BlazorWebAssemblyTests : IDisposable
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("blazor-wasm-"));

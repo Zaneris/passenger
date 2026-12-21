@@ -11,7 +11,7 @@ namespace Passenger.Tests;
 /// <summary>What XAML costs the window, counted in bytes rather than timed: completion in a long file reads the file once a
 /// key, and reading a project's types (its assemblies' metadata and its own C#) happens off the UI thread, once. Counted
 /// over every thread of the process, so the class runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class XamlTimingTests : IClassFixture<XamlTimingTests.LongView>
 {
     private readonly LongView app;

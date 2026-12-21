@@ -22,13 +22,11 @@ public class StackTraceTests(ITestOutputHelper testOutputHelper)
     /// and a stack down to Main through code a program emitted.</summary>
     [Gate]
     [Fact]
-    public async Task The_gates_stacks_hold_as_one_flow()
-    {
-        await Flow.StepApartAsync("a stop lists its frames down to Main the librarys subtle and an async methods by its own name", () => new StackTraceTests(testOutputHelper), t => t.A_stop_lists_its_frames_down_to_Main_the_librarys_subtle_and_an_async_methods_by_its_own_name());
-        await Flow.StepApartAsync("a stop in an awaited method lists the async methods awaiting it with their locals", () => new StackTraceTests(testOutputHelper), t => t.A_stop_in_an_awaited_method_lists_the_async_methods_awaiting_it_with_their_locals());
-        await Flow.StepApartAsync("a library frame without source is decompiled when it is resolved", () => new StackTraceTests(testOutputHelper), t => t.A_library_frame_without_source_is_decompiled_when_it_is_resolved());
-        await Flow.StepApartAsync("a stop in a method emitted code calls has its stack down to Main through the emitted frame", () => new StackTraceTests(testOutputHelper), t => t.A_stop_in_a_method_emitted_code_calls_has_its_stack_down_to_Main_through_the_emitted_frame());
-    }
+    public Task The_gates_stacks_hold_as_one_flow() => Flow.ApartAllAsync(4, () => new StackTraceTests(testOutputHelper),
+        ("a stop lists its frames down to Main the librarys subtle and an async methods by its own name", t => t.A_stop_lists_its_frames_down_to_Main_the_librarys_subtle_and_an_async_methods_by_its_own_name()),
+        ("a stop in an awaited method lists the async methods awaiting it with their locals", t => t.A_stop_in_an_awaited_method_lists_the_async_methods_awaiting_it_with_their_locals()),
+        ("a library frame without source is decompiled when it is resolved", t => t.A_library_frame_without_source_is_decompiled_when_it_is_resolved()),
+        ("a stop in a method emitted code calls has its stack down to Main through the emitted frame", t => t.A_stop_in_a_method_emitted_code_calls_has_its_stack_down_to_Main_through_the_emitted_frame()));
 
     private async Task A_stop_lists_its_frames_down_to_Main_the_librarys_subtle_and_an_async_methods_by_its_own_name()
     {

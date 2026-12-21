@@ -15,7 +15,7 @@ namespace Passenger.Tests;
 /// <summary>The long lists a running program fills, scrolled with the wheel as <see cref="LongListsTests"/> scrolls the
 /// IDE's own: its values at a stop and its profile's call tree, each of a hundred items against a thousand, from one
 /// program built once (<see cref="Lots"/>). Debugged and profiled through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class ProgramListsTests : IClassFixture<ProgramListsTests.Lots>
 {
     private readonly Lots lots;

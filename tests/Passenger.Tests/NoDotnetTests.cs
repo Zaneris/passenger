@@ -19,7 +19,7 @@ namespace Passenger.Tests;
 /// install and no link, which edits and commits while what needs .NET is refused in the banner's words, an agent told the
 /// same; an SDK where no PATH names it is found and named. It changes what Passenger finds and the process's PATH and
 /// DOTNET_ROOT, so it runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class NoDotnetTests : IAsyncDisposable
 {
     private static readonly string DotnetName = OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet";

@@ -178,7 +178,7 @@ public sealed class GodotGameFolder : IAsyncLifetime
 /// click its button and type into its text box through Passenger's helper in the game, and say plainly that a headless game
 /// has no picture; debug_start stops it at a breakpoint in its script's _Process; and each of two copies run side by side
 /// answers to its own name. Without a Godot 4 .NET build, each skips saying why.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
 {
     private readonly GodotGameFolder game;
@@ -191,40 +191,58 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
 
     private const string Headless = "Spinner: Headless";
 
-    /// <summary>An agent's Godot game run as one flow, every step needing Godot 4's .NET build, each in an instance of
-    /// its own: a game run with its nodes read, a value set it prints, clicks and typing into it and why a headless one
-    /// shows no picture, plain buttons clicked under a node or a control with what covers one named, the loop paused
-    /// and stepped a frame and a node picked at a point, each of two copies reached by its name, and a running game's
-    /// script members read as its frame counter climbs.</summary>
+    /// <summary>An agent's Godot game run as one flow, sharing one windowless Passenger across its five steps: a game
+    /// run with its nodes read, a value set it prints, clicks and typing into it and why a headless one shows no
+    /// picture, plain buttons clicked under a node or a control with what covers one named, the loop paused and stepped
+    /// a frame and a node picked at a point, each of two copies reached by its name, and a running game's script
+    /// members read as its frame counter climbs.</summary>
     [Fact]
     public async Task An_agent_runs_a_Godot_game_and_drives_it_reading_its_nodes_and_members_by_the_games_own_copy()
     {
-        await Flow.StepApartAsync("an agent runs a godot game reads its nodes sets a value it prints clicks and types into it and hears why a headless game has no picture", () => new McpGodotTests(game), t => t.An_agent_runs_a_godot_game_reads_its_nodes_sets_a_value_it_prints_clicks_and_types_into_it_and_hears_why_a_headless_game_has_no_picture());
-        await Flow.StepApartAsync("an agents click presses plain buttons under a node or a control and names what covers one", () => new McpGodotTests(game), t => t.An_agents_click_presses_plain_buttons_under_a_node_or_a_control_and_names_what_covers_one());
-        await Flow.StepApartAsync("an agent pauses the games loop steps it a frame and picks a node at a point with the ide and app tools", () => new McpGodotTests(game), t => t.An_agent_pauses_the_games_loop_steps_it_a_frame_and_picks_a_node_at_a_point_with_the_ide_and_app_tools());
-        await Flow.StepApartAsync("an agent reaches each of two copies of a game by its name the copys tree asked as it starts", () => new McpGodotTests(game), t => t.An_agent_reaches_each_of_two_copies_of_a_game_by_its_name_the_copys_tree_asked_as_it_starts());
-        await Flow.StepApartAsync("an agent reads a running games script members and sees its frame counter climb", () => new McpGodotTests(game), t => t.An_agent_reads_a_running_games_script_members_and_sees_its_frame_counter_climb());
+        await Flow.StepApartAsync("godot game run and drive on one session", () => new McpGodotTests(game), async t =>
+        {
+            await using McpClient client = await t.Start(["--mcp", t.game.Folder], languageServer: false, environment: t.Homes);
+            await Flow.StepAsync("an agent runs a godot game reads its nodes sets a value it prints clicks and types into it and hears why a headless game has no picture",
+                () => t.An_agent_runs_a_godot_game_reads_its_nodes_sets_a_value_it_prints_clicks_and_types_into_it_and_hears_why_a_headless_game_has_no_picture(client));
+            await Flow.StepAsync("an agents click presses plain buttons under a node or a control and names what covers one",
+                () => t.An_agents_click_presses_plain_buttons_under_a_node_or_a_control_and_names_what_covers_one(client));
+            await Flow.StepAsync("an agent pauses the games loop steps it a frame and picks a node at a point with the ide and app tools",
+                () => t.An_agent_pauses_the_games_loop_steps_it_a_frame_and_picks_a_node_at_a_point_with_the_ide_and_app_tools(client));
+            await Flow.StepAsync("an agent reaches each of two copies of a game by its name the copys tree asked as it starts",
+                () => t.An_agent_reaches_each_of_two_copies_of_a_game_by_its_name_the_copys_tree_asked_as_it_starts(client));
+            await Flow.StepAsync("an agent reads a running games script members and sees its frame counter climb",
+                () => t.An_agent_reads_a_running_games_script_members_and_sees_its_frame_counter_climb(client));
+        });
     }
 
-    /// <summary>An agent debugging a Godot game as one flow, every step needing Godot 4's .NET build, each in an
-    /// instance of its own: a debugged game starting muted, a breakpoint in its script's process, Debug Start answered
-    /// with the stop in the game's ready or a later frame, a GDScript breakpoint with debug_state saying where and its
-    /// locals, a run with Hot Reload applying an edit it prints, and Debug Start and Continue stopping in the game's
+    /// <summary>An agent hot-reloading and debugging a Godot game as one flow, sharing one windowless Passenger across its
+    /// six steps: a run with Hot Reload applying an edit before any debug session starts, a debugged game starting muted, a
+    /// breakpoint in its script's process, Debug Start answered with the stop in the game's ready or a later frame, a
+    /// GDScript breakpoint with debug_state saying where and its locals, and Debug Start and Continue stopping in the game's
     /// other language.</summary>
     [Fact]
     public async Task An_agent_debugs_and_hot_reloads_a_Godot_game_stopping_in_either_language()
     {
-        await Flow.StepApartAsync("a game an agent debugs starts muted", () => new McpGodotTests(game), t => t.A_game_an_agent_debugs_starts_muted());
-        await Flow.StepApartAsync("an agent debugs a godot game to a breakpoint in its scripts process", () => new McpGodotTests(game), t => t.An_agent_debugs_a_godot_game_to_a_breakpoint_in_its_scripts_process());
-        await Flow.StepApartAsync("debug start answers with the stop at a breakpoint in the games ready or one its frames reach later", () => new McpGodotTests(game), t => t.Debug_start_answers_with_the_stop_at_a_breakpoint_in_the_games_ready_or_one_its_frames_reach_later());
-        await Flow.StepApartAsync("an agent sets a breakpoint in a gdscript file and debug state says where the game stopped with its locals", () => new McpGodotTests(game), t => t.An_agent_sets_a_breakpoint_in_a_gdscript_file_and_debug_state_says_where_the_game_stopped_with_its_locals());
-        await Flow.StepApartAsync("an agent runs a godot game with hot reload and applies an edit it then prints", () => new McpGodotTests(game), t => t.An_agent_runs_a_godot_game_with_hot_reload_and_applies_an_edit_it_then_prints());
-        await Flow.StepApartAsync("debug start and debug continue answer with a stop in the games other language", () => new McpGodotTests(game), t => t.Debug_start_and_debug_continue_answer_with_a_stop_in_the_games_other_language());
+        await Flow.StepApartAsync("godot game debug and hot reload on one session", () => new McpGodotTests(game), async t =>
+        {
+            await using McpClient client = await t.Start(["--mcp", t.game.Folder], environment: t.Homes);
+            await Flow.StepAsync("an agent runs a godot game with hot reload and applies an edit it then prints",
+                () => t.An_agent_runs_a_godot_game_with_hot_reload_and_applies_an_edit_it_then_prints(client));
+            await Flow.StepAsync("a game an agent debugs starts muted",
+                () => t.A_game_an_agent_debugs_starts_muted(client));
+            await Flow.StepAsync("an agent debugs a godot game to a breakpoint in its scripts process",
+                () => t.An_agent_debugs_a_godot_game_to_a_breakpoint_in_its_scripts_process(client));
+            await Flow.StepAsync("debug start answers with the stop at a breakpoint in the games ready or one its frames reach later",
+                () => t.Debug_start_answers_with_the_stop_at_a_breakpoint_in_the_games_ready_or_one_its_frames_reach_later(client));
+            await Flow.StepAsync("an agent sets a breakpoint in a gdscript file and debug state says where the game stopped with its locals",
+                () => t.An_agent_sets_a_breakpoint_in_a_gdscript_file_and_debug_state_says_where_the_game_stopped_with_its_locals(client));
+            await Flow.StepAsync("debug start and debug continue answer with a stop in the games other language",
+                () => t.Debug_start_and_debug_continue_answer_with_a_stop_in_the_games_other_language(client));
+        });
     }
 
-    private async Task An_agent_runs_a_godot_game_reads_its_nodes_sets_a_value_it_prints_clicks_and_types_into_it_and_hears_why_a_headless_game_has_no_picture()
+    private async Task An_agent_runs_a_godot_game_reads_its_nodes_sets_a_value_it_prints_clicks_and_types_into_it_and_hears_why_a_headless_game_has_no_picture(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", game.Folder], languageServer: false);
         JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = Headless, ["waitSeconds"] = 180 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The game ended as it started: {ran}");
         Assert.Contains("Passenger its remote debugger", ran.GetProperty("status").GetString(), StringComparison.Ordinal);
@@ -260,9 +278,8 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
     /// <summary>An agent's click presses a plain button under a bare Node and one under a Control that acts as it is pressed,
     /// both beyond the 64 by 64 the headless display gives a game, which Passenger's helper gives its project's size; one a
     /// panel covers is refused, naming the panel.</summary>
-    private async Task An_agents_click_presses_plain_buttons_under_a_node_or_a_control_and_names_what_covers_one()
+    private async Task An_agents_click_presses_plain_buttons_under_a_node_or_a_control_and_names_what_covers_one(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", game.Folder], languageServer: false);
         JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = Headless, ["waitSeconds"] = 180 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The game ended as it started: {ran}");
         foreach ((string control, string said) in (ValueTuple<string, string>[])[("#Plain", "pressed Plain"), ("#Pressing", "pressed Ui/Pressing")])
@@ -280,9 +297,8 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
     /// <summary>An agent pauses the game's loop and steps it a frame with ide_action, each answer saying the frame it is at,
     /// lets it run on, and with Select Element on has app_click pick the button at a point, its answer naming what it picked
     /// and the button taking no click of its own meanwhile.</summary>
-    private async Task An_agent_pauses_the_games_loop_steps_it_a_frame_and_picks_a_node_at_a_point_with_the_ide_and_app_tools()
+    private async Task An_agent_pauses_the_games_loop_steps_it_a_frame_and_picks_a_node_at_a_point_with_the_ide_and_app_tools(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", game.Folder], languageServer: false);
         JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = Headless, ["waitSeconds"] = 180 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The game ended as it started: {ran}");
 
@@ -306,9 +322,8 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
     /// <summary>An agent runs the game and Run Another Copy beside it, and at once reads the copy's tree, the call waiting for the
     /// copy to open its scene; then reaches each copy's nodes by the name its run gives it, the first's too, though the Live
     /// Visual Tree follows the copy started last.</summary>
-    private async Task An_agent_reaches_each_of_two_copies_of_a_game_by_its_name_the_copys_tree_asked_as_it_starts()
+    private async Task An_agent_reaches_each_of_two_copies_of_a_game_by_its_name_the_copys_tree_asked_as_it_starts(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", game.Folder], languageServer: false);
         JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = Headless, ["waitSeconds"] = 180 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The game ended as it started: {ran}");
         string another = await Game(client, McpTools.IdeAction, new() { ["action"] = Passenger.App.AppActions.RunAnotherCopy });
@@ -330,9 +345,8 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
 
     /// <summary>A game an agent debugs starts with its audio muted, whatever the folder keeps: Mute Game Audio, run by the agent,
     /// lets it play.</summary>
-    private async Task A_game_an_agent_debugs_starts_muted()
+    private async Task A_game_an_agent_debugs_starts_muted(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", game.Folder], languageServer: false, environment: Homes);
         await Call(client, McpTools.DebugStart, new() { ["configuration"] = Headless, ["waitSeconds"] = 180 });
         string unmuted = await Game(client, McpTools.IdeAction, new() { ["action"] = Passenger.App.AppActions.MuteGameAudio });
         Assert.Contains("audio plays", unmuted, StringComparison.Ordinal);
@@ -342,9 +356,8 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
     /// <summary>An agent reads the members a running game's scripts declare with app_details' members: Main's private frame
     /// counter, read twice, climbs, the answer naming the node and its script, and its auto-property and other field beside it
     /// at their lines; the class of a GDScript (ticker) finds the node running it, whose count of its frames climbs too.</summary>
-    private async Task An_agent_reads_a_running_games_script_members_and_sees_its_frame_counter_climb()
+    private async Task An_agent_reads_a_running_games_script_members_and_sees_its_frame_counter_climb(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", game.Folder], languageServer: false, environment: Homes);
         JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = Headless, ["waitSeconds"] = 180 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The game ended as it started: {ran}");
 
@@ -398,9 +411,8 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
         return Text(result);
     }
 
-    private async Task An_agent_debugs_a_godot_game_to_a_breakpoint_in_its_scripts_process()
+    private async Task An_agent_debugs_a_godot_game_to_a_breakpoint_in_its_scripts_process(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", game.Folder], languageServer: false, environment: Homes);
         int line = Array.FindIndex(GodotGameFolder.Script.Split('\n'), l => l.Contains("frames++;", StringComparison.Ordinal)) + 1;
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Main.cs", ["line"] = line });
         JsonElement stop = await Call(client, McpTools.DebugStart, new() { ["configuration"] = Headless, ["waitSeconds"] = 180 });
@@ -409,14 +421,14 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
         CallToolResult paused = await Result(client, McpTools.AppTree);
         Assert.True(paused.IsError == true && Text(paused).Contains("paused in the debugger", StringComparison.Ordinal), $"A paused game's tree was answered with: {Text(paused)}");
         await Call(client, McpTools.Stop);
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Main.cs", ["line"] = line, ["remove"] = true });
     }
 
     /// <summary>debug_start of a game with a breakpoint in its script answers with the stop there itself, its line and the
     /// method's local, rather than that the game runs once it has connected: in _Ready, and in a method its frames first
     /// reach seconds after it starts.</summary>
-    private async Task Debug_start_answers_with_the_stop_at_a_breakpoint_in_the_games_ready_or_one_its_frames_reach_later()
+    private async Task Debug_start_answers_with_the_stop_at_a_breakpoint_in_the_games_ready_or_one_its_frames_reach_later(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", game.Folder], languageServer: false, environment: Homes);
         string[] lines = GodotGameFolder.Script.Split('\n');
         foreach ((string code, string local) in (ValueTuple<string, string>[])[("GD.Print($\"ready to say", "greeted"), ("GD.Print($\"later, at", "at")])
         {
@@ -434,9 +446,8 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
 
     /// <summary>A breakpoint an agent sets in a GDScript file stops the game there, its GDScript debugged beside its C#: the
     /// breakpoint bound, debug_state naming the script's line, its locals and self, and the game's two sessions.</summary>
-    private async Task An_agent_sets_a_breakpoint_in_a_gdscript_file_and_debug_state_says_where_the_game_stopped_with_its_locals()
+    private async Task An_agent_sets_a_breakpoint_in_a_gdscript_file_and_debug_state_says_where_the_game_stopped_with_its_locals(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", game.Folder], languageServer: false, environment: Homes);
         int line = Array.FindIndex(GodotGameFolder.Ticker.Split('\n'), l => l.Contains("ticks += 1", StringComparison.Ordinal)) + 1;
         JsonElement set = Assert.Single((await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = line })).EnumerateArray());
         Assert.Equal("set", set.GetProperty("status").GetString());
@@ -451,15 +462,15 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
         Assert.Contains(listed, b => b.TryGetProperty("path", out JsonElement at) && at.GetString() == "ticker.gd" && b.GetProperty("status").GetString() == "bound");
         Assert.Contains(listed, b => b.TryGetProperty("scriptErrors", out JsonElement errors) && errors.GetBoolean() && b.GetProperty("enabled").GetBoolean());
         await Call(client, McpTools.Stop);
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = line, ["remove"] = true });
     }
 
     /// <summary>run with Hot Reload says the game takes it, and hot_reload applies an edit to the method _Process calls, which
     /// the game then prints, no debug session shown.</summary>
-    private async Task An_agent_runs_a_godot_game_with_hot_reload_and_applies_an_edit_it_then_prints()
+    private async Task An_agent_runs_a_godot_game_with_hot_reload_and_applies_an_edit_it_then_prints(McpClient client)
     {
         try
         {
-            await using McpClient client = await Start(["--mcp", game.Folder], environment: Homes);
             JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = Headless, ["hotReload"] = true, ["waitSeconds"] = 180 });
             Assert.Contains($"with Hot Reload: {McpTools.HotReload} applies the editors' edits", ran.GetProperty("status").GetString(), StringComparison.Ordinal);
             await Call(client, McpTools.Edit, new() { ["path"] = "Main.cs", ["oldText"] = "GD.Print($\"{Greeting} {frames}\");", ["newText"] = "GD.Print($\"reloaded {frames}\");" });
@@ -468,19 +479,23 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
             await Until(async () => Text(await Call(client, McpTools.Output)).Contains("reloaded ", StringComparison.Ordinal), "the game to print what the edited method prints");
             Assert.Equal("not debugging", (await Call(client, McpTools.Workspace)).GetProperty("debugger").GetString());
             await Call(client, McpTools.Stop);
+            await Call(client, McpTools.Edit, new() { ["path"] = "Main.cs", ["oldText"] = "GD.Print($\"reloaded {frames}\");", ["newText"] = "GD.Print($\"{Greeting} {frames}\");" });
         }
         finally
         {
-            File.WriteAllText(Path.Combine(game.Folder, "Main.cs"), GodotGameFolder.Script);
+            string mainPath = Path.Combine(game.Folder, "Main.cs");
+            if (File.ReadAllText(mainPath) != GodotGameFolder.Script)
+            {
+                File.WriteAllText(mainPath, GodotGameFolder.Script);
+            }
         }
     }
 
     /// <summary>A stop in the game's other language answers the call that let the game go, as one in its own does: debug_start
     /// with a breakpoint in GDScript alone answers with the GDScript stop, debug_continue of it with a stop in the C#, and
     /// debug_continue of that with the GDScript stop again, none of them waiting out its time and saying the game runs.</summary>
-    private async Task Debug_start_and_debug_continue_answer_with_a_stop_in_the_games_other_language()
+    private async Task Debug_start_and_debug_continue_answer_with_a_stop_in_the_games_other_language(McpClient client)
     {
-        await using McpClient client = await Start(["--mcp", game.Folder], languageServer: false, environment: Homes);
         int tick = Array.FindIndex(GodotGameFolder.Ticker.Split('\n'), l => l.Contains("ticks += 1", StringComparison.Ordinal)) + 1;
         int frame = Array.FindIndex(GodotGameFolder.Script.Split('\n'), l => l.Contains("frames++;", StringComparison.Ordinal)) + 1;
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = tick });
@@ -495,6 +510,7 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
         await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = tick });
         Stopped(await Call(client, McpTools.DebugContinue, new() { ["waitSeconds"] = 120 }), $"ticker.gd:{tick}:", "debug_continue of the C# stop with a breakpoint in GDScript");
         await Call(client, McpTools.Stop);
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "ticker.gd", ["line"] = tick, ["remove"] = true });
 
         static void Stopped(JsonElement answer, string at, string what) =>
             Assert.True(answer.GetProperty("state").GetString() == "paused" && answer.GetProperty("location").GetString()?.StartsWith(at, StringComparison.Ordinal) == true,

@@ -53,11 +53,155 @@ internal static class AvaloniaApp
 
     private static async Task<string> InstallAsync()
     {
+        if (TestRun.SharedCache is { } shared)
+        {
+            string parent = Path.Combine(shared, "avalonia-templates", TemplatesVersion);
+            string cached = Path.Combine(parent, "hive");
+            return await EnsureSharedHiveAsync(parent, cached, InstallIntoAsync);
+        }
         string hive = Directory.CreateDirectory(Path.Combine(TestRun.Root, "templates")).FullName;
+        await InstallIntoAsync(hive);
+        return hive;
+    }
+
+    private static async Task InstallIntoAsync(string hive)
+    {
         UseFeed(FeedFolder.Value);
         ChildResult installed = await Run(["new", "install", $"Avalonia.Templates::{TemplatesVersion}", "--debug:custom-hive", hive], FeedFolder.Value);
         Assert.True(installed.Succeeded, $"Avalonia's templates did not install into the run's own hive (exit code {installed.ExitCode}):\n{installed.Output}{installed.Error}");
-        return hive;
+    }
+
+    /// <summary>Populates a shared <c>dotnet new</c> custom hive once across concurrent test processes using a lock file,
+    /// an atomic staging directory with rewritten hive paths, and a <c>.ready</c> sentinel.</summary>
+    internal static async Task<string> EnsureSharedHiveAsync(string parent, string hive, Func<string, Task> install)
+    {
+        string ready = Path.Combine(hive, ".ready");
+        if (File.Exists(ready))
+        {
+            return hive;
+        }
+        Directory.CreateDirectory(parent);
+        using FileStream held = await LockFileAsync(Path.Combine(parent, ".installing"));
+        if (File.Exists(ready))
+        {
+            return hive;
+        }
+        if (Directory.Exists(hive))
+        {
+            TestFolders.Delete(hive);
+        }
+        string staging = $"{hive}.{Guid.NewGuid().ToString("N")[..8]}";
+        try
+        {
+            Directory.CreateDirectory(staging);
+            await install(staging);
+            RewriteHivePaths(staging, hive);
+            File.WriteAllText(Path.Combine(staging, ".ready"), "1");
+            Directory.Move(staging, hive);
+            return hive;
+        }
+        finally
+        {
+            if (Directory.Exists(staging))
+            {
+                TestFolders.Delete(staging);
+            }
+        }
+    }
+
+    /// <summary>Populates a shared folder once across concurrent test processes using a lock file, an atomic staging
+    /// directory, and a <c>.ready</c> stamp.</summary>
+    internal static string EnsureSharedDirectory(string parent, string target, string lockName, string stamp, Action<string> populate)
+    {
+        string ready = Path.Combine(target, ".ready");
+        if (File.Exists(ready) && File.ReadAllText(ready) == stamp)
+        {
+            return target;
+        }
+        Directory.CreateDirectory(parent);
+        using FileStream held = LockFile(Path.Combine(parent, lockName));
+        if (File.Exists(ready) && File.ReadAllText(ready) == stamp)
+        {
+            return target;
+        }
+        if (Directory.Exists(target))
+        {
+            TestFolders.Delete(target);
+        }
+        string staging = $"{target}.{Guid.NewGuid().ToString("N")[..8]}";
+        try
+        {
+            Directory.CreateDirectory(staging);
+            populate(staging);
+            File.WriteAllText(Path.Combine(staging, ".ready"), stamp);
+            Directory.Move(staging, target);
+            return target;
+        }
+        finally
+        {
+            if (Directory.Exists(staging))
+            {
+                TestFolders.Delete(staging);
+            }
+        }
+    }
+
+    /// <summary>Acquires an exclusive cross-process lock file asynchronously.</summary>
+    private static async Task<FileStream> LockFileAsync(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        FileStream? held = null;
+        Assert.True(await Waiting.UntilAsync(() => (held = TryOpenLock(path)) is not null, TimeSpan.FromMinutes(5), every: TimeSpan.FromMilliseconds(100)),
+            $"Another test process held {path} for 5 minutes");
+        return held!;
+    }
+
+    /// <summary>Acquires an exclusive cross-process lock file synchronously.</summary>
+    private static FileStream LockFile(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        FileStream? held = null;
+        Assert.True(Waiting.Until(() => (held = TryOpenLock(path)) is not null, TimeSpan.FromMinutes(5), every: TimeSpan.FromMilliseconds(100)),
+            $"Another test process held {path} for 5 minutes");
+        return held!;
+    }
+
+    private static FileStream? TryOpenLock(string path)
+    {
+        try
+        {
+            return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
+    private static void RewriteHivePaths(string staging, string hive)
+    {
+        string canonicalStaging = PathNames.Canonical(staging);
+        string canonicalHive = PathNames.Canonical(hive);
+        string[] froms = canonicalStaging == staging ? [staging] : [canonicalStaging, staging];
+        string jsonHive = canonicalHive.Replace("\\", "\\\\", StringComparison.Ordinal);
+        foreach (string file in Directory.EnumerateFiles(staging, "*.json", SearchOption.AllDirectories))
+        {
+            string text = File.ReadAllText(file);
+            string updated = text;
+            foreach (string from in froms)
+            {
+                string jsonFrom = from.Replace("\\", "\\\\", StringComparison.Ordinal);
+                if (jsonFrom != from)
+                {
+                    updated = updated.Replace(jsonFrom, jsonHive, StringComparison.Ordinal);
+                }
+                updated = updated.Replace(from, canonicalHive, StringComparison.Ordinal);
+            }
+            if (updated != text)
+            {
+                File.WriteAllText(file, updated);
+            }
+        }
     }
 
     /// <summary>An item group referencing packages, on the Avalonia the tests run.</summary>

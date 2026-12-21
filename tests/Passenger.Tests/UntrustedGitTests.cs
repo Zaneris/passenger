@@ -228,4 +228,28 @@ public sealed class UntrustedGitTests : IDisposable
 
     internal static async Task<Git> OpenAsync(string tree) =>
         (await Git.OpenAsync(tree)).Tree ?? throw new InvalidOperationException($"No working tree was found at {tree}");
+
+    /// <summary>Plain or missing folders report no repository, while a separate metadata directory with core.bare=false
+    /// and core.worktree configured is discovered when opened from inside its objects directory.</summary>
+    [Fact]
+    public async Task Git_open_reports_no_repository_for_plain_folders_and_discovers_a_separate_git_metadata_directory()
+    {
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        string plain = Directory.CreateDirectory(Path.Combine(folder, "plain")).FullName;
+        GitLookup none = await Git.OpenAsync(plain, cancel);
+        Assert.True(none.Tree is null && none.Refused is null && !none.Missing, $"A plain folder unexpectedly reported a repository or error: {none}");
+
+        GitLookup missing = await Git.OpenAsync(Path.Combine(folder, "missing"), cancel);
+        Assert.True(missing.Tree is null && missing.Refused is null && !missing.Missing, $"A missing folder unexpectedly reported a repository or error: {missing}");
+
+        string meta = Directory.CreateDirectory(Path.Combine(folder, "meta")).FullName;
+        string work = Directory.CreateDirectory(Path.Combine(folder, "work")).FullName;
+        await TestGit.RunAsync(meta, "init", "--bare", "-q");
+        await TestGit.RunAsync(meta, "config", "core.bare", "false");
+        await TestGit.RunAsync(meta, "config", "core.worktree", work.Replace('\\', '/'));
+
+        GitLookup fromObjects = await Git.OpenAsync(Path.Combine(meta, "objects"), cancel);
+        Assert.True(fromObjects.Tree is { } found && PathNames.Same(work, found.Root),
+            $"Opening from {Path.Combine(meta, "objects")} found {fromObjects.Tree?.Root ?? "none"} ({fromObjects.Refused}), not {work}");
+    }
 }

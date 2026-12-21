@@ -102,6 +102,32 @@ public static class Flow
     /// arguments.</summary>
     public static Task StepApartAsync<TTest>(string name, Func<TTest, Task> step) where TTest : new() => StepApartAsync(name, () => new TTest(), step);
 
+    /// <summary>Runs independent steps apart in their own instances with at most <paramref name="maxConcurrency"/>
+    /// running at once, isolating failures and step timings without racing on sequential flow state.</summary>
+    public static Task ApartAllAsync<TTest>(int maxConcurrency, Func<TTest> make, params (string Name, Func<TTest, Task> Step)[] steps) =>
+        Cases.RunConcurrentAsync(maxConcurrency, steps, item => item.Name, async item =>
+        {
+            long began = Stopwatch.GetTimestamp();
+            TTest apart = make();
+            try
+            {
+                await item.Step(apart);
+            }
+            catch (Exception failure)
+            {
+                await KeptAsync(failure, () => DisposeAsync(apart));
+                throw;
+            }
+            await DisposeAsync(apart);
+            TestContext.Current.TestOutputHelper?.WriteLine($"Step passed in {Passenger.Core.Durations.Said(Stopwatch.GetElapsedTime(began))}: {item.Name}");
+        }, (name, failure) => new StepFailed($"The parallel flow's step failed, so this no longer holds: {name}", failure),
+        "The parallel flow has no steps, so it checks nothing");
+
+    /// <summary><see cref="ApartAllAsync{TTest}(int, Func{TTest}, ValueTuple{string, Func{TTest, Task}}[])"/> for a class
+    /// made with no arguments.</summary>
+    public static Task ApartAllAsync<TTest>(int maxConcurrency, params (string Name, Func<TTest, Task> Step)[] steps) where TTest : new() =>
+        ApartAllAsync(maxConcurrency, () => new TTest(), steps);
+
     /// <summary>Disposes an instance made apart, as xunit disposes a test's; one disposed only asynchronously is refused
     /// here, as nothing would put back what it set up.</summary>
     internal static void Dispose(object? apart)

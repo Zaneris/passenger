@@ -10,7 +10,7 @@ namespace Passenger.Tests;
 /// update handlers run after each (a handler of the test's own says so, as Blazor's own re-renders the components then),
 /// under Debug, where Passenger's hook calls them, and under Run with Hot Reload, where dotnet watch does. The app needs no
 /// package, so it restores offline. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class BlazorHotReloadTests : IDisposable
 {
     private readonly string folder = PathNames.Canonical(TestFolders.Create("blazor-reload-"));
@@ -63,7 +63,7 @@ public sealed class BlazorHotReloadTests : IDisposable
     private void Under_run_with_hot_reload_a_components_markup_and_code_edits_reach_its_page_as_dotnet_watch_runs_the_update_handlers()
     {
         Make();
-        MainWindow window = Ui.OpenFolder(folder);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         window.ApplySettings(window.Settings with { HotReload = true });
         try
         {

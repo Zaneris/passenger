@@ -13,19 +13,27 @@ namespace Passenger.Tests;
 /// from working (no tool, no Design package, a context it cannot make) found before the command, fixed in place, and
 /// the command then made. EF Core and dotnet-ef come from the package cache through the run's local feed, never
 /// nuget.org.</summary>
-public sealed class MigrationsTests
+public sealed class MigrationsTests(MigrationsFixture fixture) : IClassFixture<MigrationsFixture>
 {
     /// <summary>The longest a build and a dotnet ef command take together on a developer's machine, scaled by the run.</summary>
     private static readonly TimeSpan Slow = TimeSpan.FromMinutes(2);
 
-    /// <summary>The Migrations window adds, applies, rolls back and scripts migrations, and a missing tool, package or
-    /// factory is found and made before the command.</summary>
+    /// <summary>The Migrations window adds, applies, rolls back, removes and scripts migrations against the run's
+    /// database.</summary>
     [AvaloniaFact]
-    public void Migrations_run_against_the_database_and_their_tools_are_fixed_in_place()
+    public void Migrations_run_against_the_database_and_script_or_roll_back_in_place()
     {
+        fixture.PrepareFull();
         Flow.Step(nameof(Migrations_are_added_applied_rolled_back_and_scripted_against_the_runs_database),
             Migrations_are_added_applied_rolled_back_and_scripted_against_the_runs_database);
-        OpenWindows.CloseAll();
+    }
+
+    /// <summary>A missing dotnet-ef tool, Design package or design-time factory is found before the command, fixed in
+    /// place and taken back by Undo without disturbing typing in another file.</summary>
+    [AvaloniaFact]
+    public void Missing_migration_tools_packages_and_factories_are_fixed_in_place()
+    {
+        fixture.PrepareMissingFixes();
         Flow.Step(nameof(A_missing_tool_and_Design_package_are_found_before_the_command_fixed_in_place_and_the_command_made),
             A_missing_tool_and_Design_package_are_found_before_the_command_fixed_in_place_and_the_command_made);
         OpenWindows.CloseAll();
@@ -36,35 +44,76 @@ public sealed class MigrationsTests
             A_context_the_tools_cannot_make_is_said_with_why_and_a_design_time_factory_added_in_place_and_taken_back_by_undo);
     }
 
-    /// <summary>A context's project, startup, environment and migrations folder are those dotnet ef runs with, and EF
-    /// Core's packages move as one set with their provider, one step of Undo.</summary>
+    /// <summary>EF Core's packages move as one set with their provider in both Migrations alignment fixes (respecting
+    /// restore failure and feed publish age) and the NuGet window, including central package management.</summary>
     [AvaloniaFact]
-    public void Ef_cores_projects_and_packages_are_those_dotnet_ef_takes()
+    public void Ef_cores_provider_alignment_and_NuGet_set_updates_keep_packages_in_step()
     {
+        fixture.PrepareProvidersAndNuGet();
+        MainWindow providers = Ui.OpenFolder(fixture.ProviderBehind, languageServer: false);
+        try
+        {
+            Flow.Step(nameof(A_provider_behind_EF_Core_is_said_with_both_versions_and_EF_Core_moved_to_what_it_supports_as_one_undo_step),
+                () => A_provider_behind_EF_Core_is_said_with_both_versions_and_EF_Core_moved_to_what_it_supports_as_one_undo_step(providers, fixture.ProviderBehind));
+            Ui.ResetPrompts(providers);
+            SwitchFolder(providers, fixture.ProviderUnrestorable);
+            Flow.Step(nameof(A_provider_alignment_whose_restore_fails_puts_the_project_back_as_it_was_and_says_so),
+                () => A_provider_alignment_whose_restore_fails_puts_the_project_back_as_it_was_and_says_so(providers, fixture.ProviderUnrestorable));
+        }
+        finally
+        {
+            providers.Close();
+            OpenWindows.CloseAll();
+        }
+        MainWindow youngWindow = Ui.OpenFolder(fixture.ProviderYoung, languageServer: false);
+        try
+        {
+            Flow.Step(nameof(A_provider_version_within_its_feeds_minimum_publish_age_is_never_what_brings_it_into_step),
+                () => A_provider_version_within_its_feeds_minimum_publish_age_is_never_what_brings_it_into_step(youngWindow, fixture.ProviderYoung));
+        }
+        finally
+        {
+            youngWindow.Close();
+            OpenWindows.CloseAll();
+        }
+        MainWindow nuget = Ui.OpenFolder(fixture.NuGetWarnSet, languageServer: false);
+        try
+        {
+            Flow.Step(nameof(The_NuGet_windows_update_of_EF_Core_past_its_provider_warns_and_updates_the_set_with_the_provider_together),
+                () => The_NuGet_windows_update_of_EF_Core_past_its_provider_warns_and_updates_the_set_with_the_provider_together(nuget, fixture.NuGetWarnSet));
+            SwitchFolder(nuget, fixture.NuGetCentral);
+            Flow.Step(nameof(Under_central_package_management_updating_the_set_moves_the_set_other_projects_reference_too),
+                () => Under_central_package_management_updating_the_set_moves_the_set_other_projects_reference_too(nuget, fixture.NuGetCentral));
+            SwitchFolder(nuget, fixture.NuGetSetMove);
+            Flow.Step(nameof(Updating_one_of_EF_Cores_packages_moves_the_projects_others_with_it_as_one_undo_step_and_an_install_adds_one_alone),
+                () => Updating_one_of_EF_Cores_packages_moves_the_projects_others_with_it_as_one_undo_step_and_an_install_adds_one_alone(nuget, fixture.NuGetSetMove));
+        }
+        finally
+        {
+            nuget.Close();
+            OpenWindows.CloseAll();
+        }
+    }
+
+    /// <summary>The library declaring the context, its startup web app and the chosen or typed environment are those
+    /// dotnet ef runs with and keeps with the folder.</summary>
+    [AvaloniaFact]
+    public void The_startup_project_and_environment_are_those_dotnet_ef_runs_with()
+    {
+        fixture.PrepareProjectsAndEnvironment();
         Flow.Step(nameof(The_library_declaring_the_context_is_the_project_and_the_web_app_running_it_the_first_startup),
             The_library_declaring_the_context_is_the_project_and_the_web_app_running_it_the_first_startup);
         OpenWindows.CloseAll();
-        Flow.Step(nameof(A_provider_behind_EF_Core_is_said_with_both_versions_and_EF_Core_moved_to_what_it_supports_as_one_undo_step),
-            A_provider_behind_EF_Core_is_said_with_both_versions_and_EF_Core_moved_to_what_it_supports_as_one_undo_step);
-        OpenWindows.CloseAll();
-        Flow.Step(nameof(A_provider_alignment_whose_restore_fails_puts_the_project_back_as_it_was_and_says_so),
-            A_provider_alignment_whose_restore_fails_puts_the_project_back_as_it_was_and_says_so);
-        OpenWindows.CloseAll();
-        Flow.Step(nameof(A_provider_version_within_its_feeds_minimum_publish_age_is_never_what_brings_it_into_step),
-            A_provider_version_within_its_feeds_minimum_publish_age_is_never_what_brings_it_into_step);
-        OpenWindows.CloseAll();
         Flow.Step(nameof(The_environment_chosen_beside_the_startup_project_is_the_one_dotnet_ef_runs_in_kept_with_the_folder_and_a_typed_one_taken),
             The_environment_chosen_beside_the_startup_project_is_the_one_dotnet_ef_runs_in_kept_with_the_folder_and_a_typed_one_taken);
-        OpenWindows.CloseAll();
-        Flow.Step(nameof(The_NuGet_windows_update_of_EF_Core_past_its_provider_warns_and_updates_the_set_with_the_provider_together),
-            The_NuGet_windows_update_of_EF_Core_past_its_provider_warns_and_updates_the_set_with_the_provider_together);
-        OpenWindows.CloseAll();
-        Flow.Step(nameof(Under_central_package_management_updating_the_set_moves_the_set_other_projects_reference_too),
-            Under_central_package_management_updating_the_set_moves_the_set_other_projects_reference_too);
-        OpenWindows.CloseAll();
-        Flow.Step(nameof(Updating_one_of_EF_Cores_packages_moves_the_projects_others_with_it_as_one_undo_step_and_an_install_adds_one_alone),
-            Updating_one_of_EF_Cores_packages_moves_the_projects_others_with_it_as_one_undo_step_and_an_install_adds_one_alone);
-        OpenWindows.CloseAll();
+    }
+
+    /// <summary>EF Core 11's dotnet-ef.json defaults, offline removal and per-context migration folders are followed by
+    /// the Migrations window.</summary>
+    [AvaloniaFact]
+    public void Ef_core_11_options_and_per_context_migration_folders_are_followed()
+    {
+        fixture.PrepareEf11AndSets();
         Flow.Step(nameof(With_EF_Core_11_the_window_takes_what_dotnet_ef_json_names_and_removes_a_migration_offline),
             With_EF_Core_11_the_window_takes_what_dotnet_ef_json_names_and_removes_a_migration_offline);
         OpenWindows.CloseAll();
@@ -72,11 +121,15 @@ public sealed class MigrationsTests
             Each_contexts_migrations_go_into_the_folder_given_are_listed_from_it_and_the_last_removed_from_there);
     }
 
+    /// <summary>Opens <paramref name="folder"/> in an already-shown window and waits for its opening work to land.</summary>
+    private static void SwitchFolder(MainWindow window, string folder) =>
+        Ui.SwitchFolder(window, folder);
+
     /// <summary>The Migrations window's commands as a person makes them, dotnet ef's lines in the Build window as a program's
     /// output (what it answers, its <c>data:</c> lines, left out of it).</summary>
     private void Migrations_are_added_applied_rolled_back_and_scripted_against_the_runs_database()
     {
-        string folder = ShopApp.Make(design: true, tool: ShopApp.Version);
+        string folder = fixture.Full;
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         System.Text.StringBuilder programs = new();
         window.BottomPanel.Build.Written += (_, written) => programs.Append(written.Text);
@@ -219,7 +272,7 @@ public sealed class MigrationsTests
     /// dotnet tool's own write of it keeps.</summary>
     private void A_missing_tool_and_Design_package_are_found_before_the_command_fixed_in_place_and_the_command_made()
     {
-        string folder = ShopApp.Make(design: false, tool: null);
+        string folder = fixture.MissingToolAndDesign;
         TestFolders.Write(folder, ".editorconfig", "root = true\n\n[dotnet-tools.json]\nend_of_line = crlf\ncharset = utf-8-bom\n");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         List<string> opened = [];
@@ -270,7 +323,7 @@ public sealed class MigrationsTests
     /// the Solution view takes the package out and leaves the typing, where the fix's command took the typing as its own.</summary>
     private void Typing_in_another_file_while_a_fix_adds_a_package_stays_that_files_own_undo()
     {
-        string folder = ShopApp.Make(design: false, tool: ShopApp.Version);
+        string folder = fixture.MissingDesign;
         string program = Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Program.cs"));
         string project = Path.Combine(folder, "Shop.csproj");
         TaskCompletionSource installed = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -334,7 +387,7 @@ public sealed class MigrationsTests
     /// Every project's C# files are read only once the window is shown.</summary>
     private void The_library_declaring_the_context_is_the_project_and_the_web_app_running_it_the_first_startup()
     {
-        string folder = ShopApp.MakeLayered();
+        string folder = fixture.Layered;
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
@@ -368,99 +421,69 @@ public sealed class MigrationsTests
 
     private static string Names(IEnumerable<Passenger.Workspace.ProjectModel> projects) => string.Join(", ", projects.Select(p => p.Name));
 
-    private void A_provider_behind_EF_Core_is_said_with_both_versions_and_EF_Core_moved_to_what_it_supports_as_one_undo_step()
+    private static void A_provider_behind_EF_Core_is_said_with_both_versions_and_EF_Core_moved_to_what_it_supports_as_one_undo_step(MainWindow window, string folder)
     {
-        string folder = ShopApp.Make(design: true, tool: ShopApp.Version, provider: "1.0.0", providers: [("1.0.0", $"[{ShopApp.Older}]")]);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            window.ShowToolWindow(ToolWindowIds.Migrations);
-            string said = $"{ShopApp.Provider} 1.0.0 supports EF Core {ShopApp.Older}; Shop has EF Core {ShopApp.Version}";
-            Ui.WaitFor(() => Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null, $"the provider behind said with both versions ({Gaps(window)})", Slow);
+        window.ShowToolWindow(ToolWindowIds.Migrations);
+        string said = $"{ShopApp.Provider} 1.0.0 supports EF Core {ShopApp.Older}; Shop has EF Core {ShopApp.Version}";
+        Ui.WaitFor(() => Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null, $"the provider behind said with both versions ({Gaps(window)})", Slow);
 
-            // No version of the provider supports EF Core's newest: EF Core's packages go to the newest it supports.
-            string fix = $"Bring {ShopApp.Provider} and EF Core into Step";
-            Ui.ClickButton(window.MigrationsView, fix);
-            ChoiceDialog asked = Asked<ChoiceDialog>(window, "the fix's question, before it reads the feeds");
-            Ui.ClickButton(asked, fix);
-            string project = Path.Combine(folder, "Shop.csproj");
-            Ui.WaitFor(() => File.ReadAllText(project).Contains($"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Older}\"", StringComparison.Ordinal)
-                && File.ReadAllText(project).Contains($"Microsoft.EntityFrameworkCore.Design\" Version=\"{ShopApp.Older}\"", StringComparison.Ordinal)
-                && !Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null,
-                $"EF Core's packages moved to {ShopApp.Older} and the gap gone ({window.Status}; gaps: {Gaps(window)})", Slow);
-            Assert.Contains($"{ShopApp.Provider}\" Version=\"1.0.0\"", File.ReadAllText(project), StringComparison.Ordinal);
+        // No version of the provider supports EF Core's newest: EF Core's packages go to the newest it supports.
+        string fix = $"Bring {ShopApp.Provider} and EF Core into Step";
+        Ui.ClickButton(window.MigrationsView, fix);
+        ChoiceDialog asked = Asked<ChoiceDialog>(window, "the fix's question, before it reads the feeds");
+        Ui.ClickButton(asked, fix);
+        string project = Path.Combine(folder, "Shop.csproj");
+        Ui.WaitFor(() => File.ReadAllText(project).Contains($"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Older}\"", StringComparison.Ordinal)
+            && File.ReadAllText(project).Contains($"Microsoft.EntityFrameworkCore.Design\" Version=\"{ShopApp.Older}\"", StringComparison.Ordinal)
+            && !Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null,
+            $"EF Core's packages moved to {ShopApp.Older} and the gap gone ({window.Status}; gaps: {Gaps(window)})", Slow);
+        Assert.Contains($"{ShopApp.Provider}\" Version=\"1.0.0\"", File.ReadAllText(project), StringComparison.Ordinal);
 
-            UndoFromExplorer(window, Path.Combine(folder, "Shop.csproj"));
-            Assert.Contains($"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Version}\"", File.ReadAllText(project), StringComparison.Ordinal);
-            Assert.Contains($"Microsoft.EntityFrameworkCore.Design\" Version=\"{ShopApp.Version}\"", File.ReadAllText(project), StringComparison.Ordinal);
-        }
-        finally
-        {
-            window.Close();
-        }
+        UndoFromExplorer(window, Path.Combine(folder, "Shop.csproj"));
+        Assert.Contains($"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Version}\"", File.ReadAllText(project), StringComparison.Ordinal);
+        Assert.Contains($"Microsoft.EntityFrameworkCore.Design\" Version=\"{ShopApp.Version}\"", File.ReadAllText(project), StringComparison.Ordinal);
     }
 
     /// <summary>The provider's 5.0.0 supports the project's EF Core, but its feed published it within the 72 hours its
     /// minPublishAgeHours asks (#2341): bringing the provider into step leaves it at 1.0.0 and moves EF Core to what that
     /// supports, as with no newer provider at all, where without the age it would have taken the provider to 5.0.0.</summary>
-    private void A_provider_version_within_its_feeds_minimum_publish_age_is_never_what_brings_it_into_step()
+    private static void A_provider_version_within_its_feeds_minimum_publish_age_is_never_what_brings_it_into_step(MainWindow window, string folder)
     {
-        string folder = ShopApp.Make(design: true, tool: ShopApp.Version, provider: "1.0.0", providers: [("1.0.0", $"[{ShopApp.Older}]"), ("5.0.0", $"[{ShopApp.Version}]")],
-            young: "5.0.0");
         string project = Path.Combine(folder, "Shop.csproj");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            window.ShowToolWindow(ToolWindowIds.Migrations);
-            string said = $"{ShopApp.Provider} 1.0.0 supports EF Core {ShopApp.Older}";
-            Ui.WaitFor(() => Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null, $"the provider behind ({Gaps(window)})", Slow);
-            EfFix align = window.Migrations.Gaps.SelectMany(g => g.Fixes).First(f => f.Kind == EfFixKind.AlignProvider);
-            Task<Passenger.Core.Words?> fixing = window.Migrations.FixAsync(align);
-            Ui.ClickButton(Asked<ChoiceDialog>(window, "the fix's question"), align.Title.English);
-            string? why = Ui.Await(fixing, "the alignment's end", Slow)?.English;
-            string written = File.ReadAllText(project);
-            Assert.True(why is null && written.Contains($"{ShopApp.Provider}\" Version=\"1.0.0\"", StringComparison.Ordinal)
-                && written.Contains($"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Older}\"", StringComparison.Ordinal),
-                $"Bringing the provider into step with 5.0.0 too new for its feed said \"{why}\" and left the project as:\n{written}");
-        }
-        finally
-        {
-            window.Close();
-        }
+        window.ShowToolWindow(ToolWindowIds.Migrations);
+        string said = $"{ShopApp.Provider} 1.0.0 supports EF Core {ShopApp.Older}";
+        Ui.WaitFor(() => Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null, $"the provider behind ({Gaps(window)})", Slow);
+        EfFix align = window.Migrations.Gaps.SelectMany(g => g.Fixes).First(f => f.Kind == EfFixKind.AlignProvider);
+        Task<Passenger.Core.Words?> fixing = window.Migrations.FixAsync(align);
+        Ui.ClickButton(Asked<ChoiceDialog>(window, "the fix's question"), align.Title.English);
+        string? why = Ui.Await(fixing, "the alignment's end", Slow)?.English;
+        string written = File.ReadAllText(project);
+        Assert.True(why is null && written.Contains($"{ShopApp.Provider}\" Version=\"1.0.0\"", StringComparison.Ordinal)
+            && written.Contains($"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Older}\"", StringComparison.Ordinal),
+            $"Bringing the provider into step with 5.0.0 too new for its feed said \"{why}\" and left the project as:\n{written}");
     }
 
     /// <summary>The provider's version that supports the project's EF Core needs a package no feed holds, so the alignment's
     /// restore fails: the project is put back as it was and restored again, the fix saying it failed and that the project
     /// was put back, the provider still behind and nothing left for Undo.</summary>
-    private void A_provider_alignment_whose_restore_fails_puts_the_project_back_as_it_was_and_says_so()
+    private static void A_provider_alignment_whose_restore_fails_puts_the_project_back_as_it_was_and_says_so(MainWindow window, string folder)
     {
-        // A version no other test makes: the package cache keeps a provider by its id and version.
-        string folder = ShopApp.Make(design: true, tool: ShopApp.Version, provider: "1.0.0",
-            providers: [("1.0.0", $"[{ShopApp.Older}]"), ("3.0.0", $"[{ShopApp.Version}]")], unrestorable: "3.0.0");
         string project = Path.Combine(folder, "Shop.csproj");
         byte[] before = File.ReadAllBytes(project);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            window.ShowToolWindow(ToolWindowIds.Migrations);
-            string said = $"{ShopApp.Provider} 1.0.0 supports EF Core {ShopApp.Older}";
-            Ui.WaitFor(() => Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null, $"the provider behind ({Gaps(window)})", Slow);
-            EfFix align = window.Migrations.Gaps.SelectMany(g => g.Fixes).First(f => f.Kind == EfFixKind.AlignProvider);
-            Task<Passenger.Core.Words?> fixing = window.Migrations.FixAsync(align);
-            Ui.ClickButton(Asked<ChoiceDialog>(window, "the fix's question"), align.Title.English);
-            string? why = Ui.Await(fixing, "the alignment's end", Slow)?.English;
+        window.ShowToolWindow(ToolWindowIds.Migrations);
+        string said = $"{ShopApp.Provider} 1.0.0 supports EF Core {ShopApp.Older}";
+        Ui.WaitFor(() => Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null, $"the provider behind ({Gaps(window)})", Slow);
+        EfFix align = window.Migrations.Gaps.SelectMany(g => g.Fixes).First(f => f.Kind == EfFixKind.AlignProvider);
+        Task<Passenger.Core.Words?> fixing = window.Migrations.FixAsync(align);
+        Ui.ClickButton(Asked<ChoiceDialog>(window, "the fix's question"), align.Title.English);
+        string? why = Ui.Await(fixing, "the alignment's end", Slow)?.English;
 
-            Assert.True(File.ReadAllBytes(project).AsSpan().SequenceEqual(before), $"The alignment whose restore failed left the project as:\n{File.ReadAllText(project)}\n(it said: {why})");
-            Assert.True(why is not null && why.EndsWith("; Shop.csproj put back as before", StringComparison.Ordinal),
-                $"The alignment whose restore failed said \"{why}\", not that it failed and put the project back");
-            Ui.WaitFor(() => Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null,
-                $"the provider still behind once the project was restored again ({Gaps(window)})", Slow);
-            Assert.True(window.EditorArea.Commands.ToUndo(null) is null, $"The failed alignment left {window.EditorArea.Commands.ToUndo(null)?.Name} for Undo");
-        }
-        finally
-        {
-            window.Close();
-        }
+        Assert.True(File.ReadAllBytes(project).AsSpan().SequenceEqual(before), $"The alignment whose restore failed left the project as:\n{File.ReadAllText(project)}\n(it said: {why})");
+        Assert.True(why is not null && why.EndsWith("; Shop.csproj put back as before", StringComparison.Ordinal),
+            $"The alignment whose restore failed said \"{why}\", not that it failed and put the project back");
+        Ui.WaitFor(() => Gaps(window).Contains(said, StringComparison.Ordinal) && window.Migrations.Busy is null,
+            $"the provider still behind once the project was restored again ({Gaps(window)})", Slow);
+        Assert.True(window.EditorArea.Commands.ToUndo(null) is null, $"The failed alignment left {window.EditorArea.Commands.ToUndo(null)?.Name} for Undo");
     }
 
     /// <summary>A context dotnet ef cannot make is said with why, and the design-time factory added for it reads the
@@ -470,7 +493,7 @@ public sealed class MigrationsTests
     /// factory back.</summary>
     private void A_context_the_tools_cannot_make_is_said_with_why_and_a_design_time_factory_added_in_place_and_taken_back_by_undo()
     {
-        string folder = ShopApp.Make(design: true, tool: ShopApp.Version, program: Unregistered);
+        string folder = fixture.UnregisteredFactory;
         TestFolders.Write(folder, ".editorconfig", "root = true\n\n[*Factory.cs]\nend_of_line = crlf\ncharset = utf-8-bom\n");
         const string Production = "Server=reporting.example;Database=reports;User Id=sa;Password=Pr0duction-Secret";
         TestFolders.Write(folder, "appsettings.json", $$"""
@@ -516,7 +539,7 @@ public sealed class MigrationsTests
 
     /// <summary>A shop whose ShopContext no host registers and which has no parameterless constructor, so dotnet ef cannot
     /// make it without a design-time factory.</summary>
-    private const string Unregistered = """
+    internal const string Unregistered = """
         using Microsoft.EntityFrameworkCore;
 
         using ShopContext context = new(new DbContextOptionsBuilder<ShopContext>().UseSqlite("Data Source=shop.db").Options);
@@ -542,7 +565,7 @@ public sealed class MigrationsTests
     /// typed is taken, one that names no environment put back.</summary>
     private void The_environment_chosen_beside_the_startup_project_is_the_one_dotnet_ef_runs_in_kept_with_the_folder_and_a_typed_one_taken()
     {
-        string folder = ShopApp.Make(design: true, tool: ShopApp.Version, program: Unregistered);
+        string folder = fixture.UnregisteredEnv;
         TestFolders.Write(folder, "Properties/launchSettings.json", """
             {
               "profiles": {
@@ -696,101 +719,72 @@ public sealed class MigrationsTests
         return window;
     }
 
-    private void The_NuGet_windows_update_of_EF_Core_past_its_provider_warns_and_updates_the_set_with_the_provider_together()
+    private static void The_NuGet_windows_update_of_EF_Core_past_its_provider_warns_and_updates_the_set_with_the_provider_together(MainWindow window, string folder)
     {
-        string folder = ShopApp.Make(design: true, tool: null, provider: "1.0.0", ef: ShopApp.Older,
-            providers: [("1.0.0", $"[{ShopApp.Older}]"), ("2.0.0", $"[{ShopApp.Version}]")]);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => window.Projects is [{ IsEvaluated: true }], "the shop's project read");
-            window.ShowToolWindow(ToolWindowIds.NuGet);
-            Passenger.App.ToolWindows.NuGetView nuget = window.NuGet;
-            nuget.Query = "Microsoft.EntityFrameworkCore.Sqlite";
-            Task searched = nuget.RefreshAsync();
-            Ui.Landed(() => searched.IsCompleted && nuget.Selected?.Id == "Microsoft.EntityFrameworkCore.Sqlite", "the SQLite provider found and chosen");
-            nuget.ChosenVersion = ShopApp.Version;
-            Task<bool> update = nuget.InstallAsync(window.Projects[0]);
+        Ui.WaitFor(() => window.Projects is [{ IsEvaluated: true }], "the shop's project read");
+        window.ShowToolWindow(ToolWindowIds.NuGet);
+        Passenger.App.ToolWindows.NuGetView nuget = window.NuGet;
+        nuget.Query = "Microsoft.EntityFrameworkCore.Sqlite";
+        Task searched = nuget.RefreshAsync();
+        Ui.Landed(() => searched.IsCompleted && nuget.Selected?.Id == "Microsoft.EntityFrameworkCore.Sqlite", "the SQLite provider found and chosen");
+        nuget.ChosenVersion = ShopApp.Version;
+        Task<bool> update = nuget.InstallAsync(window.Projects[0]);
 
-            ChoiceDialog asked = Asked<ChoiceDialog>(window, "the update's warning");
-            string words = string.Join(' ', asked.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
-            Assert.Contains($"{ShopApp.Provider} 1.0.0 supports EF Core {ShopApp.Older}; Microsoft.EntityFrameworkCore.Sqlite {ShopApp.Version} leaves it behind", words, StringComparison.Ordinal);
-            Ui.ClickButton(asked, $"Update the Set to {ShopApp.Version}");
-            Ui.Landed(() => update.IsCompleted && !nuget.IsBusy, "the set's update");
-            string project = File.ReadAllText(Path.Combine(folder, "Shop.csproj"));
-            Assert.Contains($"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Version}\"", project, StringComparison.Ordinal);
-            Assert.Contains($"Microsoft.EntityFrameworkCore.Design\" Version=\"{ShopApp.Version}\"", project, StringComparison.Ordinal);
-            Assert.Contains($"{ShopApp.Provider}\" Version=\"2.0.0\"", project, StringComparison.Ordinal);
-        }
-        finally
-        {
-            window.Close();
-        }
+        ChoiceDialog asked = Asked<ChoiceDialog>(window, "the update's warning");
+        string words = string.Join(' ', asked.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        Assert.Contains($"{ShopApp.Provider} 1.0.0 supports EF Core {ShopApp.Older}; Microsoft.EntityFrameworkCore.Sqlite {ShopApp.Version} leaves it behind", words, StringComparison.Ordinal);
+        Ui.ClickButton(asked, $"Update the Set to {ShopApp.Version}");
+        Ui.Landed(() => update.IsCompleted && !nuget.IsBusy, "the set's update");
+        string project = File.ReadAllText(Path.Combine(folder, "Shop.csproj"));
+        Assert.Contains($"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Version}\"", project, StringComparison.Ordinal);
+        Assert.Contains($"Microsoft.EntityFrameworkCore.Design\" Version=\"{ShopApp.Version}\"", project, StringComparison.Ordinal);
+        Assert.Contains($"{ShopApp.Provider}\" Version=\"2.0.0\"", project, StringComparison.Ordinal);
     }
 
     /// <summary>Under central package management, Update the Set moves the central versions of EF Core's packages another
     /// project references (Reports' relational package) with the shop's, never leaving the folder's set half at the new
     /// version.</summary>
-    private void Under_central_package_management_updating_the_set_moves_the_set_other_projects_reference_too()
+    private static void Under_central_package_management_updating_the_set_moves_the_set_other_projects_reference_too(MainWindow window, string folder)
     {
-        string folder = ShopApp.Make(design: true, tool: null, provider: "1.0.0", ef: ShopApp.Older,
-            providers: [("1.0.0", $"[{ShopApp.Older}]"), ("2.0.0", $"[{ShopApp.Version}]")], central: true);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => window.Projects is [{ IsEvaluated: true }, { IsEvaluated: true }], "the shop's and the reports' projects read");
-            window.ShowToolWindow(ToolWindowIds.NuGet);
-            Passenger.App.ToolWindows.NuGetView nuget = window.NuGet;
-            nuget.Query = "Microsoft.EntityFrameworkCore.Sqlite";
-            Task searched = nuget.RefreshAsync();
-            Ui.Landed(() => searched.IsCompleted && nuget.Selected?.Id == "Microsoft.EntityFrameworkCore.Sqlite", "the SQLite provider found and chosen");
-            nuget.ChosenVersion = ShopApp.Version;
-            Task<bool> update = nuget.InstallAsync(window.Projects.Single(p => p.Name == "Shop"));
-            Ui.ClickButton(Asked<ChoiceDialog>(window, "the update's warning"), $"Update the Set to {ShopApp.Version}");
-            Ui.Landed(() => update.IsCompleted && !nuget.IsBusy, "the set's update");
-            string[] versions = [.. System.Xml.Linq.XDocument.Load(Path.Combine(folder, "Directory.Packages.props")).Descendants("PackageVersion")
-                .Select(v => $"{(string?)v.Attribute("Include")} {(string?)v.Attribute("Version")}")];
-            string[] expected = [$"Microsoft.EntityFrameworkCore.Sqlite {ShopApp.Version}", $"Microsoft.EntityFrameworkCore.Design {ShopApp.Version}",
-                $"Microsoft.EntityFrameworkCore.Relational {ShopApp.Version}", $"{ShopApp.Provider} 2.0.0"];
-            Assert.True(versions.SequenceEqual(expected), $"Update the Set left the central versions [{string.Join(", ", versions)}]: {nuget.Log}");
-        }
-        finally
-        {
-            window.Close();
-        }
+        Ui.WaitFor(() => window.Projects is [{ IsEvaluated: true }, { IsEvaluated: true }], "the shop's and the reports' projects read");
+        window.ShowToolWindow(ToolWindowIds.NuGet);
+        Passenger.App.ToolWindows.NuGetView nuget = window.NuGet;
+        nuget.Query = "Microsoft.EntityFrameworkCore.Sqlite";
+        Task searched = nuget.RefreshAsync();
+        Ui.Landed(() => searched.IsCompleted && nuget.Selected?.Id == "Microsoft.EntityFrameworkCore.Sqlite", "the SQLite provider found and chosen");
+        nuget.ChosenVersion = ShopApp.Version;
+        Task<bool> update = nuget.InstallAsync(window.Projects.Single(p => p.Name == "Shop"));
+        Ui.ClickButton(Asked<ChoiceDialog>(window, "the update's warning"), $"Update the Set to {ShopApp.Version}");
+        Ui.Landed(() => update.IsCompleted && !nuget.IsBusy, "the set's update");
+        string[] versions = [.. System.Xml.Linq.XDocument.Load(Path.Combine(folder, "Directory.Packages.props")).Descendants("PackageVersion")
+            .Select(v => $"{(string?)v.Attribute("Include")} {(string?)v.Attribute("Version")}")];
+        string[] expected = [$"Microsoft.EntityFrameworkCore.Sqlite {ShopApp.Version}", $"Microsoft.EntityFrameworkCore.Design {ShopApp.Version}",
+            $"Microsoft.EntityFrameworkCore.Relational {ShopApp.Version}", $"{ShopApp.Provider} 2.0.0"];
+        Assert.True(versions.SequenceEqual(expected), $"Update the Set left the central versions [{string.Join(", ", versions)}]: {nuget.Log}");
     }
 
     /// <summary>The NuGet window's Update of one of EF Core's packages moves the project's others with it, the status naming
     /// them, and Undo takes them back together; an Install of one the project lacks adds that one alone.</summary>
-    private void Updating_one_of_EF_Cores_packages_moves_the_projects_others_with_it_as_one_undo_step_and_an_install_adds_one_alone()
+    private static void Updating_one_of_EF_Cores_packages_moves_the_projects_others_with_it_as_one_undo_step_and_an_install_adds_one_alone(MainWindow window, string folder)
     {
-        string folder = ShopApp.Make(design: true, tool: null, ef: ShopApp.Older);
         string project = Path.Combine(folder, "Shop.csproj");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            Ui.WaitFor(() => window.Projects is [{ IsEvaluated: true }], "the shop's project read");
-            Passenger.App.ToolWindows.NuGetView nuget = Chosen(window, Sqlite, ShopApp.Version);
-            Ui.Click(Offered(nuget, "Update"), settle: false);
-            Ui.WaitFor(() => !nuget.IsBusy && Has(project, Sqlite, ShopApp.Version) && Has(project, Design, ShopApp.Version),
-                () => $"the update of {Sqlite} to {ShopApp.Version} with {Design} ({window.Status}):\n{File.ReadAllText(project)}\n{nuget.Log}", Slow);
-            string said = $"Update {Sqlite} to {ShopApp.Version} in Shop: {Design} {ShopApp.Version} moved with it";
-            Assert.True(window.Status == said, $"The update moving the Design package with it said \"{window.Status}\", not \"{said}\"");
+        Ui.WaitFor(() => window.Projects is [{ IsEvaluated: true }], "the shop's project read");
+        Passenger.App.ToolWindows.NuGetView nuget = Chosen(window, Sqlite, ShopApp.Version);
+        Ui.Click(Offered(nuget, "Update"), settle: false);
+        Ui.WaitFor(() => !nuget.IsBusy && Has(project, Sqlite, ShopApp.Version) && Has(project, Design, ShopApp.Version),
+            () => $"the update of {Sqlite} to {ShopApp.Version} with {Design} ({window.Status}):\n{File.ReadAllText(project)}\n{nuget.Log}", Slow);
+        string said = $"Update {Sqlite} to {ShopApp.Version} in Shop: {Design} {ShopApp.Version} moved with it";
+        Assert.True(window.Status == said, $"The update moving the Design package with it said \"{window.Status}\", not \"{said}\"");
 
-            UndoFromExplorer(window, project);
-            Assert.True(Has(project, Sqlite, ShopApp.Older) && Has(project, Design, ShopApp.Older),
-                $"One Undo left EF Core's set at two versions, which does not build together:\n{File.ReadAllText(project)}");
+        UndoFromExplorer(window, project);
+        Assert.True(Has(project, Sqlite, ShopApp.Older) && Has(project, Design, ShopApp.Older),
+            $"One Undo left EF Core's set at two versions, which does not build together:\n{File.ReadAllText(project)}");
 
-            nuget = Chosen(window, Relational, ShopApp.Version);
-            Ui.Click(Offered(nuget, "Install"), settle: false);
-            Ui.WaitFor(() => !nuget.IsBusy && Has(project, Relational, ShopApp.Version), () => $"{Relational} installed ({window.Status}):\n{File.ReadAllText(project)}\n{nuget.Log}", Slow);
-            Assert.True(Has(project, Sqlite, ShopApp.Older) && Has(project, Design, ShopApp.Older),
-                $"Installing {Relational}, which the project lacked, moved the project's other EF Core packages:\n{File.ReadAllText(project)}");
-        }
-        finally
-        {
-            window.Close();
-        }
+        nuget = Chosen(window, Relational, ShopApp.Version);
+        Ui.Click(Offered(nuget, "Install"), settle: false);
+        Ui.WaitFor(() => !nuget.IsBusy && Has(project, Relational, ShopApp.Version), () => $"{Relational} installed ({window.Status}):\n{File.ReadAllText(project)}\n{nuget.Log}", Slow);
+        Assert.True(Has(project, Sqlite, ShopApp.Older) && Has(project, Design, ShopApp.Older),
+            $"Installing {Relational}, which the project lacked, moved the project's other EF Core packages:\n{File.ReadAllText(project)}");
     }
 
     private const string Sqlite = "Microsoft.EntityFrameworkCore.Sqlite";
@@ -848,7 +842,7 @@ public sealed class MigrationsTests
     /// with the database out of reach, Remove Last Migration removes the migration offline, never asking the database.</summary>
     private void With_EF_Core_11_the_window_takes_what_dotnet_ef_json_names_and_removes_a_migration_offline()
     {
-        string folder = ShopApp.MakeEf11();
+        string folder = fixture.Ef11;
         string data = Path.Combine(folder, "Data");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         // Each dotnet ef command line the Build window shows, which the build before the next command clears.
@@ -891,7 +885,7 @@ public sealed class MigrationsTests
     /// the snapshot there kept. A folder picked outside the project is refused, saying why.</summary>
     private void Each_contexts_migrations_go_into_the_folder_given_are_listed_from_it_and_the_last_removed_from_there()
     {
-        string folder = ShopApp.MakeSets();
+        string folder = fixture.Sets;
         string data = Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Data"));
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         List<string?> starts = [];
@@ -1125,12 +1119,24 @@ internal static class ShopApp
     }
 
     private static string Write(bool design, string? tool, string? provider, IReadOnlyList<(string Version, string Range)>? providers, string? program, string? ef,
-        string? unrestorable, bool central, bool relational, IReadOnlyList<(string Id, string Version)>? fed, string? young = null)
+        string? unrestorable, bool central, bool relational, IReadOnlyList<(string Id, string Version)>? fed, string? young = null) =>
+        WriteInto(TestFolders.Create("shop"), TestFolders.Create("standins"), design, tool, provider, providers, program, ef, unrestorable, central, relational, fed, young);
+
+    internal static (string Folder, string Target, string StandIns) WriteUnowned(bool design, string? tool, string? provider = null,
+        IReadOnlyList<(string Version, string Range)>? providers = null, string? program = null, string? ef = null, string? unrestorable = null, bool central = false,
+        bool relational = false, IReadOnlyList<(string Id, string Version)>? fed = null, string? young = null)
+    {
+        string folder = TestFolders.Unowned("shop");
+        string standIns = TestFolders.Unowned("standins");
+        WriteInto(folder, standIns, design, tool, provider, providers, program, ef, unrestorable, central, relational, fed, young);
+        return (folder, Path.Combine(folder, "Shop.csproj"), standIns);
+    }
+
+    private static string WriteInto(string folder, string standIns, bool design, string? tool, string? provider, IReadOnlyList<(string Version, string Range)>? providers,
+        string? program, string? ef, string? unrestorable, bool central, bool relational, IReadOnlyList<(string Id, string Version)>? fed, string? young = null)
     {
         ef ??= Version;
-        string folder = TestFolders.Create("shop");
-        Feed();
-        string standIns = TestFolders.Create("standins");
+        string feed = ShopFeed();
         foreach ((string version, string range) in providers ?? [])
         {
             StandIn(standIns, version, range, version == unrestorable);
@@ -1145,7 +1151,7 @@ internal static class ShopApp
             <configuration>
               <packageSources>
                 <clear />
-                <add key="feed" value="{System.Security.SecurityElement.Escape(AvaloniaApp.Feed)}" />
+                <add key="feed" value="{System.Security.SecurityElement.Escape(feed)}" />
                 <add key="standins" value="{System.Security.SecurityElement.Escape(standIns)}"{(young is null ? string.Empty : " minPublishAgeHours=\"72\"")} />
               </packageSources>
             </configuration>
@@ -1208,15 +1214,11 @@ internal static class ShopApp
 
     public static string Ef11 { get; } = AvaloniaApp.Metadata("EfCore11Version");
 
-    /// <summary>A library with two SQLite contexts on EF Core 11 and the two apps that reference it, Api (first, without the
-    /// Design package) and Web, with the local dotnet-ef 11 and a .config/dotnet-ef.json naming the library, Web and the
-    /// second context; the database a file that is none, out of reach. Restored from the run's local feed and the
-    /// package cache (tests/EfGraphs), from the UI thread.</summary>
-    public static string MakeEf11()
+    internal static (string Folder, string Target) WriteEf11Unowned() => WriteEf11Into(TestFolders.Unowned("shop11"));
+
+    private static (string Folder, string Target) WriteEf11Into(string folder)
     {
-        string folder = TestFolders.Create("shop11");
-        Copy(("dotnet-ef", Ef11));
-        AvaloniaApp.UseFeed(folder);
+        UseShopFeed(folder);
         string Ef(string package, bool design = false) =>
             $"    <PackageReference Include=\"Microsoft.EntityFrameworkCore.{package}\" Version=\"{Ef11}\"{(design ? " PrivateAssets=\"all\"" : string.Empty)} />\n";
         string App(string packages) =>
@@ -1274,19 +1276,14 @@ internal static class ShopApp
 
             """);
         // By its real path: NuGet reaches Data by that too, and two spellings of one project restored at once collide.
-        Restore.Run(Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Shop.slnx")));
-        return folder;
+        return (folder, Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Shop.slnx")));
     }
 
-    /// <summary>An API and the library holding its context, as #2011 lays them out: MyApp.Api, a web app with only the Design
-    /// package, referencing MyApp.Data, a library declaring AppDbContext with SQLite's provider, and MyApp.Services, a library
-    /// referencing it; MyApp.Domain, which the data library references, beside. No local tool, so nothing lists by itself.
-    /// Restored from the run's local feed and the package cache (tests/EfGraphs), from the UI thread.</summary>
-    public static string MakeLayered()
+    internal static (string Folder, string Target) WriteLayeredUnowned() => WriteLayeredInto(TestFolders.Unowned("layered"));
+
+    private static (string Folder, string Target) WriteLayeredInto(string folder)
     {
-        string folder = TestFolders.Create("layered");
-        Feed();
-        AvaloniaApp.UseFeed(folder);
+        UseShopFeed(folder);
         string Ef(string package, bool design = false) =>
             $"    <PackageReference Include=\"Microsoft.EntityFrameworkCore.{package}\" Version=\"{Version}\"{(design ? " PrivateAssets=\"all\"" : string.Empty)} />\n";
         string Referencing(params string[] projects) => string.Concat(projects.Select(p => $"    <ProjectReference Include=\"../{p}/{p}.csproj\" />\n"));
@@ -1312,19 +1309,14 @@ internal static class ShopApp
         TestFolders.Write(folder, "MyApp.Services/MyApp.Services.csproj", TestProjects.Library().With($"  <ItemGroup>\n{Referencing("MyApp.Data")}  </ItemGroup>\n"));
         TestFolders.Write(folder, "MyApp.Services/Catalog.cs", "namespace MyApp.Services;\n\npublic sealed class Catalog(MyApp.Data.AppDbContext context)\n{\n}\n");
         // By its real path: NuGet reaches the libraries by that too, and two spellings of one project restored at once collide.
-        Restore.Run(Passenger.Core.PathNames.Canonical(Path.Combine(folder, "MyApp.slnx")));
-        return folder;
+        return (folder, Passenger.Core.PathNames.Canonical(Path.Combine(folder, "MyApp.slnx")));
     }
 
-    /// <summary>A data library with two SQLite contexts, PostgresContext and SqlServerContext, each over its own database file,
-    /// as a solution keeping a migration set per provider declares them (#2047), and Api, a console app referencing it with
-    /// the Design package; the local dotnet-ef. No migration yet. Restored from the run's local feed and the package cache
-    /// (tests/EfGraphs), from the UI thread.</summary>
-    public static string MakeSets()
+    internal static (string Folder, string Target) WriteSetsUnowned() => WriteSetsInto(TestFolders.Unowned("sets"));
+
+    private static (string Folder, string Target) WriteSetsInto(string folder)
     {
-        string folder = TestFolders.Create("sets");
-        Feed();
-        AvaloniaApp.UseFeed(folder);
+        UseShopFeed(folder);
         string Ef(string package, bool design = false) =>
             $"    <PackageReference Include=\"Microsoft.EntityFrameworkCore.{package}\" Version=\"{Version}\"{(design ? " PrivateAssets=\"all\"" : string.Empty)} />\n";
         TestFolders.Write(folder, "Sets.slnx", "<Solution>\n  <Project Path=\"Api/Api.csproj\" />\n  <Project Path=\"Data/Data.csproj\" />\n</Solution>\n");
@@ -1372,8 +1364,7 @@ internal static class ShopApp
 
             """);
         // By its real path: NuGet reaches Data by that too, and two spellings of one project restored at once collide.
-        Restore.Run(Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Sets.slnx")));
-        return folder;
+        return (folder, Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Sets.slnx")));
     }
 
     /// <summary>The model changed: a product has a price, which no migration covers yet.</summary>
@@ -1409,17 +1400,49 @@ internal static class ShopApp
             """);
     }
 
-    /// <summary>The tool, the Design package, EF Core, its relational layer and SQLite's provider at both versions, copied from
-    /// the package cache into the run's local feed, whose metadata the window reads for the versions that fit, and whose
-    /// versions say which of EF Core's packages move with another.</summary>
-    internal static void Feed() => Copy(
+    private static readonly (string Id, string Version)[] FeedPackages =
+    [
         ("dotnet-ef", Version), ("dotnet-ef", Older), ("microsoft.entityframeworkcore.design", Version), ("microsoft.entityframeworkcore.design", Older),
         ("microsoft.entityframeworkcore", Version), ("microsoft.entityframeworkcore", Older),
         ("microsoft.entityframeworkcore.relational", Version), ("microsoft.entityframeworkcore.relational", Older),
-        ("microsoft.entityframeworkcore.sqlite", Version), ("microsoft.entityframeworkcore.sqlite", Older));
+        ("microsoft.entityframeworkcore.sqlite", Version), ("microsoft.entityframeworkcore.sqlite", Older),
+    ];
 
-    /// <summary>Packages copied from the package cache into the run's local feed.</summary>
-    private static void Copy(params (string Id, string Version)[] packages) => CopyInto(AvaloniaApp.Feed, packages);
+    private static readonly (string Id, string Version)[] AllFeedPackages = [.. FeedPackages, ("dotnet-ef", Ef11)];
+
+    private static readonly Lazy<string> SharedFeedFolder = new(PrepareShopFeed, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <summary>The tool, the Design package, EF Core, its relational layer and SQLite's provider at both versions, copied from
+    /// the package cache into the run's local feed, whose metadata the window reads for the versions that fit, and whose
+    /// versions say which of EF Core's packages move with another.</summary>
+    internal static void Feed() => CopyInto(AvaloniaApp.Feed, FeedPackages);
+
+    /// <summary>Ensures every EF Core package and dotnet-ef tool (including EF 11) is in the shared shop feed before
+    /// parallel restores begin.</summary>
+    internal static void EnsureFeeds() => _ = ShopFeed();
+
+    private static string ShopFeed() => SharedFeedFolder.Value;
+
+    private static void UseShopFeed(string folder) => File.WriteAllText(Path.Combine(folder, "nuget.config"), $"""
+        <?xml version="1.0" encoding="utf-8"?>
+        <configuration>
+          <packageSources>
+            <clear />
+            <add key="feed" value="{System.Security.SecurityElement.Escape(ShopFeed())}" />
+          </packageSources>
+        </configuration>
+        """);
+
+    private static string PrepareShopFeed()
+    {
+        if (TestRun.SharedCache is { } shared)
+        {
+            return AvaloniaApp.EnsureSharedDirectory(shared, Path.Combine(shared, "shop-feed"), ".shop-feed.lock",
+                $"{Version}|{Older}|{Ef11}", staging => CopyInto(staging, AllFeedPackages));
+        }
+        CopyInto(AvaloniaApp.Feed, AllFeedPackages);
+        return AvaloniaApp.Feed;
+    }
 
     /// <summary>Packages copied from the package cache into a feed's folder.</summary>
     private static void CopyInto(string feed, IReadOnlyList<(string Id, string Version)> packages)
@@ -1435,5 +1458,157 @@ internal static class ShopApp
                 File.Copy(package, fed, overwrite: true);
             }
         }
+    }
+}
+
+/// <summary>Writes and restores each <see cref="MigrationsTests"/> method's EF Core project folders on demand in
+/// parallel batches of up to four, cleaning up every created folder when the class finishes.</summary>
+public sealed class MigrationsFixture : IDisposable
+{
+    private readonly List<string> owned = [];
+    private string? full;
+    private string? missingToolAndDesign;
+    private string? missingDesign;
+    private string? unregisteredFactory;
+    private string? layered;
+    private string? providerBehind;
+    private string? providerUnrestorable;
+    private string? providerYoung;
+    private string? unregisteredEnv;
+    private string? nuGetWarnSet;
+    private string? nuGetCentral;
+    private string? nuGetSetMove;
+    private string? ef11;
+    private string? sets;
+
+    public string Full => full ?? throw new InvalidOperationException("Full was not prepared");
+
+    public string MissingToolAndDesign => missingToolAndDesign ?? throw new InvalidOperationException("MissingToolAndDesign was not prepared");
+
+    public string MissingDesign => missingDesign ?? throw new InvalidOperationException("MissingDesign was not prepared");
+
+    public string UnregisteredFactory => unregisteredFactory ?? throw new InvalidOperationException("UnregisteredFactory was not prepared");
+
+    public string Layered => layered ?? throw new InvalidOperationException("Layered was not prepared");
+
+    public string ProviderBehind => providerBehind ?? throw new InvalidOperationException("ProviderBehind was not prepared");
+
+    public string ProviderUnrestorable => providerUnrestorable ?? throw new InvalidOperationException("ProviderUnrestorable was not prepared");
+
+    public string ProviderYoung => providerYoung ?? throw new InvalidOperationException("ProviderYoung was not prepared");
+
+    public string UnregisteredEnv => unregisteredEnv ?? throw new InvalidOperationException("UnregisteredEnv was not prepared");
+
+    public string NuGetWarnSet => nuGetWarnSet ?? throw new InvalidOperationException("NuGetWarnSet was not prepared");
+
+    public string NuGetCentral => nuGetCentral ?? throw new InvalidOperationException("NuGetCentral was not prepared");
+
+    public string NuGetSetMove => nuGetSetMove ?? throw new InvalidOperationException("NuGetSetMove was not prepared");
+
+    public string Ef11 => ef11 ?? throw new InvalidOperationException("Ef11 was not prepared");
+
+    public string Sets => sets ?? throw new InvalidOperationException("Sets was not prepared");
+
+    public MigrationsFixture() => ShopApp.EnsureFeeds();
+
+    public void PrepareFull()
+    {
+        List<string> targets = [];
+        full = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version), targets);
+        RestoreBatch(targets, []);
+    }
+
+    public void PrepareMissingFixes()
+    {
+        List<string> targets = [];
+        missingToolAndDesign = Track(ShopApp.WriteUnowned(design: false, tool: null), targets);
+        missingDesign = Track(ShopApp.WriteUnowned(design: false, tool: ShopApp.Version), targets);
+        unregisteredFactory = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version, program: MigrationsTests.Unregistered), targets);
+        RestoreBatch(targets, []);
+    }
+
+    public void PrepareProvidersAndNuGet()
+    {
+        List<string> first = [];
+        List<string> later = [];
+        // Put one provider-1.0.0 project in the first wave so its stand-in package extracts to the cache once before the others.
+        providerBehind = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version, provider: "1.0.0", providers: [("1.0.0", $"[{ShopApp.Older}]")]), first);
+        providerUnrestorable = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version, provider: "1.0.0",
+            providers: [("1.0.0", $"[{ShopApp.Older}]"), ("3.0.0", $"[{ShopApp.Version}]")], unrestorable: "3.0.0"), later);
+        providerYoung = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version, provider: "1.0.0",
+            providers: [("1.0.0", $"[{ShopApp.Older}]"), ("5.0.0", $"[{ShopApp.Version}]")], young: "5.0.0"), later);
+        nuGetWarnSet = Track(ShopApp.WriteUnowned(design: true, tool: null, provider: "1.0.0", ef: ShopApp.Older,
+            providers: [("1.0.0", $"[{ShopApp.Older}]"), ("2.0.0", $"[{ShopApp.Version}]")]), later);
+        nuGetCentral = Track(ShopApp.WriteUnowned(design: true, tool: null, provider: "1.0.0", ef: ShopApp.Older,
+            providers: [("1.0.0", $"[{ShopApp.Older}]"), ("2.0.0", $"[{ShopApp.Version}]")], central: true), later);
+        nuGetSetMove = Track(ShopApp.WriteUnowned(design: true, tool: null, ef: ShopApp.Older), later);
+        RestoreBatch(first, later);
+    }
+
+    public void PrepareProjectsAndEnvironment()
+    {
+        List<string> targets = [];
+        layered = Track(ShopApp.WriteLayeredUnowned(), targets);
+        unregisteredEnv = Track(ShopApp.WriteUnowned(design: true, tool: ShopApp.Version, program: MigrationsTests.Unregistered), targets);
+        RestoreBatch(targets, []);
+    }
+
+    public void PrepareEf11AndSets()
+    {
+        List<string> targets = [];
+        ef11 = Track(ShopApp.WriteEf11Unowned(), targets);
+        sets = Track(ShopApp.WriteSetsUnowned(), targets);
+        RestoreBatch(targets, []);
+    }
+
+    public void Dispose()
+    {
+        foreach (string path in owned)
+        {
+            TestFolders.Delete(path);
+        }
+    }
+
+    private string Track((string Folder, string Target, string StandIns) made, List<string> targets)
+    {
+        owned.Add(made.Folder);
+        owned.Add(made.StandIns);
+        targets.Add(made.Target);
+        return made.Folder;
+    }
+
+    private string Track((string Folder, string Target) made, List<string> targets)
+    {
+        owned.Add(made.Folder);
+        targets.Add(made.Target);
+        return made.Folder;
+    }
+
+    private static void RestoreBatch(IReadOnlyList<string> firstWave, IReadOnlyList<string> laterWaves)
+    {
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        Ui.AwaitPumped(Waiting.Apart(async () =>
+        {
+            if (firstWave.Count > 0)
+            {
+                await Task.WhenAll(firstWave.Select(Restore.RunAsync));
+            }
+            if (laterWaves.Count > 0)
+            {
+                using SemaphoreSlim slots = new(4, 4);
+                await Task.WhenAll(laterWaves.Select(async target =>
+                {
+                    await slots.WaitAsync(cancel);
+                    try
+                    {
+                        await Restore.RunAsync(target);
+                    }
+                    finally
+                    {
+                        slots.Release();
+                    }
+                }));
+            }
+        }, cancel), "the EF Core projects restored", Restore.Limit + TestFolders.Spare);
     }
 }

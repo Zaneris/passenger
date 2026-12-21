@@ -12,15 +12,24 @@ namespace Passenger.Tests;
 /// it runs and taken once it has gone (<see cref="Follow"/>).</summary>
 public static class TestGodotEditors
 {
-    private static readonly ConcurrentDictionary<int, bool> Editors = new();
+    private static readonly ConcurrentDictionary<int, string?> Editors = new();
+
+    /// <summary>Tests currently running (between Before and After's sweep), so concurrent tests never consume each other's editors.</summary>
+    private static readonly ConcurrentDictionary<string, byte> ActiveTests = new(StringComparer.Ordinal);
 
     /// <summary>How often an editor's games are looked for while it runs.</summary>
     private static readonly TimeSpan Looking = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>Marks <paramref name="testId"/> as running until its cleanup finishes (<see cref="EndTest"/>).</summary>
+    public static void BeginTest(string testId) => ActiveTests[testId] = 0;
+
+    /// <summary>Marks <paramref name="testId"/> ended so any editor it started that outlived it is swept once it exits.</summary>
+    public static void EndTest(string testId) => ActiveTests.TryRemove(testId, out _);
+
     /// <summary>An editor a test started, whose games end with the test, their runtime files with them.</summary>
     public static void Began(int editor)
     {
-        Editors[editor] = true;
+        Editors[editor] = TestContext.Current.Test?.UniqueID;
         ConcurrentDictionary<int, RuntimeFiles> games = new();
         UnawaitedWork.Dismiss(Waiting.Apart(() => Waiting.UntilAsync(() => Follow(editor, games), TimeSpan.FromHours(1), every: Looking)));
     }
@@ -68,14 +77,22 @@ public static class TestGodotEditors
         return ended;
     }
 
-    /// <summary>The games of every editor tests started that has gone since, ended and described; an editor gone is forgotten.</summary>
-    public static IReadOnlyList<string> LeftGames()
+    /// <summary>The games of every gone editor started by <paramref name="owner"/>, unowned, or whose owning test has
+    /// already ended, ended and described; an editor gone is forgotten.</summary>
+    public static IReadOnlyList<string> LeftGames(string? owner = null)
     {
         List<string> left = [];
-        foreach (int editor in Editors.Keys.Where(e => !Processes.IsRunning(e)).ToList())
+        foreach ((int editor, string? startedBy) in Editors)
         {
-            left.AddRange(EndGamesOf(editor));
-            Editors.TryRemove(editor, out _);
+            if ((owner is not null && startedBy is not null && !string.Equals(startedBy, owner, StringComparison.Ordinal) && ActiveTests.ContainsKey(startedBy))
+                || Processes.IsRunning(editor))
+            {
+                continue;
+            }
+            if (Editors.TryRemove(editor, out _))
+            {
+                left.AddRange(EndGamesOf(editor));
+            }
         }
         return left;
     }

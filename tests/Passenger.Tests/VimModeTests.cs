@@ -842,6 +842,7 @@ public sealed class VimModeTests : IDisposable
         }
         finally
         {
+            window.ApplySettings(new AppSettings());
             window.Close();
         }
     }
@@ -907,7 +908,8 @@ public sealed class VimModeTests : IDisposable
     {
         string path = Path.Combine(into ?? folder, name);
         File.WriteAllText(path, text);
-        MainWindow window = state is null ? new() { Width = 1200, Height = 800 } : new() { Width = 1200, Height = 800, StateFolder = state };
+        string stateFolder = state ?? Directory.CreateDirectory(Path.Combine(folder, "state")).FullName;
+        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = stateFolder };
         window.Show();
         window.OpenFolder(into ?? folder);
         window.OpenFile(path);

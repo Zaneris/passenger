@@ -20,7 +20,7 @@ namespace Passenger.Tests;
 /// (on Windows also by its 8.3 short names, elsewhere through a link) shows its changed file coloured, diffs the open file
 /// itself, commits it and binds a breakpoint in it, though Git, MSBuild and the debugger name it by the disk's own names.
 /// Its window starts no C# language server, which none of that asks. Debugged, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 [AboutMacOS]
 public sealed class PathsTests : IDisposable
 {

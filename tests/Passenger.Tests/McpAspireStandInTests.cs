@@ -8,54 +8,145 @@ using Passenger.Core;
 
 namespace Passenger.Tests;
 
+/// <summary>A pool of pre-restored <see cref="StandInAppHost"/> projects so independent Aspire scenarios run in parallel
+/// without sharing a folder.</summary>
+public sealed class StandInAppHostPool : IAsyncLifetime
+{
+    private const int Size = 3;
+    private readonly List<StandInAppHost> all = [];
+    private readonly ConcurrentQueue<StandInAppHost> available = new();
+    private readonly SemaphoreSlim slots = new(Size, Size);
+
+    public async ValueTask InitializeAsync()
+    {
+        try
+        {
+            for (int i = 0; i < Size; i++)
+            {
+                all.Add(new StandInAppHost());
+            }
+            await Task.WhenAll(all.Select(host => host.InitializeAsync().AsTask()));
+            foreach (StandInAppHost host in all)
+            {
+                available.Enqueue(host);
+            }
+        }
+        catch
+        {
+            await DisposeAsync();
+            throw;
+        }
+    }
+
+    public async Task<StandInAppHost> RentAsync(CancellationToken cancel)
+    {
+        await slots.WaitAsync(cancel);
+        if (!available.TryDequeue(out StandInAppHost? host))
+        {
+            slots.Release();
+            throw new InvalidOperationException("No StandInAppHost was available in the pool");
+        }
+        return host;
+    }
+
+    public void Return(StandInAppHost host)
+    {
+        available.Enqueue(host);
+        slots.Release();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (StandInAppHost host in all)
+        {
+            await host.DisposeAsync();
+        }
+        all.Clear();
+        slots.Dispose();
+    }
+}
+
 /// <summary>An agent's Aspire tools on an AppHost its Passenger runs: the stand-in AppHost (<see cref="StandInAppHost"/>), whose
 /// launch profile names a stand-in resource service and, as its own address, a stand-in dashboard of the test's, so what the
 /// agent gets back is held: a dashboard's answers read whole with their credentials hidden, a dashboard elsewhere never sent
 /// the key, and an AppHost whose connection has ended said as such. No Aspire package, dashboard or CLI, so these run on every
 /// system.</summary>
 [Collection(Beside.Name)]
-public sealed class McpAspireStandInTests(StandInAppHost project) : McpRig, IClassFixture<StandInAppHost>
+public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, IClassFixture<StandInAppHostPool>
 {
-    /// <summary>An agent's telemetry of an AppHost as one flow, each step one test's check in an instance of its own:
-    /// the dashboard's own answer with its credentials hidden and never another resource's, a resource's trace holding
-    /// the spans its service sent from an instance, the key never sent to a dashboard elsewhere or named with
-    /// credentials, a service's request duration read through its metrics, and a runtime slow to take its first session
-    /// asked again, saying so.</summary>
-    [Fact]
-    public async Task An_agents_telemetry_is_the_dashboards_own_never_sending_its_key_elsewhere_and_asking_a_slow_runtime_again()
+    private StandInAppHost? leased;
+
+    private StandInAppHost Project => leased ?? throw new InvalidOperationException("No StandInAppHost was leased");
+
+    private async Task<StandInAppHost> RentAsync() => leased ??= await pool.RentAsync(Cancel);
+
+    public override void Dispose()
     {
-        await Flow.StepApartAsync("an agents telemetry is the dashboards own answer with its credentials hidden and never another resources", () => new McpAspireStandInTests(project), t => t.An_agents_telemetry_is_the_dashboards_own_answer_with_its_credentials_hidden_and_never_another_resources());
-        await Flow.StepApartAsync("an agents trace of a resource holds the spans its service sent from an instance", () => new McpAspireStandInTests(project), t => t.An_agents_trace_of_a_resource_holds_the_spans_its_service_sent_from_an_instance());
-        await Flow.StepApartAsync("an agents telemetry never sends the key to a dashboard elsewhere or named with credentials", () => new McpAspireStandInTests(project), t => t.An_agents_telemetry_never_sends_the_key_to_a_dashboard_elsewhere_or_named_with_credentials());
-        await Flow.StepApartAsync("an agent reads a services request duration through telemetry metrics", () => new McpAspireStandInTests(project), t => t.An_agent_reads_a_services_request_duration_through_telemetry_metrics());
-        await Flow.StepApartAsync("an agents metrics of a runtime slow to take its first session are asked again and say so", () => new McpAspireStandInTests(project), t => t.An_agents_metrics_of_a_runtime_slow_to_take_its_first_session_are_asked_again_and_say_so());
+        try
+        {
+            base.Dispose();
+        }
+        finally
+        {
+            if (leased is { } host)
+            {
+                leased = null;
+                pool.Return(host);
+            }
+        }
     }
 
-    /// <summary>An agent's runs of an AppHost as one flow, each step one test's check in an instance of its own: its
-    /// run answering with the AppHost's own console, an AppHost whose connection ended said to list no resources while
-    /// the rest answers, its resources' commands through container_action with those it cannot refused, a resource
-    /// whose container runtime is unhealthy failing saying so, and one replica's debug start debugging that replica's
-    /// own program.</summary>
+    /// <summary>An agent's Aspire telemetry, dashboard credential guards, AppHost console, resource commands and ended
+    /// connection checks run concurrently across the pool of three pre-restored stand-in AppHosts.</summary>
     [Fact]
-    public async Task An_agent_runs_an_AppHost_its_resources_commands_and_one_replicas_debugging_as_the_AppHost_and_its_engine_answer()
-    {
-        await Flow.StepApartAsync("an agents run of an AppHost answers with the AppHosts own console", () => new McpAspireStandInTests(project), t => t.An_agents_run_of_an_AppHost_answers_with_the_AppHosts_own_console());
-        await Flow.StepApartAsync("an agent is told why an AppHost whose connection ended lists no resources and the rest of the workspace answers", () => new McpAspireStandInTests(project), t => t.An_agent_is_told_why_an_AppHost_whose_connection_ended_lists_no_resources_and_the_rest_of_the_workspace_answers());
-        await Flow.StepApartAsync("an agent runs an AppHost resources commands through container action and is refused those it cannot", () => new McpAspireStandInTests(project), t => t.An_agent_runs_an_AppHost_resources_commands_through_container_action_and_is_refused_those_it_cannot());
-        await Flow.StepApartAsync("an agents run of a resource whose container runtime is unhealthy fails saying so", () => new McpAspireStandInTests(project), t => t.An_agents_run_of_a_resource_whose_container_runtime_is_unhealthy_fails_saying_so());
-        await Flow.StepApartAsync("an agents debug start of one replica debugs that replicas own program", () => new McpAspireStandInTests(project), t => t.An_agents_debug_start_of_one_replica_debugs_that_replicas_own_program());
-    }
+    public Task An_agents_telemetry_and_AppHost_runs_answer_with_the_dashboards_and_commands_own() =>
+        Flow.ApartAllAsync(3, () => new McpAspireStandInTests(pool),
+            ("an agents AppHost run answers its console commands unhealthy resource and ended connection",
+                t => t.An_agents_AppHost_run_answers_its_console_commands_unhealthy_resource_and_ended_connection()),
+            ("an agents telemetry and traces read the dashboards own answers with credentials hidden",
+                t => t.An_agents_telemetry_and_traces_read_the_dashboards_own_answers()),
+            ("an agents telemetry never sends the key to a dashboard elsewhere",
+                t => t.RefusesNonLoopbackDashboardAsync(withCredentials: false)),
+            ("an agents telemetry never sends the key to a dashboard named with credentials",
+                t => t.RefusesNonLoopbackDashboardAsync(withCredentials: true)));
 
-    /// <summary>An agent's run of an AppHost answers with the AppHost's own console, which begins with the command that
-    /// started it, never Run's console, which holds whatever Run ran before it.</summary>
-    private async Task An_agents_run_of_an_AppHost_answers_with_the_AppHosts_own_console()
+    /// <summary>An agent's replica debugging and service request-duration metrics (directly and behind a slow first
+    /// session) run concurrently across the pool of three pre-restored stand-in AppHosts.</summary>
+    [Fact]
+    public Task An_agents_replica_debugging_and_request_duration_metrics_answer_with_the_engines_own() =>
+        Flow.ApartAllAsync(3, () => new McpAspireStandInTests(pool),
+            ("an agent reads a services request duration through telemetry metrics behind a slow first session",
+                t => t.ReadRequestDurationAsync(slowFirstSession: true)),
+            ("an agents debug start of one replica debugs that replicas own program",
+                t => t.An_agents_debug_start_of_one_replica_debugs_that_replicas_own_program()),
+            ("an agent reads a services request duration through telemetry metrics",
+                t => t.ReadRequestDurationAsync(slowFirstSession: false)));
+
+    /// <summary>Shares one AppHost run across console output, resource commands, unhealthy container runtime, and dropped
+    /// resource-service connection checks.</summary>
+    private async Task An_agents_AppHost_run_answers_its_console_commands_unhealthy_resource_and_ended_connection()
     {
+        StandInAppHost project = await RentAsync();
         await project.ResetAsync();
         await using AspireInteractionHost resources = await AspireInteractionHost.StartAsync(project.KeyFile);
-        resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "api-owned-instance", DisplayName = "api", Uid = "api", ResourceType = "Project", State = "Running" });
+        Passenger.App.Aspire.Protocol.Resource api = new() { Name = "api-owned-instance", DisplayName = "api", Uid = "api", ResourceType = "Project", State = "Running" };
+        api.Commands.Add(new Passenger.App.Aspire.Protocol.ResourceCommand
+        {
+            Name = "resource-restart", DisplayName = "Restart", State = Passenger.App.Aspire.Protocol.ResourceCommandState.Enabled, ConfirmationMessage = "Restart api?",
+        });
+        api.Commands.Add(new Passenger.App.Aspire.Protocol.ResourceCommand { Name = "passenger-ping", DisplayName = "Ping", State = Passenger.App.Aspire.Protocol.ResourceCommandState.Enabled });
+        api.Commands.Add(new Passenger.App.Aspire.Protocol.ResourceCommand { Name = "resource-start", DisplayName = "Start", State = Passenger.App.Aspire.Protocol.ResourceCommandState.Disabled });
+        api.Commands.Add(new Passenger.App.Aspire.Protocol.ResourceCommand
+        {
+            Name = "passenger-seed", DisplayName = "Seed", State = Passenger.App.Aspire.Protocol.ResourceCommandState.Enabled,
+            ArgumentInputs = { new Passenger.App.Aspire.Protocol.InteractionInput { Name = "rows", Label = "Rows", InputType = Passenger.App.Aspire.Protocol.InputType.Number } },
+        });
+        resources.PushResource(api);
         await using AspireDashboardHost dashboard = await AspireDashboardHost.StartAsync();
         await project.ServeAsync(resources, dashboard.Endpoint);
         await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false);
+        string host = PathNames.Canonical(project.ProjectFile);
+
         Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("runConfigurations").EnumerateArray()
             .Any(item => item.GetString() == StandInAppHost.Configuration), TimeSpan.FromMinutes(2), Cancel),
             $"The stand-in AppHost's Aspire configuration was not found.{Said()}");
@@ -63,13 +154,77 @@ public sealed class McpAspireStandInTests(StandInAppHost project) : McpRig, ICla
         string output = ran.GetProperty("output").GetString()!;
         Assert.True(output.Contains("The stand-in AppHost is up", StringComparison.Ordinal),
             $"An agent's run of the AppHost answered with a console that is not the AppHost's, so it reads nothing of its start: {ran}");
+        Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run of the stand-in AppHost answered: {ran}");
+        JsonElement workspace = await Call(client, McpTools.Workspace);
+        Assert.True(workspace.GetProperty("aspireApps").EnumerateArray().Any(app => PathNames.Same(app.GetProperty("appHostPath").GetString()!, host)
+            && app.GetProperty("resources").EnumerateArray().Any(listed => listed.GetProperty("name").GetString() == "api-owned-instance")),
+            $"run of the stand-in AppHost answered before the AppHost was up with its resource: {workspace}{Said()}");
+
+        JsonElement app = Assert.Single((await Call(client, McpTools.Workspace)).GetProperty("aspireApps").EnumerateArray());
+        Assert.Equal("run", app.GetProperty("how").GetString());
+        JsonElement listed = Assert.Single(app.GetProperty("resources").EnumerateArray());
+        Assert.Equal(["resource-restart", "passenger-ping", "passenger-seed"], listed.GetProperty("commands").EnumerateArray().Select(c => c.GetString()));
+        string target = listed.GetProperty("target").GetString()!;
+
+        Assert.Equal("api-owned-instance: resource-restart Succeeded", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = "api", ["action"] = "restart" })));
+        Assert.Equal("api-owned-instance: passenger-ping Succeeded", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = target, ["action"] = "passenger-ping" })));
+        Assert.Equal(["resource-restart", "passenger-ping"], resources.Commands.Select(command => command.CommandName));
+        Assert.All(resources.Commands, command => Assert.Equal("api-owned-instance", command.ResourceName));
+
+        foreach ((string action, string why) in ((string, string)[])[
+            ("explode", "its commands are resource-restart, passenger-ping, resource-start, passenger-seed"),
+            ("start", "resource-start is not enabled now"),
+            ("passenger-seed", "asks for input the person gives")])
+        {
+            CallToolResult refused = await Result(client, McpTools.ContainerAction, new() { ["container"] = target, ["action"] = action });
+            Assert.True(refused.IsError == true && Text(refused).Contains(why, StringComparison.Ordinal), $"container_action {action} on the resource answered: {Text(refused)}");
+        }
+        Assert.Equal(2, resources.Commands.Length);
+
+        // run of a resource the AppHost runs itself (a container) runs nothing and answers how its resources stand.
+        Passenger.App.Aspire.Protocol.Resource cache = new() { Name = "cache", DisplayName = "cache", Uid = "cache", ResourceType = "Container", State = "Running" };
+        cache.Commands.Add(new Passenger.App.Aspire.Protocol.ResourceCommand { Name = "resource-restart", DisplayName = "Restart", State = Passenger.App.Aspire.Protocol.ResourceCommandState.Enabled });
+        resources.PushResource(cache);
+        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("aspireApps").EnumerateArray()
+            .Any(a => a.GetProperty("resources").EnumerateArray().Any(resource => resource.GetProperty("name").GetString() == "cache")),
+            TimeSpan.FromSeconds(30), Cancel), $"workspace never listed the cache the AppHost added.{Said()}");
+        JsonElement cacheRan = await Call(client, McpTools.Run, new() { ["resource"] = "cache", ["waitSeconds"] = 10 });
+        string status = cacheRan.GetProperty("status").GetString()!;
+        Assert.True(cacheRan.GetProperty("stillRunning").GetBoolean() && status.StartsWith($"cache of {StandInAppHost.Configuration} is up\nResources of {StandInAppHost.Configuration}:\n", StringComparison.Ordinal)
+            && status.Contains("\n  api-owned-instance: Running", StringComparison.Ordinal) && status.Contains("\n  cache: Running", StringComparison.Ordinal), $"run of the cache answered: {cacheRan}");
+        Assert.Equal(2, resources.Commands.Length);
+
+        resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "cache", DisplayName = "cache", Uid = "cache", ResourceType = "Container", State = "RuntimeUnhealthy" });
+        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("aspireApps").EnumerateArray()
+            .Any(a => a.GetProperty("resources").EnumerateArray().Any(r => r.GetProperty("name").GetString() == "cache" && r.GetProperty("state").GetString() == "RuntimeUnhealthy")),
+            TimeSpan.FromSeconds(30), Cancel), $"workspace never listed cache as RuntimeUnhealthy.{Said()}");
+        CallToolResult unhealthy = await Result(client, McpTools.Run, new() { ["resource"] = "cache", ["waitSeconds"] = 20 });
+        Assert.True(unhealthy.IsError == true && Text(unhealthy).Contains($"cache of {StandInAppHost.Configuration} failed: RuntimeUnhealthy\n", StringComparison.Ordinal),
+            $"run of a cache that cannot start, which the Aspire window shows failed, answered as if it might yet come up: {Text(unhealthy)}");
+
+        resources.Drop();
+        JsonElement dropped = default;
+        Assert.True(await Waiting.UntilAsync(async () =>
+        {
+            dropped = await Call(client, McpTools.Workspace);
+            return dropped.GetProperty("aspireApps").EnumerateArray().Any(a => a.GetProperty("state").GetString() != "Running");
+        }, TimeSpan.FromSeconds(30), Cancel), $"The agent was not told the AppHost's connection ended: {dropped}");
+        JsonElement ended = Assert.Single(dropped.GetProperty("aspireApps").EnumerateArray());
+        Assert.True(ended.GetProperty("state").GetString()!.Contains("failed", StringComparison.Ordinal), $"The agent was not told why: {ended}");
+        Assert.Equal(0, ended.GetProperty("resources").GetArrayLength());
+        Assert.Contains(dropped.GetProperty("runConfigurations").EnumerateArray(), item => item.GetString() == StandInAppHost.Configuration);
+        Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
+        Assert.Empty(resources.Errors);
     }
 
-    private async Task An_agents_telemetry_is_the_dashboards_own_answer_with_its_credentials_hidden_and_never_another_resources()
+    /// <summary>Shares one AppHost run across dashboard log/error redaction and service-instance trace checks.</summary>
+    private async Task An_agents_telemetry_and_traces_read_the_dashboards_own_answers()
     {
+        StandInAppHost project = await RentAsync();
         await project.ResetAsync();
         await using AspireInteractionHost resources = await AspireInteractionHost.StartAsync(project.KeyFile);
         resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "api-owned-instance", DisplayName = "api", Uid = "api", ResourceType = "Project", State = "Running" });
+        resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "api", DisplayName = "api", Uid = "api-plain", ResourceType = "Project", State = "Running" });
         await using AspireDashboardHost dashboard = await AspireDashboardHost.StartAsync();
         await project.ServeAsync(resources, dashboard.Endpoint);
         await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false);
@@ -144,165 +299,41 @@ public sealed class McpAspireStandInTests(StandInAppHost project) : McpRig, ICla
         CallToolResult unread = await Result(client, McpTools.Telemetry, new() { ["appHost"] = host, ["limit"] = 1 });
         Assert.True(unread.IsError == true && Text(unread).Contains("dashboard's logs and traces could not be read", StringComparison.Ordinal)
             && !Text(unread).Contains(Passenger.App.Mcp.PassengerTools.Faulted, StringComparison.Ordinal), $"A dashboard's unreadable answer: {Text(unread)}");
-        Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
-        Assert.Empty(resources.Errors);
-    }
 
-    /// <summary>A trace an agent reads for a resource is the dashboard's whole, its spans those of the resource's service
-    /// whatever instance sent them: a trace of the service api, its instance instance1, read for the resource api by its id.</summary>
-    private async Task An_agents_trace_of_a_resource_holds_the_spans_its_service_sent_from_an_instance()
-    {
-        await project.ResetAsync();
-        await using AspireInteractionHost resources = await AspireInteractionHost.StartAsync(project.KeyFile);
-        resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "api", DisplayName = "api", Uid = "api", ResourceType = "Project", State = "Running" });
-        await using AspireDashboardHost dashboard = await AspireDashboardHost.StartAsync();
-        await project.ServeAsync(resources, dashboard.Endpoint);
-        await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false);
-        string host = PathNames.Canonical(project.ProjectFile);
-        await Running(client, host, "api");
-
+        int beforeTrace = dashboard.Requests.Length;
         dashboard.Answer = _ => (200, "application/json", AspireDashboardHost.Wrapped(Spans));
-        JsonElement answer = await Call(client, McpTools.Telemetry, new() { ["kind"] = "traces", ["resource"] = $"{host}::api", ["traceId"] = TraceId });
-        JsonElement trace = Assert.Single(answer.GetProperty("traces").EnumerateArray());
+        JsonElement traceAnswer = await Call(client, McpTools.Telemetry, new() { ["kind"] = "traces", ["resource"] = $"{host}::api", ["traceId"] = TraceId });
+        JsonElement trace = Assert.Single(traceAnswer.GetProperty("traces").EnumerateArray());
         Assert.Equal(TraceId, trace.GetProperty("traceId").GetString());
         Assert.Equal(2, trace.GetProperty("spans").GetArrayLength());
-        string asked = Assert.Single(dashboard.Requests).PathAndQuery;
-        Assert.True(asked.StartsWith($"/api/telemetry/traces/{TraceId}?", StringComparison.Ordinal) && asked.EndsWith("&resource=api", StringComparison.Ordinal), asked);
+        string askedTrace = Assert.Single(dashboard.Requests.Skip(beforeTrace)).PathAndQuery;
+        Assert.True(askedTrace.StartsWith($"/api/telemetry/traces/{TraceId}?", StringComparison.Ordinal) && askedTrace.EndsWith("&resource=api", StringComparison.Ordinal), askedTrace);
         Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
         Assert.Empty(resources.Errors);
     }
 
-    private async Task An_agents_telemetry_never_sends_the_key_to_a_dashboard_elsewhere_or_named_with_credentials()
+    private async Task RefusesNonLoopbackDashboardAsync(bool withCredentials)
     {
+        StandInAppHost project = await RentAsync();
         await using AspireDashboardHost dashboard = await AspireDashboardHost.StartAsync();
-        // An address no machine answers at (TEST-NET-1), and the stand-in dashboard's own named with a user.
-        foreach (Uri elsewhere in (Uri[])[new("http://192.0.2.10:5000"), new($"http://agent@127.0.0.1:{dashboard.Endpoint.Port}")])
-        {
-            await project.ResetAsync();
-            await using AspireInteractionHost resources = await AspireInteractionHost.StartAsync(project.KeyFile);
-            resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "api-owned-instance", DisplayName = "api", Uid = "api", ResourceType = "Project", State = "Running" });
-            await project.ServeAsync(resources, elsewhere);
-            await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false);
-            string host = PathNames.Canonical(project.ProjectFile);
-            await Running(client, host);
-            CallToolResult refused = await Result(client, McpTools.Telemetry, new() { ["appHost"] = host });
-            Assert.True(refused.IsError == true && Text(refused).Contains("loopback", StringComparison.Ordinal), $"{elsewhere}: {Text(refused)}");
-            Assert.DoesNotContain(File.ReadAllText(project.DashboardKeyFile), Text(refused), StringComparison.Ordinal);
-            Assert.Empty(dashboard.Requests);
-            Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
-            Assert.Empty(resources.Errors);
-            JsonElement connections = default;
-            Assert.True(await Waiting.UntilAsync(async () => !(connections = await Call(client, McpTools.Database)).GetProperty("connections").EnumerateArray()
-                .Any(c => c.GetProperty("name").GetString() == "orders"), TimeSpan.FromSeconds(30), Cancel), $"The stopped replicas' database is still a connection: {connections}");
-        }
-    }
-
-    private async Task An_agent_is_told_why_an_AppHost_whose_connection_ended_lists_no_resources_and_the_rest_of_the_workspace_answers()
-    {
+        // An address no machine answers at (TEST-NET-1), or the stand-in dashboard's own named with a user.
+        Uri elsewhere = withCredentials ? new($"http://agent@127.0.0.1:{dashboard.Endpoint.Port}") : new("http://192.0.2.10:5000");
         await project.ResetAsync();
         await using AspireInteractionHost resources = await AspireInteractionHost.StartAsync(project.KeyFile);
         resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "api-owned-instance", DisplayName = "api", Uid = "api", ResourceType = "Project", State = "Running" });
-        await project.ServeAsync(resources);
+        await project.ServeAsync(resources, elsewhere);
         await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false);
         string host = PathNames.Canonical(project.ProjectFile);
         await Running(client, host);
-
-        // The resource service ends its calls while the AppHost runs on.
-        resources.Drop();
-        JsonElement workspace = default;
-        Assert.True(await Waiting.UntilAsync(async () =>
-        {
-            workspace = await Call(client, McpTools.Workspace);
-            return workspace.GetProperty("aspireApps").EnumerateArray().Any(app => app.GetProperty("state").GetString() != "Running");
-        }, TimeSpan.FromSeconds(30), Cancel), $"The agent was not told the AppHost's connection ended: {workspace}");
-        JsonElement ended = Assert.Single(workspace.GetProperty("aspireApps").EnumerateArray());
-        Assert.True(ended.GetProperty("state").GetString()!.Contains("failed", StringComparison.Ordinal), $"The agent was not told why: {ended}");
-        Assert.Equal(0, ended.GetProperty("resources").GetArrayLength());
-        Assert.Contains(workspace.GetProperty("runConfigurations").EnumerateArray(), item => item.GetString() == StandInAppHost.Configuration);
+        CallToolResult refused = await Result(client, McpTools.Telemetry, new() { ["appHost"] = host });
+        Assert.True(refused.IsError == true && Text(refused).Contains("loopback", StringComparison.Ordinal), $"{elsewhere}: {Text(refused)}");
+        Assert.DoesNotContain(File.ReadAllText(project.DashboardKeyFile), Text(refused), StringComparison.Ordinal);
+        Assert.Empty(dashboard.Requests);
         Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
         Assert.Empty(resources.Errors);
-    }
-
-    /// <summary>An agent runs an AppHost resource's advertised commands through container_action, by the command's name, or
-    /// restart as Aspire's resource-restart; a confirmation asks no one (nobody would answer a headless IDE's question), while
-    /// one that asks the person for input, one the resource lacks and one not enabled now are refused saying why, the AppHost
-    /// never asked; workspace lists the commands it may run and how the AppHost's run was started.</summary>
-    private async Task An_agent_runs_an_AppHost_resources_commands_through_container_action_and_is_refused_those_it_cannot()
-    {
-        await project.ResetAsync();
-        await using AspireInteractionHost resources = await AspireInteractionHost.StartAsync(project.KeyFile);
-        Passenger.App.Aspire.Protocol.Resource api = new() { Name = "api-owned-instance", DisplayName = "api", Uid = "api", ResourceType = "Project", State = "Running" };
-        api.Commands.Add(new Passenger.App.Aspire.Protocol.ResourceCommand
-        {
-            Name = "resource-restart", DisplayName = "Restart", State = Passenger.App.Aspire.Protocol.ResourceCommandState.Enabled, ConfirmationMessage = "Restart api?",
-        });
-        api.Commands.Add(new Passenger.App.Aspire.Protocol.ResourceCommand { Name = "passenger-ping", DisplayName = "Ping", State = Passenger.App.Aspire.Protocol.ResourceCommandState.Enabled });
-        api.Commands.Add(new Passenger.App.Aspire.Protocol.ResourceCommand { Name = "resource-start", DisplayName = "Start", State = Passenger.App.Aspire.Protocol.ResourceCommandState.Disabled });
-        api.Commands.Add(new Passenger.App.Aspire.Protocol.ResourceCommand
-        {
-            Name = "passenger-seed", DisplayName = "Seed", State = Passenger.App.Aspire.Protocol.ResourceCommandState.Enabled,
-            ArgumentInputs = { new Passenger.App.Aspire.Protocol.InteractionInput { Name = "rows", Label = "Rows", InputType = Passenger.App.Aspire.Protocol.InputType.Number } },
-        });
-        resources.PushResource(api);
-        await project.ServeAsync(resources);
-        await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false);
-        string host = PathNames.Canonical(project.ProjectFile);
-        await Running(client, host);
-
-        JsonElement app = Assert.Single((await Call(client, McpTools.Workspace)).GetProperty("aspireApps").EnumerateArray());
-        Assert.Equal("run", app.GetProperty("how").GetString());
-        JsonElement listed = Assert.Single(app.GetProperty("resources").EnumerateArray());
-        Assert.Equal(["resource-restart", "passenger-ping", "passenger-seed"], listed.GetProperty("commands").EnumerateArray().Select(c => c.GetString()));
-        string target = listed.GetProperty("target").GetString()!;
-
-        Assert.Equal("api-owned-instance: resource-restart Succeeded", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = "api", ["action"] = "restart" })));
-        Assert.Equal("api-owned-instance: passenger-ping Succeeded", Text(await Call(client, McpTools.ContainerAction, new() { ["container"] = target, ["action"] = "passenger-ping" })));
-        Assert.Equal(["resource-restart", "passenger-ping"], resources.Commands.Select(command => command.CommandName));
-        Assert.All(resources.Commands, command => Assert.Equal("api-owned-instance", command.ResourceName));
-
-        foreach ((string action, string why) in ((string, string)[])[
-            ("explode", "its commands are resource-restart, passenger-ping, resource-start, passenger-seed"),
-            ("start", "resource-start is not enabled now"),
-            ("passenger-seed", "asks for input the person gives")])
-        {
-            CallToolResult refused = await Result(client, McpTools.ContainerAction, new() { ["container"] = target, ["action"] = action });
-            Assert.True(refused.IsError == true && Text(refused).Contains(why, StringComparison.Ordinal), $"container_action {action} on the resource answered: {Text(refused)}");
-        }
-        Assert.Equal(2, resources.Commands.Length);
-
-        // run of a resource the AppHost runs itself (a container) runs nothing and answers how its resources stand.
-        Passenger.App.Aspire.Protocol.Resource cache = new() { Name = "cache", DisplayName = "cache", Uid = "cache", ResourceType = "Container", State = "Running" };
-        cache.Commands.Add(new Passenger.App.Aspire.Protocol.ResourceCommand { Name = "resource-restart", DisplayName = "Restart", State = Passenger.App.Aspire.Protocol.ResourceCommandState.Enabled });
-        resources.PushResource(cache);
-        // Named once workspace lists it, as an agent learns of a resource its AppHost adds as it runs.
-        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.Workspace)).GetProperty("aspireApps").EnumerateArray()
-            .Any(app => app.GetProperty("resources").EnumerateArray().Any(resource => resource.GetProperty("name").GetString() == "cache")),
-            TimeSpan.FromSeconds(30), Cancel), $"workspace never listed the cache the AppHost added.{Said()}");
-        JsonElement ran = await Call(client, McpTools.Run, new() { ["resource"] = "cache", ["waitSeconds"] = 10 });
-        string status = ran.GetProperty("status").GetString()!;
-        Assert.True(ran.GetProperty("stillRunning").GetBoolean() && status.StartsWith($"cache of {StandInAppHost.Configuration} is up\nResources of {StandInAppHost.Configuration}:\n", StringComparison.Ordinal)
-            && status.Contains("\n  api-owned-instance: Running", StringComparison.Ordinal) && status.Contains("\n  cache: Running", StringComparison.Ordinal), $"run of the cache answered: {ran}");
-        Assert.Equal(2, resources.Commands.Length);
-        Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
-        Assert.Empty(resources.Errors);
-    }
-
-    /// <summary>An agent's run of a resource its AppHost cannot start where it is (RuntimeUnhealthy: its container engine is
-    /// not running) fails at once saying so, as the Aspire window's red dot shows it, never waiting out the call's whole wait
-    /// for it to come up and then answering as if it might yet.</summary>
-    private async Task An_agents_run_of_a_resource_whose_container_runtime_is_unhealthy_fails_saying_so()
-    {
-        await project.ResetAsync();
-        await using AspireInteractionHost resources = await AspireInteractionHost.StartAsync(project.KeyFile);
-        resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "cache", DisplayName = "cache", Uid = "cache", ResourceType = "Container", State = "RuntimeUnhealthy" });
-        await project.ServeAsync(resources);
-        await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false);
-        await Running(client, PathNames.Canonical(project.ProjectFile), "cache");
-        CallToolResult ran = await Result(client, McpTools.Run, new() { ["resource"] = "cache", ["waitSeconds"] = 20 });
-        Assert.True(ran.IsError == true && Text(ran).Contains($"cache of {StandInAppHost.Configuration} failed: RuntimeUnhealthy\n", StringComparison.Ordinal),
-            $"run of a cache that cannot start, which the Aspire window shows failed, answered as if it might yet come up: {Text(ran)}");
-        Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
-        Assert.Empty(resources.Errors);
+        JsonElement connections = default;
+        Assert.True(await Waiting.UntilAsync(async () => !(connections = await Call(client, McpTools.Database)).GetProperty("connections").EnumerateArray()
+            .Any(c => c.GetProperty("name").GetString() == "orders"), TimeSpan.FromSeconds(30), Cancel), $"The stopped replicas' database is still a connection: {connections}");
     }
 
     /// <summary>An agent's debug_start of one replica of a service its AppHost runs as two, named by its resource, debugs that
@@ -312,6 +343,7 @@ public sealed class McpAspireStandInTests(StandInAppHost project) : McpRig, ICla
     /// as DCP does, as the stand-in's commands ask.</summary>
     private async Task An_agents_debug_start_of_one_replica_debugs_that_replicas_own_program()
     {
+        StandInAppHost project = await RentAsync();
         await project.ResetAsync();
         await project.BuildApiAsync();
         await using AspireInteractionHost resources = await AspireInteractionHost.StartAsync(project.KeyFile);
@@ -433,22 +465,19 @@ public sealed class McpAspireStandInTests(StandInAppHost project) : McpRig, ICla
             .TryGetProperty("session", out JsonElement session) && session.ValueKind == JsonValueKind.String ? session.GetString() : null;
     }
 
-    /// <summary>An agent reads a service's metrics through telemetry's kind metrics, as the Stats tab reads them: a web app the
-    /// stand-in AppHost has Passenger start, sent requests meanwhile, answers its request duration with its rate and median,
-    /// heard from its runtime.</summary>
-    private async Task An_agent_reads_a_services_request_duration_through_telemetry_metrics() => await RequestDurationAsync(slowFirstSession: false);
-
-    /// <summary>An agent's metrics of a service whose runtime takes Passenger's first session too late but answers the next
-    /// request at once (a port in front of web's that holds the first connection and passes the rest to the runtime) are
-    /// asked again rather than given up, the answer saying so, with the request duration heard.</summary>
-    private async Task An_agents_metrics_of_a_runtime_slow_to_take_its_first_session_are_asked_again_and_say_so() => await RequestDurationAsync(slowFirstSession: true);
+    /// <summary>Builds StandIn.Web and reads its request duration directly or behind a slow first session.</summary>
+    private async Task ReadRequestDurationAsync(bool slowFirstSession)
+    {
+        StandInAppHost project = await RentAsync();
+        await project.ResetAsync();
+        string web = await project.WriteWebAppAsync();
+        await RequestDurationAsync(project, web, slowFirstSession);
+    }
 
     /// <summary>The web app's request duration read by the agent, its runtime's first session held where
     /// <paramref name="slowFirstSession"/>.</summary>
-    private async Task RequestDurationAsync(bool slowFirstSession)
+    private async Task RequestDurationAsync(StandInAppHost project, string web, bool slowFirstSession)
     {
-        await project.ResetAsync();
-        string web = await project.WriteWebAppAsync();
         // Held from every other program until web runs, which binds only past its gate: a port freed a minute ahead may be taken.
         using HeldPort port = new();
         string address = $"http://127.0.0.1:{port.Port.ToString(System.Globalization.CultureInfo.InvariantCulture)}/";
@@ -459,7 +488,8 @@ public sealed class McpAspireStandInTests(StandInAppHost project) : McpRig, ICla
         await using AspireInteractionHost resources = await AspireInteractionHost.StartAsync(project.KeyFile);
         resources.PushResource(new Passenger.App.Aspire.Protocol.Resource { Name = "web", DisplayName = "web", Uid = "web", ResourceType = "Project", State = "Starting" });
         await project.ServeAsync(resources);
-        await using McpClient client = await Start(["--mcp", project.Folder], languageServer: false);
+        Dictionary<string, string?>? environment = slowFirstSession ? new() { [Passenger.Profiler.SessionStarts.LimitVariable] = "2000" } : null;
+        await using McpClient client = await Start(["--mcp", project.Folder], environment: environment, languageServer: false);
         await Running(client, PathNames.Canonical(project.ProjectFile), "web");
         (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = await project.StartApiAsync("web",
             environment: new Dictionary<string, string> { [AspNetCoreVariables.Urls] = address, ["STAND_IN_PID_FILE"] = told, ["STAND_IN_GATE"] = gate }, projectPath: web);
@@ -598,7 +628,7 @@ public sealed class McpAspireStandInTests(StandInAppHost project) : McpRig, ICla
         }
         catch (Xunit.Sdk.XunitException failed)
         {
-            throw new Xunit.Sdk.XunitException(failed.Message + project.StartSaid(), failed);
+            throw new Xunit.Sdk.XunitException(failed.Message + Project.StartSaid(), failed);
         }
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run of the stand-in AppHost answered: {ran}");
         JsonElement workspace = await Call(client, McpTools.Workspace);

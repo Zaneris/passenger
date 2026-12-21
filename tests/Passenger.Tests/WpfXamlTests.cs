@@ -25,23 +25,78 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         app.Reset();
     }
 
-    /// <summary>WPF's XAML as a person writes it: completion of controls, properties, events, values, resources and a
-    /// design-time binding's path; marks where its compiler would refuse it and after a build; Go to Declaration into
-    /// the C#; renames from the C# and of an x:Name reaching it, a user control of no code-behind a class of its own; and
-    /// an x:Code block's C# served as C#.</summary>
+    /// <summary>WPF's XAML completion, live checks, build diagnostics and untrusted XAML Preview behaviour on a shared
+    /// non-LS window.</summary>
     [AvaloniaFact]
-    public void WPF_xaml_completes_checks_goes_to_and_renames_as_its_compiler_and_the_csharp_read_it()
+    public void WPF_xaml_completes_checks_builds_and_guards_preview()
     {
-        Flow.StepApart("typing a tag offers WPF's controls, then a control's properties and events, then the values of the one chosen", () => new WpfXamlTests(app), t => t.Typing_a_tag_offers_wpfs_controls_then_a_controls_properties_and_events_and_then_the_values_of_the_one_chosen());
-        Flow.StepApart("resources complete from what App.xaml merges in, and a binding from its design-time data context through a path", () => new WpfXamlTests(app), t => t.Resources_complete_from_what_app_xaml_merges_in_and_a_binding_from_its_design_time_data_context_through_a_path());
-        Flow.StepApart("a window that compiles is marked with nothing, and a misspelt property, value, resource and binding path are marked as typed", () => new WpfXamlTests(app), t => t.A_window_that_compiles_is_marked_with_nothing_and_a_misspelt_property_value_resource_and_binding_path_are_marked_as_typed());
-        Flow.StepApart("after a build, the markup compiler's error is marked on its line and listed with its code", () => new WpfXamlTests(app), t => t.After_a_build_markup_compiles_error_is_marked_on_its_line_and_listed_with_its_code());
+        MainWindow window = app.Open(app.PathOf("MainWindow.xaml"), languageServer: false);
+        OpenDocument main = window.EditorArea.Active!;
+        try
+        {
+            Flow.Step("typing a tag offers WPF's controls, then a control's properties and events, then the values of the one chosen", () =>
+            {
+                Typing_a_tag_offers_wpfs_controls_then_a_controls_properties_and_events_and_then_the_values_of_the_one_chosen(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("resources complete from what App.xaml merges in, and a binding from its design-time data context through a path", () =>
+            {
+                Resources_complete_from_what_app_xaml_merges_in_and_a_binding_from_its_design_time_data_context_through_a_path(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("a window that compiles is marked with nothing, and a misspelt property, value, resource and binding path are marked as typed", () =>
+            {
+                A_window_that_compiles_is_marked_with_nothing_and_a_misspelt_property_value_resource_and_binding_path_are_marked_as_typed(window);
+                ResetShared(window, main);
+            });
+            Flow.Step("after a build, the markup compiler's error is marked on its line and listed with its code", () =>
+                After_a_build_markup_compiles_error_is_marked_on_its_line_and_listed_with_its_code(window));
+        }
+        finally
+        {
+            window.Close();
+            app.Reset();
+        }
+        Flow.StepApart("XAML Preview in a folder not trusted starts no previewer on Windows until trusted and elsewhere says WPF previews only there", () => new WpfXamlTests(app), t => t.Xaml_preview_in_a_folder_not_trusted_starts_no_previewer_on_windows_until_trusted_and_elsewhere_says_wpf_previews_only_there());
+    }
+
+    /// <summary>WPF's XAML with C# language server: Go to Declaration, renames from C# and x:Name, code-behind-less
+    /// user controls and x:Code blocks.</summary>
+    [AvaloniaFact]
+    public void WPF_xaml_goes_to_renames_and_serves_user_controls_and_x_code_with_csharp()
+    {
         Flow.StepApart("Go to Declaration from WPF XAML opens a control's class, a resource's definition, a bound property and a handler", () => new WpfXamlTests(app), t => t.Go_to_declaration_from_wpf_xaml_opens_a_controls_class_a_resources_definition_a_bound_property_and_a_handler());
         Flow.StepApart("renaming a bound property, a command and a handler in C# renames the WPF XAML using them", () => new WpfXamlTests(app), t => t.Renaming_a_property_bound_under_a_design_time_data_context_a_command_and_a_handler_in_csharp_renames_the_wpf_xaml_using_them());
         Flow.StepApart("an element's x:Name renames with its code-behind's uses, and Go to Declaration from the code lands on it", () => new WpfXamlTests(app), t => t.An_elements_x_name_renames_with_its_code_behinds_uses_and_go_to_declaration_from_the_code_lands_on_it());
         Flow.StepApart("a user control with no code-behind is a class, its uses unmarked, and Go to Declaration reaches its XAML", () => new WpfXamlTests(app), t => t.A_user_control_with_no_code_behind_is_a_class_its_x_class_and_its_uses_are_not_marked_and_go_to_declaration_reaches_its_xaml());
         Flow.StepApart("an x:Code block's C# completes the window's members, is checked where it is written and leads to its declarations", () => new WpfXamlTests(app), t => t.An_x_code_blocks_csharp_completes_the_windows_members_is_checked_where_it_is_written_and_leads_to_its_declarations());
-        Flow.StepApart("XAML Preview in a folder not trusted starts no previewer on Windows until trusted and elsewhere says WPF previews only there", () => new WpfXamlTests(app), t => t.Xaml_preview_in_a_folder_not_trusted_starts_no_previewer_on_windows_until_trusted_and_elsewhere_says_wpf_previews_only_there());
+    }
+
+    private static void ResetShared(MainWindow window, OpenDocument main)
+    {
+        for (int tries = 0; tries < 4 && (window.Popup is not null || window.Assist.CompletionLabels.Count > 0 || window.Assist.HoverText is not null || window.Assist.Offered.Count > 0); tries++)
+        {
+            Ui.Press(window, "ESCAPE");
+            Ui.Settle();
+        }
+        foreach (OpenDocument other in window.EditorArea.Documents.Where(d => d != main).ToList())
+        {
+            other.Text.MarkSaved();
+            window.EditorArea.Close(other);
+        }
+        window.EditorArea.Activate(main);
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string current = editor.Document.Snapshot.ToString();
+        if (current != Gallery.Window)
+        {
+            editor.ApplyEdits([new TextEdit(0, current.Length, Gallery.Window)]);
+        }
+        main.Text.MarkSaved();
+        editor.GoTo(new TextPosition(0, 0));
+        editor.Focus();
+        Ui.Settle();
+        Ui.WaitFor(() => main.Markers.Count == 0, () => $"the shared window's MainWindow.xaml clean between steps: {string.Join("; ", main.Markers.Select(m => m.Message))}");
     }
 
     /// <summary>XAML Preview of a WPF window in a folder not trusted starts no previewer, which would run the project's
@@ -65,9 +120,8 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         window.Close();
     }
 
-    private void Typing_a_tag_offers_wpfs_controls_then_a_controls_properties_and_events_and_then_the_values_of_the_one_chosen()
+    private static void Typing_a_tag_offers_wpfs_controls_then_a_controls_properties_and_events_and_then_the_values_of_the_one_chosen(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.xaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "<StackPanel Margin=\"12\">");
         Ui.Press(window, "ENTER");
@@ -116,12 +170,10 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         Ui.PlaceAfter(editor, "<Setter TargetName=\"Chrome\" Property=\"");
         Ui.Run(window, AppActions.Complete);
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("CornerRadius"), "the Border's properties, as TargetName names it");
-        window.Close();
     }
 
-    private void Resources_complete_from_what_app_xaml_merges_in_and_a_binding_from_its_design_time_data_context_through_a_path()
+    private void Resources_complete_from_what_app_xaml_merges_in_and_a_binding_from_its_design_time_data_context_through_a_path(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.xaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "<Button x:Name=\"Go\" Content=\"Go\" Click=\"OnGo\"");
         window.KeyTextInput(" Foreground=");
@@ -200,12 +252,10 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "<HierarchicalDataTemplate ItemsSource=\"{Binding ");
         Ui.Run(window, AppActions.Complete);
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Children"), "Node's properties, the tree's items'");
-        window.Close();
     }
 
-    private void A_window_that_compiles_is_marked_with_nothing_and_a_misspelt_property_value_resource_and_binding_path_are_marked_as_typed()
+    private void A_window_that_compiles_is_marked_with_nothing_and_a_misspelt_property_value_resource_and_binding_path_are_marked_as_typed(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.xaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Assert.True(window.XamlService.For(document)?.IsLoaded, "MainWindow.xaml was not read as WPF's XAML");
@@ -234,12 +284,10 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         Assert.Equal(MarkerKind.Warning, path.Kind);
         Assert.Equal("Cannot resolve property 'Greting' in data context of type MainViewModel", path.Message);
         Ui.WaitFor(() => window.BottomPanel.Problems.FileProblems.Count(p => p.Severity != Passenger.App.Run.ProblemSeverity.Message) == 4, "Problems listing the file's four problems");
-        window.Close();
     }
 
-    private void After_a_build_markup_compiles_error_is_marked_on_its_line_and_listed_with_its_code()
+    private void After_a_build_markup_compiles_error_is_marked_on_its_line_and_listed_with_its_code(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainWindow.xaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         // A button given two children: MarkupCompile's to find, not the live check's.
@@ -264,7 +312,6 @@ public sealed class WpfXamlTests : IClassFixture<WpfXamlTests.Gallery>
         Replace(editor, "<TextBlock Text=\"b\" />", string.Empty);
         Ui.Settle();
         Assert.Empty(document.Markers);
-        window.Close();
     }
 
     private void Go_to_declaration_from_wpf_xaml_opens_a_controls_class_a_resources_definition_a_bound_property_and_a_handler()

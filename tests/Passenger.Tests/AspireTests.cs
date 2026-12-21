@@ -55,11 +55,24 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
     public void A_real_AppHost_runs_reruns_and_hot_reloads_through_the_window_restarting_only_what_changed()
     {
         Flow.StepApart("run with Hot Reload applies to both quiet sessions and a rude edit restarts only its service", () => new AspireTests(project), t => t.Run_with_Hot_Reload_applies_to_both_quiet_sessions_and_a_rude_edit_restarts_only_its_service());
-        Flow.StepApart("rerun keeps unchanged processes and restarts only the edited project", () => new AspireTests(project), t => t.Rerun_keeps_unchanged_processes_and_restarts_only_the_edited_project());
         Flow.StepApart("copied service choices and a linked configuration survive reopening and single file discovery and the linked pair stops together", () => new AspireTests(project), t => t.Copied_service_choices_and_a_linked_configuration_survive_reopening_and_single_file_discovery_and_the_linked_pair_stops_together());
-        Flow.StepApart("the official starter runs through the window with its console telemetry commands and resource restart", () => new AspireTests(project), t => t.The_official_starter_runs_through_the_window_with_its_console_telemetry_commands_and_resource_restart());
+        project.Reset();
+        MainWindow running = OpenRunning();
+        try
+        {
+            Flow.Step("the official starter runs through the window with its console telemetry commands and resource restart",
+                () => The_official_starter_runs_through_the_window_with_its_console_telemetry_commands_and_resource_restart(running));
+            Flow.Step("rerun keeps unchanged processes and restarts only the edited project",
+                () => Rerun_keeps_unchanged_processes_and_restarts_only_the_edited_project(running));
+        }
+        finally
+        {
+            running.Close();
+            project.Reset();
+            Dispose();
+        }
         Flow.StepApart("a starter whose profile names no dashboard address has its logs read where its orchestrator placed the dashboard", () => new AspireTests(project), t => t.A_starter_whose_profile_names_no_dashboard_address_has_its_logs_read_where_its_orchestrator_placed_the_dashboard());
-        Flow.StepApart("a discovered single file AppHost runs through the window with its profiles number value and one beside a project is refused before starting a process", () => new AspireTests(project), t => t.A_discovered_single_file_AppHost_runs_through_the_window_with_its_profiles_number_value_and_one_beside_a_project_is_refused_before_starting_a_process());
+        Flow.StepApart("a discovered single file AppHost runs through the window with its profiles number value and one beside a project is refused before starting a process", () => new AspireTests(project), _ => A_discovered_single_file_AppHost_runs_through_the_window_with_its_profiles_number_value_and_one_beside_a_project_is_refused_before_starting_a_process());
         Flow.StepApart("a TypeScript AppHost runs through the aspire CLI in the window the SDK the CLI generates reads its names and a secret its fix sets is the next runs", () => new AspireTests(project), t => t.A_TypeScript_AppHost_runs_through_the_aspire_CLI_in_the_window_the_SDK_the_CLI_generates_reads_its_names_and_a_secret_its_fix_sets_is_the_next_runs());
     }
 
@@ -74,8 +87,27 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
         Flow.StepApart("the AppHost gutter runs or debugs only the requested project and refuses a declaration whose source changed", () => new AspireTests(project), t => t.The_AppHost_gutter_runs_or_debugs_only_the_requested_project_and_refuses_a_declaration_whose_source_changed());
         Flow.StepApart("gutter startup profile uses its AppHost not the toolbar and records the first hot turn", () => new AspireTests(project), t => t.Gutter_startup_profile_uses_its_AppHost_not_the_toolbar_and_records_the_first_hot_turn());
         Flow.StepApart("two service breakpoints keep both sessions alive and later breakpoints reach the background session", () => new AspireTests(project), t => t.Two_service_breakpoints_keep_both_sessions_alive_and_later_breakpoints_reach_the_background_session());
-        Flow.StepApart("attach run without debugger and profile target only the selected real service and a native tab takes its selection", () => new AspireTests(project), t => t.Attach_run_without_debugger_and_profile_target_only_the_selected_real_service_and_a_native_tab_takes_its_selection());
-        Flow.StepApart("the running windows Dcp endpoint refuses what it must isolates foreign instances and starts nothing after close", () => new AspireTests(project), t => t.The_running_windows_Dcp_endpoint_refuses_what_it_must_isolates_foreign_instances_and_starts_nothing_after_close());
+        project.Reset();
+        MainWindow running = OpenRunning();
+        bool closed = false;
+        try
+        {
+            Flow.Step("attach run without debugger and profile target only the selected real service and a native tab takes its selection",
+                () => Attach_run_without_debugger_and_profile_target_only_the_selected_real_service_and_a_native_tab_takes_its_selection(running));
+            Flow.Step("the running windows Dcp endpoint refuses what it must isolates foreign instances and starts nothing after close", () =>
+            {
+                The_running_windows_Dcp_endpoint_refuses_what_it_must_isolates_foreign_instances_and_starts_nothing_after_close(running, () => closed = true);
+            });
+        }
+        finally
+        {
+            if (!closed)
+            {
+                running.Close();
+            }
+            project.Reset();
+            Dispose();
+        }
         Flow.StepApart("canceling a window start ends the pending AppHost and its owned endpoint", () => new AspireTests(project), t => t.Canceling_a_window_start_ends_the_pending_AppHost_and_its_owned_endpoint());
     }
 
@@ -92,10 +124,21 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
             string host = Ui.AwaitPumped(Waiting.Apart(() => AspireApp.Make13Async(folder)), $"Aspire {AspireApp.Version13}'s AppHost and its service, restored",
                 TimeSpan.FromMinutes(5));
             string service = PathNames.Canonical(Path.Combine(folder, AspireApp.Service13, "Program.cs"));
-            Flow.Step("Run lists an Aspire 13 AppHost's AddProject service running, with its console and its answer, and Telemetry reads its dashboard",
-                () => Aspire_13_run_lists_its_service_running_with_its_console_and_its_answer_and_Telemetry_reads_its_dashboard(folder, host));
-            Flow.Step("Debug of an Aspire 13 AppHost stops at a breakpoint in its AddProject service as a request reaches it",
-                () => Aspire_13_debug_stops_at_a_breakpoint_in_its_service_as_a_request_reaches_it(folder, host, service));
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            int[] owned = [];
+            try
+            {
+                Choose13(window, host);
+                Flow.Step("Run lists an Aspire 13 AppHost's AddProject service running, with its console and its answer, and Telemetry reads its dashboard",
+                    () => Aspire_13_run_lists_its_service_running_with_its_console_and_its_answer_and_Telemetry_reads_its_dashboard(window, host));
+                Flow.Step("Debug of an Aspire 13 AppHost stops at a breakpoint in its AddProject service as a request reaches it",
+                    () => owned = Aspire_13_debug_stops_at_a_breakpoint_in_its_service_as_a_request_reaches_it(window, host, service));
+            }
+            finally
+            {
+                window.Close();
+            }
+            Ui.WaitFor(() => owned.All(pid => !Processes.IsRunning(pid)), "closing the window to end the debugged Aspire 13 AppHost and its service");
         }
         finally
         {
@@ -103,13 +146,10 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
         }
     }
 
-    private static void Aspire_13_run_lists_its_service_running_with_its_console_and_its_answer_and_Telemetry_reads_its_dashboard(string folder, string host)
+    private static void Aspire_13_run_lists_its_service_running_with_its_console_and_its_answer_and_Telemetry_reads_its_dashboard(MainWindow window, string host)
     {
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        int[] owned = [];
         try
         {
-            Choose13(window, host);
             Ui.Run(window, AppActions.RunProgram);
             AspireResource api = Wait13(window, host);
             Assert.True(window.AspireRuntime.FindService(new(host, api)) is { ProcessId: > 0 }, "The service added with AddProject is no process Passenger started for DCP");
@@ -124,43 +164,30 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
             Ui.WaitFor(() => window.AspireWindow.Telemetry.Logs.Any(log => log.Data.GetRawText().Contains(AspireApp.Logged13, StringComparison.Ordinal)),
                 () => $"the service's log read from the dashboard of an AppHost keeping no user secrets, which takes Passenger's key only as its second; the page says {window.AspireWindow.Telemetry.LogsStatus}",
                 TimeSpan.FromMinutes(1));
-            owned = OwnedPids(window);
+            Ui.Run(window, AppActions.MaximizeToolWindow);
+            int[] owned = OwnedPids(window);
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && owned.All(pid => !Processes.IsRunning(pid)), "Stop to end the Aspire 13 AppHost and its service");
         }
         catch (TimeoutException error)
         {
             throw new TimeoutException($"{error.Message}\n{TelemetryDiagnostics(window)}", error);
         }
-        finally
-        {
-            window.Close();
-        }
-        Ui.WaitFor(() => owned.All(pid => !Processes.IsRunning(pid)), "closing the window to end the Aspire 13 AppHost and its service");
     }
 
-    private static void Aspire_13_debug_stops_at_a_breakpoint_in_its_service_as_a_request_reaches_it(string folder, string host, string service)
+    private static int[] Aspire_13_debug_stops_at_a_breakpoint_in_its_service_as_a_request_reaches_it(MainWindow window, string host, string service)
     {
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        int[] owned = [];
-        try
-        {
-            int line = BreakAt(window, service, "string answer");
-            Choose13(window, host);
-            Ui.Launched(window, window.DebugAsync(), "the Aspire 13 AppHost's debugged start", TimeSpan.FromMinutes(3));
-            AspireResource api = Wait13(window, host);
-            DebugTab tab = Assert.IsType<DebugTab>(Assert.IsType<AspireResourceRun>(window.AspireRuntime.FindService(new(host, api))).DebugTab);
-            using HttpClient http = Client();
-            Task<string> request = http.GetStringAsync(HttpUrl(api));
-            WaitStopped(tab, service, line);
-            Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(row => row.Name == "answer"), "the service's local where it stopped");
-            window.Perform(AppActions.Resume);
-            Assert.Equal(AspireApp.Answer13, Ui.AwaitPumped(request, "the request the breakpoint held, once resumed"));
-            owned = OwnedPids(window);
-        }
-        finally
-        {
-            window.Close();
-        }
-        Ui.WaitFor(() => owned.All(pid => !Processes.IsRunning(pid)), "closing the window to end the debugged Aspire 13 AppHost and its service");
+        int line = BreakAt(window, service, "string answer");
+        Ui.Launched(window, window.DebugAsync(), "the Aspire 13 AppHost's debugged start", TimeSpan.FromMinutes(3));
+        AspireResource api = Wait13(window, host);
+        DebugTab tab = Assert.IsType<DebugTab>(Assert.IsType<AspireResourceRun>(window.AspireRuntime.FindService(new(host, api))).DebugTab);
+        using HttpClient http = Client();
+        Task<string> request = http.GetStringAsync(HttpUrl(api));
+        WaitStopped(tab, service, line);
+        Ui.WaitFor(() => window.BottomPanel.Debug.Tree.Rows.Any(row => row.Name == "answer"), "the service's local where it stopped");
+        window.Perform(AppActions.Resume);
+        Assert.Equal(AspireApp.Answer13, Ui.AwaitPumped(request, "the request the breakpoint held, once resumed"));
+        return OwnedPids(window);
     }
 
     /// <summary>The Aspire 13 AppHost's generated HTTP configuration chosen.</summary>
@@ -263,47 +290,43 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
         }
     }
 
-    private void Rerun_keeps_unchanged_processes_and_restarts_only_the_edited_project()
+    private void Rerun_keeps_unchanged_processes_and_restarts_only_the_edited_project(MainWindow window)
     {
-        MainWindow window = OpenRunning();
-        try
-        {
-            int hostPid = Assert.Single(window.AspireRuntime.Apps).ProcessId!.Value;
-            int apiPid = Service(window, Resource(window, "apiservice")).ProcessId!.Value;
-            int webPid = Service(window, Resource(window, "webfrontend")).ProcessId!.Value;
-            Ui.Run(window, AppActions.Rerun);
-            Assert.Equal(hostPid, Assert.Single(window.AspireRuntime.Apps).ProcessId);
-            Assert.Equal(apiPid, Service(window, Resource(window, "apiservice")).ProcessId);
-            Assert.Equal(webPid, Service(window, Resource(window, "webfrontend")).ProcessId);
+        int hostPid = Assert.Single(window.AspireRuntime.Apps).ProcessId!.Value;
+        int apiPid = Service(window, Resource(window, "apiservice")).ProcessId!.Value;
+        int webPid = Service(window, Resource(window, "webfrontend")).ProcessId!.Value;
+        Ui.Run(window, AppActions.Rerun);
+        Assert.Equal(hostPid, Assert.Single(window.AspireRuntime.Apps).ProcessId);
+        Assert.Equal(apiPid, Service(window, Resource(window, "apiservice")).ProcessId);
+        Assert.Equal(webPid, Service(window, Resource(window, "webfrontend")).ProcessId);
 
-            // Written on disk, as another tool would: Rerun reads what changed since the build each service runs began.
-            File.WriteAllText(project.ApiProgram, File.ReadAllText(project.ApiProgram).Replace("=> 1 + count", "=> 4 + count", StringComparison.Ordinal));
-            Ui.Run(window, AppActions.Rerun);
-            Ui.WaitFor(() => window.Aspire.ResourceSnapshots.FirstOrDefault(resource => resource.DisplayName == "apiservice") is { } api
-                && window.AspireRuntime.FindService(new(project.Host, api))?.ProcessId is int current && current != apiPid,
-                "Rerun to replace the changed API", TimeSpan.FromMinutes(3));
-            Ui.WaitFor(() => !Processes.IsRunning(apiPid), "Rerun to end the old API");
-            Assert.Equal(hostPid, Assert.Single(window.AspireRuntime.Apps).ProcessId);
-            Assert.Equal(webPid, Service(window, Resource(window, "webfrontend")).ProcessId);
-            using HttpClient http = Client();
-            Assert.Equal("4", Ui.Await(http.GetStringAsync(new Uri(HttpUrl(Resource(window, "apiservice")), "/passenger-edit")), "the rebuilt API's method"));
+        // Written on disk, as another tool would: Rerun reads what changed since the build each service runs began.
+        File.WriteAllText(project.ApiProgram, File.ReadAllText(project.ApiProgram).Replace("=> 1 + count", "=> 4 + count", StringComparison.Ordinal));
+        Ui.Run(window, AppActions.Rerun);
+        Ui.WaitFor(() => window.Aspire.ResourceSnapshots.FirstOrDefault(resource => resource.DisplayName == "apiservice") is { } api
+            && window.AspireRuntime.FindService(new(project.Host, api))?.ProcessId is int current && current != apiPid,
+            "Rerun to replace the changed API", TimeSpan.FromMinutes(3));
+        Ui.WaitFor(() => !Processes.IsRunning(apiPid), "Rerun to end the old API");
+        Assert.Equal(hostPid, Assert.Single(window.AspireRuntime.Apps).ProcessId);
+        Assert.Equal(webPid, Service(window, Resource(window, "webfrontend")).ProcessId);
+        using HttpClient http = Client();
+        Assert.Equal("4", Ui.Await(http.GetStringAsync(new Uri(HttpUrl(Resource(window, "apiservice")), "/passenger-edit")), "the rebuilt API's method"));
 
-            File.AppendAllText(Path.Combine(Path.GetDirectoryName(project.Host)!, "AppHost.cs"), "\n// Rerun runs a changed AppHost again.\n");
-            Ui.Run(window, AppActions.Rerun);
-            Ui.WaitFor(() => window.AspireRuntime.Apps is [{ ProcessId: int again }] && again != hostPid
-                && window.Aspire.ResourceSnapshots.Any(resource => resource.DisplayName == "apiservice" && resource.State == AspireStates.Running),
-                "Rerun to run the changed AppHost again", TimeSpan.FromMinutes(3));
-            Assert.False(Processes.IsRunning(hostPid), "The AppHost that ran before Rerun still runs");
-        }
-        finally
-        {
-            window.Close();
-        }
+        File.AppendAllText(Path.Combine(Path.GetDirectoryName(project.Host)!, "AppHost.cs"), "\n// Rerun runs a changed AppHost again.\n");
+        Ui.Run(window, AppActions.Rerun);
+        Ui.WaitFor(() => window.AspireRuntime.Apps is [{ ProcessId: int again }] && again != hostPid
+            && window.Aspire.ResourceSnapshots.Any(resource => resource.DisplayName == "apiservice" && resource.State == AspireStates.Running),
+            "Rerun to run the changed AppHost again", TimeSpan.FromMinutes(3));
+        Assert.False(Processes.IsRunning(hostPid), "The AppHost that ran before Rerun still runs");
+        int[] owned = OwnedPids(window);
+        window.Perform(AppActions.Stop);
+        Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && owned.All(pid => !Processes.IsRunning(pid)), "Stop to end the AppHost and every service");
     }
 
     private void Copied_service_choices_and_a_linked_configuration_survive_reopening_and_single_file_discovery_and_the_linked_pair_stops_together()
     {
         string settings = TestFolders.Create("aspire-configurations-");
+        string single = PathNames.Canonical(project.PathOf("OtherDiscovered.cs"));
         MainWindow window = Keeping(settings);
         try
         {
@@ -343,7 +366,7 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
             // A configuration of the folder's own running both starters, and a single-file AppHost not to replace it.
             RunConfiguration linked = generated with { Name = "Both starters", Generated = false, LinkedAppHosts = [project.CompanionHost] };
             window.SetConfigurations([.. window.Configurations.Where(configuration => !configuration.Generated), linked], linked.Name);
-            string single = PathNames.Canonical(project.Write("OtherDiscovered.cs", $"// discovered independently of the project host\n  #:sdk Aspire.AppHost.Sdk@{AspireApp.TemplatesVersion}\nvar builder = DistributedApplication.CreateBuilder(args);\nbuilder.Build().Run();\n"));
+            File.WriteAllText(single, $"// discovered independently of the project host\n  #:sdk Aspire.AppHost.Sdk@{AspireApp.TemplatesVersion}\nvar builder = DistributedApplication.CreateBuilder(args);\nbuilder.Build().Run();\n");
             window.Close();
             Ui.Settle();
 
@@ -381,6 +404,10 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
         finally
         {
             window.Close();
+            if (File.Exists(single))
+            {
+                File.Delete(single);
+            }
             TestFolders.Delete(settings);
         }
     }
@@ -481,9 +508,8 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
     /// <summary>One run of the starter, read as a person reads it: the window's tabs in a small window, a service's health and
     /// address, the merged console and Find in it, a request's structured log and its trace across both services, a span
     /// chosen kept through the next batch, the API's command and the prompts it asks, and Restart of the API alone.</summary>
-    private void The_official_starter_runs_through_the_window_with_its_console_telemetry_commands_and_resource_restart()
+    private void The_official_starter_runs_through_the_window_with_its_console_telemetry_commands_and_resource_restart(MainWindow window)
     {
-        MainWindow window = OpenRunning();
         try
         {
             window.Width = MainWindow.SmallestWidth;
@@ -502,7 +528,6 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
             AspireResource web = Resource(window, "webfrontend");
             int oldPid = Service(window, api).ProcessId!.Value;
             int webPid = Service(window, web).ProcessId!.Value;
-            int[] owned = OwnedPids(window);
             Assert.True(Processes.IsRunning(oldPid) && Processes.IsRunning(webPid), "The API and frontend must be real Passenger-owned processes");
 
             FindAction(window, "Show Aspire Resources");
@@ -595,17 +620,10 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
             Ui.WaitFor(() => !Processes.IsRunning(oldPid), "the old API process to exit");
             Assert.True(Processes.IsRunning(webPid), "Restarting the API must not stop the frontend");
             Assert.Equal("5", Ui.Await(http.GetStringAsync(new Uri(HttpUrl(Resource(window, "webfrontend")), "/passenger-test")), "HTTP after restart"));
-            owned = [.. owned, .. OwnedPids(window)];
-            window.Perform(AppActions.Stop);
-            Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && owned.All(pid => !Processes.IsRunning(pid)), "Stop to end the AppHost and every service");
         }
         catch (TimeoutException error)
         {
             throw new TimeoutException($"{error.Message}\n{TelemetryDiagnostics(window)}", error);
-        }
-        finally
-        {
-            window.Close();
         }
     }
 
@@ -651,97 +669,108 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
             .Select(url => $"{JsonMembers.Text(url, "name")} {Redacted(JsonMembers.Text(url, "url") ?? "none")}"));
     }
 
-    private void A_discovered_single_file_AppHost_runs_through_the_window_with_its_profiles_number_value_and_one_beside_a_project_is_refused_before_starting_a_process()
+    private static void A_discovered_single_file_AppHost_runs_through_the_window_with_its_profiles_number_value_and_one_beside_a_project_is_refused_before_starting_a_process()
     {
-        Directory.CreateDirectory(project.PathOf("Loose"));
-        string loose = PathNames.Canonical(project.Write("Loose/apphost.cs", $"#:sdk Aspire.AppHost.Sdk@{AspireApp.TemplatesVersion}\nvar builder = DistributedApplication.CreateBuilder(args);\nbuilder.Build().Run();\n"));
-        project.Write("Loose/Sibling.csproj", TestProjects.Library());
-        string file = PathNames.Canonical(project.Write("apphost.cs", $"#:sdk Aspire.AppHost.Sdk@{AspireApp.TemplatesVersion}\nusing Aspire.Hosting;\nusing Microsoft.Extensions.Hosting;\nSystem.Console.WriteLine(\"passenger-profile-port: \" + System.Environment.GetEnvironmentVariable(\"PASSENGER_PROFILE_PORT\"));\nvar builder = DistributedApplication.CreateBuilder(args);\nbuilder.Build().Run();\n"));
-        project.Write("apphost.run.json", JsonSerializer.Serialize(new Dictionary<string, object>
-        {
-            ["$schema"] = "https://json.schemastore.org/launchsettings.json",
-            ["profiles"] = new Dictionary<string, object>
-            {
-                ["unused"] = new
-                {
-                    commandName = "Project",
-                    environmentVariables = new Dictionary<string, string>
-                    {
-                        [AspireVariables.ResourceServiceEndpoint] = "not-an-endpoint",
-                    },
-                },
-                ["selected-http"] = new
-                {
-                    commandName = "Project",
-                    dotnetRunMessages = true,
-                    launchBrowser = false,
-                    applicationUrl = $"http://localhost:{AspireApp.FreePort()}",
-                    environmentVariables = new Dictionary<string, object>
-                    {
-                        // A number, which dotnet run passes as its JSON.
-                        ["PASSENGER_PROFILE_PORT"] = 5000,
-                        [AspNetCoreVariables.AspNetCoreEnvironment] = "Development",
-                        [AspNetCoreVariables.DotnetEnvironment] = "Development",
-                        [AspireVariables.DashboardOtlpEndpoint] = $"http://localhost:{AspireApp.FreePort()}",
-                        [AspireVariables.ResourceServiceEndpoint] = $"http://localhost:{AspireApp.FreePort()}",
-                        [AspireVariables.DashboardResourceServiceKey] = "passenger-single-file-profile-key",
-                        [AspireVariables.AllowUnsecuredTransport] = "true",
-                        ["ASPIRE_VERSION_CHECK_DISABLED"] = "true",
-                        ["ASPIRE_DASHBOARD_DATA_DIRECTORY"] = project.PathOf("single-file-dashboard"),
-                        ["HOME"] = AspireCli.Home,
-                    },
-                },
-            },
-        }));
-        MainWindow window = project.OpenHost(languageServer: false);
+        string folder = PathNames.Canonical(TestFolders.Create("aspire-single-"));
         try
         {
-            Ui.WaitFor(() => window.Configurations.Any(configuration => PathNames.Same(configuration.Project, loose))
-                && window.Configurations.Any(configuration => PathNames.Same(configuration.Project, file)), "both single-file AppHosts' configurations");
-
-            Assert.True(window.SelectConfiguration(window.Configurations.Single(configuration => PathNames.Same(configuration.Project, loose)).Name));
-            string? beside = Ui.Await(window.RunAsync(), "the pinned CLI's sibling-project refusal")?.English;
-            Assert.Contains(AspireWords.SingleFileHasSibling(AspireVersions.Supported).English, beside, StringComparison.Ordinal);
-            Assert.Empty(window.AspireRuntime.Apps);
-            Assert.False(window.IsRunning);
-
-            RunConfiguration generated = window.Configurations.Single(configuration => PathNames.Same(configuration.Project, file));
-            RunConfiguration configured = generated with
+            AspireApp.UseFeed(folder);
+            Directory.CreateDirectory(Path.Combine(folder, "Loose"));
+            string loose = PathNames.Canonical(Path.Combine(folder, "Loose", "apphost.cs"));
+            File.WriteAllText(loose, $"#:sdk Aspire.AppHost.Sdk@{AspireApp.TemplatesVersion}\nvar builder = DistributedApplication.CreateBuilder(args);\nbuilder.Build().Run();\n");
+            File.WriteAllText(Path.Combine(folder, "Loose", "Sibling.csproj"), TestProjects.Library());
+            string file = PathNames.Canonical(Path.Combine(folder, "apphost.cs"));
+            File.WriteAllText(file, $"#:sdk Aspire.AppHost.Sdk@{AspireApp.TemplatesVersion}\nusing Aspire.Hosting;\nusing Microsoft.Extensions.Hosting;\nSystem.Console.WriteLine(\"passenger-profile-port: \" + System.Environment.GetEnvironmentVariable(\"PASSENGER_PROFILE_PORT\"));\nvar builder = DistributedApplication.CreateBuilder(args);\nbuilder.Build().Run();\n");
+            File.WriteAllText(Path.Combine(folder, "apphost.run.json"), JsonSerializer.Serialize(new Dictionary<string, object>
             {
-                Name = "Single-file Aspire",
-                LaunchProfile = "selected-http",
-                Generated = false,
-                Environment = new Dictionary<string, string>
+                ["$schema"] = "https://json.schemastore.org/launchsettings.json",
+                ["profiles"] = new Dictionary<string, object>
                 {
-                    [AspireVariables.ResourceServiceEndpoint] = $"http://localhost:{AspireApp.FreePort()}",
-                    [AspireVariables.AllowUnsecuredTransport] = "true",
-                    ["ASPIRE_VERSION_CHECK_DISABLED"] = "true",
+                    ["unused"] = new
+                    {
+                        commandName = "Project",
+                        environmentVariables = new Dictionary<string, string>
+                        {
+                            [AspireVariables.ResourceServiceEndpoint] = "not-an-endpoint",
+                        },
+                    },
+                    ["selected-http"] = new
+                    {
+                        commandName = "Project",
+                        dotnetRunMessages = true,
+                        launchBrowser = false,
+                        applicationUrl = $"http://localhost:{AspireApp.FreePort()}",
+                        environmentVariables = new Dictionary<string, object>
+                        {
+                            // A number, which dotnet run passes as its JSON.
+                            ["PASSENGER_PROFILE_PORT"] = 5000,
+                            [AspNetCoreVariables.AspNetCoreEnvironment] = "Development",
+                            [AspNetCoreVariables.DotnetEnvironment] = "Development",
+                            [AspireVariables.DashboardOtlpEndpoint] = $"http://localhost:{AspireApp.FreePort()}",
+                            [AspireVariables.ResourceServiceEndpoint] = $"http://localhost:{AspireApp.FreePort()}",
+                            [AspireVariables.DashboardResourceServiceKey] = "passenger-single-file-profile-key",
+                            [AspireVariables.AllowUnsecuredTransport] = "true",
+                            ["ASPIRE_VERSION_CHECK_DISABLED"] = "true",
+                            ["ASPIRE_DASHBOARD_DATA_DIRECTORY"] = Path.Combine(folder, "single-file-dashboard"),
+                            ["HOME"] = AspireCli.Home,
+                        },
+                    },
                 },
-            };
-            window.SetConfigurations([configured], configured.Name);
-            window.ApplySettings(window.Settings with { HotReload = false });
-            string? refused = Ui.Await(window.RunAsync(), "the actual single-file Aspire AppHost", TimeSpan.FromMinutes(3))?.English;
-            if (refused is not null)
+            }));
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            try
             {
-                Assert.Fail($"The single-file AppHost did not launch: {refused}{Ui.BuildErrors(window)}\nAppHost output:\n{Redacted(AppHostSaid(window))}");
+                Ui.WaitFor(() => window.Configurations.Any(configuration => PathNames.Same(configuration.Project, loose))
+                    && window.Configurations.Any(configuration => PathNames.Same(configuration.Project, file)), "both single-file AppHosts' configurations");
+
+                Assert.True(window.SelectConfiguration(window.Configurations.Single(configuration => PathNames.Same(configuration.Project, loose)).Name));
+                string? beside = Ui.Await(window.RunAsync(), "the pinned CLI's sibling-project refusal")?.English;
+                Assert.Contains(AspireWords.SingleFileHasSibling(AspireVersions.Supported).English, beside, StringComparison.Ordinal);
+                Assert.Empty(window.AspireRuntime.Apps);
+                Assert.False(window.IsRunning);
+
+                RunConfiguration generated = window.Configurations.Single(configuration => PathNames.Same(configuration.Project, file));
+                RunConfiguration configured = generated with
+                {
+                    Name = "Single-file Aspire",
+                    LaunchProfile = "selected-http",
+                    Generated = false,
+                    Environment = new Dictionary<string, string>
+                    {
+                        [AspireVariables.ResourceServiceEndpoint] = $"http://localhost:{AspireApp.FreePort()}",
+                        [AspireVariables.AllowUnsecuredTransport] = "true",
+                        ["ASPIRE_VERSION_CHECK_DISABLED"] = "true",
+                    },
+                };
+                window.SetConfigurations([configured], configured.Name);
+                window.ApplySettings(window.Settings with { HotReload = false });
+                string? refused = Ui.Await(window.RunAsync(), "the actual single-file Aspire AppHost", TimeSpan.FromMinutes(3))?.English;
+                if (refused is not null)
+                {
+                    Assert.Fail($"The single-file AppHost did not launch: {refused}{Ui.BuildErrors(window)}\nAppHost output:\n{Redacted(AppHostSaid(window))}");
+                }
+                window.BottomPanel.Build.Flush();
+                string built = window.BottomPanel.Build.Document.Snapshot.ToString();
+                Assert.True(built.Contains($"build {file}", StringComparison.Ordinal) && built.Contains("--output", StringComparison.Ordinal),
+                    $"The single-file AppHost was not built in the Build window:\n{built}");
+                Ui.WaitFor(() => AppHostSaid(window).Contains("passenger-profile-port: 5000", StringComparison.Ordinal),
+                    () => $"the single-file AppHost given its profile's number value, which it said as:\n{Redacted(AppHostSaid(window))}");
+                FindAction(window, "Show Aspire Resources");
+                Ui.WaitFor(() => window.Aspire.ResourceSnapshots.Any(resource => resource.DisplayName == "aspire-dashboard" && resource.State == AspireStates.Running), "the single-file AppHost's native resource stream");
+                AspireAppRun app = Assert.Single(window.AspireRuntime.Apps);
+                int[] owned = OwnedPids(window);
+                Assert.True(app.ProcessId is > 0 && owned.Length > 0);
+                window.Perform(AppActions.Stop);
+                Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && owned.All(pid => !Processes.IsRunning(pid)), "stopping the single-file AppHost and its CLI");
             }
-            window.BottomPanel.Build.Flush();
-            string built = window.BottomPanel.Build.Document.Snapshot.ToString();
-            Assert.True(built.Contains($"build {file}", StringComparison.Ordinal) && built.Contains("--output", StringComparison.Ordinal),
-                $"The single-file AppHost was not built in the Build window:\n{built}");
-            Ui.WaitFor(() => AppHostSaid(window).Contains("passenger-profile-port: 5000", StringComparison.Ordinal),
-                () => $"the single-file AppHost given its profile's number value, which it said as:\n{Redacted(AppHostSaid(window))}");
-            FindAction(window, "Show Aspire Resources");
-            Ui.WaitFor(() => window.Aspire.ResourceSnapshots.Any(resource => resource.DisplayName == "aspire-dashboard" && resource.State == AspireStates.Running), "the single-file AppHost's native resource stream");
-            AspireAppRun app = Assert.Single(window.AspireRuntime.Apps);
-            int[] owned = OwnedPids(window);
-            Assert.True(app.ProcessId is > 0 && owned.Length > 0);
-            window.Perform(AppActions.Stop);
-            Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && owned.All(pid => !Processes.IsRunning(pid)), "stopping the single-file AppHost and its CLI");
+            finally
+            {
+                window.Close();
+            }
         }
         finally
         {
-            window.Close();
+            TestFolders.Delete(folder);
         }
     }
 
@@ -922,82 +951,75 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
         Ui.WaitFor(() => owned.All(pid => !Processes.IsRunning(pid)), "closing the window to stop both service debuggers and the AppHost");
     }
 
-    private void Attach_run_without_debugger_and_profile_target_only_the_selected_real_service_and_a_native_tab_takes_its_selection()
+    private void Attach_run_without_debugger_and_profile_target_only_the_selected_real_service_and_a_native_tab_takes_its_selection(MainWindow window)
     {
-        MainWindow window = OpenRunning();
-        try
-        {
-            AspireResource api = Resource(window, "apiservice");
-            AspireResource web = Resource(window, "webfrontend");
-            int apiPid = Service(window, api).ProcessId!.Value;
-            int webPid = Service(window, web).ProcessId!.Value;
-            JsonObject changedIdentity = JsonNode.Parse(api.Data.GetRawText())!.AsObject();
-            changedIdentity["properties"]!.AsObject()["executable.pid"] = int.MaxValue;
-            AspireSelection foreignProcess = new(project.Host, new AspireResource(JsonSerializer.SerializeToElement(changedIdentity)));
-            Assert.Null(window.AspireRuntime.FindService(foreignProcess));
-            Assert.Throws<RefusedException>(() => window.AspireRuntime.SetDebugMode(foreignProcess, debugging: true));
-            ChooseResource(window, "apiservice");
-            FindAction(window, "Attach to Service");
-            Ui.WaitFor(() => Service(window, api).DebugTab?.IsLive == true, $"Attach to the chosen API ({window.Status})");
-            AspireResourceRun service = Service(window, api);
-            Assert.Equal(apiPid, service.ProcessId);
-            Assert.Null(Service(window, web).DebugTab);
-            DebugTab apiTab = Assert.IsType<DebugTab>(service.DebugTab);
-            ChooseResource(window, "apiservice");
-            Assert.Same(service, window.AspireRuntime.SelectedService);
+        AspireResource api = Resource(window, "apiservice");
+        AspireResource web = Resource(window, "webfrontend");
+        int apiPid = Service(window, api).ProcessId!.Value;
+        int webPid = Service(window, web).ProcessId!.Value;
+        JsonObject changedIdentity = JsonNode.Parse(api.Data.GetRawText())!.AsObject();
+        changedIdentity["properties"]!.AsObject()["executable.pid"] = int.MaxValue;
+        AspireSelection foreignProcess = new(project.Host, new AspireResource(JsonSerializer.SerializeToElement(changedIdentity)));
+        Assert.Null(window.AspireRuntime.FindService(foreignProcess));
+        Assert.Throws<RefusedException>(() => window.AspireRuntime.SetDebugMode(foreignProcess, debugging: true));
+        ChooseResource(window, "apiservice");
+        FindAction(window, "Attach to Service");
+        Ui.WaitFor(() => Service(window, api).DebugTab?.IsLive == true, $"Attach to the chosen API ({window.Status})");
+        AspireResourceRun service = Service(window, api);
+        Assert.Equal(apiPid, service.ProcessId);
+        Assert.Null(Service(window, web).DebugTab);
+        DebugTab apiTab = Assert.IsType<DebugTab>(service.DebugTab);
+        ChooseResource(window, "apiservice");
+        Assert.Same(service, window.AspireRuntime.SelectedService);
 
-            LaunchPlan plan = new()
-            {
-                Name = "Native console",
-                Program = Debugging.Helpers.Debuggees.Program("LoopingConsoleApp"),
-                Arguments = ["sleep"],
-                WorkingDirectory = Path.GetDirectoryName(Debugging.Helpers.Debuggees.Program("LoopingConsoleApp"))!,
-            };
-            DebugLaunch native = Ui.Await(window.Debugger.StartAdditionalAsync(plan), "the native console beside Aspire");
-            Assert.Same(native.Tab, window.Debugger.Chosen);
-            Assert.Null(window.AspireRuntime.SelectedService);
-            Ui.Await(Complete(window.Aspire.RefreshAsync()), "refreshing Aspire while the native tab is chosen");
-            Assert.Null(window.AspireRuntime.SelectedService);
-            Assert.Same(native.Tab, window.Debugger.Chosen);
-            Ui.Await(Complete(window.Debugger.ChooseAsync(apiTab)), "choosing the Aspire service's native tab again");
-            Assert.Same(service, window.AspireRuntime.SelectedService);
-            Ui.Await(Complete(window.Debugger.ChooseAsync(native.Tab)), "returning to the ordinary native tab");
-            Assert.Null(window.AspireRuntime.SelectedService);
-            Assert.True(apiTab.IsLive && native.Tab.IsLive);
-            Assert.True(Processes.IsRunning(apiPid));
-            Ui.Await(Complete(window.Debugger.ChooseAsync(apiTab)), "choosing the attached API's tab to go on with it");
-
-            ChooseResource(window, "apiservice");
-            Button noDebug = window.AspireWindow.Tools[AppActions.ServiceRun];
-            Ui.WaitFor(() => noDebug.IsEffectivelyVisible && noDebug.IsEnabled, "the selected resource's Run without debugger action");
-            Ui.Click(noDebug);
-            RefreshUntil(window, () => window.Aspire.ResourceSnapshots.Any(resource => resource.DisplayName == "apiservice"
-                && window.AspireRuntime.FindService(new(project.Host, resource)) is { ProcessId: int pid, DebugTab: null } && pid != apiPid), "the selected API to restart without a debugger");
-            Ui.WaitFor(() => !Processes.IsRunning(apiPid), "the attached API process to exit during restart");
-            Assert.True(Processes.IsRunning(webPid), "Run without debugger must leave the sibling frontend alive");
-            web = Resource(window, "webfrontend");
-            ChooseResource(window, "webfrontend");
-            FindAction(window, "Profile Service");
-            Ui.WaitFor(() => window.Profiling?.ProcessId == webPid, $"Profile to record the chosen frontend ({window.Status})");
-            using HttpClient http = Client();
-            Assert.Equal("5", Ui.Await(http.GetStringAsync(new Uri(HttpUrl(web), "/passenger-test")), "the profiled frontend's cross-service request"));
-            Passenger.App.Profiling.SnapshotRead snapshot = Ui.Await(window.SnapshotAsync(), "the selected frontend's profiling snapshot", TimeSpan.FromMinutes(2));
-            Assert.NotNull(snapshot.Snapshot);
-            Assert.True(Processes.IsRunning(webPid), "Reading an attached service's snapshot must leave its process alive");
-        }
-        finally
+        LaunchPlan plan = new()
         {
-            window.Close();
-        }
+            Name = "Native console",
+            Program = Debugging.Helpers.Debuggees.Program("LoopingConsoleApp"),
+            Arguments = ["sleep"],
+            WorkingDirectory = Path.GetDirectoryName(Debugging.Helpers.Debuggees.Program("LoopingConsoleApp"))!,
+        };
+        DebugLaunch native = Ui.Await(window.Debugger.StartAdditionalAsync(plan), "the native console beside Aspire");
+        Assert.Same(native.Tab, window.Debugger.Chosen);
+        Assert.Null(window.AspireRuntime.SelectedService);
+        Ui.Await(Complete(window.Aspire.RefreshAsync()), "refreshing Aspire while the native tab is chosen");
+        Assert.Null(window.AspireRuntime.SelectedService);
+        Assert.Same(native.Tab, window.Debugger.Chosen);
+        Ui.Await(Complete(window.Debugger.ChooseAsync(apiTab)), "choosing the Aspire service's native tab again");
+        Assert.Same(service, window.AspireRuntime.SelectedService);
+        Ui.Await(Complete(window.Debugger.ChooseAsync(native.Tab)), "returning to the ordinary native tab");
+        Assert.Null(window.AspireRuntime.SelectedService);
+        Assert.True(apiTab.IsLive && native.Tab.IsLive);
+        Assert.True(Processes.IsRunning(apiPid));
+        Ui.Await(Complete(window.Debugger.ChooseAsync(apiTab)), "choosing the attached API's tab to go on with it");
+
+        ChooseResource(window, "apiservice");
+        Button noDebug = window.AspireWindow.Tools[AppActions.ServiceRun];
+        Ui.WaitFor(() => noDebug.IsEffectivelyVisible && noDebug.IsEnabled, "the selected resource's Run without debugger action");
+        Ui.Click(noDebug);
+        RefreshUntil(window, () => window.Aspire.ResourceSnapshots.Any(resource => resource.DisplayName == "apiservice"
+            && window.AspireRuntime.FindService(new(project.Host, resource)) is { ProcessId: int pid, DebugTab: null } && pid != apiPid), "the selected API to restart without a debugger");
+        Ui.WaitFor(() => !Processes.IsRunning(apiPid), "the attached API process to exit during restart");
+        Assert.True(Processes.IsRunning(webPid), "Run without debugger must leave the sibling frontend alive");
+        web = Resource(window, "webfrontend");
+        ChooseResource(window, "webfrontend");
+        FindAction(window, "Profile Service");
+        Ui.WaitFor(() => window.Profiling?.ProcessId == webPid, $"Profile to record the chosen frontend ({window.Status})");
+        using HttpClient http = Client();
+        Assert.Equal("5", Ui.Await(http.GetStringAsync(new Uri(HttpUrl(web), "/passenger-test")), "the profiled frontend's cross-service request"));
+        Passenger.App.Profiling.SnapshotRead snapshot = Ui.Await(window.SnapshotAsync(), "the selected frontend's profiling snapshot", TimeSpan.FromMinutes(2));
+        Assert.NotNull(snapshot.Snapshot);
+        Assert.True(Processes.IsRunning(webPid), "Reading an attached service's snapshot must leave its process alive");
+        Ui.WaitFor(() => window.AspireRuntime.Apps.Single().Services.All(running => running.ProcessId is int id && Processes.IsRunning(id)),
+            "the starter's services running after attach and profile");
     }
 
     /// <summary>The IDE's execution endpoint and resource service as the running starter's AppHost reaches them, asked what an
     /// orchestrator or another client might ask: each wrong request refused with the starter's services left running, a
     /// foreign instance kept from the starter's, and a create its client gives up on while the window is held starting no
     /// service once the window closes, which ends every program and the endpoint.</summary>
-    private void The_running_windows_Dcp_endpoint_refuses_what_it_must_isolates_foreign_instances_and_starts_nothing_after_close()
+    private void The_running_windows_Dcp_endpoint_refuses_what_it_must_isolates_foreign_instances_and_starts_nothing_after_close(MainWindow window, Action onClosed)
     {
-        MainWindow window = OpenRunning();
         AspireAppRun app = Assert.Single(window.AspireRuntime.Apps);
         (int Port, string Token) endpoint = AspireApp.ReadConnectionInfo(app.Configuration.Project);
         Uri root = new($"http://127.0.0.1:{endpoint.Port}");
@@ -1143,6 +1165,7 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
         Ui.Idle(disconnect, "the real HTTP request to send and disconnect while the UI was held", TimeSpan.FromSeconds(30));
         int[] owned = OwnedPids(window);
         // Close before releasing the UI, so socket-abort scheduling cannot race a valid late launch.
+        onClosed();
         window.Close();
         Ui.WaitFor(() => owned.All(id => !Processes.IsRunning(id)), "closing with the disconnected request to end every owned process");
         Assert.Empty(lateProcesses);

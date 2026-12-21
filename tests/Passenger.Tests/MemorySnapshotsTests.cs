@@ -25,9 +25,19 @@ namespace Passenger.Tests;
 /// snapshot's own full collection leaves the snapshot taken, a snapshot given up leaves no dump behind, and a hardened
 /// program on macOS is snapshot from its runtime's own heap dump.</summary>
 [AboutMacOS]
-public sealed class MemorySnapshotsTests : IDisposable
+public sealed class MemorySnapshotsTests : IClassFixture<MemorySnapshotsTests.Fixtures>, IDisposable
 {
     private readonly string folder = TestFolders.Create("memory-");
+    private readonly Apps apps;
+    private readonly Eleven eleven;
+
+    public MemorySnapshotsTests(Fixtures fixtures)
+    {
+        apps = fixtures.Apps;
+        eleven = fixtures.Eleven;
+        apps.Reset();
+        eleven.Reset();
+    }
 
     public void Dispose() => TestFolders.Delete(folder);
 
@@ -37,26 +47,38 @@ public sealed class MemorySnapshotsTests : IDisposable
     [AvaloniaFact]
     public void A_memory_snapshot_is_read_compared_and_opened_to_what_keeps_each_type()
     {
-        Flow.StepApart<MemorySnapshotsTests>("two snapshots compared show the objects made and collected between them and those the GC moved as survived", t =>
+        MainWindow window = Ui.OpenFolder(apps.Folder, width: 1400, height: 900, languageServer: false, autosaves: false);
+        try
         {
-            t.Two_snapshots_compared_show_the_objects_made_and_collected_between_them_and_those_the_GC_moved_as_survived();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<MemorySnapshotsTests>("a type's objects open to their shortest paths from the roots with each root's kind and what they retain", t =>
+            Flow.Step("two snapshots compared show the objects made and collected between them and those the GC moved as survived", () =>
+            {
+                Two_snapshots_compared_show_the_objects_made_and_collected_between_them_and_those_the_GC_moved_as_survived(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a type's objects open to their shortest paths from the roots with each root's kind and what they retain", () =>
+            {
+                Ui.SwitchFolder(window, apps.Folder, "the profiler project to reopen");
+                A_types_objects_open_to_their_shortest_paths_from_the_roots_with_each_roots_kind_and_what_they_retain(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a heap of a million objects is read compared and opened", () =>
+            {
+                Ui.SwitchFolder(window, apps.Folder, "the profiler project to reopen");
+                A_heap_of_a_million_objects_is_read_compared_and_opened(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a memory snapshot of a program on dotnet 11 lists its objects and the static that keeps them", () =>
+            {
+                Ui.SwitchFolder(window, eleven.Folder, "the .NET 11 profiler project to open");
+                A_memory_snapshot_of_a_program_on_dotnet_11_lists_its_objects_and_the_static_that_keeps_them(window);
+            });
+        }
+        finally
         {
-            t.A_types_objects_open_to_their_shortest_paths_from_the_roots_with_each_roots_kind_and_what_they_retain();
+            window.Profiling?.Kill();
+            window.Close();
             OpenWindows.CloseAll();
-        });
-        Flow.StepApart<MemorySnapshotsTests>("a heap of a million objects is read compared and opened", t =>
-        {
-            t.A_heap_of_a_million_objects_is_read_compared_and_opened();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<MemorySnapshotsTests>("a memory snapshot of a program on dotnet 11 lists its objects and the static that keeps them", t =>
-        {
-            t.A_memory_snapshot_of_a_program_on_dotnet_11_lists_its_objects_and_the_static_that_keeps_them();
-            OpenWindows.CloseAll();
-        });
+        }
     }
 
     /// <summary>A snapshot writes nothing into a program's output; past three the oldest lets go of its objects, and
@@ -66,94 +88,50 @@ public sealed class MemorySnapshotsTests : IDisposable
     [AvaloniaFact]
     public void A_memory_snapshot_leaves_its_program_as_it_was_and_lets_go_of_what_it_no_longer_keeps()
     {
-        Flow.StepApart<MemorySnapshotsTests>("a memory snapshot writes nothing into the output of a program that echoes its input byte for byte", t =>
+        MainWindow window = Ui.OpenFolder(apps.Folder, width: 1400, height: 900, languageServer: false, autosaves: false);
+        try
         {
-            t.A_memory_snapshot_writes_nothing_into_the_output_of_a_program_that_echoes_its_input_byte_for_byte();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<MemorySnapshotsTests>("past three snapshots the oldest lets go of its objects which a comparison names and Delete and the folder's end let go of the rest", t =>
+            Flow.Step("a memory snapshot writes nothing into the output of a program that echoes its input byte for byte", () =>
+            {
+                A_memory_snapshot_writes_nothing_into_the_output_of_a_program_that_echoes_its_input_byte_for_byte(window);
+                ResetWindow(window);
+            });
+            Flow.Step("past three snapshots the oldest lets go of its objects which a comparison names and Delete and the folder's end let go of the rest", () =>
+            {
+                Ui.SwitchFolder(window, apps.Folder, "the profiler project to reopen");
+                Past_three_snapshots_the_oldest_lets_go_of_its_objects_which_a_comparison_names_and_Delete_and_the_folders_end_let_go_of_the_rest(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a memory snapshot of a program that ends as it is taken says the program ended", () =>
+            {
+                Ui.SwitchFolder(window, apps.Folder, "the profiler project to reopen");
+                A_memory_snapshot_of_a_program_that_ends_as_it_is_taken_says_the_program_ended(window);
+                ResetWindow(window);
+            });
+            Flow.Step("a program that ends in its snapshot's full collection leaves the snapshot taken", () =>
+            {
+                Ui.SwitchFolder(window, apps.Folder, "the profiler project to reopen");
+                A_program_that_ends_in_its_snapshots_full_collection_leaves_the_snapshot_taken(window);
+                ResetWindow(window);
+            });
+            Flow.Step("an agent's memory snapshot given up as its dump is written leaves no dump behind", () =>
+            {
+                Ui.SwitchFolder(window, apps.Folder, "the profiler project to reopen");
+                An_agents_memory_snapshot_given_up_as_its_dump_is_written_leaves_no_dump_behind(window);
+            });
+        }
+        finally
         {
-            t.Past_three_snapshots_the_oldest_lets_go_of_its_objects_which_a_comparison_names_and_Delete_and_the_folders_end_let_go_of_the_rest();
+            window.Profiling?.Kill();
+            window.Close();
             OpenWindows.CloseAll();
-        });
-        Flow.StepApart<MemorySnapshotsTests>("a memory snapshot of a program that ends as it is taken says the program ended", t =>
-        {
-            t.A_memory_snapshot_of_a_program_that_ends_as_it_is_taken_says_the_program_ended();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<MemorySnapshotsTests>("a program that ends in its snapshot's full collection leaves the snapshot taken", t =>
-        {
-            t.A_program_that_ends_in_its_snapshots_full_collection_leaves_the_snapshot_taken();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<MemorySnapshotsTests>("an agent's memory snapshot given up as its dump is written leaves no dump behind", t =>
-        {
-            t.An_agents_memory_snapshot_given_up_as_its_dump_is_written_leaves_no_dump_behind();
-            OpenWindows.CloseAll();
-        });
+        }
     }
 
-    private void Two_snapshots_compared_show_the_objects_made_and_collected_between_them_and_those_the_GC_moved_as_survived()
+    private void Two_snapshots_compared_show_the_objects_made_and_collected_between_them_and_those_the_GC_moved_as_survived(MainWindow window)
     {
         // Survivors with garbage between them, so a compacting collection moves them.
-        MainWindow window = Profiled("Grower", """
-            using System.Runtime.CompilerServices;
-            Holder.Start();
-            Console.WriteLine("ready");
-            while (Console.ReadLine() is { } line)
-            {
-                Holder.Grow(4000);
-                Console.WriteLine("grown");
-            }
-            static class Holder
-            {
-                public static readonly List<Survivor> Survivors = [];
-                public static List<Doomed>? Doomed = [];
-                public static readonly List<Leak> Leaks = [];
-                public static readonly List<AnEntryWhoseTypeNameRunsLongerThanTheTypeColumnHasRoomForAtAnyWidth> Entries = [];
-                private static readonly List<byte[]> ballast = [];
-
-                [MethodImpl(MethodImplOptions.NoInlining)]
-                public static void Start()
-                {
-                    for (int i = 0; i < 500; i++)
-                    {
-                        Survivors.Add(new Survivor(i));
-                        ballast.Add(new byte[200]);
-                    }
-                    for (int i = 0; i < 300; i++)
-                    {
-                        Doomed!.Add(new Doomed());
-                    }
-                }
-
-                [MethodImpl(MethodImplOptions.NoInlining)]
-                public static void Grow(int count)
-                {
-                    Doomed = null;
-                    ballast.Clear();
-                    for (int i = 0; i < count; i++)
-                    {
-                        Leaks.Add(new Leak(i));
-                    }
-                    for (int i = 0; i < count / 2; i++)
-                    {
-                        Entries.Add(new AnEntryWhoseTypeNameRunsLongerThanTheTypeColumnHasRoomForAtAnyWidth(i));
-                    }
-                    long garbage = 0;
-                    for (int i = 0; i < 200_000; i++)
-                    {
-                        garbage += new byte[100].Length;
-                    }
-                    GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-                    GC.KeepAlive(garbage);
-                }
-            }
-            sealed class Survivor(int number) { public int Number { get; } = number; }
-            sealed class Doomed { public long Value { get; } = 1; }
-            sealed class Leak(int number) { public int Number { get; } = number; }
-            sealed class AnEntryWhoseTypeNameRunsLongerThanTheTypeColumnHasRoomForAtAnyWidth(int number) { public int Number { get; } = number; }
-            """);
+        Start(window, "Grower", "grower");
         ProfilerView view = window.ProfilerView;
         MemoryView memory = view.MemoryPage;
         MemorySnapshot first = Snapshot(window, 1);
@@ -345,18 +323,27 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal(300, memory.ObjectRows.Count);
 
         // Beside Build in the smallest window, the pages' tabs give way in one row and the Memory page keeps its room.
-        window.Width = MainWindow.SmallestWidth;
-        window.DockHost.Move(window.DockHost[ToolWindowIds.Profiler], ToolAnchor.BottomRight);
-        window.DockHost.Show(ToolWindowIds.Build);
-        Ui.Settle();
-        Assert.True(window.DockHost[ToolWindowIds.Build].IsShown && view.Bounds.Width <= window.Bounds.Width / 2,
-            $"The profiler is {view.Bounds.Width:0.#} wide in the {window.Bounds.Width:0.#} window, not in half the bottom beside Build");
-        PagesInOneRow(window, view);
-        double under = memory.TranslatePoint(default, view)?.Y ?? double.NaN;
-        Assert.True(under <= ToolBars.Height + 1 && memory.Bounds.Height >= view.Bounds.Height - ToolBars.Height - 1,
-            $"In half the bottom at {MainWindow.SmallestWidth} wide, the Memory page stands {under:0.#} down the profiler's {view.Bounds.Height:0.#}, {memory.Bounds.Height:0.#} high: the bar over it takes the page's room");
+        DockLayout own = window.DockHost.Capture();
+        try
+        {
+            window.Width = MainWindow.SmallestWidth;
+            window.DockHost.Move(window.DockHost[ToolWindowIds.Profiler], ToolAnchor.BottomRight);
+            window.DockHost.Show(ToolWindowIds.Build);
+            Ui.Settle();
+            Assert.True(window.DockHost[ToolWindowIds.Build].IsShown && view.Bounds.Width <= window.Bounds.Width / 2,
+                $"The profiler is {view.Bounds.Width:0.#} wide in the {window.Bounds.Width:0.#} window, not in half the bottom beside Build");
+            PagesInOneRow(window, view);
+            double under = memory.TranslatePoint(default, view)?.Y ?? double.NaN;
+            Assert.True(under <= ToolBars.Height + 1 && memory.Bounds.Height >= view.Bounds.Height - ToolBars.Height - 1,
+                $"In half the bottom at {MainWindow.SmallestWidth} wide, the Memory page stands {under:0.#} down the profiler's {view.Bounds.Height:0.#}, {memory.Bounds.Height:0.#} high: the bar over it takes the page's room");
+        }
+        finally
+        {
+            window.DockHost.Apply(own);
+            window.Width = 1400;
+            Ui.Settle();
+        }
         window.Profiling.Kill();
-        window.Close();
     }
 
     /// <summary>The profiler's page tabs as a header's tabs short of room stand: on one row, each standing whole, the open one
@@ -380,39 +367,10 @@ public sealed class MemorySnapshotsTests : IDisposable
             $"{row.GoneWhole.Count} of the profiler's page tabs have no room and Hidden Tabs, which lists them, is not shown");
     }
 
-    private void A_types_objects_open_to_their_shortest_paths_from_the_roots_with_each_roots_kind_and_what_they_retain()
+    private void A_types_objects_open_to_their_shortest_paths_from_the_roots_with_each_roots_kind_and_what_they_retain(MainWindow window)
     {
         // A thousand entries a static field keeps through its list, and one only a GC handle does.
-        MainWindow window = Profiled("Cacher", """
-            using System.Runtime.CompilerServices;
-            using System.Runtime.InteropServices;
-            Cache.Fill(1000);
-            GCHandle handle = Cache.Hold();
-            Console.WriteLine("ready");
-            Console.ReadLine();
-            handle.Free();
-            static class Cache
-            {
-                public static readonly List<Entry> Entries = [];
-
-                [MethodImpl(MethodImplOptions.NoInlining)]
-                public static void Fill(int count)
-                {
-                    for (int i = 0; i < count; i++)
-                    {
-                        Entries.Add(new Entry($"entry {i}", new byte[64]));
-                    }
-                }
-
-                [MethodImpl(MethodImplOptions.NoInlining)]
-                public static GCHandle Hold() => GCHandle.Alloc(new Entry("held", new byte[64]));
-            }
-            sealed class Entry(string name, byte[] data)
-            {
-                public string Name { get; } = name;
-                public byte[] Data { get; } = data;
-            }
-            """);
+        Start(window, "Cacher", "cacher");
         MemoryView memory = window.ProfilerView.MemoryPage;
         Snapshot(window, 1);
         HeapType entries = Assert.Single(memory.TypeRows, t => t.Name == "Entry");
@@ -483,40 +441,11 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal("Static reference: Cache.Entries", memory.PathRows[^1].Node.Text);
         Assert.Equal(one.RetainedBytes, memory.Set.RetainedBytes);
         window.Profiling!.Kill();
-        window.Close();
     }
 
-    private void A_heap_of_a_million_objects_is_read_compared_and_opened()
+    private void A_heap_of_a_million_objects_is_read_compared_and_opened(MainWindow window)
     {
-        MainWindow window = Profiled("Million", """
-            using System.Runtime.CompilerServices;
-            Heap.Add(1_000_000);
-            Console.WriteLine("ready");
-            while (Console.ReadLine() is { } line)
-            {
-                Heap.Add(200_000);
-                Console.WriteLine("added");
-            }
-            static class Heap
-            {
-                public static readonly List<Node> Nodes = [];
-
-                [MethodImpl(MethodImplOptions.NoInlining)]
-                public static void Add(int count)
-                {
-                    for (int i = 0; i < count; i++)
-                    {
-                        Nodes.Add(new Node(i) { Before = Nodes.Count > 0 ? Nodes[^1] : null });
-                    }
-                }
-            }
-            sealed class Node(int number)
-            {
-                public int Number { get; } = number;
-
-                public Node? Before { get; init; }
-            }
-            """);
+        Start(window, "Million", "million");
         MemoryView memory = window.ProfilerView.MemoryPage;
         MemorySnapshot first = Snapshot(window, 1);
         window.Profiling!.Input!.WriteLine("add");
@@ -570,31 +499,11 @@ public sealed class MemorySnapshotsTests : IDisposable
 
         TestContext.Current.TestOutputHelper?.WriteLine($"Snapshot 1, {first.Objects:N0} objects: {first.Phases.Words.English}; snapshot 2, {second.Objects:N0} objects: {second.Phases.Words.English}");
         window.Profiling.Kill();
-        window.Close();
     }
 
-    private void A_memory_snapshot_of_a_program_on_dotnet_11_lists_its_objects_and_the_static_that_keeps_them()
+    private static void A_memory_snapshot_of_a_program_on_dotnet_11_lists_its_objects_and_the_static_that_keeps_them(MainWindow window)
     {
-        MainWindow window = Profiled("Eleven", """
-            using System.Runtime.CompilerServices;
-            Kept.Fill(100);
-            Console.WriteLine("ready");
-            Console.ReadLine();
-            static class Kept
-            {
-                public static readonly List<Item> Items = [];
-
-                [MethodImpl(MethodImplOptions.NoInlining)]
-                public static void Fill(int count)
-                {
-                    for (int i = 0; i < count; i++)
-                    {
-                        Items.Add(new Item(i));
-                    }
-                }
-            }
-            sealed class Item(int number) { public int Number { get; } = number; }
-            """, "net11.0");
+        StartProfiled(window);
         MemoryView memory = window.ProfilerView.MemoryPage;
         Snapshot(window, 1);
         HeapType items = Assert.Single(memory.TypeRows, t => t.Name == "Item");
@@ -606,7 +515,6 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal("Static reference: Kept.Items", memory.PathRows[^1].Node.Text);
         Assert.False(window.Profiling!.HasExited, "The program profiled ended with its memory snapshot");
         window.Profiling.Kill();
-        window.Close();
     }
 
     /// <summary>A program signed with macOS's hardened runtime and without get-task-allow, as a notarized app is, lets no
@@ -701,20 +609,10 @@ public sealed class MemorySnapshotsTests : IDisposable
         window.Close();
     }
 
-    private void A_memory_snapshot_writes_nothing_into_the_output_of_a_program_that_echoes_its_input_byte_for_byte()
+    private void A_memory_snapshot_writes_nothing_into_the_output_of_a_program_that_echoes_its_input_byte_for_byte(MainWindow window)
     {
         // A program whose output is its input, as a language or MCP server's output is its protocol's alone.
-        MainWindow window = Profiled("Echo", """
-            Stream input = Console.OpenStandardInput();
-            Stream output = Console.OpenStandardOutput();
-            byte[] buffer = new byte[4096];
-            int read;
-            while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
-            {
-                output.Write(buffer, 0, read);
-                output.Flush();
-            }
-            """, sent: "ready\n");
+        Start(window, "Echo", "echo", sent: "ready\n");
         string before = Console(window);
         List<string> asked = [];
         window.Confirm = (_, text, _) =>
@@ -742,18 +640,14 @@ public sealed class MemorySnapshotsTests : IDisposable
         Ui.PumpUntil(() => Console(window).EndsWith("after\n", StringComparison.Ordinal), "the program to echo what it was sent after the snapshot");
         Assert.Equal(before + "after\n", Console(window));
         window.Profiling.Kill();
-        window.Close();
     }
 
     /// <summary>Past three snapshots the oldest lets go of its objects, its row and its page saying so and a comparison with
     /// it saying why there is none, while the rest compare as before; Delete removes a snapshot, its objects let go at once,
     /// and the folder's end lets go of the others.</summary>
-    private void Past_three_snapshots_the_oldest_lets_go_of_its_objects_which_a_comparison_names_and_Delete_and_the_folders_end_let_go_of_the_rest()
+    private void Past_three_snapshots_the_oldest_lets_go_of_its_objects_which_a_comparison_names_and_Delete_and_the_folders_end_let_go_of_the_rest(MainWindow window)
     {
-        MainWindow window = Profiled("Keeper", """
-            Console.WriteLine("ready");
-            Console.ReadLine();
-            """);
+        Start(window, "Keeper", "wait");
         MemoryView memory = window.ProfilerView.MemoryPage;
         MemorySnapshot first = Snapshot(window, 1);
         MemorySnapshot second = Snapshot(window, 2);
@@ -796,69 +690,38 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Empty(memory.Snapshots);
         Assert.Null(window.ProfilerView.Memory);
         Assert.All([second, fourth], s => Assert.NotNull(s.Gone));
-        window.Close();
     }
 
     /// <summary>A memory snapshot of a program that ends as it is taken says the program ended, not what failed as it went.</summary>
-    private void A_memory_snapshot_of_a_program_that_ends_as_it_is_taken_says_the_program_ended()
+    private void A_memory_snapshot_of_a_program_that_ends_as_it_is_taken_says_the_program_ended(MainWindow window)
     {
-        MainWindow window = Profiled("Ender", """
-            Console.WriteLine("ready");
-            Console.ReadLine();
-            """);
+        Start(window, "Ender", "wait");
         Task<(MemorySnapshot? Heap, string? Note)> taking = window.MemorySnapshotUnaskedAsync(CancellationToken.None);
         window.Profiling!.Kill();
         (MemorySnapshot? heap, string? note) = Ui.Await(taking, "the memory snapshot of the program that ended", TimeSpan.FromMinutes(1));
         Assert.Null(heap);
         Assert.Equal("Ender ended before its memory snapshot", note);
-        window.Close();
     }
 
     /// <summary>A program that ends in its snapshot's full collection, which finalizes what ends it, after its dump was
     /// read, leaves the snapshot of what it held, placed among no collections: the snapshot failed, as the runtime gone
     /// answered neither that collection's session's start nor its stop.</summary>
-    private void A_program_that_ends_in_its_snapshots_full_collection_leaves_the_snapshot_taken()
+    private void A_program_that_ends_in_its_snapshots_full_collection_leaves_the_snapshot_taken(MainWindow window)
     {
-        MainWindow window = Profiled("Finalized", """
-            Ender.Arm();
-            Console.WriteLine("ready");
-            Console.ReadLine();
-            static class Ender
-            {
-                public static readonly List<Kept> Held = [.. Enumerable.Range(0, 100).Select(i => new Kept(i))];
-                private static Exiter? armed = new();
-
-                // Its object in the oldest generation, so only a full collection, the snapshot's own, finalizes it.
-                public static void Arm()
-                {
-                    GC.Collect();
-                    GC.Collect();
-                    armed = null;
-                }
-            }
-            sealed class Kept(int number) { public int Number { get; } = number; }
-            sealed class Exiter
-            {
-                ~Exiter() => System.Diagnostics.Process.GetCurrentProcess().Kill();
-            }
-            """);
+        Start(window, "Finalized", "finalized");
         Task<(MemorySnapshot? Heap, string? Note)> taking = window.MemorySnapshotUnaskedAsync(CancellationToken.None);
         (MemorySnapshot? heap, string? note) = Ui.Await(taking, "the memory snapshot of the program that ended in its collection", TimeSpan.FromMinutes(2));
         Assert.True(heap is not null, $"The snapshot failed as the program ended in its full collection, though its dump had been read: {note}");
         Assert.Equal(100, heap.Types.Single(t => t.Name == "Kept").Count);
         // The window lets go of its profiled program once it ended.
         Ui.PumpUntil(() => window.Profiling is not { HasExited: false }, "the program to end in the snapshot's collection");
-        window.Close();
     }
 
     /// <summary>An agent's memory snapshot given up while its dump is on disk leaves none there once the dump's writer and
     /// reader have ended; the program goes on, and the next snapshot is taken as before.</summary>
-    private void An_agents_memory_snapshot_given_up_as_its_dump_is_written_leaves_no_dump_behind()
+    private void An_agents_memory_snapshot_given_up_as_its_dump_is_written_leaves_no_dump_behind(MainWindow window)
     {
-        MainWindow window = Profiled("Quitter", """
-            Console.WriteLine("ready");
-            Console.ReadLine();
-            """);
+        Start(window, "Quitter", "wait");
         int program = window.Profiling!.ProcessId;
         using CancellationTokenSource giveUp = new();
         Task<(MemorySnapshot? Heap, string? Note)> taking = window.MemorySnapshotUnaskedAsync(giveUp.Token);
@@ -872,23 +735,21 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.False(window.Profiling.HasExited, "The program ended with its snapshot given up");
         Snapshot(window, 1);
         window.Profiling.Kill();
-        window.Close();
     }
 
     /// <summary>This process's dumps of a program in the temporary folder.</summary>
     private static string[] Dumps(int program) => Directory.GetFiles(ProfilingSession.DumpFolder, $"passenger-heap-{Environment.ProcessId}-{program}-*.dmp");
 
-    /// <summary>A console project, built and started under the profiler from the window, run until it says it is ready
-    /// (having been <paramref name="sent"/> a line to say back, for a program that says nothing by itself).</summary>
-    private MainWindow Profiled(string name, string program, string framework = TestProjects.Framework, string? sent = null)
+    /// <summary>Starts a mode of the shared profiler project under the profiler until it says it is ready (having been
+    /// <paramref name="sent"/> a line to say back, for a program that says nothing by itself).</summary>
+    private void Start(MainWindow window, string name, string mode, string? sent = null)
     {
-        string project = Path.Combine(folder, name);
-        Directory.CreateDirectory(project);
-        File.WriteAllText(Path.Combine(project, $"{name}.csproj"),
-            $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>{framework}</TargetFramework>\n    <ImplicitUsings>enable</ImplicitUsings>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n");
-        File.WriteAllText(Path.Combine(project, "Program.cs"), program);
-        Restore.Run(project);
-        MainWindow window = Ui.OpenFolder(project, width: 1400, height: 900, languageServer: false);
+        window.SetConfigurations([new Passenger.App.Run.RunConfiguration { Name = name, Project = apps.ProjectPath, Arguments = mode }], name);
+        StartProfiled(window, sent);
+    }
+
+    private static void StartProfiled(MainWindow window, string? sent = null)
+    {
         Task<Words?> started = window.ProfileAsync();
         Ui.Launched(window, started, "the build and the start", TimeSpan.FromMinutes(3));
         if (sent is not null)
@@ -897,7 +758,270 @@ public sealed class MemorySnapshotsTests : IDisposable
             window.Profiling.Input.Flush();
         }
         Ui.PumpUntil(() => Console(window).Contains("ready", StringComparison.Ordinal), "the program to be ready");
-        return window;
+    }
+
+    /// <summary>Leaves the open solution and resets prompts and window bounds between steps sharing one window.</summary>
+    private static void ResetWindow(MainWindow window)
+    {
+        Ui.ResetPrompts(window);
+        window.Width = 1400;
+        window.Height = 900;
+        if (window.Folder is not null)
+        {
+            Assert.Null(window.CloseSolution());
+        }
+        Ui.Settle();
+    }
+
+    /// <summary>Restores the shared multi-mode profiler console project and the .NET 11 project in parallel once.</summary>
+    public sealed class Fixtures : IAsyncLifetime
+    {
+        public Apps Apps { get; } = new();
+
+        public Eleven Eleven { get; } = new();
+
+        public async ValueTask InitializeAsync() => await Task.WhenAll(Apps.InitializeAsync().AsTask(), Eleven.InitializeAsync().AsTask());
+
+        public async ValueTask DisposeAsync() => await Task.WhenAll(Apps.DisposeAsync().AsTask(), Eleven.DisposeAsync().AsTask());
+    }
+
+    /// <summary>One console project holding all memory-snapshot test modes selected by args[0], restored and built once
+    /// so UpToDate skips rebuilding across Grower, Cacher, Million, Echo, Keeper, Ender, Finalized and Quitter.</summary>
+    public sealed class Apps : SharedProject
+    {
+        public Apps()
+            : base("memory-apps-")
+        {
+            File.WriteAllText(PathOf("Apps.csproj"),
+                $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n"
+                + "    <ImplicitUsings>enable</ImplicitUsings>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n");
+            File.WriteAllText(PathOf("Program.cs"), """
+                using System.Runtime.CompilerServices;
+                using System.Runtime.InteropServices;
+
+                switch (args[0])
+                {
+                    case "grower":
+                        Holder.Run();
+                        break;
+                    case "cacher":
+                        Cache.Run();
+                        break;
+                    case "million":
+                        Heap.Run();
+                        break;
+                    case "echo":
+                        Echo.Run();
+                        break;
+                    case "wait":
+                        Console.WriteLine("ready");
+                        Console.ReadLine();
+                        break;
+                    case "finalized":
+                        Ender.Arm();
+                        Console.WriteLine("ready");
+                        Console.ReadLine();
+                        break;
+                }
+
+                static class Holder
+                {
+                    public static readonly List<Survivor> Survivors = [];
+                    public static List<Doomed>? Doomed = [];
+                    public static readonly List<Leak> Leaks = [];
+                    public static readonly List<AnEntryWhoseTypeNameRunsLongerThanTheTypeColumnHasRoomForAtAnyWidth> Entries = [];
+                    private static readonly List<byte[]> ballast = [];
+
+                    public static void Run()
+                    {
+                        Start();
+                        Console.WriteLine("ready");
+                        while (Console.ReadLine() is { } line)
+                        {
+                            Grow(4000);
+                            Console.WriteLine("grown");
+                        }
+                    }
+
+                    [MethodImpl(MethodImplOptions.NoInlining)]
+                    public static void Start()
+                    {
+                        for (int i = 0; i < 500; i++)
+                        {
+                            Survivors.Add(new Survivor(i));
+                            ballast.Add(new byte[200]);
+                        }
+                        for (int i = 0; i < 300; i++)
+                        {
+                            Doomed!.Add(new Doomed());
+                        }
+                    }
+
+                    [MethodImpl(MethodImplOptions.NoInlining)]
+                    public static void Grow(int count)
+                    {
+                        Doomed = null;
+                        ballast.Clear();
+                        for (int i = 0; i < count; i++)
+                        {
+                            Leaks.Add(new Leak(i));
+                        }
+                        for (int i = 0; i < count / 2; i++)
+                        {
+                            Entries.Add(new AnEntryWhoseTypeNameRunsLongerThanTheTypeColumnHasRoomForAtAnyWidth(i));
+                        }
+                        long garbage = 0;
+                        for (int i = 0; i < 200_000; i++)
+                        {
+                            garbage += new byte[100].Length;
+                        }
+                        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+                        GC.KeepAlive(garbage);
+                    }
+                }
+
+                sealed class Survivor(int number) { public int Number { get; } = number; }
+                sealed class Doomed { public long Value { get; } = 1; }
+                sealed class Leak(int number) { public int Number { get; } = number; }
+                sealed class AnEntryWhoseTypeNameRunsLongerThanTheTypeColumnHasRoomForAtAnyWidth(int number) { public int Number { get; } = number; }
+
+                static class Cache
+                {
+                    public static readonly List<Entry> Entries = [];
+
+                    public static void Run()
+                    {
+                        Fill(1000);
+                        GCHandle handle = Hold();
+                        Console.WriteLine("ready");
+                        Console.ReadLine();
+                        handle.Free();
+                    }
+
+                    [MethodImpl(MethodImplOptions.NoInlining)]
+                    public static void Fill(int count)
+                    {
+                        for (int i = 0; i < count; i++)
+                        {
+                            Entries.Add(new Entry($"entry {i}", new byte[64]));
+                        }
+                    }
+
+                    [MethodImpl(MethodImplOptions.NoInlining)]
+                    public static GCHandle Hold() => GCHandle.Alloc(new Entry("held", new byte[64]));
+                }
+
+                sealed class Entry(string name, byte[] data)
+                {
+                    public string Name { get; } = name;
+                    public byte[] Data { get; } = data;
+                }
+
+                static class Heap
+                {
+                    public static readonly List<Node> Nodes = [];
+
+                    public static void Run()
+                    {
+                        Add(1_000_000);
+                        Console.WriteLine("ready");
+                        while (Console.ReadLine() is { } line)
+                        {
+                            Add(200_000);
+                            Console.WriteLine("added");
+                        }
+                    }
+
+                    [MethodImpl(MethodImplOptions.NoInlining)]
+                    public static void Add(int count)
+                    {
+                        for (int i = 0; i < count; i++)
+                        {
+                            Nodes.Add(new Node(i) { Before = Nodes.Count > 0 ? Nodes[^1] : null });
+                        }
+                    }
+                }
+
+                sealed class Node(int number)
+                {
+                    public int Number { get; } = number;
+
+                    public Node? Before { get; init; }
+                }
+
+                static class Echo
+                {
+                    public static void Run()
+                    {
+                        Stream input = Console.OpenStandardInput();
+                        Stream output = Console.OpenStandardOutput();
+                        byte[] buffer = new byte[4096];
+                        int read;
+                        while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                        {
+                            output.Write(buffer, 0, read);
+                            output.Flush();
+                        }
+                    }
+                }
+
+                static class Ender
+                {
+                    public static readonly List<Kept> Held = [.. Enumerable.Range(0, 100).Select(i => new Kept(i))];
+                    private static Exiter? armed = new();
+
+                    public static void Arm()
+                    {
+                        GC.Collect();
+                        GC.Collect();
+                        armed = null;
+                    }
+                }
+
+                sealed class Kept(int number) { public int Number { get; } = number; }
+
+                sealed class Exiter
+                {
+                    ~Exiter() => System.Diagnostics.Process.GetCurrentProcess().Kill();
+                }
+                """);
+            Directory.CreateDirectory(PathOf("bin"));
+        }
+
+        public string ProjectPath => Path.Combine(PathNames.Canonical(Folder), "Apps.csproj");
+    }
+
+    /// <summary>A .NET 11 console project restored once alongside <see cref="Apps"/> for the .NET 11 snapshot step.</summary>
+    public sealed class Eleven : SharedProject
+    {
+        public Eleven()
+            : base("memory-eleven-")
+        {
+            File.WriteAllText(PathOf("Eleven.csproj"),
+                "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>net11.0</TargetFramework>\n"
+                + "    <ImplicitUsings>enable</ImplicitUsings>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n");
+            File.WriteAllText(PathOf("Program.cs"), """
+                using System.Runtime.CompilerServices;
+                Kept.Fill(100);
+                Console.WriteLine("ready");
+                Console.ReadLine();
+                static class Kept
+                {
+                    public static readonly List<Item> Items = [];
+
+                    [MethodImpl(MethodImplOptions.NoInlining)]
+                    public static void Fill(int count)
+                    {
+                        for (int i = 0; i < count; i++)
+                        {
+                            Items.Add(new Item(i));
+                        }
+                    }
+                }
+                sealed class Item(int number) { public int Number { get; } = number; }
+                """);
+            Directory.CreateDirectory(PathOf("bin"));
+        }
     }
 
     /// <summary>Under Cubicle's default layout at the least window, 640 high, the profiler stands alone across the bottom's

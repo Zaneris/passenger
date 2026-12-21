@@ -19,15 +19,13 @@ public class AttachTests(ITestOutputHelper testOutputHelper)
     /// attach ends first, and an attach to a program that is not .NET refused saying why.</summary>
     [Gate]
     [Fact]
-    public async Task The_gates_attaches_hold_as_one_flow()
-    {
-        await Flow.StepApartAsync("a program held at its start is let go by the attach and its breakpoints first pass is seen", () => new AttachTests(testOutputHelper), t => t.A_program_held_at_its_start_is_let_go_by_the_attach_and_its_breakpoints_first_pass_is_seen());
-        await Flow.StepApartAsync("a program attached to runs on when the client goes without disconnecting and can be attached to again", () => new AttachTests(testOutputHelper), t => t.A_program_attached_to_runs_on_when_the_client_goes_without_disconnecting_and_can_be_attached_to_again());
-        await Flow.StepApartAsync("a running program is the debuggers once configurationDone answers so a pause at once stops it", () => new AttachTests(testOutputHelper), t => t.A_running_program_is_the_debuggers_once_configurationDone_answers_so_a_pause_at_once_stops_it());
-        await Flow.StepApartAsync("an attached programs end says its exit code where the system tells it and makes none up", () => new AttachTests(testOutputHelper), t => t.An_attached_programs_end_says_its_exit_code_where_the_system_tells_it_and_makes_none_up());
-        await Flow.StepApartAsync("a program held at its start runs on when its attach ends before taking hold of it", () => new AttachTests(testOutputHelper), t => t.A_program_held_at_its_start_runs_on_when_its_attach_ends_before_taking_hold_of_it());
-        await Flow.StepApartAsync("an attach to a program that is not dotnet fails its configurationDone saying why", () => new AttachTests(testOutputHelper), t => t.An_attach_to_a_program_that_is_not_dotnet_fails_its_configurationDone_saying_why());
-    }
+    public Task The_gates_attaches_hold_as_one_flow() => Flow.ApartAllAsync(4, () => new AttachTests(testOutputHelper),
+        ("a program held at its start is let go by the attach and its breakpoints first pass is seen", t => t.A_program_held_at_its_start_is_let_go_by_the_attach_and_its_breakpoints_first_pass_is_seen()),
+        ("a program attached to runs on when the client goes without disconnecting and can be attached to again", t => t.A_program_attached_to_runs_on_when_the_client_goes_without_disconnecting_and_can_be_attached_to_again()),
+        ("a running program is the debuggers once configurationDone answers so a pause at once stops it", t => t.A_running_program_is_the_debuggers_once_configurationDone_answers_so_a_pause_at_once_stops_it()),
+        ("an attached programs end says its exit code where the system tells it and makes none up", t => t.An_attached_programs_end_says_its_exit_code_where_the_system_tells_it_and_makes_none_up()),
+        ("a program held at its start runs on when its attach ends before taking hold of it", t => t.A_program_held_at_its_start_runs_on_when_its_attach_ends_before_taking_hold_of_it()),
+        ("an attach to a program that is not dotnet fails its configurationDone saying why", t => t.An_attach_to_a_program_that_is_not_dotnet_fails_its_configurationDone_saying_why()));
 
     private async Task A_program_held_at_its_start_is_let_go_by_the_attach_and_its_breakpoints_first_pass_is_seen()
     {
@@ -141,13 +139,11 @@ public class AttachTests(ITestOutputHelper testOutputHelper)
     /// could not let go is told as still waiting; an attach whose diagnostic port fails as it is asked says why and
     /// that the program was not let go.</summary>
     [Fact]
-    public async Task A_program_held_at_its_start_is_let_go_or_told_as_waiting_however_its_attach_ends()
-    {
-        await Flow.StepApartAsync<AttachTests>("a program held at its start whose runtime starts after its attach ended runs on", () => new AttachTests(testOutputHelper), t => t.A_program_held_at_its_start_whose_runtime_starts_after_its_attach_ended_runs_on());
-        await Flow.StepApartAsync<AttachTests>("a program held at its start that its attach's end could not let go is told as still waiting", () => new AttachTests(testOutputHelper), t => t.A_program_held_at_its_start_that_its_attachs_end_could_not_let_go_is_told_as_still_waiting());
-        await Flow.StepApartAsync<AttachTests>("an attach whose diagnostic port fails as it is asked says why and that the program was not let go", () => new AttachTests(testOutputHelper), t => t.An_attach_whose_diagnostic_port_fails_as_it_is_asked_says_why_and_that_the_program_was_not_let_go());
-        await Flow.StepApartAsync<AttachTests>("an attach to a program whose runtimes debugging library will not load says why with the loaders reason", () => new AttachTests(testOutputHelper), t => t.An_attach_to_a_program_whose_runtimes_debugging_library_will_not_load_says_why_with_the_loaders_reason());
-    }
+    public Task A_program_held_at_its_start_is_let_go_or_told_as_waiting_however_its_attach_ends() => Flow.ApartAllAsync(4, () => new AttachTests(testOutputHelper),
+        ("a program held at its start whose runtime starts after its attach ended runs on", t => t.A_program_held_at_its_start_whose_runtime_starts_after_its_attach_ended_runs_on()),
+        ("a program held at its start that its attach's end could not let go is told as still waiting", t => t.A_program_held_at_its_start_that_its_attachs_end_could_not_let_go_is_told_as_still_waiting()),
+        ("an attach whose diagnostic port fails as it is asked says why and that the program was not let go", t => t.An_attach_whose_diagnostic_port_fails_as_it_is_asked_says_why_and_that_the_program_was_not_let_go()),
+        ("an attach to a program whose runtimes debugging library will not load says why with the loaders reason", t => t.An_attach_to_a_program_whose_runtimes_debugging_library_will_not_load_says_why_with_the_loaders_reason()));
 
     /// <summary>A program on a .NET whose own debugging library the loader refuses (a stand-in runtime, its DBI cut short) is
     /// refused at configurationDone in Passenger's words, naming the library and the loader's reason, which the Debug window

@@ -22,8 +22,8 @@ namespace Passenger.Tests;
 /// Godot 4.5, another program's writes are kept, as is what the person's own editor (a stand-in) makes there, and the
 /// editor is let go once no script is open; and, as a person's window opens a script, none is started until something
 /// Passenger's own reading has no answer for asks for it. Without a Godot (GODOT, the PATH, Applications) each test
-/// skips saying why. A Godot editor of its own each, so run alone.</summary>
-[Collection(Alone.Name)]
+/// skips saying why. A Godot editor of its own each, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptTests
 {
     private const string Script = "extends Node2D\n\n## How fast it spins.\n@export var speed: float = 2.5\nvar counter := 0\n\n\n"

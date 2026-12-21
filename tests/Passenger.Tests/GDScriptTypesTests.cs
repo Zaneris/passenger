@@ -15,8 +15,8 @@ namespace Passenger.Tests;
 /// declaration; Go to Declaration reaches a function of the script; Godot's warnings and errors are marked as the
 /// project's settings ask and each is fixed as one command of Undo; a script is reformatted by Godot's style guide; and
 /// a key in a long script costs the window what one in a short one does. A Godot editor of its own each where one is
-/// found, so run alone.</summary>
-[Collection(Alone.Name)]
+/// found, so run in ProcessAlone.</summary>
+[Collection(ProcessAlone.Name)]
 public sealed class GDScriptTypesTests
 {
     private const string Script = "extends Node\n\nvar counter := 0\nvar label := \"hi\"\n\n\nfunc grow(by = 1.5, times := 2):\n"

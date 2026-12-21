@@ -362,6 +362,7 @@ def sources():
             bases = bases_of(rest.split(":", 1)[1]) if ":" in rest else []
             declared[name] = {
                 "alone": "Collection(Alone.Name)" in declaration["attributes"],
+                "process_alone": "Collection(ProcessAlone.Name)" in declaration["attributes"],
                 "beside": path.startswith(unit) or any(collection in declaration["attributes"] for collection in BESIDE),
                 "project": UNIT_PROJECT if path.startswith(unit) else PROJECT,
                 "bases": [base for base in bases if base != declaration["name"]],
@@ -394,6 +395,11 @@ def alone(name, declared):
     """Whether a class runs in the Alone collection: its own declaration says so, or a base class's does. One the sources
     do not show (a test class nested in another) runs alone, which is never wrong, only slower."""
     return declares(name, declared, "alone", True)
+
+
+def process_alone(name, declared):
+    """Whether a class runs alone inside its own test process (ProcessAlone), parallel with other OS processes."""
+    return declares(name, declared, "process_alone", False)
 
 
 def beside(name, declared):
@@ -496,9 +502,10 @@ SHARED_OUT = ("window", "beside")
 
 
 def kinds(classes):
-    """Each class's kind, by its declaration in the checkout."""
+    """Each class's kind, by its declaration in the checkout. CI treats ProcessAlone as Alone."""
     declared = sources()
-    return {name: "unit" if name.startswith(UNIT_PREFIX) else "alone" if alone(name, declared)
+    return {name: "unit" if name.startswith(UNIT_PREFIX)
+            else "alone" if alone(name, declared) or process_alone(name, declared)
             else "beside" if beside(name, declared) else "window" for name in classes}
 
 

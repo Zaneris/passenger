@@ -7,6 +7,7 @@ using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Roslyn.Extension;
 using Passenger.Text;
 using static Passenger.Tests.XamlTests;
 
@@ -35,71 +36,191 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
     [AvaloniaFact]
     public void Mauis_xaml_is_checked_and_completed_as_its_compiler_and_source_generator_read_it()
     {
-        Flow.StepApart("the template's files are marked with nothing, and a misspelt property, value, resource, handler and binding path are marked as typed", () => new MauiXamlTests(app),
-            t => t.The_templates_files_are_marked_with_nothing_and_a_misspelt_property_value_resource_handler_and_binding_path_are_marked_as_typed());
-        Flow.StepApart("completion offers MAUI's controls, their properties, events and values, its markup extensions, resources and a compiled binding's path", () => new MauiXamlTests(app),
-            t => t.Completion_offers_mauis_controls_their_properties_events_and_values_its_markup_extensions_resources_and_a_compiled_bindings_path());
-        Flow.StepApart("MAUI's source generator's warning is marked on its line before a build, and after it listed with its code", () => new MauiXamlTests(app),
-            t => t.Mauis_source_generators_warning_is_marked_on_its_line_before_a_build_and_after_it_listed_with_its_code());
-        Flow.StepApart("before any build, MAUI's source generator's error and C#'s in an expression are marked as typed", () => new MauiXamlTests(app),
-            t => t.Before_any_build_mauis_source_generators_error_and_csharps_in_an_expression_are_marked_as_typed());
-        Flow.StepApart("completion in an expression nested past what a parser is given offers what its name may become", () => new MauiXamlTests(app),
-            t => t.Completion_in_an_expression_nested_past_what_a_parser_is_given_offers_what_its_name_may_become());
-        Flow.StepApart("a C# extension property set on a Label is marked with nothing, offered by completion and leads to its declaration", () => new MauiXamlTests(app),
-            t => t.A_csharp_extension_property_set_on_a_label_is_marked_with_nothing_offered_by_completion_and_leads_to_its_declaration());
-        Flow.StepApart("a C# extension property a referenced project's source generator declares is marked with nothing, offered by completion and leads to the generator's code",
-            () => new MauiXamlTests(app), t => t.A_csharp_extension_property_a_referenced_projects_generator_declares_is_marked_with_nothing_offered_and_leads_to_the_generators_code());
+        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
+        try
+        {
+            Flow.Step("the template's files are marked with nothing, and a misspelt property, value, resource, handler and binding path are marked as typed", () =>
+            {
+                The_templates_files_are_marked_with_nothing_and_a_misspelt_property_value_resource_handler_and_binding_path_are_marked_as_typed(window);
+                ResetShared(window);
+            });
+            Flow.Step("completion offers MAUI's controls, their properties, events and values, its markup extensions, resources and a compiled binding's path", () =>
+            {
+                Completion_offers_mauis_controls_their_properties_events_and_values_its_markup_extensions_resources_and_a_compiled_bindings_path(window);
+                ResetShared(window);
+            });
+            Flow.Step("before any build, MAUI's source generator's error and C#'s in an expression are marked as typed", () =>
+            {
+                Before_any_build_mauis_source_generators_error_and_csharps_in_an_expression_are_marked_as_typed(window);
+                ResetShared(window);
+            });
+            Flow.Step("completion in an expression nested past what a parser is given offers what its name may become", () =>
+            {
+                Completion_in_an_expression_nested_past_what_a_parser_is_given_offers_what_its_name_may_become(window);
+                ResetShared(window);
+            });
+            Flow.Step("a C# extension property set on a Label is marked with nothing, offered by completion and leads to its declaration", () =>
+                A_csharp_extension_property_set_on_a_label_is_marked_with_nothing_offered_by_completion_and_leads_to_its_declaration(window));
+        }
+        finally
+        {
+            window.Close();
+            app.Reset();
+        }
+        Flow.Step("MAUI's source generator's warning is marked on its line before a build, and after it listed with its code", () =>
+        {
+            try
+            {
+                Mauis_source_generators_warning_is_marked_on_its_line_before_a_build_and_after_it_listed_with_its_code();
+            }
+            finally
+            {
+                app.Reset();
+            }
+        });
+        Flow.Step("a C# extension property a referenced project's source generator declares is marked with nothing, offered by completion and leads to the generator's code",
+            A_csharp_extension_property_a_referenced_projects_generator_declares_is_marked_with_nothing_offered_and_leads_to_the_generators_code);
     }
 
-    /// <summary>MAUI's names lead from XAML to C# and back and rename together: Go to Declaration from the page, a C#
-    /// expression's completion, declarations and usages as MAUI's generator writes it, its hover card, an x:Code block's
-    /// C#, an element's field from the code-behind, and renames from an element, a view model's property and an expression.</summary>
+    /// <summary>MAUI's names lead from XAML to C# and back: Go to Declaration from the page, C# expression completion,
+    /// declarations, usages and hover cards, prefixed types and attached properties, and x:Code blocks.</summary>
     [AvaloniaFact]
-    public void Mauis_names_lead_from_xaml_to_csharp_and_back_and_rename_together()
+    public void Mauis_names_lead_from_xaml_to_csharp_and_back_with_expressions_and_x_code()
     {
-        Flow.StepApart("Go to Declaration from MAUI's XAML opens the code-behind, a resource's definition, a bound property, a handler and a data type", () => new MauiXamlTests(app),
-            t => t.Go_to_declaration_from_maui_xaml_opens_the_code_behind_a_resources_definition_a_bound_property_a_handler_and_a_data_type());
-        Flow.StepApart("in a C# expression completion offers the data type's members and its names lead to their declarations and usages", () => new MauiXamlTests(app),
-            t => t.In_a_csharp_expression_completion_offers_the_data_types_members_and_its_names_lead_to_their_declarations_and_usages());
-        Flow.StepApart("prefixed types, attached properties and char arguments read as MAUI's generator writes them, and Find Usages from C# lists expressions", () => new MauiXamlTests(app),
-            t => t.Prefixed_types_attached_properties_and_char_arguments_read_as_mauis_generator_writes_them_and_find_usages_from_csharp_lists_expressions());
-        Flow.StepApart("hover in a C# expression shows the card of the element or member a name reads", () => new MauiXamlTests(app),
-            t => t.Hover_in_a_csharp_expression_shows_the_card_of_the_element_or_member_a_name_reads());
-        Flow.StepApart("an x:Code block's C# completes the page's members, is checked where it is written, coloured and carded as C#, leads to its declarations and finds and renames with them", () => new MauiXamlTests(app),
-            t => t.An_x_code_blocks_csharp_completes_the_pages_members_is_checked_where_it_is_written_and_leads_to_its_declarations());
-        Flow.StepApart("from the code-behind an element's field goes to the element, and its usages list the element and the expressions reading it", () => new MauiXamlTests(app),
-            t => t.From_the_code_behind_an_elements_field_goes_to_the_element_and_its_usages_list_the_element_and_the_expressions_reading_it());
-        Flow.StepApart("rename from an element an expression reads renames it, its reads and the code-behind's uses", () => new MauiXamlTests(app),
-            t => t.Rename_from_an_element_an_expression_reads_renames_it_its_reads_and_the_code_behinds_uses());
-        Flow.StepApart("renaming a view model's property from its C# renames the expressions reading it", () => new MauiXamlTests(app),
-            t => t.Renaming_a_view_models_property_from_its_csharp_renames_the_expressions_reading_it());
-        Flow.StepApart("Find Usages and Rename from a C# extension property's declaration reach the Label setting it", () => new MauiXamlTests(app),
-            t => t.Find_usages_and_rename_from_a_csharp_extension_propertys_declaration_reach_the_label_setting_it());
-        Flow.StepApart("rename in an expression asked as a type rename moved the file it calls into waits for the server to take the file in", () => new MauiXamlTests(app),
-            t => t.Rename_in_an_expression_asked_as_a_type_rename_moved_the_file_it_calls_into_waits_for_the_server_to_take_the_file_in());
+        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
+        try
+        {
+            Flow.Step("Go to Declaration from MAUI's XAML opens the code-behind, a resource's definition, a bound property, a handler and a data type", () =>
+            {
+                Go_to_declaration_from_maui_xaml_opens_the_code_behind_a_resources_definition_a_bound_property_a_handler_and_a_data_type(window);
+                ResetShared(window);
+            });
+            Flow.Step("in a C# expression completion offers the data type's members and its names lead to their declarations and usages", () =>
+            {
+                In_a_csharp_expression_completion_offers_the_data_types_members_and_its_names_lead_to_their_declarations_and_usages(window);
+                ResetShared(window);
+            });
+            Flow.Step("prefixed types, attached properties and char arguments read as MAUI's generator writes them, and Find Usages from C# lists expressions", () =>
+            {
+                Prefixed_types_attached_properties_and_char_arguments_read_as_mauis_generator_writes_them_and_find_usages_from_csharp_lists_expressions(window);
+                ResetShared(window);
+            });
+            Flow.Step("an x:Code block's C# completes the page's members, is checked where it is written, coloured and carded as C#, leads to its declarations and finds and renames with them", () =>
+            {
+                An_x_code_blocks_csharp_completes_the_pages_members_is_checked_where_it_is_written_and_leads_to_its_declarations(window);
+                ResetShared(window);
+            });
+            Flow.Step("hover in a C# expression shows the card of the element or member a name reads", () =>
+                Hover_in_a_csharp_expression_shows_the_card_of_the_element_or_member_a_name_reads(window));
+        }
+        finally
+        {
+            window.Close();
+            app.Reset();
+        }
+    }
+
+    /// <summary>MAUI's code-behind element fields and renames across elements, view model properties, extension
+    /// properties and moved C# files.</summary>
+    [AvaloniaFact]
+    public void Mauis_names_rename_between_xaml_code_behind_view_models_and_extension_properties()
+    {
+        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
+        try
+        {
+            Flow.Step("from the code-behind an element's field goes to the element, and its usages list the element and the expressions reading it", () =>
+            {
+                From_the_code_behind_an_elements_field_goes_to_the_element_and_its_usages_list_the_element_and_the_expressions_reading_it(window);
+                ResetShared(window);
+            });
+            Flow.Step("rename from an element an expression reads renames it, its reads and the code-behind's uses", () =>
+            {
+                Rename_from_an_element_an_expression_reads_renames_it_its_reads_and_the_code_behinds_uses(window);
+                RewriteInWindow(window, ("MainPage.xaml", Gallery.MainPage), ("MainPage.xaml.cs", Gallery.MainPageCode));
+            });
+            Flow.Step("renaming a view model's property from its C# renames the expressions reading it", () =>
+            {
+                Renaming_a_view_models_property_from_its_csharp_renames_the_expressions_reading_it(window);
+                RewriteInWindow(window, ("ViewModels/MainViewModel.cs", Gallery.MainViewModel), ("PeoplePage.xaml", Gallery.People));
+            });
+            Flow.Step("Find Usages and Rename from a C# extension property's declaration reach the Label setting it", () =>
+            {
+                Find_usages_and_rename_from_a_csharp_extension_propertys_declaration_reach_the_label_setting_it(window);
+                RewriteInWindow(window, ("MainPage.xaml.cs", Gallery.MainPageCode), ("MainPage.xaml", Gallery.MainPage));
+            });
+            Flow.Step("rename in an expression asked as a type rename moved the file it calls into waits for the server to take the file in", () =>
+                Rename_in_an_expression_asked_as_a_type_rename_moved_the_file_it_calls_into_waits_for_the_server_to_take_the_file_in(window));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A MAUI page's preview, drawn from the project's last build: the caret's element outlined and a click
     /// choosing one, a misspelt property said over the frame, OnPlatform and AppThemeBinding as chosen, what an element
-    /// sets itself in the XAML workspace, a dictionary's unsaved colour drawn, a page whose code writes to the previewer's
-    /// standard output drawn all the same, and a C# extension property the page sets drawn, a generator's too.</summary>
+    /// sets itself in the XAML workspace, and a dictionary's unsaved colour drawn.</summary>
     [AvaloniaFact]
     public void A_maui_page_previews_from_its_build_and_follows_the_caret_the_platform_theme_and_unsaved_resources()
     {
-        Flow.StepApart("the template's page previews from its build, outlines the caret's element, chooses one clicked and says a misspelt property over its frame", () => new MauiPreviewTests(app),
-            t => t.The_template_page_previews_from_its_build_outlines_the_carets_element_chooses_one_clicked_and_says_a_misspelt_property_over_its_frame());
-        Flow.StepApart("OnPlatform and AppThemeBinding draw the platform and theme chosen, which the next page previews with", () => new MauiPreviewTests(app),
-            t => t.OnPlatform_and_AppThemeBinding_draw_the_platform_and_theme_chosen_which_the_next_page_previews_with());
-        Flow.StepApart("in the XAML workspace a MAUI page shows what the caret's element sets itself in the Properties window", () => new MauiPreviewTests(app),
-            t => t.In_the_xaml_workspace_a_maui_page_shows_what_the_carets_element_sets_itself_in_the_Properties_window());
-        Flow.StepApart("an open dictionary's unsaved colour is drawn in the page that takes it through App.xaml", () => new MauiPreviewTests(app),
-            t => t.An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml());
-        Flow.StepApart("a page whose code writes to the previewer's standard output is drawn and what it wrote is said as the previewed code's", () => new MauiPreviewTests(app),
-            t => t.A_page_whose_code_writes_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes());
-        Flow.StepApart("a C# extension property the page sets is drawn, set by the previewer through its class", () => new MauiPreviewTests(app),
-            t => t.A_csharp_extension_property_the_page_sets_is_drawn_set_by_the_previewer_through_its_class());
-        Flow.StepApart("a C# extension property a referenced project's source generator declares is drawn, set by the previewer through its class", () => new MauiPreviewTests(app),
-            t => t.A_csharp_extension_property_a_referenced_projects_generator_declares_is_drawn_set_through_its_class());
+        MauiPreviewTests preview = new(app);
+        MainWindow window = app.Open(app.PathOf("MainPage.xaml"), languageServer: false);
+        try
+        {
+            Flow.Step("the template's page previews from its build, outlines the caret's element, chooses one clicked and says a misspelt property over its frame", () =>
+            {
+                preview.The_template_page_previews_from_its_build_outlines_the_carets_element_chooses_one_clicked_and_says_a_misspelt_property_over_its_frame(window);
+                ResetPreview(window);
+            });
+            Flow.Step("in the XAML workspace a MAUI page shows what the caret's element sets itself in the Properties window", () =>
+            {
+                preview.In_the_xaml_workspace_a_maui_page_shows_what_the_carets_element_sets_itself_in_the_Properties_window(window);
+                ResetPreview(window);
+            });
+            Flow.Step("OnPlatform and AppThemeBinding draw the platform and theme chosen, which the next page previews with", () =>
+            {
+                preview.OnPlatform_and_AppThemeBinding_draw_the_platform_and_theme_chosen_which_the_next_page_previews_with(window);
+                ResetPreview(window);
+            });
+            Flow.Step("an open dictionary's unsaved colour is drawn in the page that takes it through App.xaml", () =>
+                preview.An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A MAUI page's preview draws C# extension properties (including source-generated ones) and tolerates
+    /// previewed code writing to standard output.</summary>
+    [AvaloniaFact]
+    public void A_maui_page_previews_extension_properties_and_handles_stdout_output()
+    {
+        MauiPreviewTests preview = new(app);
+        Flow.Step("a C# extension property the page sets is drawn, set by the previewer through its class", () =>
+        {
+            try
+            {
+                preview.A_csharp_extension_property_the_page_sets_is_drawn_set_by_the_previewer_through_its_class();
+            }
+            finally
+            {
+                app.Reset();
+            }
+        });
+        Flow.Step("a page whose code writes to the previewer's standard output is drawn and what it wrote is said as the previewed code's", () =>
+        {
+            try
+            {
+                preview.A_page_whose_code_writes_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes();
+            }
+            finally
+            {
+                app.Reset();
+            }
+        });
+        Flow.Step("a C# extension property a referenced project's source generator declares is drawn, set by the previewer through its class",
+            preview.A_csharp_extension_property_a_referenced_projects_generator_declares_is_drawn_set_through_its_class);
     }
 
     /// <summary>A MAUI project built for Android alone: its views complete and check, iOS's namespace passed over, and its
@@ -114,9 +235,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             t => t.Build_for_xaml_preview_builds_a_maui_project_of_a_platform_alone_for_none_and_its_page_previews_from_that());
     }
 
-    private void The_templates_files_are_marked_with_nothing_and_a_misspelt_property_value_resource_handler_and_binding_path_are_marked_as_typed()
+    private void The_templates_files_are_marked_with_nothing_and_a_misspelt_property_value_resource_handler_and_binding_path_are_marked_as_typed(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Assert.True(window.XamlService.For(document)?.IsLoaded, "MainPage.xaml was not read as MAUI's XAML");
@@ -167,12 +287,12 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Ui.WaitFor(() => page.Markers.Any(m => m.Message == "Cannot resolve symbol 'vm:Persn'"), "a data template's x:DataType nothing resolves");
         // A data template whose type is not known has its bindings left to the compiler.
         Assert.DoesNotContain(page.Markers, m => m.Message.Contains("Agee", StringComparison.Ordinal));
-        window.Close();
     }
 
-    private void Completion_offers_mauis_controls_their_properties_events_and_values_its_markup_extensions_resources_and_a_compiled_bindings_path()
+    private void Completion_offers_mauis_controls_their_properties_events_and_values_its_markup_extensions_resources_and_a_compiled_bindings_path(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
+        window.OpenFile(app.PathOf("MainPage.xaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         Ui.PlaceAfter(editor, "Spacing=\"25\">");
         Ui.Press(window, "ENTER");
@@ -265,12 +385,10 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "<Style TargetType=\"Button\">\n        <Setter Property=\"");
         Ui.Run(window, AppActions.Complete);
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("TextColor"), "the bindable properties of the style's target type");
-        window.Close();
     }
 
-    private void Go_to_declaration_from_maui_xaml_opens_the_code_behind_a_resources_definition_a_bound_property_a_handler_and_a_data_type()
+    private void Go_to_declaration_from_maui_xaml_opens_the_code_behind_a_resources_definition_a_bound_property_a_handler_and_a_data_type(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "x:Class=\"MauiApp1.Main");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.Settle();
@@ -308,7 +426,6 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Ui.Settle();
         Assert.Equal("MainViewModel.cs", window.EditorArea.Active?.Name);
         Assert.Contains("public class |Person", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>A data template given no x:DataType has its bindings compiled against the page's by MAUI's source
@@ -341,9 +458,10 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
     /// source generator writes of them: where an expression's name starts, x:DataType's members beside the markup
     /// extensions the name may still become; after a step's dot, its type's members; and Go to Declaration and Find Usages
     /// from a name in one.</summary>
-    private void In_a_csharp_expression_completion_offers_the_data_types_members_and_its_names_lead_to_their_declarations_and_usages()
+    private void In_a_csharp_expression_completion_offers_the_data_types_members_and_its_names_lead_to_their_declarations_and_usages(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("PeoplePage.xaml"));
+        window.OpenFile(app.PathOf("PeoplePage.xaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         Replace(editor, "Title=\"{Binding Greeting}\"", "Title=\"\"");
         Ui.PlaceAfter(editor, "Title=\"");
@@ -377,7 +495,6 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "{Gree");
         Assert.Contains("MainViewModel.cs:14 public string Greeting { get; set; } = \"Hello\";", FoundUsages(window));
-        window.Close();
     }
 
     /// <summary>An x:Code block's C#, which the page's compiler puts in its class, served as C# at its places in the XAML:
@@ -385,9 +502,10 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
     /// declares twice are marked where they are written, its names coloured and the hover card of a method it calls C#'s,
     /// Go to Declaration leads to a method the block declares, in the block, and to a field of the code-behind's, whose
     /// usages list the block's and whose rename renames it; a method the block declares renames from it, call and all.</summary>
-    private void An_x_code_blocks_csharp_completes_the_pages_members_is_checked_where_it_is_written_and_leads_to_its_declarations()
+    private void An_x_code_blocks_csharp_completes_the_pages_members_is_checked_where_it_is_written_and_leads_to_its_declarations(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
+        window.OpenFile(app.PathOf("MainPage.xaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Replace(editor, "<ContentPage x:Class=\"MauiApp1.MainPage\">\n", """
@@ -460,15 +578,15 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         IReadOnlyList<string> methodUses = FoundUsages(window);
         Assert.True(methodUses.Any(u => u.StartsWith("MainPage.xaml:", StringComparison.Ordinal) && u.Contains("+ Yell().Length", StringComparison.Ordinal)),
             $"Find Usages of the x:Code's own method does not list its call in the block: {string.Join("; ", methodUses)}");
-        window.Close();
     }
 
     /// <summary>An expression nested past what a parser is given, here conditional accesses that a parser reads ahead
     /// through, each doubling its time, is read by the server as nothing: completion where its name starts offers at once
     /// the markup extensions the name may still become, where the server would parse it for days and offer nothing.</summary>
-    private void Completion_in_an_expression_nested_past_what_a_parser_is_given_offers_what_its_name_may_become()
+    private void Completion_in_an_expression_nested_past_what_a_parser_is_given_offers_what_its_name_may_become(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("PeoplePage.xaml"));
+        window.OpenFile(app.PathOf("PeoplePage.xaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         string deep = string.Concat(Enumerable.Repeat("Owner?[", 60)) + "0" + new string(']', 60);
         Replace(editor, "Title=\"{Binding Greeting}\"", $"Title=\"{{{deep}}}\"");
@@ -476,18 +594,18 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Ui.Run(window, AppActions.Complete);
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("StaticResource"),
             () => $"the markup extensions offered where the nested expression's name starts: {string.Join(", ", window.Assist.CompletionLabels.Take(30))}");
-        window.Close();
     }
 
     /// <summary>A C# 14 extension property, which MAUI's source generator sets from <see cref="SupportedVersions.Maui.Least"/> (#2919), its class in a namespace
     /// the project maps to MAUI's own: set on the page's Label by its name alone, on a line of its own, it is marked with
     /// nothing once the server's check, which runs the generator over the page, has marked an expression naming nothing,
     /// completion offers it on a Label, and Go to Declaration leads to it.</summary>
-    private void A_csharp_extension_property_set_on_a_label_is_marked_with_nothing_offered_by_completion_and_leads_to_its_declaration()
+    private void A_csharp_extension_property_set_on_a_label_is_marked_with_nothing_offered_by_completion_and_leads_to_its_declaration(MainWindow window)
     {
-        app.Rewrite("MainPage.xaml.cs", Gallery.ExtendedPageCode);
-        app.Rewrite("MainPage.xaml", Gallery.TaggedPage.Replace("Text=\"Click me\"", "Text=\"{Nope}\"", StringComparison.Ordinal));
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
+        RewriteInWindow(window, ("MainPage.xaml.cs", Gallery.ExtendedPageCode),
+            ("MainPage.xaml", Gallery.TaggedPage.Replace("Text=\"Click me\"", "Text=\"{Nope}\"", StringComparison.Ordinal)));
+        window.OpenFile(app.PathOf("MainPage.xaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         // The page's own check leaves an expression to the server's, which runs the generator over the page and compiles it.
@@ -505,7 +623,6 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Ui.Settle();
         Assert.Equal("MainPage.xaml.cs", window.EditorArea.Active?.Name);
         Assert.Contains("public string |Tag", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>A C# extension property a source generator of a project the app references declares, in a static class whose
@@ -628,12 +745,12 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
     /// type lacks on that member's name, the expression compiled as the generator writes it; each goes once fixed. Forms
     /// the generator writes otherwise than C# reads them are marked as the build marks them: two prefixed types in a hole
     /// (its own error, or C#'s at the second prefix after a member) and one opening parentheses (C#'s tuple).</summary>
-    private void Before_any_build_mauis_source_generators_error_and_csharps_in_an_expression_are_marked_as_typed()
+    private void Before_any_build_mauis_source_generators_error_and_csharps_in_an_expression_are_marked_as_typed(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("PeoplePage.xaml"));
+        window.OpenFile(app.PathOf("PeoplePage.xaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument page = window.EditorArea.Active!;
-        Ui.Settle();
         Assert.True(page.Markers.Count == 0, $"The page, which compiles, is marked: {string.Join("; ", page.Markers.Select(m => m.Message))}");
         Replace(editor, "Title=\"{Binding Greeting}\"", "Title=\"{Greting}\"");
         Replace(editor, "<Label Text=\"{Binding Owner.Name}\"", "<Label Text=\"{Owner.Nam}\"");
@@ -658,7 +775,6 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Assert.StartsWith("MAUIX2009: 'vm' not found on 'PeoplePage'", MarkerOn(editor, page, TwoInHole).Message, StringComparison.Ordinal);
         Assert.StartsWith("CS0103: The name 'vm' does not exist", MarkerOn(editor, page, "vm").Message, StringComparison.Ordinal);
         Assert.StartsWith("CS8124: Tuple must contain at least two elements", MarkerOn(editor, page, ")").Message, StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>In a page of a project built for a platform, the platform's views are XAML's to write: offered after the
@@ -754,9 +870,10 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
     /// interpolation's hole too (unmarked, carded and reached by Go to Declaration), an attached property read from an
     /// element is its getter's call, and a one-character string given to a char parameter is a char, where a longer one is
     /// marked as C# marks it (CS1503); and Find Usages from the C# lists the expressions that name a member.</summary>
-    private void Prefixed_types_attached_properties_and_char_arguments_read_as_mauis_generator_writes_them_and_find_usages_from_csharp_lists_expressions()
+    private void Prefixed_types_attached_properties_and_char_arguments_read_as_mauis_generator_writes_them_and_find_usages_from_csharp_lists_expressions(MainWindow window)
     {
-        MainWindow window = app.Open(app.PathOf("PeoplePage.xaml"));
+        window.OpenFile(app.PathOf("PeoplePage.xaml"));
+        Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument page = window.EditorArea.Active!;
         Replace(editor, "Title=\"{Binding Greeting}\"", "Title=\"{vm:Helper.Shout(Greeting)}\"");
@@ -783,17 +900,17 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "public string Repe");
         IReadOnlyList<string> found = FoundUsages(window);
         Assert.Contains(found, u => u.StartsWith("PeoplePage.xaml:9 <Label Text=\"{Repeat('a', 2)}\"", StringComparison.Ordinal));
-        window.Close();
     }
 
     /// <summary>The pointer resting on a name in a C# expression shows the card C#'s hover shows, of the code MAUI's source
     /// generator writes there: on an element read by an attached property's getter (<c>label.(Grid.Row)</c>), the field the
     /// generator makes for it; on a member of x:DataType's, that member.</summary>
-    private void Hover_in_a_csharp_expression_shows_the_card_of_the_element_or_member_a_name_reads()
+    private void Hover_in_a_csharp_expression_shows_the_card_of_the_element_or_member_a_name_reads(MainWindow window)
     {
-        app.Rewrite("MainPage.xaml", Gallery.MainPage.Replace("Text=\"Hello, World!\"", "x:Name=\"label\"\n                Text=\"Hello, World!\"", StringComparison.Ordinal)
-            .Replace("Text=\"Click me\"", "Text=\"Click me\"\n                IsVisible=\"{label.(Grid.Row) GT 0}\"", StringComparison.Ordinal));
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
+        RewriteInWindow(window, ("MainPage.xaml", Gallery.MainPage.Replace("Text=\"Hello, World!\"", "x:Name=\"label\"\n                Text=\"Hello, World!\"", StringComparison.Ordinal)
+            .Replace("Text=\"Click me\"", "Text=\"Click me\"\n                IsVisible=\"{label.(Grid.Row) GT 0}\"", StringComparison.Ordinal)));
+        window.OpenFile(app.PathOf("MainPage.xaml"));
+        Ui.Settle();
         string card = Hover(window, window.EditorArea.CodeEditor, "{label.(Grid", "label");
         Assert.Contains("Label MainPage.label", card, StringComparison.Ordinal);
 
@@ -802,16 +919,16 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         CodeEditor editor = window.EditorArea.CodeEditor;
         Replace(editor, "Title=\"{Binding Greeting}\"", "Title=\"{Greeting}\"");
         Assert.Contains("string ViewModels.MainViewModel.Greeting { get; set; }", Hover(window, editor, "{Greeting}", "Greeting"), StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>A page's element its code-behind reads through the field MAUI's source generator makes for it: Go to
     /// Declaration from the field lands on the element's name, never in the generator's code, and Find Usages from it lists
     /// the element and the expressions that read it beside the C#.</summary>
-    private void From_the_code_behind_an_elements_field_goes_to_the_element_and_its_usages_list_the_element_and_the_expressions_reading_it()
+    private void From_the_code_behind_an_elements_field_goes_to_the_element_and_its_usages_list_the_element_and_the_expressions_reading_it(MainWindow window)
     {
-        app.Rewrite("MainPage.xaml", Gallery.MainPage.Replace("Text=\"Hello, World!\"", $"Text=\"Hello, World!\"\n                {ReadsCounter}", StringComparison.Ordinal));
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml.cs"));
+        RewriteInWindow(window, ("MainPage.xaml", Gallery.MainPage.Replace("Text=\"Hello, World!\"", $"Text=\"Hello, World!\"\n                {ReadsCounter}", StringComparison.Ordinal)));
+        window.OpenFile(app.PathOf("MainPage.xaml.cs"));
+        Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "CounterB");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.Settle();
@@ -824,45 +941,43 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         IReadOnlyList<string> found = FoundUsages(window);
         Assert.Contains(found, u => u.StartsWith("MainPage.xaml:", StringComparison.Ordinal) && u.EndsWith(" x:Name=\"CounterBtn\"", StringComparison.Ordinal));
         Assert.Contains(found, u => u.StartsWith("MainPage.xaml:", StringComparison.Ordinal) && u.EndsWith($" {ReadsCounter}", StringComparison.Ordinal));
-        window.Close();
     }
 
     /// <summary>Rename from an element's name where an expression reads it renames the element, every expression reading it
     /// and the code-behind's uses, as Rename from its x:Name does.</summary>
-    private void Rename_from_an_element_an_expression_reads_renames_it_its_reads_and_the_code_behinds_uses()
+    private void Rename_from_an_element_an_expression_reads_renames_it_its_reads_and_the_code_behinds_uses(MainWindow window)
     {
-        app.Rewrite("MainPage.xaml", Gallery.MainPage.Replace("Text=\"Hello, World!\"", $"Text=\"Hello, World!\"\n                {ReadsCounter}", StringComparison.Ordinal));
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
+        window.OpenFile(app.PathOf("MainPage.xaml"));
+        Ui.Settle();
         RenameInCode(window, "{CounterB", "Counter");
         string page = window.EditorArea.Active!.Text.Snapshot.ToString();
         Assert.True(page.Contains("x:Name=\"Counter\"", StringComparison.Ordinal) && page.Contains("{Counter.(Grid.Row) GT 0}", StringComparison.Ordinal)
             && !page.Contains("CounterBtn", StringComparison.Ordinal), $"the element and its read in an expression not renamed: {page}");
         string behind = app.PathOf("MainPage.xaml.cs");
-        Ui.WaitFor(() => File.ReadAllText(behind) is var code && code.Contains("Counter.Text", StringComparison.Ordinal) && !code.Contains("CounterBtn", StringComparison.Ordinal),
+        Ui.WaitFor(() => File.ReadAllText(behind) is string code && code.Contains("Counter.Text", StringComparison.Ordinal) && !code.Contains("CounterBtn", StringComparison.Ordinal),
             () => $"the code-behind's uses renamed with it: {File.ReadAllText(behind)}");
-        window.Close();
     }
 
     /// <summary>C# Rename of a view model's property that a page's C# expression reads renames the read with it, so the
     /// expression still names what it reads and the page still builds.</summary>
-    private void Renaming_a_view_models_property_from_its_csharp_renames_the_expressions_reading_it()
+    private void Renaming_a_view_models_property_from_its_csharp_renames_the_expressions_reading_it(MainWindow window)
     {
-        app.Rewrite("PeoplePage.xaml", Gallery.People.Replace("Title=\"{Binding Greeting}\"", "Title=\"{vm:Helper.Shout(Greeting)}\"", StringComparison.Ordinal));
-        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
+        RewriteInWindow(window, ("PeoplePage.xaml", Gallery.People.Replace("Title=\"{Binding Greeting}\"", "Title=\"{vm:Helper.Shout(Greeting)}\"", StringComparison.Ordinal)));
+        window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
+        Ui.Settle();
         RenameInCode(window, "public string Gree", "Welcome");
         string page = app.PathOf("PeoplePage.xaml");
         Ui.WaitFor(() => File.ReadAllText(page).Contains("Title=\"{vm:Helper.Shout(Welcome)}\"", StringComparison.Ordinal),
             () => $"the expression reading Greeting renamed with it: {File.ReadAllText(page)}");
-        window.Close();
     }
 
     /// <summary>A C# extension property's uses in XAML are its declaration's (#2941): Find Usages from where its class
     /// declares it lists the Label setting it by its name alone, and Rename there renames that attribute too.</summary>
-    private void Find_usages_and_rename_from_a_csharp_extension_propertys_declaration_reach_the_label_setting_it()
+    private void Find_usages_and_rename_from_a_csharp_extension_propertys_declaration_reach_the_label_setting_it(MainWindow window)
     {
-        app.Rewrite("MainPage.xaml.cs", Gallery.ExtendedPageCode);
-        app.Rewrite("MainPage.xaml", Gallery.TaggedPage);
-        MainWindow window = app.Open(app.PathOf("MainPage.xaml.cs"));
+        RewriteInWindow(window, ("MainPage.xaml.cs", Gallery.ExtendedPageCode), ("MainPage.xaml", Gallery.TaggedPage));
+        window.OpenFile(app.PathOf("MainPage.xaml.cs"));
+        Ui.Settle();
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "public string Ta");
         IReadOnlyList<string> uses = FoundUsages(window);
         Assert.True(uses.Any(u => u.StartsWith("MainPage.xaml:", StringComparison.Ordinal) && u.Contains("Tag=\"greeting\"", StringComparison.Ordinal)),
@@ -870,17 +985,17 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         RenameInCode(window, "public string Ta", "Badge");
         string page = app.PathOf("MainPage.xaml");
         Ui.WaitFor(() => File.ReadAllText(page).Contains("Badge=\"greeting\"", StringComparison.Ordinal), () => $"the Label's attribute renamed with the property: {File.ReadAllText(page)}");
-        window.Close();
     }
 
     /// <summary>Rename from a page's C# expression asked right after a type's rename moved the file declaring what the
     /// expression calls (MainViewModel.cs to HomeViewModel.cs, which declares Helper too), the server's load taking in the
     /// moved file held back until then: the rename waits, saying so, until the server has the file in its project, then
     /// renames the method from the expression as from its declaration, never saying the place names nothing.</summary>
-    private void Rename_in_an_expression_asked_as_a_type_rename_moved_the_file_it_calls_into_waits_for_the_server_to_take_the_file_in()
+    private void Rename_in_an_expression_asked_as_a_type_rename_moved_the_file_it_calls_into_waits_for_the_server_to_take_the_file_in(MainWindow window)
     {
-        app.Rewrite("PeoplePage.xaml", Gallery.People.Replace("Title=\"{Binding Greeting}\"", "Title=\"{vm:Helper.Shout(Greeting)}\"", StringComparison.Ordinal));
-        MainWindow window = app.Open(app.PathOf("ViewModels/MainViewModel.cs"));
+        RewriteInWindow(window, ("PeoplePage.xaml", Gallery.People.Replace("Title=\"{Binding Greeting}\"", "Title=\"{vm:Helper.Shout(Greeting)}\"", StringComparison.Ordinal)));
+        window.OpenFile(app.PathOf("ViewModels/MainViewModel.cs"));
+        Ui.Settle();
         TaskCompletionSource loading = new(TaskCreationOptions.RunContinuationsAsynchronously);
         try
         {
@@ -920,7 +1035,6 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         finally
         {
             loading.TrySetResult();
-            window.Close();
         }
     }
 
@@ -946,6 +1060,101 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Ui.Run(window, AppActions.FindUsages);
         Ui.WaitFor(() => window.Find.Searches.Count > searches, "the usages in the Find window");
         return [.. window.Find.Rows.Where(r => r.Usage is not null).Select(r => $"{Path.GetFileName(r.Usage!.Path)}:{r.Usage.Line + 1} {r.Label}")];
+    }
+
+    /// <summary>Dismisses popups, hides Find, closes all open tabs without saving and waits for Roslyn to hold disk text.</summary>
+    private void ResetShared(MainWindow window)
+    {
+        window.MouseMove(new Point(1, 1), Avalonia.Input.RawInputModifiers.None);
+        window.Assist.Dismiss(window);
+        for (int i = 0; i < 4 && (window.IsPopupOpen || window.Assist.IsCompletionOpen || window.Assist.HoverCard is not null
+            || window.Assist.SignatureCard is not null || window.Assist.Offered.Count > 0 || window.Assist.Renaming is not null); i++)
+        {
+            Ui.Press(window, "ESCAPE");
+        }
+        window.DockHost.Hide(ToolWindowIds.Find);
+        List<(string Path, string Text)> dirty = [];
+        foreach (OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            if (open.Text.IsModified && (open.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || open.Path.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase))
+                && PathNames.IsUnder(open.Path, app.Folder) && File.Exists(open.Path))
+            {
+                dirty.Add((open.Path, File.ReadAllText(open.Path)));
+            }
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        Ui.Settle();
+        if (dirty.Count > 0 && window.CSharpService is { IsReady: true, Session: not null })
+        {
+            WaitHeld(window, dirty);
+        }
+    }
+
+    /// <summary>Closes all open tabs on a shared preview window without saving.</summary>
+    private static void ResetPreview(MainWindow window)
+    {
+        foreach (OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        Ui.Settle();
+    }
+
+    /// <summary>Rewrites project files in place through the shared window's editor, saves, closes tabs and waits for Roslyn.</summary>
+    private void RewriteInWindow(MainWindow window, params (string Relative, string Text)[] files)
+    {
+        ResetShared(window);
+        foreach ((string relative, string text) in files)
+        {
+            window.OpenFile(app.PathOf(relative));
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string current = editor.Document.Snapshot.ToString();
+            if (current != text)
+            {
+                editor.ApplyEdits([new TextEdit(0, current.Length, text)]);
+            }
+        }
+        Ui.Run(window, AppActions.SaveAll);
+        Ui.Settle();
+        foreach (OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            window.EditorArea.CloseDeleted(open);
+        }
+        window.EditorArea.CloseAll();
+        Ui.Settle();
+        if (window.CSharpService is { IsReady: true, Session: not null } service)
+        {
+            Ui.Await(service.TakeInWrittenAsync(TimeSpan.FromSeconds(30), null, TestContext.Current.CancellationToken),
+                "the language server to take in the rewritten files");
+            WaitHeld(window, [.. files.Select(f => (app.PathOf(f.Relative), f.Text))]);
+        }
+    }
+
+    /// <summary>Waits until Roslyn holds each given file at the exact text provided.</summary>
+    private static void WaitHeld(MainWindow window, IReadOnlyList<(string Path, string Text)> files)
+    {
+        Dictionary<string, string> hashes = files.ToDictionary(
+            f => PathNames.Canonical(f.Path),
+            f => TextHash.Of(f.Text),
+            PathNames.Comparer);
+        string[] served = [.. hashes.Keys];
+        Task<IReadOnlyList<TextHeld>>? asking = null;
+        Ui.WaitFor(() =>
+        {
+            if (asking is { IsCompletedSuccessfully: true } done
+                && hashes.All(want => done.Result.FirstOrDefault(h => PathNames.SameFile(h.Path, want.Key))?.Hash == want.Value))
+            {
+                return true;
+            }
+            if (asking is null || asking.IsCompleted)
+            {
+                asking = window.CSharpService!.Session!.HeldTextsAsync(served);
+            }
+            return false;
+        }, $"the language server to hold {string.Join(", ", files.Select(f => Path.GetFileName(f.Path)))} as written");
     }
 
     /// <summary>The app: the .NET 11 MAUI template's App, AppShell and MainPage with its colours and styles (the styles its

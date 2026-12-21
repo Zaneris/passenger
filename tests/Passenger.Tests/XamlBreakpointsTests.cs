@@ -22,25 +22,22 @@ namespace Passenger.Tests;
 /// tests/Debuggees/XamlBreakpointsApp, written into a folder of its own with a project file on the tests' own Avalonia,
 /// headless, its standard input ("paint", "warn", "nudge", "rename", typed into the Debug window's console) having its code-behind
 /// change its controls as something a person did would. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
-public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisposable
+[Collection(ProcessAlone.Name)]
+public sealed class XamlBreakpointsTests : IClassFixture<XamlBreakpointsTests.BreakpointsProject>
 {
-    private readonly string folder;
+    private readonly BreakpointsProject project;
 
-    /// <summary>Where each step of a flow takes its own folder from.</summary>
-    private readonly RestoredFolders folders;
-
-    public XamlBreakpointsTests(RestoredFolders folders)
+    public XamlBreakpointsTests(BreakpointsProject project)
     {
-        this.folders = folders;
-        folder = PathNames.Canonical(folders.Take("xamlbreakpoints-", made => AvaloniaApp.Debuggee(made, "XamlBreakpointsApp")));
+        this.project = project;
+        project.Reset();
     }
 
-    public void Dispose() => TestFolders.Delete(folder);
+    private string Folder => PathNames.Canonical(project.Folder);
 
-    private string Xaml => Path.Combine(folder, "MainWindow.axaml");
+    private string Xaml => Path.Combine(Folder, "MainWindow.axaml");
 
-    private string CodeBehind => Path.Combine(folder, "MainWindow.axaml.cs");
+    private string CodeBehind => Path.Combine(Folder, "MainWindow.axaml.cs");
 
     /// <summary>A breakpoint on an axaml element stops as its control is made and one on an attribute as its property
     /// is set; Set Next Statement from a stop shown short of its point shows where it went; below line breaks only an
@@ -49,31 +46,53 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
     [AvaloniaFact]
     public void A_XAML_breakpoint_stops_as_its_control_is_made_or_its_property_set_at_the_editors_line()
     {
-        Flow.StepApart<XamlBreakpointsTests>("a breakpoint on an axaml element stops as its control is made and one on an attribute as its property is set", () => new XamlBreakpointsTests(folders), t =>
+        MainWindow window = Opened();
+        try
         {
-            t.A_breakpoint_on_an_axaml_element_stops_as_its_control_is_made_and_one_on_an_attribute_as_its_property_is_set();
-            OpenWindows.CloseAll();
+            Flow.Step("a breakpoint on an axaml element stops as its control is made and one on an attribute as its property is set", () =>
+                A_breakpoint_on_an_axaml_element_stops_as_its_control_is_made_and_one_on_an_attribute_as_its_property_is_set(window));
+            window.Debugger.Breakpoints.Clear();
+            window.EditorArea.CloseAll();
+            Ui.Settle();
+            Flow.Step("set next statement from a stop shown short of its point shows the stop where it went", () =>
+                Set_next_statement_from_a_stop_shown_short_of_its_point_shows_the_stop_where_it_went(window));
+        }
+        finally
+        {
+            if (window.Debugger.IsDebugging)
+            {
+                Ui.Run(window, AppActions.Stop);
+                Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debugging to end");
+            }
+            window.Close();
+        }
+        Flow.Step("below line breaks only an XML reader counts a xaml breakpoint stops on its attribute at the editor's line", () =>
+        {
+            try
+            {
+                Below_line_breaks_only_an_xml_reader_counts_a_xaml_breakpoint_stops_on_its_attribute_at_the_editors_line();
+            }
+            finally
+            {
+                OpenWindows.CloseAll();
+                project.Reset();
+            }
         });
-        Flow.StepApart<XamlBreakpointsTests>("set next statement from a stop shown short of its point shows the stop where it went", () => new XamlBreakpointsTests(folders), t =>
+        Flow.Step("break when value changes stops in the code the style or the binding that changed that controls property", () =>
         {
-            t.Set_next_statement_from_a_stop_shown_short_of_its_point_shows_the_stop_where_it_went();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<XamlBreakpointsTests>("below line breaks only an XML reader counts a xaml breakpoint stops on its attribute at the editor's line", () => new XamlBreakpointsTests(folders), t =>
-        {
-            t.Below_line_breaks_only_an_xml_reader_counts_a_xaml_breakpoint_stops_on_its_attribute_at_the_editors_line();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<XamlBreakpointsTests>("break when value changes stops in the code the style or the binding that changed that controls property", () => new XamlBreakpointsTests(folders), t =>
-        {
-            t.Break_when_value_changes_stops_in_the_code_the_style_or_the_binding_that_changed_that_controls_property();
-            OpenWindows.CloseAll();
+            try
+            {
+                Break_when_value_changes_stops_in_the_code_the_style_or_the_binding_that_changed_that_controls_property();
+            }
+            finally
+            {
+                OpenWindows.CloseAll();
+            }
         });
     }
 
-    private void A_breakpoint_on_an_axaml_element_stops_as_its_control_is_made_and_one_on_an_attribute_as_its_property_is_set()
+    private void A_breakpoint_on_an_axaml_element_stops_as_its_control_is_made_and_one_on_an_attribute_as_its_property_is_set(MainWindow window)
     {
-        MainWindow window = Opened();
         Assert.Null(window.OpenFile(Xaml));
         Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -133,15 +152,13 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debugging to end");
         Assert.Equal(4, store.In(Xaml).Count);
-        window.Close();
     }
 
     /// <summary>At a stop shown at its breakpoint rather than where the thread is (the window's Width, which XamlIl gives no
     /// code of its own), Set Next Statement back to the window's element shows the stop there, where it went, and the
     /// program then makes the window's XAML again from its start, stopping at the Width again.</summary>
-    private void Set_next_statement_from_a_stop_shown_short_of_its_point_shows_the_stop_where_it_went()
+    private void Set_next_statement_from_a_stop_shown_short_of_its_point_shows_the_stop_where_it_went(MainWindow window)
     {
-        MainWindow window = Opened();
         Assert.Null(window.OpenFile(Xaml));
         Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -165,7 +182,6 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
 
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debugging to end");
-        window.Close();
     }
 
     /// <summary>XamlIl counts lines as an XML reader does, ending one at a lone '\r' and at no U+0085, U+2028 or U+2029, so
@@ -297,7 +313,7 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
         Assert.True(text is { Source.Key: ValueSources.Local, Detail.English: "Caption" }, $"The caption's Text row named no binding: {text.Source.English} {text.Detail?.English}");
         Ui.TypeToDebugged(window, "rename");
         stop = Stopped(window, "the stop where the caption's binding sets its Text");
-        AssertAt(stop, Path.Combine(folder, "MainViewModel.cs"), Line(Path.Combine(folder, "MainViewModel.cs"), "PropertyChanged?.Invoke"));
+        AssertAt(stop, Path.Combine(Folder, "MainViewModel.cs"), Line(Path.Combine(Folder, "MainViewModel.cs"), "PropertyChanged?.Invoke"));
         Says(window, "by its binding Caption)");
         Resume(window);
 
@@ -308,7 +324,7 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
         window.Close();
     }
 
-    private MainWindow Opened() => Ui.OpenFolder(folder, 1400, 900, languageServer: false);
+    private MainWindow Opened() => project.Open(null, width: 1400, height: 900, languageServer: false);
 
     /// <summary>Break When Value Changes from a property's row of a control chosen in the Live Visual Tree: the property
     /// breakpoint it sets, or null when it took the one there away.</summary>
@@ -420,4 +436,18 @@ public sealed class XamlBreakpointsTests : IClassFixture<RestoredFolders>, IDisp
 
     /// <summary>Where (from zero) some text begins on a line (from zero) of a file.</summary>
     private static int Column(string file, int line, string text) => File.ReadAllLines(file)[line].IndexOf(text, StringComparison.Ordinal);
+
+    /// <summary>tests/Debuggees/XamlBreakpointsApp in a folder of its own, restored once for the class's tests.</summary>
+    public sealed class BreakpointsProject : SharedProject
+    {
+        public BreakpointsProject()
+            : base("xamlbreakpoints-")
+        {
+            AvaloniaApp.Debuggee(Folder, "XamlBreakpointsApp");
+            // The first build makes bin, which a reset would take for a file the test added: made now, the folder stays as reset.
+            Directory.CreateDirectory(PathOf("bin"));
+        }
+
+        public override ValueTask InitializeAsync() => new(PrepareAsync(byRealPath: true));
+    }
 }

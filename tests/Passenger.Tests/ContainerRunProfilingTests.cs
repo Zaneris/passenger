@@ -91,6 +91,7 @@ public sealed class ContainerRunProfilingTests(ContainerRunDebuggingTests.Tools 
     {
         Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
         (string folder, string project) = Shop("profile");
+        Restore.Run(Path.Combine(folder, "Shop.slnx"));
         MainWindow window = ContainerRunsTests.Open(folder);
         RunConfiguration marked = window.Configurations.First(c => c.Kind == RunKind.Compose).Copied() with
         {
@@ -156,6 +157,7 @@ public sealed class ContainerRunProfilingTests(ContainerRunDebuggingTests.Tools 
     {
         Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
         (string folder, string project) = ContainerRunsTests.Shop("metrics");
+        Restore.Run(Path.Combine(folder, "Shop.slnx"));
         MainWindow window = ContainerRunsTests.Open(folder);
         Assert.True(window.SelectConfiguration(window.Configurations.First(c => c.Kind == RunKind.Compose).Name));
         try

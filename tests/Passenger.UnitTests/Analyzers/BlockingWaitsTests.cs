@@ -66,19 +66,22 @@ public class BlockingWaitsTests
     private static string Within(string type, string code) =>
         $"public static class {type} {{ public static async Task<int> AskAsync(Task<int> task) {{ {code} await Task.Yield(); return 0; }} }}";
 
+    private static readonly CSharpParseOptions ParseOptions = new(LanguageVersion.Latest);
+
+    private static readonly CSharpCompilation Base = CSharpCompilation.Create("Waits", [], PlatformReferences.System,
+        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+
+    private static readonly ImmutableArray<DiagnosticAnalyzer> Analyzers = [new BlockingWaits()];
+
     /// <summary>The text of each place PSG0004 flags in the code, prefixed with the type it is in where
     /// <paramref name="located"/>; the code compiled with no error first, so a case that does not compile fails as such.</summary>
     private static async Task<List<string>> FlaggedAsync(string code, bool located = false)
     {
-        SyntaxTree tree = CSharpSyntaxTree.ParseText("using System;\nusing System.Threading;\nusing System.Threading.Tasks;\n" + code,
-            new CSharpParseOptions(LanguageVersion.Latest));
-        IEnumerable<MetadataReference> references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
-            .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
-            .Select(p => MetadataReference.CreateFromFile(p));
-        CSharpCompilation compilation = CSharpCompilation.Create("Waits", [tree], references, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        SyntaxTree tree = CSharpSyntaxTree.ParseText("using System;\nusing System.Threading;\nusing System.Threading.Tasks;\n" + code, ParseOptions);
+        CSharpCompilation compilation = Base.AddSyntaxTrees(tree);
         Diagnostic[] errors = [.. compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)];
         Assert.True(errors.Length == 0, $"The case does not compile:\n{code}\n{string.Join('\n', errors.Select(e => e.ToString()))}");
-        ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers([new BlockingWaits()]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+        ImmutableArray<Diagnostic> found = await compilation.WithAnalyzers(Analyzers).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
         return [.. found.Where(d => d.Id == "PSG0004").OrderBy(d => d.Location.SourceSpan.Start).Select(d =>
         {
             SyntaxNode node = tree.GetRoot().FindNode(d.Location.SourceSpan);

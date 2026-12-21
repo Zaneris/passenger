@@ -72,7 +72,7 @@ public sealed class BddStepRunTests : IDisposable
 
     internal void After_a_run_each_step_shows_its_outcome_the_failure_its_words_and_stack_and_an_example_row_runs_alone()
     {
-        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900);
+        MainWindow window = Ui.OpenFolder(folder, width: 1400, height: 900, languageServer: false);
         try
         {
             Assert.Null(window.OpenFile(FeatureFile));

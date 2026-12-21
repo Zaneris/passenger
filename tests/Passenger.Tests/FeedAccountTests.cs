@@ -47,6 +47,7 @@ public sealed class FeedAccountTests : IDisposable
         await using AccountFeed another = new(["NTLM"], "alice");
         Task<string?> asking = VersionAsync(Client(another, new FeedCredentials("alice", "secret", ["ntlm"])));
         await asking.Ended();
+        _ = asking.Exception;
         Assert.True(another.Sent.All(s => !s.StartsWith("Basic", StringComparison.Ordinal)), $"Credentials for NTLM alone were sent as {string.Join(" | ", another.Sent)}");
     }
 
@@ -61,6 +62,7 @@ public sealed class FeedAccountTests : IDisposable
         }
         Task<string?> asking = VersionAsync(Client(feed, null));
         await asking.Ended();
+        _ = asking.Exception;
         if (OperatingSystem.IsWindows())
         {
             Assert.Equal("3.0.0", await asking);
@@ -123,11 +125,14 @@ public sealed class FeedAccountTests : IDisposable
         // The sources read again give the same credentials anew, as a nuget.config read again does.
         Task<string?> again = VersionAsync(Client(feed, new FeedCredentials("CORP\\mallory", "stale")));
         await again.Ended();
+        _ = again.Exception;
         Assert.True(again.IsFaulted && feed.SignedIn.Count == 1 && feed.Sent.Count(s => s.StartsWith("Basic", StringComparison.Ordinal)) == 1,
             $"Nine requests with credentials the feed refused signed in {feed.SignedIn.Count} times and sent the password as Basic "
             + $"{feed.Sent.Count(s => s.StartsWith("Basic", StringComparison.Ordinal))} times, where the first refusal holds for the session: {string.Join(" | ", feed.Sent)}");
         FeedSignIns.Forget();
-        await VersionAsync(client).Ended();
+        Task<string?> refreshed = VersionAsync(client);
+        await refreshed.Ended();
+        _ = refreshed.Exception;
         Assert.True(feed.SignedIn.Count == 2, $"After the person's Refresh the refused credentials signed in {feed.SignedIn.Count - 1} times more, where Refresh tries them once again");
     }
 

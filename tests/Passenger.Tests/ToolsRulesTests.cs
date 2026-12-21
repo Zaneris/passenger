@@ -455,7 +455,8 @@ public sealed partial class ToolsRulesTests
         (string Program, Regex Written, bool InTests, string? FileNames)[] notations = Notations();
         HashSet<(string, string?, string)> used = [];
         List<string> found = [];
-        foreach (string file in files.Where(f => !f.EndsWith("lock.json", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        // Lock files and TestTimes.json carry generated package hashes or measured durations, never hardcoded tool versions.
+        foreach (string file in files.Where(f => !f.EndsWith("lock.json", StringComparison.Ordinal) && f != "tests/Passenger.Tests/TestTimes.json").Order(StringComparer.Ordinal))
         {
             byte[] bytes = File.ReadAllBytes(Path.Combine(root, file));
             if (bytes.AsSpan(0, Math.Min(bytes.Length, 8000)).Contains((byte)0))

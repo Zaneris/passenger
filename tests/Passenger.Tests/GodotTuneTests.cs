@@ -18,7 +18,7 @@ namespace Passenger.Tests;
 /// changed is marked with what it was, Keep writes the scene's line or the C# [Export] default after showing it, one step
 /// of Undo each, and the values left unkept are listed as the game stops. Godot runs headless, its user folders the run's;
 /// without a Godot 4 .NET build each test skips saying why. Its game runs and is stopped, so run alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class GodotTuneTests : IClassFixture<GodotTuneTests.Game>
 {
     private readonly Game game;

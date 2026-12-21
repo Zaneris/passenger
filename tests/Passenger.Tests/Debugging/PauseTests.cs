@@ -17,13 +17,11 @@ public class PauseTests(ITestOutputHelper testOutputHelper)
     /// on the iteration its condition matches or where its exception was thrown.</summary>
     [Gate]
     [Fact]
-    public async Task The_gates_pauses_hold_as_one_flow()
-    {
-        await Flow.StepApartAsync("Pause stops a looping program in its loop and a second pause after continuing does too", () => new PauseTests(testOutputHelper), t => t.Pause_stops_a_looping_program_in_its_loop_and_a_second_pause_after_continuing_does_too());
-        await Flow.StepApartAsync("a value paused in a sleep shows its type and fields where its ToString cannot run and a step comes back to the loop", () => new PauseTests(testOutputHelper), t => t.A_value_paused_in_a_sleep_shows_its_type_and_fields_where_its_ToString_cannot_run_and_a_step_comes_back_to_the_loop());
-        await Flow.StepApartAsync("a condition that calls a method stops a parallel loop on its matching iteration", () => new PauseTests(testOutputHelper), t => t.A_condition_that_calls_a_method_stops_a_parallel_loop_on_its_matching_iteration());
-        await Flow.StepApartAsync("an exception in a parallel loop whose iterations test a condition stops where it was thrown", () => new PauseTests(testOutputHelper), t => t.An_exception_in_a_parallel_loop_whose_iterations_test_a_condition_stops_where_it_was_thrown());
-    }
+    public Task The_gates_pauses_hold_as_one_flow() => Flow.ApartAllAsync(TestRun.TimeScale > 1 ? 1 : 4, () => new PauseTests(testOutputHelper),
+        ("Pause stops a looping program in its loop and a second pause after continuing does too", t => t.Pause_stops_a_looping_program_in_its_loop_and_a_second_pause_after_continuing_does_too()),
+        ("a value paused in a sleep shows its type and fields where its ToString cannot run and a step comes back to the loop", t => t.A_value_paused_in_a_sleep_shows_its_type_and_fields_where_its_ToString_cannot_run_and_a_step_comes_back_to_the_loop()),
+        ("a condition that calls a method stops a parallel loop on its matching iteration", t => t.A_condition_that_calls_a_method_stops_a_parallel_loop_on_its_matching_iteration()),
+        ("an exception in a parallel loop whose iterations test a condition stops where it was thrown", t => t.An_exception_in_a_parallel_loop_whose_iterations_test_a_condition_stops_where_it_was_thrown()));
 
     private async Task Pause_stops_a_looping_program_in_its_loop_and_a_second_pause_after_continuing_does_too()
     {
@@ -77,15 +75,18 @@ public class PauseTests(ITestOutputHelper testOutputHelper)
     [Fact]
     public async Task A_pause_or_an_evaluation_holds_each_thread_where_it_stands_and_lets_it_go_whole()
     {
-        await Flow.StepApartAsync<PauseTests>("a step over from a pause in a sleep comes back as the sleep returns, with Just My Code", () => new PauseTests(testOutputHelper), t => t.A_step_from_a_pause_in_a_sleep_comes_back_as_the_sleep_returns_on_the_turn_it_was_paused_on(DapCommands.Next, true));
-        await Flow.StepApartAsync<PauseTests>("a step into from a pause in a sleep comes back as the sleep returns, without Just My Code", () => new PauseTests(testOutputHelper), t => t.A_step_from_a_pause_in_a_sleep_comes_back_as_the_sleep_returns_on_the_turn_it_was_paused_on(DapCommands.StepIn, false));
+        int concurrency = TestRun.TimeScale > 1 ? 1 : 4;
+        await Flow.ApartAllAsync(concurrency, () => new PauseTests(testOutputHelper),
+            ("a step over from a pause in a sleep comes back as the sleep returns, with Just My Code", t => t.A_step_from_a_pause_in_a_sleep_comes_back_as_the_sleep_returns_on_the_turn_it_was_paused_on(DapCommands.Next, true)),
+            ("a step into from a pause in a sleep comes back as the sleep returns, without Just My Code", t => t.A_step_from_a_pause_in_a_sleep_comes_back_as_the_sleep_returns_on_the_turn_it_was_paused_on(DapCommands.StepIn, false)),
+            ("an evaluation waiting on a lock another thread holds runs again with every thread let go", t => t.An_evaluation_waiting_on_a_lock_another_thread_holds_runs_again_with_every_thread_let_go()),
+            ("a parallel loop's condition whose evaluations hold no other thread still stops on its matching iteration", t => t.A_parallel_loops_condition_whose_evaluations_hold_no_other_thread_still_stops_on_its_matching_iteration()),
+            ("a thread started while a condition is evaluated waits with the others and stops at its breakpoint's first pass", t => t.A_thread_started_while_a_condition_is_evaluated_waits_with_the_others_and_stops_at_its_breakpoints_first_pass()),
+            ("a thread an evaluation's hold misses is held where its breakpoint is put off and stops on that pass", t => t.A_thread_an_evaluations_hold_misses_is_held_where_its_breakpoint_is_put_off_and_stops_on_that_pass()),
+            ("a breakpoint whose handling fails stops where its thread stands saying why and so does one met during an evaluation", t => t.A_breakpoint_whose_handling_fails_stops_where_its_thread_stands_saying_why_and_so_does_one_met_during_an_evaluation()),
+            ("an event that stops nothing whose handling fails lets the program go on saying why", t => t.An_event_that_stops_nothing_whose_handling_fails_lets_the_program_go_on_saying_why()));
+        // Kept serial so its spinning Counter.Next evaluation does not contend with the other steps' evaluations.
         await Flow.StepApartAsync<PauseTests>("listing an object's properties leaves the other threads where they were and an evaluation waiting on one is stopped saying why", () => new PauseTests(testOutputHelper), t => t.Listing_an_objects_properties_leaves_the_other_threads_where_they_were_and_an_evaluation_waiting_on_one_is_stopped_saying_why());
-        await Flow.StepApartAsync<PauseTests>("an evaluation waiting on a lock another thread holds runs again with every thread let go", () => new PauseTests(testOutputHelper), t => t.An_evaluation_waiting_on_a_lock_another_thread_holds_runs_again_with_every_thread_let_go());
-        await Flow.StepApartAsync<PauseTests>("a parallel loop's condition whose evaluations hold no other thread still stops on its matching iteration", () => new PauseTests(testOutputHelper), t => t.A_parallel_loops_condition_whose_evaluations_hold_no_other_thread_still_stops_on_its_matching_iteration());
-        await Flow.StepApartAsync<PauseTests>("a thread started while a condition is evaluated waits with the others and stops at its breakpoint's first pass", () => new PauseTests(testOutputHelper), t => t.A_thread_started_while_a_condition_is_evaluated_waits_with_the_others_and_stops_at_its_breakpoints_first_pass());
-        await Flow.StepApartAsync<PauseTests>("a thread an evaluation's hold misses is held where its breakpoint is put off and stops on that pass", () => new PauseTests(testOutputHelper), t => t.A_thread_an_evaluations_hold_misses_is_held_where_its_breakpoint_is_put_off_and_stops_on_that_pass());
-        await Flow.StepApartAsync<PauseTests>("a breakpoint whose handling fails stops where its thread stands saying why and so does one met during an evaluation", () => new PauseTests(testOutputHelper), t => t.A_breakpoint_whose_handling_fails_stops_where_its_thread_stands_saying_why_and_so_does_one_met_during_an_evaluation());
-        await Flow.StepApartAsync<PauseTests>("an event that stops nothing whose handling fails lets the program go on saying why", () => new PauseTests(testOutputHelper), t => t.An_event_that_stops_nothing_whose_handling_fails_lets_the_program_go_on_saying_why());
     }
 
     /// <summary>A step from a pause in the sleep, the thread in the library's code calling native code, comes back as the

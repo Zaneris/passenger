@@ -24,13 +24,11 @@ public class ByRefSlotsTests(ITestOutputHelper testOutputHelper)
     /// in parameter takes a value written into the caller's struct; a condition on a ref parameter stops only where it
     /// holds; a struct method's this evaluates and is assigned.</summary>
     [Fact]
-    public async Task A_by_reference_slot_evaluates_and_takes_a_value_where_it_refers_to()
-    {
-        await Flow.StepApartAsync<ByRefSlotsTests>("ref out and in parameters and a ref local evaluate and take a value where they refer to", () => new ByRefSlotsTests(testOutputHelper), t => t.Ref_out_and_in_parameters_and_a_ref_local_evaluate_and_take_a_value_where_they_refer_to());
-        await Flow.StepApartAsync<ByRefSlotsTests>("a member of an in parameter takes a value written into the caller's struct", () => new ByRefSlotsTests(testOutputHelper), t => t.A_member_of_an_in_parameter_takes_a_value_written_into_the_callers_struct());
-        await Flow.StepApartAsync<ByRefSlotsTests>("a condition on a ref parameter stops only where it holds", () => new ByRefSlotsTests(testOutputHelper), t => t.A_condition_on_a_ref_parameter_stops_only_where_it_holds());
-        await Flow.StepApartAsync<ByRefSlotsTests>("a struct method's this evaluates and is assigned", () => new ByRefSlotsTests(testOutputHelper), t => t.A_struct_methods_this_evaluates_and_is_assigned());
-    }
+    public Task A_by_reference_slot_evaluates_and_takes_a_value_where_it_refers_to() => Flow.ApartAllAsync(4, () => new ByRefSlotsTests(testOutputHelper),
+        ("ref out and in parameters and a ref local evaluate and take a value where they refer to", t => t.Ref_out_and_in_parameters_and_a_ref_local_evaluate_and_take_a_value_where_they_refer_to()),
+        ("a member of an in parameter takes a value written into the caller's struct", t => t.A_member_of_an_in_parameter_takes_a_value_written_into_the_callers_struct()),
+        ("a condition on a ref parameter stops only where it holds", t => t.A_condition_on_a_ref_parameter_stops_only_where_it_holds()),
+        ("a struct method's this evaluates and is assigned", t => t.A_struct_methods_this_evaluates_and_is_assigned()));
 
     /// <summary>A ref, an out and an in parameter and a ref local evaluate and take a value, the program reading back each
     /// value set where the slot refers to: the caller's variable, the array's element.</summary>

@@ -11,7 +11,7 @@ namespace Passenger.Tests;
 /// on Enter, a misspelt binding, a drop-down and a list to scroll), written into a folder of the test's own and restored
 /// from the run's feed; then a Windows Forms app, tests/Debuggees/FormsTreeApp, much the same with a menu. Both run on
 /// Windows alone, so elsewhere the test skips.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpWpfAppTests : McpRig
 {
     /// <summary>A WPF app and a Windows Forms app as agents test them, one after the other.</summary>

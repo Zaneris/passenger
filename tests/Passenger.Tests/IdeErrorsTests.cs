@@ -14,20 +14,28 @@ namespace Passenger.Tests;
 /// that ends on its own (as it starts too), or stops answering, is started again with the open files, one that keeps
 /// ending is left stopped until a person starts it again, and one still starting when its folder closes is ended, as is
 /// one a window test that failed left loading.</summary>
-public sealed class IdeErrorsTests : IDisposable
+public sealed class IdeErrorsTests : IClassFixture<RestoredFolders>, IDisposable
 {
     /// <summary>What the C# language server's command line names it by.</summary>
     private const string RoslynServer = "Microsoft.CodeAnalysis.LanguageServer";
 
+    private readonly RestoredFolders restored;
     private readonly string folder = TestFolders.Create("errors-");
+    private readonly List<string> extraFolders = [];
 
     /// <summary>The language servers' logs from before the test, in the log folder the whole run shares.</summary>
     private readonly HashSet<string> earlierServers = [.. AllServerLogs()];
+
+    public IdeErrorsTests(RestoredFolders restored) => this.restored = restored;
 
     public void Dispose()
     {
         IdeErrors.Clear();
         TestFolders.Delete(folder);
+        foreach (string extra in extraFolders)
+        {
+            TestFolders.Delete(extra);
+        }
     }
 
     /// <summary>The gate's checks of the IDE's errors but its rule over src, as one flow: a command or a change handler
@@ -37,13 +45,29 @@ public sealed class IdeErrorsTests : IDisposable
     [AvaloniaFact]
     public void The_gates_IDE_errors_hold_as_one_flow()
     {
-        Flow.StepApart<IdeErrorsTests>("a command that throws leaves the window up with the error in the log and the status bar", t => t.A_command_that_throws_leaves_the_window_up_with_the_error_in_the_log_and_the_status_bar());
-        Flow.StepApart<IdeErrorsTests>("a handler of a files changes that throws leaves those after it in step with the text", t => t.A_handler_of_a_files_changes_that_throws_leaves_those_after_it_in_step_with_the_text());
-        Flow.StepApart<IdeErrorsTests>("the same error again and again is one row with its count and a log rotated under its size cap", t => t.The_same_error_again_and_again_is_one_row_with_its_count_and_a_log_rotated_under_its_size_cap());
-        Flow.StepApart<IdeErrorsTests>("past a hundred different errors the rest are only in the log and the count says there are more", t => t.Past_a_hundred_different_errors_the_rest_are_only_in_the_log_and_the_count_says_there_are_more());
-        Flow.StepApart<IdeErrorsTests>("a window test in which the ide caught an error fails naming it", t => t.A_window_test_in_which_the_ide_caught_an_error_fails_naming_it());
-        Flow.StepApart<IdeErrorsTests>("a window closed before its folders projects are found starts no language server", t => t.A_window_closed_before_its_folders_projects_are_found_starts_no_language_server());
-        Flow.StepApart<IdeErrorsTests>("a language server that ends during its start is started again saying so", t => t.A_language_server_that_ends_during_its_start_is_started_again_saying_so());
+        restored.Expect(1);
+        File.WriteAllText(Path.Combine(folder, "One.cs"), "class One { }\n");
+        File.WriteAllText(Path.Combine(folder, "Two.cs"), "class Two { }\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false, autosaves: false);
+        try
+        {
+            Flow.Step("a command that throws leaves the window up with the error in the log and the status bar", () => A_command_that_throws_leaves_the_window_up_with_the_error_in_the_log_and_the_status_bar(window));
+            ResetErrorWindow(window);
+            Flow.Step("a handler of a files changes that throws leaves those after it in step with the text", () => A_handler_of_a_files_changes_that_throws_leaves_those_after_it_in_step_with_the_text(window));
+            ResetErrorWindow(window);
+            Flow.Step("the same error again and again is one row with its count and a log rotated under its size cap", () => The_same_error_again_and_again_is_one_row_with_its_count_and_a_log_rotated_under_its_size_cap(window));
+            ResetErrorWindow(window);
+            Flow.Step("past a hundred different errors the rest are only in the log and the count says there are more", () => Past_a_hundred_different_errors_the_rest_are_only_in_the_log_and_the_count_says_there_are_more(window));
+            ResetErrorWindow(window);
+            Flow.Step("a window test in which the ide caught an error fails naming it", A_window_test_in_which_the_ide_caught_an_error_fails_naming_it);
+        }
+        finally
+        {
+            IdeErrors.Clear();
+            window.Close();
+        }
+        Flow.StepApart("a window closed before its folders projects are found starts no language server", () => new IdeErrorsTests(restored), t => t.A_window_closed_before_its_folders_projects_are_found_starts_no_language_server());
+        Flow.StepApart("a language server that ends during its start is started again saying so", () => new IdeErrorsTests(restored), t => t.A_language_server_that_ends_during_its_start_is_started_again_saying_so());
     }
 
     /// <summary>An error in what Replace All, Abort Merge or the question of a file changed on disk set going is shown
@@ -52,12 +76,29 @@ public sealed class IdeErrorsTests : IDisposable
     [AvaloniaFact]
     public void An_error_in_work_the_window_set_going_is_shown_and_logged_as_it_happens()
     {
-        Flow.StepApart<IdeErrorsTests>("an error in what replace all set going is shown and logged as it happens not once its task is collected", t => t.An_error_in_what_replace_all_set_going_is_shown_and_logged_as_it_happens_not_once_its_task_is_collected());
-        Flow.StepApart<IdeErrorsTests>("an error in what the Git menus Abort Merge set going is shown and logged as it happens and the merge stays", t => t.An_error_in_what_the_Git_menus_Abort_Merge_set_going_is_shown_and_logged_as_it_happens_and_the_merge_stays());
-        Flow.StepApart<IdeErrorsTests>("an error in the question a file changed here and on disk asks is shown and logged as it happens and the disk keeps its text", t => t.An_error_in_the_question_a_file_changed_here_and_on_disk_asks_is_shown_and_logged_as_it_happens_and_the_disk_keeps_its_text());
-        Flow.StepApart<IdeErrorsTests>("a change of an open files text asked off the windows thread is refused and its error names who asked", t => t.A_change_of_an_open_files_text_asked_off_the_windows_thread_is_refused_and_its_error_names_who_asked());
-        Flow.StepApart<IdeErrorsTests>("IDE Internal Errors is resized from its corner its details taking the height it gains", t => t.Ide_internal_errors_is_resized_from_its_corner_its_details_taking_the_height_it_gains());
-        Flow.StepApart<IdeErrorsTests>("Report in IDE Internal Errors and Helps Report a Problem open GitHubs new issue page filled in with nothing private and a long stack cut", t => t.Report_in_IDE_Internal_Errors_and_Helps_Report_a_Problem_open_GitHubs_new_issue_page_filled_in_with_nothing_private_and_a_long_stack_cut());
+        File.WriteAllText(Path.Combine(folder, "Alpha.cs"), "class Alpha { int count; }\n");
+        MainWindow window = Ui.OpenFolder(folder, width: 1200, height: 900, languageServer: false);
+        try
+        {
+            Flow.Step("an error in what replace all set going is shown and logged as it happens not once its task is collected", () => An_error_in_what_replace_all_set_going_is_shown_and_logged_as_it_happens_not_once_its_task_is_collected(window));
+            ResetErrorWindow(window);
+            Flow.Step("an error in what the Git menus Abort Merge set going is shown and logged as it happens and the merge stays", () => An_error_in_what_the_Git_menus_Abort_Merge_set_going_is_shown_and_logged_as_it_happens_and_the_merge_stays(window));
+            ResetErrorWindow(window);
+            Flow.Step("a change of an open files text asked off the windows thread is refused and its error names who asked", () => A_change_of_an_open_files_text_asked_off_the_windows_thread_is_refused_and_its_error_names_who_asked(window));
+            ResetErrorWindow(window);
+            Flow.Step("IDE Internal Errors is resized from its corner its details taking the height it gains", () => Ide_internal_errors_is_resized_from_its_corner_its_details_taking_the_height_it_gains(window));
+            ResetErrorWindow(window);
+            Flow.Step("an error in the question a file changed here and on disk asks is shown and logged as it happens and the disk keeps its text", () => An_error_in_the_question_a_file_changed_here_and_on_disk_asks_is_shown_and_logged_as_it_happens_and_the_disk_keeps_its_text(window));
+        }
+        finally
+        {
+            IdeErrors.Clear();
+            if (window.IsVisible)
+            {
+                window.Close();
+            }
+        }
+        Flow.StepApart("Report in IDE Internal Errors and Helps Report a Problem open GitHubs new issue page filled in with nothing private and a long stack cut", () => new IdeErrorsTests(restored), t => t.Report_in_IDE_Internal_Errors_and_Helps_Report_a_Problem_open_GitHubs_new_issue_page_filled_in_with_nothing_private_and_a_long_stack_cut());
     }
 
     /// <summary>Report in IDE Internal Errors opens GitHub's new issue page in the browser filled in with the chosen error,
@@ -190,11 +231,8 @@ public sealed class IdeErrorsTests : IDisposable
 
     /// <summary>IDE Internal Errors is resized from its frame's lower right corner as a window is: wider, and its details
     /// taller, so a long stack trace reads whole, never past the window nor smaller than it opened (#2293).</summary>
-    private void Ide_internal_errors_is_resized_from_its_corner_its_details_taking_the_height_it_gains()
+    private static void Ide_internal_errors_is_resized_from_its_corner_its_details_taking_the_height_it_gains(MainWindow window)
     {
-        MainWindow window = new() { Width = 1200, Height = 900 };
-        window.Show();
-        Ui.Settle();
         // Thrown on purpose, for the popup to list; cleared as the step ends.
         Dispatcher.UIThread.Post(() => throw new InvalidOperationException("A posted job went wrong"));
         Ui.Settle();
@@ -226,30 +264,70 @@ public sealed class IdeErrorsTests : IDisposable
         finally
         {
             IdeErrors.Clear();
-            window.Close();
         }
     }
 
-    /// <summary>A language server that ends, stops answering or ends at every start is started again with the open file
-    /// or left stopped saying so, another folder leaves only its own running, a request cancelled as it ends leaves no
-    /// error, and a window or test that ends leaves no server or work for the next, as one flow, each step in an
-    /// instance of its own.</summary>
+    /// <summary>A language server that ends, stops answering, works past its check, or grows past its memory cap is
+    /// handled and restarted cleanly.</summary>
     [AvaloniaFact]
-    public void A_language_server_that_ends_or_stops_answering_is_started_again_and_a_window_leaves_nothing_running()
+    public void A_language_server_that_ends_or_stops_answering_is_started_again()
     {
-        Flow.StepApart<IdeErrorsTests>("a language server that ends is started again each time with the open file and a log of its own beside the ides", t => t.A_language_server_that_ends_is_started_again_each_time_with_the_open_file_and_a_log_of_its_own_beside_the_ides());
-        Flow.StepApart<IdeErrorsTests>("opening another folder while csharp starts leaves only the new folders language server running", t => t.Opening_another_folder_while_csharp_starts_leaves_only_the_new_folders_language_server_running());
-        Flow.StepApart<IdeErrorsTests>("a window closed as its lone projects language server begins leaves none running", t => t.A_window_closed_as_its_lone_projects_language_server_begins_leaves_none_running());
-        Flow.StepApart<IdeErrorsTests>("a language server that stops answering is reported not responding and started again", t => t.A_language_server_that_stops_answering_is_reported_not_responding_and_started_again());
-        Flow.StepApart<IdeErrorsTests>("a language server at work past its check is waited for saying so and never started again", t => t.A_language_server_at_work_past_its_check_is_waited_for_saying_so_and_never_started_again());
-        Flow.StepApart<IdeErrorsTests>("a language server grown past what a helper may hold is ended and started again saying so once", t => t.A_language_server_grown_past_what_a_helper_may_hold_is_ended_and_started_again_saying_so_once());
-        Flow.StepApart<IdeErrorsTests>("a request cancelled as its language server ends leaves no error once collected", t => t.A_request_cancelled_as_its_language_server_ends_leaves_no_error_once_collected());
-        Flow.StepApart<IdeErrorsTests>("a language server that ends just as it starts is started again", t => t.A_language_server_that_ends_just_as_it_starts_is_started_again());
-        Flow.StepApart<IdeErrorsTests>("a language server that ends during every start is left stopped saying so and its words start it again", t => t.A_language_server_that_ends_during_every_start_is_left_stopped_saying_so_and_its_words_start_it_again());
-        Flow.StepApart<IdeErrorsTests>("call hierarchy asked while the language server starts again says why and the window shown before still opens a row after it", t => t.Call_hierarchy_asked_while_the_language_server_starts_again_says_why_and_the_window_shown_before_still_opens_a_row_after_it());
-        Flow.StepApart<IdeErrorsTests>("a window test that throws right after opening a project leaves no language server and no work for the next", t => t.A_window_test_that_throws_right_after_opening_a_project_leaves_no_language_server_and_no_work_for_the_next());
-        Flow.StepApart<IdeErrorsTests>("a window closed while a C sharp files parse after a key is held leaves the next window quiet", t => t.A_window_closed_while_a_C_sharp_files_parse_after_a_key_is_held_leaves_the_next_window_quiet());
-        Flow.StepApart<IdeErrorsTests>("a window test that closes its own window is over once what the window started has ended", t => t.A_window_test_that_closes_its_own_window_is_over_once_what_the_window_started_has_ended());
+        restored.Expect(1);
+        string shared = TakeProgram();
+        Passenger.App.CSharp.WarmServer warm = new();
+        try
+        {
+            Flow.Step("a language server that ends is started again each time with the open file and a log of its own beside the ides", () => A_language_server_that_ends_is_started_again_each_time_with_the_open_file_and_a_log_of_its_own_beside_the_ides(shared, warm));
+            Flow.Step("a language server that stops answering is reported not responding and started again", () => A_language_server_that_stops_answering_is_reported_not_responding_and_started_again(shared, warm));
+            Flow.Step("a language server at work past its check is waited for saying so and never started again", () => A_language_server_at_work_past_its_check_is_waited_for_saying_so_and_never_started_again(shared, warm));
+            Flow.Step("a language server grown past what a helper may hold is ended and started again saying so once", () => A_language_server_grown_past_what_a_helper_may_hold_is_ended_and_started_again_saying_so_once(shared, warm));
+        }
+        finally
+        {
+            DropWarm(warm);
+        }
+    }
+
+    /// <summary>Requests cancelled as a server ends, servers ending just as they start, and call hierarchy during a
+    /// server restart recover cleanly.</summary>
+    [AvaloniaFact]
+    public void A_language_server_restart_keeps_requests_and_call_hierarchy_clean()
+    {
+        restored.Expect(1);
+        string shared = TakeProgram();
+        Passenger.App.CSharp.WarmServer warm = new();
+        try
+        {
+            Flow.Step("a request cancelled as its language server ends leaves no error once collected", () => A_request_cancelled_as_its_language_server_ends_leaves_no_error_once_collected(shared, warm));
+            Flow.Step("a language server that ends just as it starts is started again", () => A_language_server_that_ends_just_as_it_starts_is_started_again(shared, warm));
+            Flow.Step("call hierarchy asked while the language server starts again says why and the window shown before still opens a row after it", () => Call_hierarchy_asked_while_the_language_server_starts_again_says_why_and_the_window_shown_before_still_opens_a_row_after_it(shared, warm));
+        }
+        finally
+        {
+            DropWarm(warm);
+        }
+    }
+
+    /// <summary>Switching folders or closing a window while C# starts, and servers failing on every start, leave no
+    /// orphaned servers behind.</summary>
+    [AvaloniaFact]
+    public void Opening_or_closing_folders_and_repeated_start_failures_leave_servers_consistent()
+    {
+        restored.Expect(4);
+        Flow.StepApart("opening another folder while csharp starts leaves only the new folders language server running", () => new IdeErrorsTests(restored), t => t.Opening_another_folder_while_csharp_starts_leaves_only_the_new_folders_language_server_running());
+        Flow.StepApart("a window closed as its lone projects language server begins leaves none running", () => new IdeErrorsTests(restored), t => t.A_window_closed_as_its_lone_projects_language_server_begins_leaves_none_running());
+        Flow.StepApart("a language server that ends during every start is left stopped saying so and its words start it again", () => new IdeErrorsTests(restored), t => t.A_language_server_that_ends_during_every_start_is_left_stopped_saying_so_and_its_words_start_it_again());
+    }
+
+    /// <summary>A window test that throws or closes its own window leaves no language server, held parse or pending
+    /// background work for the next test.</summary>
+    [AvaloniaFact]
+    public void A_window_leaves_no_language_server_or_parse_behind_after_close_or_failure()
+    {
+        restored.Expect(2);
+        Flow.StepApart("a window test that throws right after opening a project leaves no language server and no work for the next", () => new IdeErrorsTests(restored), t => t.A_window_test_that_throws_right_after_opening_a_project_leaves_no_language_server_and_no_work_for_the_next());
+        Flow.StepApart("a window closed while a C sharp files parse after a key is held leaves the next window quiet", () => new IdeErrorsTests(restored), t => t.A_window_closed_while_a_C_sharp_files_parse_after_a_key_is_held_leaves_the_next_window_quiet());
+        Flow.StepApart("a window test that closes its own window is over once what the window started has ended", () => new IdeErrorsTests(restored), t => t.A_window_test_that_closes_its_own_window_is_over_once_what_the_window_started_has_ended());
     }
 
     /// <summary>A rename that cannot write a file says so, and one whose write never lands takes the open file's change
@@ -257,8 +335,18 @@ public sealed class IdeErrorsTests : IDisposable
     [AvaloniaFact]
     public void A_rename_that_cannot_write_a_file_says_so_and_leaves_nothing_half_done()
     {
-        Flow.StepApart<IdeErrorsTests>("a rename that cannot write a file it changes says so in the status bar", t => t.A_rename_that_cannot_write_a_file_it_changes_says_so_in_the_status_bar());
-        Flow.StepApart<IdeErrorsTests>("a rename whose write to a file never lands takes back the open files change and leaves nothing to Undo", t => t.A_rename_whose_write_to_a_file_never_lands_takes_back_the_open_files_change_and_leaves_nothing_to_Undo());
+        restored.Expect(1);
+        string helper = PrepareHelperProject(out string project);
+        Passenger.App.CSharp.WarmServer warm = new();
+        try
+        {
+            Flow.Step("a rename that cannot write a file it changes says so in the status bar", () => A_rename_that_cannot_write_a_file_it_changes_says_so_in_the_status_bar(project, helper, warm));
+            Flow.Step("a rename whose write to a file never lands takes back the open files change and leaves nothing to Undo", () => A_rename_whose_write_to_a_file_never_lands_takes_back_the_open_files_change_and_leaves_nothing_to_Undo(project, helper, warm));
+        }
+        finally
+        {
+            DropWarm(warm);
+        }
     }
 
     /// <summary>On Windows a rename into a file another program holds, or its Undo, says it waits and lands once the
@@ -266,21 +354,22 @@ public sealed class IdeErrorsTests : IDisposable
     [AvaloniaFact]
     public void On_Windows_a_rename_or_its_Undo_into_a_held_file_waits_and_lands_once_it_is_let_go()
     {
-        Flow.StepApart<IdeErrorsTests>("a rename into a file another program holds says it waits and renamed once the file is let go", t => t.A_rename_into_a_file_another_program_holds_says_it_waits_and_renamed_once_the_file_is_let_go());
-        Flow.StepApart<IdeErrorsTests>("Undo of a rename whose file another program holds says it waits and undone once the file is let go", t => t.Undo_of_a_rename_whose_file_another_program_holds_says_it_waits_and_undone_once_the_file_is_let_go());
+        if (OperatingSystem.IsWindows())
+        {
+            restored.Expect(2);
+        }
+        Flow.Step("a rename into a file another program holds says it waits and renamed once the file is let go", A_rename_into_a_file_another_program_holds_says_it_waits_and_renamed_once_the_file_is_let_go);
+        Flow.StepApart("Undo of a rename whose file another program holds says it waits and undone once the file is let go", () => new IdeErrorsTests(restored), t => t.Undo_of_a_rename_whose_file_another_program_holds_says_it_waits_and_undone_once_the_file_is_let_go());
     }
 
-    private void A_command_that_throws_leaves_the_window_up_with_the_error_in_the_log_and_the_status_bar()
+    private static void A_command_that_throws_leaves_the_window_up_with_the_error_in_the_log_and_the_status_bar(MainWindow window)
     {
-        File.WriteAllText(Path.Combine(folder, "One.cs"), "class One { }\n");
-        File.WriteAllText(Path.Combine(folder, "Two.cs"), "class Two { }\n");
-        MainWindow window = Ui.OpenFolder(folder);
         window.OpenFile("One.cs");
         window.OpenFile("Two.cs");
         Ui.Settle();
         IdeErrors.Clear();
         bool thrown = false;
-        window.EditorArea.ActiveChanged += (_, _) =>
+        EventHandler onActiveChanged = (_, _) =>
         {
             if (!thrown)
             {
@@ -288,42 +377,49 @@ public sealed class IdeErrorsTests : IDisposable
                 throw new InvalidOperationException("Next Tab went wrong");
             }
         };
+        window.EditorArea.ActiveChanged += onActiveChanged;
+        try
+        {
+            Ui.Run(window, AppActions.NextTab);
+            // And one thrown from work posted to the UI thread, as a click's handler runs.
+            Dispatcher.UIThread.Post(() => throw new FormatException("A posted job went wrong"));
+            Ui.Settle();
 
-        Ui.Run(window, AppActions.NextTab);
-        // And one thrown from work posted to the UI thread, as a click's handler runs.
-        Dispatcher.UIThread.Post(() => throw new FormatException("A posted job went wrong"));
-        Ui.Settle();
+            Assert.True(window.IsVisible);
+            string log = Ui.IdeLog();
+            Assert.Contains("Next Tab went wrong", log);
+            Assert.Contains("A posted job went wrong", log);
+            Assert.Contains(IdeErrors.Errors, e => e.Kind == "InvalidOperationException" && e.Message == "Next Tab went wrong");
+            // Once only, though the posted job's task, faulted with it and never awaited, reaches the finalizer.
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Ui.Settle();
+            IdeError posted = Assert.Single(IdeErrors.Errors, e => e.Kind == "FormatException" && e.Message == "A posted job went wrong");
+            Assert.True(posted.Count == 1, $"One exception reported twice (the dispatcher's, then its task's) was counted {posted.Count} times");
+            Assert.Equal("IDE error: A posted job went wrong", window.Status);
 
-        Assert.True(window.IsVisible);
-        string log = Ui.IdeLog();
-        Assert.Contains("Next Tab went wrong", log);
-        Assert.Contains("A posted job went wrong", log);
-        Assert.Contains(IdeErrors.Errors, e => e.Kind == "InvalidOperationException" && e.Message == "Next Tab went wrong");
-        // Once only, though the posted job's task, faulted with it and never awaited, reaches the finalizer.
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        Ui.Settle();
-        IdeError posted = Assert.Single(IdeErrors.Errors, e => e.Kind == "FormatException" && e.Message == "A posted job went wrong");
-        Assert.True(posted.Count == 1, $"One exception reported twice (the dispatcher's, then its task's) was counted {posted.Count} times");
-        Assert.Equal("IDE error: A posted job went wrong", window.Status);
-
-        Assert.Equal("One.cs", window.EditorArea.Active!.Name);
-        Ui.Run(window, AppActions.NextTab);
-        Assert.Equal("Two.cs", window.EditorArea.Active!.Name);
-        window.ShowErrors();
-        Ui.Settle();
-        Assert.IsType<ErrorsPopup>(window.Popup);
-        // Thrown on purpose: the check that fails a test over a caught error is not to see these.
-        IdeErrors.Clear();
-        window.Close();
+            Assert.Equal("One.cs", window.EditorArea.Active!.Name);
+            Ui.Run(window, AppActions.NextTab);
+            Assert.Equal("Two.cs", window.EditorArea.Active!.Name);
+            window.ShowErrors();
+            Ui.Settle();
+            Assert.IsType<ErrorsPopup>(window.Popup);
+            // Thrown on purpose: the check that fails a test over a caught error is not to see these.
+            IdeErrors.Clear();
+        }
+        finally
+        {
+            window.EditorArea.ActiveChanged -= onActiveChanged;
+        }
     }
 
     /// <summary>A handler of a file's changes that throws is an error the IDE shows, and every handler after it still hears
     /// of the change: the file's parse keeps up with the keys, the first of which the handler threw on.</summary>
-    private void A_handler_of_a_files_changes_that_throws_leaves_those_after_it_in_step_with_the_text()
+    private void A_handler_of_a_files_changes_that_throws_leaves_those_after_it_in_step_with_the_text(MainWindow window)
     {
-        File.WriteAllText(Path.Combine(folder, "One.cs"), "class One { }\n");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        string changed = NewStepFolder();
+        File.WriteAllText(Path.Combine(changed, "One.cs"), "class One { }\n");
+        Ui.SwitchFolder(window, changed);
         window.OpenFile("One.cs");
         Ui.Settle();
         IdeErrors.Clear();
@@ -352,13 +448,11 @@ public sealed class IdeErrorsTests : IDisposable
         Assert.Contains(IdeErrors.Errors, e => e.Kind == "InvalidOperationException" && e.Message == "A change's handler went wrong");
         // Thrown on purpose: the check that fails a test over a caught error is not to see it.
         IdeErrors.Clear();
-        window.Close();
+        document.Reload(overUnsaved: true);
     }
 
-    private void An_error_in_what_replace_all_set_going_is_shown_and_logged_as_it_happens_not_once_its_task_is_collected()
+    private void An_error_in_what_replace_all_set_going_is_shown_and_logged_as_it_happens_not_once_its_task_is_collected(MainWindow window)
     {
-        File.WriteAllText(Path.Combine(folder, "Alpha.cs"), "class Alpha { int count; }\n");
-        MainWindow window = Ui.OpenFolder(folder);
         Passenger.App.Navigation.FindInFilesPopup popup = window.ShowFindInFiles(replace: true)!;
         popup.Text = "count";
         Task searching = popup.SearchAsync();
@@ -381,17 +475,17 @@ public sealed class IdeErrorsTests : IDisposable
         Assert.Equal("class Alpha { int count; }\n", File.ReadAllText(Path.Combine(folder, "Alpha.cs")));
         // Thrown on purpose: the check that fails a test over a caught error is not to see it.
         IdeErrors.Clear();
-        window.Close();
     }
 
     /// <summary>A change of an open file's text, in its editor or in a tab behind, or of a console's, asked off the window's
     /// thread changes nothing, and the error shown names what asked, not only the editor it would have drawn wrongly
     /// (#3150).</summary>
-    private void A_change_of_an_open_files_text_asked_off_the_windows_thread_is_refused_and_its_error_names_who_asked()
+    private void A_change_of_an_open_files_text_asked_off_the_windows_thread_is_refused_and_its_error_names_who_asked(MainWindow window)
     {
-        File.WriteAllText(Path.Combine(folder, "Behind.cs"), "class One { }\n");
-        File.WriteAllText(Path.Combine(folder, "Shown.cs"), "class One { }\n");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        string stepFolder = NewStepFolder();
+        File.WriteAllText(Path.Combine(stepFolder, "Behind.cs"), "class One { }\n");
+        File.WriteAllText(Path.Combine(stepFolder, "Shown.cs"), "class One { }\n");
+        Ui.SwitchFolder(window, stepFolder);
         window.OpenFile("Behind.cs");
         window.OpenFile("Shown.cs");
         Ui.Settle();
@@ -409,28 +503,28 @@ public sealed class IdeErrorsTests : IDisposable
         Assert.IsType<Passenger.Text.OffThreadChangeException>(console);
         // Refused on purpose: the check that fails a test over a caught error is not to see it.
         IdeErrors.Clear();
-        window.Close();
     }
 
     /// <summary>A line put at a text's start, as a caller off the window's thread would.</summary>
     private static void AskedOffTheThread(Passenger.Text.TextDocument text) =>
         text.Edit([new Passenger.Text.TextEdit(0, 0, "// off the thread\n")], Passenger.Text.SelectionSet.Single(0), Passenger.Text.SelectionSet.Single(0));
 
-    private void An_error_in_what_the_Git_menus_Abort_Merge_set_going_is_shown_and_logged_as_it_happens_and_the_merge_stays()
+    private void An_error_in_what_the_Git_menus_Abort_Merge_set_going_is_shown_and_logged_as_it_happens_and_the_merge_stays(MainWindow window)
     {
-        string shop = Path.Combine(folder, "Shop.cs");
+        string repo = NewStepFolder();
+        string shop = Path.Combine(repo, "Shop.cs");
         File.WriteAllText(shop, "class Shop { int count; }\n");
-        TestGit.Init(folder);
-        TestGit.Run(folder, "switch", "-q", "-c", "feature");
+        TestGit.Init(repo);
+        TestGit.Run(repo, "switch", "-q", "-c", "feature");
         File.WriteAllText(shop, "class Shop { short count; }\n");
-        TestGit.Run(folder, "commit", "-q", "-am", "Short");
-        TestGit.Run(folder, "switch", "-q", "main");
+        TestGit.Run(repo, "commit", "-q", "-am", "Short");
+        TestGit.Run(repo, "switch", "-q", "main");
         File.WriteAllText(shop, "class Shop { long count; }\n");
-        TestGit.Run(folder, "commit", "-q", "-am", "Long");
+        TestGit.Run(repo, "commit", "-q", "-am", "Long");
         Passenger.Core.ChildResult merging = Ui.Await(Waiting.Apart(() => Passenger.Core.ChildProcesses.RunAsync(
-            Passenger.Core.ChildProcesses.Command("git", ["merge", "feature"], folder), limit: TimeSpan.FromMinutes(1).Scaled())), "git merge feature");
+            Passenger.Core.ChildProcesses.Command("git", ["merge", "feature"], repo), limit: TimeSpan.FromMinutes(1).Scaled())), "git merge feature");
         Assert.False(merging.Succeeded, $"git merge was to stop for its conflict: {merging.Output}");
-        MainWindow window = Ui.OpenFolder(folder);
+        Ui.SwitchFolder(window, repo);
         Ui.Landed(() => window.CommitView.Rows.OfType<CommitGroup>().Any(g => g.Name == "Merge Conflicts"), "the merge's conflict");
         IdeErrors.Clear();
         // The question fails after the action has returned, as work it awaits would.
@@ -447,17 +541,17 @@ public sealed class IdeErrorsTests : IDisposable
             $"Abort Merge's error went unreported until its task would be collected; the IDE's errors: {string.Join("; ", IdeErrors.Errors.Select(e => e.Message))}");
         Assert.Equal("IDE error: Abort Merge's question went wrong", window.Status);
         Assert.Contains("Abort Merge's question went wrong", Ui.IdeLog(), StringComparison.Ordinal);
-        Assert.True(File.Exists(Path.Combine(folder, ".git", "MERGE_HEAD")), "The merge was aborted though its question failed");
+        Assert.True(File.Exists(Path.Combine(repo, ".git", "MERGE_HEAD")), "The merge was aborted though its question failed");
         // Thrown on purpose: the check that fails a test over a caught error is not to see it.
         IdeErrors.Clear();
-        window.Close();
     }
 
-    private void An_error_in_the_question_a_file_changed_here_and_on_disk_asks_is_shown_and_logged_as_it_happens_and_the_disk_keeps_its_text()
+    private void An_error_in_the_question_a_file_changed_here_and_on_disk_asks_is_shown_and_logged_as_it_happens_and_the_disk_keeps_its_text(MainWindow window)
     {
-        string path = Path.Combine(folder, "One.cs");
+        string conflictFolder = NewStepFolder();
+        string path = Path.Combine(conflictFolder, "One.cs");
         File.WriteAllText(path, "class One { }\n");
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        Ui.SwitchFolder(window, conflictFolder);
         window.OpenFile("One.cs");
         Ui.Settle();
         IdeErrors.Clear();
@@ -490,41 +584,12 @@ public sealed class IdeErrorsTests : IDisposable
         Assert.DoesNotContain(window, PassengerApp.Windows);
     }
 
-    /// <summary>Every place src's code lets go of a task it started (DroppedTasks): a discard, a call as a statement, a
-    /// lambda for a delegate that returns nothing, a continuation that only marks a fault seen among them (that is
-    /// UnawaitedWork.Dismiss's), a timed wait's own task waited on through Ended. Passed over: a folder of no .NET
-    /// project (the debugger's relay is C), a project not built, the container tools (only the solution's build and the
-    /// release make them).</summary>
-    [Gate]
-    [AvaloniaFact]
-    public void Nothing_in_src_leaves_a_fault_in_the_work_it_starts_for_the_garbage_collector_to_find()
-    {
-        string root = Passenger.Tests.Debugging.Helpers.Debuggees.Root;
-        List<string> found = [];
-        List<string> read = [];
-        foreach ((string name, string assembly) in SrcAssemblies.Built())
-        {
-            read.Add(name);
-            foreach ((string file, int line) in DroppedTasks.In(assembly))
-            {
-                found.Add($"{Path.GetRelativePath(root, file).Replace('\\', '/')}:{line}: {File.ReadAllLines(file)[line - 1].Trim()}");
-            }
-        }
-        Assert.Contains("Passenger.App", read);
-        Assert.True(found.Count == 0, $"Work whose task is let go reports its fault only once the task is collected, which may be never; "
-            + $"give it to IdeErrors.Observe (Core.UnawaitedWork.Observe below the app), or to UnawaitedWork.Dismiss where its fault is no one's to hear, "
-            + $"and a timed wait waited on however it ends to UnawaitedWork.EndedWithin, never WaitAsync's own task to Ended:\n{string.Join('\n', found.Order(StringComparer.Ordinal))}");
-    }
-
-    private void The_same_error_again_and_again_is_one_row_with_its_count_and_a_log_rotated_under_its_size_cap()
+    private static void The_same_error_again_and_again_is_one_row_with_its_count_and_a_log_rotated_under_its_size_cap(MainWindow window)
     {
         long limit = IdeErrors.LogLimit;
         IdeErrors.LogLimit = 16 * 1024;
         try
         {
-            MainWindow window = new() { Width = 1200, Height = 800 };
-            window.Show();
-            Ui.Settle();
             IdeErrors.Clear();
 
             // As a timer whose every tick throws would, three thousand times over.
@@ -559,7 +624,6 @@ public sealed class IdeErrorsTests : IDisposable
             int traces = logs.Sum(log => Ui.Shared(log).Split($"{nameof(IdeErrorsTests)}.{nameof(Tick)}()").Length - 1);
             Assert.True(traces <= 1, $"The stack trace is in the log {traces} times: a repeat wrote it again rather than a line");
             IdeErrors.Clear();
-            window.Close();
         }
         finally
         {
@@ -567,11 +631,8 @@ public sealed class IdeErrorsTests : IDisposable
         }
     }
 
-    private void Past_a_hundred_different_errors_the_rest_are_only_in_the_log_and_the_count_says_there_are_more()
+    private static void Past_a_hundred_different_errors_the_rest_are_only_in_the_log_and_the_count_says_there_are_more(MainWindow window)
     {
-        MainWindow window = new() { Width = 1200, Height = 800 };
-        window.Show();
-        Ui.Settle();
         IdeErrors.Clear();
 
         for (int i = 0; i < IdeErrors.Limit + 20; i++)
@@ -590,13 +651,10 @@ public sealed class IdeErrorsTests : IDisposable
         Ui.Settle();
         Assert.Contains(popup.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains("as are 20 more", StringComparison.Ordinal) == true);
         IdeErrors.Clear();
-        window.Close();
     }
 
-    private void A_window_test_in_which_the_ide_caught_an_error_fails_naming_it()
+    private static void A_window_test_in_which_the_ide_caught_an_error_fails_naming_it()
     {
-        MainWindow window = new() { Width = 800, Height = 600 };
-        window.Show();
         Dispatcher.UIThread.Post(() => throw new ArgumentException("A posted job went wrong in a test"));
         // A timed wait's fault is never thrown, so it carries no stack: where its task was observed stands in for one.
         IdeErrors.Observe(new TaskCompletionSource().Task.WaitAsync(TimeSpan.Zero, TestContext.Current.CancellationToken));
@@ -609,12 +667,11 @@ public sealed class IdeErrorsTests : IDisposable
         Assert.Contains($"TimeoutException: The operation has timed out.\n   at {nameof(A_window_test_in_which_the_ide_caught_an_error_fails_naming_it)} in ", failed.Message, StringComparison.Ordinal);
         Assert.Contains($"{nameof(IdeErrorsTests)}.cs:line ", failed.Message, StringComparison.Ordinal);
         Assert.Empty(IdeErrors.Errors);
-        window.Close();
     }
 
-    private void A_language_server_that_ends_is_started_again_each_time_with_the_open_file_and_a_log_of_its_own_beside_the_ides()
+    private void A_language_server_that_ends_is_started_again_each_time_with_the_open_file_and_a_log_of_its_own_beside_the_ides(string project, Passenger.App.CSharp.WarmServer warm)
     {
-        MainWindow window = OpenProgram();
+        MainWindow window = OpenProgramAt(project, warm);
         List<int> ended = [];
         foreach (string time in (string[])["once", "a second time"])
         {
@@ -633,17 +690,16 @@ public sealed class IdeErrorsTests : IDisposable
             Ui.WaitFor(() => LetGo(logs[0]), $"the ended server's log {Path.GetFileName(logs[0])} to be closed, which until then can be neither moved nor deleted");
         }
         TypeAnErrorAndSeeItReported(window);
-        window.Close();
+        CloseWarm(window);
     }
 
     private void Opening_another_folder_while_csharp_starts_leaves_only_the_new_folders_language_server_running()
     {
-        string other = TestFolders.Create("other-");
-        WriteProgram(folder);
-        WriteProgram(other);
+        string firstFolder = TakeProgram();
+        string other = TakeProgram();
         MainWindow window = new() { Width = 1200, Height = 800 };
         window.Show();
-        window.OpenFolder(folder);
+        window.OpenFolder(firstFolder);
         // Its server has begun once its log has, named for its process; the window's loop runs, never waiting for the load.
         Ui.PumpUntil(() => ServerLogs().Length > 0, $"a language server to begin for the first folder ({window.CSharpService?.State})", TimeSpan.FromMinutes(1));
         int first = ServerOf(Assert.Single(ServerLogs()));
@@ -665,7 +721,7 @@ public sealed class IdeErrorsTests : IDisposable
     private void A_window_closed_before_its_folders_projects_are_found_starts_no_language_server()
     {
         // Below the top, so the walk alone finds it.
-        WriteProgram(Directory.CreateDirectory(Path.Combine(folder, "App")).FullName);
+        WriteProgramFiles(Directory.CreateDirectory(Path.Combine(folder, "App")).FullName);
         MainWindow window = new() { Width = 1200, Height = 800 };
         window.Show();
         window.OpenFolder(folder);
@@ -681,10 +737,10 @@ public sealed class IdeErrorsTests : IDisposable
     /// wait for: a window closed as it begins ends it, leaving none running for a window that's gone.</summary>
     private void A_window_closed_as_its_lone_projects_language_server_begins_leaves_none_running()
     {
-        WriteProgram(folder);
+        string project = TakeProgram();
         MainWindow window = new() { Width = 1200, Height = 800 };
         window.Show();
-        window.OpenFolder(folder);
+        window.OpenFolder(project);
         Assert.True(window.CSharpService is not null, "The folder's lone project was not known before the walk for it landed, so no language server had begun as the window closed");
         window.Close();
         Ui.Settle();
@@ -695,13 +751,13 @@ public sealed class IdeErrorsTests : IDisposable
 
     private void A_window_test_that_throws_right_after_opening_a_project_leaves_no_language_server_and_no_work_for_the_next()
     {
-        WriteProgram(folder);
+        string project = TakeProgram();
         int server = 0;
         void FailingTest()
         {
             MainWindow window = new() { Width = 1200, Height = 800 };
             window.Show();
-            window.OpenFolder(folder);
+            window.OpenFolder(project);
             window.OpenFile("Program.cs");
             Ui.PumpUntil(() => window.CSharpService?.Session is not null, $"the language server to start on the project ({window.CSharpService?.State})");
             server = window.CSharpService!.Session!.Server.ProcessId;
@@ -712,7 +768,7 @@ public sealed class IdeErrorsTests : IDisposable
 
         // What runs after every window test, however it ended.
         new TestsLeaveNothingBehindAttribute().After(
-            typeof(IdeErrorsTests).GetMethod(nameof(A_language_server_that_ends_or_stops_answering_is_started_again_and_a_window_leaves_nothing_running))!,
+            typeof(IdeErrorsTests).GetMethod(nameof(A_window_leaves_no_language_server_or_parse_behind_after_close_or_failure))!,
             (Xunit.v3.IXunitTest)TestContext.Current.Test!);
 
         Assert.True(Processes.Gone(server), $"The language server (process {server}) still runs after the window test that opened it failed, loading a folder for nobody into the next test");
@@ -767,7 +823,7 @@ public sealed class IdeErrorsTests : IDisposable
 
             // What runs after every window test, however it ended.
             new TestsLeaveNothingBehindAttribute().After(
-                typeof(IdeErrorsTests).GetMethod(nameof(A_language_server_that_ends_or_stops_answering_is_started_again_and_a_window_leaves_nothing_running))!,
+                typeof(IdeErrorsTests).GetMethod(nameof(A_window_leaves_no_language_server_or_parse_behind_after_close_or_failure))!,
                 (Xunit.v3.IXunitTest)TestContext.Current.Test!);
 
             Assert.True(window.Ended is { IsCompleted: true },
@@ -781,9 +837,9 @@ public sealed class IdeErrorsTests : IDisposable
         }
     }
 
-    private void A_language_server_that_stops_answering_is_reported_not_responding_and_started_again()
+    private static void A_language_server_that_stops_answering_is_reported_not_responding_and_started_again(string project, Passenger.App.CSharp.WarmServer warm)
     {
-        MainWindow window = OpenProgram();
+        MainWindow window = OpenProgramAt(project, warm);
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
         int first = server.ProcessId;
         // Its 5 s and 10 s, shortened for this server alone: on any other a slow answer would end it.
@@ -821,16 +877,17 @@ public sealed class IdeErrorsTests : IDisposable
         Assert.True(next.ResponseLimit == Passenger.Core.Waits.Of(TimeSpan.FromSeconds(10)) * 2,
             $"The server started in place of one that stopped answering waits {next.ResponseLimit} for its check, where twice the first's wait gives a stuck spell that would only begin again more room");
         Assert.DoesNotContain(Ui.IdeLog().Split('\n'), l => l.Contains($"process {next.ProcessId}) is not responding", StringComparison.Ordinal));
-        window.Close();
+        next.ResponseLimit = Passenger.Core.Waits.Of(TimeSpan.FromSeconds(10));
+        CloseWarm(window);
     }
 
     /// <summary>A language server holding more of the machine's memory than a helper may (here past a bound of 1 MB, for this
     /// server alone) is ended and started again in its place, as one grown without end would be before it took the machine
     /// down: the status bar says how much it held, once, the log names it, and C# works on the server in its place, which
     /// keeps the machine's bound.</summary>
-    private void A_language_server_grown_past_what_a_helper_may_hold_is_ended_and_started_again_saying_so_once()
+    private static void A_language_server_grown_past_what_a_helper_may_hold_is_ended_and_started_again_saying_so_once(string project, Passenger.App.CSharp.WarmServer warm)
     {
-        MainWindow window = OpenProgram();
+        MainWindow window = OpenProgramAt(project, warm);
         List<string> said = [];
         using IDisposable following = Ui.FollowStatus(window, said);
         Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
@@ -846,66 +903,74 @@ public sealed class IdeErrorsTests : IDisposable
             && l.Contains(", past the 1 MB a helper may hold, so it was ended", StringComparison.Ordinal));
         Ui.WaitFor(() => !Running(first), "the server past its bound to be ended, not left behind");
         TypeAnErrorAndSeeItReported(window);
-        window.Close();
+        CloseWarm(window);
     }
 
     /// <summary>A language server whose check goes unanswered while it works (here answering other requests, as a busy one
     /// answers what it ran before) is waited for past many of its check's limits, never ended and started again: the status
     /// bar says it is busy while it is, and its words go once it answers.</summary>
-    private void A_language_server_at_work_past_its_check_is_waited_for_saying_so_and_never_started_again()
+    private static void A_language_server_at_work_past_its_check_is_waited_for_saying_so_and_never_started_again(string project, Passenger.App.CSharp.WarmServer warm)
     {
-        MainWindow window = OpenProgram();
+        MainWindow window = OpenProgramAt(project, warm);
         Passenger.Lsp.RoslynSession session = window.CSharpService!.Session!;
         Passenger.Lsp.LanguageServer server = session.Server;
         int first = server.ProcessId;
+        (TimeSpan slow, TimeSpan limit) = (server.SlowRequest, server.ResponseLimit);
         // Its 5 s and 10 s, shortened for this server alone, as for one that stops answering.
         (server.SlowRequest, server.ResponseLimit) = (TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2));
         TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task asking = Task.CompletedTask;
         try
         {
-            // The check held unsent, as one queued behind the server's work, once a request waits past the time it is asked.
-            Task checkHeld = server.HoldNext(Passenger.Lsp.LspMethods.FoldingRange, Passenger.Lsp.LanguageServer.IsCheck, released.Task);
-            Task answerHeld = server.HoldNextAnswer(Passenger.Lsp.LspMethods.WorkspaceSymbol, _ => true, released.Task);
-            Task<IReadOnlyList<Passenger.Lsp.SymbolInformation>> waits = session.SymbolsAsync("Main");
-            Ui.PumpUntil(() => answerHeld.IsCompleted && checkHeld.IsCompleted, "a request to wait past the time the server is checked, and its check held");
-            // The server goes on answering meanwhile, as one at work does.
-            asking = Waiting.Apart(async () =>
+            try
             {
-                while (!released.Task.IsCompleted)
+                // The check held unsent, as one queued behind the server's work, once a request waits past the time it is asked.
+                Task checkHeld = server.HoldNext(Passenger.Lsp.LspMethods.FoldingRange, Passenger.Lsp.LanguageServer.IsCheck, released.Task);
+                Task answerHeld = server.HoldNextAnswer(Passenger.Lsp.LspMethods.WorkspaceSymbol, _ => true, released.Task);
+                Task<IReadOnlyList<Passenger.Lsp.SymbolInformation>> waits = session.SymbolsAsync("Main");
+                Ui.PumpUntil(() => answerHeld.IsCompleted && checkHeld.IsCompleted, "a request to wait past the time the server is checked, and its check held");
+                // The server goes on answering meanwhile, as one at work does.
+                asking = Waiting.Apart(async () =>
                 {
-                    await session.SymbolsAsync("Program");
-                    await Waiting.ForAsync(TimeSpan.FromMilliseconds(250), "a moment between questions the server answers");
-                }
-            });
-            Ui.Hold(server.ResponseLimit * 4, "four of the check's limits, each of which would have ended a server that did nothing");
-            Assert.True(window.CSharpService.Session?.Server.ProcessId == first && Running(first),
-                $"The server at work past its check was ended and started again: {string.Join(" | ", Ui.IdeLog().Split('\n').Where(l => l.Contains($"process {first})", StringComparison.Ordinal)))}");
-            Assert.StartsWith("The C# language server is busy: workspace/symbol has waited ", window.StatusEnglish ?? string.Empty);
-            Assert.EndsWith("; Passenger waits for it while it works", window.StatusEnglish ?? string.Empty);
-            // What showed it working is said too: the answers it sent, or the processor time it took to send them.
-            Assert.Contains(Ui.IdeLog().Split('\n'), l => l.Contains($"C# language server (process {first}) is busy, so it is waited for: workspace/symbol has waited ", StringComparison.Ordinal)
-                && (l.Contains(", and it sent messages in the last ", StringComparison.Ordinal) || l.Contains(" of processor time in the last ", StringComparison.Ordinal)));
+                    while (!released.Task.IsCompleted)
+                    {
+                        await session.SymbolsAsync("Program");
+                        await Waiting.ForAsync(TimeSpan.FromMilliseconds(250), "a moment between questions the server answers");
+                    }
+                });
+                Ui.Hold(server.ResponseLimit * 4, "four of the check's limits, each of which would have ended a server that did nothing");
+                Assert.True(window.CSharpService.Session?.Server.ProcessId == first && Running(first),
+                    $"The server at work past its check was ended and started again: {string.Join(" | ", Ui.IdeLog().Split('\n').Where(l => l.Contains($"process {first})", StringComparison.Ordinal)))}");
+                Assert.StartsWith("The C# language server is busy: workspace/symbol has waited ", window.StatusEnglish ?? string.Empty);
+                Assert.EndsWith("; Passenger waits for it while it works", window.StatusEnglish ?? string.Empty);
+                // What showed it working is said too: the answers it sent, or the processor time it took to send them.
+                Assert.Contains(Ui.IdeLog().Split('\n'), l => l.Contains($"C# language server (process {first}) is busy, so it is waited for: workspace/symbol has waited ", StringComparison.Ordinal)
+                    && (l.Contains(", and it sent messages in the last ", StringComparison.Ordinal) || l.Contains(" of processor time in the last ", StringComparison.Ordinal)));
+            }
+            finally
+            {
+                released.TrySetResult();
+            }
+            Ui.Await(asking, "the questions asked while the check was held to end");
+            Ui.WaitFor(() => Ui.IdeLog().Contains($"C# language server (process {first}) is no longer busy: it answered its check after ", StringComparison.Ordinal),
+                "the server to answer its check once let go");
+            Assert.False(window.StatusEnglish?.StartsWith("The C# language server is busy", StringComparison.Ordinal) == true,
+                $"The status bar still said the server was busy once it answered its check: {window.StatusEnglish}");
+            Assert.Equal(first, window.CSharpService.Session?.Server.ProcessId);
         }
         finally
         {
-            released.TrySetResult();
+            (server.SlowRequest, server.ResponseLimit) = (slow, limit);
+            CloseWarm(window);
         }
-        Ui.Await(asking, "the questions asked while the check was held to end");
-        Ui.WaitFor(() => Ui.IdeLog().Contains($"C# language server (process {first}) is no longer busy: it answered its check after ", StringComparison.Ordinal),
-            "the server to answer its check once let go");
-        Assert.False(window.StatusEnglish?.StartsWith("The C# language server is busy", StringComparison.Ordinal) == true,
-            $"The status bar still said the server was busy once it answered its check: {window.StatusEnglish}");
-        Assert.Equal(first, window.CSharpService.Session?.Server.ProcessId);
-        window.Close();
     }
 
     /// <summary>A request cancelled as its language server's connection goes is said to no one: the word of the
     /// cancellation finds no server to tell, which is no error, and the request's caller alone hears how it ended. A
     /// failure nothing observed shows once its task is collected.</summary>
-    private void A_request_cancelled_as_its_language_server_ends_leaves_no_error_once_collected()
+    private static void A_request_cancelled_as_its_language_server_ends_leaves_no_error_once_collected(string project, Passenger.App.CSharp.WarmServer warm)
     {
-        MainWindow window = OpenProgram();
+        MainWindow window = OpenProgramAt(project, warm);
         Passenger.Lsp.RoslynSession session = window.CSharpService!.Session!;
         int first = session.Server.ProcessId;
         // Held to not answering here alone: on its own limits the IDE would end it first.
@@ -946,14 +1011,14 @@ public sealed class IdeErrorsTests : IDisposable
         Ui.Settle();
         Assert.True(IdeErrors.Errors.Count == 0, "A request cancelled as its language server ended left the IDE showing "
             + string.Join(" | ", IdeErrors.Errors.Select(e => $"{e.Kind}: {e.Message}")));
-        window.Close();
+        CloseWarm(window);
     }
 
     /// <summary>A server that ends as its start comes back to the window, before the window listens for its end, is
     /// started again as one that ends later is, never left loading.</summary>
-    private void A_language_server_that_ends_just_as_it_starts_is_started_again()
+    private static void A_language_server_that_ends_just_as_it_starts_is_started_again(string project, Passenger.App.CSharp.WarmServer warm)
     {
-        MainWindow window = OpenProgram();
+        MainWindow window = OpenProgramAt(project, warm);
         Passenger.App.CSharp.CSharpService csharp = window.CSharpService!;
         int first = csharp.Session!.Server.ProcessId;
         int next = 0;
@@ -998,7 +1063,7 @@ public sealed class IdeErrorsTests : IDisposable
             Passenger.Core.ChildProcesses.Started -= started;
         }
         TypeAnErrorAndSeeItReported(window);
-        window.Close();
+        CloseWarm(window);
 
         // How many of the IDE's log lines say it.
         static int Said(string text) => Ui.IdeLog().Split('\n').Count(l => l.Contains(text, StringComparison.Ordinal));
@@ -1027,7 +1092,7 @@ public sealed class IdeErrorsTests : IDisposable
     /// the one running.</summary>
     private void A_language_server_that_ends_during_its_start_is_started_again_saying_so()
     {
-        WriteProgram(folder);
+        string project = TakeProgram();
         MainWindow window = new() { Width = 1200, Height = 800 };
         window.Show();
         List<string> said = [];
@@ -1035,7 +1100,7 @@ public sealed class IdeErrorsTests : IDisposable
         int ended;
         using (EndingAsTheyStart ending = new(RoslynServer, times: 1))
         {
-            window.OpenFolder(folder);
+            window.OpenFolder(project);
             window.OpenFile("Program.cs");
             Ui.WaitFor(() => window.CSharpService is { IsReady: true }, () => $"C# to come back after its language server ended as it started ({window.CSharpService?.State})");
             ended = Assert.Single(ending.Ended);
@@ -1060,7 +1125,7 @@ public sealed class IdeErrorsTests : IDisposable
     /// as Restart C# Language Server does, without the folder opened again.</summary>
     private void A_language_server_that_ends_during_every_start_is_left_stopped_saying_so_and_its_words_start_it_again()
     {
-        WriteProgram(folder);
+        string project = TakeProgram();
         MainWindow window = new() { Width = 1200, Height = 800 };
         window.Show();
         List<string> said = [];
@@ -1068,7 +1133,7 @@ public sealed class IdeErrorsTests : IDisposable
         const string LeftStopped = "The C# language server ended as it started 4 times in 5 minutes, so it was left stopped; Restart C# Language Server starts it again";
         using (EndingAsTheyStart ending = new(RoslynServer))
         {
-            window.OpenFolder(folder);
+            window.OpenFolder(project);
             window.OpenFile("Program.cs");
             Ui.WaitFor(() => window.CSharpService is { IsStopped: true },
                 () => $"C# to be left stopped after its language server ended as it started {ending.Ended.Count} times ({window.CSharpService?.State})");
@@ -1097,9 +1162,10 @@ public sealed class IdeErrorsTests : IDisposable
     /// <summary>Call Hierarchy asked of a server that stops before it answers says so, and asked while the next one starts
     /// says it needs the server; once it is back, the Hierarchy window shown before it ended still opens a row, its callers
     /// asked of the server running now, and Call Hierarchy works again.</summary>
-    private void Call_hierarchy_asked_while_the_language_server_starts_again_says_why_and_the_window_shown_before_still_opens_a_row_after_it()
+    private static void Call_hierarchy_asked_while_the_language_server_starts_again_says_why_and_the_window_shown_before_still_opens_a_row_after_it(string project, Passenger.App.CSharp.WarmServer warm)
     {
-        MainWindow window = OpenProgram(Calls);
+        RewriteWarm(warm, Path.Combine(project, "Program.cs"), Calls);
+        MainWindow window = OpenProgramAt(project, warm);
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "static void Ot");
         Task<Words?> shown = window.ShowCallHierarchyAsync();
         Assert.Null(Ui.Await(shown, "the call hierarchy"));
@@ -1139,31 +1205,37 @@ public sealed class IdeErrorsTests : IDisposable
         Task<Words?> again = window.ShowCallHierarchyAsync();
         Assert.Null(Ui.Await(again, "the call hierarchy from the new server"));
         Assert.Contains(window.Hierarchy.Rows, r => r.Depth == 1 && r.Node.Item.Name.Contains("Helper", StringComparison.Ordinal));
-        window.Close();
+        CloseWarm(window);
     }
 
     /// <summary>A rename whose write to a file it changes is refused says so, the file left as it was: at once where the disk
     /// refuses it, and on Windows, where another program holding the file refuses it, once the write has waited for the
     /// file to be let go and given up, the status bar saying meanwhile that it waits for that file, never that it renamed.</summary>
-    private void A_rename_that_cannot_write_a_file_it_changes_says_so_in_the_status_bar()
+    private static void A_rename_that_cannot_write_a_file_it_changes_says_so_in_the_status_bar(string project, string helper, Passenger.App.CSharp.WarmServer warm)
     {
-        string helper = HelperOfProgram(out MainWindow window);
-        List<string> said = [];
-        using (Unwritable(helper))
+        MainWindow window = OpenHelperAt(project, warm);
+        try
         {
-            Rename(window, "Double");
-            SaidUntil(window, said, s => s.StartsWith("Rename failed", StringComparison.Ordinal), "the rename to say it failed");
+            List<string> said = [];
+            using (Unwritable(helper))
+            {
+                Rename(window, "Double");
+                SaidUntil(window, said, s => s.StartsWith("Rename failed", StringComparison.Ordinal), "the rename to say it failed");
+                Assert.StartsWith("Rename failed: Helper.cs could not be written", window.Status, StringComparison.Ordinal);
+            }
+            Assert.DoesNotContain(said, s => s.StartsWith("Renamed", StringComparison.Ordinal));
+            if (OperatingSystem.IsWindows())
+            {
+                Assert.Contains("Waiting for Helper.cs to be saved…", said);
+            }
+            Assert.Contains("Twice", File.ReadAllText(helper), StringComparison.Ordinal);
+            Assert.Empty(Directory.EnumerateFiles(Path.GetDirectoryName(helper)!, "*" + Passenger.Text.FileText.SaveSuffix));
             Assert.StartsWith("Rename failed: Helper.cs could not be written", window.Status, StringComparison.Ordinal);
         }
-        Assert.DoesNotContain(said, s => s.StartsWith("Renamed", StringComparison.Ordinal));
-        if (OperatingSystem.IsWindows())
+        finally
         {
-            Assert.Contains("Waiting for Helper.cs to be saved…", said);
+            CloseWarm(window);
         }
-        Assert.Contains("Twice", File.ReadAllText(helper), StringComparison.Ordinal);
-        Assert.Empty(Directory.EnumerateFiles(Path.GetDirectoryName(helper)!, "*" + Passenger.Text.FileText.SaveSuffix));
-        Assert.StartsWith("Rename failed: Helper.cs could not be written", window.Status, StringComparison.Ordinal);
-        window.Close();
     }
 
     /// <summary>On Windows a rename's write to a file another program holds waits for it off the window's thread: while it
@@ -1222,44 +1294,69 @@ public sealed class IdeErrorsTests : IDisposable
     /// <summary>A rename whose write to a file it changes never lands (refused at once, or on Windows held by another program
     /// past the save's wait) takes back all it did as it says so: the open file's change goes back, nothing left unsaved
     /// and nothing asked, no command is left for Undo, and the file stays as the disk has it.</summary>
-    private void A_rename_whose_write_to_a_file_never_lands_takes_back_the_open_files_change_and_leaves_nothing_to_Undo()
+    private static void A_rename_whose_write_to_a_file_never_lands_takes_back_the_open_files_change_and_leaves_nothing_to_Undo(string project, string helper, Passenger.App.CSharp.WarmServer warm)
     {
-        string helper = HelperOfProgram(out MainWindow window);
-        List<string> asked = [];
-        window.Confirm = (_, question, _) =>
+        MainWindow window = OpenHelperAt(project, warm);
+        try
         {
-            asked.Add(question);
-            return Task.FromResult(true);
-        };
-        List<string> said = [];
-        using (Unwritable(helper))
-        {
-            Rename(window, "Double");
-            SaidUntil(window, said, s => s.StartsWith("Rename failed", StringComparison.Ordinal), "the rename to say it failed");
+            List<string> asked = [];
+            window.Confirm = (_, question, _) =>
+            {
+                asked.Add(question);
+                return Task.FromResult(true);
+            };
+            List<string> said = [];
+            using (Unwritable(helper))
+            {
+                Rename(window, "Double");
+                SaidUntil(window, said, s => s.StartsWith("Rename failed", StringComparison.Ordinal), "the rename to say it failed");
+            }
+            Assert.StartsWith("Rename failed: Helper.cs could not be written", window.Status, StringComparison.Ordinal);
+            Assert.DoesNotContain("could not all be put back", window.Status, StringComparison.Ordinal);
+            Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;
+            Assert.True(editor.Document.Snapshot.ToString().Contains("Helper.Twice(2)", StringComparison.Ordinal) && window.EditorArea.Documents.All(d => !d.IsModified),
+                $"The rename refused left the call renamed or a file changed and unsaved, where it takes back all it did: {window.Status}\n{editor.Document.Snapshot}");
+            Assert.True(window.EditorArea.Commands.ToUndo(null) is null, "The rename refused left a command for Undo to take back");
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Assert.Contains("Helper.Twice(2)", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+            Assert.Empty(asked);
+            Assert.Contains("public static int Twice(int value)", File.ReadAllText(helper), StringComparison.Ordinal);
         }
-        Assert.StartsWith("Rename failed: Helper.cs could not be written", window.Status, StringComparison.Ordinal);
-        Assert.DoesNotContain("could not all be put back", window.Status, StringComparison.Ordinal);
-        Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;
-        Assert.True(editor.Document.Snapshot.ToString().Contains("Helper.Twice(2)", StringComparison.Ordinal) && window.EditorArea.Documents.All(d => !d.IsModified),
-            $"The rename refused left the call renamed or a file changed and unsaved, where it takes back all it did: {window.Status}\n{editor.Document.Snapshot}");
-        Assert.True(window.EditorArea.Commands.ToUndo(null) is null, "The rename refused left a command for Undo to take back");
-        Ui.Run(window, Passenger.Editor.EditorActions.Undo);
-        Assert.Contains("Helper.Twice(2)", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
-        Assert.Empty(asked);
-        Assert.Contains("public static int Twice(int value)", File.ReadAllText(helper), StringComparison.Ordinal);
-        window.Close();
+        finally
+        {
+            CloseWarm(window);
+        }
     }
 
     /// <summary>A program calling Helper.Twice, declared in a file not open (whose path this is), the caret on the call.</summary>
     private string HelperOfProgram(out MainWindow window)
     {
-        string library = Path.Combine(folder, "Library");
+        string helper = PrepareHelperProject(out string project);
+        window = Ui.OpenFolder(project);
+        window.OpenFile("Program.cs");
+        Ui.Settle();
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "Helper.Tw");
+        return helper;
+    }
+
+    /// <summary>Writes a restored project calling Helper.Twice in Library/Helper.cs and returns Helper.cs's path.</summary>
+    private string PrepareHelperProject(out string project)
+    {
+        project = TakeProgram("class Program\n{\n    static void Main()\n    {\n        int result = Helper.Twice(2);\n    }\n}\n");
+        string library = Path.Combine(project, "Library");
         Directory.CreateDirectory(library);
         string helper = Path.Combine(library, "Helper.cs");
         File.WriteAllText(helper, "static class Helper\n{\n    public static int Twice(int value) => value * 2;\n}\n");
-        window = OpenProgram("class Program\n{\n    static void Main()\n    {\n        int result = Helper.Twice(2);\n    }\n}\n");
-        Ui.PlaceAfter(window.EditorArea.CodeEditor, "Helper.Tw");
         return helper;
+    }
+
+    /// <summary>Opens the Helper.Twice project on a warm server with the caret on the call.</summary>
+    private static MainWindow OpenHelperAt(string project, Passenger.App.CSharp.WarmServer warm)
+    {
+        MainWindow window = OpenProgramAt(project, warm);
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "Helper.Tw");
+        return window;
     }
 
     /// <summary>Rename at the caret, the new name typed into its box and Enter pressed, the rename left to run.</summary>
@@ -1313,24 +1410,91 @@ public sealed class IdeErrorsTests : IDisposable
         public void Dispose() => undo();
     }
 
-    /// <summary>A restored console project with its Program.cs open, the language server ready on it.</summary>
-    private MainWindow OpenProgram(string? program = null)
+    /// <summary>A restored console project from the class's fixture, its Program.cs replaced when given.</summary>
+    private string TakeProgram(string? program = null)
     {
-        WriteProgram(folder, program);
-        MainWindow window = Ui.OpenFolder(folder);
+        string taken = restored.Take("errors-", WriteProgramFiles);
+        extraFolders.Add(taken);
+        if (program is not null)
+        {
+            File.WriteAllText(Path.Combine(taken, "Program.cs"), program);
+        }
+        return taken;
+    }
+
+    /// <summary>A fresh folder tracked for cleanup for one step sharing an existing window.</summary>
+    private string NewStepFolder()
+    {
+        string created = TestFolders.Create("errors-");
+        extraFolders.Add(created);
+        return created;
+    }
+
+    /// <summary>Clears popups, prompt overrides and recorded errors between steps sharing one window.</summary>
+    private static void ResetErrorWindow(MainWindow window)
+    {
+        window.Popups.Close();
+        Ui.ResetPrompts(window);
+        IdeErrors.Clear();
+        Ui.Settle();
+    }
+
+    /// <summary>A restored console project with its Program.cs open, the language server ready on it.</summary>
+    private MainWindow OpenProgram()
+    {
+        string project = TakeProgram();
+        MainWindow window = Ui.OpenFolder(project);
         window.OpenFile("Program.cs");
         Ui.Settle();
         Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
         return window;
     }
 
-    /// <summary>A console project in a folder, restored.</summary>
-    private static void WriteProgram(string at, string? program = null)
+    /// <summary>Opens a restored console project on a shared warm server with Program.cs open and C# ready.</summary>
+    private static MainWindow OpenProgramAt(string project, Passenger.App.CSharp.WarmServer warm)
     {
-        File.WriteAllText(Path.Combine(at, "Sample.csproj"),
-            TestProjects.Console());
-        File.WriteAllText(Path.Combine(at, "Program.cs"), program ?? "class Program\n{\n    static void Main()\n    {\n    }\n}\n");
-        Restore.Run(at);
+        MainWindow window = new() { Width = 1200, Height = 800, Autosaves = false, WarmServer = warm };
+        window.Show();
+        window.OpenFolder(project);
+        window.OpenFile("Program.cs");
+        Ui.Settle();
+        Ui.WaitFor(() => window.CSharpService is { IsReady: true }, () => $"the language server to load the project ({window.CSharpService?.State})");
+        Assert.True(window.CSharpService?.IsReady, window.CSharpService?.State.English);
+        return window;
+    }
+
+    /// <summary>Closes a window sharing a warm server and waits for its shutdown work to finish.</summary>
+    private static void CloseWarm(MainWindow window)
+    {
+        window.Close();
+        if (window.Ended is { } ended)
+        {
+            Ui.AwaitPumped(ended, "the window to finish closing", MainWindow.EndLimit + TestFolders.Spare);
+        }
+    }
+
+    /// <summary>Rewrites a file of a warm server's project and waits for the kept server to hold the new text.</summary>
+    private static void RewriteWarm(Passenger.App.CSharp.WarmServer warm, string path, string text)
+    {
+        File.WriteAllText(path, text);
+        TimeSpan reading = TimeSpan.FromSeconds(10);
+        if (!Ui.AwaitPumped(Waiting.Apart(() => warm.HoldsAsync(new Dictionary<string, string>(StringComparer.Ordinal) { [path] = text }, reading.Scaled())),
+            "the kept language server to read Program.cs again", reading + TestFolders.Spare))
+        {
+            DropWarm(warm);
+        }
+    }
+
+    /// <summary>Ends the shared warm server and waits until it has exited.</summary>
+    private static void DropWarm(Passenger.App.CSharp.WarmServer warm) =>
+        Ui.AwaitPumped(Waiting.Apart(warm.Drop), "the shared language server to end", MainWindow.EndLimit + TestFolders.Spare);
+
+    /// <summary>A console project's files written into a folder, returning it for <see cref="RestoredFolders"/>.</summary>
+    private static string WriteProgramFiles(string at)
+    {
+        File.WriteAllText(Path.Combine(at, "Sample.csproj"), TestProjects.Console());
+        File.WriteAllText(Path.Combine(at, "Program.cs"), "class Program\n{\n    static void Main()\n    {\n    }\n}\n");
+        return at;
     }
 
     /// <summary>The language servers' logs this test's IDE wrote, one to each server it started, where Help, Show Log finds
@@ -1370,4 +1534,34 @@ public sealed class IdeErrorsTests : IDisposable
     private static bool Running(int id) => Passenger.Core.DotnetProcesses.Runs(id);
 
     private static void Tick() => throw new InvalidOperationException("The timer went wrong");
+}
+
+/// <summary>Static IL check that no code under src lets go of a task it started without observing or dismissing its fault;
+/// opens no window so runs in <see cref="Beside"/>.</summary>
+[Collection(Beside.Name)]
+public sealed class DroppedTasksRulesTests
+{
+    /// <summary>Every place src's code lets go of a task it started (DroppedTasks): a discard, a call as a statement, a
+    /// lambda for a delegate that returns nothing, a continuation that only marks a fault seen among them, or a timed
+    /// wait's own task waited on through Ended.</summary>
+    [Gate]
+    [Fact]
+    public void Nothing_in_src_leaves_a_fault_in_the_work_it_starts_for_the_garbage_collector_to_find()
+    {
+        string root = Passenger.Tests.Debugging.Helpers.Debuggees.Root;
+        List<string> found = [];
+        List<string> read = [];
+        foreach ((string name, string assembly) in SrcAssemblies.Built())
+        {
+            read.Add(name);
+            foreach ((string file, int line) in DroppedTasks.In(assembly))
+            {
+                found.Add($"{Path.GetRelativePath(root, file).Replace('\\', '/')}:{line}: {File.ReadAllLines(file)[line - 1].Trim()}");
+            }
+        }
+        Assert.Contains("Passenger.App", read);
+        Assert.True(found.Count == 0, $"Work whose task is let go reports its fault only once the task is collected, which may be never; "
+            + $"give it to IdeErrors.Observe (Core.UnawaitedWork.Observe below the app), or to UnawaitedWork.Dismiss where its fault is no one's to hear, "
+            + $"and a timed wait waited on however it ends to UnawaitedWork.EndedWithin, never WaitAsync's own task to Ended:\n{string.Join('\n', found.Order(StringComparer.Ordinal))}");
+    }
 }

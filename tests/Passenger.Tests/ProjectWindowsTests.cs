@@ -655,7 +655,7 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
 
 /// <summary>Another folder opened in a window over one that runs and debugs its program: both programs end, the Run, Debug
 /// and Problems windows are emptied, and Run is the second folder's. Debugs through the window, so the class runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class ProjectWindowDebuggingTests : ProjectWindowsFolders
 {
     /// <summary>Opening another folder in a window ends what the first ran and Run runs the second's own, and a window

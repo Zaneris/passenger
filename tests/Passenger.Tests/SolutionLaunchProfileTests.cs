@@ -21,7 +21,7 @@ namespace Passenger.Tests;
 /// as a step and each part once the one before it is ready, restarts one part alone and ends all on Stop, and debugs its
 /// .NET parts, a part waiting for a debugged one's line hearing it from its start. It debugs through the window, so run
 /// alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class SolutionLaunchProfileTests(RestoredFolders folders) : IClassFixture<RestoredFolders>, IDisposable
 {
     private const string Both = "Both";

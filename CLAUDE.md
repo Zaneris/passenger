@@ -816,19 +816,23 @@ waited out (`TestsLeaveNothingBehind`); each takes its own dispatcher (`UiThread
 `HeadlessUnitTestSession.Dispatch` must not end on the session's thread (`await Task.Yield()` before throwing).
 
 **Collections** (`Collections.cs`). Window tests run one at a time on the session's thread; beside them only
-`DebugSession.Collection` and `Beside` classes. A class with a test held to a time, that debugs through the window, or
-that counts every thread's allocations is `[Collection(Alone.Name)]`, run last alone (CollectionRulesTests), as is a
-unit test class unloading a load context or making an event listener (AllocationCountTests). A class sharing one project
-derives from `SharedProject` (a new file through
-`project.Write`, which ends the server unless `loadsAgain`); `MadeApps` and `RestoredFolders` hand a class's later tests
-what its first made. xunit v3 calls only `DisposeAsync` on a class with both. A test asking nothing of C# opens with
-`languageServer: false`.
+`DebugSession.Collection` and `Beside` classes. A class with a test held to a time, or one that cannot share the
+machine, is `[Collection(Alone.Name)]`, run last alone (CollectionRulesTests), as is a unit test class unloading a load
+context or making an event listener (AllocationCountTests). One that needs only its process to itself, as debugging
+through the window or counting every thread's allocations does, is `[Collection(ProcessAlone.Name)]`: alone in its
+process beside other processes, and Alone on CI. A class sharing one project derives from `SharedProject` (a new file
+through `project.Write`, which ends the server unless `loadsAgain`); `MadeApps` and `RestoredFolders` hand a class's
+later tests what its first made. xunit v3 calls only `DisposeAsync` on a class with both. A test asking nothing of C#
+opens with `languageServer: false`.
 
-**Runs.** `just test` deals the classes outside Alone to N processes by `TestTimes.json`, then the Alone classes; CI
-deals each system's gate to two shards and its report lane to its `report_shards`; a report class marked
-`[SameOnEverySystem]` runs on Linux alone. Blame stops a test after test-shards.py's `HANG` (10 min); a test of minutes
-begins `Limits.BeginHang`. Tests hold to no time budget (the owner's choice). The VMs: Windows on Arm
-`~/Documents/passenger-vm/vm-test.sh NAME FILTER` (no Node.js), Ubuntu 26.04 ARM64 `vm-test-linux.sh NAME FILTER`.
+**Runs.** `just test` deals every class outside Alone, the unit tests' too, to N processes by local times and
+`TestTimes.json`, then the Alone classes; with no N given it takes `PASSENGER_TEST_PROCESSES`, else half the processors,
+at most 20, one per 3 GB of memory and one per 2 GB free past 2 GB. CI deals each system's gate to two shards and its
+report lane to its `report_shards`; a report class marked `[SameOnEverySystem]` runs on Linux alone. On CI blame stops a
+test after test-shards.py's `HANG` (10 min); locally `test-run.py` ends a process that starts or ends no test for as
+long. A test of minutes begins `Limits.BeginHang`. Tests hold to no time budget (the owner's choice). The VMs:
+Windows on Arm `~/Documents/passenger-vm/vm-test.sh NAME FILTER` (no Node.js), Ubuntu 26.04 ARM64
+`vm-test-linux.sh NAME FILTER`.
 
 **Helpers** (`Ui`, `Waiting`, `TestProjects`, `TestFolders`, `McpRig`, `Docker`; a rule test reads the sources through
 `SourceFiles`): a click is `Ui.Click`; an action's keys `Ui.Shortcut(id)` or `Ui.Command(key)`, never "meta X"; a chord

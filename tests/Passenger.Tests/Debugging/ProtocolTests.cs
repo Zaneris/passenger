@@ -38,7 +38,7 @@ public class ProtocolTests(ITestOutputHelper testOutputHelper)
 }
 
 /// <summary>What a DAP message costs to read, counted across the process, so the class runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public class ProtocolBytesTests(ITestOutputHelper testOutput)
 {
     /// <summary>A variables answer of 2,000 variables (two large collections opened) is read straight from the bytes it came

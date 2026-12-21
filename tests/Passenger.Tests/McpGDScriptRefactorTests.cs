@@ -9,6 +9,7 @@ namespace Passenger.Tests;
 /// string naming the function; Extract Variable over a selection; Safe Delete of a used function refused naming its uses;
 /// a rename held back by a call by a run-time name made with force; each saved. No project.godot, so no Godot server
 /// starts, nor C#'s.</summary>
+[Collection(Beside.Name)]
 public sealed class McpGDScriptRefactorTests : McpRig
 {
     private const string Script = "extends Node\n\n\nfunc hit(target, amount = 1):\n\tprint(target, amount)\n\n\nfunc _ready():\n\thit(\"a\")\n\thit(\"b\", 3)\n\tcall(\"hit\", \"c\")\n";

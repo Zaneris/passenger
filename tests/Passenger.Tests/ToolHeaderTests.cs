@@ -29,127 +29,126 @@ public sealed class ToolHeaderTests : IDisposable
     public void Dispose() => TestFolders.Delete(folder);
 
     /// <summary>Every tool window's header keeps its parts apart and whole from a wide place down to its least, and its
-    /// options open their menu on every click that finds it closed, as one flow, each step the check one test made in
-    /// an instance of its own.</summary>
+    /// options open their menu on every click that finds it closed, as one flow sharing a single window.</summary>
     [AvaloniaFact]
     public void A_tool_windows_header_keeps_its_parts_whole_and_its_options_open_their_menu()
     {
-        Flow.StepApart<ToolHeaderTests>("every tool windows header keeps its parts apart and whole from a wide place down to its least", t => t.Every_tool_windows_header_keeps_its_parts_apart_and_whole_from_a_wide_place_down_to_its_least());
-        Flow.StepApart<ToolHeaderTests>("each tool windows options open their menu on every click that finds it closed", t => t.Each_tool_windows_options_open_their_menu_on_every_click_that_finds_it_closed());
-        Flow.StepApart<ToolHeaderTests>("in a longer language a tool windows title gives way before its own tools and its tabs stay within reach at its places default width",
-            t => t.In_a_longer_language_a_tool_windows_title_gives_way_before_its_own_tools_and_its_tabs_stay_within_reach_at_its_places_default_width());
-        Flow.StepApart<ToolHeaderTests>("at Cubicles first start width the Explorers title stands whole beside its narrowed switch and in a longer language the switch stays",
-            t => t.At_Cubicles_first_start_width_the_Explorers_title_stands_whole_beside_its_narrowed_switch_and_in_a_longer_language_the_switch_stays());
+        AppSettings defaults = new();
+        MainWindow window = Open();
+        try
+        {
+            Flow.Step("every tool windows header keeps its parts apart and whole from a wide place down to its least",
+                () => Every_tool_windows_header_keeps_its_parts_apart_and_whole_from_a_wide_place_down_to_its_least(window));
+            ResetDock(window);
+            Flow.Step("each tool windows options open their menu on every click that finds it closed",
+                () => Each_tool_windows_options_open_their_menu_on_every_click_that_finds_it_closed(window));
+            ResetDock(window);
+            Flow.Step("in a longer language a tool windows title gives way before its own tools and its tabs stay within reach at its places default width",
+                () => In_a_longer_language_a_tool_windows_title_gives_way_before_its_own_tools_and_its_tabs_stay_within_reach_at_its_places_default_width(window));
+            ResetDock(window);
+            Flow.Step("at Cubicles first start width the Explorers title stands whole beside its narrowed switch and in a longer language the switch stays",
+                () => At_Cubicles_first_start_width_the_Explorers_title_stands_whole_beside_its_narrowed_switch_and_in_a_longer_language_the_switch_stays(window));
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+            window.ApplySettings(defaults);
+            window.Close();
+        }
     }
 
     /// <summary>Each window, docked on the left as Move to puts it, its side dragged narrower step by step to as far as it
     /// goes: at every width its header's parts are apart, inside it and uncut, and its Options still open their menu there.</summary>
-    private void Every_tool_windows_header_keeps_its_parts_apart_and_whole_from_a_wide_place_down_to_its_least()
+    private static void Every_tool_windows_header_keeps_its_parts_apart_and_whole_from_a_wide_place_down_to_its_least(MainWindow window)
     {
-        MainWindow window = Open();
-        try
+        DockHost dock = window.DockHost;
+        List<string> wrong = [];
+        int drag = 0;
+        foreach (ToolWindow tool in dock.Windows.ToList())
         {
-            DockHost dock = window.DockHost;
-            List<string> wrong = [];
-            foreach (ToolWindow tool in dock.Windows.ToList())
+            if (tool.Anchor != ToolAnchor.LeftTop)
             {
-                if (tool.Anchor != ToolAnchor.LeftTop)
-                {
-                    dock.Move(tool, ToolAnchor.LeftTop);
-                }
-                dock.Show(tool.Id);
-                Ui.Settle();
-                if (tool.Id == ToolWindowIds.Terminal)
-                {
-                    Ui.WaitFor(() => window.TerminalPanel.Active is { IsRunning: true }, "the shell to start");
-                }
-                Assert.True(tool.IsShown && tool.Mode == ToolMode.Docked, $"{tool.Title} did not show docked on the left");
-                double was = double.PositiveInfinity;
-                foreach (double width in (double[])[360, 330, 300, 270, 240, 210, 180, 150, 120, 0])
-                {
-                    DragSide(window, width);
-                    double now = dock.ColumnDefinitions[1].ActualWidth;
-                    wrong.AddRange(Apart(HeaderOf(tool), $"{tool.Title} {now:0} wide"));
-                    if (width == 0)
-                    {
-                        Assert.True(now < was, $"{tool.Title}'s side, {was:0} wide, did not narrow as its divider was dragged to the stripe");
-                        Button options = OptionsOf(tool);
-                        Ui.Click(options);
-                        Assert.True(OpensFrom(dock, options), $"{tool.Title}'s Options, its side at its least ({now:0} wide), opened no menu");
-                        Ui.Click(options);
-                    }
-                    was = now;
-                }
-                DragSide(window, 300);
+                dock.Move(tool, ToolAnchor.LeftTop);
             }
-            Assert.True(wrong.Count == 0, $"Headers draw parts over one another or cut them: {string.Join("; ", wrong)}");
+            dock.Show(tool.Id);
+            Ui.Settle();
+            if (tool.Id == ToolWindowIds.Terminal)
+            {
+                Ui.WaitFor(() => window.TerminalPanel.Active is { IsRunning: true }, "the shell to start");
+            }
+            Assert.True(tool.IsShown && tool.Mode == ToolMode.Docked, $"{tool.Title} did not show docked on the left");
+            double was = double.PositiveInfinity;
+            foreach (double width in (double[])[360, 330, 300, 270, 240, 210, 180, 150, 120, 0])
+            {
+                DragSide(window, width, drag++);
+                double now = dock.ColumnDefinitions[1].ActualWidth;
+                wrong.AddRange(Apart(HeaderOf(tool), $"{tool.Title} {now:0} wide"));
+                if (width == 0)
+                {
+                    Assert.True(now < was, $"{tool.Title}'s side, {was:0} wide, did not narrow as its divider was dragged to the stripe");
+                    Button options = OptionsOf(tool);
+                    Ui.Click(options);
+                    Assert.True(OpensFrom(dock, options), $"{tool.Title}'s Options, its side at its least ({now:0} wide), opened no menu");
+                    Ui.Click(options);
+                }
+                was = now;
+            }
+            DragSide(window, 300, drag++);
         }
-        finally
-        {
-            window.Close();
-        }
+        Assert.True(wrong.Count == 0, $"Headers draw parts over one another or cut them: {string.Join("; ", wrong)}");
     }
 
     /// <summary>Each window's Options clicked several times over open its menu on each click that found it closed and close
     /// it on each that found it open; and a click on them while another side's window's menu is open opens theirs, the
     /// click that closes the other passed on to them.</summary>
-    private void Each_tool_windows_options_open_their_menu_on_every_click_that_finds_it_closed()
+    private static void Each_tool_windows_options_open_their_menu_on_every_click_that_finds_it_closed(MainWindow window)
     {
-        MainWindow window = Open();
-        try
+        DockHost dock = window.DockHost;
+        List<string> wrong = [];
+        foreach (ToolWindow tool in dock.Windows.ToList())
         {
-            DockHost dock = window.DockHost;
-            List<string> wrong = [];
-            foreach (ToolWindow tool in dock.Windows.ToList())
+            // A window that starts among the editors has its header once docked.
+            dock.SetMode(tool, ToolMode.Docked);
+            // Another side's window, whose menu lies over none of this one's header (the Explorer's covers the one below).
+            string beside = tool.Anchor is ToolAnchor.LeftTop or ToolAnchor.LeftBottom ? ToolWindowIds.Run : ToolWindowIds.Explorer;
+            dock.Show(tool.Id);
+            dock.Show(beside);
+            Ui.Settle();
+            ToolWindow other = dock.Windows.First(w => w.Id == beside && w != tool && w.IsShown && w.Mode == ToolMode.Docked);
+            Button options = OptionsOf(tool);
+            List<string> seen = [];
+            for (int click = 0; click < 4; click++)
             {
-                // A window that starts among the editors has its header once docked.
-                dock.SetMode(tool, ToolMode.Docked);
-                // Another side's window, whose menu lies over none of this one's header (the Explorer's covers the one below).
-                string beside = tool.Anchor is ToolAnchor.LeftTop or ToolAnchor.LeftBottom ? ToolWindowIds.Run : ToolWindowIds.Explorer;
-                dock.Show(tool.Id);
-                dock.Show(beside);
-                Ui.Settle();
-                ToolWindow other = dock.Windows.First(w => w.Id == beside && w != tool && w.IsShown && w.Mode == ToolMode.Docked);
-                Button options = OptionsOf(tool);
-                List<string> seen = [];
-                for (int click = 0; click < 4; click++)
-                {
-                    bool was = OpensFrom(dock, options);
-                    Ui.Click(options);
-                    bool now = OpensFrom(dock, options);
-                    seen.Add($"{(was ? "open" : "closed")} to {(now ? "open" : "closed")}");
-                    if (now == was)
-                    {
-                        wrong.Add($"{tool.Title}'s Options, clicked {click + 1} times, went {string.Join(", ", seen)}");
-                        break;
-                    }
-                }
-                Button others = OptionsOf(other);
-                Ui.Click(others);
+                bool was = OpensFrom(dock, options);
                 Ui.Click(options);
-                if (!OpensFrom(dock, options) || OpensFrom(dock, others))
+                bool now = OpensFrom(dock, options);
+                seen.Add($"{(was ? "open" : "closed")} to {(now ? "open" : "closed")}");
+                if (now == was)
                 {
-                    wrong.Add($"{tool.Title}'s Options, clicked while {other.Title}'s menu was open, left "
-                        + $"{(OpensFrom(dock, others) ? $"{other.Title}'s" : OpensFrom(dock, options) ? "its own" : "no")} menu open");
+                    wrong.Add($"{tool.Title}'s Options, clicked {click + 1} times, went {string.Join(", ", seen)}");
+                    break;
                 }
-                dock.OpenOptions?.Hide();
-                Ui.Settle();
             }
-            Assert.True(wrong.Count == 0, $"Options opened no menu on a click that found it closed: {string.Join("; ", wrong)}");
+            Button others = OptionsOf(other);
+            Ui.Click(others);
+            Ui.Click(options);
+            if (!OpensFrom(dock, options) || OpensFrom(dock, others))
+            {
+                wrong.Add($"{tool.Title}'s Options, clicked while {other.Title}'s menu was open, left "
+                    + $"{(OpensFrom(dock, others) ? $"{other.Title}'s" : OpensFrom(dock, options) ? "its own" : "no")} menu open");
+            }
+            dock.OpenOptions?.Hide();
+            Ui.Settle();
         }
-        finally
-        {
-            window.Close();
-        }
+        Assert.True(wrong.Count == 0, $"Options opened no menu on a click that found it closed: {string.Join("; ", wrong)}");
     }
 
     /// <summary>Under the pseudo-locale, whose words run longer than English's, the Explorer's view switch, the Terminal's
     /// tabs and New Session, the NuGet, Git and Problems windows' tabs (and the Debug window's sessions, where it has one),
     /// each window docked on the left at the side's default width: its title is cut where the room is short, none of its
     /// tools has gone, and each of its tabs is drawn whole or, gone for want of room, listed by Hidden Tabs, which opens it.</summary>
-    private void In_a_longer_language_a_tool_windows_title_gives_way_before_its_own_tools_and_its_tabs_stay_within_reach_at_its_places_default_width()
+    private static void In_a_longer_language_a_tool_windows_title_gives_way_before_its_own_tools_and_its_tabs_stay_within_reach_at_its_places_default_width(MainWindow window)
     {
-        MainWindow window = Open();
         UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
         try
         {
@@ -193,16 +192,14 @@ public sealed class ToolHeaderTests : IDisposable
         finally
         {
             UiLanguage.Put(LanguageSetting.InForce(null));
-            window.Close();
         }
     }
 
     /// <summary>Under Cubicle, the window as wide as the first start's pictures show it (936 by 585, tools/site-shots), the
     /// Explorer at the right as Cubicle docks it: in English its view switch narrows and its title stands whole, as a
     /// person reads the header; under the pseudo-locale its switch stays drawn, its title giving way first.</summary>
-    private void At_Cubicles_first_start_width_the_Explorers_title_stands_whole_beside_its_narrowed_switch_and_in_a_longer_language_the_switch_stays()
+    private static void At_Cubicles_first_start_width_the_Explorers_title_stands_whole_beside_its_narrowed_switch_and_in_a_longer_language_the_switch_stays(MainWindow window)
     {
-        MainWindow window = Open();
         try
         {
             window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
@@ -226,8 +223,6 @@ public sealed class ToolHeaderTests : IDisposable
         finally
         {
             UiLanguage.Put(LanguageSetting.InForce(null));
-            window.ApplySettings(new AppSettings());
-            window.Close();
         }
     }
 
@@ -323,11 +318,22 @@ public sealed class ToolHeaderTests : IDisposable
         return window;
     }
 
-    /// <summary>The left side dragged by its divider until it is <paramref name="width"/> wide, or as narrow as it goes.</summary>
-    private static void DragSide(MainWindow window, double width)
+    /// <summary>Hides any open options menu and puts every tool window back in its default place and width.</summary>
+    private static void ResetDock(MainWindow window)
+    {
+        window.DockHost.OpenOptions?.Hide();
+        window.DockHost.RestoreDefault();
+        Ui.Settle();
+    }
+
+    /// <summary>The left side dragged by its divider until it is <paramref name="width"/> wide, or as narrow as it goes,
+    /// alternating vertical grip points so repeated drags on a clamped side stay distinct single drags.</summary>
+    private static void DragSide(MainWindow window, double width, int step)
     {
         DockHost dock = window.DockHost;
-        Point grip = Ui.Centre(Divider(dock, c => Grid.GetColumn(c) == 2), window) + new Point(3, 0);
+        GridSplitter divider = Divider(dock, c => Grid.GetColumn(c) == 2);
+        double offsetY = Math.Min(12, Math.Max(4, divider.Bounds.Height / 4));
+        Point grip = Ui.Centre(divider, window) + new Point(3, (step & 1) == 0 ? -offsetY : offsetY);
         double side = dock.ColumnDefinitions[1].ActualWidth;
         Ui.Drag(window, grip, new Point(Math.Max(1, grip.X + width - side), grip.Y));
     }

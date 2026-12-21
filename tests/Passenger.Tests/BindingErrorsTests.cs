@@ -18,22 +18,20 @@ namespace Passenger.Tests;
 /// written into a folder of its own with a project file on the tests' own Avalonia, whose caption binds a misspelt Name. It
 /// runs headless, its standard input ("rebind", typed into its console) giving the window a new view model as something
 /// done in the app would. Debugged through the window, so run alone.</summary>
-[Collection(Alone.Name)]
-public sealed class BindingErrorsTests : IClassFixture<RestoredFolders>, IDisposable
+[Collection(ProcessAlone.Name)]
+public sealed class BindingErrorsTests : IClassFixture<BindingErrorsTests.BindingsProject>
 {
-    private readonly RestoredFolders folders;
+    private readonly BindingsProject project;
 
-    private readonly string folder;
-
-    public BindingErrorsTests(RestoredFolders folders)
+    public BindingErrorsTests(BindingsProject project)
     {
-        this.folders = folders;
-        folder = PathNames.Canonical(folders.Take("bindings-", made => AvaloniaApp.Debuggee(made, "BindingErrorsApp")));
+        this.project = project;
+        project.Reset();
     }
 
-    public void Dispose() => TestFolders.Delete(folder);
+    private string Folder => PathNames.Canonical(project.Folder);
 
-    private string Xaml => Path.Combine(folder, "MainWindow.axaml");
+    private string Xaml => Path.Combine(Folder, "MainWindow.axaml");
 
     /// <summary>Where the caption's binding names Nmae, on its start tag's third line, from zero.</summary>
     private TextPosition Misspelt => new(Line("{Binding Nmae}") - 1, Lines()[Line("{Binding Nmae}") - 1].IndexOf("Nmae", StringComparison.Ordinal));
@@ -45,10 +43,23 @@ public sealed class BindingErrorsTests : IClassFixture<RestoredFolders>, IDispos
     [AvaloniaFact]
     public void A_misspelt_binding_is_shown_where_it_is_written_and_binding_errors_stop_a_debugged_app_where_it_fails()
     {
-        Flow.StepApart("a running app's misspelt binding shows in Run linked to its line and in Problems once, with its count and fix", () => new BindingErrorsTests(folders), t => t.A_running_apps_misspelt_binding_shows_in_run_linked_to_its_line_and_in_problems_once_with_its_count_and_fix());
-        Flow.StepApart("a misspelt binding below line breaks only an XML reader counts is placed at the editor's line", () => new BindingErrorsTests(folders), t => t.A_misspelt_binding_below_line_breaks_only_an_xml_reader_counts_is_placed_at_the_editors_line());
-        Flow.StepApart("an app failing thousands of bindings as it opens answers the live visual tree, and Problems counts every failure", () => new BindingErrorsTests(folders), t => t.An_app_failing_thousands_of_bindings_as_it_opens_answers_the_live_visual_tree_and_problems_counts_every_failure());
-        Flow.StepApart("Avalonia Binding Errors stops a debugged app where its binding fails, saying what failed, its condition and log choosing", () => new BindingErrorsTests(folders), t => t.Avalonia_binding_errors_stops_a_debugged_app_where_its_binding_fails_saying_what_failed_and_its_condition_and_log_choose());
+        Flow.Step("a running app's misspelt binding shows in Run linked to its line and in Problems once, with its count and fix",
+            A_running_apps_misspelt_binding_shows_in_run_linked_to_its_line_and_in_problems_once_with_its_count_and_fix);
+        Flow.Step("an app failing thousands of bindings as it opens answers the live visual tree, and Problems counts every failure",
+            An_app_failing_thousands_of_bindings_as_it_opens_answers_the_live_visual_tree_and_problems_counts_every_failure);
+        Flow.Step("a misspelt binding below line breaks only an XML reader counts is placed at the editor's line", () =>
+        {
+            try
+            {
+                A_misspelt_binding_below_line_breaks_only_an_xml_reader_counts_is_placed_at_the_editors_line();
+            }
+            finally
+            {
+                project.Reset();
+            }
+        });
+        Flow.Step("Avalonia Binding Errors stops a debugged app where its binding fails, saying what failed, its condition and log choosing",
+            Avalonia_binding_errors_stops_a_debugged_app_where_its_binding_fails_saying_what_failed_and_its_condition_and_log_choose);
     }
 
     /// <summary>Run while the temporary folder's path is longer than a Unix socket's address holds (an agent's TMPDIR
@@ -167,8 +178,8 @@ public sealed class BindingErrorsTests : IClassFixture<RestoredFolders>, IDispos
         File.WriteAllText(Xaml, File.ReadAllText(Xaml).Replace("Title=\"Binding Errors App\" Width", "Title=\"Binding Errors App\"\r        Width", StringComparison.Ordinal));
         MainWindow window = Opened();
         BreakpointStore store = window.Debugger.Breakpoints;
-        string app = Path.Combine(folder, "App.axaml.cs");
-        string program = Path.Combine(folder, "Program.cs");
+        string app = Path.Combine(Folder, "App.axaml.cs");
+        string program = Path.Combine(Folder, "Program.cs");
 
         Assert.False(store.BindingErrors.Enabled, "XAML Binding Errors was on before anything turned it on");
         Ui.Run(window, AppActions.ViewBreakpoints);
@@ -393,8 +404,8 @@ public sealed class BindingErrorsTests : IClassFixture<RestoredFolders>, IDispos
     /// <summary>The line (from zero) of a file holding some text.</summary>
     private static int LineIn(string file, string text) => Array.FindIndex(File.ReadAllLines(file), l => l.Contains(text, StringComparison.Ordinal));
 
-    /// <summary>The folder opened in a window.</summary>
-    private MainWindow Opened() => Ui.OpenFolder(folder, 1400, 900, languageServer: false);
+    /// <summary>The folder opened in a window without autosave so in-editor fixes keep the disk build up to date.</summary>
+    private MainWindow Opened() => project.Open(null, width: 1400, height: 900, languageServer: false);
 
     /// <summary>The console's line saying the caption's binding failed (or what else it says), once it has it.</summary>
     private static string WaitForLine(OutputView console, string what, string saying = "binding error")
@@ -427,4 +438,18 @@ public sealed class BindingErrorsTests : IClassFixture<RestoredFolders>, IDispos
 
     /// <summary>MainWindow.axaml's lines as the editor counts them, at each '\n' alone.</summary>
     private string[] Lines() => File.ReadAllText(Xaml).Split('\n');
+
+    /// <summary>tests/Debuggees/BindingErrorsApp in a folder of its own, restored once for the class's tests.</summary>
+    public sealed class BindingsProject : SharedProject
+    {
+        public BindingsProject()
+            : base("bindings-")
+        {
+            AvaloniaApp.Debuggee(Folder, "BindingErrorsApp");
+            // The first build makes bin, which a reset would take for a file the test added: made now, the folder stays as reset.
+            Directory.CreateDirectory(PathOf("bin"));
+        }
+
+        public override ValueTask InitializeAsync() => new(PrepareAsync(byRealPath: true));
+    }
 }

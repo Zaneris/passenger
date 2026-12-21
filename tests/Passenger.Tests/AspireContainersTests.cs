@@ -11,7 +11,7 @@ namespace Passenger.Tests;
 /// gone with the run's Stop but for a Persistent one, the person's to keep. The fixture's starter is given a busybox container
 /// of each lifetime (both carrying the run's label, so the run's end removes whatever a failure left); skipped, saying why,
 /// without a Linux engine or busybox in it.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class AspireContainersTests : IClassFixture<AspireApp>
 {
     private readonly AspireApp project;

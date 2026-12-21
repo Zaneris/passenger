@@ -14,7 +14,7 @@ namespace Passenger.Tests;
 /// publishers, landed in the folder chosen as one step of Undo, which <c>docker compose config</c> reads, its binary output
 /// byte for byte; an AppHost's deploy steps offered as it declares them, one whose Azure login is missing refused naming
 /// it; and its steps and their listing run under the build configuration chosen. Alone: the refusals point the process's DOCKER_CONFIG and AZURE_CONFIG_DIR at folders of the test's while they ask.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class ContainerPublishTests : IClassFixture<StandInAppHost>, IDisposable
 {
     private readonly StandInAppHost appHost;

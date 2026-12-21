@@ -11,21 +11,22 @@ namespace Passenger.Tests;
 /// through the run; debug_state of processes lists a program in a container Passenger did not start, and debug_attach attaches to
 /// it there. Skipped, saying why, where no Linux engine runs; the tools are the run's one publish, made before the class's
 /// first test (<see cref="ContainerRunDebuggingTests.Tools"/>).</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools tools) : McpRig, IClassFixture<ContainerRunDebuggingTests.Tools>
 {
     /// <summary>An agent debugging containers as one flow, every step needing a Linux container engine and the
-    /// container tools, each in an instance of its own: each service of a compose configuration debugged with its
-    /// container action going through the run, a container configuration's published address answered and its input
-    /// refused, a service marked Don't start started later and taken down by stop, and a start given up on or stopped
-    /// coming down with a run up going with the IDE's end.</summary>
+    /// container tools, each in an instance of its own in parallel: each service of a compose configuration debugged
+    /// with its container action going through the run, a container configuration's published address answered and its
+    /// input refused, a service marked Don't start started later, and a start given up on or stopped coming down.</summary>
     [Fact]
     public async Task An_agents_debug_start_of_a_compose_or_container_configuration_debugs_its_services_and_comes_down_with_it()
     {
-        await Flow.StepApartAsync("an agents debug start debugs each service of a compose configuration its container action goes through the run and debug attach reaches a program in a container", () => new McpContainerDebuggingTests(tools), t => t.An_agents_debug_start_debugs_each_service_of_a_compose_configuration_its_container_action_goes_through_the_run_and_debug_attach_reaches_a_program_in_a_container());
-        await Flow.StepApartAsync("an agents debug start of a container configuration answers the address published here and refuses its input", () => new McpContainerDebuggingTests(tools), t => t.An_agents_debug_start_of_a_container_configuration_answers_the_address_published_here_and_refuses_its_input());
-        await Flow.StepApartAsync("an agents debug start of a service marked Dont start starts it later in the run and stop takes it down", () => new McpContainerDebuggingTests(tools), t => t.An_agents_debug_start_of_a_service_marked_Dont_start_starts_it_later_in_the_run_and_stop_takes_it_down());
-        await Flow.StepApartAsync("a compose start an agent gives up on or stops comes down and a run up goes with the ides end", () => new McpContainerDebuggingTests(tools), t => t.A_compose_start_an_agent_gives_up_on_or_stops_comes_down_and_a_run_up_goes_with_the_ides_end());
+        Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
+        await Flow.ApartAllAsync(4, () => new McpContainerDebuggingTests(tools),
+            ("an agents debug start debugs each service of a compose configuration its container action goes through the run and debug attach reaches a program in a container", t => t.An_agents_debug_start_debugs_each_service_of_a_compose_configuration_its_container_action_goes_through_the_run_and_debug_attach_reaches_a_program_in_a_container()),
+            ("an agents debug start of a container configuration answers the address published here and refuses its input", t => t.An_agents_debug_start_of_a_container_configuration_answers_the_address_published_here_and_refuses_its_input()),
+            ("an agents debug start of a service marked Dont start starts it later in the run and stop takes it down", t => t.An_agents_debug_start_of_a_service_marked_Dont_start_starts_it_later_in_the_run_and_stop_takes_it_down()),
+            ("a compose start an agent gives up on or stops comes down and a run up goes with the ides end", t => t.A_compose_start_an_agent_gives_up_on_or_stops_comes_down_and_a_run_up_goes_with_the_ides_end()));
     }
 
     /// <summary>debug_start of a compose configuration debugs each service; container_action's restart of a debugged one
@@ -37,6 +38,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
         CancellationToken test = TestContext.Current.CancellationToken;
         (string shop, string project) = ContainerRunsTests.Shop("agentdebug");
         DeleteAtEnd(shop);
+        await Restore.RunAsync(Path.Combine(shop, "Shop.slnx"));
         // A second Compose configuration whose files run web too, so a resource no run has names two.
         File.WriteAllText(Path.Combine(shop, "Web", "compose.yaml"),
             $"name: {project}web\nservices:\n  web:\n    build: {{ context: .., dockerfile: Web/Dockerfile }}\n    ports: [\"8080\"]\n");
@@ -177,6 +179,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
         Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
         (string shop, _) = ContainerRunsTests.Shop("agentserves");
         DeleteAtEnd(shop);
+        await Restore.RunAsync(Path.Combine(shop, "Shop.slnx"));
         await using McpClient client = await Start(["--mcp", shop], languageServer: false);
         string? project = null;
         try
@@ -228,6 +231,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
         CancellationToken test = TestContext.Current.CancellationToken;
         (string shop, string project) = ContainerRunsTests.Shop("agentlater");
         DeleteAtEnd(shop);
+        await Restore.RunAsync(Path.Combine(shop, "Shop.slnx"));
         File.Move(Path.Combine(shop, "compose.yaml"), Path.Combine(shop, "docker-compose.yml"));
         File.WriteAllText(Path.Combine(shop, "docker-compose.dcproj"), """
             <?xml version="1.0" encoding="utf-8"?>
@@ -294,6 +298,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
         CancellationToken test = TestContext.Current.CancellationToken;
         (string shop, string project) = ContainerRunsTests.Shop("agentgone");
         DeleteAtEnd(shop);
+        await Restore.RunAsync(Path.Combine(shop, "Shop.slnx"));
         async Task<bool> Up() => await Docker.SaidAsync("ps", "-aq", "--filter", $"label=com.docker.compose.project={project}") is { Length: > 0 };
         McpClient client = await Start(["--mcp", shop], languageServer: false);
         try

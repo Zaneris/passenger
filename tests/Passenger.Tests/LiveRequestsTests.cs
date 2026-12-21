@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Endpoints;
 using Passenger.App.Run;
+using Passenger.Core;
 using Passenger.Profiler;
 using Passenger.Roslyn.Extension;
 
@@ -17,10 +18,10 @@ namespace Passenger.Tests;
 /// commands it issued, a command run again and again for one request marked (an N+1), a value its Password column takes
 /// as dots; a request opens at its handler, one that failed where its exception was thrown. A step debugs a web app
 /// through the window, so the class runs alone.</summary>
-[Collection(Alone.Name)]
-public sealed class LiveRequestsTests
+[Collection(ProcessAlone.Name)]
+public sealed class LiveRequestsTests(LiveRequestsFixture fixture) : IClassFixture<LiveRequestsFixture>
 {
-    private const string Program = """
+    internal const string Program = """
         using Microsoft.EntityFrameworkCore;
 
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -99,42 +100,33 @@ public sealed class LiveRequestsTests
     [AvaloniaFact]
     public void The_Requests_window_lists_a_running_apps_requests_while_someone_looks_and_costs_what_each_changed()
     {
-        Flow.StepApart<LiveRequestsTests>("the requests window lists the running app's requests with their routes and commands and opens their handlers", t =>
+        Flow.StepApart("the requests window lists the running app's requests with their routes and commands and opens their handlers", () => new LiveRequestsTests(fixture), t =>
         {
             t.The_requests_window_lists_the_running_apps_requests_with_their_routes_and_commands_and_opens_their_handlers();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<LiveRequestsTests>("two requests of one trace served at once each list only their own commands", t =>
+        Flow.StepApart("two requests of one trace served at once each list only their own commands", () => new LiveRequestsTests(fixture), t =>
         {
             t.Two_requests_of_one_trace_served_at_once_each_list_only_their_own_commands();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<LiveRequestsTests>("a program whose runtime takes no session is said to and asked no more", t =>
-        {
-            t.A_program_whose_runtime_takes_no_session_is_said_to_and_asked_no_more();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<LiveRequestsTests>("a start the window stops looking at asks the program nothing more", t =>
-        {
-            t.A_start_the_window_stops_looking_at_asks_the_program_nothing_more();
-            OpenWindows.CloseAll();
-        });
-        Flow.StepApart<LiveRequestsTests>("the requests window follows a web app Run runs in the terminal", t =>
+        Quiet_program_steps();
+        Flow.StepApart("the requests window follows a web app Run runs in the terminal", () => new LiveRequestsTests(fixture), t =>
         {
             t.The_requests_window_follows_a_web_app_Run_runs_in_the_terminal();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<LiveRequestsDebuggingTests>("the requests window follows a web app Debug launches as it follows Run's", t =>
+        Flow.StepApart("the requests window follows a web app Debug launches as it follows Run's", () => new LiveRequestsDebuggingTests(fixture), t =>
         {
             t.A_debugged_apps_requests_are_followed_as_a_run_ones_are();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<LiveRequestsTests>("a scroll step down a thousand requests a running app answered hands the rows other requests never making one again", t =>
+        Flow.StepApart("a scroll step down a thousand requests a running app answered hands the rows other requests never making one again", () => new LiveRequestsTests(fixture), t =>
         {
             t.A_scroll_step_down_a_thousand_requests_a_running_app_answered_hands_the_rows_other_requests_never_making_one_again();
             OpenWindows.CloseAll();
         });
-        Flow.StepApart<LiveRequestsTests>("a request heard costs the window what it changed however many are listed", t =>
+        Flow.StepApart("a request heard costs the window what it changed however many are listed", () => new LiveRequestsTests(fixture), t =>
         {
             t.A_request_heard_costs_the_window_what_it_changed_however_many_are_listed();
             OpenWindows.CloseAll();
@@ -143,17 +135,18 @@ public sealed class LiveRequestsTests
 
     private void The_requests_window_lists_the_running_apps_requests_with_their_routes_and_commands_and_opens_their_handlers()
     {
+        fixture.Reset();
         using HeldPort port = new();
-        string folder = TestFolders.Create("requests-");
-        WriteShop(folder, port.Port);
-        MainWindow window = Ui.OpenFolder(folder);
+        string gateFolder = TestFolders.Create("requests-gate-");
+        string gate = HeldPort.GateIn(gateFolder);
+        MainWindow window = fixture.Open(file: null);
         try
         {
             window.ShowToolWindow(ToolWindowIds.Requests);
             Ui.WaitFor(() => window.Session.Routes.All.Count == 5, "the app's five routes, read from its code", TimeSpan.FromMinutes(3));
-            Assert.True(window.SelectConfiguration("Shop: http"), $"No configuration Shop: http among {string.Join(", ", window.Configurations.Select(c => c.Name))}");
+            ConfigureHttp(window, "Shop: http", port.Port, gate);
             Ui.Launched(window, window.RunAsync(), "the shop to start", TimeSpan.FromMinutes(2));
-            port.LetGo(HeldPort.GateIn(folder));
+            port.LetGo(gate);
             Ui.WaitFor(() => window.BottomPanel.Run.Document.Snapshot.ToString().Contains("Now listening on:", StringComparison.Ordinal), "the shop to listen",
                 TimeSpan.FromMinutes(2));
             try
@@ -266,6 +259,7 @@ public sealed class LiveRequestsTests
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.Runner.IsRunning, "the shop to stop");
             window.Close();
+            TestFolders.Delete(gateFolder);
         }
     }
 
@@ -275,15 +269,15 @@ public sealed class LiveRequestsTests
     private void Two_requests_of_one_trace_served_at_once_each_list_only_their_own_commands()
     {
         using HeldPort port = new();
-        string folder = TestFolders.Create("requests-pair-");
-        WriteShop(folder, port.Port, Program.Replace("app.MapGet(\"/boom\", Fail);", Paired, StringComparison.Ordinal) + PairedTypes);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        string gateFolder = TestFolders.Create("requests-pair-gate-");
+        string gate = HeldPort.GateIn(gateFolder);
+        MainWindow window = Ui.OpenFolder(fixture.PairedFolder, languageServer: false);
         try
         {
             window.ShowToolWindow(ToolWindowIds.Requests);
-            Assert.True(window.SelectConfiguration("Shop: http"), $"No configuration Shop: http among {string.Join(", ", window.Configurations.Select(c => c.Name))}");
+            ConfigureHttp(window, "Shop: http", port.Port, gate);
             Ui.Launched(window, window.RunAsync(), "the shop to start", TimeSpan.FromMinutes(2));
-            port.LetGo(HeldPort.GateIn(folder));
+            port.LetGo(gate);
             Ui.WaitFor(() => window.BottomPanel.Run.Document.Snapshot.ToString().Contains("Now listening on:", StringComparison.Ordinal), "the shop to listen",
                 TimeSpan.FromMinutes(2));
             Ui.WaitFor(() => window.RequestLog.Following.English.StartsWith("Following", StringComparison.Ordinal) && window.RequestLog.Following.English.Contains("process", StringComparison.Ordinal),
@@ -307,6 +301,7 @@ public sealed class LiveRequestsTests
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.Runner.IsRunning, "the shop to stop");
             window.Close();
+            TestFolders.Delete(gateFolder);
         }
 
         // Both carry one trace, as a page's calls carry the page's on.
@@ -320,7 +315,7 @@ public sealed class LiveRequestsTests
     }
 
     /// <summary>A route whose two requests wait for each other before each runs its own query, so they are served at once.</summary>
-    private const string Paired = """
+    internal const string Paired = """
         app.MapGet("/pair/{side}", async (string side, Shop db) =>
         {
             if (Interlocked.Increment(ref Pair.Arrived) == 2)
@@ -333,7 +328,7 @@ public sealed class LiveRequestsTests
         app.MapGet("/boom", Fail);
         """;
 
-    private const string PairedTypes = """
+    internal const string PairedTypes = """
 
         static class Pair
         {
@@ -343,73 +338,51 @@ public sealed class LiveRequestsTests
         }
         """;
 
-    /// <summary>A program whose runtime takes no session (a silent port in front of it) is said to by the window once its
-    /// start's time runs out, with what its port showed, and asked no more, where the window waited on it for good. What
-    /// asks is counted in this test's process: another process of the machine may reach the port too.</summary>
-    private void A_program_whose_runtime_takes_no_session_is_said_to_and_asked_no_more()
+    /// <summary>Runs the two silent-port steps on one running Quiet process and window: hiding Requests first, then
+    /// letting the session timeout expire and report itself.</summary>
+    private void Quiet_program_steps()
     {
-        MainWindow window = Ui.OpenFolder(QuietFolder("requests-silent-"), languageServer: false);
+        MainWindow window = Ui.OpenFolder(fixture.QuietFolder, languageServer: false);
         try
         {
             int program = RunQuiet(window);
-            using SilentPort port = new(program);
-            window.ShowToolWindow(ToolWindowIds.Requests);
-            string began = $"began at {port.Time} saying \"{window.RequestLog.Following}\"";
-            Ui.WaitFor(() => window.RequestLog.Following.English.StartsWith("Its requests could not be followed: its runtime took no session in ", StringComparison.Ordinal),
-                () => $"the window to say the program's runtime took no session (it says {window.RequestLog.Following}; the port took {port.Account()})",
-                TimeSpan.FromMinutes(1));
-            string said = $"said so by {port.Time}";
-            Ui.Settle();
-            if (port.TakenFromElsewhere)
+            Flow.Step("a start the window stops looking at asks the program nothing more", () =>
             {
-                TestContext.Current.TestOutputHelper?.WriteLine($"Other processes reached the silent port too: {port.Account()}");
-            }
-            Assert.True(port.TakenHere == 2, $"The window's start and its account of the port were to be the two connections this process made to it, where it made "
-                + $"{port.TakenHere}. The window {began}, {said} and was quiet by {port.Time}; the port took {port.Account()}");
+                using SilentPort port = new(program);
+                window.ShowToolWindow(ToolWindowIds.Requests);
+                Ui.PumpUntil(() => port.AskedHere.Count > 0, "the window's start to reach the silent port", TimeSpan.FromSeconds(30));
+                window.DockHost.Hide(ToolWindowIds.Requests);
+                string hidden = $"hidden at {port.Time}";
+                Ui.Settle();
+                Assert.Equal(string.Empty, window.RequestLog.Following.English);
+                Assert.True(port.TakenHere == 1, $"The window's start was to be all this process asked of the port, where it made {port.TakenHere} connections. "
+                    + $"The window was {hidden} and quiet by {port.Time}; the port took {port.Account()}");
+            });
+            Flow.Step("a program whose runtime takes no session is said to and asked no more", () =>
+            {
+                using SilentPort port = new(program);
+                window.ShowToolWindow(ToolWindowIds.Requests);
+                string began = $"began at {port.Time} saying \"{window.RequestLog.Following}\"";
+                Ui.WaitFor(() => window.RequestLog.Following.English.StartsWith("Its requests could not be followed: its runtime took no session in ", StringComparison.Ordinal),
+                    () => $"the window to say the program's runtime took no session (it says {window.RequestLog.Following}; the port took {port.Account()})",
+                    TimeSpan.FromMinutes(1));
+                string said = $"said so by {port.Time}";
+                Ui.Settle();
+                if (port.TakenFromElsewhere)
+                {
+                    TestContext.Current.TestOutputHelper?.WriteLine($"Other processes reached the silent port too: {port.Account()}");
+                }
+                Assert.True(port.TakenHere == 2, $"The window's start and its account of the port were to be the two connections this process made to it, where it made "
+                    + $"{port.TakenHere}. The window {began}, {said} and was quiet by {port.Time}; the port took {port.Account()}");
+            });
         }
         finally
         {
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.Runner.IsRunning, "the program to stop");
             window.Close();
+            OpenWindows.CloseAll();
         }
-    }
-
-    /// <summary>A program's start that the window stops looking at as it waits at a runtime that takes no session is given up
-    /// at once: the window asks the program no account of its port and says nothing of it.</summary>
-    private void A_start_the_window_stops_looking_at_asks_the_program_nothing_more()
-    {
-        MainWindow window = Ui.OpenFolder(QuietFolder("requests-dropped-"), languageServer: false);
-        try
-        {
-            int program = RunQuiet(window);
-            using SilentPort port = new(program);
-            window.ShowToolWindow(ToolWindowIds.Requests);
-            Ui.PumpUntil(() => port.AskedHere.Count > 0, "the window's start to reach the silent port", TimeSpan.FromSeconds(30));
-            window.DockHost.Hide(ToolWindowIds.Requests);
-            string hidden = $"hidden at {port.Time}";
-            Ui.Settle();
-            Assert.Equal(string.Empty, window.RequestLog.Following.English);
-            Assert.True(port.TakenHere == 1, $"The window's start was to be all this process asked of the port, where it made {port.TakenHere} connections. "
-                + $"The window was {hidden} and quiet by {port.Time}; the port took {port.Account()}");
-        }
-        finally
-        {
-            window.Perform(AppActions.Stop);
-            Ui.WaitFor(() => !window.Runner.IsRunning, "the program to stop");
-            window.Close();
-        }
-    }
-
-    /// <summary>A web app's folder, restored, whose program says it is up and runs on, serving nothing.</summary>
-    private static string QuietFolder(string prefix)
-    {
-        string folder = TestFolders.Create(prefix);
-        TestFolders.Write(folder, "Quiet.csproj", TestProjects.Web());
-        TestFolders.Write(folder, "Properties/launchSettings.json", "{\n  \"profiles\": {\n    \"quiet\": { \"commandName\": \"Project\" }\n  }\n}\n");
-        TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(\"The quiet program is up\");\nSystem.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);\n");
-        Restore.Run(folder);
-        return folder;
     }
 
     /// <summary>Runs the quiet program, giving its process once it is up and its own diagnostic port is open.</summary>
@@ -429,19 +402,17 @@ public sealed class LiveRequestsTests
     /// does: Run's program is the same wherever it runs.</summary>
     private void The_requests_window_follows_a_web_app_Run_runs_in_the_terminal()
     {
+        fixture.Reset();
         using HeldPort port = new();
-        string folder = TestFolders.Create("requests-terminal-");
-        WriteShop(folder, port.Port);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        string gateFolder = TestFolders.Create("requests-terminal-gate-");
+        string gate = HeldPort.GateIn(gateFolder);
+        MainWindow window = fixture.Open(file: null, languageServer: false);
         try
         {
             window.ShowToolWindow(ToolWindowIds.Requests);
-            RunConfiguration shop = window.Configurations.FirstOrDefault(c => c.Name == "Shop: http")
-                ?? throw new Xunit.Sdk.XunitException($"No configuration Shop: http among {string.Join(", ", window.Configurations.Select(c => c.Name))}");
-            RunConfiguration inTerminal = shop with { Name = "Shop in the terminal", Generated = false, Console = ConsoleKind.Terminal };
-            window.SetConfigurations([inTerminal], inTerminal.Name);
+            ConfigureHttp(window, "Shop: http", port.Port, gate, name: "Shop in the terminal", console: ConsoleKind.Terminal);
             Ui.Launched(window, window.RunAsync(), "the shop to start in the terminal", TimeSpan.FromMinutes(2));
-            port.LetGo(HeldPort.GateIn(folder));
+            port.LetGo(gate);
             Assert.True(window.RunInTerminal is { IsRunning: true }, "The shop does not run in the terminal");
             using HttpClient client = new();
             Ui.WaitFor(() => Answers(client, $"http://127.0.0.1:{port.Port}/orders/2"), "the shop to listen", TimeSpan.FromMinutes(2));
@@ -456,6 +427,7 @@ public sealed class LiveRequestsTests
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => window.RunInTerminal is not { IsRunning: true }, "the shop to stop");
             window.Close();
+            TestFolders.Delete(gateFolder);
         }
 
         static bool Answers(HttpClient client, string url)
@@ -477,19 +449,15 @@ public sealed class LiveRequestsTests
     private void A_scroll_step_down_a_thousand_requests_a_running_app_answered_hands_the_rows_other_requests_never_making_one_again()
     {
         using HeldPort port = new();
-        string folder = TestFolders.Create("requests-many-");
-        TestFolders.Write(folder, "Counter.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
-        TestFolders.Write(folder, "Properties/launchSettings.json", $"{{\n  \"profiles\": {{\n    \"http\": {{ \"commandName\": \"Project\", \"applicationUrl\": \"http://127.0.0.1:{port.Port}\", "
-            + $"\"environmentVariables\": {{ {HeldPort.GateMember(HeldPort.GateIn(folder))} }} }}\n  }}\n}}\n");
-        TestFolders.Write(folder, "Program.cs", HeldPort.Gated("WebApplication app = WebApplication.Create(args);\napp.MapGet(\"/items/{id:int}\", (int id) => id);\napp.Run();\n"));
-        Restore.Run(folder);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        string gateFolder = TestFolders.Create("requests-many-gate-");
+        string gate = HeldPort.GateIn(gateFolder);
+        MainWindow window = Ui.OpenFolder(fixture.CounterFolder, languageServer: false);
         try
         {
             window.ShowToolWindow(ToolWindowIds.Requests);
-            Assert.True(window.SelectConfiguration("Counter: http"), $"No configuration Counter: http among {string.Join(", ", window.Configurations.Select(c => c.Name))}");
+            ConfigureHttp(window, "Counter: http", port.Port, gate);
             Ui.Launched(window, window.RunAsync(), "the app to start", TimeSpan.FromMinutes(2));
-            port.LetGo(HeldPort.GateIn(folder));
+            port.LetGo(gate);
             Ui.WaitFor(() => window.BottomPanel.Run.Document.Snapshot.ToString().Contains("Now listening on:", StringComparison.Ordinal), "the app to listen", TimeSpan.FromMinutes(2));
             Ui.WaitFor(() => window.RequestLog.Following.English.StartsWith("Following", StringComparison.Ordinal) && window.RequestLog.Following.English.Contains("process", StringComparison.Ordinal),
                 () => $"the Requests window to follow the app; it says: {window.RequestLog.Following}", TimeSpan.FromMinutes(1));
@@ -513,6 +481,7 @@ public sealed class LiveRequestsTests
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => !window.Runner.IsRunning, "the app to stop");
             window.Close();
+            TestFolders.Delete(gateFolder);
         }
 
         // Requests to the app's one route, twenty at a time.
@@ -641,6 +610,26 @@ public sealed class LiveRequestsTests
             ?? throw new Xunit.Sdk.XunitException($"The row of the request {request.Path} says no time");
     }
 
+    /// <summary>Selects a configuration based on <paramref name="profile"/> with per-run port and gate variables so
+    /// the shared project's files stay untouched across steps.</summary>
+    internal static void ConfigureHttp(MainWindow window, string profile, int port, string gate, string? name = null, ConsoleKind console = ConsoleKind.Internal)
+    {
+        RunConfiguration found = window.Configurations.FirstOrDefault(c => c.Name == profile)
+            ?? throw new Xunit.Sdk.XunitException($"No configuration {profile} among {string.Join(", ", window.Configurations.Select(c => c.Name))}");
+        RunConfiguration configured = found with
+        {
+            Name = name ?? $"{found.Name} ({port})",
+            Generated = false,
+            Console = console,
+            Environment = new Dictionary<string, string>(found.Environment, StringComparer.OrdinalIgnoreCase)
+            {
+                [AspNetCoreVariables.Urls] = $"http://127.0.0.1:{port.ToString(System.Globalization.CultureInfo.InvariantCulture)}",
+                [HeldPort.GateVariable] = gate,
+            },
+        };
+        window.SetConfigurations([configured], configured.Name);
+    }
+
     /// <summary>The shop written into a folder and restored from the run's local feed, its launch profile serving at the port
     /// given: this class's and an agent's test of the requests (McpRequestsTests); restored from the UI thread, the
     /// window's loop running meanwhile.</summary>
@@ -657,13 +646,15 @@ public sealed class LiveRequestsTests
         return Restore.RunAsync(folder);
     }
 
+    internal static void WriteShopFiles(string folder, int port, string program = Program) => Write(folder, port, program);
+
     private static void Write(string folder, int port, string program)
     {
         AvaloniaApp.UseFeed(folder);
         TestFolders.Write(folder, "Shop.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>", "<Nullable>enable</Nullable>")
             .With($"  <ItemGroup>\n    <PackageReference Include=\"Microsoft.EntityFrameworkCore.Sqlite\" Version=\"{ShopApp.Version}\" />\n  </ItemGroup>\n"));
-        TestFolders.Write(folder, "Properties/launchSettings.json", $"{{\n  \"profiles\": {{\n    \"http\": {{ \"commandName\": \"Project\", \"applicationUrl\": \"http://127.0.0.1:{port}\", "
-            + $"\"environmentVariables\": {{ {HeldPort.GateMember(HeldPort.GateIn(folder))} }} }}\n  }}\n}}\n");
+        string variables = port == 0 ? string.Empty : $", \"environmentVariables\": {{ {HeldPort.GateMember(HeldPort.GateIn(folder))} }}";
+        TestFolders.Write(folder, "Properties/launchSettings.json", $"{{\n  \"profiles\": {{\n    \"http\": {{ \"commandName\": \"Project\", \"applicationUrl\": \"http://127.0.0.1:{port.ToString(System.Globalization.CultureInfo.InvariantCulture)}\"{variables} }}\n  }}\n}}\n");
         TestFolders.Write(folder, "Program.cs", HeldPort.Gated(program));
     }
 
@@ -677,4 +668,43 @@ public sealed class LiveRequestsTests
         Ui.AwaitPumped(Waiting.Apart(request), what, TimeSpan.FromSeconds(100) + TestFolders.Spare);
 
     private static int LineOf(string text) => Array.FindIndex(HeldPort.Gated(Program).Split('\n'), l => l.Contains(text, StringComparison.Ordinal));
+}
+
+/// <summary>The shared EF Core Shop project (with a warm language server across the Run, Terminal and Debug steps) plus
+/// the Paired, Quiet and Counter apps, all restored in parallel once for <see cref="LiveRequestsTests"/>.</summary>
+public sealed class LiveRequestsFixture : SharedProject
+{
+    public string PairedFolder { get; }
+
+    public string QuietFolder { get; }
+
+    public string CounterFolder { get; }
+
+    public LiveRequestsFixture() : base("requests-shop-")
+    {
+        LiveRequestsTests.WriteShopFiles(Folder, 0);
+        PairedFolder = TestFolders.Unowned("requests-pair-");
+        LiveRequestsTests.WriteShopFiles(PairedFolder, 0,
+            LiveRequestsTests.Program.Replace("app.MapGet(\"/boom\", Fail);", LiveRequestsTests.Paired, StringComparison.Ordinal) + LiveRequestsTests.PairedTypes);
+        QuietFolder = TestFolders.Unowned("requests-quiet-");
+        TestFolders.Write(QuietFolder, "Quiet.csproj", TestProjects.Web());
+        TestFolders.Write(QuietFolder, "Properties/launchSettings.json", "{\n  \"profiles\": {\n    \"quiet\": { \"commandName\": \"Project\" }\n  }\n}\n");
+        TestFolders.Write(QuietFolder, "Program.cs", "System.Console.WriteLine(\"The quiet program is up\");\nSystem.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);\n");
+        CounterFolder = TestFolders.Unowned("requests-many-");
+        TestFolders.Write(CounterFolder, "Counter.csproj", TestProjects.Web("<ImplicitUsings>enable</ImplicitUsings>"));
+        TestFolders.Write(CounterFolder, "Properties/launchSettings.json", "{\n  \"profiles\": {\n    \"http\": { \"commandName\": \"Project\", \"applicationUrl\": \"http://127.0.0.1:0\" }\n  }\n}\n");
+        TestFolders.Write(CounterFolder, "Program.cs", HeldPort.Gated("WebApplication app = WebApplication.Create(args);\napp.MapGet(\"/items/{id:int}\", (int id) => id);\napp.Run();\n"));
+    }
+
+    public override ValueTask InitializeAsync() => new(TestFolders.PrepareAsync(
+        () => Task.WhenAll(PrepareAsync(), Restore.RunAsync(PairedFolder), Restore.RunAsync(QuietFolder), Restore.RunAsync(CounterFolder)),
+        Folder, PairedFolder, QuietFolder, CounterFolder));
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        TestFolders.Delete(PairedFolder);
+        TestFolders.Delete(QuietFolder);
+        TestFolders.Delete(CounterFolder);
+    }
 }

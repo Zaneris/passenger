@@ -171,7 +171,7 @@ public sealed class WorkingActionsTests : WorkingActionsFolders, IClassFixture<R
 
 /// <summary>A double click on Debug answered as a click on any action that takes a while is. Debugs through the window, so
 /// the class runs alone.</summary>
-[Collection(Alone.Name)]
+[Collection(ProcessAlone.Name)]
 public sealed class WorkingActionsDebuggingTests : WorkingActionsFolders, IClassFixture<RestoredFolders>
 {
     public WorkingActionsDebuggingTests(RestoredFolders folders)
