@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Input;
 using Avalonia.Media;
 using Passenger.Core;
@@ -34,6 +35,8 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
         LogicalChildren.Add(Layer);
         ClipToBounds = true;
         Focusable = true;
+        ToolTip.SetPlacement(this, PlacementMode.Custom);
+        ToolTip.SetCustomPopupPlacementCallback(this, Beside);
     }
 
     /// <summary>The layer its nodes and edges are drawn on, in the graph's own units.</summary>
@@ -367,6 +370,25 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
             }
             e.Handled = true;
         }
+    }
+
+    /// <summary>A node's tip beside the node, clear of it, right of it where there is room and else left: never over the
+    /// node's own rows.</summary>
+    private void Beside(CustomPopupPlacement placement)
+    {
+        if (tipped is not { } node || Shown(node) is not { } shown || Bounds.Width <= 0 || Bounds.Height <= 0)
+        {
+            return;
+        }
+        // The control's bounds in the top level's coordinates, which the node's in its own are scaled to.
+        Rect bounds = placement.AnchorRectangle;
+        (double scaleX, double scaleY) = (bounds.Width / Bounds.Width, bounds.Height / Bounds.Height);
+        Rect beside = new Rect(bounds.X + (shown.X * scaleX), bounds.Y + (shown.Y * scaleY), shown.Width * scaleX, shown.Height * scaleY).Inflate(new Thickness(Gaps.Small * scaleX, 0));
+        placement.AnchorRectangle = beside;
+        placement.Anchor = PopupAnchor.TopRight;
+        placement.Gravity = PopupGravity.BottomRight;
+        placement.ConstraintAdjustment = PopupPositionerConstraintAdjustment.FlipX | PopupPositionerConstraintAdjustment.SlideY;
+        placement.Offset = default;
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => peer = new GraphPeer(this);

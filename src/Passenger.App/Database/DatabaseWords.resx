@@ -577,7 +577,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <comment>What Sign In came to for Microsoft Entra ID.</comment>
   </data>
   <data name="DiagramTableTip" xml:space="preserve">
-    <value>{table}: {columns, plural, one {# column} other {# columns}}, refers by {keys, plural, one {# foreign key} other {# foreign keys}}, referred to by {referred, plural, one {# foreign key} other {# foreign keys}}</value>
+    <value>{table}: {columns, plural, one {# column} other {# columns}}, {keys, plural, =0 {no foreign keys} one {# foreign key} other {# foreign keys}}; {referred, plural, =0 {no foreign key refers to it} one {# foreign key refers to it} other {# foreign keys refer to it}}</value>
     <comment>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</comment>
   </data>
   <data name="CopiedDiagram" xml:space="preserve">

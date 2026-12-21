@@ -711,8 +711,8 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <note>What Sign In came to for Microsoft Entra ID.</note>
       </trans-unit>
       <trans-unit id="DiagramTableTip">
-        <source>{table}: {columns, plural, one {# column} other {# columns}}, refers by {keys, plural, one {# foreign key} other {# foreign keys}}, referred to by {referred, plural, one {# foreign key} other {# foreign keys}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# colonna} other {# colonne}}, fa riferimento con {keys, plural, one {# chiave esterna} other {# chiavi esterne}}, referenziata da {referred, plural, one {# chiave esterna} other {# chiavi esterne}}</target>
+        <source>{table}: {columns, plural, one {# column} other {# columns}}, {keys, plural, =0 {no foreign keys} one {# foreign key} other {# foreign keys}}; {referred, plural, =0 {no foreign key refers to it} one {# foreign key refers to it} other {# foreign keys refer to it}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# colonna} other {# colonne}}, {keys, plural, =0 {nessuna chiave esterna} one {# chiave esterna} other {# chiavi esterne}}; {referred, plural, =0 {nessuna chiave esterna vi fa riferimento} one {# chiave esterna vi fa riferimento} other {# chiavi esterne vi fanno riferimento}}</target>
         <note>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</note>
       </trans-unit>
       <trans-unit id="CopiedDiagram">

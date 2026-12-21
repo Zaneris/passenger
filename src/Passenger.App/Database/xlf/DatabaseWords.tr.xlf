@@ -711,8 +711,8 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <note>What Sign In came to for Microsoft Entra ID.</note>
       </trans-unit>
       <trans-unit id="DiagramTableTip">
-        <source>{table}: {columns, plural, one {# column} other {# columns}}, refers by {keys, plural, one {# foreign key} other {# foreign keys}}, referred to by {referred, plural, one {# foreign key} other {# foreign keys}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# sütun} other {# sütun}}, {keys, plural, one {# yabancı anahtarla} other {# yabancı anahtarla}} başvurur, {referred, plural, one {# yabancı anahtar} other {# yabancı anahtar}} tarafından başvurulur</target>
+        <source>{table}: {columns, plural, one {# column} other {# columns}}, {keys, plural, =0 {no foreign keys} one {# foreign key} other {# foreign keys}}; {referred, plural, =0 {no foreign key refers to it} one {# foreign key refers to it} other {# foreign keys refer to it}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# sütun} other {# sütun}}, {keys, plural, =0 {yabancı anahtar yok} one {# yabancı anahtar} other {# yabancı anahtar}}; {referred, plural, =0 {ona başvuran yabancı anahtar yok} one {# yabancı anahtar ona başvurur} other {# yabancı anahtar ona başvurur}}</target>
         <note>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</note>
       </trans-unit>
       <trans-unit id="CopiedDiagram">

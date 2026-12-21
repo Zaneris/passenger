@@ -711,8 +711,8 @@ Gravar e Confirmar envia as alterações das tabelas e confirma as transações;
         <note>What Sign In came to for Microsoft Entra ID.</note>
       </trans-unit>
       <trans-unit id="DiagramTableTip">
-        <source>{table}: {columns, plural, one {# column} other {# columns}}, refers by {keys, plural, one {# foreign key} other {# foreign keys}}, referred to by {referred, plural, one {# foreign key} other {# foreign keys}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# coluna} other {# colunas}}, referencia por {keys, plural, one {# chave estrangeira} other {# chaves estrangeiras}}, referenciada por {referred, plural, one {# chave estrangeira} other {# chaves estrangeiras}}</target>
+        <source>{table}: {columns, plural, one {# column} other {# columns}}, {keys, plural, =0 {no foreign keys} one {# foreign key} other {# foreign keys}}; {referred, plural, =0 {no foreign key refers to it} one {# foreign key refers to it} other {# foreign keys refer to it}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{table}: {columns, plural, one {# coluna} other {# colunas}}, {keys, plural, =0 {nenhuma chave estrangeira} one {# chave estrangeira} other {# chaves estrangeiras}}; {referred, plural, =0 {nenhuma chave estrangeira faz referência a ela} one {# chave estrangeira faz referência a ela} other {# chaves estrangeiras fazem referência a ela}}</target>
         <note>A table's tip in a schema's diagram: its name as the database names it, how many columns it has, how many foreign keys it has to other tables, and how many of other tables' foreign keys refer to it.</note>
       </trans-unit>
       <trans-unit id="CopiedDiagram">
