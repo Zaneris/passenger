@@ -657,7 +657,7 @@ Each names the class that handles it, whose own comments say more.
   `StartDesignerSessionMessage`. MAUI's runtime loader makes an element by its constructor (the build's
   InitializeComponent), and 11.0.20's Debug build writes no `ResourceProvider2` fallback into it.
 - **MCP's tool list** is paid for by every agent session (held under 60.5 KB by McpDebuggingTests): say each thing once
-  (`McpHost.Instructions`), add no tool another covers (`McpTools.Covered`, `AttachedOnly`); a refusal reaches the agent
+  (`McpHost.Instructions`, whole within 4,096 characters in either mode, where Claude Code cuts it, `McpRig.Told`), add no tool another covers (`McpTools.Covered`, `AttachedOnly`); a refusal reaches the agent
   in Passenger's words alone (`PassengerTools.RefusalWords`); a long answer goes through `AgentAnswers`, saying what it
   left out; a `Destructive` tool asks the person (`ConnectedTool.Asks`), a question closing unanswered after 2 minutes;
   an allowance lasts until the window closes or leaves its folder, or always in the folder (`AgentToolsAllowedState`,
