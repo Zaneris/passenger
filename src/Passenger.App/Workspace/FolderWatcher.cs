@@ -374,12 +374,13 @@ public sealed class FolderWatcher : WatchedTree
         return changes.Paths.Count > 0 || changes.Restored.Count > 0 || changes.Git || changes.Overflowed ? changes : null;
     }
 
-    /// <summary>On the UI thread, unless the watcher was disposed meanwhile.</summary>
+    /// <summary>On the UI thread below input, as a load's writes into every project's obj make a stream of them, unless the
+    /// watcher was disposed meanwhile.</summary>
     protected override void Hand(FolderChanges changes) => UiThread.Post(() =>
     {
         if (!IsDisposed)
         {
             Changed?.Invoke(this, changes);
         }
-    });
+    }, Avalonia.Threading.DispatcherPriority.Background);
 }

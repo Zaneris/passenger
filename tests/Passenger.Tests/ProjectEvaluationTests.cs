@@ -76,6 +76,7 @@ public sealed class ProjectEvaluationTests : IDisposable
     public void The_gates_project_evaluations_hold_as_one_flow()
     {
         Flow.StepApart<ProjectEvaluationTests>("a project shows its files and packages as MSBuild evaluates its conditions imports wildcards and central versions", t => t.A_project_shows_its_files_and_packages_as_MSBuild_evaluates_its_conditions_imports_wildcards_and_central_versions());
+        Flow.StepApart<ProjectEvaluationTests>("an evaluation waiting to land gives way to input", t => t.An_evaluation_waiting_to_land_gives_way_to_input());
         Flow.StepApart<ProjectEvaluationTests>("a project file edited on disk shows what it says now", t => t.A_project_file_edited_on_disk_shows_what_it_says_now());
         Flow.StepApart<ProjectEvaluationTests>("a project host whose answer does not read is ended and the next change is evaluated by a new one", t => t.A_project_host_whose_answer_does_not_read_is_ended_and_the_next_change_is_evaluated_by_a_new_one());
         Flow.StepApart<ProjectEvaluationTests>("a folder opened again shows its projects from their last evaluation before any is evaluated again", t => t.A_folder_opened_again_shows_its_projects_from_their_last_evaluation_before_any_is_evaluated_again());
@@ -107,6 +108,40 @@ public sealed class ProjectEvaluationTests : IDisposable
         Assert.Equal([(TestProjects.Framework, null), ("Humanizer.Core", "2.14.1"), ("Serilog", Serilog)],
             Children(window, "Dependencies").Select(name => (name, Row(window, null, name).Detail?.English)));
         Assert.Equal(PathNames.Canonical(Path.Combine(folder, "Shared", "Text", "Words.cs")), Row(window, NodeKind.File, "Words.cs").Path);
+        window.Close();
+    }
+
+    /// <summary>An evaluation the host answered while the window's thread was busy waits there below input (#3392): work at
+    /// input's priority, as a key or a click comes, runs before it, so a large solution's stream of evaluations as it loads
+    /// never holds a person's keys behind it; and it lands once input has gone.</summary>
+    private void An_evaluation_waiting_to_land_gives_way_to_input()
+    {
+        MainWindow window = Open();
+        Passenger.App.Workspace.ProjectModels models = window.Session.Models;
+        TaskCompletionSource release = new();
+        Task reached = models.HoldEvaluation(PathNames.Canonical(Path.Combine(folder, "App", "App.csproj")), release.Task);
+        models.EvaluateAll();
+        window.Session.Evaluate();
+        Ui.PumpUntil(() => reached.IsCompleted, "the round evaluating App held before it asks the host");
+        int landed = 0;
+        void Counted(object? sender, IReadOnlyCollection<string> changed) => landed++;
+        models.Changed += Counted;
+        try
+        {
+            // Let go on the window's thread, the round asks the host at once; the thread then runs nothing until the answer waits.
+            release.SetResult();
+            Assert.True(Waiting.Until(() => models.Landing, TimeSpan.FromSeconds(60)), "App's evaluation never came back to land once the round was let go");
+            int ahead = -1;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => ahead = landed, Avalonia.Threading.DispatcherPriority.Input);
+            Ui.PumpUntil(() => ahead >= 0, "work at input's priority run");
+            Assert.True(ahead == 0, $"Work at input's priority waited behind {ahead} landing of evaluations queued before it, as a key or a click would");
+            Ui.WaitFor(() => landed > 0, "App's evaluation landed once input had gone");
+        }
+        finally
+        {
+            models.Changed -= Counted;
+            release.TrySetResult();
+        }
         window.Close();
     }
 

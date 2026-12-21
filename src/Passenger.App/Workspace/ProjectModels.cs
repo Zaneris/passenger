@@ -51,7 +51,11 @@ public sealed class ProjectModels
     /// <summary>Ends the folder's round in the host as the folder is let go, so the next folder's work need not wait.</summary>
     private CancellationTokenSource ending = new();
 
+    /// <summary>Whether evaluations wait to land (<see cref="Land"/>), posted to the window's thread.</summary>
     private int posting;
+
+    /// <summary>Whether evaluations wait to be taken in on the window's thread: a test's way to what goes before them.</summary>
+    public bool Landing => Volatile.Read(ref posting) == 1;
 
     /// <summary>A project whose next evaluation waits for a task, as a slow MSBuild keeps it (<see cref="HoldEvaluation"/>).</summary>
     private (string Project, Task Until, TaskCompletionSource Reached)? held;
@@ -599,7 +603,8 @@ public sealed class ProjectModels
             landed.Enqueue((mine, given.GetValueOrDefault(project.Path), project));
             if (Interlocked.Exchange(ref posting, 1) == 0)
             {
-                UiThread.Post(Land);
+                // Below input: a large solution's evaluations land as a stream that would hold a person's keys and clicks behind it.
+                UiThread.Post(Land, Avalonia.Threading.DispatcherPriority.Background);
             }
         }, cancel, each);
     }
