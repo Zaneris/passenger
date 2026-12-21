@@ -1,5 +1,7 @@
 using System.Reflection;
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using Passenger.App;
 using Passenger.App.Agents;
 using Passenger.App.Mcp;
 using Passenger.App.Run.Devices;
@@ -21,7 +23,8 @@ public sealed class RegistrationRulesTests
     public void Each_family_grows_by_one_entry() => Cases.All(
         ("a served web language is its Language entry, its kind and its WebServers entry", A_served_web_language_is_one_entry),
         ("an agent is its AgentSurface entry, the site's agents page held to it", An_agent_is_one_entry),
-        ("a device's platform is its TargetPlatform and its DevicePlatforms entry", A_devices_platform_is_one_entry));
+        ("a device's platform is its TargetPlatform and its DevicePlatforms entry", A_devices_platform_is_one_entry),
+        ("a carried theme is its tools/themes.py entry, the built-in source and ThemeSource.Carried held to it", A_carried_theme_is_one_entry));
 
     /// <summary>Every server kind has one entry, each serving a service a Language entry names, no two the same; and no
     /// switch or list of kinds is written outside WebServers.cs, so a new server's facts are its entry's alone. Read from
@@ -83,6 +86,34 @@ public sealed class RegistrationRulesTests
             homes: ["src/Passenger.App/Run/Devices/DevicePlatforms.cs"]);
         Assert.True(found.Count == 0, "A platform's fact chosen by its kind outside its entry is one more place a new platform must be written into, "
             + $"by hand and in step: give it to DevicePlatform and set it in the platform's entry in DevicePlatforms.All:\n{string.Join('\n', found)}");
+    }
+
+    /// <summary>A carried theme is its entry in tools/themes.py's BUILT_IN, which writes its file and the built-in source's
+    /// index; ThemeSource.Carried, which the command line reads before the app's resources can be, names the index's
+    /// themes in its order, and no carried theme's name is written in src's C# beside it, so a theme added or taken out in
+    /// one place alone fails here. Its description (ThemeDescriptions.resx) is held by just words, its pictures by
+    /// FirstStartPicturesTests.</summary>
+    private static void A_carried_theme_is_one_entry()
+    {
+        string folder = Path.Combine(Debuggees.Root, "src", "Passenger.App", "Theme", "BuiltIn");
+        using JsonDocument index = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "passenger-themes.json")));
+        string[] indexed = [.. index.RootElement.GetProperty("themes").EnumerateArray().Select(file =>
+        {
+            using JsonDocument theme = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, file.GetString()!)));
+            return theme.RootElement.GetProperty("name").GetString()!;
+        })];
+        string script = File.ReadAllText(Path.Combine(Debuggees.Root, "tools", "themes.py")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        int builtIn = script.IndexOf("\nBUILT_IN = {\n", StringComparison.Ordinal);
+        Assert.True(builtIn >= 0, "tools/themes.py has no BUILT_IN, so the rule no longer reads which themes Passenger carries");
+        string[] entries = [.. Regex.Matches(script[builtIn..script.IndexOf("\n}\n", builtIn, StringComparison.Ordinal)], "^    \"([^\"]+)\": dict\\(", RegexOptions.Multiline)
+            .Select(entry => entry.Groups[1].Value)];
+        Assert.True(entries.SequenceEqual(indexed), $"tools/themes.py carries {string.Join(", ", entries)}, the built-in source's index {string.Join(", ", indexed)}: "
+            + "write the built-in source again with just themes src/Passenger.App/Theme/BuiltIn");
+        Assert.True(ThemeSource.Carried.SequenceEqual(indexed), $"ThemeSource.Carried names {string.Join(", ", ThemeSource.Carried)}, where Passenger carries "
+            + $"{string.Join(", ", indexed)}, so --look and a theme's base take another list than the app carries");
+        List<string> found = [.. indexed.SelectMany(name => SourceFiles.Lines(Regex.Escape($"\"{name}\""), homes: ["src/Passenger.App/Theme/ThemeSources.cs"]))];
+        Assert.True(found.Count == 0, "A carried theme named in src's C# beside ThemeSource.Carried is a place a theme added or taken out is left "
+            + $"behind in: read ThemeSource.Carried:\n{string.Join('\n', found)}");
     }
 
     /// <summary>A code block of the site's page as it reads: a JavaScript string's text, its escaped $ as one, a line a
