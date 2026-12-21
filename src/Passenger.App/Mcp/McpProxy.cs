@@ -61,6 +61,10 @@ public sealed partial class McpProxy
     /// <summary>Whether <see cref="MeetReadVariable"/> says on.</summary>
     private static bool meetsRead;
 
+    /// <summary>The system's request to end the process (SIGTERM), taken as the relay's own for as long as the process lives,
+    /// never let go as <see cref="Run"/> returns, so one that comes as it ends changes nothing of how it ends.</summary>
+    private static PosixSignalRegistration? endSignal;
+
     /// <summary>How long joining may take, including old connection cleanup, opening a window and initialization.</summary>
     private static readonly TimeSpan StartLimit = TimeSpan.FromMinutes(2);
 
@@ -194,14 +198,21 @@ public sealed partial class McpProxy
         // The server waits out calls still going as the agent goes, so its going, or SIGTERM, is watched for here.
         TaskCompletionSource terminated = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource following = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        using PosixSignalRegistration? signal = McpHost.EndOnSignal(() => terminated.TrySetResult(), kept: () =>
+        endSignal ??= McpHost.EndOnSignal(() => terminated.TrySetResult(), kept: () =>
         {
-            // Told to follow an update of the app (FollowOrder): the process goes on, as the relay from the updated app.
-            if (OperatingSystem.IsWindows() || FollowOrder() is null)
+            // Following an update already, it ends as the host does: the follow has no end of its own to wait for.
+            if (following.Task.IsCompleted)
             {
                 return false;
             }
-            following.TrySetResult();
+            // Told to follow an update of the app (FollowOrder): the process goes on, as the relay from the updated app.
+            if (!OperatingSystem.IsWindows() && FollowOrder() is not null)
+            {
+                following.TrySetResult();
+                return true;
+            }
+            // Ends as its input's end does, bounded at each step: the host's limit would cut the headless Passenger's end short.
+            terminated.TrySetResult();
             return true;
         });
         string? said = Announce(proxy.working);
