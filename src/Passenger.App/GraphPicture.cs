@@ -123,9 +123,10 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
     }
 
     /// <summary>The zoom at which the whole graph fits, centred, never enlarged.</summary>
-    public void Fit() => FitTo(Bounds.Size);
+    public void Fit() => FitTo(Bounds.Size, 0);
 
-    /// <summary>Fits the graph as it is next arranged, laid out anew: in view whole however large it came out.</summary>
+    /// <summary>Fits the graph as it is next arranged, laid out anew: in view whole however large it came out, but no
+    /// smaller than <see cref="FitsNoSmallerThan"/>.</summary>
     protected void FitWhenArranged()
     {
         fitting = true;
@@ -134,16 +135,22 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
 
     private bool fitting;
 
-    private void FitTo(Size room)
+    /// <summary>The least zoom a graph fitted by itself (as it is laid out, as its pane changes size) is shown at, the
+    /// drawing's top left in view where the whole is not, where its first node stands: none by default.</summary>
+    protected virtual double FitsNoSmallerThan => 0;
+
+    private void FitTo(Size room, double least)
     {
         Rect content = Drawn;
         if (content.Width <= 0 || room.Width <= 0)
         {
             return;
         }
-        View.Zoom = Math.Min(1, Math.Min(room.Width / (content.Width + (2 * Gaps.Wide)), room.Height / (content.Height + (2 * Gaps.Wide))));
-        View.Offset = new Vector(((room.Width - (content.Width * View.Zoom)) / 2) - (content.X * View.Zoom),
-            ((room.Height - (content.Height * View.Zoom)) / 2) - (content.Y * View.Zoom));
+        double whole = Math.Min(1, Math.Min(room.Width / (content.Width + (2 * Gaps.Wide)), room.Height / (content.Height + (2 * Gaps.Wide))));
+        View.Zoom = Math.Max(whole, Math.Min(1, least));
+        View.Offset = View.Zoom > whole
+            ? new Vector(Gaps.Wide - (content.X * View.Zoom), Gaps.Wide - (content.Y * View.Zoom))
+            : new Vector(((room.Width - (content.Width * View.Zoom)) / 2) - (content.X * View.Zoom), ((room.Height - (content.Height * View.Zoom)) / 2) - (content.Y * View.Zoom));
         View.Place();
         fitted = true;
         Zoomed?.Invoke(this, EventArgs.Empty);
@@ -235,7 +242,7 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
         if (fitting && finalSize.Width > 0)
         {
             fitting = false;
-            FitTo(finalSize);
+            FitTo(finalSize, FitsNoSmallerThan);
         }
         View.Place();
         return finalSize;

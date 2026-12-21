@@ -65,6 +65,10 @@ public sealed class AspireGraph : GraphPicture<string>
         ? resource.State is { Length: > 0 } state ? AspireWords.GraphNodeTip(resource.DisplayName, AspireStates.Said(state)) : AspireWords.GraphNodeTipUnknown(resource.DisplayName)
         : null;
 
+    /// <summary>The graph opens fitted, but its nodes' words no smaller than the window's at its least display scale
+    /// (<see cref="Settings.Declared.LeastDisplayScale"/>, the smallest the person may make them), its first node in view.</summary>
+    protected override double FitsNoSmallerThan => Settings.Declared.LeastDisplayScale;
+
     /// <summary>The node chosen by the keys takes them, so Enter presses it as a click does.</summary>
     protected override void OnChosen()
     {
