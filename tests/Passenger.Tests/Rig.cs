@@ -1615,7 +1615,7 @@ public static class Ui
         TimeSpan limit = SettleLimit.Scaled();
         if (!Settled(Deadline.In(limit)))
         {
-            throw new TimeoutException($"The IDE was not quiet within {limit.TotalSeconds} s. Still busy:\n{Busy()}{ServerConversations()}{ProgramsRunning()}{IdeLogTail()}{ServerLogTail()}");
+            throw new TimeoutException($"The IDE was not quiet within {limit.TotalSeconds} s. Still busy:\n{Busy()}{ServerConversations()}{BuildsUnderWay()}{ProgramsRunning()}{IdeLogTail()}{ServerLogTail()}");
         }
     }
 
@@ -1762,6 +1762,34 @@ public static class Ui
         return asked.Length == 0 ? string.Empty : $"\nThe project hosts had not answered:\n{asked}";
     }
 
+    /// <summary>Where each open window's build stands as a wait gives up: the end of its Build window's output, and its dotnet
+    /// command's tree and the compiler servers every build shares, each process with its state, which say where a build
+    /// that never ended stopped (#3420). Read on the window's thread.</summary>
+    internal static string BuildsUnderWay()
+    {
+        List<string> said = [];
+        foreach (Passenger.App.MainWindow window in Passenger.App.PassengerApp.Windows.Where(w => w.IsBuilding || w.Builder.IsRunning))
+        {
+            string[] output = window.BottomPanel.Build.Document.Snapshot.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            said.Add($"  {window.Folder}'s build, its Build window ending:");
+            said.AddRange(output.TakeLast(15).Select(line => $"    {Cut(line)}"));
+            if (window.Builder.ProcessId is { } build)
+            {
+                said.Add("  its processes:");
+                said.AddRange(Processes.States([build, .. Processes.Descendants(build)]).Select(line => $"    {Cut(line)}"));
+            }
+        }
+        if (said.Count == 0)
+        {
+            return string.Empty;
+        }
+        said.Add("  the compiler servers:");
+        said.AddRange(Processes.States(Processes.CompilerServers()).Select(line => $"    {Cut(line)}"));
+        return $"\nThe builds under way:\n{string.Join('\n', said)}";
+
+        static string Cut(string line) => line.Length <= 300 ? line : $"{line[..300]}…";
+    }
+
     /// <summary>The programs still running under the tests' process, with their command lines, which say where work waiting
     /// on a program stopped: a git, a helper it started, or a stand-in's server.</summary>
     private static string ProgramsRunning()
@@ -1821,7 +1849,7 @@ public static class Ui
         {
             if (until.Passed)
             {
-                throw new TimeoutException($"Waited {within.TotalSeconds} s{Limits.SpentSaid()} for {what()}{HostsAsked()}{Limits.WhereTheTimeWent()}");
+                throw new TimeoutException($"Waited {within.TotalSeconds} s{Limits.SpentSaid()} for {what()}{HostsAsked()}{BuildsUnderWay()}{Limits.WhereTheTimeWent()}");
             }
             Frame(signal);
             if (wakeOn is not null && !wakeOn.IsCompleted)
@@ -1830,7 +1858,7 @@ public static class Ui
             }
             if (!Settled(Deadline.Later(Deadline.In(SettleLimit.Scaled()), until)))
             {
-                throw new TimeoutException($"The IDE was not quiet while waiting {within.TotalSeconds} s for {what()}. Still busy:\n{Busy()}{ServerConversations()}{HostsAsked()}{ProgramsRunning()}{IdeLogTail()}{ServerLogTail()}");
+                throw new TimeoutException($"The IDE was not quiet while waiting {within.TotalSeconds} s for {what()}. Still busy:\n{Busy()}{ServerConversations()}{HostsAsked()}{BuildsUnderWay()}{ProgramsRunning()}{IdeLogTail()}{ServerLogTail()}");
             }
         }
         // What it waited for may have landed with none of the window's jobs run since (a read that ended at once).
@@ -2051,7 +2079,7 @@ public static class Ui
         TimeSpan within = (limit ?? TimeSpan.FromSeconds(90)).Scaled();
         if (!Pumped(condition, within, scaled: false, wakeOn: wakeOn))
         {
-            throw new TimeoutException($"Waited {within.TotalSeconds} s for {what}");
+            throw new TimeoutException($"Waited {within.TotalSeconds} s for {what}{BuildsUnderWay()}");
         }
     }
 
@@ -4335,6 +4363,35 @@ public static partial class Processes
                 return false;
             }
         }
+    }
+
+    /// <summary>Each of these processes as ps lists it, its state (R running, S sleeping, T stopped, Z ended unreaped) and how
+    /// long it has run among the rest, for a failure to say where work stood; on Windows, which has no ps, each as
+    /// <see cref="Describe(int)"/> names it.</summary>
+    public static IEnumerable<string> States(IReadOnlyList<int> ids)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return ids.Select(Describe);
+        }
+        Dictionary<int, string> listed = ById(Ps("-A", "-o", "pid=,ppid=,pgid=,stat=,etime=,command="));
+        return ids.Select(id => listed.GetValueOrDefault(id) ?? $"{id} (gone)");
+    }
+
+    /// <summary>The C# compiler servers running now (VBCSCompiler), which every build of the machine's user and SDK shares.</summary>
+    public static IReadOnlyList<int> CompilerServers()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            System.Diagnostics.Process[] servers = System.Diagnostics.Process.GetProcessesByName("VBCSCompiler");
+            int[] ids = [.. servers.Select(server => server.Id)];
+            foreach (System.Diagnostics.Process server in servers)
+            {
+                server.Dispose();
+            }
+            return ids;
+        }
+        return [.. ById(Ps("-A", "-o", "pid=,command=")).Where(each => each.Value.Contains("VBCSCompiler", StringComparison.Ordinal)).Select(each => each.Key)];
     }
 
     /// <summary>A process as a failure names it: its id and its command line (its name where the system gives none), as
