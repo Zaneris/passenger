@@ -2607,6 +2607,15 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         double fitted = graph.Zoom;
         Ui.Press(window, Ui.Command("EQUALS"));
         Assert.True(graph.Zoom > fitted, $"Zoomed in by its keys from {fitted:P0}, the graph stands at {graph.Zoom:P0}");
+        // Every zoom keeps the drawing in view, about the chosen node.
+        for (int step = 0; step < 8; step++)
+        {
+            Ui.Press(window, Ui.Command("EQUALS"));
+        }
+        graph.ActualSize();
+        Ui.Settle();
+        Assert.True(graph.Shown("cache") is { } cache && new Rect(graph.Bounds.Size).Contains(cache.Center),
+            $"Zoomed in and back to its actual size, the chosen cache node stands at {graph.Shown("cache")}, out of the graph's {graph.Bounds.Size}");
 
         // Copied as Mermaid, it is the graph as drawn: a node a resource, an arrow a wait, a dashed line a reference.
         FindAction(window, "Copy Aspire Graph as Mermaid");

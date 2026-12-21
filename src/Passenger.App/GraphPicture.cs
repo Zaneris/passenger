@@ -30,7 +30,7 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
 
     protected GraphPicture()
     {
-        View = new PanAndZoom(this, Layer, () => Zoomed?.Invoke(this, EventArgs.Empty));
+        View = new PanAndZoom(this, Layer, () => Drawn, () => Zoomed?.Invoke(this, EventArgs.Empty));
         VisualChildren.Add(Layer);
         LogicalChildren.Add(Layer);
         ClipToBounds = true;
@@ -99,11 +99,22 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
 
     public double Zoom => View.Zoom;
 
-    public void ZoomIn() => Moved(View.ZoomIn);
+    public void ZoomIn() => ZoomKept(ZoomedPicture.StepIn(View.Zoom));
 
-    public void ZoomOut() => Moved(View.ZoomOut);
+    public void ZoomOut() => ZoomKept(ZoomedPicture.StepOut(View.Zoom));
 
-    public void ActualSize() => Moved(View.ActualSize);
+    public void ActualSize() => ZoomKept(1);
+
+    /// <summary>Zooms to <paramref name="to"/> about the chosen node where it stands in view, else the drawing's top left
+    /// where that does, else the middle, the drawing kept in view as every zoom keeps it (<see cref="PanAndZoom.ZoomAbout"/>).</summary>
+    private void ZoomKept(double to)
+    {
+        fitted = false;
+        Rect view = new(Bounds.Size);
+        Point corner = new((Drawn.X * View.Zoom) + View.Offset.X, (Drawn.Y * View.Zoom) + View.Offset.Y);
+        View.ZoomAbout(to, Chosen is { } node && Shown(node) is { } shown && view.Contains(shown.Center) ? shown.Center
+            : view.Contains(corner) ? corner : view.Center);
+    }
 
     /// <summary>Whether the view stands as Fit left it, which a new size fits again; the person's pan or zoom leaves it.</summary>
     private bool fitted;
