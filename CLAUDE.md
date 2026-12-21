@@ -326,7 +326,8 @@ pointer's "never" is a rule.
   `FrameworkDependencies.TargetingPacks`, never `<framework>.Ref`.
 - `Passenger.Lsp`: the LSP client (StreamJsonRpc, whose types never leave the project); `LspDocument` (never a change
   between a "\r\n"'s halves; sends in turn, `LanguageServer.NotifyApart`); a server's file URI
-  `DocumentUris.WrittenPath`; Roslyn's server's language `ServerLocales`; a server title matched through `ServerTitles`,
+  `DocumentUris.WrittenPath`; Roslyn's server's language `ServerLocales`, its load lines read only through `LoaderWords` (in its own words, never
+  its English alone; a reload settled by `LoadsEnded` too); a server title matched through `ServerTitles`,
   never by its English, its words to an agent `LspDocument.EnglishAsync`; a project-wide pull waits its project's turn
   (`RoslynSession.ProjectWideTurnAsync`); Roslyn's server (`RoslynServer.targets`); the web servers under `web/` (to
   move a pin: edit `WebServers/package.json`, `npm install --package-lock-only --ignore-scripts`, the notices' "Inside
