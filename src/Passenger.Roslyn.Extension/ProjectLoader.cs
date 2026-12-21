@@ -460,7 +460,7 @@ internal sealed class FilesDeletedHandlerFactory : ILspServiceFactory
 }
 
 /// <summary><see cref="ProjectMethods.Ready"/>: answered by a server that has Passenger's loader, with the words its log
-/// says a project loaded in, in its own language.</summary>
+/// says a project loaded in and a batch of loads ended in, in its own language.</summary>
 [Method(ProjectMethods.Ready)]
 internal sealed class LoaderReadyHandler : ILspServiceRequestHandler<LoaderReadyParams, LoaderReady>
 {
@@ -469,7 +469,7 @@ internal sealed class LoaderReadyHandler : ILspServiceRequestHandler<LoaderReady
     public bool RequiresLSPSolution => false;
 
     public Task<LoaderReady> HandleRequestAsync(LoaderReadyParams request, RequestContext context, CancellationToken cancellationToken) =>
-        Task.FromResult(new LoaderReady(LanguageServerResources.Successfully_completed_load_of_0));
+        Task.FromResult(new LoaderReady(LanguageServerResources.Successfully_completed_load_of_0, LanguageServerResources.Completed_reload_of_0_projects_in_1));
 }
 
 /// <summary>What <see cref="ProjectMethods.Ready"/> is asked with: nothing.</summary>

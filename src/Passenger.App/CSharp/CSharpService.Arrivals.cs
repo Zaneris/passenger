@@ -45,6 +45,10 @@ public sealed partial class CSharpService
     {
         public bool Decided { get; set; }
 
+        /// <summary>For a project asked to load again, how many loads the server was sent by then, that one among them
+        /// (<see cref="RoslynSession.LoadsAsked"/>); none for a file.</summary>
+        public int Asked { get; init; }
+
         /// <summary>Until when an open file it holds back waits: <see cref="Patience.Limit"/> after <see cref="Heard"/>, a moment
         /// of the wall clock as a file's write time is, what is left of it counted on Stopwatch's clock.</summary>
         public Deadline HeldUntil { get; } = Deadline.In(Patience.Limit - (DateTime.UtcNow - Heard));
@@ -393,25 +397,48 @@ public sealed partial class CSharpService
     public ProjectLoadProblem? FailedLoadOf(string project) =>
         loadProblems.TryGetValue(project, out List<ProjectLoadProblem>? met) ? met.FirstOrDefault(p => p.FailedLoad) : null;
 
-    /// <summary>Projects a loaded server fed by the window is asked to load again: what it says of them is of their load before
-    /// until it has, so each is waited for by its own file as a file come under it is, since now, until a load of it asked
-    /// for after has ended; but one MSBuild does not evaluate, whose load fails taking nothing in. A server building its
-    /// own, or still loading, is waited for otherwise.</summary>
-    private void Reloading(IReadOnlyList<string> projects)
+    /// <summary>Projects a loaded server fed by the window was asked to load again (<paramref name="asked"/> the loads it was
+    /// sent by then): what it says of them is of their load before until it has, so each is waited for by its own file as a
+    /// file come under it is, since <paramref name="asking"/>, until a load of it asked for after has ended, or every load
+    /// the server was sent by then (<see cref="LoadsEnded"/>); but one MSBuild does not evaluate, whose load fails taking
+    /// nothing in. A server building its own, or still loading, is waited for otherwise.</summary>
+    private void Reloading(IReadOnlyList<string> projects, DateTime asking, int asked)
     {
-        if (session is not { IsLoaded: true, Fed: true } || workspace is not { } opened)
+        if (asked == 0 || session is not { IsLoaded: true, Fed: true } || workspace is not { } opened)
         {
             return;
         }
         IReadOnlyList<ProjectModel> evaluated = ProjectsNow?.Invoke() ?? opened.Projects;
-        DateTime now = DateTime.UtcNow;
         foreach (string project in projects)
         {
             string path = PathNames.Canonical(project);
             if (evaluated.FirstOrDefault(p => PathNames.Same(p.Path, path))?.Evaluated is not { Problem: not null })
             {
-                arriving[path] = new Arrival(path, now);
+                arriving[path] = new Arrival(path, asking) { Asked = asked };
             }
+        }
+    }
+
+    /// <summary>The server said its projects loaded, the <paramref name="ended"/>th time: it says so once every load it was
+    /// sent by then has ended, so each project asked to load again by then has loaded, whatever words its log said it in.</summary>
+    private void LoadsEnded(RoslynSession from, int ended)
+    {
+        if (session != from)
+        {
+            return;
+        }
+        bool decided = false;
+        foreach ((string path, Arrival arrival) in arriving)
+        {
+            if (!arrival.Decided && arrival.Asked > 0 && arrival.Asked <= ended && IsReload((path, arrival.Project)))
+            {
+                arrival.Decided = decided = true;
+            }
+        }
+        if (decided)
+        {
+            WaitForGenerators();
+            LookAgain();
         }
     }
 
@@ -475,6 +502,12 @@ public sealed partial class CSharpService
                 }
             }
         }
+        LookAgain();
+    }
+
+    /// <summary>Has what waits for a file to be taken in look again now.</summary>
+    private void LookAgain()
+    {
         TaskCompletionSource heard = reportHeard;
         reportHeard = new(TaskCreationOptions.RunContinuationsAsynchronously);
         heard.TrySetResult();

@@ -333,6 +333,15 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>Where Passenger's project loader in the server gets the projects' design-time builds it asks for.</summary>
     public IProjectFeed? Feed { get; set; }
 
+    /// <summary>The words the server logs its loads in, as Passenger's loader in it says them; null for a server without it.</summary>
+    public LoaderWords? LoaderWords
+    {
+        get => Volatile.Read(ref loaderWords);
+        set => Volatile.Write(ref loaderWords, value);
+    }
+
+    private LoaderWords? loaderWords;
+
     /// <summary>A project's design-time builds given to Passenger's project loader in the server, which loads the project
     /// from them (or, given none, fails to): the project as it named it, and when it asked, so every file on disk before
     /// then is in what it loads. Raised on the answering thread, before the answer goes.</summary>

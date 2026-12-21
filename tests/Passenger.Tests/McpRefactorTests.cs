@@ -145,7 +145,8 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>The person's language put in force starts the C# server again in it, as it carries German: the window offers
     /// the server's actions in German, Introduce Parameter finding its own among them, and Optimize Imports and Code Cleanup
     /// find the server's Remove Unnecessary Usings and Sort Usings by its German titles; an agent attached to that window
-    /// reads the server's actions and messages in English, as every word reaches it, and names them so.</summary>
+    /// reads the server's actions and messages in English, as every word reaches it, and names them so; and a rename after
+    /// each change of the project file waits for the server's load of it, said in German, and is made.</summary>
     internal void A_person_reading_German_has_the_servers_actions_in_German_its_own_still_found_and_an_attached_agent_reads_them_in_English()
     {
         const string Messy = "using System.Text;\nusing System.Collections.Generic;\n\nnamespace Shop;\n\npublic static class Messy\n{\n    public static int Count( )\n    {\n"
@@ -201,6 +202,32 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             string cleanedUp = File.ReadAllText(PathOf("Messy.cs"));
             Assert.True(!cleanedUp.Contains("using", StringComparison.Ordinal) && cleanedUp.Contains("        return names.Count;\n", StringComparison.Ordinal),
                 $"Code Cleanup, the server speaking German, left Messy.cs so:\n{cleanedUp}");
+            // Each change of the project file is a load again the server's log says in German, which a rename waits for (#3418).
+            string project = PathOf("Sum.csproj");
+            string written = File.ReadAllText(project);
+            try
+            {
+                foreach ((int again, string after, string name) in ((int, string, string)[])[(1, "int Of", "Times"), (2, "int Times", "Scaled")])
+                {
+                    TestFolders.Write(Folder, "Sum.csproj", written.Replace("</Project>", $"  <PropertyGroup>\n    <Description>Changed {again}</Description>\n  </PropertyGroup>\n</Project>",
+                        StringComparison.Ordinal));
+                    Ui.PumpUntil(() => window.CSharpService!.Arriving, $"the window to ask the server to load Sum.csproj again, the {again}. time it changed");
+                    window.OpenFile(PathOf("Kilo.cs"));
+                    CodeEditor kilo = window.EditorArea.CodeEditor;
+                    Ui.PlaceAfter(kilo, after);
+                    kilo.Focus();
+                    Ui.Run(window, AppActions.Rename);
+                    Ui.Settle();
+                    window.KeyTextInput(name);
+                    Ui.Press(window, "ENTER");
+                    Ui.WaitFor(() => kilo.Document.Snapshot.ToString().Contains($"int {name}(int value)", StringComparison.Ordinal),
+                        () => $"the rename to {name} after Sum.csproj changed the {again}. time, the server speaking German, to be made; the status bar says: {window.Status}");
+                }
+            }
+            finally
+            {
+                TestFolders.Write(Folder, "Sum.csproj", written);
+            }
         }
         finally
         {

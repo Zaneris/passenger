@@ -167,8 +167,9 @@ public sealed partial class CSharpService : IAsyncDisposable
             hold.Reached.TrySetResult();
             projects = [.. projects.Where(p => !PathNames.Same(p, hold.Project))];
         }
-        session?.Reload(projects);
-        Reloading(projects);
+        // Before it is sent: the server may ask for the builds its load reads at once.
+        DateTime asking = DateTime.UtcNow;
+        Reloading(projects, asking, session?.Reload(projects) ?? 0);
     }
 
     /// <summary>Holds back every load again the window asks of the server for a project until <paramref name="until"/> has
@@ -2054,12 +2055,17 @@ public sealed partial class CSharpService : IAsyncDisposable
                 Refreshed(started);
             });
             // Projects loaded: the file shown's first, then the rest, or one loaded again.
-            EventHandler onProjects = (_, _) => UiThread.Post(() =>
+            EventHandler onProjects = (_, _) =>
             {
-                Moved(started);
-                ProjectsChanged();
-                LetGoOfUnloaded();
-            });
+                int ended = started.Server.ProjectLoads;
+                UiThread.Post(() =>
+                {
+                    Moved(started);
+                    ProjectsChanged();
+                    LetGoOfUnloaded();
+                    LoadsEnded(started, ended);
+                });
+            };
             EventHandler<ProjectGiven> onGiven = (_, built) => OnProjectGiven(started.Server, built);
             EventHandler<string> onAsked = (_, _) => OnProjectAsked(started.Server);
             EventHandler<string> onExited = (_, _) =>
@@ -2261,7 +2267,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 long at = Stopwatch.GetTimestamp();
                 UiThread.Post(() => unsaid ??= (message.Message, at));
             }
-            if (LoadReport.Read(message.Message) is { } read)
+            if (LoadReport.Read(message.Message, server.LoaderWords) is { } read)
             {
                 LoadReport report = read.Problem is { } problem ? read with { Problem = Bdd.FeatureLoadProblems.Said(problem) } : read;
                 string? unwritable = report.Problem is { Severity: ProblemSeverity.Error } error ? FolderAccess.Unwritable(error, folder) : null;

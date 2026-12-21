@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Passenger.App.Run;
 using Passenger.Core;
+using Passenger.Lsp;
 using Passenger.Roslyn.Extension;
 using Passenger.Workspace;
 
@@ -117,12 +118,13 @@ internal enum LoadReportKind
 /// <summary>A line Roslyn's project system logs as it loads projects: "Warning while loading P: message" and "Error while
 /// loading P: message" (its kind and path its own, the message MSBuild's or NuGet's), "Successfully completed load of P"
 /// when there were none, and "Completed (re)load of N project(s) in T" at a batch's end. The last two are the server's
-/// English resources; a server in another language leaves a project's problems in place until it reports again.</summary>
+/// resources, in the language it speaks, read through its loader's <see cref="LoaderWords"/> (English without them).</summary>
 internal sealed partial record LoadReport(LoadReportKind Kind, ProjectLoadProblem? Problem, string? Project)
 {
     /// <summary>The report a logged line is, its path canonical (read on the server's thread, where the file system may be
-    /// asked); null for any other line, and for one of the server's own project (<see cref="CanonicalProject"/>).</summary>
-    public static LoadReport? Read(string logged)
+    /// asked), a project's load and a batch's end in the server's <paramref name="words"/> where its loader says them, else
+    /// in English; null for any other line, and for one of the server's own project (<see cref="CanonicalProject"/>).</summary>
+    public static LoadReport? Read(string logged, LoaderWords? words = null)
     {
         if (CanonicalProject.IsAbout(logged))
         {
@@ -161,6 +163,10 @@ internal sealed partial record LoadReport(LoadReportKind Kind, ProjectLoadProble
                 Code = code, Line = line, Column = column, File = file, Told = said,
             }, null);
         }
+        if (words?.Loaded(logged) is { } project)
+        {
+            return new LoadReport(LoadReportKind.Loaded, null, PathNames.Canonical(project.Trim()));
+        }
         if (LoadedLine().Match(logged) is { Success: true } loaded)
         {
             return new LoadReport(LoadReportKind.Loaded, null, PathNames.Canonical(loaded.Groups["path"].Value.Trim()));
@@ -173,7 +179,7 @@ internal sealed partial record LoadReport(LoadReportKind Kind, ProjectLoadProble
         {
             return new LoadReport(LoadReportKind.Restored, null, null);
         }
-        return BatchLine().IsMatch(logged) ? new LoadReport(LoadReportKind.BatchEnded, null, null) : null;
+        return words?.EndsBatch(logged) == true || BatchLine().IsMatch(logged) ? new LoadReport(LoadReportKind.BatchEnded, null, null) : null;
     }
 
     [GeneratedRegex(@"^\s*(?:\[[^\]]*\]\s*)*(?<kind>Warning|Error) while loading (?<path>.+?\.(?:[A-Za-z]+proj|cs)): (?<message>[\s\S]*)$")]

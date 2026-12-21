@@ -279,8 +279,15 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
                 Loading(project.Path, infos);
             }
         }
+        Interlocked.Increment(ref loadsAsked);
         return Server.NotifyAsync(ProjectMethods.Load, new LoadProjectsParams(projects, Solution, Server.Feed?.Restored));
     }
+
+    /// <summary>How many loads the server was sent: it says its projects loaded once after each (<see
+    /// cref="LanguageServer.ProjectLoads"/>), once every load sent before has ended.</summary>
+    public int LoadsAsked => Volatile.Read(ref loadsAsked);
+
+    private int loadsAsked;
 
     /// <summary>Whether the server loads its projects from the client's design-time builds (<see cref="IProjectFeed"/>)
     /// rather than building them itself.</summary>
@@ -288,20 +295,24 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
 
     /// <summary>Has a server fed by the client load projects again, from the design-time builds it asks for: their files
     /// or what they import changed, which the server watches only in part. One sent while the server loads is waited for
-    /// too, before <see cref="IsLoaded"/>.</summary>
-    public void Reload(IReadOnlyList<string> projects)
+    /// too, before <see cref="IsLoaded"/>. How many loads the server was sent by then, this one among them (<see
+    /// cref="LoadsAsked"/>); none where it was sent none.</summary>
+    public int Reload(IReadOnlyList<string> projects)
     {
-        if (Fed && projects.Count > 0)
+        if (!Fed || projects.Count == 0)
         {
-            lock (counting)
-            {
-                if (!IsLoaded)
-                {
-                    opens++;
-                }
-            }
-            Server.Notify(ProjectMethods.Load, new LoadProjectsParams([.. projects.Select(p => new ProjectToOpen(p, null))], Solution, Server.Feed?.Restored));
+            return 0;
         }
+        lock (counting)
+        {
+            if (!IsLoaded)
+            {
+                opens++;
+            }
+        }
+        int asked = Interlocked.Increment(ref loadsAsked);
+        Server.Notify(ProjectMethods.Load, new LoadProjectsParams([.. projects.Select(p => new ProjectToOpen(p, null))], Solution, Server.Feed?.Restored));
+        return asked;
     }
 
     /// <summary>Has a server fed by the client let go of projects, which it answers from no longer; done once it has, with
@@ -338,6 +349,7 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             IsLoaded = false;
             opens = completed + 1;
         }
+        Interlocked.Increment(ref loadsAsked);
         Server.Notify(ProjectMethods.Load, new LoadProjectsParams([.. projects.Select(p => new ProjectToOpen(p, null))], Solution, Server.Feed?.Restored));
     }
 
