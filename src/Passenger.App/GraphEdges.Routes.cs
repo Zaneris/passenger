@@ -16,8 +16,9 @@ public static partial class GraphEdges
 
     /// <summary>A route from <paramref name="start"/>, leaving it along <paramref name="leaving"/>, to <paramref name="end"/>,
     /// reaching it along <paramref name="reaching"/>, round every box of <paramref name="boxes"/> (its own two among them),
-    /// a box beside an end kept only as far off as leaves the end room; null where none goes, or an end touches a box.</summary>
-    private static EdgeWay? Routed(Point start, Vector leaving, Point end, Vector reaching, IReadOnlyList<Rect> boxes)
+    /// a box beside an end kept only as far off as leaves the end room, and never running along a frame of <paramref name="frames"/>
+    /// within a margin of it, only across it; null where none goes, or an end touches a box.</summary>
+    private static EdgeWay? Routed(Point start, Vector leaving, Point end, Vector reaching, IReadOnlyList<Rect> boxes, IReadOnlyList<Rect> frames)
     {
         Point first = start + (leaving * Margin);
         Point last = end - (reaching * Margin);
@@ -29,9 +30,9 @@ public static partial class GraphEdges
         Rect[] kept = [.. boxes.Select((box, at) => box.Inflate(margins[at]))];
         // The boxes' own margins bound the grid, so a route never runs past them.
         Rect frame = kept.Aggregate(new Rect(first, last), (all, box) => all.Union(box));
-        double[] xs = Lines([frame.X, frame.Right, first.X, last.X, .. kept.SelectMany(box => (double[])[box.X, box.Right])]);
-        double[] ys = Lines([frame.Y, frame.Bottom, first.Y, last.Y, .. kept.SelectMany(box => (double[])[box.Y, box.Bottom])]);
-        Grid grid = new(xs, ys, kept);
+        double[] xs = GridLines(frame.X, frame.Right, first.X, last.X, kept.Select(box => (box.X, box.Right)), frames.Select(rim => (rim.X, rim.Right)));
+        double[] ys = GridLines(frame.Y, frame.Bottom, first.Y, last.Y, kept.Select(box => (box.Y, box.Bottom)), frames.Select(rim => (rim.Y, rim.Bottom)));
+        Grid grid = new(xs, ys, kept, frames);
         if (grid.Shortest(Array.BinarySearch(xs, first.X), Array.BinarySearch(ys, first.Y), Heading(leaving),
             Array.BinarySearch(xs, last.X), Array.BinarySearch(ys, last.Y), Heading(reaching)) is not { } corners)
         {
@@ -47,10 +48,20 @@ public static partial class GraphEdges
         return new EdgeWay(Straightened(points), Curved: false);
     }
 
+    /// <summary>A route's grid's lines along one side: the frame's ends, the route's two ends, each kept box's sides, and a
+    /// margin either side of each frame of an open node within the grid, so a run may keep that far off it.</summary>
+    private static double[] GridLines(double low, double high, double first, double last, IEnumerable<(double Start, double End)> sides,
+        IEnumerable<(double Start, double End)> rims) =>
+        Lines([low, high, first, last, .. sides.SelectMany(side => (double[])[side.Start, side.End]),
+            .. rims.SelectMany(rim => (double[])[rim.Start - Margin, rim.Start + Margin, rim.End - Margin, rim.End + Margin]).Where(at => at > low && at < high)]);
+
+    /// <summary>How far apart routes sharing a line run, where the boxes beside them leave the room.</summary>
+    private const double Lane = Gaps.Small;
+
     /// <summary>Routes laid together with those that run along one line over a stretch moved apart across it, each a lane of
-    /// its own within the margin they keep from the boxes, so none hides another; their ends stay where they are, and a
-    /// curve as it is.</summary>
-    public static IReadOnlyList<EdgeWay> Spread(IReadOnlyList<EdgeWay> ways)
+    /// its own <see cref="Lane"/> from the next, into what room <paramref name="boxes"/> leave either side, so each reads as
+    /// one; their ends stay where they are, and a curve as it is.</summary>
+    public static IReadOnlyList<EdgeWay> Spread(IReadOnlyList<EdgeWay> ways, IReadOnlyList<Rect> boxes)
     {
         double[][] xs = [.. ways.Select(way => way.Points.Select(point => point.X).ToArray())];
         double[][] ys = [.. ways.Select(way => way.Points.Select(point => point.Y).ToArray())];
@@ -78,10 +89,12 @@ public static partial class GraphEdges
                     reach = Math.Max(reach, sorted[++last].To);
                 }
                 int count = last - first + 1;
-                double lane = Math.Min(Gaps.Tight, 2 * Margin / count);
+                (double before, double after) = Room(sorted[first].Across, sorted[first].Line, sorted[first].From, reach, boxes, count);
+                double lane = count == 1 ? 0 : Math.Min(Lane, (before + after) / (count - 1));
+                double start = Math.Clamp(-(count - 1) * lane / 2, -before, Math.Max(-before, after - ((count - 1) * lane)));
                 for (int at = first; at <= last; at++)
                 {
-                    double by = (at - first - ((count - 1) / 2.0)) * lane;
+                    double by = start + ((at - first) * lane);
                     double[] moved = sorted[at].Across ? ys[sorted[at].Way] : xs[sorted[at].Way];
                     moved[sorted[at].At] += by;
                     moved[sorted[at].At + 1] += by;
@@ -90,6 +103,24 @@ public static partial class GraphEdges
             }
         }
         return [.. ways.Select((way, at) => way.Curved ? way : new EdgeWay([.. xs[at].Zip(ys[at], (x, y) => new Point(x, y))], Curved: false))];
+    }
+
+    /// <summary>The room either side of a line over a stretch, to the nearest box beside it less a hair; where no box stands,
+    /// as much as <paramref name="count"/> lanes take.</summary>
+    private static (double Before, double After) Room(bool across, double line, double from, double to, IReadOnlyList<Rect> boxes, int count)
+    {
+        double before = Lane * count;
+        double after = Lane * count;
+        foreach (Rect box in boxes)
+        {
+            (double start, double end, double near, double far) = across ? (box.X, box.Right, box.Y, box.Bottom) : (box.Y, box.Bottom, box.X, box.Right);
+            if (start < to && end > from)
+            {
+                before = far <= line ? Math.Min(before, line - far - Gaps.Tight) : before;
+                after = near >= line ? Math.Min(after, near - line - Gaps.Tight) : after;
+            }
+        }
+        return (Math.Max(0, before), Math.Max(0, after));
     }
 
     /// <summary>A run of a route: its way, where it starts among the way's points, whether it runs across or down, the line
@@ -135,7 +166,7 @@ public static partial class GraphEdges
         private readonly bool[,] across;
         private readonly bool[,] down;
 
-        public Grid(double[] xs, double[] ys, IReadOnlyList<Rect> kept)
+        public Grid(double[] xs, double[] ys, IReadOnlyList<Rect> kept, IReadOnlyList<Rect> frames)
         {
             this.xs = xs;
             this.ys = ys;
@@ -154,6 +185,20 @@ public static partial class GraphEdges
                         held[x, y] |= x > left && x < right && y > top && y < bottom;
                         across[x, y] |= x < right && y > top && y < bottom;
                         down[x, y] |= y < bottom && x > left && x < right;
+                    }
+                }
+            }
+            foreach (Rect rim in frames)
+            {
+                // A run along a frame within a margin of it reads as a second frame: it may only cross it.
+                for (int x = 0; x < xs.Length; x++)
+                {
+                    for (int y = 0; y < ys.Length; y++)
+                    {
+                        bool besideSide = Math.Abs(xs[x] - rim.X) < Margin || Math.Abs(xs[x] - rim.Right) < Margin;
+                        bool besideTop = Math.Abs(ys[y] - rim.Y) < Margin || Math.Abs(ys[y] - rim.Bottom) < Margin;
+                        down[x, y] |= besideSide && y + 1 < ys.Length && ys[y] >= rim.Y && ys[y + 1] <= rim.Bottom;
+                        across[x, y] |= besideTop && x + 1 < xs.Length && xs[x] >= rim.X && xs[x + 1] <= rim.Right;
                     }
                 }
             }

@@ -219,7 +219,7 @@ public sealed class AspireGraph : GraphPicture<string>
                     boxes.Where(box => box.Key != edge.From && box.Key != edge.To).Select(box => box.Value)));
             }
         }
-        return [.. drawn.Zip(GraphEdges.Spread(laid), (edge, way) => (edge, GraphEdges.Beside(way, edge.Type == "WaitFor" ? -Apart : Apart)))];
+        return [.. drawn.Zip(GraphEdges.Spread(laid, [.. boxes.Values]), (edge, way) => (edge, GraphEdges.Beside(way, edge.Type == "WaitFor" ? -Apart : Apart)))];
     }
 
     /// <summary>The chosen node's ring over the nodes, as the map rings its own, in the theme's focus colour.</summary>

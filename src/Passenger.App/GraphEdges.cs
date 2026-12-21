@@ -142,8 +142,9 @@ public static partial class GraphEdges
     /// facing <paramref name="to"/>, out of the top or bottom where one stands wholly above the other and <paramref name="fromRow"/>
     /// is false, else out of a side at <paramref name="startY"/> into a side at <paramref name="endY"/>, round the boxes' side
     /// where they overlap across and <paramref name="roundSides"/> holds; a curve where it crosses no box of <paramref name="standing"/>,
-    /// else through the gaps between them (<see cref="Routed"/>), within what the boxes span.</summary>
-    public static EdgeWay WayOf(Rect from, Rect to, double startY, double endY, bool fromRow, bool roundSides, IEnumerable<Rect> standing)
+    /// else through the gaps between them (<see cref="Routed"/>), only across a frame of <paramref name="frames"/>.</summary>
+    public static EdgeWay WayOf(Rect from, Rect to, double startY, double endY, bool fromRow, bool roundSides, IEnumerable<Rect> standing,
+        IEnumerable<Rect>? frames = null)
     {
         Point start;
         Point end;
@@ -182,7 +183,7 @@ public static partial class GraphEdges
             return curve;
         }
         Vector heading = Unit(bend);
-        return Routed(start, heading, end, heading, [from, to, .. others]) ?? curve;
+        return Routed(start, heading, end, heading, [from, to, .. others], [.. frames ?? []]) ?? curve;
     }
 
     private static StreamGeometry Triangle(Point tip, Point left, Point right)

@@ -275,7 +275,11 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
                 laidOut.Add((edge, way));
             }
         }
-        foreach (((MapEdge edge, _), EdgeWay spread) in laidOut.Zip(GraphEdges.Spread([.. laidOut.Select(laid => laid.Way)])))
+        // Lanes keep off the standing boxes and an open node's frame, each side of it a line.
+        Rect[] standing = [.. boxes.Where(placed => Standing(placed.Key)).Select(placed => RectOf(placed.Value)),
+            .. boxes.Where(placed => diagram is null && placed.Key.IsOpen).Select(placed => RectOf(placed.Value))
+                .SelectMany(rim => (Rect[])[new(rim.TopLeft, rim.TopRight), new(rim.BottomLeft, rim.BottomRight), new(rim.TopLeft, rim.BottomLeft), new(rim.TopRight, rim.BottomRight)])];
+        foreach (((MapEdge edge, _), EdgeWay spread) in laidOut.Zip(GraphEdges.Spread([.. laidOut.Select(laid => laid.Way)], standing)))
         {
             ways[edge] = spread;
         }
@@ -691,9 +695,14 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
         double toBottom = diagram is null && edge.To.IsOpen ? to.Y + NodeHeight : to.Bottom;
         return GraphEdges.WayOf(new Rect(from.X, from.Y, from.Width, fromBottom - from.Y), new Rect(to.X, to.Y, to.Width, toBottom - to.Y),
             row.Y + (TitleOf(edge.From) / 2), to.Y + (NodeHeight / 2), user != edge.From, diagram is not null,
-            boxes.Where(placed => (diagram is null ? !placed.Key.IsOpen : placed.Key.Parent is null) && placed.Key != user && placed.Key != edge.To)
-                .Select(placed => new Rect(placed.Value.X, placed.Value.Y, placed.Value.Width, placed.Value.Height)));
+            boxes.Where(placed => Standing(placed.Key) && placed.Key != user && placed.Key != edge.To).Select(placed => RectOf(placed.Value)),
+            diagram is null ? boxes.Where(placed => placed.Key.IsOpen).Select(placed => RectOf(placed.Value)) : null);
     }
+
+    /// <summary>Whether a node's box stands in an edge's way: the map's closed nodes, a diagram's types.</summary>
+    private bool Standing(MapNode node) => diagram is null ? !node.IsOpen : node.Parent is null;
+
+    private static Rect RectOf(MapBox box) => new(box.X, box.Y, box.Width, box.Height);
 
     /// <summary>A node's chevron about a point, pointing down while it is open.</summary>
     private static void Chevron(DrawingContext context, Palette palette, Point middle, bool open)
