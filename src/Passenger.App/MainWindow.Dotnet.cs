@@ -34,6 +34,10 @@ public partial class MainWindow
 
     private (MissingSdk? Missing, string? Version, GlobalJsonSdk? Asked) DotnetAskedNow => (session.Models.MissingSdk, session.Models.SdkVersion, session.Models.SdkAsked);
 
+    /// <summary>The last installation sought for the folder's projects whose SDK builds the .NET they target, where the one
+    /// they took builds none of it (<see cref="SeeksBuilder"/>); null while none was since the folder opened.</summary>
+    private BuilderSought? builderSought;
+
     /// <summary>What the banner over the window says of .NET, null while it says nothing.</summary>
     public string? DotnetSaid => DotnetBanner.Said;
 
@@ -139,8 +143,9 @@ public partial class MainWindow
     {
         UiThread.Check();
         dotnetAsked = DotnetAskedNow;
-        DotnetWant = DotnetWant.Of(machine, session.Models.MissingSdk, session.Models.SdkVersion,
+        DotnetWant want = DotnetWant.Of(machine, session.Models.MissingSdk, session.Models.SdkVersion,
             Projects.Where(p => p.IsEvaluated).Select(p => (p.Name, p.TargetFrameworks)), session.Models.SdkAsked);
+        DotnetWant = SeeksBuilder(want) ? DotnetWant.Nothing with { Root = want.Root, Sdk = want.Sdk } : want;
         Words? said = DotnetWant.Lack == DotnetLack.OffPath && (OffPathHidden || shellPath is null) ? null : Refusals.Dotnet(DotnetWant, Folder);
         if (said is not null && DotnetWant.NoSdkAtAll && LooseCSharp() is { } loose)
         {
@@ -166,6 +171,57 @@ public partial class MainWindow
         {
             ShowSdk();
         }
+    }
+
+    /// <summary>Whether the folder's projects target a .NET the SDK they were evaluated with does not build, where no
+    /// global.json chose it, while an installation whose SDK builds it is sought and, taken, evaluates them again: the want
+    /// stands once that has ended.</summary>
+    private bool SeeksBuilder(DotnetWant want)
+    {
+        if (want is not { Lack: DotnetLack.OlderThanProject, ChosenBy: null, Newer: { } newer } || Folder is not { } folder)
+        {
+            return false;
+        }
+        if (builderSought is { } sought && PathNames.Same(sought.Folder, folder) && sought.Framework == newer.Framework)
+        {
+            return !sought.Ended;
+        }
+        BuilderSought seeking = builderSought = new BuilderSought(folder, newer.Framework);
+        IdeErrors.Observe(SeekBuilderAsync(seeking, session));
+        return true;
+    }
+
+    /// <summary>Has the folder's projects take an installation found whose SDK builds what they target, off the window's
+    /// thread (<see cref="Dotnet.Target"/>): taken, they are evaluated with it, the language server started again with it,
+    /// and the machine read again once that round is in.</summary>
+    private async Task SeekBuilderAsync(BuilderSought seeking, ProjectSession bound)
+    {
+        string? before = bound.Models.SdkVersion;
+        Version framework = Version.Parse(seeking.Framework);
+        string? taken = await BackgroundWork.Run(() => Dotnet.Target(seeking.Folder, framework));
+        if (session == bound && builderSought == seeking && taken is not null)
+        {
+            IdeErrors.Write($"The projects of {seeking.Folder} target .NET {seeking.Framework}, which the .NET SDK {before} does not build: they take the .NET in {taken} from now on");
+            bound.Evaluate();
+            bound.CSharp?.Restart();
+            await bound.Models.Idle;
+        }
+        seeking.Ended = true;
+        if (session == bound && builderSought == seeking)
+        {
+            await ReadDotnetAsync();
+        }
+    }
+
+    /// <summary>An installation sought for the open folder's projects targeting <see cref="Framework"/>: whether the
+    /// search, and the evaluation with one it took, have ended.</summary>
+    private sealed class BuilderSought(string folder, string framework)
+    {
+        public string Folder { get; } = folder;
+
+        public string Framework { get; } = framework;
+
+        public bool Ended { get; set; }
     }
 
     /// <summary>The name of the C# file shown while it is of no project of the folder's (a loose file), else null.</summary>

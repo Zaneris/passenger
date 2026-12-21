@@ -56,6 +56,7 @@ public sealed class DotnetInstallationTests : IDisposable
         ("a folder whose global json asks an SDK the first dotnet lacks takes the next that holds it the homes own too", test => test.A_folder_whose_global_json_asks_an_SDK_the_first_dotnet_lacks_takes_the_next_that_holds_it_the_homes_own_too()),
         ("a global jsons sdk paths are searched in their order a relative one from its folder host being each dotnet found", test => test.A_global_jsons_sdk_paths_are_searched_in_their_order_a_relative_one_from_its_folder_host_being_each_dotnet_found()),
         ("a global json in a folder not trusted names no dotnet of its own the dotnets found searched alone", test => test.A_global_json_in_a_folder_not_trusted_names_no_dotnet_of_its_own_the_dotnets_found_searched_alone()),
+        ("a folder whose projects target a dotnet the first installation builds none of takes the next whose newest SDK builds it where no global json version decides", test => test.A_folder_whose_projects_target_a_dotnet_the_first_installation_builds_none_of_takes_the_next_whose_newest_SDK_builds_it_where_no_global_json_version_decides()),
         ("the homes own dotnet is looked for after DOTNET ROOT the PATH and the installers places", test => test.The_homes_own_dotnet_is_looked_for_after_DOTNET_ROOT_the_PATH_and_the_installers_places()));
 
     private void The_installation_chosen_comes_before_the_dotnet_running_this_program_while_its_dotnet_is_there()
@@ -143,6 +144,26 @@ public sealed class DotnetInstallationTests : IDisposable
 
         Assert.Equal((home, true), chosen);
         Assert.Equal([Path.Join(root, "work")], asked);
+    }
+
+    private void A_folder_whose_projects_target_a_dotnet_the_first_installation_builds_none_of_takes_the_next_whose_newest_SDK_builds_it_where_no_global_json_version_decides()
+    {
+        DotnetFound system = Installation("system", "10.0.113", "9.0.122");
+        DotnetFound home = Installation(Path.Join("home", ".dotnet"), "11.0.100", "10.0.404", "9.0.317");
+        string folder = Directory.CreateDirectory(Path.Join(root, "work", "src")).FullName;
+        Version eleven = new(11, 0);
+
+        Assert.Equal((system, true), Dotnet.Choose([system, home], folder, DotnetInstallation.Read));
+        Assert.Equal((home, true), Dotnet.Choose([system, home], folder, DotnetInstallation.Read, targeted: eleven));
+        Assert.Equal((system, true), Dotnet.Choose([system, home], folder, DotnetInstallation.Read, targeted: new Version(10, 0)));
+        // With none building it, the first holding an SDK, whose dotnet then says what it lacks.
+        Assert.Equal((system, true), Dotnet.Choose([system, home], folder, DotnetInstallation.Read, targeted: new Version(12, 0)));
+
+        File.WriteAllText(Path.Join(root, "work", "global.json"), "{ }");
+        Assert.Equal((home, true), Dotnet.Choose([system, home], folder, DotnetInstallation.Read, targeted: eleven));
+        // A version asked is dotnet's to roll forward from, whatever the projects target.
+        File.WriteAllText(Path.Join(root, "work", "global.json"), """{ "sdk": { "version": "10.0.100", "rollForward": "latestMajor" } }""");
+        Assert.Equal((system, true), Dotnet.Choose([system, home], folder, DotnetInstallation.Read, targeted: eleven));
     }
 
     private void The_homes_own_dotnet_is_looked_for_after_DOTNET_ROOT_the_PATH_and_the_installers_places()

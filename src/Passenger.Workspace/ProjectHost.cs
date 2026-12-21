@@ -66,10 +66,11 @@ public sealed class ProjectHost : IAsyncDisposable
     /// <summary>The watch on what the host holds of the machine's memory, which ends it past a helper's bound.</summary>
     private readonly IDisposable memory;
 
-    /// <summary>The folder the host was started for, with the global.json over it as it stood (<see cref="Dotnet.GlobalJsonOver"/>).</summary>
-    private readonly (string Folder, string GlobalJson) startedFor;
+    /// <summary>The folder the host was started for, with the global.json over it as it stood (<see cref="Dotnet.GlobalJsonOver"/>)
+    /// and the installation it took (<see cref="Dotnet.Find(string?)"/>).</summary>
+    private readonly (string Folder, string GlobalJson, string Installation) startedFor;
 
-    private ProjectHost(Process process, Utf8Lines lines, Task errorsHeard, HostReady ready, string folder, string globalJson)
+    private ProjectHost(Process process, Utf8Lines lines, Task errorsHeard, HostReady ready, string folder, string globalJson, string installation)
     {
         this.process = process;
         this.lines = lines;
@@ -77,7 +78,7 @@ public sealed class ProjectHost : IAsyncDisposable
         ProcessId = process.Id;
         Sdk = ready.Sdk;
         Version = ready.Version;
-        startedFor = (folder, globalJson);
+        startedFor = (folder, globalJson, installation);
         memory = HelperMemory.Watch(process, () => HelperMemory.Bound, held =>
         {
             UnawaitedWork.Observe(ProjectHosts.EndHeldTooMuchAsync(this, held));
@@ -90,8 +91,14 @@ public sealed class ProjectHost : IAsyncDisposable
     internal HashSet<string> Served { get; } = new(PathNames.Comparer);
 
     /// <summary>Whether its SDK is the one a folder picks, known without asking dotnet: the host was started for that folder,
-    /// whose global.json stands as it did, and found the SDK as dotnet does there.</summary>
-    public bool StartedFor(string folder) => PathNames.Same(startedFor.Folder, folder) && Dotnet.GlobalJsonOver(folder) == startedFor.GlobalJson;
+    /// whose global.json stands as it did and whose projects take the installation they did, and found the SDK as dotnet
+    /// does there.</summary>
+    public bool StartedFor(string folder) => PathNames.Same(startedFor.Folder, folder) && Dotnet.GlobalJsonOver(folder) == startedFor.GlobalJson
+        && Dotnet.Find(folder)?.Root is { } installation && PathNames.Same(installation, startedFor.Installation);
+
+    /// <summary>Whether it was started for a folder whose projects take another installation since (<see cref="Dotnet.Target"/>),
+    /// and serves no folder but those within it: no one asks it again.</summary>
+    internal bool LeftBy(string folder) => PathNames.Same(startedFor.Folder, folder) && !StartedFor(folder) && Served.All(f => PathNames.Within(f, folder));
 
     /// <summary>The global.json the host's SDK was chosen by, as it stood when the host started; null for none.</summary>
     public string? GlobalJson => startedFor.GlobalJson.Split('\n')[0] is { Length: > 0 } path ? path : null;
@@ -171,11 +178,8 @@ public sealed class ProjectHost : IAsyncDisposable
         ChildProcesses.NamingDotnet(start, folder);
         // MSBuild's temporary folder in each of its processes, which one ended with the IDE has no time to take away.
         SdkTemporary.GiveHost(start);
-        if (Dotnet.Translated)
-        {
-            // The locator finds its SDK where DOTNET_ROOT says, which may name the system's own rather than the x64 one chosen.
-            start.Environment[RuntimeVariables.Root] = Path.GetDirectoryName(PathNames.Canonical(dotnet));
-        }
+        // The locator takes its SDK where DOTNET_ROOT says, before the dotnet running the host or the folder's own.
+        start.Environment[RuntimeVariables.Root] = Path.GetDirectoryName(PathNames.Canonical(dotnet));
         // The newest runtime there is, a prerelease too, for a host on the machine's and for what MSBuild starts.
         start.Environment[RuntimeVariables.RollForwardToPrerelease] = "1";
         start.RedirectStandardInput = true;
@@ -210,7 +214,7 @@ public sealed class ProjectHost : IAsyncDisposable
             ReadOnlyMemory<byte> first = await lines.NextAsync(cancel).AsTask().WaitAsync(TimeSpan.FromMinutes(1), cancel)
                 ?? throw new ProjectHostFailed(ProjectHostWords.EndedAsStarted(Ended(process)));
             HostReady ready = Ready(first.Span);
-            ProjectHost host = started = new(process, lines, errorsHeard, ready, folder, globalJson);
+            ProjectHost host = started = new(process, lines, errorsHeard, ready, folder, globalJson, Path.GetDirectoryName(PathNames.Canonical(dotnet))!);
             // Not held: it reads the host's answers for as long as the host lives.
             UnawaitedWork.Observe(BackgroundWork.Unheld(host.ReadAsync));
             return host;
@@ -700,6 +704,12 @@ public static class ProjectHosts
         try
         {
             Running.RemoveAll(h => h.HasExited);
+            // One started for the folder before its projects took another installation is asked no more.
+            foreach (ProjectHost left in Running.Where(h => h.LeftBy(folder)).ToList())
+            {
+                Running.Remove(left);
+                UnawaitedWork.Observe(left.DisposeAsync().AsTask());
+            }
             if (Running.FirstOrDefault(h => h.StartedFor(folder)) is { } own)
             {
                 own.Served.Add(folder);

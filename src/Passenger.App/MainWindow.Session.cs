@@ -448,6 +448,8 @@ public partial class MainWindow
             IdeErrors.Observe(LeaveGodotTemplatesOutAsync());
             ListenForGodotEditors();
         });
+        // A folder opened anew seeks an installation building its projects again.
+        builderSought = null;
         ShowDotnet();
         ShowSdk();
         // The installation the new folder's projects take may be another (Dotnet.Find(folder)).

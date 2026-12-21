@@ -78,6 +78,17 @@ public static partial class Dotnet
     [GeneratedRegex(@"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?$")]
     private static partial Regex SdkVersion();
 
+    /// <summary>The .NET an SDK's version builds up to: 10.0 for 10.0.403 and 10.0.100-rc.1; null for one that does not read.</summary>
+    public static Version? ChannelOf(string sdk) =>
+        SdkChannel().Match(sdk) is { Success: true } m
+        && int.TryParse(m.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out int major)
+        && int.TryParse(m.Groups[2].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out int minor)
+            ? new Version(major, minor)
+            : null;
+
+    [GeneratedRegex(@"^(\d+)\.(\d+)\.")]
+    private static partial Regex SdkChannel();
+
     /// <summary>The global.json dotnet reads in a folder (the nearest over it) with its last write and length; empty for none.</summary>
     public static string GlobalJsonOver(string folder) =>
         GlobalJsonIn(folder) is { } file ? string.Create(CultureInfo.InvariantCulture, $"{file.FullName}\n{file.LastWriteTimeUtc.Ticks}\n{file.Length}") : string.Empty;
@@ -154,8 +165,9 @@ public static partial class Dotnet
 
     /// <summary>The dotnet a folder's projects take: the first, in <see cref="Find()"/>'s order, whose installation holds an SDK
     /// the global.json over the folder takes (<see cref="GlobalJsonSdk.Takes"/>), any SDK without one, as the host's resolver
-    /// takes the first place holding a match; else the one <see cref="Find()"/> finds, whose dotnet then says what it lacks.
-    /// One that takes it is kept for the folder and its global.json until <see cref="ForgetSdks"/>.</summary>
+    /// takes the first place holding a match, one building what they target (<see cref="Target"/>) before it; else the one
+    /// <see cref="Find()"/> finds, whose dotnet then says what it lacks. One that takes it is kept for the folder, its
+    /// global.json and what it targets until <see cref="ForgetSdks"/>.</summary>
     public static DotnetFound? Find(string? folder)
     {
         if (folder is null || HostSearch is not null || Find() is not { } first)
@@ -163,12 +175,14 @@ public static partial class Dotnet
             return Find();
         }
         // Trusted later, the folder's global.json may name a dotnet of its own.
-        string key = $"{folder}\n{GlobalJsonOver(folder)}\n{first.Host}\n{TakesOnlyTrusted(folder)}";
+        Version? targeted = TargetOf(folder);
+        string key = $"{folder}\n{GlobalJsonOver(folder)}\n{first.Host}\n{TakesOnlyTrusted(folder)}\n{targeted}";
         if (Taken.TryGetValue(key, out DotnetFound? kept))
         {
             return kept;
         }
-        (DotnetFound? chosen, bool takes) = Choose(Candidates(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)), folder, DotnetInstallation.Read);
+        (DotnetFound? chosen, bool takes) = Choose(Candidates(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)), folder, DotnetInstallation.Read,
+            targeted: targeted);
         if (chosen is not null && takes)
         {
             Taken[key] = chosen;
@@ -188,34 +202,63 @@ public static partial class Dotnet
     /// runs for the folder is given as DOTNET_ROOT, as the process is given the one it takes; null where it is that one.</summary>
     public static string? Apart(string? folder) => folder is not null && Find(folder) is { } taken && Find() is { } first && taken != first ? taken.Root : null;
 
-    /// <summary>The dotnet each folder takes, by the folder, its global.json and the first dotnet found.</summary>
+    /// <summary>The dotnet each folder takes, by the folder, its global.json, the first dotnet found and what it targets.</summary>
     private static readonly ConcurrentDictionary<string, DotnetFound> Taken = new(StringComparer.Ordinal);
 
-    /// <summary>The first installation dotnet's search for the folder's SDK reaches (<see cref="Searched"/>) that holds an
-    /// SDK the global.json over <paramref name="folder"/> takes, any SDK without one, each read by <paramref name="read"/>
-    /// once; a process the system translates passes over one with no x64 dotnet, the first too. With none, the first of
-    /// <paramref name="candidates"/>, or null for none; and whether it takes it. A global.json in a folder not trusted
-    /// (<paramref name="trusts"/>, else <see cref="WorkspaceTrust.Trusts"/>) names no dotnet: only those found are searched.</summary>
+    /// <summary>The newest .NET each folder's projects were found to target (<see cref="Target"/>), by the folder.</summary>
+    private static readonly ConcurrentDictionary<string, Version> Targets = new(PathNames.Comparer);
+
+    /// <summary>Has the projects of a folder, and of the folders under it, take an installation whose SDK builds the .NET
+    /// <paramref name="framework"/> their evaluation found them targeting, where the one they take builds none of it and
+    /// no global.json asks for a version: the installation they take from now on where that changed it, the SDKs named
+    /// then forgotten; null where it did not.</summary>
+    public static string? Target(string folder, Version framework)
+    {
+        string? before = Find(folder)?.Root;
+        Targets.AddOrUpdate(folder, framework, (_, was) => was >= framework ? was : framework);
+        if (before is null || Find(folder)?.Root is not { } after || PathNames.Same(before, after))
+        {
+            return null;
+        }
+        ForgetSdks();
+        return after;
+    }
+
+    /// <summary>The newest .NET the projects of a folder, or of one it lies in, were found to target; null for none.</summary>
+    private static Version? TargetOf(string folder) => Targets.Where(t => PathNames.Within(folder, t.Key)).Select(t => t.Value).Max();
+
+    /// <summary>The first installation dotnet's search for the folder's SDK reaches (<see cref="Searched"/>) holding an SDK
+    /// the global.json over <paramref name="folder"/> takes, any without one, each read once; with no version asked, one whose
+    /// newest SDK builds .NET <paramref name="targeted"/> before it. Translated, one with no x64 dotnet is passed over. With
+    /// none, the first of <paramref name="candidates"/>; and whether it takes it. A global.json in a folder not trusted
+    /// (<paramref name="trusts"/>) names no dotnet: only those found are searched.</summary>
     internal static (DotnetFound? Found, bool Takes) Choose(IEnumerable<DotnetFound> candidates, string folder, Func<string, DotnetInstallation> read,
-        Func<string, bool>? trusts = null)
+        Func<string, bool>? trusts = null, Version? targeted = null)
     {
         GlobalJsonSdk? asked = GlobalJsonSdk.Read(GlobalJsonIn(folder)?.FullName);
         List<DotnetFound> found = [.. candidates];
         DotnetFound? first = found.FirstOrDefault();
         HashSet<string> seen = new(PathNames.Comparer);
         bool named = asked is not null && (trusts ?? WorkspaceTrust.Trusts)(Path.GetDirectoryName(asked.Path)!);
+        Version? building = asked?.Version is null ? targeted : null;
+        DotnetFound? holding = null;
         foreach (DotnetFound each in named ? Searched(found, asked) : found)
         {
             if (!seen.Add(each.Root) || (Translated && !IsX64(each.Host)))
             {
                 continue;
             }
-            if (read(each.Root).Sdks.Any(sdk => asked?.Takes(sdk) ?? true))
+            if (read(each.Root).Sdks.FirstOrDefault(sdk => asked?.Takes(sdk) ?? true) is not { } newest)
+            {
+                continue;
+            }
+            if (building is null || ChannelOf(newest) >= building)
             {
                 return (each, true);
             }
+            holding ??= each;
         }
-        return (first, false);
+        return holding is not null ? (holding, true) : (first, false);
     }
 
     /// <summary>The dotnets whose installations dotnet looks for an SDK in, in its order: each of global.json's paths in
