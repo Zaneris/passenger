@@ -279,9 +279,8 @@ internal static partial class DatabaseClient
     internal static async Task<long> CountAsync(DatabaseSource source, DatabaseSchema schema, DatabaseFilter? filter, CancellationToken cancel)
     {
         (string from, List<(string Name, object? Value)> parameters) = Filtered(source, schema, filter);
-        string count = source.Sql.CountAll;
         await using DbConnection connection = await OpenAsync(source, cancel);
-        DatabaseRows result = await ReadAsync(connection, $"SELECT {count} {from}", parameters, cancel, limit: 1, seconds: 0);
+        DatabaseRows result = await ReadAsync(connection, $"SELECT {source.Sql.CountAll} {from}", parameters, cancel, limit: 1, seconds: 0);
         return Convert.ToInt64(result.Rows[0][0], CultureInfo.InvariantCulture);
     }
 
