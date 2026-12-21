@@ -260,7 +260,9 @@ pointer's "never" is a rule.
 - `Passenger.Core` (no UI): a command's program `Programs.Command`/`CommandIn` (never an `.exe` or `.cmd` name by hand),
   on the PATH `OnPath`/`FirstOnPath`, whether a file is one `Programs.Runs` or `FileLinks.LeadsToFile`, never
   `File.Exists`, where a link leads `FileLinks.End` (PSG0018); .NET's folder `Dotnet.Root`, a folder's own
-  `Dotnet.Root(folder)`/`Host(folder)`, never `Dotnet.Host()`'s folder; a request of a host `OutboundHttp`
+  `Dotnet.Root(folder)`/`Host(folder)` (with no global.json version, the first installation whose newest SDK builds the
+  .NET the folder's projects target, `Dotnet.Target`; a project host standing for a folder only while it takes the
+  installation it was started for, `ProjectHost.StartedFor`), never `Dotnet.Host()`'s folder; a request of a host `OutboundHttp`
   (`Streams.Bounded`); anything packed from outside `ZipEntries`, `Streams.Unpacking`, `PortablePdbs`
   (ArchiveRulesTests); Source Link `SourceLinkMaps`, a PDB's documents `MappedSources`; a Unix socket `SocketFolders`,
   the user's temporary folder `UserTemporary`; a C call `Libc`, a Windows one `Kernel32` (`ExecutableOf`, never
