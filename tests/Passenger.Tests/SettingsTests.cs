@@ -1340,8 +1340,7 @@ public sealed class SettingsTests : IDisposable
         }
         finally
         {
-            // The keymap in force is the process's; the next test starts on the platform's own.
-            AppActions.Choose(new AppSettings().Keymap, new Dictionary<string, string[]>());
+            ProcessSettings.PutKeymapBack();
         }
     }
 

@@ -27,8 +27,7 @@ public sealed class MouseShortcutSettingsTests : IDisposable
 
     public void Dispose()
     {
-        // The keymap in force is the process's: the next test starts on the platform's own.
-        AppActions.Choose(KeymapPreset.VisualStudio, new Dictionary<string, string[]>());
+        ProcessSettings.PutKeymapBack();
         TestFolders.Delete(folder);
         TestFolders.Delete(settings);
     }

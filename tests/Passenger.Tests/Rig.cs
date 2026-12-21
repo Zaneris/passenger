@@ -668,15 +668,15 @@ public static partial class Nice
 }
 
 /// <summary>A test leaves nothing behind for the next, however it ends. A window test starts with no background work held,
-/// its dispatcher the one work from other threads goes to: each test has a dispatcher of its own, and work a test left
-/// running (one that failed before its window settled, or closed it mid-parse) ends on that dispatcher, which never runs
-/// again, and held for ever would fail every window test after it on <see cref="Ui.Settle"/>'s limit. And after a window
-/// test, every window it left open is closed (one that failed before its own close) and what its windows started (a
-/// language server, a build, a debugger, a program) is waited out, those it closed itself too, then the folders the test
-/// made as it ran are removed, the windows that used them gone first. Any test fails where the person's Godot user folders
-/// were written as it ran (<see cref="PersonsGodot"/>), or left a game running of a Godot editor it ended (<see cref="TestGodotEditors"/>)
-/// or a container of the run's running (<see cref="Docker.LeftBy"/>), each ended, or a gone program's runtime files
-/// (<see cref="LeftRuntimeFiles"/>), each removed.</summary>
+/// its dispatcher the one work from other threads goes to: each test has its own, and work a test left running (one that
+/// failed before its window settled, or closed it mid-parse) ends on that dispatcher, which never runs again, and held for
+/// ever would fail every window test after it on <see cref="Ui.Settle"/>'s limit. After a window test, every window it left
+/// open is closed and what its windows started (a language server, a build, a debugger, a program) is waited out, those it
+/// closed itself too, then the folders it made as it ran are removed, and the process's settings are the run's again (<see
+/// cref="ProcessSettings"/>). Any test fails where the person's Godot user folders were written as it ran (<see
+/// cref="PersonsGodot"/>), or left a game running of a Godot editor it ended (<see cref="TestGodotEditors"/>), a container of
+/// the run's running (<see cref="Docker.LeftBy"/>) or a gone program's runtime files (<see cref="LeftRuntimeFiles"/>), each
+/// ended or removed.</summary>
 [AttributeUsage(AttributeTargets.Assembly)]
 public sealed class TestsLeaveNothingBehindAttribute : BeforeAfterTestAttribute
 {
@@ -690,6 +690,7 @@ public sealed class TestsLeaveNothingBehindAttribute : BeforeAfterTestAttribute
             Passenger.Core.InFlight.Forget();
             OpenWindows.Following = SameOnEverySystemAttribute.Marks(methodUnderTest);
             OpenWindows.Watch();
+            ProcessSettings.Begin();
         }
         TestFolders.Begin(test.UniqueID);
         Docker.Begin(test);
@@ -740,6 +741,10 @@ public sealed class TestsLeaveNothingBehindAttribute : BeforeAfterTestAttribute
         finally
         {
             TestGodotEditors.EndTest(test.UniqueID);
+            if (IsWindowTest(methodUnderTest))
+            {
+                ProcessSettings.PutBack();
+            }
         }
     }
 
@@ -828,6 +833,7 @@ public static class OpenWindows
                 Open.Remove(window);
                 if (window is Passenger.App.MainWindow closed)
                 {
+                    ProcessSettings.WindowClosed(closed.Settings);
                     KeepEnd(closed);
                 }
             });
