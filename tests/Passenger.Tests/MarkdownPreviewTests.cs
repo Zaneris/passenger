@@ -28,7 +28,6 @@ namespace Passenger.Tests;
 /// outside it; following the typing and the editor's scroll; its links opening the browser, another file or a heading;
 /// a typing pause in a long file reading again only what it reached; text nested too deep ending nothing; and the
 /// file's headings as its outline in Structure and File Structure.</summary>
-[SameOnEverySystem]
 public sealed class MarkdownPreviewTests
 {
     /// <summary>A shop folder with a README of every kind of block, an image inside it and one beside it, outside.</summary>
