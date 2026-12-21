@@ -33,7 +33,8 @@ public sealed class AspireGraph : GraphPicture<string>
 
     private readonly Action<string> choose;
     private readonly Dictionary<string, Button> nodes = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, Words> tips = new(StringComparer.Ordinal);
+    /// <summary>Each resource shown as the AppHost last told it, which its tip says the state of.</summary>
+    private readonly Dictionary<string, AspireResource> told = new(StringComparer.Ordinal);
     private readonly Canvas canvas = new();
     private readonly Lines lines;
     private string? shown;
@@ -58,7 +59,11 @@ public sealed class AspireGraph : GraphPicture<string>
 
     protected override Words NameOf(string node) => Words.Verbatim(drawn.FirstOrDefault(r => r.Name == node).Shown ?? node);
 
-    protected override Words? TipOf(string node) => tips.GetValueOrDefault(node);
+    /// <summary>A resource's name and its state as it stands now, which the layout's key leaves out, else that its state is
+    /// unknown, then what a click does.</summary>
+    protected override Words? TipOf(string node) => told.TryGetValue(node, out AspireResource? resource)
+        ? resource.State is { Length: > 0 } state ? AspireWords.GraphNodeTip(resource.DisplayName, AspireStates.Said(state)) : AspireWords.GraphNodeTipUnknown(resource.DisplayName)
+        : null;
 
     /// <summary>The node chosen by the keys takes them, so Enter presses it as a click does.</summary>
     protected override void OnChosen()
@@ -103,11 +108,17 @@ public sealed class AspireGraph : GraphPicture<string>
         return flowchart.ToString();
     }
 
-    /// <summary>Lays the resources out, unless their names and relationships are those shown already.</summary>
+    /// <summary>Lays the resources out, unless their names and relationships are those shown already, keeping what each is
+    /// now for its tip.</summary>
     public void Show(IReadOnlyList<AspireResource> resources)
     {
         UiThread.Check();
         AspireResource[] listed = [.. resources.Where(r => !r.IsHidden)];
+        told.Clear();
+        foreach (AspireResource resource in listed)
+        {
+            told[resource.Name] = resource;
+        }
         List<AspireEdge> edges = [];
         foreach (AspireResource resource in listed)
         {
@@ -137,7 +148,6 @@ public sealed class AspireGraph : GraphPicture<string>
     {
         canvas.Children.Clear();
         nodes.Clear();
-        tips.Clear();
         canvas.Children.Add(lines);
         Dictionary<string, int> columns = new(StringComparer.Ordinal);
         foreach (AspireResource resource in listed)
@@ -152,8 +162,6 @@ public sealed class AspireGraph : GraphPicture<string>
             rows[column] = row + 1;
             Button node = new() { Content = resource.DisplayName, Width = NodeWidth, Height = NodeHeight, Name = "aspireGraphNode" };
             AutomationProperties.SetName(node, resource.DisplayName);
-            Words tip = resource.State is { } state ? AspireWords.GraphNodeTip(resource.DisplayName, state) : AspireWords.GraphNodeTipUnknown(resource.DisplayName);
-            ShownWords.Set(node, ToolTip.TipProperty, tip);
             string name = resource.Name;
             node.Click += (_, _) =>
             {
@@ -164,7 +172,6 @@ public sealed class AspireGraph : GraphPicture<string>
             Canvas.SetTop(node, Inset + (row * (NodeHeight + RowGap)));
             canvas.Children.Add(node);
             nodes[resource.Name] = node;
-            tips[resource.Name] = tip;
         }
         canvas.Width = (Inset * 2) + (rows.Count == 0 ? 0 : ((rows.Keys.Max() + 1) * (NodeWidth + ColumnGap)) - ColumnGap);
         canvas.Height = (Inset * 2) + (rows.Count == 0 ? 0 : (rows.Values.Max() * (NodeHeight + RowGap)) - RowGap);
