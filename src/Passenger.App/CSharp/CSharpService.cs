@@ -1622,6 +1622,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         restoredNone.Clear();
         restoreFailedFor.Clear();
         restoredToLoad.Clear();
+        restoreWorks.Clear();
         unreadInputs = [];
         generatorsRun = null;
         hearingSaid = false;
@@ -2273,7 +2274,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 string? unwritable = report.Problem is { Severity: ProblemSeverity.Error } error ? FolderAccess.Unwritable(error, folder) : null;
                 UiThread.Post(() => OnLoadReport(server, unwritable is null ? report : report with { Problem = Unwritable(unwritable, report.Problem!) }));
             }
-            foreach (LoadReport failure in restores.Hear(message.Message, InFolder))
+            foreach (LoadReport failure in restores.Hear(message.Message, InFolder, server.LoaderWords))
             {
                 ProjectLoadProblem failed = failure.Problem!;
                 string? unwritable = FolderAccess.Unwritable(failed, folder);
@@ -2497,26 +2498,15 @@ public sealed partial class CSharpService : IAsyncDisposable
                     restoreFailedFor.Clear();
                 }
                 restoringTheirs = true;
+                // The restore's work is under way among these: once each has ended, so has it, whatever its log says.
+                restoreWorks.UnionWith(works.Keys);
                 if (report.Project is { } begun)
                 {
                     restoring.Add(begun);
                 }
                 break;
             case { Kind: LoadReportKind.Restored }:
-                foreach (string restored in restoringTheirs ? restoring.Where(r => !restoredNone.Contains(r)) : [])
-                {
-                    if (WorkspaceModel.IsSolution(restored))
-                    {
-                        reloadingRestored = true;
-                    }
-                    else if (!restoreFailedFor.Contains(restored))
-                    {
-                        restoredToLoad.Add(restored);
-                    }
-                }
-                restoringTheirs = false;
-                restoring.Clear();
-                restoredNone.Clear();
+                RestoreEnded();
                 break;
             case { Kind: LoadReportKind.ToRestore, Project: { } without }:
                 restoredLoaded |= restoredToLoad.Remove(without);
@@ -2583,6 +2573,30 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>A restore of the person's projects ended: those it restored are to load again, a solution's all of them.</summary>
+    private void RestoreEnded()
+    {
+        foreach (string restored in restoringTheirs ? restoring.Where(r => !restoredNone.Contains(r)) : [])
+        {
+            if (WorkspaceModel.IsSolution(restored))
+            {
+                reloadingRestored = true;
+            }
+            else if (!restoreFailedFor.Contains(restored))
+            {
+                restoredToLoad.Add(restored);
+            }
+        }
+        restoringTheirs = false;
+        restoring.Clear();
+        restoredNone.Clear();
+        restoreWorks.Clear();
+    }
+
+    /// <summary>The server's work under way as a restore of the person's projects began, its progress tokens, the restore's
+    /// own among them: emptied as each ends, which ends the restore however its last line was worded.</summary>
+    private readonly HashSet<string> restoreWorks = new(StringComparer.Ordinal);
+
     /// <summary>The problems a server taken up warm loaded its projects with, heard as its load reported them: in Problems,
     /// and said in the status bar as its batch's end said them.</summary>
     private void HearKept(IReadOnlyList<ProjectLoadProblem> problems)
@@ -2634,6 +2648,11 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         if (progress.Ended)
         {
+            if (restoreWorks.Remove(progress.Token) && restoreWorks.Count == 0 && restoringTheirs)
+            {
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {from.ProcessId}) ended the work its restore was under way in without its log saying the restore ended"));
+                RestoreEnded();
+            }
             works.Remove(progress.Token, out Work? ended);
             if (ended is { Held: true } || (shownWork is not null && shownWork != progress.Token))
             {
@@ -2647,7 +2666,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         if (!works.TryGetValue(progress.Token, out Work? work))
         {
             // A restore's start names no project: what it then restores says whose it is.
-            work = new Work(progress.Title) { Held = progress.Title == RestoreTitle };
+            work = new Work(progress.Title) { Held = IsRestore(from, progress.Title) };
             works[progress.Token] = work;
         }
         else if (progress.Message is { Length: > 0 })
@@ -2671,13 +2690,14 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
         shownWork = progress.Token;
         // The server's own title for its work, as it writes it.
-        Words what = ((work.Title == RestoreTitle ? work.Said : null) ?? work.Title ?? work.Said) is { } titled ? Words.Verbatim(titled.TrimEnd('.', '…')) : AssistWords.ServerWorking;
+        Words what = ((IsRestore(from, work.Title) ? work.Said : null) ?? work.Title ?? work.Said) is { } titled ? Words.Verbatim(titled.TrimEnd('.', '…')) : AssistWords.ServerWorking;
         Progress = progress.Percentage is { } percent ? AssistWords.ServerWorkDone(what, percent) : AssistWords.Waiting(what);
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The title Roslyn's server gives a restore, whose start names no project yet: its English resource.</summary>
-    private const string RestoreTitle = "Restore";
+    /// <summary>Whether the server's work of a title is a restore, whose start names no project yet: by its loader's words, else
+    /// the English resource.</summary>
+    private static bool IsRestore(LanguageServer from, string? title) => from.LoaderWords is { } words ? words.IsRestore(title) : title == "Restore";
 
     /// <summary>The server's work under way, by its progress token.</summary>
     private readonly Dictionary<string, Work> works = new(StringComparer.Ordinal);
@@ -2901,6 +2921,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         watching = null;
         Progress = null;
         works.Clear();
+        restoreWorks.Clear();
         shownWork = null;
         unsaid = null;
         ForgetLoadProblems();

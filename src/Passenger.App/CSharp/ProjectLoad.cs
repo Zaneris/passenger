@@ -117,13 +117,15 @@ internal enum LoadReportKind
 
 /// <summary>A line Roslyn's project system logs as it loads projects: "Warning while loading P: message" and "Error while
 /// loading P: message" (its kind and path its own, the message MSBuild's or NuGet's), "Successfully completed load of P"
-/// when there were none, and "Completed (re)load of N project(s) in T" at a batch's end. The last two are the server's
-/// resources, in the language it speaks, read through its loader's <see cref="LoaderWords"/> (English without them).</summary>
+/// when there were none, "Completed (re)load of N project(s) in T" at a batch's end, and a restore's start and end. All
+/// but the first are the server's resources, in the language it speaks, read through its loader's <see cref="LoaderWords"/>
+/// (English without them).</summary>
 internal sealed partial record LoadReport(LoadReportKind Kind, ProjectLoadProblem? Problem, string? Project)
 {
     /// <summary>The report a logged line is, its path canonical (read on the server's thread, where the file system may be
-    /// asked), a project's load and a batch's end in the server's <paramref name="words"/> where its loader says them, else
-    /// in English; null for any other line, and for one of the server's own project (<see cref="CanonicalProject"/>).</summary>
+    /// asked), a project's load, a batch's end and a restore's start and end in the server's <paramref name="words"/> where
+    /// its loader says them, else in English; null for any other line, and for one of the server's own project (<see
+    /// cref="CanonicalProject"/>).</summary>
     public static LoadReport? Read(string logged, LoaderWords? words = null)
     {
         if (CanonicalProject.IsAbout(logged))
@@ -171,11 +173,15 @@ internal sealed partial record LoadReport(LoadReportKind Kind, ProjectLoadProble
         {
             return new LoadReport(LoadReportKind.Loaded, null, PathNames.Canonical(loaded.Groups["path"].Value.Trim()));
         }
+        if ((words?.Restoring(logged) is { } staged ? words.RestoreBegun(staged.Said) : null) is { } begun)
+        {
+            return new LoadReport(LoadReportKind.Restoring, null, PathNames.Canonical(begun.Trim()));
+        }
         if (RestoringLine().Match(logged) is { Success: true } restoring)
         {
             return new LoadReport(LoadReportKind.Restoring, null, PathNames.Canonical(restoring.Groups["path"].Value.Trim()));
         }
-        if (RestoredLine().IsMatch(logged))
+        if (words?.EndsRestore(logged) == true || RestoredLine().IsMatch(logged))
         {
             return new LoadReport(LoadReportKind.Restored, null, null);
         }
@@ -206,8 +212,8 @@ internal sealed partial record LoadReport(LoadReportKind Kind, ProjectLoadProble
 /// restore that fails before it writes a project's assets (a nuget.config that does not read) leaves no load to report
 /// its errors, so they are read here: MSBuild's and NuGet's errors, each with its code, by the project each names, else
 /// the path restored, each a report naming that path, listed under the project file its line begins with where that is
-/// another (<see cref="ProjectLoadProblem.Under"/>), those with the same code joined. The server's English resources, as <see cref="LoadReport"/>'s; heard
-/// on the server's thread.</summary>
+/// another (<see cref="ProjectLoadProblem.Under"/>), those with the same code joined. The server's resources in the language it
+/// speaks, as <see cref="LoadReport"/>'s; heard on the server's thread.</summary>
 internal sealed partial class RestoreReports
 {
     private readonly Lock gate = new();
@@ -222,17 +228,19 @@ internal sealed partial class RestoreReports
     /// <summary>The reports a logged line ends a failed restore with, one per project and code, each naming the path restored, the
     /// errors' words as <paramref name="shown"/> shows them in what the person reads; none for any other line, and none of the
     /// server's own project (<see cref="CanonicalProject"/>).</summary>
-    public IReadOnlyList<LoadReport> Hear(string logged, Func<string, string> shown)
+    public IReadOnlyList<LoadReport> Hear(string logged, Func<string, string> shown, LoaderWords? words = null)
     {
-        if (StageLine().Match(logged) is not { Success: true } line)
+        (string Restoring, string Said)? heard = words?.Restoring(logged)
+            ?? (StageLine().Match(logged) is { Success: true } line ? (line.Groups["name"].Value, line.Groups["output"].Value) : null);
+        if (heard is not { } staged)
         {
             return [];
         }
-        string stage = line.Groups["name"].Value;
-        string output = line.Groups["output"].Value;
+        string stage = staged.Restoring;
+        string output = staged.Said;
         lock (gate)
         {
-            if (BeganLine().IsMatch(output))
+            if (words?.RestoreBegun(output) is not null || BeganLine().IsMatch(output))
             {
                 errors.Remove(stage);
                 return [];
@@ -255,11 +263,10 @@ internal sealed partial class RestoreReports
                 }
                 return [];
             }
-            if (FailedLine().Match(output) is not { Success: true } failed)
+            if ((words?.RestoreFailed(output) ?? (FailedLine().Match(output) is { Success: true } failed ? failed.Groups["path"].Value : null))?.Trim() is not { } restored)
             {
                 return [];
             }
-            string restored = failed.Groups["path"].Value.Trim();
             errors.Remove(stage, out List<RestoreError>? gone);
             List<RestoreError> each = gone is { Count: > 0 } ? gone : [new RestoreError(restored, null, 0, 0, null, string.Empty)];
             // MSBuild writes a message of several lines a line apiece, each after the same origin and code: one error, joined.

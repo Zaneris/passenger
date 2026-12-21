@@ -169,7 +169,8 @@ internal static partial class UnloadedSources
         return string.Join('.', names);
     }
 
-    /// <summary>The stub's first line naming the assembly it shows: "#region Assembly Shop.Core, Version=…".</summary>
-    [GeneratedRegex(@"^#region Assembly ([^,\s]+)", RegexOptions.Multiline)]
+    /// <summary>The stub's first line naming the assembly it shows by its display name: "#region Assembly Shop.Core, Version=…",
+    /// the word before it the server's own in the language it speaks ("ensamblado", "アセンブリ").</summary>
+    [GeneratedRegex(@"^#region .*? ([^,\s]+), Version=", RegexOptions.Multiline)]
     private static partial Regex AssemblyLine();
 }

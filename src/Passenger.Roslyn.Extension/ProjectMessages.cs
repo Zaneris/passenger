@@ -154,5 +154,19 @@ public sealed record ProjectDiagnostic(
 
 /// <summary>A server's answer that it has Passenger's loader: the words its log says a project's load ended in when the load
 /// met no problem, with <c>{0}</c> where the project's path goes, and a batch of loads ended in, with <c>{0}</c> its count
-/// and <c>{1}</c> its time, each in its own language.</summary>
-public sealed record LoaderReady([property: JsonPropertyName("loaded")] string Loaded, [property: JsonPropertyName("batch")] string? Batch = null);
+/// and <c>{1}</c> its time, each in its own language; and those of a restore it runs (<see cref="RestoreWords"/>).</summary>
+public sealed record LoaderReady([property: JsonPropertyName("loaded")] string Loaded, [property: JsonPropertyName("batch")] string? Batch = null)
+{
+    [JsonPropertyName("restore")]
+    public RestoreWords? Restore { get; init; }
+}
+
+/// <summary>The words a server's log and progress say a restore in, in its own language: its work's title; the stage each
+/// path's restore is said under (<c>{0}</c> the file's name), before ": " and each line of it; its start and its failure,
+/// each with <c>{0}</c> the path restored; and its end.</summary>
+public sealed record RestoreWords(
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("stage")] string Stage,
+    [property: JsonPropertyName("running")] string Running,
+    [property: JsonPropertyName("failed")] string Failed,
+    [property: JsonPropertyName("complete")] string Complete);

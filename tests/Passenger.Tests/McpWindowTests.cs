@@ -1828,13 +1828,64 @@ public sealed class McpWindowGeneratorLoadTests : McpRig
 public sealed class McpWindowRestoreLoadTests : McpRig
 {
     /// <summary>An agent's questions of restored package code as one flow: a restore's code waiting for its project's
-    /// load again though another project's load ends first, and a restore that left its assets unchanged waiting for
-    /// none.</summary>
+    /// load again though another project's load ends first, a restore that left its assets unchanged waiting for none, and
+    /// a restore the server says in German heard and waited for.</summary>
     [AvaloniaFact]
     public void An_agents_definition_of_restored_code_waits_for_its_projects_load_again_and_never_for_an_unchanged_restore()
     {
         Flow.StepApart<McpWindowRestoreLoadTests>("an agents definition of what a restore brought waits for its projects load again though another projects load ends first", t => t.An_agents_definition_of_what_a_restore_brought_waits_for_its_projects_load_again_though_another_projects_load_ends_first());
         Flow.StepApart<McpWindowRestoreLoadTests>("an agents question after a restore that left its assets as they were waits for no later load", t => t.An_agents_question_after_a_restore_that_left_its_assets_as_they_were_waits_for_no_later_load());
+        Flow.StepApart<McpWindowRestoreLoadTests>("a restore the server says in German is heard and an agents definition waits for it", t => t.A_restore_the_server_says_in_German_is_heard_and_an_agents_definition_waits_for_it());
+    }
+
+    /// <summary>A person reading German, the C# server speaking it: a package written into a project has the server restore
+    /// it, which the window hears in the server's German words as under way, then ended, and an agent's definition of what the
+    /// package brought, asked while its download is held, waits for the restore and the project's load after it.</summary>
+    private void A_restore_the_server_says_in_German_is_heard_and_an_agents_definition_waits_for_it()
+    {
+        TestProjects.NeedsOwnFeedPacks();
+        string folder = PathNames.Canonical(TestFolders.Create("mcp-restored-german-"));
+        DeleteAtEnd(folder);
+        using StandInFeed feed = new();
+        feed.Add("Passenger.Sample", "1.0.0", new Dictionary<string, string>
+        {
+            ["build/Passenger.Sample.targets"] = "<Project>\n  <ItemGroup>\n    <Compile Include=\"$(MSBuildThisFileDirectory)Brought.cs\" />\n  </ItemGroup>\n</Project>\n",
+            ["build/Brought.cs"] = "namespace Sample;\n\npublic static class Brought\n{\n    public static string Say() => \"brought\";\n}\n",
+        });
+        TestFolders.Write(folder, "nuget.config", $"<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"stand-in\" value=\"{feed.Index}\" protocolVersion=\"3\" allowInsecureConnections=\"true\" />\n"
+            + "  </packageSources>\n  <config>\n    <add key=\"globalPackagesFolder\" value=\"packages\" />\n  </config>\n</configuration>\n");
+        TestFolders.Write(folder, "Uses/Uses.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Uses/Caller.cs", "namespace Uses;\n\npublic static class Caller\n{\n    public static string Call() => Sample.Brought.Say();\n}\n");
+        MainWindow window = AgentsWindow(folder);
+        McpClient? client = null;
+        TaskCompletionSource sampling = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            UiLanguage.Put(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!);
+            Ui.WaitFor(() => window.CSharpService?.Session?.Server.Locale == "de" && window.CSharpService.IsReady,
+                () => $"the C# language server to start again in German, where it speaks {window.CSharpService?.Session?.Server.Locale}: {window.Status}", TimeSpan.FromMinutes(3));
+            client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
+            global::Passenger.App.CSharp.CSharpService csharp = window.CSharpService!;
+            feed.Hold("Passenger.Sample", sampling.Task);
+            TestFolders.Write(folder, "Uses/Uses.csproj", TestProjects.Library().With("  <ItemGroup>\n    <PackageReference Include=\"Passenger.Sample\" Version=\"1.0.0\" />\n  </ItemGroup>\n"));
+            Ui.PumpUntil(() => feed.Requests.Any(r => r.Path.StartsWith("/flat/passenger.sample/", StringComparison.Ordinal)), "Uses's restore to ask the feed for its package", AgentLimit);
+            Ui.PumpUntil(() => csharp.RestoreUnderWay() is not null, "the window to hear the restore the server says in German as under way", TimeSpan.FromMinutes(1).Scaled());
+            Task<CallToolResult> asked = Waiting.Apart(() => Result(client, McpTools.Definition, new() { ["path"] = "Uses/Caller.cs", ["line"] = 5, ["column"] = 43 }));
+            sampling.SetResult();
+            string said = Text(Ui.AwaitPumped(asked, "the agent's definition of Brought, asked as the restore ran", AgentLimit));
+            Assert.True(said.Contains("Brought.cs", StringComparison.Ordinal), $"definition of a class a restore the server said in German brought, asked as it ran, answered: {said}");
+            Ui.PumpUntil(() => csharp.RestoreUnderWay() is null, "the window to hear the restore the server says in German end", AgentLimit);
+        }
+        finally
+        {
+            sampling.TrySetResult();
+            UiLanguage.Put(UiLanguage.English);
+            if (client is not null)
+            {
+                Gone(client);
+            }
+            window.Close();
+        }
     }
 
     /// <summary>Two projects each given a package once loaded, the first's change loaded and restored as the second's waits:
