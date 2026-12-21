@@ -428,7 +428,8 @@ pointer's "never" is a rule.
   once the server took it in (`Signposts.Written`), following it through `CSharpService.FollowWrittenAsync` (asking again
   at the server's word, never polling, never settling `WatchedFiles.Changing`, which only commands' `TakeInWrittenAsync`
   settles), and say why where a project that may use a file's code failed to load (`ProjectSession.WhyUsesUncounted`),
-  never a partial count, and every list of its usages or callers says what it went without (`UsesWithout`). A multi-targeted project's
+  never a partial count, and every list of its usages or callers says what it went without (`UsesWithout`), of its subtypes or implementations
+  `DeclaredWithout`, a choice list under its rows (`ChoicePopup.Note`). A multi-targeted project's
   framework is one choice (`TargetFrameworkChoices`); solution-wide analysis pulls through the extension
   (`ChosenFrameworksHandler`, `AsBuilt`), never Roslyn's FullSolutionAnalysis or `workspace/diagnostic`, at once only
   for files on screen (`EditorArea.OnScreen`), a later round said through `CSharpService.IsChecking` (Refresh
