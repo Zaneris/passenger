@@ -44,7 +44,8 @@ public abstract class SharedProject : IAsyncLifetime
     /// <summary>The server the class's windows share.</summary>
     public WarmServer Server { get; } = new();
 
-    public string PathOf(string name) => Path.Combine(Folder, name);
+    /// <summary>A path in the project, its name written with either separator, in the system's own as the IDE names it.</summary>
+    public string PathOf(string name) => Path.GetFullPath(Path.Combine(Folder, name));
 
     /// <summary>The project made ready once its constructor has written it: restored, and its files taken as the ones
     /// every test starts on (<see cref="PrepareAsync"/>). A fixture that makes more with programs (dotnet new, git), or
