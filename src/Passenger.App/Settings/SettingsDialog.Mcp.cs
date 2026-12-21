@@ -114,23 +114,10 @@ public sealed partial class SettingsDialog
             options.Add(new Option(AgentsPage, title, () => block, [setupWords, words]));
         }
         Words runIn = setup.RunIn is { } shell ? Words.Verbatim(shell) : SettingsWords.RunInTerminal;
-        Setup(Words.Verbatim("Claude Code"), setup.ClaudeCode, SettingsWords.ClaudeCodeNote(runIn), SettingsWords.ClaudeCodeWords);
-        Setup(SettingsWords.McpJsonTitle, setup.McpJson, SettingsWords.McpJsonNote, SettingsWords.McpJsonWords);
-        Setup(Words.Verbatim("Claude Desktop"), setup.ClaudeDesktop,
-            setup.Folder is null ? SettingsWords.ClaudeDesktopNoteNoFolder(AgentSetup.FolderPlaceholder) : SettingsWords.ClaudeDesktopNote,
-            SettingsWords.ClaudeDesktopWords);
-        Setup(Words.Verbatim("Codex"), setup.Codex, SettingsWords.CodexNote(runIn), SettingsWords.CodexWords);
-        Setup(SettingsWords.CodexTomlTitle, setup.CodexToml, SettingsWords.CodexTomlNote, SettingsWords.CodexTomlWords);
-        Setup(SettingsWords.ChatGptDesktopTitle, setup.ChatGptDesktop, SettingsWords.ChatGptDesktopNote, SettingsWords.ChatGptDesktopWords);
-        Setup(Words.Verbatim("GitHub Copilot"), setup.Copilot, SettingsWords.CopilotNote, SettingsWords.CopilotWords);
-        Setup(Words.Verbatim("GitHub Copilot CLI"), setup.CopilotCli, SettingsWords.CopilotCliNote(runIn), SettingsWords.CopilotCliWords);
-        Setup(Words.Verbatim("Antigravity"), setup.Antigravity, SettingsWords.AntigravityNote, SettingsWords.AntigravityWords);
-        Setup(Words.Verbatim("Grok Build"), setup.GrokBuild, SettingsWords.GrokBuildNote(AgentSetup.WorkspaceFolder), SettingsWords.GrokBuildWords);
-        Setup(AgentWords.GrokBuildTerminal, setup.GrokBuildTerminal, SettingsWords.GrokBuildTerminalNote(runIn), SettingsWords.GrokBuildTerminalWords);
-        Setup(Words.Verbatim("OpenCode"), setup.OpenCode, SettingsWords.OpenCodeNote, SettingsWords.OpenCodeWords);
-        Setup(Words.Verbatim("OpenCode 2"), setup.OpenCode2, SettingsWords.OpenCode2Note, SettingsWords.OpenCode2Words);
-        Setup(Words.Verbatim("Pi"), setup.Pi, SettingsWords.PiNote(runIn), SettingsWords.PiWords);
-        Setup(Words.Verbatim("T3 Code"), setup.T3Code, SettingsWords.T3CodeNote, SettingsWords.T3CodeWords);
+        foreach (AgentSetupShown shown in AgentSurface.All.SelectMany(agent => agent.Setups))
+        {
+            Setup(shown.Title, shown.Text(setup), shown.Note(setup, runIn), shown.SearchWords);
+        }
         // The heading shows over whichever setups a search keeps: an agent's name finds its own, the words they share all.
         setUp.Words = found;
         AgentSetups = setups;

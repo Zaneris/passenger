@@ -772,6 +772,9 @@
     <Compile Include="../../src/Passenger.App/Agents/AgentPlans.cs" Link="App/AgentPlans.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Agents/AgentWords.resx" WordsNamespace="Passenger.App.Agents" />
     <EmbeddedResource Include="../../src/Passenger.App/Agents/AgentWords.resx" LogicalName="Passenger.App.Agents.AgentWords.resources" WordsNamespace="Passenger.App.Agents" />
+    <!-- Each agent's entry names its Settings › Agents setup's note and search words. -->
+    <AdditionalFiles Include="../../src/Passenger.App/Settings/SettingsWords.resx" WordsNamespace="Passenger.App.Settings" />
+    <EmbeddedResource Include="../../src/Passenger.App/Settings/SettingsWords.resx" LogicalName="Passenger.App.Settings.SettingsWords.resources" WordsNamespace="Passenger.App.Settings" />
   </ItemGroup>
 
   <!-- Where a copy of a source generator's code goes and whose project it is, from their names alone, and what a C# file

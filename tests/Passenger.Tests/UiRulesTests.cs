@@ -2137,13 +2137,14 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         AppActions.NewWorktree, AppActions.ManageRemotes, AppActions.CommitSigning, AppActions.NewItem,
     ];
 
-    /// <summary>Names a window shows as their makers write them, no words of Passenger's: products and agents, the
-    /// carried fonts, configurations, encodings and a licence's name and notice, which stay as written in every
-    /// language.</summary>
+    /// <summary>Names a window shows as their makers write them, no words of Passenger's: products, the agents' names and
+    /// setups as their entries write them (<see cref="Passenger.App.Agents.AgentSurface.All"/>), the carried fonts,
+    /// configurations, encodings and a licence's name and notice, which stay as written in every language.</summary>
     private static readonly string[] ShownAsWritten =
     [
-        "Passenger", "Claude Code", "Codex", "Claude Desktop", "GitHub Copilot", "Antigravity", "Grok Build", "OpenCode", "Pi", "T3 Code", "Compose", "Inter",
-        "JetBrains Mono", "Debug", "Release", "Any CPU", "MIT License", "Copyright", "English",
+        "Passenger", "Compose", "Inter", "JetBrains Mono", "Debug", "Release", "Any CPU", "MIT License", "Copyright", "English",
+        .. Passenger.App.Agents.AgentSurface.All.SelectMany(agent => agent.Setups.Select(shown => shown.Title).Prepend(agent.Name))
+            .Where(name => name.IsVerbatim).Select(name => name.English).Distinct(StringComparer.Ordinal),
     ];
 
     /// <summary>Every button that runs one of the window's actions, the toolbar's and every tool window's, names in its tip

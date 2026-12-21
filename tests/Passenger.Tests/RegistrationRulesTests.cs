@@ -1,6 +1,11 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
+using Passenger.App.Agents;
+using Passenger.App.Mcp;
 using Passenger.App.Web;
+using Passenger.Core;
 using Passenger.Languages;
+using Passenger.Tests.Debugging.Helpers;
 
 namespace Passenger.Tests;
 
@@ -13,7 +18,8 @@ public sealed class RegistrationRulesTests
 {
     [Fact]
     public void Each_family_grows_by_one_entry() => Cases.All(
-        ("a served web language is its Language entry, its kind and its WebServers entry", A_served_web_language_is_one_entry));
+        ("a served web language is its Language entry, its kind and its WebServers entry", A_served_web_language_is_one_entry),
+        ("an agent is its AgentSurface entry, the site's agents page held to it", An_agent_is_one_entry));
 
     /// <summary>Every server kind has one entry, each serving a service a Language entry names, no two the same; and no
     /// switch or list of kinds is written outside WebServers.cs, so a new server's facts are its entry's alone. Read from
@@ -35,5 +41,37 @@ public sealed class RegistrationRulesTests
             homes: ["src/Passenger.App/Web/WebServers.cs"]);
         Assert.True(found.Count == 0, "A web server's fact chosen by its kind outside its entry is one more place a new server must be written into, "
             + $"by hand and in step: give it to WebServer and set it in the server's entry in WebServers.All:\n{string.Join('\n', found)}");
+    }
+
+    /// <summary>Every command or configuration AgentSetup writes is shown by an agent's entry, which Settings › Agents
+    /// lists; and the site's agents page, a page of Svelte no entry can write, shows each entry's setups as code, in the
+    /// entries' order, as AgentSetup writes them for its own example (macOS's path, a folder of the person's, sh), and
+    /// names each agent, so a setup changed or added in one place alone fails here.</summary>
+    private static void An_agent_is_one_entry()
+    {
+        AgentSetup example = new("/Applications/Passenger.app/Contents/MacOS/Passenger", "/Users/you/src/app", ShellKind.Posix);
+        AgentSetupShown[] setups = [.. AgentSurface.All.SelectMany(agent => agent.Setups)];
+        HashSet<string> shown = [.. setups.Select(setup => setup.Text(example))];
+        string[] unshown = [.. typeof(AgentSetup).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.PropertyType == typeof(string) && property.Name is not (nameof(AgentSetup.Executable) or nameof(AgentSetup.Folder) or nameof(AgentSetup.RunIn)))
+            .Where(property => !shown.Contains((string)property.GetValue(example)!)).Select(property => property.Name)];
+        Assert.True(unshown.Length == 0, $"AgentSetup writes {string.Join(", ", unshown)}, which no agent's entry shows, so Settings › Agents lists no "
+            + "setup for it: give it to its agent's entry in AgentSurface.All (Setups)");
+        string page = File.ReadAllText(Path.Combine(Debuggees.Root, "site-src", "src", "pages-written", "agents.svelte")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        string[] written = [.. Regex.Matches(page, @"<pre>(.*?)</pre>", RegexOptions.Singleline).Select(pre => SiteCode(pre.Groups[1].Value))];
+        Assert.Equal(setups.Where(setup => setup.OnSite).Select(setup => setup.Text(example)), written);
+        foreach (AgentSurface agent in AgentSurface.All.Where(agent => agent.Name.IsVerbatim))
+        {
+            Assert.True(page.Contains($">{agent.Name.English}<", StringComparison.Ordinal),
+                $"The site's agents page names no {agent.Name.English}, an agent Settings › Agents sets up");
+        }
+    }
+
+    /// <summary>A code block of the site's page as it reads: a JavaScript string's text, its escaped $ as one, a line a
+    /// backslash carries on joined to the next.</summary>
+    private static string SiteCode(string pre)
+    {
+        string text = pre.StartsWith("{`", StringComparison.Ordinal) && pre.EndsWith("`}", StringComparison.Ordinal) ? pre[2..^2].Replace("\\$", "$", StringComparison.Ordinal) : pre;
+        return Regex.Replace(text, @" \\\n\s*", " ");
     }
 }
