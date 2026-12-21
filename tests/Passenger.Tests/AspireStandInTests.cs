@@ -2618,6 +2618,30 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         Ui.Settle();
         Assert.True(graph.Shown("cache") is { } cache && new Rect(graph.Bounds.Size).Contains(cache.Center),
             $"Zoomed in and back to its actual size, the chosen cache node stands at {graph.Shown("cache")}, out of the graph's {graph.Bounds.Size}");
+        // A drag on its ground pans it, as one from a node does, whose click it leaves undone, and the wheel there pans it.
+        Point ground = new(graph.Bounds.Width - 4, graph.Bounds.Height - 4);
+        Assert.Null(graph.NodeAtShown(ground));
+        void Pans(Point from, Vector by, string what)
+        {
+            Point stood = graph.Shown("cache")!.Value.TopLeft;
+            Point at = graph.TranslatePoint(from, window)!.Value;
+            Ui.Drag(window, at, at + by);
+            Vector moved = graph.Shown("cache")!.Value.TopLeft - stood;
+            Assert.True(Math.Abs(moved.X - by.X) < 1 && Math.Abs(moved.Y - by.Y) < 1, $"A drag {what} moved the graph by {moved}, where it went {by}");
+        }
+        Pans(ground, new Vector(30, 20), "on the ground");
+        Pans(graph.Shown("db")!.Value.Center, new Vector(-30, -20), "from the db node");
+        Assert.Equal("cache", window.Aspire.SelectedResource?.Name);
+        // A node clicked, the pointer passing on over the ground moves nothing.
+        Ui.Click(graph.Nodes["cache"]);
+        Point clicked = graph.Shown("cache")!.Value.TopLeft;
+        window.MouseMove(graph.TranslatePoint(ground, window)!.Value);
+        Ui.Settle();
+        Assert.True(graph.Shown("cache")!.Value.TopLeft == clicked, $"The pointer moved on after a node's click carried the graph from {clicked} to {graph.Shown("cache")}");
+        double top = graph.Shown("cache")!.Value.Y;
+        window.MouseWheel(graph.TranslatePoint(ground, window)!.Value, new Vector(0, -1));
+        Ui.Settle();
+        Assert.True(graph.Shown("cache")!.Value.Y != top, "The wheel turned over the graph's ground left it where it stood");
 
         // Copied as Mermaid, it is the graph as drawn: a node a resource, an arrow a wait, a dashed line a reference.
         FindAction(window, "Copy Aspire Graph as Mermaid");

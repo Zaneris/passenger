@@ -13,10 +13,11 @@ namespace Passenger.App;
 /// <summary>A graph's picture, one way wherever a graph is drawn (the dependency map and a class diagram, a schema's diagram,
 /// Aspire's graph), each keeping its own layout and what its nodes do: its nodes and their edges drawn once in their own
 /// units on a layer that <see cref="PanAndZoom"/> moves and scales, so panning and zooming draw nothing again; the wheel
-/// pans, with the command key zooms about the pointer, and a drag on the ground pans; a node's tip says what it is, the
-/// arrow keys choose the nearest node that way, brought into view, Enter or F4 opens the chosen one, a double click the one
-/// clicked; a screen reader hears the picture by the node chosen; each edge runs the one way <see cref="GraphEdges.WayOf"/>
-/// lays, and the whole copies as Mermaid's text (<see cref="Mermaid"/>). UiRulesTests fails a graph drawn apart from it.</summary>
+/// pans, with the command key zooms about the pointer, and a drag on the ground or from a node pans; a node's tip says
+/// what it is, the arrow keys choose the nearest node that way, brought into view, Enter or F4 opens the chosen one, a
+/// double click the one clicked; a screen reader hears the picture by the node chosen; each edge runs the one way
+/// <see cref="GraphEdges.WayOf"/> lays, and the whole copies as Mermaid's text (<see cref="Mermaid"/>). UiRulesTests fails
+/// a graph drawn apart from it.</summary>
 public abstract class GraphPicture<TNode> : Control, IZoomed
     where TNode : notnull
 {
@@ -37,7 +38,13 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
         Focusable = true;
         ToolTip.SetPlacement(this, PlacementMode.Custom);
         ToolTip.SetCustomPopupPlacementCallback(this, Beside);
+        // After a node's own part (Aspire's button) takes the press or its release, so a drag from it pans too and ends.
+        AddHandler(PointerPressedEvent, Press, handledEventsToo: true);
+        AddHandler(PointerReleasedEvent, Release, handledEventsToo: true);
     }
+
+    /// <summary>A ground that takes the pointer wherever no node stands, so a drag or the wheel there reaches the picture.</summary>
+    public override void Render(DrawingContext context) => context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
 
     /// <summary>The layer its nodes and edges are drawn on, in the graph's own units.</summary>
     protected Panel Layer { get; } = new() { RenderTransformOrigin = RelativePoint.TopLeft };
@@ -262,15 +269,24 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
         return finalSize;
     }
 
-    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    /// <summary>A press on the picture: on a node it chooses, picks up or opens it, and on the ground or a node's own part
+    /// that took it, a drag from it pans.</summary>
+    private void Press(object? sender, PointerPressedEventArgs e)
     {
-        base.OnPointerPressed(e);
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
             return;
         }
         Focus();
         Point at = e.GetPosition(this);
+        if (e.Handled)
+        {
+            pressed = at;
+            pressedOffset = View.Offset;
+            dragged = false;
+            pressedNode = default;
+            return;
+        }
         TNode? node = NodeAtShown(at);
         e.Handled = true;
         if (e.ClickCount == 2 && node is not null && OpensOnDoubleClick(node, at))
@@ -311,6 +327,8 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
             dragged |= Docking.DragGesture.Drags(moved);
             if (dragged && (pressedNode is null || !Dragged(pressedNode, moved)))
             {
+                // Taken from a node's own part that took the press, so its click does not follow the drag.
+                e.Pointer.Capture(this);
                 fitted = false;
                 View.Offset = pressedOffset + moved;
                 View.Place();
@@ -325,15 +343,18 @@ public abstract class GraphPicture<TNode> : Control, IZoomed
         }
     }
 
-    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    /// <summary>The press let go, wherever its release was taken.</summary>
+    private void Release(object? sender, PointerReleasedEventArgs e)
     {
-        base.OnPointerReleased(e);
         if (pressed is not { } at)
         {
             return;
         }
         pressed = null;
-        e.Pointer.Capture(null);
+        if (e.Pointer.Captured == this)
+        {
+            e.Pointer.Capture(null);
+        }
         if (pressedNode is { } node)
         {
             pressedNode = default;
