@@ -63,16 +63,16 @@ public sealed class DialogButtonsTests : IDisposable
             Ui.Settle();
             Ui.ChooseFromMenu(settings.KeymapRow(AppActions.SplitRight), "Add Keyboard Shortcut");
             Ui.WaitFor(() => settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Any(w => w.IsVisible), "the Keyboard Shortcut dialog");
-            Check(Keyed(settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Single(w => w.IsVisible))).Close();
+            Stepped(Check(Keyed(settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Single(w => w.IsVisible)))).Close();
             Ui.Settle();
             settings.Page = SettingsDialog.LiveTemplatesPage;
             Ui.Settle();
             Assert.True(settings.Templates.Choose("cw"), "The Live Templates page does not list cw");
             Ui.Click(settings.Templates.AvailabilityButton);
             Ui.WaitFor(() => settings.OwnedWindows.OfType<AvailabilityDialog>().Any(w => w.IsVisible), "the Availability configuration dialog");
-            Check(Keyed(settings.OwnedWindows.OfType<AvailabilityDialog>().Single(w => w.IsVisible))).Close();
+            Stepped(Check(Keyed(settings.OwnedWindows.OfType<AvailabilityDialog>().Single(w => w.IsVisible)))).Close();
             Ui.Settle();
-            Check(settings).Close();
+            Stepped(Check(settings)).Close();
             Ui.Settle();
 
             window.Perform(AppActions.NewSolution);
@@ -451,8 +451,39 @@ public sealed class DialogButtonsTests : IDisposable
     /// <summary>Holds the dialog to the rule, then closes it.</summary>
     private static void Closed(Window dialog)
     {
-        Check(dialog);
+        Stepped(Check(dialog));
         dialog.Close();
         Ui.Settle();
+    }
+
+    /// <summary>Holds a dialog's row of buttons to the arrows: from each button that takes the keys, Right (Down where they
+    /// stand one under another) gives them to the next as it stands on screen, round from the last to the first, and Left
+    /// (Up) back, as by an arrow with the ring round it, pressing nothing. Returns the dialog.</summary>
+    public static T Stepped<T>(T dialog) where T : Window
+    {
+        string title = dialog.Title ?? dialog.GetType().Name;
+        StackPanel? row = dialog.GetVisualDescendants().OfType<StackPanel>().FirstOrDefault(s => s.Classes.Contains(StyleClasses.Footer) && s.IsEffectivelyVisible);
+        Button[] stops = row is null ? [] : [.. row.Children.OfType<Button>().Where(b => b.IsEffectivelyVisible && b.IsEffectivelyEnabled && b.Focusable)];
+        if (stops.Length < 2)
+        {
+            return dialog;
+        }
+        Point[] at = [.. stops.Select(b => b.TranslatePoint(default, dialog)!.Value)];
+        bool across = at.All(p => Math.Abs(p.Y - at[0].Y) < 0.5);
+        Button[] shown = [.. stops.Zip(at).OrderBy(s => across ? s.Second.X : s.Second.Y).Select(s => s.First)];
+        string next = across ? "RIGHT" : "DOWN";
+        string back = across ? "LEFT" : "UP";
+        shown[0].Focus(Avalonia.Input.NavigationMethod.Tab);
+        for (int i = 1; i <= shown.Length; i++)
+        {
+            Ui.Press(dialog, next);
+            Button now = shown[i % shown.Length];
+            Assert.True(ReferenceEquals(dialog.FocusManager?.GetFocusedElement(), now) && now.Classes.Contains(":focus-visible"),
+                $"In {title}, {next} from {Name(shown[i - 1])} gave the keys to {dialog.FocusManager?.GetFocusedElement()}, not with its ring to {Name(now)}, the next button as they stand");
+            Assert.True(dialog.IsVisible, $"In {title}, {next} pressed a button, where it only moves the keys");
+        }
+        Ui.Press(dialog, back);
+        Assert.True(ReferenceEquals(dialog.FocusManager?.GetFocusedElement(), shown[^1]), $"In {title}, {back} from {Name(shown[0])} did not go round to {Name(shown[^1])}");
+        return dialog;
     }
 }

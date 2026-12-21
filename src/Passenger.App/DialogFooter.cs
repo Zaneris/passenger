@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Passenger.Core;
@@ -59,7 +61,7 @@ public static class DialogFooter
     {
         Button cancel = new() { [ShownWords.ContentProperty] = SharedWords.Cancel };
         cancel.Click += (_, _) => cancelled();
-        StackPanel answers = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Normal };
+        StackPanel answers = new FittingRow { Spacing = Gaps.Normal };
         answers.Children.AddRange(Ordered(chosen, cancel, []));
         return answers;
     }
@@ -181,6 +183,8 @@ public static class DialogFooter
     {
         private bool stacked;
 
+        public FittingRow() => AddHandler(KeyDownEvent, Step, RoutingStrategies.Bubble);
+
         /// <summary>Styled as the row it is (Shell.axaml's <c>StackPanel.footer</c>).</summary>
         protected override Type StyleKeyOverride => typeof(StackPanel);
 
@@ -202,6 +206,37 @@ public static class DialogFooter
                 button.Measure(new Size(availableSize.Width, double.PositiveInfinity));
             }
             return new Size(shown.Select(b => b.DesiredSize.Width).DefaultIfEmpty(0).Max(), shown.Sum(b => b.DesiredSize.Height) + gaps);
+        }
+
+        /// <summary>Left and Right take the keys along the row's buttons as they stand on screen, as in the system's own
+        /// dialogs, Up and Down too where they stand one under another, round from one end to the other as the menu bar's
+        /// titles go; as by an arrow, its ring showing, pressing nothing. Only from a button of the row, so a field, list
+        /// or drop-down keeps its arrows, and only to one that takes the keys.</summary>
+        private void Step(object? sender, KeyEventArgs e)
+        {
+            int step = e.KeyModifiers != KeyModifiers.None ? 0 : e.Key switch
+            {
+                Key.Left => -1,
+                Key.Right => 1,
+                Key.Up when stacked => -1,
+                Key.Down when stacked => 1,
+                _ => 0,
+            };
+            if (step == 0 || e.Source is not Button from || !Children.Contains(from))
+            {
+                return;
+            }
+            // A row read right to left stands mirrored, its first button at the right.
+            if (e.Key is Key.Left or Key.Right && FlowDirection == FlowDirection.RightToLeft)
+            {
+                step = -step;
+            }
+            Button[] stops = [.. Children.OfType<Button>().Where(b => b.IsEffectivelyVisible && b.IsEffectivelyEnabled && b.Focusable)];
+            int at = Array.IndexOf(stops, from);
+            if (at >= 0 && stops.Length > 1 && stops[(at + step + stops.Length) % stops.Length].Focus(NavigationMethod.Directional))
+            {
+                e.Handled = true;
+            }
         }
 
         protected override Size ArrangeOverride(Size finalSize)
