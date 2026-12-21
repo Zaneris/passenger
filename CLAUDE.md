@@ -98,7 +98,7 @@ holds a rule, its failure names the way through, so the line here says the rule 
 - **No Avalonia Accelerate** (TreeDataGrid, DevTools: `DeveloperTools.TakeOut`); Avalonia.Controls.WebView, MIT, is
   allowed (#1078).
 - **A supported program's version is written once**, in `tools/supported-versions.json` (code reads the generated
-  `SupportedVersions`; ToolsRulesTests holds every other place to it); holds stay in `tools/versions.json`.
+  `SupportedVersions`; ToolsRulesTests holds every other place to it); Aspire's lines through `AspireVersions` (`SupportedVersions.Aspire`), its pins held to `tested`; holds stay in `tools/versions.json`.
 - **Every dependency, icon or asset has an open-source licence and an entry in `THIRD_PARTY_NOTICES.md`** in the same
   change (`just notices`; a new SPDX text in `tools/Passenger.Notices/Licenses`; a package inside Roslyn's server in its
   table). MIT first. The owner's exceptions: Visual Studio Telemetry and Utilities.Internal inside Roslyn's server, and
