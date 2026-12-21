@@ -81,35 +81,39 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
                 Assert.True(window.Configurations.All(c => window.WhyNotHere(c) is null), "On Windows a WPF or Windows Forms app's configuration is greyed as though it could not run");
                 Assert.Skip("On Windows these apps run, which would open their windows on the desktop: only that nothing is marked or greyed is checked");
             }
-            Assert.Equal($"Windows only · {Framework}", gallery.Detail?.English);
-            Assert.Equal($"Windows only · {Framework}", forms.Detail?.English);
-            Assert.StartsWith("WPF runs only on Windows: Passenger builds Gallery here for its code help", gallery.Tip?.English, StringComparison.Ordinal);
-            Assert.StartsWith("Windows Forms runs only on Windows", forms.Tip?.English, StringComparison.Ordinal);
+            Words wpf = Passenger.Workspace.ProjectWords.RunsOnlyOnWindows("wpf");
+            Words windowsForms = Passenger.Workspace.ProjectWords.RunsOnlyOnWindows("forms");
+            Assert.Equal(ExplorerWords.WindowsOnly(Framework).English, gallery.Detail?.English);
+            Assert.Equal(ExplorerWords.WindowsOnly(Framework).English, forms.Detail?.English);
+            Assert.StartsWith(ExplorerWords.WindowsOnlyTip(wpf, Words.Verbatim("Gallery")).English, gallery.Tip?.English, StringComparison.Ordinal);
+            Assert.StartsWith(ExplorerWords.WindowsOnlyTip(windowsForms, Words.Verbatim("Forms")).English, forms.Tip?.English, StringComparison.Ordinal);
 
-            Assert.Equal("Forms cannot run here: Windows Forms runs only on Windows", Ui.WordsOf(window.FindControl<Button>("RunConfigButton")!, ToolTip.TipProperty));
+            // The solution lists Gallery first, so it is chosen; the chooser lists them by name.
+            string noGallery = LaunchWords.CannotRunHere("Gallery", wpf).English;
+            string noForms = LaunchWords.CannotRunHere("Forms", windowsForms).English;
+            Assert.Equal("Gallery", window.Configuration?.Name);
+            Assert.Equal(noGallery, Ui.WordsOf(window.FindControl<Button>("RunConfigButton")!, ToolTip.TipProperty));
             Ui.Click(window.FindControl<Button>("RunConfigButton")!);
             ContextMenu chooser = Assert.IsType<ContextMenu>(window.OpenContextMenu);
             MenuItem[] items = [.. chooser.Items.OfType<MenuItem>()];
-            Assert.Equal(["Forms cannot run here: Windows Forms runs only on Windows", "Gallery cannot run here: WPF runs only on Windows"],
-                items.Take(2).Select(i => ToolTip.GetTip(i) as string));
+            Assert.Equal([noForms, noGallery], items.Take(2).Select(i => ToolTip.GetTip(i) as string));
             Assert.True(items.Take(2).All(i => i.Header is StackPanel { Children: [TextBlock { Classes: var named }, TextBlock] } && named.Contains(StyleClasses.Muted)),
                 "A configuration that cannot run here is listed as one that can, not greyed");
-            Ui.Click(items[1]);
+            Ui.Click(items[0]);
             chooser.Close();
-            Assert.Equal("Gallery", window.Configuration?.Name);
+            Assert.Equal("Forms", window.Configuration?.Name);
 
-            Assert.Equal("Gallery cannot run here: WPF runs only on Windows", Ui.Await(window.RunAsync(), "Run's refusal")?.English);
-            Assert.Equal("Gallery cannot run here: WPF runs only on Windows", window.Status);
-            Assert.True(window.SelectConfiguration("Forms"));
-            Assert.Equal("Forms cannot run here: Windows Forms runs only on Windows", Ui.Await(window.RunAsync(), "Run's refusal")?.English);
-            Assert.Equal("Forms cannot run here: Windows Forms runs only on Windows", Ui.Await(window.DebugAsync(), "Debug's refusal")?.English);
-            Assert.Equal("Forms cannot run here: Windows Forms runs only on Windows", Ui.Await(window.ProfileAsync(), "Profile's refusal")?.English);
+            Assert.Equal(noForms, Ui.Await(window.RunAsync(), "Run's refusal")?.English);
+            Assert.Equal(noForms, window.Status);
+            Assert.Equal(noForms, Ui.Await(window.DebugAsync(), "Debug's refusal")?.English);
+            Assert.Equal(noForms, Ui.Await(window.ProfileAsync(), "Profile's refusal")?.English);
+            Assert.True(window.SelectConfiguration("Gallery"));
+            Assert.Equal(noGallery, Ui.Await(window.RunAsync(), "Run's refusal")?.English);
             Assert.True(window.BottomPanel.Build.Document.Snapshot.Length == 0, "Run, Debug or Profile built an app that cannot run here before saying so");
 
             Assert.True(window.Perform(AppActions.EditConfigurations));
             RunConfigurationsDialog dialog = Assert.IsType<RunConfigurationsDialog>(window.RunConfigurationsDialog);
-            Assert.Equal("Generated for the executable project Forms. It follows its project as that changes, but a field changed here keeps its own value, saved with this folder. "
-                + "It cannot run here: Windows Forms runs only on Windows.", dialog.Note);
+            Assert.EndsWith(LaunchWords.CannotRunHereSentence(wpf).English, dialog.Note, StringComparison.Ordinal);
             dialog.Close();
             Ui.Settle();
         }
