@@ -1973,6 +1973,11 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
         <target state="translated" state-qualifier="leveraged-mt">Nella tabella</target>
         <note>The export dialog's label: the table SQL inserts write into.</note>
       </trans-unit>
+      <trans-unit id="ExportReplaces">
+        <source>Replaces the {file} there now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sostituisce il file {file} già presente lì</target>
+        <note>Export Data's note under its file field while the file it names is there: the export writes over it. {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="ExportButton">
         <source>Export</source>
         <target state="translated" state-qualifier="leveraged-mt">Esporta</target>

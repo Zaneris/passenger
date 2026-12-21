@@ -1973,6 +1973,11 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
         <target state="translated" state-qualifier="leveraged-mt">目标表</target>
         <note>The export dialog's label: the table SQL inserts write into.</note>
       </trans-unit>
+      <trans-unit id="ExportReplaces">
+        <source>Replaces the {file} there now</source>
+        <target state="translated" state-qualifier="leveraged-mt">将替换该位置现有的文件 {file}</target>
+        <note>Export Data's note under its file field while the file it names is there: the export writes over it. {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="ExportButton">
         <source>Export</source>
         <target state="translated" state-qualifier="leveraged-mt">导出</target>

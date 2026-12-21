@@ -777,6 +777,25 @@ public sealed partial class DatabaseTests
                 }
                 Filter(window, string.Empty);
 
+                // A file there now that the dialog offers: it says the export replaces it, and opens on its File field.
+                Assert.True(window.Perform(AppActions.DatabaseExport), "Export Data did not run from the table again");
+                DatabaseExportDialog offering = Dialog<DatabaseExportDialog>(window);
+                string offered = Path.GetFullPath(Field<TextBox>(offering, "ExportFile").Text!, folder);
+                if (!File.Exists(offered))
+                {
+                    offering.Close();
+                    Ui.Settle();
+                    File.WriteAllText(offered, "Id\n");
+                    Assert.True(window.Perform(AppActions.DatabaseExport), "Export Data did not run from the table again");
+                    offering = Dialog<DatabaseExportDialog>(window);
+                }
+                Ui.Settle();
+                Assert.True(ReferenceEquals(DialogButtonsTests.Keyed(offering).FocusManager?.GetFocusedElement(), Field<TextBox>(offering, "ExportFile")),
+                    $"Export Data offering {offered}, there now, opened on {offering.FocusManager?.GetFocusedElement()}, not its File field, so Enter writes over it unseen");
+                Assert.Equal(DatabaseWords.ExportReplaces(Words.Verbatim(Path.GetFileName(offered))).Shown, offering.Replaces);
+                offering.Close();
+                Ui.Settle();
+
                 // Over a CSV of the folder: one command of Undo, Local History keeping what the file held.
                 string over = PathNames.Canonical(Path.Combine(folder, "products.csv"));
                 const string HeldBefore = "Id,Name\r\n1,Kept by hand\r\n";
@@ -786,6 +805,7 @@ public sealed partial class DatabaseTests
                 dialog = Dialog<DatabaseExportDialog>(window);
                 Field<ComboBox>(dialog, "ExportFormat").SelectedIndex = (int)ExportFormat.Csv;
                 Field<TextBox>(dialog, "ExportFile").Text = over;
+                Ui.WaitFor(() => dialog.Replaces == DatabaseWords.ExportReplaces(Words.Verbatim("products.csv")).Shown, () => $"Export Data to say it replaces products.csv, where it says \"{dialog.Replaces}\"");
                 Ui.ClickButton(dialog, "Export");
                 Ui.WaitFor(() => told.Any(t => t.StartsWith("Exported 105 rows of Products to products.csv", StringComparison.Ordinal)), () => string.Join("; ", told));
                 Assert.Equal("Id,Name,Note", File.ReadLines(over).First());

@@ -1973,6 +1973,11 @@ Escribir y confirmar envía los cambios de las tablas y confirma las transaccion
         <target state="translated" state-qualifier="leveraged-mt">En la tabla</target>
         <note>The export dialog's label: the table SQL inserts write into.</note>
       </trans-unit>
+      <trans-unit id="ExportReplaces">
+        <source>Replaces the {file} there now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Reemplaza el archivo {file} que ya está ahí</target>
+        <note>Export Data's note under its file field while the file it names is there: the export writes over it. {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="ExportButton">
         <source>Export</source>
         <target state="translated" state-qualifier="leveraged-mt">Exportar</target>

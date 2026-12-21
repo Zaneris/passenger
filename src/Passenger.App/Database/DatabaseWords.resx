@@ -1584,6 +1584,10 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
     <value>Into table</value>
     <comment>The export dialog's label: the table SQL inserts write into.</comment>
   </data>
+  <data name="ExportReplaces" xml:space="preserve">
+    <value>Replaces the {file} there now</value>
+    <comment>Export Data's note under its file field while the file it names is there: the export writes over it. {file} is the file's name.</comment>
+  </data>
   <data name="ExportButton" xml:space="preserve">
     <value>Export</value>
     <comment>The export dialog's button writing the file.</comment>

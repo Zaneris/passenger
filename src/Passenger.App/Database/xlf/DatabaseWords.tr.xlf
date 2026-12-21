@@ -1973,6 +1973,11 @@ Yaz ve Commit Et, tabloların değişikliklerini gönderir ve işlemleri commit 
         <target state="translated" state-qualifier="leveraged-mt">Hedef tablo</target>
         <note>The export dialog's label: the table SQL inserts write into.</note>
       </trans-unit>
+      <trans-unit id="ExportReplaces">
+        <source>Replaces the {file} there now</source>
+        <target state="translated" state-qualifier="leveraged-mt">Orada zaten bulunan {file} dosyasının yerine yazar</target>
+        <note>Export Data's note under its file field while the file it names is there: the export writes over it. {file} is the file's name.</note>
+      </trans-unit>
       <trans-unit id="ExportButton">
         <source>Export</source>
         <target state="translated" state-qualifier="leveraged-mt">Dışa Aktar</target>
