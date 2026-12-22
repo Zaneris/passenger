@@ -236,7 +236,8 @@ holds a rule, its failure names the way through, so the line here says the rule 
 - **Every action is an `IdeAction`** in the window's `ActionRegistry` (ids and keymaps in `AppActions.cs`): keys, menus,
   Find Action, context menus and MCP's `ide_action` all run it. `WhyNot` greys it with why, in `Refusals`' words
   (RefusalsTests fails a copy); titles come from the registry, one that asks more ending in "…", a menu item's keys only
-  through `ActionRegistry.ShowKeys`; an action's file is `ActionContext.File`, a tab of no file `ActionContext.Shown`, a
+  through `ActionRegistry.ShowKeys`; a menu opened from the keys only through `MenuKeys.Open`, Avalonia's own menu keys staying
+  taken from the platform (`MenuKeys.TakeFrom`), as it closes a menu when they are let go; an action's file is `ActionContext.File`, a tab of no file `ActionContext.Shown`, a
   tool window's context `MainWindow.ToolContext`. Work that takes a while holds a `Working` (`ActionWork.Begin`), saying
   each stage, honouring `Stopping`, and tells what it came to (`Working.Tell`). Toolbar buttons bind with
   `ActionButtons.Bind`, a tool button greying through `ActionButtons.Greys` (UiRulesTests); the open folder is named by
