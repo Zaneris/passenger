@@ -109,6 +109,22 @@ public sealed class MomentSteps
         return to is { } place ? Shown(place) : null;
     }
 
+    /// <summary>Where a step back from <paramref name="from"/> goes, for words to name it before it is taken; null where it
+    /// goes nowhere.</summary>
+    public BackStep? Back(MomentPlace from)
+    {
+        Place at = PlaceOf(from);
+        if (Before(at) is not { } to)
+        {
+            return null;
+        }
+        Step step = StepAt(to);
+        DapMoment goes = moments[Shown(to).At];
+        int method = at.Call != Live ? at.Call : path.Count > 0 ? path[0] : Root;
+        return new BackStep(goes, step.Kind == StepKind.Site ? moments[step.At] : goes,
+            step.Kind == StepKind.Start && to.Call == method ? BackTo.Start : at.Call >= 0 && to == site[at.Call] ? BackTo.Caller : BackTo.Moment);
+    }
+
     /// <summary>The call the return at <paramref name="at"/> returned from; null for another moment or a return of no call kept.</summary>
     public DapMoment? CallOf(int at) => moments[at].Kind == DapMomentKinds.Return && calls.PairOf(at) is int call and >= 0 ? moments[call] : null;
 
@@ -539,6 +555,34 @@ public sealed class MomentSteps
 /// start, nothing recorded in it since.</summary>
 public sealed record QuietFrame(DapMoment? Call, DapMoment Goes, DapMoment Said, int? Line)
 {
+    /// <summary>The least a loop or a method ran with nothing recorded in it for a step back past all of it to surprise: a
+    /// person who stopped sooner saw it begin a moment ago.</summary>
+    public static readonly TimeSpan LongUnderWay = TimeSpan.FromSeconds(1);
+
     /// <summary>Whether nothing was recorded in the call since it began.</summary>
     public bool SinceStart => Line is null;
+
+    /// <summary>Whether a step back from a stop at <paramref name="stopped"/> (<see cref="TimelineResponse.Stopped"/>) goes
+    /// further than it looks: past all of a loop long under way (<paramref name="sinceLoop"/>, nothing recorded since it
+    /// began), whose turns its lines never tell, or to the start of a method long under way, unless that start is
+    /// <paramref name="startInSight"/>, asked only where it decides.</summary>
+    public bool Surprises(double stopped, bool sinceLoop, Func<bool> startInSight) =>
+        Goes.Before(stopped) >= LongUnderWay && (sinceLoop || (SinceStart && !startInSight()));
 }
+
+/// <summary>What a step back goes to, as its words name it.</summary>
+public enum BackTo
+{
+    /// <summary>A moment recorded in the method shown, or before it where it has no caller kept.</summary>
+    Moment,
+
+    /// <summary>The start of the method shown.</summary>
+    Start,
+
+    /// <summary>The line that called the method shown, from its start.</summary>
+    Caller,
+}
+
+/// <summary>Where a step back goes (<see cref="MomentSteps.Back"/>): the moment it shows, the one that says it (a call for its
+/// return), and which of the method shown's places it is.</summary>
+public sealed record BackStep(DapMoment Goes, DapMoment Said, BackTo To);

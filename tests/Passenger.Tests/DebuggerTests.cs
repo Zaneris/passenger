@@ -1305,22 +1305,26 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
     }
 
     /// <summary>Loops calling none of the program's own code: one reading lines typed into the Debug console, one sleeping, one
-    /// at a game's pace (240 turns of 4 ms) beside one spinning, then one calling nothing, stopped in. The banner over the
-    /// values says where Step Back goes; it goes turn by turn through each sleep and line read, Step Into a turn going on to
-    /// the next; each paced turn is a moment, Console's own reading none, and the paced loop allocates what the spinning one
-    /// does.</summary>
+    /// at a game's pace (240 turns of 4 ms) beside one spinning, then one calling nothing for long, stopped in: a line over the
+    /// values says where Step Back goes, which goes turn by turn through each sleep and line read, Step Into a turn going on to
+    /// the next. In a method as long under way, nothing over the values while its start is in sight, a line once it is not;
+    /// Step Back's tip says where it goes at each.</summary>
     private void Each_turn_of_loops_calling_none_of_the_programs_own_code_is_a_moment_and_a_stop_in_such_a_loop_says_where_step_back_goes()
     {
         Write("Program.cs", "SetUp();\nint total = 0;\nwhile (Console.ReadLine() is { } line && line != \"quit\")\n{\n    total += line.Length;\n}\n"
             + "for (int turn = 1; turn <= 3; turn++)\n{\n    Thread.Sleep(turn);\n}\nlong paced = Paced(true), spun = Paced(false);\n"
-            + "for (int spin = 0; spin < 3; spin++)\n{\n    total += spin;\n}\nConsole.WriteLine($\"total {total} {paced} {spun}\");\n"
+            + "for (long until = Environment.TickCount64 + 1500, spin = 0; spin < 3; )\n{\n    while (Environment.TickCount64 < until) { }\n    total += (int)spin++;\n}\n"
+            + "Console.WriteLine($\"total {Waits(total)} {paced} {spun}\");\n"
             + "static void SetUp() => Console.WriteLine(\"set up\");\n"
             + "static long Paced(bool sleeps)\n{\n    long before = GC.GetAllocatedBytesForCurrentThread();\n    for (int frame = 0; frame < 240; frame++)\n    {\n"
-            + "        if (sleeps) { Thread.Sleep(4); } else { Thread.SpinWait(400); }\n    }\n    return GC.GetAllocatedBytesForCurrentThread() - before;\n}\n");
+            + "        if (sleeps) { Thread.Sleep(4); } else { Thread.SpinWait(400); }\n    }\n    return GC.GetAllocatedBytesForCurrentThread() - before;\n}\n"
+            + "static int Waits(int held)\n{\n    long until = Environment.TickCount64 + 1500;\n    while (Environment.TickCount64 < until) { }\n    held++;\n"
+            + string.Concat(Enumerable.Repeat("    // far below\n", 120)) + "    return held;\n}\n");
+        int near = LineIn(Program, "    held++;"), far = LineIn(Program, "    return held;");
         MainWindow window = Open();
         try
         {
-            window.Debugger.Breakpoints.Toggle(Program, 13);
+            window.Debugger.Breakpoints.Toggle(Program, 14);
             Assert.True(window.Settings.RecordCalls, "This window's settings record no calls, so the program debugged records nothing");
             StartDebugging(window);
             DebugModel debug = window.BottomPanel.Debug;
@@ -1330,14 +1334,18 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             {
                 Ui.TypeToDebugged(window, typed);
             }
-            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 14, "the stop in the loop calling nothing",
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 15, "the stop in the loop calling nothing",
                 TimeSpan.FromMinutes(2));
             DebugView view = window.DebugWindow;
             DebugSession session = window.Debugger.Session!;
             // Over the values, before a step: nothing of the person's recorded in this loop since it began, and where Step Back goes.
             Ui.WaitFor(() => view.QuietWords is not null, () => $"the banner over the stop's values to say where Step Back goes, where it says nothing and the Timeline {view.TimelineWords}");
-            Assert.Matches(@"^No calls of yours in this loop since it began: Step Back goes to Paced\(false\), [\d.,]+ (ms|s) earlier$", view.QuietWords!);
             TimelineResponse whole = Ui.Await(window.Debugger.TimelineAsync(session), "the stop's whole timeline");
+            DapMoment spun = whole.Moments.Last(m => m.Kind == DapMomentKinds.Call && m.Said.Format == "Paced(false)");
+            Words before = Durations.Words(whole.Moments.Last(m => m.Said.Format.StartsWith("Paced() returned", StringComparison.Ordinal)).Before(whole.Stopped!.Value));
+            Assert.Equal(DebuggingWords.QuietLoop(action: ActionTitles.StepBack, before: before, moment: spun.Said.Said).Shown, view.QuietWords);
+            OneLineWholeInItsTip();
+            StepBackSays(DebuggingWords.StepBackToMoment(moment: spun.Said.Said, before: before));
             string[] said = [.. whole.Moments.Select(m => m.Said.Format)];
             Assert.True(said.Count(s => s == "Thread.Sleep(4)") == 240 && whole.Moments.Where(m => m.Said.Format == "Thread.Sleep(4)").All(m => m.Depth == 2)
                 && !said.Any(s => s.Contains("TextReader.ReadLine", StringComparison.Ordinal) || s.StartsWith("Thread.Sleep(0", StringComparison.Ordinal)),
@@ -1363,10 +1371,57 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Fixtures>, IClas
             Assert.True(window.Perform(AppActions.StepForward), $"Step Forward did not run: {Ui.Said(window)}");
             Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.EndsWith("\"add 5\"", StringComparison.Ordinal) == true, "Step Forward back to the first line read");
             Stepped("Console.ReadLine() returned \"sub 2\"", 3, "the next line read, Step Into a turn going on", AppActions.StepInto);
-            window.Debugger.Breakpoints.Toggle(Program, 13);
+            window.Debugger.Breakpoints.Toggle(Program, 14);
+
+            // As long under way as the loop was, a method whose start stands above the stop says it in the tip alone.
+            Words started = StoppedInWaits(near);
+            StepBackSays(DebuggingWords.StepBackToStart(started));
+            Assert.True(view.QuietWords is null, $"Stopped three lines under its method's start the banner over the values says {view.QuietWords}, where the start is in sight");
+            started = StoppedInWaits(far);
+            StepBackSays(DebuggingWords.StepBackToStart(started));
+            Ui.WaitFor(() => view.QuietWords == DebuggingWords.QuietCall(action: ActionTitles.StepBack, before: started).Shown,
+                () => $"the banner to say Step Back goes to the method's start, far above the stop and long before it, where it says {view.QuietWords ?? "nothing"}");
+            OneLineWholeInItsTip();
+            // The caller's frame chosen has a last step of its own; back at the stop's, its start, then the line that called it.
+            Ui.Click(FrameOf(1));
+            Ui.WaitFor(() => view.QuietWords is null && debug.SelectedFrame?.Id == debug.Frames[1].Id, "the caller's frame chosen, its values under no words of the stop's own");
+            Assert.Contains(spun.Said.Said.Shown, Tip(), StringComparison.Ordinal);
+            Ui.Click(FrameOf(0));
+            Ui.WaitFor(() => view.QuietWords is not null, "the stop's own frame chosen again, the banner back over its values");
+            Stepped("Waits(13)", LineIn(Program, "static int Waits(int held)") + 2, "the method's start");
+            StepBackSays(DebuggingWords.StepBackToCaller);
+            window.Debugger.Breakpoints.Toggle(Program, far);
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end");
-            Assert.Contains("total 13 ", console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+            Assert.Contains("total 14 ", console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+            // Runs on to the line (from zero) of Waits, its breakpoint alone, and how long before that stop Waits began.
+            Words StoppedInWaits(int line)
+            {
+                window.Debugger.Breakpoints.Toggle(Program, line);
+                Ui.Run(window, AppActions.Resume);
+                WaitDebugging(window, () => session.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == line + 1 && debug.StepBackGoes is not null,
+                    $"the stop at line {line + 1}", TimeSpan.FromMinutes(2));
+                TimelineResponse read = Ui.Await(window.Debugger.TimelineAsync(session), "the stop's whole timeline");
+                if (line == near)
+                {
+                    window.Debugger.Breakpoints.Toggle(Program, line);
+                }
+                return Durations.Words(read.Moments.Last(m => m.Said.Format == "Waits(13)").Before(read.Stopped!.Value));
+            }
+
+            Control FrameOf(int at) => view.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.DataContext is FrameRow { Frame: { } of } && of.Id == debug.Frames[at].Id);
+
+            string Tip() => ToolTip.GetTip(view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == AppActions.StepBack)) as string ?? string.Empty;
+
+            void StepBackSays(Words goes) => Ui.WaitFor(() => Tip().Contains(goes.Shown, StringComparison.Ordinal), () => $"Step Back's tip to say \"{goes.Shown}\", where it says {Tip()}");
+
+            void OneLineWholeInItsTip()
+            {
+                TextBlock words = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.IsEffectivelyVisible && t.Text == view.QuietWords);
+                Assert.True(words.TextLayout.TextLines.Count == 1 && Equals(ToolTip.GetTip(words), view.QuietWords),
+                    $"The banner over the values takes {words.TextLayout.TextLines.Count} lines with the tip {ToolTip.GetTip(words)}, where it takes one, whole in its tip");
+            }
         }
         finally
         {

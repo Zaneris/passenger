@@ -1118,12 +1118,24 @@
     <comment>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</comment>
   </data>
   <data name="QuietLoop" xml:space="preserve">
-    <value>No calls of yours in this loop since it began: {action} goes to {moment}, {before} earlier</value>
-    <comment>Over the values at a stop in a loop where nothing of the person's code was recorded since the loop began (no call of theirs, no library call marking a loop's turn, as Console.ReadLine): where a step back goes ({action}: Step Back's title; {moment}: what was recorded there, SetUp() or Add(2, 3)) and how long before the stop it was ({before}: 4 min).</comment>
+    <value>{action} goes {before} back, to {moment}: no calls of yours in this loop since it began</value>
+    <comment>One line over the values at a stop in a loop long under way where nothing of the person's code was recorded since the loop began (no call of theirs, no library call marking a loop's turn, as Console.ReadLine): how long before the stop a step back goes ({action}: Step Back's title; {before}: 4 min), to what ({moment}: SetUp() or Add(2, 3)), and why. A narrow window cuts its end, so the time and the place come first.</comment>
   </data>
   <data name="QuietCall" xml:space="preserve">
-    <value>No calls of yours in {call} since it began: {action} goes to its start, {before} earlier</value>
-    <comment>Over the values at a stop where nothing of the person's code was recorded in the method stopped in since its call began ({call}: that call, Run(5)): a step back ({action}: Step Back's title) goes to the call's start, which was {before} before the stop (4 min).</comment>
+    <value>{action} goes {before} back, to this method's start: no calls of yours since</value>
+    <comment>One line over the values at a stop in a method long under way where nothing of the person's code was recorded since it began: how long before the stop a step back goes ({action}: Step Back's title; {before}: 4 min), to where, and why. A narrow window cuts its end, so the time and the place come first.</comment>
+  </data>
+  <data name="StepBackToMoment" xml:space="preserve">
+    <value>Goes to {moment}, {before} earlier</value>
+    <comment>Under Step Back's name and keys in its tip: what a step back from the stop shown goes to ({moment}: what was recorded there, SetUp() or Add(2, 3)) and how long before that stop it was ({before}: 4 min).</comment>
+  </data>
+  <data name="StepBackToStart" xml:space="preserve">
+    <value>Goes to this method's start, {before} earlier</value>
+    <comment>Under Step Back's name and keys in its tip where a step back goes to the start of the method shown, nothing recorded in it since: how long before the stop shown that was ({before}: 4 min).</comment>
+  </data>
+  <data name="StepBackToCaller" xml:space="preserve">
+    <value>Goes to the line that called this method</value>
+    <comment>Under Step Back's name and keys in its tip while a method's start is shown from the recording: a step back goes to its caller's line that called it.</comment>
   </data>
   <data name="RecordingKeepsCalls" xml:space="preserve">
     <value>The recording keeps calls, not each line: a step goes to a call made, a method's start or its return, or an exception</value>

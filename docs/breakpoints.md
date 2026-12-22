@@ -167,10 +167,12 @@ it; an exception thrown or caught there, a breakpoint passed; its start, with it
 its caller that called it. Step Back from the live stop goes to the last of these the stopped method recorded (a caller's,
 where its frame is chosen), and on back, caller by caller, to Main's start, before which nothing is recorded; a method's
 start the stop follows with no call of the person's code between them says so, as the recording keeps calls, not each
-line. At a live stop in a loop with nothing of the person's recorded since the loop began, or in a method with nothing
-since its call began, a line over Variables says so before any step: where Step Back goes and how long before the stop
-that was ("No calls of yours in this loop since it began: Step Back goes to SetUp(), 4 min earlier"). Step Forward goes the other way, over a call made at a line but into the calls running still at the stop, the way
-back to the live stop past the newest step; at the live stop it greys, beside Step Back. Each step is shown in Frames and
+line. Step Back's tip says where it goes from the stop shown and how long before ("Goes to SetUp(), 4 min earlier"). Where
+that is further than it looks, one line over the live stop's values says it before any step ("Step Back goes 4 min back, to
+SetUp(): no calls of yours in this loop since it began"): in a loop a second or more under way with nothing of the person's
+recorded since it began, and in a method as long under way with nothing since its call began, where its start is out of
+sight in the editor. Step Forward goes the other way, over a call made at a line but into the calls running still at the
+stop, the way back to the live stop past the newest step; at the live stop it greys, beside Step Back. Each step is shown in Frames and
 Variables as a past stop, a snapshot's way: the recorded frames as they were (a call's own above the one it was called
 from, at the line calling it), the step's frame chosen, its line marked apart from the live stop's, its values as they
 were then, which the editor's lines show as a stop's show its own; a frame chosen there is marked at its line, and a

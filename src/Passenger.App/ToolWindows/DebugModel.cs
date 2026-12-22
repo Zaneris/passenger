@@ -293,7 +293,7 @@ public sealed class DebugModel
     /// <summary>A session's tab was closed with its ×.</summary>
     public event EventHandler<DebugTab>? SessionClosed;
 
-    /// <summary>What the toolbar can press changed, or Mute Breakpoints' or Hot Reload's look.</summary>
+    /// <summary>What the toolbar can press changed, or Mute Breakpoints' or Hot Reload's look, or Step Back's tip.</summary>
     internal event EventHandler? ToolsChanged;
 
     /// <summary>The threads and frames shown again, with the ones chosen.</summary>
@@ -461,9 +461,13 @@ public sealed class DebugModel
     /// may have moved; null while it says nothing.</summary>
     public Words? Moved { get; private set; }
 
-    /// <summary>What Variables says over the live stop's values where nothing of the person's code was recorded in its frame
-    /// since that frame or the loop it stands in began: where Step Back goes and when; null while it says nothing.</summary>
+    /// <summary>What Variables says over the live stop's values where Step Back goes further than it looks, nothing of the
+    /// person's code recorded in its frame for long: where to and how long before; null while it says nothing.</summary>
     public Words? Quiet { get; private set; }
+
+    /// <summary>Where Step Back goes from what is shown and how long before it that was, which its tip says; null while that
+    /// is not known.</summary>
+    public Words? StepBackGoes { get; private set; }
 
     /// <summary>What the Evaluate field was last given to evaluate.</summary>
     internal string? EvaluateText { get; private set; }
@@ -928,6 +932,16 @@ public sealed class DebugModel
         {
             Quiet = said;
             MovedChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Has Step Back's tip say where it goes (<see cref="StepBackGoes"/>), or only what a step passes for null.</summary>
+    public void SayStepBack(Words? goes)
+    {
+        if (StepBackGoes != goes)
+        {
+            StepBackGoes = goes;
+            ToolsChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
