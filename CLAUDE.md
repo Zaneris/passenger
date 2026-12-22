@@ -354,7 +354,8 @@ pointer's "never" is a rule.
   never its command line; git in a folder that is gone answers `Git.Gone`, never "git is not installed"; git's questions
   `GitAskPass`, GPG's `GpgLoopback`; a revision's bytes `Git.BytesAtAsync`, never `git show` decoded as UTF-8; whether
   git stores line breaks alike `Git.BreaksStoredAlikeAsync`, never a rule of autocrlf; a write of the working tree tells
-  its files first (`Git.Writing`); a commit's own index `Git.PrivateIndexAsync`, never a plain `read-tree`; Git's index moves no Commit window
+  its files first (`Git.Writing`); whether Git's state moved is `Git.StateHeld` over `GitState`, by what its files
+  hold, never a time or a length; a commit's own index `Git.PrivateIndexAsync`, never a plain `read-tree`; Git's index moves no Commit window
   file nor box, and a box never stages: a staged file is tagged (`ChangedFileRow.ShowStaged`) and goes in as staged
   (`VcsController.GoesInAsStaged`, through `Git.CommitApartAsync`'s private index), for `vcs_commit` too; moves reach
   the index through `VcsController.Moved`, never one git per file; an agent's commit lines `PartialCommit`; what the Commit window holds back
@@ -767,8 +768,8 @@ Each names the class that handles it, whose own comments say more.
   Helvetica (`WindowFonts`); TMPDIR goes through the /var link, so a test's path is `PathNames.Canonical` and its
   project built by its real path.
 - **Watchers.** .NET's watcher on macOS passes over FSEvents' dropped events and FSEvents falls minutes behind unsaid: a
-  folder is watched only through `WatchedTree`, a lone file through `WatchedFile`, never a bare `FileSystemWatcher`
-  (WatcherRulesTests), each looked at again as a window comes in front (`MainWindow.AddLookingAgain`). A state folder
+  folder is watched only through `WatchedTree`, a lone file through `WatchedFile` (its owner says what it writes first, `WatchedFile.Writing`), never a bare
+  `FileSystemWatcher` (WatcherRulesTests; a test holds the system's word back by `WatchedTree.HoldBack`), each looked at again as a window comes in front (`MainWindow.AddLookingAgain`). A state folder
   inside the open folder is passed over by its canonical path (`LocalHistory.Open`); Local History's `changes.log` is
   shared by every Passenger, written only under `LocalHistory.HoldToChange`.
 - **Linux**: file systems tell letter case apart; X11 tells a window's state only once its window manager took it
