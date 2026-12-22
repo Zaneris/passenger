@@ -119,13 +119,13 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Window menus a right press on the bar's empty space asked Linux's window manager for,
-    /// counted.</summary>
+    /// <summary>Right presses on the bar's empty space that asked the system for its window menu, counted.</summary>
     public int WindowMenusAsked { get; private set; }
 
     /// <summary>A press on the empty space of the bar, or of the toolbar's row under it, moves the window, a double click does
-    /// what the system's title bar's does, and on Linux a right press shows the window manager's window menu, as on its own
-    /// title bar. Where Windows has the bars' roles the press never comes here: Windows takes it as its own caption's.</summary>
+    /// what the system's title bar's does, and a right click shows the system's window menu, as on its own title bar: on
+    /// Linux asked of the window manager, on Windows opened as the button is let go over the caption the bars are to it. A
+    /// left press on Windows never comes here: Windows takes it as its own caption's.</summary>
     private void OnToolbarPressed(object? sender, PointerPressedEventArgs e)
     {
         PointerPointProperties pressed = e.GetCurrentPoint(this).Properties;
@@ -133,12 +133,17 @@ public partial class MainWindow
         {
             return;
         }
-        if (TitleBars.Offered && pressed.IsRightButtonPressed)
+        if (!OperatingSystem.IsMacOS() && pressed.IsRightButtonPressed)
         {
             WindowMenusAsked++;
             if (TryGetPlatformHandle() is { HandleDescriptor: "XID" } handle)
             {
                 TitleBars.ShowWindowMenu(handle.Handle, this.PointToScreen(e.GetPosition(this)));
+            }
+            else if (OperatingSystem.IsWindows())
+            {
+                // While the press holds the pointer its release comes to the window's inside, never to the caption.
+                e.Pointer.Capture(null);
             }
             e.Handled = true;
             return;

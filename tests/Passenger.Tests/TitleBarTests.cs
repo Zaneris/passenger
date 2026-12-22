@@ -47,6 +47,7 @@ public sealed class TitleBarTests : IDisposable
         Assert.Equal(OperatingSystem.IsWindows() ? WindowDecorationsElementRole.TitleBar : null, ChromeAt(window, empty));
         Click(window, empty);
         Assert.True(window.MovesStarted == 1, "A press on the bar's empty space did not move the window");
+        AsksForTheWindowMenu(window, empty, "the title bar's empty space");
 
         // What is on the bar keeps its clicks: Windows hands them to it.
         foreach (Button button in Bar(window).GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && !b.Classes.Contains(StyleClasses.WindowButton)))
@@ -132,6 +133,7 @@ public sealed class TitleBarTests : IDisposable
             Assert.Equal(OperatingSystem.IsWindows() ? WindowDecorationsElementRole.TitleBar : null, ChromeAt(window, empty));
             Click(window, empty);
             Assert.True(window.MovesStarted == 1, "A press on the toolbar's row where it is empty did not move the window, as one on the title bar over it does");
+            AsksForTheWindowMenu(window, empty, "the toolbar's row where it is empty");
             WindowState? doubled = TitleBars.DoubleClicked(WindowState.Normal);
             DoubleClick(window, empty);
             Assert.Equal(doubled ?? WindowState.Normal, window.WindowState);
@@ -313,6 +315,24 @@ public sealed class TitleBarTests : IDisposable
         window.MouseDown(at, MouseButton.Right);
         window.MouseUp(at, MouseButton.Right);
         Ui.Settle();
+    }
+
+    /// <summary>Whether a right click there comes to the system's window menu, which no test sees: on Linux asked of the
+    /// window manager, on Windows opened by the button's release over the caption, which comes there only where the press
+    /// was taken and holds the pointer no longer. macOS's title bars have none.</summary>
+    private static void AsksForTheWindowMenu(MainWindow window, Point at, string where)
+    {
+        int asked = window.WindowMenusAsked;
+        bool taken = false;
+        bool held = false;
+        EventHandler<PointerPressedEventArgs> watch = (_, e) => (taken, held) = (e.Handled, e.Pointer.Captured is not null);
+        window.AddHandler(InputElement.PointerPressedEvent, watch, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+        RightClick(window, at);
+        window.RemoveHandler(InputElement.PointerPressedEvent, watch);
+        bool asks = !OperatingSystem.IsMacOS();
+        Assert.True(taken == asks && window.WindowMenusAsked == asked + (asks ? 1 : 0),
+            $"A right click on {where} was {(taken ? "" : "not ")}taken and asked for the window's menu {window.WindowMenusAsked - asked} times, where the system's title bar {(asks ? "opens it" : "has none")}");
+        Assert.False(OperatingSystem.IsWindows() && held, $"A right press on {where} held the pointer, so Windows gives its release to the window's inside and opens no window menu");
     }
 
     private static void DoubleClick(MainWindow window, Point at)
