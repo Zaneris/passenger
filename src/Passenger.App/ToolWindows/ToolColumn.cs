@@ -12,7 +12,7 @@ namespace Passenger.App.ToolWindows;
 /// window too short for them all the last ones behind More at its foot. Worked out in the layout from the buttons' own
 /// sizes, so hiding none asks for another pass; a button its window hides (Detach while launched) takes no room and is
 /// never listed.</summary>
-public sealed class ToolColumn : Panel
+public sealed class ToolColumn : PartsRow
 {
     private readonly Button more;
     private readonly List<Control> cut = [];
@@ -69,6 +69,7 @@ public sealed class ToolColumn : Panel
         double y = 0;
         foreach (Control tool in Tools)
         {
+            Show(tool, !cut.Contains(tool));
             if (cut.Contains(tool))
             {
                 tool.Arrange(Nowhere);
@@ -77,6 +78,7 @@ public sealed class ToolColumn : Panel
             tool.Arrange(Centred(tool, y, finalSize.Width));
             y += tool.DesiredSize.Height + Spacing;
         }
+        Show(more, cut.OfType<Button>().Any());
         more.Arrange(cut.OfType<Button>().Any() ? Centred(more, y, finalSize.Width) : Nowhere);
         return finalSize;
     }

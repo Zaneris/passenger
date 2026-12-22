@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 
@@ -17,7 +16,7 @@ namespace Passenger.App;
 /// one in a row of tabs where it cannot hold each whole (<see cref="HoldsTabs"/>), and <see cref="Lister"/> then shows at
 /// its end. A child that grows lays the row out again, full or measured with no bound (<see cref="RoomGiven"/>); one
 /// marked to stand at the row's end (<see cref="AtEndProperty"/>) does, a row's detail giving way before its name.</summary>
-public sealed class ShrinkingRow : Panel
+public sealed class ShrinkingRow : PartsRow
 {
     private double[] widths = [];
 
@@ -462,8 +461,8 @@ public sealed class ShrinkingRow : Panel
     public static void SetAtEnd(Control child, bool value) => child.SetValue(AtEndProperty, value);
 
     /// <summary>A child that goes whole where the row cannot hold every child at its least, the last first, before any is
-    /// cut below its least: unseen, taking no pointer and no Tab, as the main menu's titles go behind its button. One
-    /// with no least of its own is never cut.</summary>
+    /// cut below its least: out of sight, as the main menu's titles go behind its button. One with no least of its own is
+    /// never cut.</summary>
     public static readonly AttachedProperty<bool> GoesWholeProperty = AvaloniaProperty.RegisterAttached<ShrinkingRow, Control, bool>("GoesWhole");
 
     public static bool GetGoesWhole(Control child) => child.GetValue(GoesWholeProperty);
@@ -517,9 +516,9 @@ public sealed class ShrinkingRow : Panel
                 x = Math.Max(x, finalSize.Width - EndWidth(i));
             }
             // A tab may go whole then open, so stay, in a row of tabs.
-            if (holdsTabs || MarkedGoing(child))
+            if (i != cut && (holdsTabs || MarkedGoing(child)))
             {
-                Show(child, !Gone(i) || i == cut);
+                Show(child, !Gone(i));
             }
             if (holdsTabs)
             {
@@ -542,8 +541,7 @@ public sealed class ShrinkingRow : Panel
             // Laid out whole after the others and drawn as far as the room goes, so its start shows there are more.
             Control cutTab = Children[cut];
             double drawn = listerAt - Spacing - x - cutTab.Margin.Left;
-            Show(cutTab, drawn > 0);
-            KeyboardNavigation.SetIsTabStop(cutTab, false);
+            Show(cutTab, drawn > 0, cut: true);
             cutTab.Arrange(drawn > 0 ? new Rect(x, 0, cutTab.DesiredSize.Width, finalSize.Height) : default);
             cutTab.Clip = drawn > 0 ? new Avalonia.Media.RectangleGeometry(new Rect(0, 0, drawn, finalSize.Height)) : null;
         }
@@ -573,22 +571,6 @@ public sealed class ShrinkingRow : Panel
             }
         }
         return width;
-    }
-
-    /// <summary>A child that goes whole shown, or laid out to nothing unseen (a MinWidth keeps its bounds, so it is hidden
-    /// by its opacity).</summary>
-    private static void Show(Control child, bool shown)
-    {
-        if (shown)
-        {
-            child.ClearValue(OpacityProperty);
-            child.ClearValue(IsHitTestVisibleProperty);
-            child.ClearValue(KeyboardNavigation.IsTabStopProperty);
-            return;
-        }
-        child.Opacity = 0;
-        child.IsHitTestVisible = false;
-        KeyboardNavigation.SetIsTabStop(child, false);
     }
 }
 

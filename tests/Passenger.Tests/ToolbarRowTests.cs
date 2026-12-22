@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -35,6 +36,7 @@ public sealed class ToolbarRowTests : IDisposable
         Flow.Step("under the title bar with the menus in it the row starts at the left and what has no room is behind More", () => Holding(systemMenus: false, Stands_from_the_left_with_the_rest_behind_More));
         Flow.Step("in the title bar itself where the system has the menus", () => Holding(systemMenus: true, Stands_from_the_left_with_the_rest_behind_More));
         Flow.Step("the keys go along the row and a press on it leaves them in the editor", () => Holding(systemMenus: false, The_keys_go_along_it_and_a_press_leaves_them_in_the_editor));
+        Flow.Step("a part gone from any row for want of room takes what it holds from the keys and from a screen reader until it is back", A_part_gone_takes_what_it_holds_from_the_keys_and_from_a_screen_reader);
         Flow.Step("the persons own choice puts the toolbar back at the title bars ends as it was", () => Holding(systemMenus: false, The_persons_choice_puts_it_back_as_it_was));
     }
 
@@ -107,12 +109,29 @@ public sealed class ToolbarRowTests : IDisposable
         Run_and_what_it_runs_stay_in_every_carried_language(window);
         What_comes_with_a_run_moves_nothing_before_it(window);
         Assert.True(Room(window, bar) >= 40, $"At {window.Width} wide the title bar leaves {Room(window, bar)} to take hold of the window by");
+        Assert.Empty(HeardFaults.Of(window, $"Cubicle's window at {window.Width} wide"));
+        Hears_each_button_where_it_shows(window, gone, more);
         if (gone.Length > 0)
         {
             Ui.Click(more);
             ContextMenu? menu = window.GetVisualDescendants().OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
             Assert.True(menu?.Items.Count == gone.Length, $"More lists {menu?.Items.Count} of the {gone.Length} buttons with no room");
             menu?.Close();
+        }
+    }
+
+    /// <summary>Whoever hears the window or goes along it by Tab meets More in place of the buttons behind it, and each of
+    /// them again, and no More, once the row has room for all.</summary>
+    private static void Hears_each_button_where_it_shows(MainWindow window, Control[] gone, Button more)
+    {
+        double narrow = window.Width;
+        foreach ((double width, bool behind) in ((double, bool)[])[(narrow, gone.Length > 0), (1700, false), (narrow, gone.Length > 0)])
+        {
+            window.Width = width;
+            Ui.Settle();
+            HashSet<Control> heard = [.. AccessibilityTests.Walk(ControlAutomationPeer.CreatePeerForElement(window)).OfType<ControlAutomationPeer>().Select(p => p.Owner)];
+            Control[] wrong = [.. gone.Where(b => heard.Contains(b) == behind || KeyboardNavigation.GetIsTabStop(b) == behind), .. heard.Contains(more) != behind || KeyboardNavigation.GetIsTabStop(more) != behind ? [more] : (Control[])[]];
+            Assert.True(wrong.Length == 0, $"At {width} wide, {string.Join(", ", gone.Select(b => b.Name))} {(behind ? "behind More" : "shown")}, a screen reader and Tab meet or miss {string.Join(", ", wrong.Select(b => b.Name))} against what shows");
         }
     }
 
@@ -205,6 +224,34 @@ public sealed class ToolbarRowTests : IDisposable
         Ui.Press(window, "LEFT");
         Ui.Press(window, "LEFT");
         Assert.True(Focused(window) is Button { Name: not null } round && round != first && Named<Border>(window, "ToolRow").IsVisualAncestorOf(round), $"Left from New Item gave the keys to {Focused(window)?.Name}, off the row");
+    }
+
+    private static void A_part_gone_takes_what_it_holds_from_the_keys_and_from_a_screen_reader()
+    {
+        TextBox filter = new() { Width = 200, [AutomationProperties.NameProperty] = "Filter" };
+        Border slot = new() { Child = filter };
+        ShrinkingRow.SetGoesWhole(slot, true);
+        Button first = new() { Width = 80, Content = "Refresh" };
+        Button more = new() { Width = 40, Content = "More" };
+        Window window = new() { Width = 500, Height = 100, Content = new ShrinkingRow { Lister = more, Children = { first, slot } } };
+        window.Show();
+        try
+        {
+            foreach ((double width, Control next) in ((double, Control)[])[(500, filter), (200, more), (500, filter)])
+            {
+                window.Width = width;
+                Ui.Settle();
+                first.Focus(NavigationMethod.Tab);
+                Ui.Press(window, "TAB");
+                Assert.True(window.FocusManager?.GetFocusedElement() == next, $"In a window {width} wide Tab from the row's first button came to {window.FocusManager?.GetFocusedElement()}, not to {(next == more ? "More" : "the filter shown")}");
+                Assert.Empty(HeardFaults.Of(window, $"A row {width} wide"));
+                Assert.True(AccessibilityTests.Walk(ControlAutomationPeer.CreatePeerForElement(window)).OfType<ControlAutomationPeer>().Any(p => p.Owner == next), $"A screen reader never meets {next} in a row {width} wide, which shows it");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static void The_persons_choice_puts_it_back_as_it_was(MainWindow window)

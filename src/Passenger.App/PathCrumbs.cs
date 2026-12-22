@@ -9,7 +9,7 @@ namespace Passenger.App;
 /// parts give way, so the file and what the caret is in stay. It is measured whole, never against the room, so a part
 /// come since is measured as drawn and the line it is in lays it out anew (<see cref="StatusLine"/>): the room is
 /// shared out as it is arranged, where each part's words end in an ellipsis (Shell.axaml's crumb).</summary>
-public sealed class PathCrumbs : Panel
+public sealed class PathCrumbs : PartsRow
 {
     /// <summary>The narrowest a shortened part draws: a few letters and the ellipsis.</summary>
     private const double Shortest = 40;
@@ -68,17 +68,26 @@ public sealed class PathCrumbs : Panel
             }
             else if (mark is not null)
             {
+                Show(mark, true);
                 mark.Arrange(new Rect(x, 0, mark.DesiredSize.Width, finalSize.Height));
                 x += mark.DesiredSize.Width;
             }
             double width = parts.Count - first == 1 ? Math.Min(widths[i], room) : Math.Min(widths[i], cap);
+            Show(part, true);
             part.Arrange(new Rect(x, 0, width, finalSize.Height));
             x += width;
         }
         return finalSize;
 
         // Laid out whole left of the line, where the path's clip hides it.
-        void Away(Control? child) => child?.Arrange(new Rect(-child.DesiredSize.Width, 0, child.DesiredSize.Width, finalSize.Height));
+        void Away(Control? child)
+        {
+            if (child is not null)
+            {
+                Show(child, false);
+                child.Arrange(new Rect(-child.DesiredSize.Width, 0, child.DesiredSize.Width, finalSize.Height));
+            }
+        }
     }
 
     /// <summary>The widest any of these parts may be for them all to fit the room, the widest giving way first: none where

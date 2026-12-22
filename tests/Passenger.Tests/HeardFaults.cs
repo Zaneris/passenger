@@ -1,14 +1,19 @@
+using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.VisualTree;
+using Passenger.App;
 
 namespace Passenger.Tests;
 
 /// <summary>What a person who hears a window meets go wrong in it: something to press, tick, choose, type in or give the
-/// keys that has no name, so only its kind is heard, or that is named by its item's type; a name that says itself twice. A
-/// control's template parts are its own to say, as is a list's or a scroll bar's machinery.</summary>
+/// keys that nobody sees (<see cref="Unseen"/>), heard or come to by Tab, or that has no name, so only its kind is heard, or that is named by its
+/// item's type; a name that says itself twice. A control's template parts are its own to say, as is a list's or a scroll
+/// bar's machinery.</summary>
 internal static class HeardFaults
 {
     /// <summary>The faults of what a screen reader's walk meets in <paramref name="part"/>, each saying what and where; a
@@ -25,7 +30,11 @@ internal static class HeardFaults
             }
             string name = peer.GetName();
             string where = $"{what} holds a {peer.GetAutomationControlType()} ({Where(control)})";
-            if (string.IsNullOrWhiteSpace(name))
+            if (Unseen(control))
+            {
+                found.Add($"{where} named \"{name}\", which nobody sees");
+            }
+            else if (string.IsNullOrWhiteSpace(name))
             {
                 found.Add($"{where} with no name, so a screen reader says only what kind of control it is");
             }
@@ -38,6 +47,11 @@ internal static class HeardFaults
                 found.Add($"{where} whose name says itself twice, \"{name}\"");
             }
         }
+        foreach (Control control in part.GetVisualDescendants().OfType<Control>().Where(c => c.Focusable && KeyboardNavigation.GetIsTabStop(c) && c.IsEffectivelyVisible && c.IsEffectivelyEnabled && !Part(c)
+            && c.GetVisualAncestors().OfType<Control>().All(a => KeyboardNavigation.GetTabNavigation(a) != KeyboardNavigationMode.None) && Unseen(c)))
+        {
+            found.Add($"{what} gives the keys, on Tab, to a {Where(control)} named \"{ControlAutomationPeer.CreatePeerForElement(control).GetName()}\", which nobody sees, at {control.Bounds}");
+        }
         return found;
     }
 
@@ -45,6 +59,39 @@ internal static class HeardFaults
     /// sets or opens it.</summary>
     private static bool Acts(AutomationPeer peer) => peer.IsKeyboardFocusable() || peer.GetProvider<IInvokeProvider>() is not null || peer.GetProvider<IToggleProvider>() is not null
         || peer.GetProvider<ISelectionItemProvider>() is not null || peer.GetProvider<IRangeValueProvider>() is not null || peer.GetProvider<IExpandCollapseProvider>() is not null;
+
+    /// <summary>Whether a control stands where nobody sees it: drawn clear, laid out to nothing, or past what clips it, but
+    /// not one out of a scroller's sight, which the keys or a reader bring into it, nor a tab's ×, which shows on the open
+    /// tab and the one under the pointer.</summary>
+    private static bool Unseen(Control control)
+    {
+        if (control.Classes.Contains(StyleClasses.TabClose))
+        {
+            return false;
+        }
+        Rect? left = new(control.Bounds.Size);
+        for (Visual at = control; at.GetVisualParent() is { } holder; at = holder)
+        {
+            if (at.Opacity == 0)
+            {
+                return true;
+            }
+            if (at is ScrollContentPresenter)
+            {
+                left = null;
+            }
+            if (left is { } part && at.TransformToVisual(holder) is { } placed)
+            {
+                part = part.TransformToAABB(placed);
+                left = holder.ClipToBounds && holder is not ScrollContentPresenter ? part.Intersect(new Rect(holder.Bounds.Size)) : part;
+                if (left is { Width: <= 0 } or { Height: <= 0 })
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
 
     /// <summary>Whether a control is a part of another's template, but a field, which takes its owner's keys, or of a scroll bar.</summary>
     private static bool Part(Control control) => (control.TemplatedParent is not null && control is not TextBox) || control is ScrollBar || control.FindAncestorOfType<ScrollBar>() is not null;

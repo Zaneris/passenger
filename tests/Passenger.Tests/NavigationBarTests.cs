@@ -135,6 +135,15 @@ public sealed class NavigationBarTests : IDisposable
             Ui.Press(window, "Escape");
             Assert.True(editor.IsKeyboardFocusWithin, "Escape in the bar did not give the editor the keys back");
 
+            // Too narrow for its outermost part, the bar's keys stop at the first it shows.
+            bar.Bar.Width = 90;
+            Assert.Null(window.Actions.Run(AppActions.JumpToNavigationBar)?.Shown);
+            Ui.Press(window, "HOME");
+            Assert.True(!bar.Buttons[0].IsKeyboardFocusWithin && bar.Buttons.First(b => b.IsKeyboardFocusWithin).Opacity > 0,
+                $"In a bar 90 wide Home gave the keys to {AutomationProperties.GetName(bar.Buttons.First(b => b.IsKeyboardFocusWithin))}, which it has no room to show");
+            bar.Bar.Width = double.NaN;
+            Ui.Press(window, "Escape");
+
             Assert.Null(window.Actions.Run(AppActions.PreviousRegion)?.Shown);
             Ui.Settle();
             Assert.True(bar.Bar.IsKeyboardFocusWithin, "Previous Region from the editor passed over the bar above it");

@@ -4597,16 +4597,16 @@ public sealed class UiRulesTestsSource
             + $"(ChosenMark.Hold), or the list its rows through the theme's template:\n{string.Join("\n", found)}");
     }
 
-    /// <summary>How Tab goes round a part is set only in PopupFrame (<see cref="PopupFrame.HoldKeys"/>): a popup or page that
-    /// set its own would keep the keys some other way.</summary>
+    /// <summary>How Tab goes round a part is set only in PopupFrame (<see cref="PopupFrame.HoldKeys"/>), a popup or page that
+    /// set its own keeping the keys some other way, and in PartsRow, which has Tab pass over what a part out of sight holds.</summary>
     [Fact]
     public void Nothing_but_PopupFrame_sets_how_Tab_goes_round_a_part()
     {
-        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/PopupFrame.cs", StringComparison.Ordinal))
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/PopupFrame.cs", StringComparison.Ordinal) && !f.Path.EndsWith("/PartsRow.cs", StringComparison.Ordinal))
             .SelectMany(f => f.Text.Split('\n').Select((line, at) => (f.Path, Line: at + 1, Text: line)))
             .Where(l => l.Text.Contains("TabNavigation", StringComparison.Ordinal))
             .Select(l => $"{l.Path}:{l.Line}: {l.Text.Trim()}")];
-        Assert.True(found.Length == 0, $"{found.Length} places set how Tab goes round a part of their own, where a popup keeps its keys through PopupFrame.HoldKeys:\n{string.Join("\n", found)}");
+        Assert.True(found.Length == 0, $"{found.Length} places set how Tab goes round a part of their own, where a popup keeps its keys through PopupFrame.HoldKeys and a row hides a part through PartsRow.Show:\n{string.Join("\n", found)}");
     }
 
     /// <summary>A card that gives way in height (IGivesWayInHeight) scrolls what gives way through PopupFrame.Scrolled, whose
