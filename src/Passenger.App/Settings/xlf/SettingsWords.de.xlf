@@ -4,57 +4,57 @@
     <body>
       <trans-unit id="Language">
         <source>Language</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sprache</target>
+        <target state="translated">Sprache</target>
         <note>Settings | General: the label of the row choosing the language Passenger's words are in.</note>
       </trans-unit>
       <trans-unit id="LanguageWords">
         <source>language languages translation translated locale localization localisation english system words menus</source>
-        <target state="translated" state-qualifier="leveraged-mt">sprache sprachen übersetzung übersetzt gebietsschema lokalisierung deutsch englisch system wörter texte menüs oberfläche anzeigesprache</target>
+        <target state="translated">sprache sprachen übersetzung übersetzt gebietsschema lokalisierung deutsch englisch system wörter texte menüs oberfläche anzeigesprache</target>
         <note>Settings' search: the words that find the Language row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="LanguageNote">
         <source>The language of Passenger's words: menus, tool windows, dialogs, Settings and what the window says. System follows your system's preferred languages to the first Passenger has, else English. The languages besides English were translated by machine: CONTRIBUTING.md says how to make them better. Words already written in a console or a log keep the language they were written in.{os, select, mac { macOS's own words in Passenger's windows, its Open and Save panels and the items it adds to menus, take a language chosen here at Passenger's next start.} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Sprache der Texte von Passenger: Menüs, Toolfenster, Dialogfelder, Einstellungen und was das Fenster mitteilt. „System“ folgt den bevorzugten Sprachen deines Systems bis zur ersten, die Passenger hat, sonst Englisch. Die Sprachen außer Englisch wurden maschinell übersetzt: CONTRIBUTING.md beschreibt, wie man sie verbessert. Texte, die bereits in einer Konsole oder einem Protokoll stehen, behalten die Sprache, in der sie geschrieben wurden.{os, select, mac { Die eigenen Texte von macOS in den Fenstern von Passenger, seine Bereiche „Öffnen“ und „Sichern“ und die Einträge, die es Menüs hinzufügt, übernehmen eine hier gewählte Sprache beim nächsten Start von Passenger.} other {}}</target>
+        <target state="translated">Die Sprache der Texte von Passenger: Menüs, Toolfenster, Dialogfelder, Einstellungen und was das Fenster mitteilt. „System“ nimmt die erste der bevorzugten Sprachen deines Systems, die es in Passenger gibt, sonst Englisch. Die Sprachen außer Englisch wurden maschinell übersetzt: CONTRIBUTING.md beschreibt, wie man sie verbessert. Texte, die bereits in einer Konsole oder einem Protokoll stehen, behalten die Sprache, in der sie geschrieben wurden.{os, select, mac { Die Texte von macOS selbst in den Fenstern von Passenger, in den Dialogfeldern „Öffnen“ und „Sichern“ und in den Einträgen, die macOS zu Menüs hinzufügt, wechseln erst beim nächsten Start von Passenger zu einer hier gewählten Sprache.} other {}}</target>
         <note>Settings | General: the note under the Language row. {os} is mac on macOS, where its case is a sentence of its own after the note's last (keep its leading space), else other, which adds nothing.</note>
       </trans-unit>
       <trans-unit id="LanguageSystem">
         <source>System ({language})</source>
-        <target state="translated" state-qualifier="leveraged-mt">System ({language})</target>
+        <target state="translated">System ({language})</target>
         <note>Settings | General | Language: the choice that follows the system, naming the language it comes to in that language's own name.</note>
       </trans-unit>
       <trans-unit id="LanguageName">
         <source>{language, select, en {English} de {German} es {Spanish} fr {French} hi {Hindi} it {Italian} ja {Japanese} pa {Punjabi} pt {Brazilian Portuguese} tr {Turkish} zh_Hans {Simplified Chinese} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{language, select, en {Englisch} de {Deutsch} es {Spanisch} fr {Französisch} hi {Hindi} it {Italienisch} ja {Japanisch} pa {Punjabi} pt {Portugiesisch (Brasilien)} tr {Türkisch} zh_Hans {Chinesisch (vereinfacht)} other {}}</target>
+        <target state="translated">{language, select, en {Englisch} de {Deutsch} es {Spanisch} fr {Französisch} hi {Hindi} it {Italienisch} ja {Japanisch} pa {Punjabi} pt {Portugiesisch (Brasilien)} tr {Türkisch} zh_Hans {Chinesisch (vereinfacht)} other {}}</target>
         <note>Settings | General | Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, ja Japanese, pa Punjabi, pt Brazilian Portuguese, tr Turkish, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</note>
       </trans-unit>
       <trans-unit id="LanguageNamedInBoth">
         <source>{own} — {yours}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{own} — {yours}</target>
+        <target state="translated">{own} — {yours}</target>
         <note>Settings | General | Language: a choice of language as a screen reader names it, where the list shows its name in itself alone: its name in itself, then in the language Passenger is read in now, where the two differ: {own} its name in itself (Deutsch), {yours} its name in this language (German).</note>
       </trans-unit>
       <trans-unit id="LanguageNoFont">
         <source>No installed font draws {language}: {install}, then start Passenger again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine installierte Schriftart stellt {language} dar: {install}, und starte Passenger danach neu</target>
+        <target state="translated">Keine installierte Schriftart stellt {language} dar: {install}, und starte Passenger danach neu</target>
         <note>Settings | General | Language: why a language is greyed, its choice's tip; also why an agent or the command line is refused that language. {language} the language's name in this language (Simplified Chinese); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</note>
       </trans-unit>
       <trans-unit id="LanguageFellBack">
         <source>No installed font draws {language}, so Passenger is in {shown}: {install}, then start Passenger again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine installierte Schriftart stellt {language} dar, daher ist Passenger auf {shown}: {install}, und starte Passenger danach neu</target>
+        <target state="translated">Keine installierte Schriftart stellt {language} dar, daher zeigt Passenger seine Texte auf {shown}: {install}, und starte Passenger danach neu</target>
         <note>The status bar, once: the language chosen in Settings is one no installed font draws, so Passenger is read in another. {language} the language chosen, named in this language (Simplified Chinese); {shown} the language Passenger is read in instead, named in this language (English); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</note>
       </trans-unit>
       <trans-unit id="FontInstallAsWith">
         <source>install one, as with {command}</source>
-        <target state="translated" state-qualifier="leveraged-mt">installiere eine, etwa mit {command}</target>
+        <target state="translated">installiere eine, etwa mit {command}</target>
         <note>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language. {command} the terminal command that installs one, typed as written in every language (sudo apt install fonts-noto-cjk).</note>
       </trans-unit>
       <trans-unit id="FontInstallSuchAs">
         <source>install one, such as your distribution's {family}</source>
-        <target state="translated" state-qualifier="leveraged-mt">installiere eine, etwa {family} deiner Distribution</target>
+        <target state="translated">installiere eine, etwa {family} aus deiner Distribution</target>
         <note>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language where Passenger knows no command for this Linux distribution. {family} a font family's name, as written (Noto Sans CJK).</note>
       </trans-unit>
       <trans-unit id="FontInstallFromPackages">
         <source>install one from your distribution's packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">installiere eine aus den Paketen deiner Distribution</target>
+        <target state="translated">installiere eine aus den Paketen deiner Distribution</target>
         <note>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language where Passenger knows neither a command nor a font family for it.</note>
       </trans-unit>
       <trans-unit id="ChooseLanguageIn">
@@ -64,7 +64,7 @@
       </trans-unit>
       <trans-unit id="NoteThenOver">
         <source>{note} {over}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{note} {over}</target>
+        <target state="translated">{note} {over}</target>
         <note>Settings: a row's note followed by the sentence naming the .editorconfig keys that say over it.</note>
       </trans-unit>
       <trans-unit id="LookLabel">
@@ -219,17 +219,17 @@
       </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupLabel">
         <source>Reopen projects on startup</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekte beim Start erneut öffnen</target>
+        <target state="translated">Projekte beim Start erneut öffnen</target>
         <note>Settings row label: ReopenProjectsOnStartup.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingLabel">
         <source>Confirm before closing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vor dem Schließen bestätigen</target>
+        <target state="translated">Vor dem Schließen bestätigen</target>
         <note>Settings row label: ConfirmBeforeClosing.</note>
       </trans-unit>
       <trans-unit id="SaveOnDeactivationLabel">
         <source>Save when leaving the IDE</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beim Verlassen der IDE speichern</target>
+        <target state="translated">Beim Verlassen der IDE speichern</target>
         <note>Settings row label: SaveOnDeactivation.</note>
       </trans-unit>
       <trans-unit id="ChordWaitSecondsLabel">
@@ -244,12 +244,12 @@
       </trans-unit>
       <trans-unit id="CheckForUpdatesLabel">
         <source>Check for updates</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Updates suchen</target>
+        <target state="translated">Nach Updates suchen</target>
         <note>Settings row label: CheckForUpdates.</note>
       </trans-unit>
       <trans-unit id="CheckForUpdatesNote">
         <source>Passenger asks GitHub for its latest release when it starts and once a day. When a newer one is out, an installed Passenger downloads it, checks it against the SHA-256 the release gives, and installs it when it restarts; a copy built from source says in the status bar that it is out. Nothing is sent but the requests, which name Passenger and its version.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger fragt GitHub beim Start und einmal täglich nach seinem neuesten Release. Ist ein neueres erschienen, lädt ein installiertes Passenger es herunter, prüft es anhand der SHA-256, die das Release angibt, und installiert es beim Neustart; eine aus dem Quellcode erstellte Kopie meldet in der Statusleiste, dass es erschienen ist. Gesendet werden nur die Anforderungen, die Passenger und seine Version nennen.</target>
+        <target state="translated">Passenger fragt GitHub beim Start und einmal täglich nach seinem neuesten Release. Ist ein neueres erschienen, lädt ein installiertes Passenger es herunter, prüft es anhand des SHA-256-Werts, den das Release angibt, und installiert es beim Neustart. Eine aus dem Quellcode erstellte Kopie meldet in der Statusleiste, dass es erschienen ist. Gesendet werden nur diese Anforderungen, die Passenger und seine Version nennen.</target>
         <note>Settings row note: CheckForUpdates.</note>
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileLabel">
@@ -294,147 +294,147 @@
       </trans-unit>
       <trans-unit id="EditorFontFamilyLabel">
         <source>Font family</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schriftart</target>
+        <target state="translated">Schriftart</target>
         <note>Settings row label: EditorFontFamily.</note>
       </trans-unit>
       <trans-unit id="EditorFontFamilyNote">
         <source>The font code is shown in: the editor's, the terminal's unless it has its own, and code's in popups and tool windows.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Schriftart, in der Code angezeigt wird: im Editor, im Terminal, sofern es keine eigene hat, und für Code in Popups und Toolfenstern.</target>
+        <target state="translated">Die Schriftart, in der Code angezeigt wird: im Editor, im Terminal, sofern es keine eigene hat, und für Code in Popups und Toolfenstern.</target>
         <note>Settings row note: EditorFontFamily.</note>
       </trans-unit>
       <trans-unit id="EditorFontSizeLabel">
         <source>Font size</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schriftgrad</target>
+        <target state="translated">Schriftgrad</target>
         <note>Settings row label: EditorFontSize.</note>
       </trans-unit>
       <trans-unit id="EditorFontSizeNote">
         <source>The code's size in points. Until you set one, the theme's size, else 13; {place} goes back to it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Größe des Codes in Punkt. Solange du keine festlegst, die Größe des Designs, sonst 13; {place} kehrt zu ihr zurück.</target>
+        <target state="translated">Die Größe des Codes in Punkt. Solange du keine festlegst, gilt die des Designs oder, wenn es keine hat, 13 Punkt. {place} kehrt dazu zurück.</target>
         <note>Settings row note: EditorFontSize; {place} is where Reset Font Size is in the menus (View | Active Editor | Reset Font Size).</note>
       </trans-unit>
       <trans-unit id="MarkdownFontSizeLabel">
         <source>Markdown font size</source>
-        <target state="translated" state-qualifier="leveraged-mt">Markdown-Schriftgrad</target>
+        <target state="translated">Markdown-Schriftgrad</target>
         <note>Settings row label: MarkdownFontSize.</note>
       </trans-unit>
       <trans-unit id="MarkdownFontSizeNote">
         <source>The size in points of the words in a Markdown file's preview and in {notes}, their headings and code keeping their proportions. Where {keys} changes the font size, it changes this over them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Größe in Punkt des Texts in der Vorschau einer Markdown-Datei und in „{notes}“; Überschriften und Code behalten ihre Proportionen. Wo {keys} den Schriftgrad ändert, ändert es über ihnen diesen.</target>
+        <target state="translated">Die Größe in Punkt des Texts in der Vorschau einer Markdown-Datei und in „{notes}“; Überschriften und Code behalten ihre Proportionen. Ist „Schriftgrad mit {keys} ändern“ eingeschaltet, ändert die Geste über diesen Texten diesen Wert.</target>
         <note>Settings row note: MarkdownFontSize; {notes} is What's New's title (Help | What's New), the release notes Passenger shows; {keys} is the modifier held with the mouse wheel (Ctrl+Mouse Wheel), as in the row above it, “Change font size with {keys}”.</note>
       </trans-unit>
       <trans-unit id="EditorLineSpacingLabel">
         <source>Line spacing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilenabstand</target>
+        <target state="translated">Zeilenabstand</target>
         <note>Settings row label: EditorLineSpacing.</note>
       </trans-unit>
       <trans-unit id="CaretWidthLabel">
         <source>Caret width</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cursorbreite</target>
+        <target state="translated">Cursorbreite</target>
         <note>Settings row label: CaretWidth.</note>
       </trans-unit>
       <trans-unit id="CaretWidthNote">
         <source>How broad the editor's caret is, and the terminal's Line and Underline cursors.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie breit der Cursor des Editors ist, und die Cursor „Linie“ und „Unterstrich“ des Terminals.</target>
+        <target state="translated">Wie breit der Cursor im Editor ist, ebenso die Cursorformen „Linie“ und „Unterstrich“ im Terminal.</target>
         <note>Settings row note: CaretWidth.</note>
       </trans-unit>
       <trans-unit id="LigaturesLabel">
         <source>Enable ligatures</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ligaturen aktivieren</target>
+        <target state="translated">Ligaturen aktivieren</target>
         <note>Settings row label: Ligatures.</note>
       </trans-unit>
       <trans-unit id="LineNumbersLabel">
         <source>Line numbers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilennummern</target>
+        <target state="translated">Zeilennummern</target>
         <note>Settings row label: how the gutter beside the code numbers its lines (Off, On, Relative).</note>
       </trans-unit>
       <trans-unit id="LineNumbersOff">
         <source>Off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus</target>
+        <target state="translated">Aus</target>
         <note>Settings | Editor | Line numbers: the choice that shows no line numbers, and no gutter beside the code.</note>
       </trans-unit>
       <trans-unit id="LineNumbersOn">
         <source>On</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein</target>
+        <target state="translated">Ein</target>
         <note>Settings | Editor | Line numbers: the choice that shows each line's own number.</note>
       </trans-unit>
       <trans-unit id="LineNumbersRelative">
         <source>Relative</source>
-        <target state="translated" state-qualifier="leveraged-mt">Relativ</target>
+        <target state="translated">Relativ</target>
         <note>Settings | Editor | Line numbers: the choice that numbers each line by how many lines it is from the caret's line, which shows its own number.</note>
       </trans-unit>
       <trans-unit id="LineNumbersNote">
         <source>Relative shows how many lines each line is from the caret's, a closed fold counting as one, and the caret's line its own number. In Vim mode, {number} and {relativenumber} change it too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Relativ zeigt bei jeder Zeile, wie viele Zeilen sie von der Zeile des Cursors entfernt ist (ein eingeklappter Bereich zählt als eine), und bei der Zeile des Cursors deren eigene Nummer. Im Vim-Modus ändern auch {number} und {relativenumber} diese Einstellung.</target>
+        <target state="translated">„Relativ“ zeigt bei jeder Zeile, wie viele Zeilen sie von der Zeile des Cursors entfernt ist (ein eingeklappter Bereich zählt als eine), und bei der Zeile des Cursors deren eigene Nummer. Im Vim-Modus ändern auch {number} und {relativenumber} diese Einstellung.</target>
         <note>Settings row note: Line numbers. {number} and {relativenumber} are Vim's commands, kept as written: “:set number” and “:set relativenumber”.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarLabel">
         <source>Show navigation bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">Navigationsleiste anzeigen</target>
+        <target state="translated">Navigationsleiste anzeigen</target>
         <note>Settings row label: ShowNavigationBar.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarNote">
         <source>Over each editor, where its caret is: a C# file's namespace, type and member, each listing what stands beside it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Über jedem Editor, wo sein Cursor steht: Namespace, Typ und Member einer C#-Datei, jeweils mit einer Liste dessen, was daneben steht.</target>
+        <target state="translated">Zeigt über jedem Editor, wo der Cursor steht: Namespace, Typ und Member einer C#-Datei, jeweils mit einer Liste dessen, was daneben steht.</target>
         <note>Settings row note: ShowNavigationBar.</note>
       </trans-unit>
       <trans-unit id="RainbowBracesLabel">
         <source>Rainbow braces</source>
-        <target state="translated" state-qualifier="leveraged-mt">Regenbogenklammern</target>
+        <target state="translated">Regenbogenklammern</target>
         <note>Settings row label: RainbowBraces.</note>
       </trans-unit>
       <trans-unit id="VimModeLabel">
         <source>Vim mode</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vim-Modus</target>
+        <target state="translated">Vim-Modus</target>
         <note>Settings row label: VimMode.</note>
       </trans-unit>
       <trans-unit id="VimKeysToKeymapLabel">
         <source>Vim mode's Ctrl keys</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ctrl-Tasten des Vim-Modus</target>
+        <target state="translated">Strg-Tasten des Vim-Modus</target>
         <note>Settings row label: VimKeysToKeymap.</note>
       </trans-unit>
       <trans-unit id="VimKeysToKeymapNote">
         <source>Each key does what Vim mode does with it, or what the keymap does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jede Taste tut, was der Vim-Modus mit ihr tut, oder was die Tastenzuordnung tut.</target>
+        <target state="translated">Jede Taste tut entweder, was der Vim-Modus für sie vorsieht, oder was die Tastenzuordnung vorsieht.</target>
         <note>Settings row note: VimKeysToKeymap.</note>
       </trans-unit>
       <trans-unit id="VimrcLabel">
         <source>Vim mode's mappings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zuordnungen des Vim-Modus</target>
+        <target state="translated">Zuordnungen des Vim-Modus</target>
         <note>Settings row label: Vim mode's mappings file (vimrc), which maps keys as Vim's own vimrc does.</note>
       </trans-unit>
       <trans-unit id="VimrcOpen">
         <source>Open</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffnen</target>
+        <target state="translated">Öffnen</target>
         <note>Settings | Typing | Vim mode's mappings: the button that opens the mappings file in an editor tab.</note>
       </trans-unit>
       <trans-unit id="VimrcNote">
         <source>Vim mode reads its key mappings from {file}, again each time it is saved.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Vim-Modus liest seine Tastenzuordnungen aus {file}, erneut bei jedem Speichern.</target>
+        <target state="translated">Der Vim-Modus liest seine Tastenzuordnungen aus {file} und liest sie bei jedem Speichern der Datei neu ein.</target>
         <note>Settings row note: Vim mode's mappings; {file} the mappings file's path (the vimrc beside settings.json).</note>
       </trans-unit>
       <trans-unit id="VimrcWords">
         <source>vim vimrc mappings map keys file leader nnoremap</source>
-        <target state="translated" state-qualifier="leveraged-mt">vim vimrc zuordnungen tasten datei leader nnoremap</target>
+        <target state="translated">vim vimrc zuordnungen tasten datei leader nnoremap</target>
         <note>Settings' search: the words that find the row “Vim mode's mappings”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CloseTagsLabel">
         <source>Close tags on '&gt;' and '&lt;/'</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tags bei '&gt;' und '&lt;/' schließen</target>
+        <target state="translated">Tags bei '&gt;' und '&lt;/' schließen</target>
         <note>Settings row label: CloseTags.</note>
       </trans-unit>
       <trans-unit id="TabStepsOverClosersLabel">
         <source>Tab steps over a closing bracket or quote typed for you</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tab überspringt automatisch eingefügte Klammern und Anführungszeichen</target>
+        <target state="translated">Tab überspringt automatisch eingefügte Klammern und Anführungszeichen</target>
         <note>Settings row label: TabStepsOverClosers.</note>
       </trans-unit>
       <trans-unit id="TabStepsOverClosersNote">
         <source>Typing an opening bracket or quote writes its closer after the caret; with the caret still right before it, Tab steps over it. Before a closer you typed yourself, or once the caret has left the pair, Tab indents as ever.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine öffnende Klammer oder ein öffnendes Anführungszeichen schreibt beim Eingeben das schließende Zeichen hinter den Cursor; steht der Cursor noch direkt davor, springt Tab darüber. Vor einem schließenden Zeichen, das du selbst eingegeben hast, oder sobald der Cursor das Paar verlassen hat, rückt Tab wie gewohnt ein.</target>
+        <target state="translated">Gibst du eine öffnende Klammer oder ein öffnendes Anführungszeichen ein, wird das schließende Zeichen hinter dem Cursor eingefügt. Steht der Cursor noch direkt davor, springt Tab darüber hinweg. Vor einem schließenden Zeichen, das du selbst eingegeben hast, oder sobald der Cursor das Paar verlassen hat, rückt Tab wie gewohnt ein.</target>
         <note>Settings row note: TabStepsOverClosers.</note>
       </trans-unit>
       <trans-unit id="CompletionParenthesesLabel">
         <source>Add parentheses to a method chosen from completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bei Methoden aus der Codevervollständigung Klammern hinzufügen</target>
+        <target state="translated">Bei Methoden aus der Codevervollständigung Klammern hinzufügen</target>
         <note>Settings row label: CompletionParentheses.</note>
       </trans-unit>
       <trans-unit id="FormatOnTypeLabel">
@@ -444,22 +444,22 @@
       </trans-unit>
       <trans-unit id="XamlWorkspaceLabel">
         <source>Open XAML files in the XAML workspace</source>
-        <target state="translated" state-qualifier="leveraged-mt">XAML-Dateien im XAML-Arbeitsbereich öffnen</target>
+        <target state="translated">XAML-Dateien im XAML-Arbeitsbereich öffnen</target>
         <note>Settings row label: XamlWorkspace.</note>
       </trans-unit>
       <trans-unit id="XamlWorkspaceNote">
         <source>An Avalonia or WPF file opens beside its preview and, while its app runs, the Live Visual Tree, an element chosen in any of them chosen in the others.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine Avalonia- oder WPF-Datei öffnet sich neben ihrer Vorschau und, während ihre App läuft, neben dem Fenster „Visuelle Livestruktur“; ein in einem davon ausgewähltes Element ist in den anderen ebenfalls ausgewählt.</target>
+        <target state="translated">Eine Avalonia- oder WPF-Datei öffnet sich neben ihrer Vorschau und, während ihre App läuft, neben dem Fenster „Visuelle Livestruktur“. Wählst du in einem davon ein Element aus, ist es auch in den anderen ausgewählt.</target>
         <note>Settings row note: XamlWorkspace.</note>
       </trans-unit>
       <trans-unit id="OpenFormsInDesignerLabel">
         <source>Open forms in the designer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Formulare im Designer öffnen</target>
+        <target state="translated">Formulare im Designer öffnen</target>
         <note>Settings row label: OpenFormsInDesigner. A form is a Windows Forms form or user control; the designer is the Windows Forms designer.</note>
       </trans-unit>
       <trans-unit id="OpenFormsInDesignerNote">
         <source>A Windows Forms form or user control opened from the {explorer}, {goToFile} or the system shows its design and the {toolbox}, its code a key away ({viewCode}). Opened at a place in its code (a declaration, a search result, a breakpoint), it shows its code. Off, a form opens as its code.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Windows Forms-Formular oder Benutzersteuerelement, das aus dem {explorer}, mit „{goToFile}“ oder vom System geöffnet wird, zeigt seinen Entwurf und die {toolbox}, sein Code ist nur eine Taste entfernt („{viewCode}“). An einer Stelle seines Codes geöffnet (einer Deklaration, einem Suchergebnis, einem Haltepunkt), zeigt es seinen Code. Ausgeschaltet öffnet sich ein Formular als Code.</target>
+        <target state="translated">Ein Windows Forms-Formular oder Benutzersteuerelement, das du im {explorer}, mit „{goToFile}“ oder aus dem System heraus öffnest, zeigt seinen Entwurf und die {toolbox}. Zu seinem Code führt „{viewCode}“. Öffnest du es an einer Stelle seines Codes (einer Deklaration, einem Suchergebnis, einem Haltepunkt), zeigt es den Code. Ist die Einstellung ausgeschaltet, öffnet sich ein Formular immer als Code.</target>
         <note>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</note>
       </trans-unit>
       <trans-unit id="SolutionWideAnalysisLabel">
@@ -564,27 +564,27 @@
       </trans-unit>
       <trans-unit id="SoftWrapIndentLabel">
         <source>Use the original line's indent for wrapped fragments</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzug der ursprünglichen Zeile für umbrochene Teile verwenden</target>
+        <target state="translated">Einzug der ursprünglichen Zeile für umbrochene Teile verwenden</target>
         <note>Settings row label: SoftWrapIndent.</note>
       </trans-unit>
       <trans-unit id="ShowWhitespacesLabel">
         <source>Show whitespaces</source>
-        <target state="translated" state-qualifier="leveraged-mt">Leerraum anzeigen</target>
+        <target state="translated">Leerraum anzeigen</target>
         <note>Settings row label: ShowWhitespaces.</note>
       </trans-unit>
       <trans-unit id="ReformatOnSaveLabel">
         <source>Reformat on save</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beim Speichern neu formatieren</target>
+        <target state="translated">Beim Speichern neu formatieren</target>
         <note>Settings row label: ReformatOnSave.</note>
       </trans-unit>
       <trans-unit id="OptimizeImportsOnSaveLabel">
         <source>Optimize imports on save</source>
-        <target state="translated" state-qualifier="leveraged-mt">Importe beim Speichern optimieren</target>
+        <target state="translated">Importe beim Speichern optimieren</target>
         <note>Settings row label: OptimizeImportsOnSave.</note>
       </trans-unit>
       <trans-unit id="OptimizeImportsOnSaveNote">
         <source>{save} and {saveAll} first remove a changed C# file's unused usings and sort the rest, as Optimize Imports does, before Reformat on save; autosave never does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{save} und {saveAll} entfernen zuerst die nicht verwendeten usings einer geänderten C#-Datei und sortieren die übrigen, wie „Importe optimieren“, vor „Beim Speichern neu formatieren“; automatisches Speichern tut das nie.</target>
+        <target state="translated">{save} und {saveAll} entfernen aus einer geänderten C#-Datei zuerst die nicht verwendeten usings und sortieren die übrigen, wie „Importe optimieren“, und das noch vor „Beim Speichern neu formatieren“. Automatisches Speichern tut das nie.</target>
         <note>Settings row note: OptimizeImportsOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterLabel">
@@ -599,17 +599,17 @@
       </trans-unit>
       <trans-unit id="EnsureFinalLineBreakLabel">
         <source>Ensure a final line break on save</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datei beim Speichern mit Zeilenumbruch beenden</target>
+        <target state="translated">Datei beim Speichern mit Zeilenumbruch beenden</target>
         <note>Settings row label: EnsureFinalLineBreak.</note>
       </trans-unit>
       <trans-unit id="EnsureFinalLineBreakNote">
         <source>Every save, autosave too, ends a file with a line break; an insert_final_newline of false saves a file with none.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jedes Speichern, auch das automatische, beendet eine Datei mit einem Zeilenumbruch; ein insert_final_newline von false speichert eine Datei ohne.</target>
+        <target state="translated">Jedes Speichern, auch das automatische, beendet eine Datei mit einem Zeilenumbruch. Steht insert_final_newline auf false, wird sie ohne abschließenden Zeilenumbruch gespeichert.</target>
         <note>Settings row note: EnsureFinalLineBreak.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderLabel">
         <source>File header</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateikopf</target>
+        <target state="translated">Dateikopf</target>
         <note>Settings row label: FoldFileHeader.</note>
       </trans-unit>
       <trans-unit id="CodeFoldingPageAbout">
@@ -619,32 +619,32 @@
       </trans-unit>
       <trans-unit id="FoldImportsLabel">
         <source>Imports</source>
-        <target state="translated" state-qualifier="leveraged-mt">Importe</target>
+        <target state="translated">Importe</target>
         <note>Settings row label: FoldImports.</note>
       </trans-unit>
       <trans-unit id="FoldDocCommentsLabel">
         <source>Documentation comments</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dokumentationskommentare</target>
+        <target state="translated">Dokumentationskommentare</target>
         <note>Settings row label: FoldDocComments.</note>
       </trans-unit>
       <trans-unit id="FoldMethodBodiesLabel">
         <source>Method bodies</source>
-        <target state="translated" state-qualifier="leveraged-mt">Methodenrümpfe</target>
+        <target state="translated">Methodenrümpfe</target>
         <note>Settings row label: FoldMethodBodies.</note>
       </trans-unit>
       <trans-unit id="FoldPreprocessorRegionsLabel">
         <source>Preprocessor regions</source>
-        <target state="translated" state-qualifier="leveraged-mt">Präprozessorregionen</target>
+        <target state="translated">Präprozessorregionen</target>
         <note>Settings row label: FoldPreprocessorRegions.</note>
       </trans-unit>
       <trans-unit id="FoldCommentsLabel">
         <source>Line and block comments</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilen- und Blockkommentare</target>
+        <target state="translated">Zeilen- und Blockkommentare</target>
         <note>Settings row label: FoldComments.</note>
       </trans-unit>
       <trans-unit id="FoldXmlTagsLabel">
         <source>XML tags</source>
-        <target state="translated" state-qualifier="leveraged-mt">XML-Tags</target>
+        <target state="translated">XML-Tags</target>
         <note>Settings row label: FoldXmlTags.</note>
       </trans-unit>
       <trans-unit id="AttributeStyleLabel">
@@ -1219,7 +1219,7 @@
       </trans-unit>
       <trans-unit id="VimModeOff">
         <source>Vim mode is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Vim-Modus ist ausgeschaltet</target>
+        <target state="translated">Der Vim-Modus ist ausgeschaltet</target>
         <note>Why a Vim row is greyed.</note>
       </trans-unit>
       <trans-unit id="PlainFolderIconsOff">
@@ -1244,12 +1244,12 @@
       </trans-unit>
       <trans-unit id="SoftWrapOff">
         <source>Soft wrap is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der weiche Zeilenumbruch ist ausgeschaltet</target>
+        <target state="translated">Der automatische Zeilenumbruch ist ausgeschaltet</target>
         <note>Why the files that soft-wrap are greyed: the box beside them, that turns soft wrap on, is off.</note>
       </trans-unit>
       <trans-unit id="SaveWhenIdleOff">
         <source>Save when idle is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Speichern, wenn inaktiv“ ist ausgeschaltet</target>
+        <target state="translated">„Speichern, wenn inaktiv“ ist ausgeschaltet</target>
         <note>Why the seconds before an idle save are greyed: the box beside them is off.</note>
       </trans-unit>
       <trans-unit id="BuildWindowOnBuildOff">
@@ -1309,7 +1309,7 @@
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNote">
         <source>Whether Passenger asks you before it quits ({quit} or closing its last window) or before any of its windows closes. The question's Don't ask again sets this back to Never.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ob Passenger dich fragt, bevor es beendet wird ({quit} oder sein letztes Fenster geschlossen wird) oder bevor eines seiner Fenster geschlossen wird. „Nicht mehr fragen“ in der Frage setzt dies auf „Nie“ zurück.</target>
+        <target state="translated">Ob Passenger dich fragt, bevor es beendet wird (mit {quit} oder durch Schließen des letzten Fensters) oder bevor eines seiner Fenster geschlossen wird. „Nicht mehr fragen“ in der Rückfrage setzt dies auf „Nie“ zurück.</target>
         <note>Settings row note: ConfirmBeforeClosing; {quit} is the menu item that quits (Quit Passenger on macOS) or where it is (File | Exit elsewhere).</note>
       </trans-unit>
       <trans-unit id="OpenFilesWithSingleClickNote">
@@ -1324,7 +1324,7 @@
       </trans-unit>
       <trans-unit id="CompletionParenthesesNote">
         <source>A C# method chosen by {enter}, {tab} or a click is written as a call, the caret between its parentheses where it takes arguments. Where the code asks for the method itself, as an event's handler or a delegate, it stays a name.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine C#-Methode, die mit {enter}, {tab} oder einem Klick gewählt wird, wird als Aufruf geschrieben, der Cursor zwischen ihren Klammern, wo sie Argumente annimmt. Wo der Code die Methode selbst erwartet, etwa als Ereignishandler oder Delegat, bleibt sie ein Name.</target>
+        <target state="translated">Eine C#-Methode, die du mit {enter}, {tab} oder einem Klick wählst, wird als Aufruf eingefügt. Nimmt sie Argumente an, steht der Cursor danach zwischen den Klammern. Wo der Code die Methode selbst erwartet, etwa als Ereignishandler oder Delegat, wird nur ihr Name eingefügt.</target>
         <note>Settings row note: CompletionParentheses; the keys that choose an item.</note>
       </trans-unit>
       <trans-unit id="FormatOnTypeNote">
@@ -1334,42 +1334,42 @@
       </trans-unit>
       <trans-unit id="WheelLinesLabel">
         <source>Lines a wheel notch scrolls</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilen pro Mausradschritt</target>
+        <target state="translated">Zeilen pro Mausradschritt</target>
         <note>Settings row label: WheelLines, how many lines one notch of the mouse wheel scrolls.</note>
       </trans-unit>
       <trans-unit id="WheelLinesNote">
         <source>How far a notch scrolls the editor, the Terminal, consoles, tables, completion's list and the tabs: as the system's mouse settings say (3 lines where they say nothing), or the lines set here.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie weit ein Schritt des Mausrads den Editor, das Terminal, Konsolen, Tabellen, die Vervollständigungsliste und die Registerkarten scrollt: so, wie es die Mauseinstellungen des Systems sagen (3 Zeilen, wo sie nichts sagen), oder die hier festgelegten Zeilen.</target>
+        <target state="translated">Wie weit ein Schritt des Mausrads den Editor, das Terminal, Konsolen, Tabellen, die Vervollständigungsliste und die Registerkarten scrollt: so weit, wie es die Mauseinstellungen des Systems vorgeben (3 Zeilen, wenn sie nichts vorgeben), oder so viele Zeilen, wie du hier festlegst.</target>
         <note>Settings row note: WheelLines.</note>
       </trans-unit>
       <trans-unit id="FromTheSystem">
         <source>From the system</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vom System</target>
+        <target state="translated">Vom System</target>
         <note>Settings: the choice of a value that follows the system's own setting (the lines a mouse wheel notch scrolls).</note>
       </trans-unit>
       <trans-unit id="WheelZoomLabel">
         <source>Change font size with {keys}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schriftgrad mit {keys} ändern</target>
+        <target state="translated">Schriftgrad mit {keys} ändern</target>
         <note>Settings row label: WheelZoom; {keys} is the modifier held with the mouse wheel.</note>
       </trans-unit>
       <trans-unit id="MouseWheel">
         <source>Mouse Wheel</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mausrad</target>
+        <target state="translated">Mausrad</target>
         <note>The mouse wheel, as a gesture's words name it beside the keys held with it.</note>
       </trans-unit>
       <trans-unit id="MiddleClickLabel">
         <source>Middle click</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mittelklick</target>
+        <target state="translated">Mittelklick</target>
         <note>Settings row label: MiddleClick, what a press of the mouse's middle button (often its wheel) does on the editor's text.</note>
       </trans-unit>
       <trans-unit id="MiddleClickNote">
         <source>Autoscroll marks where you press and scrolls the text toward the pointer, faster the farther it goes, until a click or a key; held and dragged, until you let go. A middle click with a modifier key held does what the keymap gives it either way.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Automatisches Scrollen markiert, wo du drückst, und scrollt den Text zum Zeiger hin, umso schneller, je weiter er sich entfernt, bis zu einem Klick oder einer Taste; gehalten und gezogen, bis du loslässt. Ein Mittelklick mit gehaltener Zusatztaste tut in jedem Fall, was die Tastenzuordnung ihm gibt.</target>
+        <target state="translated">„Automatisches Scrollen“ markiert die Stelle, an der du drückst, und scrollt den Text zum Zeiger hin, umso schneller, je weiter er entfernt ist. Es endet, wenn du klickst oder eine Taste drückst, und beim Ziehen mit gedrückter Maustaste, sobald du loslässt. Ein Mittelklick mit gehaltener Zusatztaste tut in jedem Fall, was die Tastenzuordnung vorgibt.</target>
         <note>Settings row note: MiddleClick.</note>
       </trans-unit>
       <trans-unit id="ReformatOnSaveNote">
         <source>{save} and {saveAll} reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{save} und {saveAll} formatieren zuerst jede geänderte Datei neu, wie „Code neu formatieren“, als eine Bearbeitung, die sich rückgängig machen lässt; automatisches Speichern tut das nie. Eine Webdatei, deren Ordner Oxfmt oder Biome nennt, wird von diesem formatiert, eine, die „Beim Speichern ausführen“ von Prettier abdeckt, sonst nur von Prettier, und „Beim Speichern neu formatieren“ von GDScript ({page}) schaltet dies nur für Skripte ein.</target>
+        <target state="translated">{save} und {saveAll} formatieren zuerst jede geänderte Datei neu, wie „Code neu formatieren“, als eine Bearbeitung, die sich rückgängig machen lässt. Automatisches Speichern tut das nie. Eine Webdatei, für deren Ordner Oxfmt oder Biome konfiguriert ist, wird damit formatiert. Andere Webdateien, für die „Beim Speichern ausführen“ von Prettier gilt, formatiert nur Prettier. „Beim Speichern neu formatieren“ von GDScript ({page}) schaltet dies nur für Skripts ein.</target>
         <note>Settings row note: ReformatOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All), {page} is GDScript's code style page.</note>
       </trans-unit>
       <trans-unit id="AttributeOrderLabel">
@@ -1449,27 +1449,27 @@
       </trans-unit>
       <trans-unit id="EditorConfigSaysOver">
         <source>A file's .editorconfig says over this by {keys}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die .editorconfig einer Datei überschreibt dies mit {keys}.</target>
+        <target state="translated">Die .editorconfig einer Datei überschreibt dies mit {keys}.</target>
         <note>Settings: the sentence under a row a file's .editorconfig may set, naming its keys as a list of either.</note>
       </trans-unit>
       <trans-unit id="ThemeDefault">
         <source>Theme default ({choice})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Designstandard ({choice})</target>
+        <target state="translated">Designstandard ({choice})</target>
         <note>Settings: the first choice of a row a theme gives a value to, naming the choice the theme gives now.</note>
       </trans-unit>
       <trans-unit id="VimSide">
         <source>Vim mode: {does}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vim-Modus: {does}</target>
+        <target state="translated">Vim-Modus: {does}</target>
         <note>Settings | Typing | Vim mode's Ctrl keys: the choice that leaves a key to Vim mode, saying what Vim mode does with it.</note>
       </trans-unit>
       <trans-unit id="KeymapSide">
         <source>Keymap: {does}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tastenzuordnung: {does}</target>
+        <target state="translated">Tastenzuordnung: {does}</target>
         <note>Settings | Typing | Vim mode's Ctrl keys: the choice that gives a key to the keymap, saying what the keymap does with it.</note>
       </trans-unit>
       <trans-unit id="KeymapSideAlone">
         <source>Keymap</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tastenzuordnung</target>
+        <target state="translated">Tastenzuordnung</target>
         <note>Settings | Typing | Vim mode's Ctrl keys: the choice that gives a key to the keymap, where what the keymap does is not said.</note>
       </trans-unit>
       <trans-unit id="KeymapChordsItBegins">
@@ -1484,27 +1484,27 @@
       </trans-unit>
       <trans-unit id="ProgramNamesNone">
         <source>This names no program to start: the program's path comes first, its arguments after it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dies nennt kein Programm zum Starten: Zuerst kommt der Pfad des Programms, danach seine Argumente</target>
+        <target state="translated">Hier ist kein Programm zum Starten angegeben: Zuerst kommt der Pfad des Programms, danach seine Argumente</target>
         <note>Settings: the problem shown under a program's command line (Shell path, Browser, Godot executable) that names no program.</note>
       </trans-unit>
       <trans-unit id="FontUnusable">
         <source>{font} ({why})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{font} ({why})</target>
+        <target state="translated">{font} ({why})</target>
         <note>Settings: a font family the setting names that it cannot use, with why in a word or two (not installed, unreadable).</note>
       </trans-unit>
       <trans-unit id="FontNotInstalled">
         <source>not installed</source>
-        <target state="translated" state-qualifier="leveraged-mt">nicht installiert</target>
+        <target state="translated">nicht installiert</target>
         <note>Settings: why a font family named cannot be used, in brackets after its name.</note>
       </trans-unit>
       <trans-unit id="FontNotMonospaced">
         <source>not monospaced</source>
-        <target state="translated" state-qualifier="leveraged-mt">keine Festbreitenschrift</target>
+        <target state="translated">keine Festbreitenschrift</target>
         <note>Settings: why a font family named cannot be the code's, in brackets after its name.</note>
       </trans-unit>
       <trans-unit id="FontUnreadable">
         <source>unreadable</source>
-        <target state="translated" state-qualifier="leveraged-mt">nicht lesbar</target>
+        <target state="translated">nicht lesbar</target>
         <note>Settings: why a font family named cannot be used (its tables cannot be read), in brackets after its name.</note>
       </trans-unit>
       <trans-unit id="NotFound">
@@ -1639,17 +1639,17 @@
       </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupWords">
         <source>reopen last solution project folder startup start launch welcome screen recent</source>
-        <target state="translated" state-qualifier="leveraged-mt">wieder öffnen erneut öffnen letzte projektmappe projekt ordner start starten willkommen startseite zuletzt verwendet</target>
+        <target state="translated">wieder öffnen erneut öffnen letzte projektmappe projekt ordner start starten willkommen startseite zuletzt verwendet</target>
         <note>Settings' search: the words that find the row “Reopen projects on startup”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingWords">
         <source>confirm ask prompt question before closing close quit exit window are you sure accidental</source>
-        <target state="translated" state-qualifier="leveraged-mt">bestätigen bestätigung fragen nachfragen rückfrage vor schließen beenden fenster sicher versehentlich</target>
+        <target state="translated">bestätigen bestätigung fragen nachfragen rückfrage vor schließen beenden fenster sicher versehentlich</target>
         <note>Settings' search: the words that find the row “Confirm before closing”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SaveOnDeactivationWords">
         <source>autosave files switching to a different application or the built-in terminal focus frame deactivation</source>
-        <target state="translated" state-qualifier="leveraged-mt">automatisch speichern dateien wechsel wechseln andere anwendung app integriertes terminal fokus verlassen deaktivierung</target>
+        <target state="translated">automatisch speichern dateien wechsel wechseln andere anwendung app integriertes terminal fokus verlassen deaktivierung</target>
         <note>Settings' search: the words that find the row “Save when leaving the IDE”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChordWaitSecondsWords">
@@ -1659,7 +1659,7 @@
       </trans-unit>
       <trans-unit id="CheckForUpdatesWords">
         <source>updates check new version release newer download github automatic install restart</source>
-        <target state="translated" state-qualifier="leveraged-mt">update updates aktualisierung aktualisieren prüfen suchen neue version neuer herunterladen automatisch installieren neu starten</target>
+        <target state="translated">update updates aktualisierung aktualisieren prüfen suchen neue version neuer herunterladen automatisch installieren neu starten</target>
         <note>Settings' search: the words that find the row “Check for updates”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileWords">
@@ -1684,72 +1684,72 @@
       </trans-unit>
       <trans-unit id="EditorFontFamilyWords">
         <source>font family typeface monospace monospaced code</source>
-        <target state="translated" state-qualifier="leveraged-mt">schriftart schriftfamilie schrift nichtproportional festbreite code</target>
+        <target state="translated">schriftart schriftfamilie schrift nichtproportional festbreite code</target>
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorFontSizeWords">
         <source>font size text</source>
-        <target state="translated" state-qualifier="leveraged-mt">schriftgrad schriftgröße schrift größe text</target>
+        <target state="translated">schriftgrad schriftgröße schrift größe text</target>
         <note>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MarkdownFontSizeWords">
         <source>markdown preview what's new release notes font size text zoom larger smaller reading</source>
-        <target state="translated" state-qualifier="leveraged-mt">markdown vorschau neuigkeiten versionshinweise schriftgrad schriftgröße text zoom größer kleiner lesen</target>
+        <target state="translated">markdown vorschau neuigkeiten versionshinweise schriftgrad schriftgröße text zoom größer kleiner lesen</target>
         <note>Settings' search: the words that find the row “Markdown font size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorLineSpacingWords">
         <source>font line height</source>
-        <target state="translated" state-qualifier="leveraged-mt">zeilenabstand schrift zeilenhöhe zeile höhe abstand</target>
+        <target state="translated">zeilenabstand schrift zeilenhöhe zeile höhe abstand</target>
         <note>Settings' search: the words that find the row “Line spacing”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CaretWidthWords">
         <source>caret cursor insertion point text cursor width thickness thick broad bold visibility accessibility terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">cursor einfügemarke textcursor breite dicke dick breit fett sichtbarkeit barrierefreiheit terminal</target>
+        <target state="translated">cursor einfügemarke textcursor breite dicke dick breit fett sichtbarkeit barrierefreiheit terminal</target>
         <note>Settings' search: the words that find the row “Caret width”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="LigaturesWords">
         <source>font arrows</source>
-        <target state="translated" state-qualifier="leveraged-mt">ligaturen schrift pfeile</target>
+        <target state="translated">ligaturen schrift pfeile</target>
         <note>Settings' search: the words that find the row “Enable ligatures”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="LineNumbersWords">
         <source>gutter appearance show relative relativenumber hybrid</source>
-        <target state="translated" state-qualifier="leveraged-mt">zeilennummern indikatorrand darstellung anzeigen relativ relativenumber hybrid</target>
+        <target state="translated">zeilennummern indikatorrand darstellung anzeigen relativ relativenumber hybrid</target>
         <note>Settings' search: the words that find the row “Line numbers”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowNavigationBarWords">
         <source>breadcrumbs path namespace type member outline structure jump appearance</source>
-        <target state="translated" state-qualifier="leveraged-mt">navigationsleiste brotkrumen pfad namespace typ member gliederung struktur springen darstellung</target>
+        <target state="translated">navigationsleiste brotkrumen pfad namespace typ member gliederung struktur springen darstellung</target>
         <note>Settings' search: the words that find the row “Show navigation bar”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RainbowBracesWords">
         <source>brackets parentheses colour color nesting</source>
-        <target state="translated" state-qualifier="leveraged-mt">regenbogen klammern geschweifte runde farbe farbig verschachtelung</target>
+        <target state="translated">regenbogen klammern geschweifte runde farbe farbig verschachtelung</target>
         <note>Settings' search: the words that find the row “Rainbow braces”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="VimModeWords">
         <source>vim vi modal normal insert keys emulation</source>
-        <target state="translated" state-qualifier="leveraged-mt">modus modal normal einfügen tasten emulation</target>
+        <target state="translated">modus modal normal einfügen tasten emulation</target>
         <note>Settings' search: the words that find the row “Vim mode”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="VimKeysToKeymapWords">
         <source>vim keys ctrl control conflict keymap redo visual block jump back forward older newer</source>
-        <target state="translated" state-qualifier="leveraged-mt">tasten strg steuerung konflikt tastenzuordnung wiederholen visueller block springen zurück vor älter neuer</target>
+        <target state="translated">tasten strg steuerung konflikt tastenzuordnung wiederholen visueller block springen zurück vor älter neuer</target>
         <note>Settings' search: the words that find the row “Vim mode's Ctrl keys”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CloseTagsWords">
         <source>auto close closing end tags markup xml xaml html razor blazor msbuild elements</source>
-        <target state="translated" state-qualifier="leveraged-mt">automatisch schließen schließende endtags end-tags tags markup elemente</target>
+        <target state="translated">automatisch schließen schließende endtags end-tags tags markup elemente</target>
         <note>Settings' search: the words that find the row “Close tags on '&gt;' and '&lt;/'”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TabStepsOverClosersWords">
         <source>tab out jump outside closing bracket parenthesis brace quote typing smart keys</source>
-        <target state="translated" state-qualifier="leveraged-mt">tab überspringen springen hinaus schließende klammer anführungszeichen tippen eingabe intelligente tasten</target>
+        <target state="translated">tab überspringen springen hinaus schließende klammer anführungszeichen tippen eingabe intelligente tasten</target>
         <note>Settings' search: the words that find the row “Tab steps over a closing bracket or quote typed for you”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CompletionParenthesesWords">
         <source>completion parentheses brackets call method invocation arguments autocomplete</source>
-        <target state="translated" state-qualifier="leveraged-mt">codevervollständigung vervollständigung klammern aufruf methode methodenaufruf argumente autovervollständigung</target>
+        <target state="translated">codevervollständigung vervollständigung klammern aufruf methode methodenaufruf argumente autovervollständigung</target>
         <note>Settings' search: the words that find the row “Add parentheses to a method chosen from completion”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FormatOnTypeWords">
@@ -1759,12 +1759,12 @@
       </trans-unit>
       <trans-unit id="XamlWorkspaceWords">
         <source>xaml workspace axaml preview designer live visual tree selection properties avalonia wpf layout side by side</source>
-        <target state="translated" state-qualifier="leveraged-mt">arbeitsbereich vorschau designer visuelle livestruktur auswahl eigenschaften layout nebeneinander</target>
+        <target state="translated">arbeitsbereich vorschau designer visuelle livestruktur auswahl eigenschaften layout nebeneinander</target>
         <note>Settings' search: the words that find the row “Open XAML files in the XAML workspace”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenFormsInDesignerWords">
         <source>windows forms winforms form user control designer design view code toolbox open layout</source>
-        <target state="translated" state-qualifier="leveraged-mt">windows forms winforms formular benutzersteuerelement designer entwurf code anzeigen toolbox öffnen layout</target>
+        <target state="translated">windows forms winforms formular benutzersteuerelement designer entwurf code anzeigen toolbox öffnen layout</target>
         <note>Settings' search: the words that find the row “Open forms in the designer”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SolutionWideAnalysisWords">
@@ -1834,37 +1834,37 @@
       </trans-unit>
       <trans-unit id="SoftWrapIndentWords">
         <source>soft wrap wrapped indent indentation fragments</source>
-        <target state="translated" state-qualifier="leveraged-mt">automatischer zeilenumbruch umbruch umgebrochen einzug einrückung fragmente</target>
+        <target state="translated">automatischer zeilenumbruch umbruch umgebrochen einzug einrückung fragmente</target>
         <note>Settings' search: the words that find the row “Use the original line's indent for wrapped fragments”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowWhitespacesWords">
         <source>whitespace spaces tabs dots arrows invisible characters appearance</source>
-        <target state="translated" state-qualifier="leveraged-mt">leerraum leerzeichen tabulatoren punkte pfeile unsichtbare zeichen darstellung</target>
+        <target state="translated">leerraum leerzeichen tabulatoren punkte pfeile unsichtbare zeichen darstellung</target>
         <note>Settings' search: the words that find the row “Show whitespaces”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WheelLinesWords">
         <source>mouse wheel scroll lines notch speed system</source>
-        <target state="translated" state-qualifier="leveraged-mt">mausrad scrollen zeilen schritt raste geschwindigkeit system</target>
+        <target state="translated">mausrad scrollen zeilen schritt raste geschwindigkeit system</target>
         <note>Settings' search: the words that find the row “Lines a wheel notch scrolls”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WheelZoomWords">
         <source>zoom font size mouse wheel scroll ctrl control command cmd</source>
-        <target state="translated" state-qualifier="leveraged-mt">zoom schriftgrad schriftgröße maus mausrad scrollen strg befehl</target>
+        <target state="translated">zoom schriftgrad schriftgröße maus mausrad scrollen strg befehl</target>
         <note>Settings' search: the words that find the row “Change font size with {keys}”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MiddleClickWords">
         <source>middle click mouse button autoscroll auto scroll pan go to declaration column selection gesture</source>
-        <target state="translated" state-qualifier="leveraged-mt">mittelklick mittlere maustaste automatisch scrollen autoscroll bildlauf verschieben gehe zu deklaration spaltenauswahl geste</target>
+        <target state="translated">mittelklick mittlere maustaste automatisch scrollen autoscroll bildlauf verschieben gehe zu deklaration spaltenauswahl geste</target>
         <note>Settings' search: the words that find the row “Middle click”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ReformatOnSaveWords">
         <source>save actions on save format on save reformat code formatting layout c# xaml</source>
-        <target state="translated" state-qualifier="leveraged-mt">speicheraktionen beim speichern formatieren neu formatieren code formatierung layout</target>
+        <target state="translated">speicheraktionen beim speichern formatieren neu formatieren code formatierung layout</target>
         <note>Settings' search: the words that find the row “Reformat on save”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OptimizeImportsOnSaveWords">
         <source>save actions on save optimize imports usings unused remove sort c#</source>
-        <target state="translated" state-qualifier="leveraged-mt">speicheraktionen beim speichern importe optimieren unbenutzt nicht verwendet entfernen sortieren</target>
+        <target state="translated">speicheraktionen beim speichern importe optimieren unbenutzt nicht verwendet entfernen sortieren</target>
         <note>Settings' search: the words that find the row “Optimize imports on save”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterWords">
@@ -1874,7 +1874,7 @@
       </trans-unit>
       <trans-unit id="EnsureFinalLineBreakWords">
         <source>save actions on save final line break newline end of file eol</source>
-        <target state="translated" state-qualifier="leveraged-mt">speicheraktionen beim speichern letzter abschließender zeilenumbruch neue zeile dateiende</target>
+        <target state="translated">speicheraktionen beim speichern letzter abschließender zeilenumbruch neue zeile dateiende</target>
         <note>Settings' search: the words that find the row “Ensure a final line break on save”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsWords">
@@ -2094,37 +2094,37 @@
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
         <source>{pageWords} comments licence license copyright top</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} dateikopf kopfzeile kommentare lizenz urheberrecht oben</target>
+        <target state="translated">{pageWords} dateikopf kopfzeile kommentare lizenz urheberrecht oben</target>
         <note>Settings' search: the words that find the row “File header”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldImportsWords">
         <source>{pageWords} usings using directives</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} importe using-direktiven direktiven</target>
+        <target state="translated">{pageWords} importe using-direktiven direktiven</target>
         <note>Settings' search: the words that find the row “Imports”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldDocCommentsWords">
         <source>{pageWords} doc xml summary comments</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} dokumentation dokumentationskommentare kommentare zusammenfassung</target>
+        <target state="translated">{pageWords} dokumentation dokumentationskommentare kommentare zusammenfassung</target>
         <note>Settings' search: the words that find the row “Documentation comments”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldMethodBodiesWords">
         <source>{pageWords} members bodies accessors properties functions</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} methodenrümpfe rümpfe methoden member accessoren eigenschaften funktionen</target>
+        <target state="translated">{pageWords} methodenrümpfe rümpfe methoden member accessoren eigenschaften funktionen</target>
         <note>Settings' search: the words that find the row “Method bodies”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldPreprocessorRegionsWords">
         <source>{pageWords} #region endregion directives .net</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} präprozessor regionen region direktiven</target>
+        <target state="translated">{pageWords} präprozessor regionen region direktiven</target>
         <note>Settings' search: the words that find the row “Preprocessor regions”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldCommentsWords">
         <source>{pageWords} block comments .net</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} zeilenkommentare blockkommentare kommentare block zeile</target>
+        <target state="translated">{pageWords} zeilenkommentare blockkommentare kommentare block zeile</target>
         <note>Settings' search: the words that find the row “Line and block comments”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldXmlTagsWords">
         <source>{pageWords} xml elements tags project csproj props axaml xaml</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} elemente tags projekt projektdatei</target>
+        <target state="translated">{pageWords} elemente tags projekt projektdatei</target>
         <note>Settings' search: the words that find the row “XML tags”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AttributeStyleWords">
@@ -2404,27 +2404,27 @@
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNeverChoice">
         <source>Never</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nie</target>
+        <target state="translated">Nie</target>
         <note>Settings | Confirm before closing: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingWhenQuittingChoice">
         <source>When quitting</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beim Beenden</target>
+        <target state="translated">Beim Beenden</target>
         <note>Settings | Confirm before closing: the name of the choice WhenQuitting.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingEveryWindowChoice">
         <source>Every window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jedes Fenster</target>
+        <target state="translated">Jedes Fenster</target>
         <note>Settings | Confirm before closing: the name of the choice EveryWindow.</note>
       </trans-unit>
       <trans-unit id="MiddleClickGestureChoice">
         <source>Keymap's gesture</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geste der Tastenzuordnung</target>
+        <target state="translated">Geste der Tastenzuordnung</target>
         <note>Settings | Middle click: the name of the choice Gesture, doing what the keymap gives a middle click (Go to Declaration, a column's drag).</note>
       </trans-unit>
       <trans-unit id="MiddleClickAutoscrollChoice">
         <source>Autoscroll</source>
-        <target state="translated" state-qualifier="leveraged-mt">Automatisches Scrollen</target>
+        <target state="translated">Automatisches Scrollen</target>
         <note>Settings | Middle click: the name of the choice Autoscroll, the text scrolling toward the pointer until a click or a key.</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterPassengerChoice">
@@ -2544,7 +2544,7 @@
       </trans-unit>
       <trans-unit id="UnitPixels">
         <source>px</source>
-        <target state="translated" state-qualifier="leveraged-mt">px</target>
+        <target state="translated">px</target>
         <note>Settings: the unit after a number of pixels (Caret width).</note>
       </trans-unit>
       <trans-unit id="UnitKilobytes">
@@ -2579,7 +2579,7 @@
       </trans-unit>
       <trans-unit id="FoldingWords">
         <source>fold by default folding collapse collapsed open opening region</source>
-        <target state="translated" state-qualifier="leveraged-mt">gliederung codegliederung standardmäßig einklappen eingeklappt zuklappen ausklappen öffnen region</target>
+        <target state="translated">gliederung codegliederung standardmäßig einklappen eingeklappt zuklappen ausklappen öffnen region</target>
         <note>Settings' search: the words that find every row of Settings | Editor | Code Folding, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="XamlWords">
@@ -2639,12 +2639,12 @@
       </trans-unit>
       <trans-unit id="SaveFormattingTitle">
         <source>Tidy C# Files as You Save?</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#-Dateien beim Speichern aufräumen?</target>
+        <target state="translated">C#-Dateien beim Speichern aufräumen?</target>
         <note>The first-time question asked at the first save of a C# file in a repository: its title.</note>
       </trans-unit>
       <trans-unit id="SaveFormattingAsked">
         <source>Passenger can tidy each C# file as you save it, before writing it, each change one step of Undo; autosave never does. What you choose applies in every folder, and {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger kann jede C#-Datei beim Speichern aufräumen, bevor sie geschrieben wird, jede Änderung als ein Schritt, der sich rückgängig machen lässt; automatisches Speichern tut das nie. Deine Wahl gilt in jedem Ordner, und unter {place} kannst du sie später ändern.</target>
+        <target state="translated">Passenger kann jede C#-Datei beim Speichern aufräumen, bevor sie geschrieben wird. Jede Änderung lässt sich in einem Schritt rückgängig machen; automatisches Speichern räumt nie auf. Deine Wahl gilt in jedem Ordner, und unter {place} kannst du sie später ändern.</target>
         <note>The first-time question Tidy C# Files as You Save?: its words, {place} the Settings page that changes it (Settings | Editor | Saving).</note>
       </trans-unit>
       <trans-unit id="RunWithHotReloadTitle">
@@ -2769,27 +2769,27 @@
       </trans-unit>
       <trans-unit id="OpenProjectInLabel">
         <source>Open project in</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekt öffnen in</target>
+        <target state="translated">Projekte öffnen</target>
         <note>Settings row label: Open project in (General).</note>
       </trans-unit>
       <trans-unit id="OpenProjectInWords">
         <source>open solution project folder new window current window this window ask confirm where frame</source>
-        <target state="translated" state-qualifier="leveraged-mt">öffnen projektmappe projekt ordner neues fenster aktuelles fenster dieses fenster fragen bestätigen wo rahmen</target>
+        <target state="translated">öffnen projektmappe projekt ordner neues fenster aktuelles fenster dieses fenster fragen bestätigen wo rahmen</target>
         <note>Settings' search: the words that find the row “Open project in”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenProjectInNewWindowChoice">
         <source>New window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neues Fenster</target>
+        <target state="translated">In neuem Fenster</target>
         <note>Settings | Open project in: the name of the choice NewWindow.</note>
       </trans-unit>
       <trans-unit id="OpenProjectInCurrentWindowChoice">
         <source>Current window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktuelles Fenster</target>
+        <target state="translated">Im aktuellen Fenster</target>
         <note>Settings | Open project in: the name of the choice CurrentWindow.</note>
       </trans-unit>
       <trans-unit id="OpenProjectInAskChoice">
         <source>Ask</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fragen</target>
+        <target state="translated">Fragen</target>
         <note>Settings | Open project in: the name of the choice Ask.</note>
       </trans-unit>
       <trans-unit id="DiscordWords">
@@ -2854,32 +2854,32 @@
       </trans-unit>
       <trans-unit id="SoftWrapFilesLabel">
         <source>Soft-wrap these files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Dateien automatisch umbrechen</target>
+        <target state="translated">Diese Dateien automatisch umbrechen</target>
         <note>Settings row label: Soft-wrap these files (Editor).</note>
       </trans-unit>
       <trans-unit id="SoftWrapFilesWords">
         <source>soft wrap wrapping long lines width markdown text files masks</source>
-        <target state="translated" state-qualifier="leveraged-mt">automatischer zeilenumbruch umbrechen umbruch lange zeilen breite text dateien masken muster</target>
+        <target state="translated">automatischer zeilenumbruch umbrechen umbruch lange zeilen breite text dateien masken muster</target>
         <note>Settings' search: the words that find the row “Soft-wrap these files”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="NoFiles">
         <source>No files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Dateien</target>
+        <target state="translated">Keine Dateien</target>
         <note>Settings | Soft-wrap these files: what the empty box of file patterns shows.</note>
       </trans-unit>
       <trans-unit id="MasksTip">
         <source>Use * and ? as wildcards and ; to separate patterns</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwende * und ? als Platzhalter und ; zum Trennen von Mustern</target>
+        <target state="translated">Verwende * und ? als Platzhalter und ; zum Trennen von Mustern</target>
         <note>Settings | Soft-wrap these files: the tip of the box of file patterns.</note>
       </trans-unit>
       <trans-unit id="SaveWhenIdleLabel">
         <source>Save when idle for</source>
-        <target state="translated" state-qualifier="leveraged-mt">Speichern, wenn inaktiv seit</target>
+        <target state="translated">Speichern, wenn inaktiv seit</target>
         <note>Settings row label: Save when idle for, a number of seconds after it (Editor | Saving).</note>
       </trans-unit>
       <trans-unit id="SaveWhenIdleWords">
         <source>autosave files idle inactive seconds</source>
-        <target state="translated" state-qualifier="leveraged-mt">automatisch speichern dateien leerlauf inaktiv inaktivität sekunden</target>
+        <target state="translated">automatisch speichern dateien leerlauf inaktiv inaktivität sekunden</target>
         <note>Settings' search: the words that find the row “Save when idle for”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="PostfixWords">
@@ -4391,62 +4391,62 @@
       </trans-unit>
       <trans-unit id="GuidesOff">
         <source>Off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus</target>
+        <target state="translated">Aus</target>
         <note>Settings | Editor | Indentation guides: the choice that shows no guides.</note>
       </trans-unit>
       <trans-unit id="GuidesPlain">
         <source>One color</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine Farbe</target>
+        <target state="translated">Eine Farbe</target>
         <note>Settings | Editor | Indentation guides: the choice that draws every guide in one quiet color.</note>
       </trans-unit>
       <trans-unit id="GuidesLevels">
         <source>Color by level</source>
-        <target state="translated" state-qualifier="leveraged-mt">Farbe je Ebene</target>
+        <target state="translated">Farbe je Ebene</target>
         <note>Settings | Editor | Indentation guides: the choice that draws each nesting level's guide in its brackets' color, as rainbow braces are.</note>
       </trans-unit>
       <trans-unit id="IndentGuidesLabel">
         <source>Indentation guides</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einrückungslinien</target>
+        <target state="translated">Einrückungslinien</target>
         <note>Settings row label: the vertical lines down each block of code, at its indentation.</note>
       </trans-unit>
       <trans-unit id="IndentGuidesWords">
         <source>indent nesting block vertical lines rainbow</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzug Verschachtelung Block vertikale Linien Regenbogen</target>
+        <target state="translated">Einzug Verschachtelung Block vertikale Linien Regenbogen</target>
         <note>Settings search words for the indentation guides' row, space-separated.</note>
       </trans-unit>
       <trans-unit id="ShowRulerLabel">
         <source>Show line length guide</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linie für die Zeilenlänge anzeigen</target>
+        <target state="translated">Linie für die Zeilenlänge anzeigen</target>
         <note>Settings row label: a vertical line at the column a line of code should not pass.</note>
       </trans-unit>
       <trans-unit id="ShowRulerWords">
         <source>ruler right margin maximum column</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lineal rechter Rand maximale Spalte</target>
+        <target state="translated">Lineal rechter Rand maximale Spalte</target>
         <note>Settings search words for the line length guide's row, space-separated.</note>
       </trans-unit>
       <trans-unit id="RulerColumnLabel">
         <source>Default line length</source>
-        <target state="translated" state-qualifier="leveraged-mt">Standardzeilenlänge</target>
+        <target state="translated">Standardzeilenlänge</target>
         <note>Settings row label: the column the line length guide stands at where a file names no length of its own.</note>
       </trans-unit>
       <trans-unit id="RulerColumnWords">
         <source>ruler column max_line_length</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lineal Spalte max_line_length</target>
+        <target state="translated">Lineal Spalte max_line_length</target>
         <note>Settings search words for the default line length's row, space-separated; max_line_length is an .editorconfig key, kept as written.</note>
       </trans-unit>
       <trans-unit id="RulerColumnNote">
         <source>At 0, the guide shows only where a file names a length.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bei 0 erscheint die Linie nur, wo eine Datei eine Länge angibt.</target>
+        <target state="translated">Bei 0 erscheint die Linie nur, wo eine Datei eine Länge angibt.</target>
         <note>Settings: the note under the default line length's row, before the sentence naming the .editorconfig key that says over it.</note>
       </trans-unit>
       <trans-unit id="ShowRulerOff">
         <source>The line length guide is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Linie für die Zeilenlänge ist ausgeschaltet</target>
+        <target state="translated">Die Linie für die Zeilenlänge ist ausgeschaltet</target>
         <note>Why the default line length's row is greyed: the line length guide is switched off.</note>
       </trans-unit>
       <trans-unit id="UnitColumns">
         <source>columns</source>
-        <target state="translated" state-qualifier="leveraged-mt">Spalten</target>
+        <target state="translated">Spalten</target>
         <note>Settings: the unit after the default line length's number box, a count of columns, as “Line length (columns)” counts them.</note>
       </trans-unit>
     </body>
