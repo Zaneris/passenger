@@ -26,6 +26,7 @@ public sealed class LiveChangesTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "plan.md"), "# Plan\n\n## Two weeks\n\nWater the two benches, `slowly`.\n\n| Bench | Days |\n|---|---|\n| North | 2 |\n");
         File.WriteAllText(Path.Combine(folder, "Bench.cs"), "namespace Greenhouse;\n\n/// <summary>A bench.</summary>\npublic sealed class Bench\n{\n    public int Days { get; init; } = 2;\n\n    public bool Due(int since) => since >= Days;\n}\n");
         File.WriteAllText(Path.Combine(folder, "Greenhouse.csproj"), TestProjects.Console());
+        File.WriteAllText(Path.Combine(folder, ".editorconfig"), "root = true\n\n[*.md]\nindent_style = space\n");
         TestGit.Init(folder);
         // A moment told by its date, whenever the pictures are taken.
         TestGit.Run(folder, "commit", "-q", "--amend", "--no-edit", "--date", "2026-10-05T09:12:00+00:00");
@@ -146,6 +147,13 @@ public sealed class LiveChangesTests : IDisposable
                 window.DockHost.Hide(id);
                 Ui.Settle();
             }
+            // A list of Passenger's own items, each with its words, and the card beside it.
+            window.OpenFile(Path.Combine(folder, ".editorconfig"));
+            window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(3, 0));
+            window.Perform(AppActions.Complete);
+            Ui.Landed(() => window.Assist.CompletionDetails.Any(row => row.Detail.Length > 0), "the .editorconfig's keys");
+            at("a completion list", window, null);
+            Ui.Press(window, "ESCAPE");
             foreach (string popup in (string[])[AppActions.FindInFiles, AppActions.GoToFile])
             {
                 Ui.Press(window, Ui.Shortcut(popup));

@@ -274,6 +274,11 @@ public sealed class CompletionItem
     [JsonIgnore]
     public string? TypeShown { get; internal set; }
 
+    /// <summary>What an item no server gave is, in Passenger's own words: said in the language in force as the list shows them,
+    /// ahead of its <see cref="Detail"/> (where it is defined), if it has one. Never sent back.</summary>
+    [JsonIgnore]
+    public Words? Said { get; init; }
+
     private InsertTextFormat? insertTextFormat;
     private LspTextEdit? textEdit;
     private JsonElement? data;
@@ -285,7 +290,7 @@ public sealed class CompletionItem
     public static bool Same(CompletionItem? one, CompletionItem? other) =>
         ReferenceEquals(one, other)
         || (one is not null && other is not null && one.Label == other.Label && one.Kind == other.Kind
-            && one.LabelDetails == other.LabelDetails && one.Detail == other.Detail);
+            && one.LabelDetails == other.LabelDetails && one.Detail == other.Detail && Equals(one.Said, other.Said));
 
     /// <summary>What a list's defaults say of the item that it does not say itself: its edit over the default range,
     /// putting in its own edit text or its label, its text's format, its data, which resolving it sends back, and the

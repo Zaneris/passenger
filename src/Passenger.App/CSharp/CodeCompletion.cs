@@ -62,6 +62,21 @@ internal sealed partial class CodeCompletion
         };
         completion.Swatch = item => open?.Own?.Swatch(item);
         completion.Filters.Changed += (_, _) => Filter();
+        // Once its rows took the language or the look: their words are as wide as they are, and the item's card a string of its own.
+        ShownWords.Follow(completion, () => UiThread.Post(PlaceAgain));
+        Tokens.Follow(completion, () => UiThread.Post(PlaceAgain));
+    }
+
+    /// <summary>The open list placed again by its rows' size and its line's in the language and look put in force, its chosen
+    /// item described again.</summary>
+    private void PlaceAgain()
+    {
+        if (completion.IsVisible && filtered is { } shown)
+        {
+            completion.Within(popups.Widest);
+            popups.Place(completion, shown.List.Start, above: false);
+            IdeErrors.Observe(DescribeSelected());
+        }
     }
 
     /// <summary>The list opened over the caret.</summary>
@@ -662,7 +677,7 @@ internal sealed partial class CodeCompletion
             templatesOffered.Clear();
             foreach (LiveTemplate template in Templates.In(scope))
             {
-                templatesOffered[new CompletionItem { Label = template.Abbreviation, Kind = CompletionItemKind.Snippet, Detail = template.Described.Shown, SortText = "!" + template.Abbreviation }] = template;
+                templatesOffered[new CompletionItem { Label = template.Abbreviation, Kind = CompletionItemKind.Snippet, Said = template.Described, SortText = "!" + template.Abbreviation }] = template;
             }
             templatesFor = (Templates, scope);
         }
@@ -1283,7 +1298,7 @@ internal sealed partial class CodeCompletion
             // Every overload the item names, those the call its name already makes no longer fits set back.
             itemCard.AddOverloads(item.Overloads!, item.OverloadFits, shownIn);
         }
-        else if (item.Detail is { Length: > 0 } detail)
+        else if ((item.Said?.Shown ?? item.Detail) is { Length: > 0 } detail)
         {
             itemCard.AddServed(detail, null, shownIn);
         }

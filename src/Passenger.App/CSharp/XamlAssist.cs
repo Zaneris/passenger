@@ -295,7 +295,7 @@ internal sealed partial class XamlAssist : LanguageAssist
             foreach (XamlItem offered in list?.Items ?? [])
             {
                 // Beside an expression's code, the markup extensions its name may still become come first.
-                CompletionItem item = new() { Label = offered.Label, Kind = KindOf(offered.Kind), Detail = offered.Detail?.Shown, SortText = code is null ? null : "!" + offered.Label };
+                CompletionItem item = new() { Label = offered.Label, Kind = KindOf(offered.Kind), Said = offered.Detail, SortText = code is null ? null : "!" + offered.Label };
                 xamlOffered[item] = offered;
                 items.Add(item);
             }

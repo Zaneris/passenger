@@ -192,7 +192,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         }
         return [.. index.FilesUnder(folder).Where(f => GodotFileKinds.IsShaderInclude(f) && !PathNames.Same(f, shader.Path))
             .Select(f => GodotResPaths.Of(folder, f)).OfType<string>().Order(StringComparer.Ordinal)
-            .Select(res => (new CompletionItem { Label = res, Kind = CompletionItemKind.File, Detail = AssistWords.ShaderIncludeDetail.Shown, FilterText = res, SortText = res }, Words.Verbatim($"#include \"{res}\"")))];
+            .Select(res => (new CompletionItem { Label = res, Kind = CompletionItemKind.File, Said = AssistWords.ShaderIncludeDetail, FilterText = res, SortText = res }, Words.Verbatim($"#include \"{res}\"")))];
     }
 
     private static CompletionItemKind ItemKind(GodotShaderDeclared kind) => kind switch

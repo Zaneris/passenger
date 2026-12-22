@@ -201,9 +201,9 @@ internal sealed partial class GDScriptAssist
 
     /// <summary>An item of the open list, with what it names, as its kind says and sorted by <paramref name="rank"/> first.</summary>
     private CompletionItem Item(string label, CompletionItemKind kind, string? detail, string rank, Named what, string? insert = null, int back = 0,
-        Replacing replaces = Replacing.Name)
+        Replacing replaces = Replacing.Name, Words? said = null)
     {
-        CompletionItem item = new() { Label = label, Kind = kind, Detail = detail, FilterText = label, SortText = rank + label };
+        CompletionItem item = new() { Label = label, Kind = kind, Detail = detail, Said = said, FilterText = label, SortText = rank + label };
         offered[item] = new Offered(what, insert, back, replaces);
         return item;
     }
@@ -552,8 +552,8 @@ internal sealed partial class GDScriptAssist
         (string? node, string? export, string? held) = Told(typed, call);
         string? themeType = GodotChecks.IsTheme(kind) ? NativeOf(typed, ReceiverType(typed, call) ?? GDScriptAnalyzer.ScriptClass(typed.Tree, res)) : null;
         GodotChecks.Candidates candidates = await BackgroundWork.Run(() => GodotChecks.Named(scenes, kind, [res], node, export, themeType ?? held));
-        items.AddRange(candidates.Names.Select(n => Item(n.Name, CompletionItemKind.Value, n.Places.FirstOrDefault() is { } place ? $"{n.Detail.Shown} · {place.Shown}" : n.Detail.Shown, " ",
-            new OfWords(AssistWords.NameIs(Words.Verbatim(n.Name), n.Detail)), null, 0, Replacing.String)));
+        items.AddRange(candidates.Names.Select(n => Item(n.Name, CompletionItemKind.Value, n.Places.FirstOrDefault()?.Shown, " ",
+            new OfWords(AssistWords.NameIs(Words.Verbatim(n.Name), n.Detail)), null, 0, Replacing.String, said: n.Detail)));
         return new Listed(at.Start, items, PathCharacters);
     }
 

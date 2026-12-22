@@ -82,7 +82,8 @@ internal sealed partial class CSharpAssist
         {
             Label = n.Name,
             Kind = CompletionItemKind.Constant,
-            Detail = n.Places.FirstOrDefault(p => p.Defines) is { } place ? $"{n.Detail.Shown} · {place.Shown}" : n.Detail.Shown,
+            Said = n.Detail,
+            Detail = n.Places.FirstOrDefault(p => p.Defines)?.Shown,
             FilterText = n.Name,
             SortText = (n.Places.Count == 0 ? "~" : " ") + n.Name,
         })];
@@ -135,20 +136,20 @@ internal sealed partial class CSharpAssist
         List<CompletionItem> items = [];
         foreach (string path in editor.Where(p => GodotChecks.AutoloadIn(p) is { } named && defined.Autoloads.All(a => a.Name != named.Name)).Distinct(StringComparer.Ordinal))
         {
-            items.Add(new CompletionItem { Label = path, Kind = CompletionItemKind.Module, Detail = AssistWords.EditorAutoloadDetail.Shown, FilterText = path, SortText = " " + path });
+            items.Add(new CompletionItem { Label = path, Kind = CompletionItemKind.Module, Said = AssistWords.EditorAutoloadDetail, FilterText = path, SortText = " " + path });
         }
         foreach (GodotDefined autoload in defined.Autoloads)
         {
             string path = "/root/" + autoload.Name;
             string? loaded = read.Scenes.AutoloadFile(autoload.Name);
-            items.Add(new CompletionItem { Label = path, Kind = CompletionItemKind.Module, Detail = AssistWords.AutoloadDetail(loaded ?? string.Empty).Shown, FilterText = path, SortText = " " + path });
+            items.Add(new CompletionItem { Label = path, Kind = CompletionItemKind.Module, Said = AssistWords.AutoloadDetail(loaded ?? string.Empty), FilterText = path, SortText = " " + path });
             if (loaded is not null && GodotFileKinds.IsScene(loaded) && read.Scenes.Tree(loaded) is { } tree)
             {
                 items.AddRange(GodotScenes.PathsFrom(tree).Where(p => !p.Path.StartsWith('%')).Select(p => new CompletionItem
                 {
                     Label = $"{path}/{p.Path}",
                     Kind = CompletionItemKind.Field,
-                    Detail = AssistWords.SceneNodeDetail(GodotChecks.Shown(p.Node), Words.Verbatim(loaded.Split('/')[^1])).Shown,
+                    Said = AssistWords.SceneNodeDetail(GodotChecks.Shown(p.Node), Words.Verbatim(loaded.Split('/')[^1])),
                     FilterText = $"{path}/{p.Path}",
                     SortText = $" {path}/{p.Path}",
                 }));
