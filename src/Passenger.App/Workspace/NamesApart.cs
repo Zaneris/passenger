@@ -81,4 +81,60 @@ public static class NamesApart
         }
         return true;
     }
+
+    /// <summary>What tells each of a list apart that is listed by a name of its own rather than its file's (a recent
+    /// solution), by its path as shown and that name: null where no other has the name, else the folder it is in, as few of
+    /// the folder's last names as tell it from the other folders (<see cref="NamesTelling"/>), with its file's name after it
+    /// where another is in the same folder.</summary>
+    public static string?[] OfNamed(IReadOnlyList<(string Shown, string Name)> listed)
+    {
+        string?[] told = new string?[listed.Count];
+        foreach (int[] alike in Enumerable.Range(0, listed.Count).GroupBy(i => listed[i].Name, StringComparer.Ordinal).Select(same => same.ToArray()).Where(same => same.Length > 1))
+        {
+            string[] paths = [.. alike.Select(i => listed[i].Shown)];
+            string[] folders = [.. paths.Select(FolderOf)];
+            string[] wheres = new string[alike.Length];
+            for (int each = 0; each < alike.Length; each++)
+            {
+                string folder = folders[each];
+                string[][] elsewhere = [.. folders.Where(other => !string.Equals(other, folder, StringComparison.Ordinal)).Select(Folders)];
+                bool beside = folders.Length - elsewhere.Length > 1;
+                wheres[each] = NamesTelling(Folders(folder), elsewhere) is int names
+                    ? beside ? Tail(paths[each], names + 1) : Tail(folder, names)
+                    : beside ? paths[each] : folder;
+            }
+            for (int each = 0; each < alike.Length; each++)
+            {
+                // A folder's last names can read as another's path's; their whole paths never do.
+                told[alike[each]] = wheres.Where((where, other) => other != each && where == wheres[each]).Any() ? paths[each] : wheres[each];
+            }
+        }
+        return told;
+    }
+
+    /// <summary>The last <paramref name="names"/> names of a path as it writes them, or the whole of one with no more.</summary>
+    private static string Tail(string path, int names)
+    {
+        int end = path.Length;
+        while (end > 1 && IsSeparator(path[end - 1]))
+        {
+            end--;
+        }
+        int start = end;
+        for (int taken = 0; taken < names; taken++)
+        {
+            start = path.AsSpan(0, start).LastIndexOfAny(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (start <= 0)
+            {
+                return path;
+            }
+        }
+        return path[(start + 1)..end];
+    }
+
+    /// <summary>The folder a path is in, as written, or the path itself at a root.</summary>
+    private static string FolderOf(string path) =>
+        Path.GetDirectoryName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) is { Length: > 0 } folder ? folder : path;
+
+    private static bool IsSeparator(char c) => c == Path.DirectorySeparatorChar || c == Path.AltDirectorySeparatorChar;
 }

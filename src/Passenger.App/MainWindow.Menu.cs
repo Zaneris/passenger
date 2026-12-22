@@ -463,7 +463,7 @@ public partial class MainWindow
         {
             WhyNot = w.Action is { } shows ? actions!.WhyNot(shows, actions.Context()) : w.Unserved,
         })],
-        MainMenu.RecentSolutions => [.. RecentMenu().Select(r => new ListedItem(r.Line, () => OpenRecent(r.Path)))],
+        MainMenu.RecentSolutions => [.. RecentMenu().Select(RecentItem)],
         MainMenu.OpenSolutionWindows => SolutionWindows(),
         MainMenu.NewKinds => NewKinds(RowOf(context)),
         MainMenu.TargetFrameworks => RowFrameworks(RowOf(context)),
@@ -474,7 +474,7 @@ public partial class MainWindow
     {
         Command = new MenuCommand(item.Run),
         IsEnabled = item.WhyNot is null,
-        ToolTip = item.WhyNot?.Shown,
+        ToolTip = (item.WhyNot ?? item.Tip)?.Shown,
         ToggleType = item.Checked is null ? MenuItemToggleType.None : MenuItemToggleType.Radio,
         IsChecked = item.Checked == true,
     };
@@ -512,6 +512,9 @@ public partial class MainWindow
     {
         /// <summary>Why it cannot be chosen, which greys it and is its tip; null where it can.</summary>
         public Words? WhyNot { get; init; }
+
+        /// <summary>What its tip says while it can be chosen: where a recent solution is, its title telling it apart alone.</summary>
+        public Words? Tip { get; init; }
 
         /// <summary>Whether it begins a group of its own, a separator before it.</summary>
         public bool Apart { get; init; }
@@ -631,6 +634,10 @@ public partial class MainWindow
             IsChecked = listed.Checked == true,
         };
         ToolWindows.ListMenus.Grey(item, listed.WhyNot);
+        if (listed is { WhyNot: null, Tip: { } tip })
+        {
+            ShownWords.Set(item, ToolTip.TipProperty, tip);
+        }
         item.Click += (_, _) => listed.Run();
         return item;
     }

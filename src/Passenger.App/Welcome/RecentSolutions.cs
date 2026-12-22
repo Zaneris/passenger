@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using Passenger.App.State;
-using Passenger.Core;
 
 namespace Passenger.App.Welcome;
 
@@ -24,7 +23,7 @@ public sealed record RecentSolutionsState : IStateDocument<RecentSolutionsState>
 
     /// <summary>Those a window had open as Passenger last quit, or has open now, oldest first, so the newest opens last
     /// and in front.</summary>
-    public IReadOnlyList<(string Path, RecentSolution Entry)> StillOpen() => [.. Newest().Where(s => s.Entry.Open).Reverse()];
+    public IReadOnlyList<string> StillOpen() => [.. Newest().Where(s => s.Entry.Open).Select(s => s.Path).Reverse()];
 
     /// <summary>With a path opened as asked for <paramref name="at"/>, and open.</summary>
     public RecentSolutionsState Opened(string path, string name, DateTimeOffset at)
@@ -113,17 +112,4 @@ public sealed record RecentSolutionsState : IStateDocument<RecentSolutionsState>
 
     private static Dictionary<string, RecentSolution> Kept(Dictionary<string, RecentSolution> all) =>
         all.Count <= Limit ? all : all.OrderByDescending(s => s.Value.Opened).Take(Limit).ToDictionary(s => s.Key, s => s.Value);
-}
-
-/// <summary>A recent folder or solution as a list shows it: where it is, its name, its path with the home folder as ~,
-/// and whether the last look at the disk found it gone (<see cref="RecentPlaces"/>).</summary>
-public sealed record RecentRow(string Path, string Name, string Shown, bool Missing)
-{
-    public static RecentRow Of(string path, RecentSolution entry) => new(path, entry.Name, Home(path), RecentPlaces.IsMissing(path));
-
-    /// <summary>Its line in a menu: its name and where it is, one gone from disk marked as the Welcome screen marks it.</summary>
-    public Words Line => Missing ? WindowWords.RecentMissing(Name, Shown) : Words.Verbatim($"{Name} – {Shown}");
-
-    /// <summary>A path under the home folder, shown from ~.</summary>
-    public static string Home(string path) => PathNames.FromHome(path, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 }

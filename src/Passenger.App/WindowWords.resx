@@ -2010,8 +2010,12 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <comment>The status bar and the Welcome screen as a recent folder, solution or project chosen is no longer there.</comment>
   </data>
   <data name="RecentMissing" xml:space="preserve">
-    <value>{name} (missing) – {path}</value>
-    <comment>A recent solution's line in a menu where its file or folder is no longer there: its name and where it was, marked as the Welcome screen's rows are (Missing).</comment>
+    <value>{name} (missing)</value>
+    <comment>A recent solution's line in a menu where its file or folder is no longer there: its name, with the folder that tells it from another of its name where there is one (RecentApart), marked as the Welcome screen's rows are (Missing).</comment>
+  </data>
+  <data name="RecentApart" xml:space="preserve">
+    <value>{name} – {where}</value>
+    <comment>A recent solution in a list of them (the Welcome screen, a menu, the Windows taskbar's list, the macOS Dock's) where another has its name: its name, then the last names of the folder it is in, as many as tell the two apart (Shop – orders/src).</comment>
   </data>
   <data name="NotReopened" xml:space="preserve">
     <value>{name} was not reopened: {path} no longer exists</value>

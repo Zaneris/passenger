@@ -91,7 +91,7 @@ public static class RecentShortcuts
     private static List<NativeMenuItemBase> DockItems(IReadOnlyList<(string Path, RecentShortcut Shortcut)> recent)
     {
         List<NativeMenuItemBase> items = [];
-        foreach (((string path, _), RecentShortcut shortcut) in recent.Zip(RecentShortcut.ToldApart(recent, RecentRow.Home)))
+        foreach ((string path, RecentShortcut shortcut) in recent)
         {
             NativeMenuItem item = new(NativeWords(shortcut.Title)) { ToolTip = shortcut.Tip };
             item.Click += (_, _) => PassengerApp.Front?.OpenRecent(path);

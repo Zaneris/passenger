@@ -225,7 +225,7 @@ public partial class MainWindow
             }
             foreach (RecentRow row in recent)
             {
-                MenuItem item = ToolWindows.ListMenus.Item(row.Line, () => OpenRecent(row.Path));
+                MenuItem item = FlyoutListed(RecentItem(row));
                 listed.Add((row.Path, item));
                 items.Add(item);
             }
@@ -252,7 +252,7 @@ public partial class MainWindow
     /// <summary>The recent folders, solutions and projects, the newest first, each marked where the last look found it gone
     /// from disk (<see cref="LookAtRecentAsync"/>); none in a window that keeps no state.</summary>
     public IReadOnlyList<RecentRow> RecentSolutions =>
-        keepsWorkspace ? [.. state!.Recent.Value.Newest().Select(recent => RecentRow.Of(recent.Path, recent.Entry))] : [];
+        keepsWorkspace ? RecentRow.Of(state!.Recent.Value, RecentPlaces.IsMissing) : [];
 
     /// <summary>Looks at each recent one on disk off the window's thread (<see cref="RecentPlaces"/>), as the list changes, the
     /// window comes in front, the project menu opens and Git's worktrees change: each marked where it is gone, in every
@@ -365,8 +365,7 @@ public partial class MainWindow
 
     /// <summary>The recent folders, solutions and projects as the system's lists outside the window give them, the newest
     /// first, those the last look found gone left out, each with its path; none in a window that keeps no state.</summary>
-    public IEnumerable<(string Path, RecentShortcut Shortcut)> Shortcuts =>
-        RecentShortcut.Recent(RecentSolutions.Select(row => (row.Path, row.Name)), path => !RecentPlaces.IsMissing(path));
+    public IEnumerable<(string Path, RecentShortcut Shortcut)> Shortcuts => RecentShortcut.Recent(RecentSolutions);
 
     /// <summary>Forgets the recent ones the person took off the taskbar's jump list, as Forget on the Welcome screen does,
     /// leaving that list to the change under way.</summary>
@@ -394,7 +393,8 @@ public partial class MainWindow
         {
             return;
         }
-        (RecentRow Row, Task<bool> There)[] looked = [.. open.Select(one => (RecentRow.Of(one.Path, one.Entry), BackgroundWork.Run(() => Directory.Exists(one.Path) || File.Exists(one.Path))))];
+        Dictionary<string, RecentRow> rows = RecentSolutions.ToDictionary(row => row.Path);
+        (RecentRow Row, Task<bool> There)[] looked = [.. open.Select(path => (rows[path], BackgroundWork.Run(() => Directory.Exists(path) || File.Exists(path))))];
         // Shown now, it would flash by before the first project.
         Welcome.IsVisible = false;
         await BackgroundWork.Run(() => Task.WhenAny(Task.WhenAll(looked.Select(one => one.There)), Task.Delay(ReopensWithin)));
@@ -438,7 +438,7 @@ public partial class MainWindow
         {
             return;
         }
-        Words said = gone.Select(row => WindowWords.NotReopened(row.Name, row.Shown)).Aggregate(Clauses.Below);
+        Words said = gone.Select(row => WindowWords.NotReopened(row.Title, row.Shown)).Aggregate(Clauses.Below);
         bool opened = FolderHeld is not null;
         NotReopenedBanner.Say(opened ? said : null);
         SayOnWelcome(opened ? null : said);
@@ -477,7 +477,10 @@ public partial class MainWindow
         return lastFolder is not null && Directory.Exists(lastFolder) ? lastFolder : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     }
 
-    /// <summary>File, Recent Solutions: each but those open in a window, newest first, by name and where it is.</summary>
+    /// <summary>A recent one's item in a menu, its tip saying where it is.</summary>
+    private ListedItem RecentItem(RecentRow row) => new(row.Line, () => OpenRecent(row.Path)) { Tip = Words.Verbatim(row.Shown) };
+
+    /// <summary>File, Recent Solutions, and the project menu's: each but those open in a window, newest first.</summary>
     private IReadOnlyList<RecentRow> RecentMenu() =>
         [.. RecentSolutions.Where(r => !PassengerApp.Windows.Append(this).Distinct().Any(w => w.Folder is { } open
                 && (PathNames.Same(r.Path, open) || PathNames.Same(r.Path, w.WorkspaceModel?.OpenedAs ?? string.Empty))))];

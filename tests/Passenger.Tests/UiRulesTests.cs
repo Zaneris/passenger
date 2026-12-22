@@ -100,6 +100,21 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         static string Shown(TextBlock label) => string.Concat(label.TextLayout.TextLines.SelectMany(l => l.TextRuns).Select(r => r.Text.ToString()));
     }
 
+    /// <summary>A list of recent solutions takes them as <see cref="Passenger.App.Welcome.RecentRow"/> words and marks them:
+    /// the name kept with one is read only where the rows are made and the list is kept, so a list added later has no other
+    /// to word one by.</summary>
+    [Fact]
+    public void Recent_solutions_are_worded_only_where_their_rows_are_made()
+    {
+        System.Reflection.MethodInfo name = typeof(Passenger.App.Welcome.RecentSolution).GetProperty(nameof(Passenger.App.Welcome.RecentSolution.Name))!.GetMethod!;
+        Type[] own = [typeof(Passenger.App.Welcome.RecentRow), typeof(Passenger.App.Welcome.RecentSolutionsState), typeof(Passenger.App.Welcome.RecentSolution)];
+        List<string> readers = [.. typeof(Passenger.App.Welcome.RecentRow).Assembly.GetTypes()
+            .Where(type => BuiltCalls.Declared(type).Any(method => BuiltCalls.Of(method).Any(call => call.Called == name))).Select(type => BuiltCalls.Outermost(type)).Distinct().Select(type => type.Name)];
+        Assert.Contains(nameof(Passenger.App.Welcome.RecentRow), readers);
+        string[] elsewhere = [.. readers.Except(own.Select(type => type.Name))];
+        Assert.True(elsewhere.Length == 0, $"{string.Join(", ", elsewhere)} words a recent solution by the name kept with it, where RecentRow.Title tells it from the others in every list");
+    }
+
     /// <summary>The lines of src's C# giving a label cut at its end (ListRow's beside or detail words given no path, or one
     /// cut by a character's or a word's ellipsis) words the line shows to be a path: what Passenger shows a path by, a
     /// file's folder, or a value named a folder.</summary>

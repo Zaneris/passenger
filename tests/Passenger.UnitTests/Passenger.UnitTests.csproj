@@ -228,10 +228,9 @@
     <EmbeddedResource Include="../../src/Passenger.App/CrashText.resx" LogicalName="Passenger.App.CrashText.resources" WordsNamespace="Passenger.App" />
   </ItemGroup>
 
-  <!-- The recent ones as the taskbar's jump list and the Dock's menu list them, a mapping alone, and freedesktop's
-       recently used list as Passenger changes it, as XML. -->
+  <!-- What tells the entries of a list apart that share a name, from names and paths alone, and freedesktop's recently used
+       list as Passenger changes it, as XML. -->
   <ItemGroup>
-    <Compile Include="../../src/Passenger.App/Welcome/RecentShortcut.cs" Link="App/RecentShortcut.cs" />
     <Compile Include="../../src/Passenger.App/Workspace/NamesApart.cs" Link="App/NamesApart.cs" />
     <Compile Include="../../src/Passenger.App/Welcome/RecentlyUsed.cs" Link="App/RecentlyUsed.cs" />
   </ItemGroup>

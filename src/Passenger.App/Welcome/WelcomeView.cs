@@ -307,7 +307,7 @@ public sealed class WelcomeView : UserControl
         int at = Math.Max(0, list.SelectedIndex);
         bool focused = list.IsKeyboardFocusWithin;
         string[] words = Query.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        List<RecentRow> shown = [.. all.Where(row => words.All(w => Matches(row, w)))];
+        List<RecentRow> shown = [.. all.Where(row => words.All(row.Matches))];
         list.ItemsSource = shown;
         int chosen = was is null ? -1 : shown.FindIndex(r => r.Path == was.Path);
         list.SelectedIndex = shown.Count == 0 ? -1 : chosen >= 0 ? chosen : Math.Min(at, shown.Count - 1);
@@ -320,11 +320,6 @@ public sealed class WelcomeView : UserControl
         }
     }
 
-    /// <summary>A word typed names a row by its name (CamelHumps too) or anywhere in its path.</summary>
-    private static bool Matches(RecentRow row, string word) =>
-        row.Name.Contains(word, StringComparison.OrdinalIgnoreCase) || row.Shown.Contains(word, StringComparison.OrdinalIgnoreCase)
-        || FuzzyMatch.Score(word, row.Name) is not null;
-
     private void OpenChosen()
     {
         if (Selected is { } chosen)
@@ -334,16 +329,16 @@ public sealed class WelcomeView : UserControl
     }
 
     /// <summary>A recent solution's row, its kind at its end, Missing for one no longer on disk.</summary>
-    private static Control Row() => Row<RecentRow>(row => (row.Name, Words.Verbatim(row.Name), row.Shown, Kind(row.Path), row.Missing));
+    private static Control Row() => Row<RecentRow>(row => (row.Initials, row.Title, row.Shown, Kind(row.Path), row.Missing));
 
     /// <summary>A worktree's row: what it has checked out over where it is, its main one or one another window shows said at
     /// its end.</summary>
-    private static Control WorktreeRow() => Row<WorktreeRow>(row => (row.Worktree.Name, row.Label, RecentRow.Home(row.Worktree.Folder),
+    private static Control WorktreeRow() => Row<WorktreeRow>(row => (MainWindow.Initials(row.Worktree.Name), row.Label, RecentRow.Home(row.Worktree.Folder),
         row.Elsewhere ? VcsWords.OpenInAnotherWindow : row.Worktree.IsMain ? WelcomeWords.MainWorktree : WelcomeWords.Worktree, false));
 
-    /// <summary>A row of the page's lists: the badge of the initials of what it is called, its name over where it is, its
-    /// kind, and Missing for one no longer on disk, its name and badge muted.</summary>
-    private static Control Row<T>(Func<T, (string Called, Words Name, string Where, Words Kind, bool Missing)> read)
+    /// <summary>A row of the page's lists: its initials' badge, its name over where it is, its kind, and Missing for one no
+    /// longer on disk, its name and badge muted.</summary>
+    private static Control Row<T>(Func<T, (string Initials, Words Name, string Where, Words Kind, bool Missing)> read)
         where T : class
     {
         Border badge = Tags.Initials(out TextBlock letters);
@@ -362,8 +357,8 @@ public sealed class WelcomeView : UserControl
         ShrinkingRow line = new() { Classes = { StyleClasses.WelcomeRow }, Children = { badge, named, kind, gone } };
         return line.Showing<T>(shown =>
         {
-            (string called, Words said, string at, Words sort, bool missing) = read(shown);
-            letters.Text = MainWindow.Initials(called);
+            (string initials, Words said, string at, Words sort, bool missing) = read(shown);
+            letters.Text = initials;
             badge.Classes.Set(StyleClasses.Missing, missing);
             ShownWords.Set(name, TextBlock.TextProperty, said);
             name.Classes.Set(StyleClasses.Muted, missing);

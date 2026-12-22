@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Reflection.Emit;
 
-namespace Passenger.UnitTests;
+namespace Passenger.TestTables;
 
 /// <summary>What built code calls, read from its IL, for the rules held to what a method's code does: each method it calls,
 /// makes or takes as a delegate, with the field or method the instruction just before it names, which pushed the call's

@@ -161,7 +161,7 @@ public sealed class JumpListTests
         advanced.SetValue(RecentItemsShown, recentItems ? 1 : 0, RegistryValueKind.DWord);
         try
         {
-            string? refused = WindowsJumpList.Set(RecentShortcut.Recent(newest, _ => true), [RecentShortcuts.NewWindow], removed.AddRange, appId);
+            string? refused = WindowsJumpList.Set(RecentShortcut.Recent(RecentRow.Of(new RecentSolutionsState { Solutions = newest.Select((one, i) => (one.Path, Entry: new RecentSolution { Name = one.Name, Opened = DateTimeOffset.UnixEpoch.AddDays(newest.Length - i) })).ToDictionary(one => one.Path, one => one.Entry) }, _ => false)), [RecentShortcuts.NewWindow], removed.AddRange, appId);
             return (refused, (IReadOnlyList<string>)removed);
         }
         finally

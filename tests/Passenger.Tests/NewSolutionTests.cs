@@ -316,7 +316,7 @@ public sealed class NewSolutionTests : IDisposable
         Assert.Contains("static void Main", File.ReadAllText(Path.Combine(folder, "Greeter", "Program.cs")), StringComparison.Ordinal);
         Assert.Equal(["Greeter"], window.WorkspaceModel!.Projects.Select(p => p.Name));
         Assert.Equal(solution, window.RecentSolutions[0].Path);
-        Assert.Equal("Greeter", window.RecentSolutions[0].Name);
+        Assert.Equal("Greeter", window.RecentSolutions[0].Title.Shown);
 
         Ui.WaitFor(() => !window.IsBuilding, "the new solution's build", TimeSpan.FromMinutes(3));
         Assert.True(File.Exists(Path.Combine(folder, "Greeter", "bin", "Debug", framework, "Greeter.dll")), $"The new solution was not built: {Ui.Said(window)}");
