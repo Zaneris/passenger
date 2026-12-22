@@ -536,7 +536,8 @@ pointer's "never" is a rule.
   written through `TypeNames.Short`, a frame `FrameNames` (`FrameRow.IsOwn`), a place `DebugModel.PlaceShown`, a thread
   `ThreadNames`, a value's text `ManagedDebugger_ValueTexts`, a value with its name `InlineValues`, a [DebuggerDisplay]
   `DisplayFormat` (DebuggerRulesTests); own code is `ModuleInfo.IsOwn`; an exception is read from what it stores, a
-  getter or `ToString` only where that can't be; a step through a recording goes by `MomentSteps`, its time by
+  getter or `ToString` only where that can't be; a step through a recording goes by `MomentSteps`,
+  where Step Back goes said by its tip, over the values only where `QuietFrame.Surprises`, its time by
   `RecorderClock` and `ProgramHolds`; a library's types are shown as `DapTypePresentation` says, never by engine code
   naming a library, a debugger view made through the constructor taking the value (`ManagedDebugger.ConstructorTaking`),
   never the first `.ctor` by name, as the runtime runs a constructor on any object given it; a program's Debug and Trace lines reach its Debug tab only as `DapOutputCategories.ProgramLog`
