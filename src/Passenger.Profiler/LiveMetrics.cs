@@ -89,6 +89,8 @@ public sealed class LiveMetrics : IAsyncDisposable
         HashSet<string> asked = new(meters, StringComparer.Ordinal);
         List<MetricReading> interval = [];
         HashSet<string> told = new(StringComparer.Ordinal);
+        Dictionary<(string Meter, string Instrument), string> types = [];
+        Dictionary<(string Meter, string Instrument, string Tags), double> dips = [];
         source.Dynamic.All += data =>
         {
             if (data.ProviderName != Provider)
@@ -97,7 +99,7 @@ public sealed class LiveMetrics : IAsyncDisposable
             }
             if (Read(data, session) is { } reading)
             {
-                interval.Add(reading);
+                interval.Add(Leveled(data, reading, types, dips));
             }
             // CollectionStop, a stop of its task as the trace names it.
             else if (data.EventName is "Collection/Stop" or "CollectionStop" && Ours(data, session) && interval.Count > 0)
@@ -105,16 +107,47 @@ public sealed class LiveMetrics : IAsyncDisposable
                 heard.Collected([.. interval]);
                 interval.Clear();
             }
-            else if (data.EventName == "InstrumentPublished" && Ours(data, session) && data.PayloadByName("meterName") is string meter
-                && !asked.Contains(meter) && told.Add(meter))
+            else if (data.EventName == "InstrumentPublished" && Ours(data, session) && data.PayloadByName("meterName") is string meter)
             {
-                heard.Published(meter);
+                if (data.PayloadByName("instrumentName") is string instrument && data.PayloadByName("instrumentType") is string type)
+                {
+                    types[(meter, instrument)] = type;
+                }
+                if (!asked.Contains(meter) && told.Add(meter))
+                {
+                    heard.Published(meter);
+                }
             }
             else if (Refusal(data, session) is { } why)
             {
                 heard.Refused(why);
             }
         };
+    }
+
+    /// <summary>A count of things under way as its runtime tells a plain up-down counter's level: the sum of the deltas it
+    /// heard, from nothing, since this session began — not the level the count stood at then. The backtick keeps an
+    /// observable one out, whose type is named ObservableUpDownCounter and whose level the app itself reports.</summary>
+    private const string UpDownCounter = "UpDownCounter`";
+
+    /// <summary>A reading of a count of things under way, raised by the least dip of its series below zero: a thing under
+    /// way as the reading starts is counted as it ends and not as it began (its coming was never heard), which dips the
+    /// sum below zero without the count's doing, so the dip is the level the count stood at when the session began — held
+    /// for the series and taken off every reading of it, so one after stands as far above it. An instrument whose level
+    /// the app itself reports (an observable one, a gauge) is told as it is, below zero included.</summary>
+    private static MetricReading Leveled(TraceEvent data, MetricReading reading, Dictionary<(string Meter, string Instrument), string> types,
+        Dictionary<(string Meter, string Instrument, string Tags), double> dips)
+    {
+        if (data.EventName != "UpDownCounterRateValuePublished" || reading.Kind != MetricKind.Gauge
+            || types.GetValueOrDefault((reading.Meter, reading.Instrument)) is not { } type
+            || !type.StartsWith(UpDownCounter, StringComparison.Ordinal))
+        {
+            return reading;
+        }
+        (string Meter, string Instrument, string Tags) series = (reading.Meter, reading.Instrument, reading.Tags);
+        double dip = Math.Min(dips.GetValueOrDefault(series), reading.Value);
+        dips[series] = dip;
+        return dip < 0 ? reading with { Value = reading.Value - dip } : reading;
     }
 
     private static bool Ours(TraceEvent data, string session) => data.PayloadByName("sessionId") as string == session;
