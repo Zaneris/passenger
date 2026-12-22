@@ -6,6 +6,7 @@ using Avalonia.Controls.Chrome;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
@@ -83,6 +84,8 @@ public partial class MainWindow
         ToolbarEnd.Margin = new Thickness(inBar ? BarRoom : 0, 0, 0, 0);
         if (row)
         {
+            // The gaps between its buttons, and one greyed, take a press as the buttons do: beside them alone the row moves the window.
+            tools.Background = inBar ? null : Brushes.Transparent;
             if (!inBar)
             {
                 ToolRowHost.Children.Insert(0, tools);

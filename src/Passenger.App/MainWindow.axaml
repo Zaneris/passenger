@@ -138,8 +138,9 @@
             </Panel>
         </Border>
 
-        <!-- The toolbar in a row of its own, starting at the left (MainWindow.Toolbar.cs), on the title bar's ground. -->
-        <Border Name="ToolRow" Classes="titleBar toolRow" Grid.Row="1" IsVisible="False">
+        <!-- The toolbar in a row of its own, starting at the left (MainWindow.Toolbar.cs), on the title bar's ground, whose
+             empty space moves the window as the title bar's does. -->
+        <Border Name="ToolRow" Classes="titleBar toolRow" Grid.Row="1" IsVisible="False" PointerPressed="OnToolbarPressed">
             <Panel Name="ToolRowHost">
                 <app:ThemeBackdrop Place="Frame" />
             </Panel>

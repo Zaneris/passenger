@@ -30,6 +30,7 @@ public sealed class TitleBarTests : IDisposable
     {
         Flow.StepApart<TitleBarTests>("the toolbar is the title bar whose empty space moves the window and a double click on it maximizes it", t => t.The_toolbar_is_the_title_bar_whose_empty_space_moves_the_window_and_a_double_click_on_it_maximizes_it());
         Flow.StepApart<TitleBarTests>("the main menus titles on the bar keep their clicks and the space beside them still moves the window", t => t.The_main_menus_titles_on_the_bar_keep_their_clicks_and_the_space_beside_them_still_moves_the_window());
+        Flow.StepApart<TitleBarTests>("the toolbars own row under the bar moves the window where it is empty and never by what stands in it", t => t.The_toolbars_own_row_under_the_bar_moves_the_window_where_it_is_empty_and_never_by_what_stands_in_it());
     }
 
     private void The_toolbar_is_the_title_bar_whose_empty_space_moves_the_window_and_a_double_click_on_it_maximizes_it()
@@ -93,6 +94,62 @@ public sealed class TitleBarTests : IDisposable
             }
             Assert.Equal(OperatingSystem.IsWindows() ? WindowDecorationsElementRole.TitleBar : null, ChromeAt(window, EmptySpace(window)));
             window.Close();
+        }
+        finally
+        {
+            MainWindow.SystemMenuBar = OperatingSystem.IsMacOS();
+        }
+    }
+
+    private void The_toolbars_own_row_under_the_bar_moves_the_window_where_it_is_empty_and_never_by_what_stands_in_it()
+    {
+        // The menus on the title bar, as on Windows and Linux, so the row stands under it.
+        MainWindow.SystemMenuBar = false;
+        try
+        {
+            MainWindow window = Open(width: 1600);
+            Assert.SkipUnless(window.TitleBarMerged, $"This desktop keeps the system's title bar: {TitleBars.NotOnThisDesktop}");
+            window.ApplySettings(window.Settings with { Toolbar = ToolbarPlace.Row });
+            Ui.Settle();
+            Border row = Find<Border>(window, "ToolRow");
+            Rect whole = Placed(window, row);
+            (string? Name, Rect At, bool Greyed)[] shown = [.. row.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Opacity > 0).Select(b => (b.Name, Placed(window, b), !b.IsEffectivelyEnabled)).OrderBy(b => b.Item2.Left)];
+            Assert.True(shown.Length > 10 && shown.Any(b => b.Greyed), $"The row shows {string.Join(", ", shown.Select(b => b.Name))}, {shown.Count(b => b.Greyed)} of them greyed");
+
+            // A greyed button is as much a button as one that takes the press, and what is between two is no empty room.
+            List<string> moving = [];
+            foreach ((string? name, Rect at, bool greyed) in shown)
+            {
+                Press(name, at.Center, pressed: greyed);
+            }
+            foreach (((string? before, Rect left, _), (string? after, Rect right, _)) in shown.Zip(shown.Skip(1)))
+            {
+                Press($"the gap between {before} and {after}", new Point((left.Right + right.Left) / 2, left.Center.Y), pressed: true);
+            }
+            Assert.True(moving.Count == 0, $"The window is taken hold of by {string.Join(", ", moving)}");
+
+            Point empty = new((shown[^1].At.Right + whole.Right) / 2, whole.Center.Y);
+            Assert.Equal(OperatingSystem.IsWindows() ? WindowDecorationsElementRole.TitleBar : null, ChromeAt(window, empty));
+            Click(window, empty);
+            Assert.True(window.MovesStarted == 1, "A press on the toolbar's row where it is empty did not move the window, as one on the title bar over it does");
+            WindowState? doubled = TitleBars.DoubleClicked(WindowState.Normal);
+            DoubleClick(window, empty);
+            Assert.Equal(doubled ?? WindowState.Normal, window.WindowState);
+            window.WindowState = WindowState.Normal;
+            window.Close();
+
+            void Press(string? what, Point at, bool pressed)
+            {
+                int moves = window.MovesStarted;
+                if (pressed)
+                {
+                    Click(window, at);
+                }
+                if (window.MovesStarted != moves || ChromeAt(window, at) != WindowDecorationsElementRole.User)
+                {
+                    moving.Add($"{what} at {at}, which is {ChromeAt(window, at)?.ToString() ?? "nothing"} to Windows and started {window.MovesStarted - moves} moves");
+                }
+            }
         }
         finally
         {
@@ -216,6 +273,8 @@ public sealed class TitleBarTests : IDisposable
         Ui.Settle();
         return window;
     }
+
+    private static Rect Placed(MainWindow window, Control control) => new(control.TranslatePoint(default, window) ?? default, control.Bounds.Size);
 
     private static Border Bar(MainWindow window) => Find<Border>(window, "Toolbar");
 
