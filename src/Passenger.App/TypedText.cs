@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace Passenger.App;
 
@@ -26,6 +27,12 @@ public static class TypedText
             }
         };
     }
+
+    /// <summary>Calls <paramref name="changed"/> a moment after the text of any field in the window changes, whoever changed it,
+    /// for what the window shows of the field with the keys: typing gives it something to undo, and text the code gives it
+    /// (<see cref="Set"/>) leaves it nothing.</summary>
+    public static void HearAny(TopLevel window, Action changed) =>
+        window.AddHandler(TextBox.TextChangedEvent, (_, _) => changed(), RoutingStrategies.Bubble, handledEventsToo: true);
 
     /// <summary>Gives the box text as the code does, which nothing hearing it through <see cref="Hear"/> takes for typing.</summary>
     public static void Set(TextBox box, string? text)

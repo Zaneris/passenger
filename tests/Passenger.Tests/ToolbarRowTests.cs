@@ -213,6 +213,19 @@ public sealed class ToolbarRowTests : IDisposable
         Ui.Settle();
         Assert.True(!undo.IsEnabled && redo.IsEnabled, $"With the one change taken back Undo is {(undo.IsEnabled ? "offered" : "greyed")} and Redo {(redo.IsEnabled ? "offered" : "greyed")}");
 
+        // Words the file holds none of, so no match moves the caret and only the field's own change is heard.
+        Ui.Press(window, Ui.Shortcut(AppActions.Find));
+        TextBox field = Assert.IsAssignableFrom<TextBox>(Focused(window));
+        TypedText.Set(field, string.Empty);
+        Ui.Settle();
+        Assert.True(!undo.IsEnabled && !redo.IsEnabled, $"In a field nobody typed in Undo is {(undo.IsEnabled ? "offered" : "greyed")} and Redo {(redo.IsEnabled ? "offered" : "greyed")}");
+        Ui.Type(window, "Q", "q");
+        Assert.True(undo.IsEnabled, "Undo stays greyed on the toolbar as a field is typed in, though it takes that typing back");
+        TypedText.Set(field, "qqq");
+        Ui.Settle();
+        Assert.True(!field.CanUndo && !undo.IsEnabled, $"With other text given to the field it has {(field.CanUndo ? "typing" : "nothing")} to take back and Undo is {(undo.IsEnabled ? "offered" : "greyed")}");
+        Ui.Press(window, "ESCAPE");
+
         Button(window, "SettingsButton").Focus(NavigationMethod.Tab);
         window.Actions.Run(AppActions.NextRegion);
         Ui.Settle();

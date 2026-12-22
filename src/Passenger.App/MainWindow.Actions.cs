@@ -249,9 +249,10 @@ public partial class MainWindow
         followCaret = new FrameApart(this, FollowActionButtons);
         Editors.CaretMoved += (_, _) => followCaret.Ask();
         Editors.ActiveChanged += (_, _) => followCaret.Ask();
-        // Undo and Redo as well, which go where the keys are and take back the window's commands.
+        // Undo and Redo as well, which go where the keys are, a field whose text changes too, and take back the window's commands.
         Editors.Commands.Ended += (_, _) => followCaret.Ask();
         AddHandler(GotFocusEvent, (_, _) => followCaret.Ask(), RoutingStrategies.Bubble, handledEventsToo: true);
+        TypedText.HearAny(this, followCaret.Ask);
         work.Changed += (_, change) =>
         {
             status.ShowWork(change, work.Latest);

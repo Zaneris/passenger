@@ -56,6 +56,8 @@ public sealed class LiveChangesTests : IDisposable
         List<string> differing = [];
         // A caret between blinks would be a difference.
         using IDisposable steady = SystemMotion.StandIn(new MotionAsked(false, CaretBlink.Steady));
+        // The menus in the window on every system, where Cubicle has the toolbar in a row of its own that moves what is under it.
+        MainWindow.SystemMenuBar = false;
         try
         {
             for (int at = 1; at < Changes.Length; at++)
@@ -94,6 +96,7 @@ public sealed class LiveChangesTests : IDisposable
         finally
         {
             Themes.Apply(Application.Current!, null, null);
+            MainWindow.SystemMenuBar = OperatingSystem.IsMacOS();
         }
         Assert.True(differing.Count == 0, "A window changed as it stands draws otherwise than one started so, so a person whose theme or language changes sees "
             + $"colours, places or words of the one before (a token through Tokens.Follow or its resource, words through ShownWords; pictures in {pictures}):\n{string.Join("\n", differing)}");
@@ -101,7 +104,7 @@ public sealed class LiveChangesTests : IDisposable
 
         string Started(string name, int to) => Path.Combine(pictures, $"{name} started in {Changes[to].What}.png");
 
-        void Compare(string name, Control shown, int to, string how)
+        void Compare(string name, Window shown, int to, string how)
         {
             string changed = Path.Combine(pictures, $"{name} changed to {Changes[to].What} {how}.png");
             Take(shown, changed);
@@ -112,9 +115,9 @@ public sealed class LiveChangesTests : IDisposable
         }
     }
 
-    /// <summary>Opens a window as the process stands and shows each thing in it in turn, handing each its name, what is
-    /// pictured (the window, a popup alone) and, for a tool window, how it is hidden and shown again.</summary>
-    private void Walk(Action<string, Control, (Action Hide, Action Show)?> at)
+    /// <summary>Opens a window as the process stands and shows each thing in it in turn, handing each its name, the
+    /// window it is pictured in and, for a tool window, how it is hidden and shown again.</summary>
+    private void Walk(Action<string, Window, (Action Hide, Action Show)?> at)
     {
         // So wide that a commit's hash fits beside its details' scrollbar: wrapped for the bar's room, it takes a line that keeps the bar.
         MainWindow window = Ui.OpenFolder(folder, width: 1500, height: 720, languageServer: false, autosaves: false,
@@ -151,7 +154,8 @@ public sealed class LiveChangesTests : IDisposable
                 Ui.Press(window, Ui.Shortcut(popup));
                 window.KeyTextInput("be");
                 Ui.Settle();
-                at(popup, PopupFrame.FrameOf(window.Popups.Open ?? throw new InvalidOperationException($"{popup} opened no popup"))!, null);
+                Assert.True(window.Popups.Open is not null, $"{popup} opened no popup");
+                at(popup, window, null);
                 Ui.Press(window, "ESCAPE");
             }
             SettingsDialog settings = window.ShowSettings();
@@ -174,7 +178,7 @@ public sealed class LiveChangesTests : IDisposable
     }
 
     /// <summary>A tool window's table of dates, whose words the grid lays out and draws itself.</summary>
-    private static void ShowTable(Action<string, Control, (Action Hide, Action Show)?> at)
+    private static void ShowTable(Action<string, Window, (Action Hide, Action Show)?> at)
     {
         TableColumn<DateTimeOffset>[] columns = [new(ContainerWords.StatsContainer, day => Moments.Words(day, MomentParts.Long).Shown)];
         ColumnTitles titles = ColumnTitles.Of("*", [columns[0].Title]);
@@ -192,22 +196,11 @@ public sealed class LiveChangesTests : IDisposable
     /// <summary>The most pixels a picture differs in from another of the same window, a few of an edge drawn again.</summary>
     private const int EdgePixels = 8;
 
-    /// <summary>Pictures a window, or a part of one, as it is drawn.</summary>
-    private static void Take(Control shown, string path)
+    /// <summary>Pictures a window as it is drawn, whole, so what stands in it otherwise differs however little of it changed.</summary>
+    private static void Take(Window shown, string path)
     {
-        TopLevel window = TopLevel.GetTopLevel(shown)!;
-        using Avalonia.Media.Imaging.WriteableBitmap frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("The window has drawn no frame.");
+        using Avalonia.Media.Imaging.WriteableBitmap frame = shown.CaptureRenderedFrame() ?? throw new InvalidOperationException("The window has drawn no frame.");
         frame.Save(path, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
-        if (shown == window)
-        {
-            return;
-        }
-        PixelRect part = PixelRect.FromRect(new Rect(shown.TranslatePoint(default, window)!.Value, shown.Bounds.Size), window.RenderScaling);
-        using SKBitmap whole = SKBitmap.Decode(path);
-        using SKBitmap cut = new();
-        Assert.True(whole.ExtractSubset(cut, SKRectI.Create(part.X, part.Y, part.Width, part.Height)), $"{shown.Name} lies outside its window at {part}");
-        using FileStream file = File.Create(path);
-        cut.Encode(file, SKEncodedImageFormat.Png, 100);
     }
 
     /// <summary>How many pixels two pictures plainly differ in, and the least box they lie in: every one where their sizes differ.</summary>
