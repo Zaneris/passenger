@@ -492,12 +492,12 @@ public partial class MainWindow
             ActionButtons.Ring(ProblemsWindow.Refresh, analysing);
         }
         (string brush, string text, Words tip) = !settings.SolutionWideAnalysis
-            ? (TokenKeys.TextMuted, string.Empty, WindowWords.AnalysisOffTip)
+            ? (TokenKeys.StatusBar_Icon, string.Empty, WindowWords.AnalysisOffTip)
             : analysing
-                ? (TokenKeys.Test_Passed, errors > 0 ? Numbers.Said(errors) : string.Empty, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
+                ? (TokenKeys.StatusBar_Passed, errors > 0 ? Numbers.Said(errors) : string.Empty, errors > 0 ? WindowWords.AnalysisUnderWayErrorsTip(errors) : WindowWords.AnalysisUnderWayTip)
             : errors == 0
-                ? (TokenKeys.Test_Passed, string.Empty, WindowWords.AnalysisNoErrorsTip)
-                : (TokenKeys.Error, Numbers.Said(errors), WindowWords.AnalysisErrorsTip(errors));
+                ? (TokenKeys.StatusBar_Passed, string.Empty, WindowWords.AnalysisNoErrorsTip)
+                : (TokenKeys.StatusBar_Error, Numbers.Said(errors), WindowWords.AnalysisErrorsTip(errors));
         AnalysisIcon.Bind(PathIcon.ForegroundProperty, AnalysisIcon.GetResourceObservable(brush));
         AnalysisIcon.IsVisible = !analysing;
         AnalysisWorking.IsVisible = analysing;

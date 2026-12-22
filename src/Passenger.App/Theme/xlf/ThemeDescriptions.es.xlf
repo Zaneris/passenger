@@ -3,8 +3,8 @@
   <file datatype="xml" source-language="en" target-language="es" original="../ThemeDescriptions.resx">
     <body>
       <trans-unit id="Cubicle">
-        <source>Calm and dense for long working days: square corners, tight margins and a clear blue accent on cool grays, the explorer docked right and the build's output and the problems below.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sereno y denso para largas jornadas de trabajo: esquinas rectas, márgenes ajustados y un acento azul nítido sobre grises fríos, con el Explorador acoplado a la derecha y la salida de la compilación y los Problemas abajo.</target>
+        <source>Calm and dense for long working days: square corners and tight margins, each panel a box of its own in a cool blue frame, the explorer docked right and the problems below.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sereno y denso para largas jornadas de trabajo: esquinas rectas y márgenes ajustados, cada panel en su propio recuadro sobre un marco azul frío, con el Explorador acoplado a la derecha y los Problemas abajo.</target>
         <note>Cubicle, a theme Passenger carries, described: its words before the first colon show under its picture on the first start, as Passenger's own reads "Roomy and rounded, in deep blues"; a sentence, keep its colon. Written into Theme/BuiltIn/Cubicle.json's descriptions by just words.</note>
       </trans-unit>
       <trans-unit id="HighContrast">

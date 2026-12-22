@@ -342,21 +342,25 @@ THEMES = {
 # The themes Passenger carries beside its own, each with its fonts and default layout (docs/themes.md) as well.
 BUILT_IN = {
     "Cubicle": dict(
-        about="calm and dense for long working days: square corners, tight margins and a clear blue accent on cool grays, "
-              "the explorer docked right and the build's output and the problems below",
+        about="calm and dense for long working days: square corners and tight margins, each panel a box of its own in a cool "
+              "blue frame, the explorer docked right and the problems below",
         shape="square", italic=False,
-        # The open tab joined to the editor under it, its one mark along its top.
-        shapes={"TabShadow": ("BoxShadows", "none"), "TabMark": ("Thickness", "0,3,0,0")},
+        # The open tab joined to its editor, marked along its top; panels apart, a title and a tab's words in as far as a filter.
+        shapes={"TabShadow": ("BoxShadows", "none"), "TabMark": ("Thickness", "0,3,0,0"), "TabEdge": ("Thickness", "1,0,1,0"),
+                "TabPadding": ("Thickness", "8,0,6,0"), "ToolTitleMargin": ("Thickness", "8,0,0,0"),
+                "PanelGap": ("x:Double", "6"), "StatusBarFaint": ("x:Double", "0.85")},
         fonts={"code": {"size": 12}},
         layout={"places": {"rightTop": ["explorer", "commit"], "rightBottom": ["structure", "bookmarks"],
                            "bottomLeft": ["problems", "build", "run", "debug", "tests", "terminal", "find", "requests"]},
                 "open": ["explorer", "problems"], "sizes": {"left": 260, "right": 350},
                 "mainMenu": "bar", "editorTabs": "top", "toolWindows": "tabs", "closedWindows": "leave", "findResults": "window"},
         dark=dict(ground="#1E1F24", text="#DCDEE3", muted="#A0A5AF", accent="#2D70D0", glance="#6AAAF5",
+                  frame="#1D2E4E", header="#22304A", active="#2B4470", edge="#41598A", bar="#2458B8", paused="#A84300",
                   red="#F07B7B", orange="#E8A272", yellow="#E6D9A2", green="#8CC97E", cyan="#62C9B5", blue="#7AAEEB",
                   purple="#C6A0E6", pink="#E094C4", comment="#6EAA62", member="#A9CFF2", string="#E0A584",
                   number="#B9D9A4", method="#E6DCAB"),
         light=dict(ground="#FBFCFE", text="#1E2228", muted="#575E68", accent="#1F66C9", glance="#1F66C9",
+                   frame="#CCD8F0", header="#DCE4F4", active="#BFD0F0", edge="#9FB1D8", bar="#1F5FBF", paused="#A84300",
                    red="#C22B2B", orange="#A84A12", yellow="#806000", green="#2E7D32", cyan="#127A86", blue="#1A55C2",
                    purple="#7442B8", pink="#A6327E", comment="#3E7B39", member="#22548F", string="#A3361B",
                    number="#8A2F9E", method="#6E4E00"),
@@ -462,6 +466,29 @@ def file_icons(hue, text, muted, grounds, dark, least):
     return {f"Passenger.FileIcon.{name}": legible(colour, grounds, least, dark) for name, colour in icons.items()}
 
 
+def status_bar(t, hue, p, words, marks):
+    """The status bar's colours on a ground of its own (the palette's bar, and paused while a debugged program is): white
+    words, and the theme's hues lightened until each reads on both grounds."""
+    white, bars = "#FFFFFF", [p["bar"], p["paused"]]
+    hover = wash("#000000", 0x2E)
+    t["Passenger.StatusBar"], t["Passenger.StatusBar.Paused"] = bars
+    t["Passenger.StatusBar.Text"] = legible(mix(white, p["bar"], 0.06), bars + [over(hover, b) for b in bars], words, True)
+    t["Passenger.StatusBar.TextHover"] = white
+    t["Passenger.StatusBar.Icon"] = t["Passenger.StatusBar.Text"]
+    t["Passenger.StatusBar.Hover"] = hover
+    t["Passenger.StatusBar.Link"] = legible(mix(hue("blue"), white, 0.7), bars, words, True)
+    t["Passenger.StatusBar.Error"] = legible(mix(hue("red"), white, 0.55), bars, words, True)
+    t["Passenger.StatusBar.Warning"] = legible(mix(hue("yellow"), white, 0.4), bars, words, True)
+    t["Passenger.StatusBar.Passed"] = legible(mix(hue("green"), white, 0.55), bars, marks, True)
+    t["Passenger.StatusBar.NotRun"] = legible(mix(white, p["bar"], 0.3), bars, marks, True)
+    t["Passenger.StatusBar.Working"] = white
+    t["Passenger.StatusBar.Focus"] = white
+    # An agent's question stands out turned over: the bar's colour on white.
+    t["Passenger.StatusBar.Asking"] = white
+    t["Passenger.StatusBar.AskingHover"] = mix(white, p["bar"], 0.12)
+    t["Passenger.StatusBar.AskingText"] = legible(p["bar"], [white, t["Passenger.StatusBar.AskingHover"]], words, False)
+
+
 def variant(theme, p, dark):
     t = {}
     # The least contrast a colour is nudged to: words' (WCAG AA's 4.5:1 and a margin), and marks' and edges' (3:1).
@@ -482,6 +509,9 @@ def variant(theme, p, dark):
         frame, panel = shift(editor, -0.075), shift(editor, -0.03)
         field = lst = button = popup = shift(editor, 0.02) if lightness(editor) < 0.98 else editor
         divider = shift(frame, -0.04)
+    if "frame" in p:
+        # A frame of a hue of its own round the neutral panels, apart from them in lightness either way.
+        frame, divider = p["frame"], shift(p["frame"], -0.04)
     for a, b in ((frame, panel), (panel, editor), (frame, editor)):
         assert abs(cielab_l(a) - cielab_l(b)) >= 2.5, f"{theme['name']}: grounds {a} and {b} are too close in lightness"
 
@@ -490,7 +520,7 @@ def variant(theme, p, dark):
         else (wash(text, 0x12), wash(text, 0x21))
 
     accent = p["accent"]
-    white, black = "#FFFFFF", shift(frame, -0.03) if dark else "#141414"
+    white, black = "#FFFFFF", (shift(editor, -0.07) if "frame" in p else shift(frame, -0.03)) if dark else "#141414"
     accent_text = white if ratio(white, accent) >= ratio(black, accent) else black
     accent = legible(accent, [accent_text], T, accent_text != white)
     accent = legible(accent, [panel], round(M - 0.05, 2), dark)
@@ -505,6 +535,12 @@ def variant(theme, p, dark):
     text_grounds = [panel, frame, field, popup, lst, hovered, over(hover, frame), over(selected, panel), row,
                     editor, button]
     glance = p["glance"]
+    # A tool window's header in a tint of its own, its words and icons read on it too.
+    if "header" in p:
+        text_grounds += [p["header"], p["active"]]
+        t["Passenger.ToolHeader"], t["Passenger.ToolHeaderActive"] = p["header"], p["active"]
+    if "edge" in p:
+        t["Passenger.PanelEdge"] = p["edge"]
 
     t["Passenger.Frame"] = frame
     t["Passenger.Panel"] = panel
@@ -541,7 +577,8 @@ def variant(theme, p, dark):
     t["Passenger.TextDisabled"] = mix(panel, text, 0.36)
     t["Passenger.DisabledBorder"] = t["Passenger.Separator"]
     marks = [panel, frame, popup, editor, hovered]
-    t["Passenger.Icon"] = legible(mix(text, muted, 0.5), marks + [past, row], M, dark)
+    headers = [p["header"], p["active"]] if "header" in p else []
+    t["Passenger.Icon"] = legible(mix(text, muted, 0.5), marks + headers + [past, row], M, dark)
     link = legible(hue("blue"), marks + [past, row], T, dark)
     t["Passenger.Link"] = link
     t["Passenger.LinkHover"] = legible(shift(link, 0.06 if dark else -0.06), rows, T, dark)
@@ -558,7 +595,7 @@ def variant(theme, p, dark):
     t["Passenger.Accent"] = accent
     t["Passenger.AccentHover"] = accent_hover
     t["Passenger.AccentPressed"] = accent_pressed
-    t["Passenger.Focus"] = legible(glance, marks + [field], M, dark)
+    t["Passenger.Focus"] = legible(glance, marks + headers + [field], M, dark)
     t["Passenger.CheckBorder"] = legible(mix(panel, text, 0.45), [panel, popup, lst], round(M - 0.05, 2), dark)
     t["Passenger.ScrollThumb"] = "#59808080" if dark else "#33000000"
     t["Passenger.ScrollThumbHover"] = "#8C808080" if dark else "#80000000"
@@ -595,6 +632,9 @@ def variant(theme, p, dark):
     t["Passenger.WindowButton.ClosePressed"] = "#F1707A"
     t["Passenger.WindowButton.CloseGlyph"] = "#FFFFFF"
 
+    if "bar" in p:
+        status_bar(t, hue, p, T, M)
+
     stripe = mix(frame, accent, 0.28 if dark else 0.2)
     t["Passenger.Stripe.Selected"] = stripe
     t["Passenger.Stripe.SelectedIcon"] = legible(mix(text, accent, 0.55), [stripe, row], M, dark)
@@ -605,7 +645,7 @@ def variant(theme, p, dark):
     t["Passenger.Tab.ActiveText"] = legible(text, [tab], T, dark)
     # The mark beside every choice, read on the page, on each chosen ground beside it and on the editor's (a timeline's).
     t["Passenger.ChosenMark"] = legible(accent, [panel, frame, popup, lst, over(hover, panel), row, over(selected, panel),
-                                                 over(selected, frame), over(selected, popup), tab, stripe, editor], M, dark)
+                                                 over(selected, frame), over(selected, popup), tab, stripe, editor] + headers, M, dark)
     t["Passenger.Modified"] = legible(glance, rows + [frame], M, dark)
 
     t["Passenger.Welcome.Tile"] = tile
@@ -809,7 +849,7 @@ def check(name, which, t, words):
     `words`:1 (4.5, or AAA's 7 in a theme of high contrast), marks and edges to 3:1, a tag's ground two steps of L* apart."""
     below = []
     for fore, ground, under, least, set_apart in PAIRS:
-        if "Passenger." + fore not in t:
+        if any("Passenger." + named not in t for named in (fore, ground, under)):
             continue
         least = max(least, words) if least == 4.5 else least
         laid = [over(g, u) for g in solid(t, "Passenger." + ground) for u in solid(t, "Passenger." + under)]
@@ -858,6 +898,9 @@ def members(entries):
     return ",\n".join(f"    {json.dumps(key[len('Passenger.'):])}: {value}" for key, value in entries)
 
 
+# Colours of Tokens.axaml a theme may leave out, drawn then as Passenger draws them (ThemeFiles.Optional).
+LEFT_OUT = ("Passenger.StatusBar", "Passenger.PanelEdge", "Passenger.ToolHeader")
+
 OPTIONAL = {"Passenger.Syntax.Brace4": "SolidColorBrush", "Passenger.Syntax.Brace5": "SolidColorBrush",
             "Passenger.Syntax.Brace6": "SolidColorBrush", "Passenger.SyntaxStyle.Parameter": "x:String"}
 
@@ -889,11 +932,11 @@ def write(folder, name, theme):
         tokens = variant(theme, theme[which.lower()], dark)
         for language, given in tokens.pop("languages").items():
             languages.setdefault(language, {})[which.lower()] = given
-        missing = [key for _, key in order if key not in tokens]
+        missing = [key for _, key in order if key not in tokens and not key.startswith(LEFT_OUT)]
         extra = [key for key in tokens if key not in {k for _, k in order} and key not in OPTIONAL]
         if missing or extra:
             raise SystemExit(f"{name} {which}: Tokens.axaml has {missing} that this script does not give, and it gives {extra} that Tokens.axaml lacks")
-        listed = [(kind, key) for kind, key in order] + [(kind, key) for key, kind in OPTIONAL.items() if key in tokens]
+        listed = [(kind, key) for kind, key in order if key in tokens] + [(kind, key) for key, kind in OPTIONAL.items() if key in tokens]
         sections.append((which.lower(), members((key, value_of(kind, tokens[key])) for kind, key in listed)))
     if languages:
         lines.append(f'  "languages": {json.dumps(languages)},')

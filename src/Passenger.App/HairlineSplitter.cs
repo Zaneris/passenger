@@ -26,10 +26,12 @@ public sealed class HairlineSplitter : GridSplitter
 public sealed class HairlineDivider : Panel
 {
     private readonly Border line = new() { IsHitTestVisible = false };
+    private readonly bool drawn;
 
     public HairlineDivider(GridResizeDirection direction, bool drawn = true)
     {
         ZIndex = 1;
+        this.drawn = drawn;
         line.Bind(Border.BackgroundProperty, line.GetResourceObservable(TokenKeys.Divider));
         line.IsVisible = drawn;
         Splitter = new HairlineSplitter { Classes = { direction == GridResizeDirection.Columns ? StyleClasses.Hairline : StyleClasses.HairlineRows }, ResizeDirection = direction };
@@ -38,6 +40,19 @@ public sealed class HairlineDivider : Panel
     }
 
     public HairlineSplitter Splitter { get; }
+
+    /// <summary>Whether it stands between two panels (<see cref="Panels"/>): where the theme stands them apart, the frame shows
+    /// in the room between them, with no line.</summary>
+    public bool BetweenPanels { get; init; }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == Panels.GapProperty && BetweenPanels)
+        {
+            line.IsVisible = drawn && Panels.GetGap(this) == 0;
+        }
+    }
 
     /// <summary>Whether the line is drawn: only between two panes of one ground.</summary>
     public bool Drawn => line.IsVisible;

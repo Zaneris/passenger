@@ -56,7 +56,7 @@ public sealed partial class EditorArea : UserControl
         emptyHint = new EmptyState(EditorWords.OpenToStart);
         emptyHint.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         folderHint = new StackPanel { Spacing = Gaps.Normal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { emptyTitle, emptyHint } };
-        emptyState.Content = folderHint;
+        ShowEmpty(folderHint);
         main = NewFrame(new EditorFrame.Leaf(activeGroup), activeGroup, emptyState);
         Content = main.Surface;
         Rebuild(main);
@@ -432,7 +432,7 @@ public sealed partial class EditorArea : UserControl
     public void ShowWelcome(Control welcome)
     {
         folderName = null;
-        emptyState.Content = welcome;
+        ShowEmpty(welcome);
         TitleWindows();
     }
 
@@ -441,7 +441,15 @@ public sealed partial class EditorArea : UserControl
     {
         emptyHint.Say(EditorWords.OpenFromExplorer);
         emptyHint.Offer(AppActions.GoToFile, ActionTitles.GoToFile);
-        emptyState.Content = folderHint;
+        ShowEmpty(folderHint);
+    }
+
+    /// <summary>What stands where the editors would with no file open: the Welcome screen, or words alone, a panel's place
+    /// with nothing in it.</summary>
+    private void ShowEmpty(Control shown)
+    {
+        emptyState.Classes.Set(StyleClasses.NoFileOpen, shown == folderHint);
+        emptyState.Content = shown;
     }
 
     /// <summary>Names the open folder as the window names it (its solution's name), over the empty area's words and in its

@@ -173,7 +173,7 @@
                     <Button Name="StatusMessage" Classes="statusMessage">
                         <DockPanel>
                             <PathIcon Name="StatusIcon" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
-                            <app:WorkingRing Name="StatusWorking" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
+                            <app:WorkingRing Name="StatusWorking" Brush="{DynamicResource Passenger.StatusBar.Working}" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
                             <app:LiveText Name="StatusText" Classes="status" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
@@ -186,25 +186,25 @@
                     <Button Name="GitBranchButton" Classes="statusItem" IsVisible="False" Click="OnGitBranchClicked"
                             app:ShrinkingRow.GoesWhole="True" app:ShrinkingRow.KeepsWidth="False" app:ShrinkingRow.Least="96">
                         <DockPanel HorizontalSpacing="{x:Static app:Gaps.Tight}">
-                            <PathIcon DockPanel.Dock="Left" Data="{DynamicResource Icon.Branch}" Foreground="{DynamicResource Passenger.TextMuted}" Width="12" Height="12" />
+                            <PathIcon DockPanel.Dock="Left" Data="{DynamicResource Icon.Branch}" Foreground="{DynamicResource Passenger.StatusBar.Icon}" Width="12" Height="12" />
                             <TextBlock Name="GitBranchText" Classes="status" MaxWidth="200" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
                     <Button Name="GitSyncButton" Classes="statusItem" IsVisible="False" Click="OnGitSyncClicked">
                         <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Normal}">
                             <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                                <PathIcon Data="{DynamicResource Icon.ArrowDown}" Foreground="{DynamicResource Passenger.TextMuted}" Width="11" Height="11" />
+                                <PathIcon Data="{DynamicResource Icon.ArrowDown}" Foreground="{DynamicResource Passenger.StatusBar.Icon}" Width="11" Height="11" />
                                 <TextBlock Name="GitIncomingText" Classes="status" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                                <PathIcon Data="{DynamicResource Icon.ArrowUp}" Foreground="{DynamicResource Passenger.TextMuted}" Width="11" Height="11" />
+                                <PathIcon Data="{DynamicResource Icon.ArrowUp}" Foreground="{DynamicResource Passenger.StatusBar.Icon}" Width="11" Height="11" />
                                 <TextBlock Name="GitOutgoingText" Classes="status" />
                             </StackPanel>
                         </StackPanel>
                     </Button>
                     <Button Name="GitChangesButton" Classes="statusItem" IsVisible="False" Click="OnGitChangesClicked">
                         <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                            <PathIcon Data="{DynamicResource Icon.Edit}" Foreground="{DynamicResource Passenger.TextMuted}" Width="12" Height="12" />
+                            <PathIcon Data="{DynamicResource Icon.Edit}" Foreground="{DynamicResource Passenger.StatusBar.Icon}" Width="12" Height="12" />
                             <TextBlock Name="GitChangesText" Classes="status" />
                         </StackPanel>
                     </Button>
@@ -213,9 +213,9 @@
                          download or the release page, once per version. -->
                     <Button Name="UpdateButton" Classes="statusItem" IsVisible="False" Click="OnUpdateClicked">
                         <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                            <PathIcon Name="UpdateIcon" Data="{DynamicResource Icon.ArrowDown}" Foreground="{DynamicResource Passenger.Link}" Width="12" Height="12" />
-                            <app:WorkingRing Name="UpdateWorking" Width="12" Height="12" IsVisible="False" VerticalAlignment="Center" />
-                            <TextBlock Name="UpdateText" Classes="status" Foreground="{DynamicResource Passenger.Link}" />
+                            <PathIcon Name="UpdateIcon" Data="{DynamicResource Icon.ArrowDown}" Foreground="{DynamicResource Passenger.StatusBar.Link}" Width="12" Height="12" />
+                            <app:WorkingRing Name="UpdateWorking" Brush="{DynamicResource Passenger.StatusBar.Working}" Width="12" Height="12" IsVisible="False" VerticalAlignment="Center" />
+                            <TextBlock Name="UpdateText" Classes="status" Foreground="{DynamicResource Passenger.StatusBar.Link}" />
                         </StackPanel>
                     </Button>
                     <!-- Problems, one widget of two parts: the errors and warnings of the file shown (a tick with none), a
@@ -226,14 +226,14 @@
                     <StackPanel Name="ProblemsWidget" Orientation="Horizontal">
                         <Button Name="FileProblemsButton" Classes="statusItem" IsVisible="False" Click="OnFileProblemsClicked">
                             <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Normal}">
-                                <PathIcon Name="FileCleanIcon" Data="{DynamicResource Icon.Check}" Foreground="{DynamicResource Passenger.Test.Passed}" Width="14" Height="14" />
-                                <PathIcon Name="FileUncheckedIcon" Data="{DynamicResource Icon.TestNotRun}" Foreground="{DynamicResource Passenger.Test.NotRun}" Width="14" Height="14" IsVisible="False" />
+                                <PathIcon Name="FileCleanIcon" Data="{DynamicResource Icon.Check}" Foreground="{DynamicResource Passenger.StatusBar.Passed}" Width="14" Height="14" />
+                                <PathIcon Name="FileUncheckedIcon" Data="{DynamicResource Icon.TestNotRun}" Foreground="{DynamicResource Passenger.StatusBar.NotRun}" Width="14" Height="14" IsVisible="False" />
                                 <StackPanel Name="FileErrors" Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                                    <PathIcon Data="{DynamicResource Icon.Error}" Foreground="{DynamicResource Passenger.Error}" Width="14" Height="14" />
+                                    <PathIcon Data="{DynamicResource Icon.Error}" Foreground="{DynamicResource Passenger.StatusBar.Error}" Width="14" Height="14" />
                                     <TextBlock Name="FileErrorsText" Classes="status" />
                                 </StackPanel>
                                 <StackPanel Name="FileWarnings" Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                                    <PathIcon Data="{DynamicResource Icon.Problems}" Foreground="{DynamicResource Passenger.Warning}" Width="14" Height="14" />
+                                    <PathIcon Data="{DynamicResource Icon.Problems}" Foreground="{DynamicResource Passenger.StatusBar.Warning}" Width="14" Height="14" />
                                     <TextBlock Name="FileWarningsText" Classes="status" />
                                 </StackPanel>
                             </StackPanel>
@@ -241,7 +241,7 @@
                         <Button Name="AnalysisButton" Classes="statusItem" Click="OnAnalysisClicked">
                             <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
                                 <PathIcon Name="AnalysisIcon" Data="{DynamicResource Icon.Solution}" Width="14" Height="14" />
-                                <app:WorkingRing Name="AnalysisWorking" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
+                                <app:WorkingRing Name="AnalysisWorking" Brush="{DynamicResource Passenger.StatusBar.Working}" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
                                 <TextBlock Name="AnalysisText" Classes="status" />
                             </StackPanel>
                         </Button>
@@ -249,8 +249,8 @@
                     <Button Name="ErrorsButton" Classes="statusItem" IsVisible="False" Click="OnErrorsClicked"
                             editor:ShownWords.Tip="{x:Static app:WindowWords.IdeErrorsTip}">
                         <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
-                            <PathIcon Data="{DynamicResource Icon.Error}" Foreground="{DynamicResource Passenger.Error}" Width="14" Height="14" />
-                            <TextBlock Name="ErrorsCount" Classes="status" Foreground="{DynamicResource Passenger.Error}" />
+                            <PathIcon Data="{DynamicResource Icon.Error}" Foreground="{DynamicResource Passenger.StatusBar.Error}" Width="14" Height="14" />
+                            <TextBlock Name="ErrorsCount" Classes="status" Foreground="{DynamicResource Passenger.StatusBar.Error}" />
                         </StackPanel>
                     </Button>
                     <!-- Agents on the window: how many, what one runs, or a question one waits on, which stands out (the

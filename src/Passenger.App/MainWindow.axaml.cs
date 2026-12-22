@@ -825,6 +825,7 @@ public partial class MainWindow : IdeWindow
     {
         ShowStop();
         ShowHotReloadButtons();
+        StatusBarFrame.Classes.Set(StyleClasses.Paused, session.Debug.Session is { State: DebugState.Paused });
     }
 
     /// <summary>A program the person debugs stopped: its cue, and the window comes to the front or asks for them, as Settings

@@ -39,11 +39,11 @@ internal sealed class DockDrag
         double height = host.Bounds.Height;
         double start = host.LeftStripeWidth;
         double end = width - host.RightStripeWidth;
-        if (at.X < start)
+        if (at.X < start && (left.IsVisible || leftEdge.IsVisible))
         {
             return left.IsVisible ? left.AnchorAt(host.TranslatePoint(at, left) ?? at) : leftEdge.AnchorAt(host.TranslatePoint(at, leftEdge) ?? at);
         }
-        if (at.X > end)
+        if (at.X > end && (right.IsVisible || rightEdge.IsVisible))
         {
             return right.IsVisible ? right.AnchorAt(host.TranslatePoint(at, right) ?? at) : rightEdge.AnchorAt(host.TranslatePoint(at, rightEdge) ?? at);
         }

@@ -952,29 +952,31 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }, looks);
     }
 
-    /// <summary>The Explorer's place's tabs on the frame's ground, meeting the Explorer beside the tabs with no line between,
-    /// a band of the frame under them right above Build, and its open tab on the Explorer's own ground at the strip's top,
-    /// joined to it with no line or room between.</summary>
+    /// <summary>The Explorer's place's tabs on the frame's ground, meeting the Explorer beside the tabs with no line between but
+    /// the panels' own where a look stands them apart, a band of the frame under them, or the look's room between panels,
+    /// right above Build, and its open tab on the Explorer's own ground at the strip's top, joined to it with no line or room
+    /// between.</summary>
     private static void FootTabsJoined(MainWindow window, ThemeVariant variant)
     {
         Control pane = Pane(window.ExplorerView);
         Border strip = pane.GetVisualChildren().OfType<Border>().Single(b => b.Classes.Contains(StyleClasses.ToolTabStrip));
         Border band = pane.GetVisualChildren().OfType<Border>().Single(b => b.Classes.Contains(StyleClasses.ToolFootBand));
         Border open = strip.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains(StyleClasses.Tab) && b.Classes.Contains(StyleClasses.Active));
+        double gap = Panels.GetGap(pane);
         Rect at = Placed(window, strip);
-        Rect foot = Placed(window, band);
+        Rect foot = gap > 0 ? new Rect(at.BottomLeft, new Size(at.Width, gap)) : Placed(window, band);
         Rect tab = Placed(window, open);
         Point clear = new(at.Right - 12, at.Top);
         Rect[] panes = [.. window.DockHost.GetVisualDescendants().OfType<Control>().Where(c => c != pane && c.IsEffectivelyVisible && c.Classes.Contains(StyleClasses.ToolPane))
             .Select(c => Placed(window, c))];
         Rect[] below = [.. panes.Where(p => Math.Abs(p.Top - foot.Bottom) <= 2 && p.Left <= clear.X && p.Right >= clear.X)];
-        Assert.True(strip.IsEffectivelyVisible && band.IsEffectivelyVisible && Math.Abs(foot.Top - at.Bottom) < 0.5 && below.Length == 1,
-            $"{variant}: the Explorer's place shows {(strip.IsEffectivelyVisible ? "" : "no ")}tabs at its foot at {at}, the band under them at {foot}, "
+        Assert.True(strip.IsEffectivelyVisible && band.IsEffectivelyVisible == (gap == 0) && Math.Abs(foot.Top - at.Bottom) < 0.5 && below.Length == 1,
+            $"{variant}: the Explorer's place shows {(strip.IsEffectivelyVisible ? "" : "no ")}tabs at its foot at {at}, the frame under them at {foot}, its band {(band.IsEffectivelyVisible ? "shown" : "hidden")}, "
             + $"with {below.Length} windows right below them, the other windows at {string.Join("; ", panes)}");
         Color panel = Brush(window, TokenKeys.Panel);
         using (Picture picture = new(window))
         {
-            picture.Meets("the Explorer and its place's tabs", clear, across: false, panel, Brush(window, TokenKeys.Frame));
+            picture.Meets("the Explorer and its place's tabs", clear, across: false, panel, Brush(window, TokenKeys.Frame), line: gap > 0 ? Brush(window, TokenKeys.PanelEdge) : null);
             picture.Meets("the Explorer and its open tab", new Point(tab.Left + 4, at.Top), across: false, panel, panel);
         }
         Assert.True(Math.Abs(tab.Top - at.Top) < 0.5, $"{variant}: the Explorer's open tab stands {tab.Top - at.Top} below the top of its strip, where it meets the window it names");
@@ -3368,6 +3370,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 }
                 Color[] under = Colours(pair.Under, variant);
                 Color[] grounds = Colours(pair.Ground, variant);
+                // A ground a look gives none of is the one it follows, held as that one is.
+                if (Followed(pair.Fore) is null && Followed(pair.Ground) is { } from && grounds.SequenceEqual(Colours(from, variant)))
+                {
+                    continue;
+                }
                 double worst = pair.Apart
                     ? (from f in Colours(pair.Fore, variant) from g in grounds from u in under select Step(Over(f, Over(g, u)), Over(g, u))).Min()
                     : (from f in Colours(pair.Fore, variant) from g in grounds from u in under select Ratio(f, Over(g, u))).Min();
@@ -3380,6 +3387,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         Assert.True(below.Count == 0, $"In {look}, {below.Count} pairs fall below WCAG {(words > 4.5 ? "AAA" : "AA")}, so what they draw is hard to read or to find (text {words}:1, icons, focus rings, the caret and a field's edge 3:1, a tag's ground {MinimumStep} steps of lightness from its row's):\n" + string.Join("\n", below));
     }
+
+    /// <summary>The colour whose value one takes where a theme gives it none; null for one that follows no other.</summary>
+    private static string? Followed(string key) => ThemeFiles.Follows.FirstOrDefault(f => $"Passenger.{f.Token}" == key).From is { } from ? $"Passenger.{from}" : null;
 
     /// <summary>Passenger's themes repository and the source Passenger carries read whole: each theme an index lists reads
     /// with no problem, named as its file, giving every token Tokens.axaml gives in Dark and Light but those a theme may leave out, and each code colour
@@ -4036,13 +4046,14 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
 
         /// <summary>Two grounds meet at an edge, read across it (left to right, or top to bottom): the first before it, the
-        /// second after it, and nothing else between, no rule.</summary>
-        public void Meets(string what, Point edge, bool across, Color before, Color after)
+        /// second after it, and nothing else between, no rule but the one said.</summary>
+        public void Meets(string what, Point edge, bool across, Color before, Color after, Color? line = null)
         {
             Point Off(double by) => across ? edge + new Point(by, 0) : edge + new Point(0, by);
             Color[] seen = [.. Enumerable.Range(-4, 9).Select(by => At(Off(by)))];
-            Assert.True(Near(seen[0], before) && Near(seen[^1], after) && seen.All(c => Near(c, before) || Near(c, after)),
-                $"Where {what} meet, the window draws {string.Join(" ", seen)} across the edge, where it would draw {before} then {after} and no rule between");
+            Assert.True(Near(seen[0], before) && Near(seen[^1], after) && seen.All(c => Near(c, before) || Near(c, after) || (line is { } rule && Near(c, rule)))
+                && (line is not { } drawn || seen.Any(c => Near(c, drawn))),
+                $"Where {what} meet, the window draws {string.Join(" ", seen)} across the edge, where it would draw {before} then {after} and {(line is null ? "no rule" : $"a line of {line}")} between");
         }
 
         /// <summary>Two panes of one ground meet at an edge, read top to bottom: the ground, a line of the divider's colour,
@@ -8927,8 +8938,9 @@ internal static class UiRuleSources
                 }
             }
         }
-        // The icons' tint is no colour drawn alone but a wash over each icon's own; a guide is a line behind the code.
-        foreach (string optional in ThemeFiles.Optional.Where(o => o.Value == ThemeTokenKind.Colour && o.Key != IconLook.TintToken && !ThemeFiles.Guides.Contains(o.Key)).Select(o => o.Key))
+        // The icons' tint is a wash over each icon's own colour, a guide a line behind the code; one Tokens.axaml gives says there what it is read on.
+        HashSet<string> declared = [.. SourceColours(TokensSource(), "Dark").Select(c => c.Key["Passenger.".Length..])];
+        foreach (string optional in ThemeFiles.Optional.Where(o => o.Value == ThemeTokenKind.Colour && o.Key != IconLook.TintToken && !ThemeFiles.Guides.Contains(o.Key) && !declared.Contains(o.Key)).Select(o => o.Key))
         {
             Assert.True(optional.StartsWith("Syntax.Brace", StringComparison.Ordinal), $"{optional} is a colour a theme may give that no rule says what it is read on");
             pairs.AddRange(pairs.Where(p => p.Fore == TokenKeys.Syntax_Brace1).ToArray().Select(p => p with { Fore = "Passenger." + optional }));

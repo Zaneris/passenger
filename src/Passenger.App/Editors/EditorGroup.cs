@@ -90,6 +90,9 @@ public sealed class EditorGroup : DockPanel
     private EditorTab? active;
     private EditorTabsPlace tabsPlace;
 
+    /// <summary>The line of the page's edge the tabs across the top stand on, past the strip's inset.</summary>
+    private readonly Border tabLine = Panels.Line(VerticalAlignment.Bottom);
+
     /// <summary>The table over the editor for a CSV or workbook, made as the group first shows one.</summary>
     private TableViewer? tables;
 
@@ -139,12 +142,14 @@ public sealed class EditorGroup : DockPanel
             {
                 Children =
                 {
+                    tabLine,
                     new DockPanel { Children = { hiddenTabs, layoutModes, stripView } },
                     new ThemeBackdrop(BackgroundPlaces.Frame),
                 },
             },
         };
         tabBar.Styles.Add(MarkedEdge());
+        tabBar.SizeChanged += (_, _) => FollowEdge();
         bannerLink = banner.Link(null, () => active?.Document.NoticeAction?.Run());
         bannerLink.Name = "BannerLink";
         bannerLink.IsVisible = false;
@@ -444,10 +449,39 @@ public sealed class EditorGroup : DockPanel
             layoutModes[DockProperty] = down ? Dock.Top : Dock.Right;
             tabBar.Styles.Clear();
             tabBar.Styles.Add(down ? SideShadows(value) : MarkedEdge());
+            FollowEdge();
             // Every tab made again for the new direction.
             ReusedRows.Use(strip, Tab);
             RevealActive();
         }
+    }
+
+    /// <summary>The line round the group's page (<see cref="Panels"/>), which its holder lays over it: under its tabs across the
+    /// top, whose strip draws it along their foot, or beside those down a side.</summary>
+    internal Border Edge { get; } = Panels.Edge();
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == Panels.GapProperty)
+        {
+            FollowEdge();
+        }
+    }
+
+    private void FollowEdge()
+    {
+        bool across = tabsPlace == EditorTabsPlace.Top;
+        tabBar.Classes.Set(StyleClasses.Apart, Panels.GetGap(this) > 0);
+        tabLine.IsVisible = across;
+        tabLine.Margin = new Thickness(-tabBar.Padding.Left, 0, -tabBar.Padding.Right, 0);
+        Edge.BorderThickness = across ? Hairlines.OpenAbove : Hairlines.Round;
+        Edge.Margin = tabsPlace switch
+        {
+            EditorTabsPlace.Left => new Thickness(tabBar.Bounds.Width, 0, 0, 0),
+            EditorTabsPlace.Right => new Thickness(0, 0, tabBar.Bounds.Width, 0),
+            _ => new Thickness(0, Math.Max(0, tabBar.Bounds.Height - Hairlines.Width), 0, 0),
+        };
     }
 
     /// <summary>The most of a group's width its tabs down a side take, so a narrow group (a small window's, a split's) keeps

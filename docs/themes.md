@@ -89,9 +89,24 @@ function's cognitive complexity below yellow), draws it in its own `Test.Passed`
 a value or a byte in Memory the debugged program changed since it last stopped, draws it in its own `Warning`; one that
 leaves out `Banner.Past`, the ground of the banner over a recorded moment shown in step back debugging, draws it on its own `Banner`.
 
-A theme may give more for its shapes, each drawn without it as Passenger's own is: `TabMark`, the edge the open editor
-tab's mark stands along in a row across the top, given as a thickness on that edge alone: its top, `[0, 3, 0, 0]`, for a
-tab joined to the editor under it, or its foot, `[0, 0, 0, 3]`, the default.
+A theme may give more for how its window is laid out, each drawn without it as Passenger's own is. `TabMark` is the edge
+the open editor tab's mark stands along in a row across the top, given as a thickness on that edge alone: its top,
+`[0, 3, 0, 0]`, for a tab joined to the editor under it, or its foot, `[0, 0, 0, 3]`, the default. `PanelGap` stands the
+panels apart, a tool window's place and an editor group each: the pixels between them and round them, where `Frame` shows
+(0, the default, has them meet). `PanelEdge` is the color of a line round each panel, its tabs standing on it, and
+`TabEdge`, a thickness, the sides of the open tab that line goes round too (`[1, 0, 1, 0]`, its left and right).
+`ToolHeader` is the ground of a tool window's header, its page's `Panel` where it is left out, and `ToolHeaderActive` that of
+the one with the keys, `Selected` over the `Panel` where it is left out.
+
+The status bar is drawn on the `Frame`, in the theme's own words, icons and marks, unless the theme gives it colors of its
+own: `StatusBar`, its ground, and `StatusBar.Paused`, the ground it takes while a debugged program is paused;
+`StatusBar.Text`, `StatusBar.TextHover` (its words under the pointer), `StatusBar.Icon`, `StatusBar.Hover`,
+`StatusBar.Link`, `StatusBar.Error`, `StatusBar.Warning`, `StatusBar.Passed` and `StatusBar.NotRun` (a file with no
+problem and one not yet checked), `StatusBar.Working` (a turning ring), `StatusBar.Focus`, and `StatusBar.Asking`,
+`StatusBar.AskingHover` and `StatusBar.AskingText`, an agent's question waiting there. One left out is the color it is
+without (`StatusBar.Text` the theme's `TextMuted`, `StatusBar.Error` its `Error`), so a bar on a ground of its own gives all
+its words and marks in colors that read there. `StatusBarFaint`, a number, is how much shows of the folders before the file
+in the bar's path, 0.55 left out.
 
 A theme may give three more for its icons, each left out of Passenger's own, whose icons are drawn as they are:
 `IconSaturation` and `IconBrightness`, numbers working on every icon's colors as CSS's `saturate()` and `brightness()`

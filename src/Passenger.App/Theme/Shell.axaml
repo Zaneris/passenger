@@ -244,17 +244,33 @@
     </Style>
     <!-- Every window's ground is a tool window's: a dialog is its page, never an editor's background. A window that shows
          an editor (a diff, a merge) says so itself. A greyed control still shows its tooltip, which says what it is or why
-         it is greyed: inherited by all a window holds, its menus and popups too. Every window wears the one icon. -->
+         it is greyed: inherited by all a window holds, its menus and popups too, as is the room between panels. Every
+         window wears the one icon. -->
     <Style Selector="Window">
         <Setter Property="Background" Value="{DynamicResource Passenger.Panel}" />
         <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
         <Setter Property="Icon" Value="{x:Static app:AppIcon.Window}" />
+        <Setter Property="app:Panels.Gap" Value="{DynamicResource Passenger.PanelGap}" />
+    </Style>
+    <!-- What holds panels that stand apart, the frame showing between them (Panels). -->
+    <Style Selector=":is(Grid).apart">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Frame}" />
+    </Style>
+    <!-- An editor group's place, on the editor's own ground whatever stands between the panels, so what a tab leaves clear (the
+         names over a diff's sides and the room between them) is the editor's. -->
+    <Style Selector="Panel.editorPlace">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Editor.Background}" />
+    </Style>
+    <!-- With no file open, where the panels stand apart, a panel's own ground: a place with nothing in it. -->
+    <Style Selector=":is(Grid).apart ContentControl.noFileOpen">
+        <Setter Property="Background" Value="{DynamicResource Passenger.Panel}" />
     </Style>
     <!-- The window's frame round the editors, each surface named once: the toolbar that is the title bar, the stripes
          down the edges, a tool window's pane and header, the editor tabs' strip and the status bar. The areas are told
          apart by shade, never by a rule: the frame (the stripes, the tabs' strip, the status bar) deepest, the tool
          windows a step lighter, the editor the page; a divider stands only where two panes of one ground meet (DockHost,
-         EditorArea). -->
+         EditorArea). A theme may stand the panels apart instead, the frame showing between them and a line round each
+         (Panels). -->
     <Style Selector="Border.titleBar">
         <Setter Property="Background" Value="{DynamicResource Passenger.TitleBar}" />
         <Setter Property="BorderThickness" Value="0" />
@@ -339,16 +355,16 @@
     <Style Selector="ContentControl.toolTabView">
         <Setter Property="Background" Value="{DynamicResource Passenger.Panel}" />
     </Style>
-    <!-- Clear rather than empty, so the header takes the press that drags its window; taller than a toolbar's row and its
+    <!-- Clear rather than empty where the theme gives it no ground, so the header takes the press that drags its window; taller than a toolbar's row and its
          title a heading, so a tool window reads as a place of its own. -->
     <Style Selector="Border.toolHeader">
         <Setter Property="Height" Value="{DynamicResource Passenger.ToolHeaderHeight}" />
-        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.ToolHeader}" />
     </Style>
-    <!-- The tool window with the keys: its header on the chosen ground, the chosen mark along its top (after the marks'
-         own styles). -->
+    <!-- The tool window with the keys: its header on the chosen ground, or the theme's own for it, the chosen mark along its
+         top (after the marks' own styles). -->
     <Style Selector="DockPanel.toolPane:focus-within > Border.toolHeader">
-        <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.ToolHeaderActive}" />
     </Style>
     <Style Selector="TextBlock.toolTitle">
         <Setter Property="FontSize" Value="14" />
@@ -360,6 +376,10 @@
         <Setter Property="Padding" Value="6,0,0,0" />
         <Setter Property="Background" Value="{DynamicResource Passenger.Frame}" />
         <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <!-- An editor group standing apart from its neighbours: its first tab from its panel's edge, as a tool window's are. -->
+    <Style Selector="Border.tabStrip.apart">
+        <Setter Property="Padding" Value="0" />
     </Style>
     <!-- The tabs as a column down an editor's side: as wide as the longer names, though never more than a third of a
          narrow group (EditorGroup), each tab as high as the strip is across the top. -->
@@ -376,6 +396,15 @@
     <Style Selector="Border.tabStrip.toolTabStrip">
         <Setter Property="Padding" Value="0" />
         <Setter Property="Background" Value="{DynamicResource Passenger.Frame}" />
+    </Style>
+    <!-- The line a panel's edge draws where the panel meets its tabs, behind them, the open one covering its own length of it
+         (Panels). -->
+    <Style Selector="Border.panelLine">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.PanelEdge}" />
+    </Style>
+    <Style Selector="Border.panelEdge">
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.PanelEdge}" />
     </Style>
     <Style Selector="Border.toolFootBand">
         <Setter Property="Height" Value="{x:Static app:Gaps.Tight}" />
@@ -402,10 +431,15 @@
     <Style Selector="Border.peekGrip">
         <Setter Property="Background" Value="Transparent" />
     </Style>
+    <!-- The status bar: the frame's ground, or one of its own a theme gives it, and another while a debugged program is
+         paused. -->
     <Style Selector="Border.statusBar">
         <Setter Property="Height" Value="26" />
-        <Setter Property="Background" Value="{DynamicResource Passenger.Frame}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.StatusBar}" />
         <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.statusBar.paused">
+        <Setter Property="Background" Value="{DynamicResource Passenger.StatusBar.Paused}" />
     </Style>
     <!-- The status bar's row in from the window's sides, and the line a group's room before its widgets, as between them. -->
     <Style Selector="app|ToolbarRow.statusRow">
@@ -1019,14 +1053,14 @@
          muted colour. -->
     <Style Selector="Button.statusItem PathIcon.chevron">
         <Setter Property="Margin" Value="4,0,0,0" />
-        <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.StatusBar.Icon}" />
     </Style>
     <!-- The file's widgets' frames reach into the bar's spacing, so their words stand where the other items' do. -->
     <Style Selector="Button.statusItem.reaching">
         <Setter Property="Margin" Value="-6,0" />
     </Style>
     <Style Selector="Button.statusItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Passenger.Hover}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.StatusBar.Hover}" />
     </Style>
     <!-- What the status bar holds opens its tip above the bar, clear of it (as a stripe's open beside it): one at the
          pointer finds no room below at a screen's foot, flips, and covers the widget a click is meant for. A tip's offset
@@ -1040,20 +1074,31 @@
         <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- On the status bar, in the bar's own colours: its words, and the ring round what has the keys. -->
+    <Style Selector="Border.statusBar TextBlock.status">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.StatusBar.Text}" />
+    </Style>
+    <Style Selector="Border.statusBar Button">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <app:FocusRing Brush="{DynamicResource Passenger.StatusBar.Focus}" />
+            </FocusAdornerTemplate>
+        </Setter>
+    </Style>
     <!-- An agent's question waiting on the person: the accent's pill, which the eye finds in the bar (after the bar's
          muted words, which it is laid over). -->
     <Style Selector="Button.statusItem.asking /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Passenger.Accent}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.StatusBar.Asking}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.BadgeRadius}" />
     </Style>
     <Style Selector="Button.statusItem.asking:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource Passenger.AccentHover}" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.StatusBar.AskingHover}" />
     </Style>
-    <Style Selector="Button.statusItem.asking TextBlock.status">
-        <Setter Property="Foreground" Value="{DynamicResource Passenger.AccentText}" />
+    <Style Selector="Border.statusBar Button.statusItem.asking TextBlock.status">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.StatusBar.AskingText}" />
     </Style>
     <Style Selector="Button.statusItem.asking PathIcon">
-        <Setter Property="Foreground" Value="{DynamicResource Passenger.AccentText}" />
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.StatusBar.AskingText}" />
     </Style>
     <!-- What the status bar says: words as wide as they are (cut where the widgets begin), out of the keys' way, until it
          has a place to go (StatusBar.Say's), when it is a link: the hand, a key's reach, and the link's colour underlined
@@ -1072,8 +1117,8 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Focusable" Value="True" />
     </Style>
-    <Style Selector="Button.statusMessage.place:pointerover TextBlock.status">
-        <Setter Property="Foreground" Value="{DynamicResource Passenger.Link}" />
+    <Style Selector="Border.statusBar Button.statusMessage.place:pointerover TextBlock.status">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.StatusBar.Link}" />
         <Setter Property="TextDecorations" Value="Underline" />
     </Style>
     <!-- A glyph, a step smaller than an icon, as a row's chevron and a tab's × are (ToolButtons.Glyph's). -->
@@ -1158,7 +1203,8 @@
         <Setter Property="Padding" Value="{DynamicResource Passenger.TabPadding}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.TabRadius}" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="{DynamicResource Passenger.TabEdge}" />
         <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Border.tab:pointerover">
@@ -1166,7 +1212,12 @@
     </Style>
     <Style Selector="Border.tab.active">
         <Setter Property="Background" Value="{DynamicResource Passenger.Tab.Active}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.PanelEdge}" />
         <Setter Property="BoxShadow" Value="{DynamicResource Passenger.TabShadow}" />
+    </Style>
+    <!-- Down a side, as a list's rows, no tab hangs from or stands on a panel, so none has its line. -->
+    <Style Selector="Border.sideTabs Border.tab, Border.edgeTabs Border.tab">
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="Border.tab.active:pointerover">
         <Setter Property="Background" Value="{DynamicResource Passenger.Tab.Active}" />
@@ -1491,6 +1542,17 @@
     <Style Selector="Button.crumb:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Passenger.Hover}" />
         <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
+    </Style>
+    <Style Selector="Border.statusBar Button.crumb">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.StatusBar.Text}" />
+    </Style>
+    <!-- The folders before the file in the bar's path, fainter than it. -->
+    <Style Selector="Border.statusBar Button.crumb.faint">
+        <Setter Property="Opacity" Value="{DynamicResource Passenger.StatusBarFaint}" />
+    </Style>
+    <Style Selector="Border.statusBar Button.crumb:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Passenger.StatusBar.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.StatusBar.TextHover}" />
     </Style>
 
     <!-- A link in running text (About's): its words in the link colour, nothing behind them. -->

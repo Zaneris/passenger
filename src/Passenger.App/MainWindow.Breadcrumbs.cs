@@ -162,7 +162,7 @@ public partial class MainWindow
             between.IsVisible = i > 0;
             crumb.IsVisible = true;
             crumb.Content = part.Target is null ? part.Text : NameOf(part.Text);
-            ListRow.Dim(crumb, part.Muted);
+            crumb.Classes.Set(StyleClasses.Faint, part.Muted);
         }
         for (int i = wanted.Count; i < crumbButtons.Count; i++)
         {

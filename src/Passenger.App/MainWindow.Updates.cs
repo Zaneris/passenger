@@ -698,7 +698,7 @@ public partial class MainWindow
         shownRelease = release with { Link = link };
         Words opens = link == release.Link && release.Asset is { } asset ? UpdatesWords.DownloadAsset(Words.Verbatim(asset)) : UpdatesWords.OpenReleasePageOf(Words.Verbatim(release.Tag));
         bool security = release.Security is not null;
-        Notice(UpdateNotice.Available, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.Warning : TokenKeys.Link,
+        Notice(UpdateNotice.Available, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.StatusBar_Warning : TokenKeys.StatusBar_Link,
             security ? UpdatesWords.SecurityAvailableNotice(release.Version) : UpdatesWords.AvailableNotice(release.Version),
             Lines([.. SecurityTip(release, UpdatesWords.InstallAsSoonAsYouCan), .. why is null ? [] : new[] { why }, opens, Words.Verbatim(link.ToString())]));
     }
@@ -708,7 +708,7 @@ public partial class MainWindow
     {
         shownRelease = release;
         bool security = release.Security is not null;
-        Notice(UpdateNotice.Downloading, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.Warning : TokenKeys.Link,
+        Notice(UpdateNotice.Downloading, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.StatusBar_Warning : TokenKeys.StatusBar_Link,
             (percent < 100, security) switch
             {
                 (true, true) => UpdatesWords.DownloadingSecurity(release.Version, percent),
@@ -724,7 +724,7 @@ public partial class MainWindow
         shownRelease = release;
         Words ready = SelfUpdate?.Asks is { } asks ? UpdatesWords.ReadyAsks(release.Version, asks) : UpdatesWords.ReadyInstallsAsItCloses(release.Version);
         bool security = release.Security is not null;
-        Notice(UpdateNotice.Ready, IconKeys.Rerun, security ? TokenKeys.Warning : TokenKeys.Link,
+        Notice(UpdateNotice.Ready, IconKeys.Rerun, security ? TokenKeys.StatusBar_Warning : TokenKeys.StatusBar_Link,
             security ? UpdatesWords.RestartToInstallSecurity(release.Version) : UpdatesWords.RestartToUpdateTo(release.Version),
             Lines([.. SecurityTip(release, UpdatesWords.RestartNowRatherThanLater), ready, .. SelfUpdate?.HowInstalled is { } how ? new[] { how } : [],
                 .. RelaysEnded() is { } relays ? new[] { relays } : []]));
@@ -734,7 +734,7 @@ public partial class MainWindow
     private void ShowRestarting(LatestRelease release)
     {
         shownRelease = release;
-        Notice(UpdateNotice.Restarting, IconKeys.Rerun, TokenKeys.TextMuted, UpdatesWords.RestartingTo(release.Version), UpdatesWords.RestartingTip(release.Version),
+        Notice(UpdateNotice.Restarting, IconKeys.Rerun, TokenKeys.StatusBar_Text, UpdatesWords.RestartingTo(release.Version), UpdatesWords.RestartingTip(release.Version),
             busy: true);
     }
 
@@ -744,7 +744,7 @@ public partial class MainWindow
     {
         shownRelease = release with { Link = release.Page };
         bool security = release.Security is not null;
-        Notice(UpdateNotice.ByHand, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.Warning : TokenKeys.Link,
+        Notice(UpdateNotice.ByHand, security ? IconKeys.Lock : IconKeys.ArrowDown, security ? TokenKeys.StatusBar_Warning : TokenKeys.StatusBar_Link,
             security ? UpdatesWords.SecurityReadyToInstall(release.Version) : UpdatesWords.ReadyToInstall(release.Version),
             Lines([.. SecurityTip(release, UpdatesWords.InstallAsSoonAsYouCan),
                 UpdatesWords.ByHandTip(release.Version, Words.Verbatim(SelfUpdate?.Installed ?? string.Empty), Words.Verbatim(command))]));
@@ -772,7 +772,7 @@ public partial class MainWindow
     private void ShowBlocked(LatestRelease release, string installed, IReadOnlyList<Words> named)
     {
         shownRelease = release;
-        Notice(UpdateNotice.Blocked, IconKeys.Error, TokenKeys.Warning, UpdatesWords.WaitsForPrograms(release.Version, named.Count),
+        Notice(UpdateNotice.Blocked, IconKeys.Error, TokenKeys.StatusBar_Warning, UpdatesWords.WaitsForPrograms(release.Version, named.Count),
             Lines([UpdatesWords.CannotInstallWhile(release.Version, named.Count, Words.Verbatim(installed)), .. named.Select(UpdatesWords.BlockingProgram),
                 UpdatesWords.QuitThenRestart(named.Count)]));
     }
@@ -782,7 +782,7 @@ public partial class MainWindow
     private void ShowRefused(LatestRelease release, Words why)
     {
         shownRelease = release with { Link = release.Page };
-        Notice(UpdateNotice.Refused, IconKeys.Error, TokenKeys.Warning, UpdatesWords.NotInstalledNotice(release.Version),
+        Notice(UpdateNotice.Refused, IconKeys.Error, TokenKeys.StatusBar_Warning, UpdatesWords.NotInstalledNotice(release.Version),
             Lines([why, UpdatesWords.OpenReleasePageOf(Words.Verbatim(release.Tag)), Words.Verbatim(release.Page.ToString())]));
     }
 

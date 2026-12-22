@@ -164,7 +164,7 @@ public sealed class StatusBar
         }
         bool error = kind == ProblemSeverity.Error;
         icon.Bind(PathIcon.DataProperty, icon.GetResourceObservable(error ? IconKeys.Error : IconKeys.Problems));
-        icon.Bind(PathIcon.ForegroundProperty, icon.GetResourceObservable(error ? TokenKeys.Error : TokenKeys.Warning));
+        icon.Bind(PathIcon.ForegroundProperty, icon.GetResourceObservable(error ? TokenKeys.StatusBar_Error : TokenKeys.StatusBar_Warning));
         icon.Tag = kind;
         icon.IsVisible = true;
     }

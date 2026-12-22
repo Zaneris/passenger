@@ -338,6 +338,28 @@ public sealed class WindowArrangementTests : IDisposable
             Assert.True(mark is { IsEffectivelyVisible: true, Side: Dock.Top } && Enumerable.Range(0, open.BoxShadow.Count).All(i => !open.BoxShadow[i].IsInset),
                 $"Cubicle's open tab shows its chosen mark {(mark.IsEffectivelyVisible ? $"along its {mark.Side}" : "nowhere")} and {open.BoxShadow} inside it, where one line says which is open");
 
+            // Each panel stands apart, the frame between it and the next, a line round it; under Passenger's own theme they meet.
+            Rect editors = Placed(window, window.EditorArea.ActiveGroup);
+            Rect side = Placed(window, BottomOf(window, ToolWindowIds.Explorer));
+            Rect under = Placed(window, BottomOf(window, ToolWindowIds.Problems));
+            double gap = window.TryFindResource(TokenKeys.PanelGap, window.ActualThemeVariant, out object? room) && room is double given ? given : 0;
+            Assert.True(gap > 0 && Math.Abs(side.Left - editors.Right - gap) < 0.5 && Math.Abs(under.Top - editors.Bottom - gap) < 0.5 && dock.Background is ISolidColorBrush shows && shows.Color == Token(window, TokenKeys.Frame),
+                $"Cubicle's panels, {gap} apart, stand with the editors at {editors}, the Explorer at {side} and Problems at {under}, on {dock.Background}");
+
+            // The frame shows between the panels alone, never through what a tab leaves clear.
+            IBrush? behind = (window.EditorArea.ActiveGroup.GetVisualParent() as Panel)?.Background;
+            Assert.True(behind is ISolidColorBrush own && own.Color == Token(window, TokenKeys.Editor_Background), $"Behind an editor group stands {behind}, so a diff's clear parts show the frame");
+
+            // What a panel holds starts one inset in from its edge, title, filter and tab alike, its first tab at the edge itself.
+            Rect title = Placed(window, Header(window, dock[ToolWindowIds.Explorer].Title.English)!);
+            Rect filter = Placed(window, window.ExplorerView.GetVisualDescendants().OfType<TextBox>().First());
+            Border foot = FootTabOf(window, ToolWindowIds.Explorer, ToolWindowIds.Explorer);
+            Border first = window.EditorArea.ActiveGroup.TabStrip.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.Tab));
+            Assert.True(Math.Abs(title.Left - side.Left - Gaps.Normal) < 0.5 && Math.Abs(filter.Left - side.Left - Gaps.Normal) < 0.5 && Math.Abs(foot.Padding.Left - Gaps.Normal) < 0.5
+                && Math.Abs(Placed(window, foot).Left - side.Left) < 0.5 && Math.Abs(Placed(window, first).Left - editors.Left) < 0.5,
+                $"In the Explorer, from {side.Left}, the title starts at {title.Left}, the filter at {filter.Left} and the foot's first tab at {Placed(window, foot).Left}, its words {foot.Padding.Left} in; "
+                + $"the editors, from {editors.Left}, have their first tab at {Placed(window, first).Left}");
+
             // Wide, the right side's lower tabs stand on the bottom's line, else above it, never one tab over another.
             dock.Show(ToolWindowIds.Structure);
             foreach ((double width, double height, bool wide) in ((double, double, bool)[])[(2560, 1080, true), (1200, 800, false)])
@@ -648,6 +670,9 @@ public sealed class WindowArrangementTests : IDisposable
             Ui.Click(EdgeTab(window, ToolWindowIds.Structure)!);
             Assert.True(dock.Peeked == dock[ToolWindowIds.Structure] && dock[ToolWindowIds.Structure].Content.IsKeyboardFocusWithin,
                 $"A click on Structure's edge tab opened {dock.Peeked?.Id} over the editors, its keys {(dock[ToolWindowIds.Structure].Content.IsKeyboardFocusWithin ? "in it" : "elsewhere")}");
+            Border? line = dock.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains(StyleClasses.ToolPeek))?.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains(StyleClasses.PanelEdge));
+            Assert.True(line is { IsEffectivelyVisible: true, BorderThickness: { Left: > 0, Top: > 0, Right: > 0, Bottom: > 0 } },
+                $"Over the editors Structure has the panels' line {(line is null ? "nowhere" : $"{line.BorderThickness} round it")}, where it is a panel as the others are");
             Ui.Click(EdgeTab(window, ToolWindowIds.Structure)!);
             Assert.True(dock.Peeked is null, $"A second click on Structure's edge tab left {dock.Peeked?.Id} over the editors");
             EdgeTab(window, ToolWindowIds.Bookmarks)!.Focus(NavigationMethod.Tab);
@@ -717,8 +742,8 @@ public sealed class WindowArrangementTests : IDisposable
     }
 
     /// <summary>Cubicle names Explorer and Commit at its right top foot, Problems, Build, Run, Debug, Unit Tests, Terminal and
-    /// Find at its one bottom place's, the open tab on its window's ground at the strip's top, the strip and a band under it
-    /// the frame's, its mark along its foot; the rest closed: one chosen from a right click beside the tabs, which lists the
+    /// Find at its one bottom place's, the open tab on its window's ground at the strip's top, the strip the
+    /// frame's, its mark along its foot; the rest closed: one chosen from a right click beside the tabs, which lists the
     /// side's closed windows, and one opened by its action join their foot, one closed by its × leaves it, and Restore
     /// Default Layout names the theme's alone again.</summary>
     private void Under_Cubicle_a_places_foot_lists_the_windows_open_there_each_joining_as_it_opens_and_leaving_on_its_close()
@@ -741,9 +766,9 @@ public sealed class WindowArrangementTests : IDisposable
             ChosenMark mark = open.GetVisualDescendants().OfType<ChosenMark>().Single();
             Assert.True(Ground(open) == Token(window, TokenKeys.Panel) && Ground(strip) == Token(window, TokenKeys.Frame) && Ground(band) == Token(window, TokenKeys.Frame)
                 && Ground(FootTabOf(window, ToolWindowIds.Explorer, ToolWindowIds.Commit)) != Token(window, TokenKeys.Panel)
-                && Math.Abs(Placed(window, open).Top - Placed(window, strip).Top) < 0.5 && band.IsEffectivelyVisible && Math.Abs(Placed(window, band).Top - Placed(window, strip).Bottom) < 0.5
+                && Math.Abs(Placed(window, open).Top - Placed(window, strip).Top) < 0.5 && !band.IsEffectivelyVisible
                 && mark is { IsEffectivelyVisible: true, Side: Dock.Bottom },
-                $"The Explorer's open tab at its foot stands on {Ground(open)} at {Placed(window, open)} in a strip on {Ground(strip)} at {Placed(window, strip)}, the band under it "
+                $"The Explorer's open tab at its foot stands on {Ground(open)} at {Placed(window, open)} in a strip on {Ground(strip)} at {Placed(window, strip)}, the band under it, whose room the panels' own takes, "
                 + $"{(band.IsEffectivelyVisible ? $"at {Placed(window, band)}" : "hidden")}, its mark {(mark.IsEffectivelyVisible ? mark.Side.ToString() : "hidden")}, "
                 + $"where the window's ground is {Token(window, TokenKeys.Panel)} and the frame's {Token(window, TokenKeys.Frame)}");
 
@@ -807,7 +832,7 @@ public sealed class WindowArrangementTests : IDisposable
         }
 
         static bool Marked(MainWindow window, string id) => window.DockHost[id].Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane))
-            .Children.OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolHeader)) is { } header && Ground(header) == Token(window, TokenKeys.Selected) && header.GetVisualDescendants().OfType<ChosenMark>().Any(m => m is { IsEffectivelyVisible: true, Side: Dock.Top });
+            .Children.OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolHeader)) is { } header && Ground(header) == Token(window, TokenKeys.ToolHeaderActive) && header.GetVisualDescendants().OfType<ChosenMark>().Any(m => m is { IsEffectivelyVisible: true, Side: Dock.Top });
     }
 
     /// <summary>The windows the foot of a place showing one names, whole or listed by its Hidden Tool Windows, in their order.</summary>
@@ -923,7 +948,7 @@ public sealed class WindowArrangementTests : IDisposable
             Border? problems = FootStrip(window, ToolWindowIds.Build).GetVisualDescendants().OfType<Border>().FirstOrDefault(t => Equals(t.Tag, ToolWindowIds.Problems) && Seen(t) is not null);
             Rect strip = Placed(window, FootStrip(window, ToolWindowIds.Build));
             Assert.True(problems is not null && EdgeTab(window, ToolWindowIds.Problems) is null && Math.Abs(Placed(window, problems).Right - strip.Right) < 40
-                && Math.Abs(Placed(window, dock[ToolWindowIds.Build].Content).Bottom - build.Bottom) < 1 && Placed(window, FootStrip(window, ToolWindowIds.Build).FindAncestorOfType<DockPanel>()!).Bottom >= frame.Bottom - 1,
+                && Math.Abs(Placed(window, dock[ToolWindowIds.Build].Content).Bottom - build.Bottom) < 1 && Placed(window, FootStrip(window, ToolWindowIds.Build).FindAncestorOfType<DockPanel>()!).Bottom >= frame.Bottom - Panels.GetGap(dock) - 1,
                 $"Problems hidden is named {(problems is null ? "nowhere at Build's foot" : $"at {Placed(window, problems)} in Build's foot at {strip}")}, "
                 + $"along the frame's edge {EdgeTab(window, ToolWindowIds.Problems) is not null}, Build's view ending at {Placed(window, dock[ToolWindowIds.Build].Content).Bottom} where it ended at {build.Bottom}");
             Ui.Click(problems!);
