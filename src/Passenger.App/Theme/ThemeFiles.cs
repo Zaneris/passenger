@@ -180,9 +180,10 @@ public static partial class ThemeFiles
 
     private static readonly string[] CodePrefixes = ["Editor.", "Syntax.", "SyntaxStyle.", "Diff."];
 
-    /// <summary>Tokens a theme may give that Passenger's own theme leaves out, each drawn as Passenger draws it without: the
-    /// fourth to sixth rainbow brace colours, so depths cycle through as many as a theme gives, the guides' colours
-    /// (<see cref="Guides"/>), how a parameter is set, and how every icon is drawn beside its own colours (<see cref="IconLook"/>).</summary>
+    /// <summary>Tokens a theme may leave out, drawn then as Passenger's own theme draws them: the fourth to sixth rainbow brace
+    /// colours, so depths cycle through as many as a theme gives, the guides' colours (<see cref="Guides"/>), how a parameter
+    /// is set, how every icon is drawn beside its own colours (<see cref="IconLook"/>), and the edge of the open editor tab its
+    /// chosen mark stands along.</summary>
     public static readonly IReadOnlyDictionary<string, ThemeTokenKind> Optional = new Dictionary<string, ThemeTokenKind>(StringComparer.Ordinal)
     {
         ["Syntax.Brace4"] = ThemeTokenKind.Colour,
@@ -192,6 +193,7 @@ public static partial class ThemeFiles
         [Editor.CodeEditor.ActiveIndentGuideToken] = ThemeTokenKind.Colour,
         [Editor.CodeEditor.RulerToken] = ThemeTokenKind.Colour,
         ["SyntaxStyle.Parameter"] = ThemeTokenKind.TextStyle,
+        ["TabMark"] = ThemeTokenKind.Thickness,
         [IconLook.SaturationToken] = ThemeTokenKind.Number,
         [IconLook.BrightnessToken] = ThemeTokenKind.Number,
         [IconLook.TintToken] = ThemeTokenKind.Colour,

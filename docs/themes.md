@@ -89,6 +89,10 @@ function's cognitive complexity below yellow), draws it in its own `Test.Passed`
 a value or a byte in Memory the debugged program changed since it last stopped, draws it in its own `Warning`; one that
 leaves out `Banner.Past`, the ground of the banner over a recorded moment shown in step back debugging, draws it on its own `Banner`.
 
+A theme may give more for its shapes, each drawn without it as Passenger's own is: `TabMark`, the edge the open editor
+tab's mark stands along in a row across the top, given as a thickness on that edge alone: its top, `[0, 3, 0, 0]`, for a
+tab joined to the editor under it, or its foot, `[0, 0, 0, 3]`, the default.
+
 A theme may give three more for its icons, each left out of Passenger's own, whose icons are drawn as they are:
 `IconSaturation` and `IconBrightness`, numbers working on every icon's colors as CSS's `saturate()` and `brightness()`
 filters work on sRGB (1 as drawn; 0 gray, or black; above 1 more vivid, or brighter), and `IconTint`, a color washed over

@@ -345,10 +345,12 @@ BUILT_IN = {
         about="calm and dense for long working days: square corners, tight margins and a clear blue accent on cool grays, "
               "the explorer docked right and the build's output and the problems below",
         shape="square", italic=False,
+        # The open tab joined to the editor under it, its one mark along its top.
+        shapes={"TabShadow": ("BoxShadows", "none"), "TabMark": ("Thickness", "0,3,0,0")},
         fonts={"code": {"size": 12}},
         layout={"places": {"rightTop": ["explorer", "commit"], "rightBottom": ["structure", "bookmarks"],
-                           "bottomLeft": ["build", "problems", "run", "debug", "tests", "terminal", "find", "requests"]},
-                "open": ["explorer", "build"], "sizes": {"left": 260, "right": 280},
+                           "bottomLeft": ["problems", "build", "run", "debug", "tests", "terminal", "find", "requests"]},
+                "open": ["explorer", "problems"], "sizes": {"left": 260, "right": 350},
                 "editorTabs": "top", "toolWindows": "tabs", "closedWindows": "leave", "findResults": "window"},
         dark=dict(ground="#1E1F24", text="#DCDEE3", muted="#A0A5AF", accent="#2D70D0", glance="#6AAAF5",
                   red="#F07B7B", orange="#E8A272", yellow="#E6D9A2", green="#8CC97E", cyan="#62C9B5", blue="#7AAEEB",
@@ -379,8 +381,9 @@ BUILT_IN = {
 }
 
 # The shapes a theme draws its own way: Passenger's pills and crowned popups, Harbour's cards joined to the editor,
-# Cubicle's square, dense frame, its open tab joined to the editor under a line of blue, soft round sweets, or a terminal's
-# sharp glass, its open tab underlined; and its margins, which the square and glass tighten and the soft loosen.
+# the square, dense frame, its open tab joined to the editor under a line of blue, soft round sweets, or a terminal's
+# sharp glass, its open tab underlined; and its margins, which the square and glass tighten and the soft loosen. A theme's
+# own shapes stand in place of its shape's, or beside them where its shape gives none (one Tokens.axaml lets it leave out).
 SHAPES = {
     "pill": [("CornerRadius", "Passenger.ControlRadius", "6"), ("CornerRadius", "Passenger.ToolRadius", "8"),
              ("CornerRadius", "Passenger.PopupRadius", "10"), ("CornerRadius", "Passenger.CardRadius", "10"),
@@ -872,7 +875,10 @@ def write(folder, name, theme):
         lines += ['  "descriptions": {', ",\n".join(f"    {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in kept.items()), "  },"]
     if "vscode" in theme:
         lines.append(f'  "vscode": {json.dumps(theme["vscode"])},')
-    lines += ['  "tokens": {', members((key, value_of(kind, value)) for kind, key, value in SHAPES[theme["shape"]]), "  },"]
+    own = {f"Passenger.{name}": given for name, given in theme.get("shapes", {}).items()}
+    shapes = [(own.pop(key, (kind, value))[1], kind, key) for kind, key, value in SHAPES[theme["shape"]]]
+    shapes += [(value, kind, key) for key, (kind, value) in own.items()]
+    lines += ['  "tokens": {', members((key, value_of(kind, value)) for value, kind, key in shapes), "  },"]
     for member in ("fonts", "layout", "background"):
         if member in theme:
             lines.append(f'  "{member}": {json.dumps(theme[member])},')

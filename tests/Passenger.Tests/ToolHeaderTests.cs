@@ -46,8 +46,8 @@ public sealed class ToolHeaderTests : IDisposable
             Flow.Step("in a longer language a tool windows title gives way before its own tools and its tabs stay within reach at its places default width",
                 () => In_a_longer_language_a_tool_windows_title_gives_way_before_its_own_tools_and_its_tabs_stay_within_reach_at_its_places_default_width(window));
             ResetDock(window);
-            Flow.Step("at Cubicles first start width the Explorers title stands whole beside its narrowed switch and in a longer language the switch stays",
-                () => At_Cubicles_first_start_width_the_Explorers_title_stands_whole_beside_its_narrowed_switch_and_in_a_longer_language_the_switch_stays(window));
+            Flow.Step("at Cubicles own width the Explorers header stands whole in every carried language",
+                () => At_Cubicles_own_width_the_Explorers_header_stands_whole_in_every_carried_language(window));
         }
         finally
         {
@@ -196,9 +196,9 @@ public sealed class ToolHeaderTests : IDisposable
     }
 
     /// <summary>Under Cubicle, the window as wide as the first start's pictures show it (936 by 585, tools/site-shots), the
-    /// Explorer at the right as Cubicle docks it: in English its view switch narrows and its title stands whole, as a
-    /// person reads the header; under the pseudo-locale its switch stays drawn, its title giving way first.</summary>
-    private static void At_Cubicles_first_start_width_the_Explorers_title_stands_whole_beside_its_narrowed_switch_and_in_a_longer_language_the_switch_stays(MainWindow window)
+    /// Explorer at the right as Cubicle docks it: its header reads whole in every language Passenger carries, its title and
+    /// its view switch cut in none, where the longest leaves no room the pin and × gone, which its Options hold.</summary>
+    private static void At_Cubicles_own_width_the_Explorers_header_stands_whole_in_every_carried_language(MainWindow window)
     {
         try
         {
@@ -209,16 +209,18 @@ public sealed class ToolHeaderTests : IDisposable
             Assert.True(explorer is { Anchor: ToolAnchor.RightTop, IsShown: true, Mode: ToolMode.Docked }, $"Cubicle shows the Explorer in {explorer.Anchor}, {explorer.Mode}, shown {explorer.IsShown}, not docked open at the right");
             TextBlock title = Parts(HeaderOf(explorer)).OfType<TextBlock>().First();
             Button viewSwitch = window.ExplorerView.ViewSwitchButton;
-            Assert.True(Whole(title) && Reachable(viewSwitch) && viewSwitch.Bounds.Width < viewSwitch.DesiredSize.Width + 0.5,
-                $"At Cubicle's first start width in English the Explorer's header ({HeaderOf(explorer).Bounds.Width:0} wide) shows its title '{title.Text}' {(Whole(title) ? "whole" : "cut")} "
-                + $"in {title.Bounds.Width:0.#} of {title.TextLayout.WidthIncludingTrailingWhitespace:0.#}, its switch '{viewSwitch.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text}' {(Reachable(viewSwitch) ? "drawn" : "gone")} "
-                + $"{viewSwitch.Bounds.Width:0.#} wide, its least {viewSwitch.MinWidth:0}, its buttons {Buttons(explorer)}");
-
-            UiLanguage.Put(UiLanguage.Of(UiLanguage.PseudoTag, LanguageSetting.Carried)!);
-            Ui.Settle();
-            Assert.True(Reachable(viewSwitch),
-                $"Under the pseudo-locale at Cubicle's first start width the Explorer's switch is gone, its title '{title.Text}' {(Whole(title) ? "whole" : "cut")} "
-                + $"in {title.Bounds.Width:0.#} of {title.TextLayout.WidthIncludingTrailingWhitespace:0.#}, where the title gives way before the switch goes");
+            List<string> cut = [];
+            foreach (UiLanguage language in LanguageSetting.Carried.Select(c => UiLanguage.Of(c.Name, LanguageSetting.Carried)!).Prepend(UiLanguage.English))
+            {
+                UiLanguage.Put(language);
+                Ui.Settle();
+                TextBlock view = viewSwitch.GetVisualDescendants().OfType<TextBlock>().First();
+                if (!Whole(title) || !Reachable(viewSwitch) || !Whole(view))
+                {
+                    cut.Add($"in {language.Tag} '{title.Text}' {(Whole(title) ? "whole" : "cut")} beside '{view.Text}' {(!Reachable(viewSwitch) ? "gone" : Whole(view) ? "whole" : "cut")}, its buttons {Buttons(explorer)}");
+                }
+            }
+            Assert.True(cut.Count == 0, $"At Cubicle's own width the Explorer's header ({HeaderOf(explorer).Bounds.Width:0} wide) stands cut {string.Join("; ", cut)}");
         }
         finally
         {

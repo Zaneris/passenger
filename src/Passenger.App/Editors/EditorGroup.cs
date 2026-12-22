@@ -144,6 +144,7 @@ public sealed class EditorGroup : DockPanel
                 },
             },
         };
+        tabBar.Styles.Add(MarkedEdge());
         bannerLink = banner.Link(null, () => active?.Document.NoticeAction?.Run());
         bannerLink.Name = "BannerLink";
         bannerLink.IsVisible = false;
@@ -442,10 +443,7 @@ public sealed class EditorGroup : DockPanel
             hiddenTabs[DockProperty] = down ? Dock.Bottom : Dock.Right;
             layoutModes[DockProperty] = down ? Dock.Top : Dock.Right;
             tabBar.Styles.Clear();
-            if (down)
-            {
-                tabBar.Styles.Add(SideShadows(value));
-            }
+            tabBar.Styles.Add(down ? SideShadows(value) : MarkedEdge());
             // Every tab made again for the new direction.
             ReusedRows.Use(strip, Tab);
             RevealActive();
@@ -465,6 +463,15 @@ public sealed class EditorGroup : DockPanel
             tabBar.MaxWidth = most;
         }
         return base.MeasureOverride(availableSize);
+    }
+
+    /// <summary>The open tab's chosen mark in a row across the top: along the edge the theme gives a breadth, its foot, or its
+    /// top where the tab is joined to the editor under it.</summary>
+    private Style MarkedEdge()
+    {
+        Style mark = new(x => x.OfType<Border>().Class(StyleClasses.Tab).Child().OfType<Panel>().Child().OfType<ChosenMark>());
+        mark.Setters.Add(new Setter(ChosenMark.SideProperty, tabBar.GetResourceObservable(TokenKeys.TabMark, edges => edges is Thickness { Top: > 0 } ? Dock.Top : Dock.Bottom).ToBinding()));
+        return mark;
     }
 
     /// <summary>The theme's open tab down a side: a line its shadow draws inside the tab along its top drawn along the

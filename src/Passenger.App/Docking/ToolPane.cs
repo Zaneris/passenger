@@ -16,9 +16,9 @@ namespace Passenger.App.Docking;
 /// to and Hide in a menu, a hide button) over its content. The header drags the window elsewhere. In a narrow one, it
 /// gives way as it is read, from its end back: what follows the title narrows first (a view switch's words, its tabs
 /// going behind Hidden Tabs but the open one, <see cref="ToolWindows.ToolTabs.Row"/>); then Close and Hide go, Options holding
-/// both, before the title gives a letter; then the title narrows down to a few letters, then what follows it goes whole,
-/// then the window's own buttons go: nothing is cut or drawn over another (<see cref="ToolbarRow"/>), and the place is
-/// never narrower than that (<see cref="LeastWidth"/>).</summary>
+/// both, before the title gives a letter (before what follows it narrows, where Close stands beside the pin); then the title
+/// narrows down to a few letters, then what follows it goes whole, then the window's own buttons go: nothing is cut or drawn
+/// over another (<see cref="ToolbarRow"/>), and the place is never narrower than that (<see cref="LeastWidth"/>).</summary>
 internal sealed class ToolPane : DockPanel
 {
     private readonly DockHost host;
@@ -283,7 +283,11 @@ internal sealed class ToolPane : DockPanel
     public bool Closes
     {
         get => close.IsVisible;
-        set => close.IsVisible = value;
+        set
+        {
+            close.IsVisible = value;
+            headerRow.KeepsStartWhole = value && AutoHides;
+        }
     }
 
     /// <summary>Whether it stands over the editors beside its edge (<see cref="DockHost.Peek"/>): its header then offers
@@ -325,6 +329,7 @@ internal sealed class ToolPane : DockPanel
             {
                 hide.Content = value ? pinGlyph : hideGlyph;
                 ActionTips.Set(hide, AppActions.HideToolWindow, value ? DockingWords.AutoHide : DockingWords.Hide);
+                headerRow.KeepsStartWhole = value && Closes;
             }
         }
     }

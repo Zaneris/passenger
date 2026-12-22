@@ -57,6 +57,9 @@ public sealed class ShrinkingRow : Panel
     /// room.</summary>
     public double KeptWidth { get; private set; }
 
+    /// <summary>The width it takes with every child whole, known once it has been measured.</summary>
+    public double WholeWidth { get; private set; }
+
     /// <summary>The least it narrows to before its first child shown gives a pixel, the others each at its least, known
     /// once it has been measured: as it gives way from its end back, what is read first stays whole longest.</summary>
     public double LeastFirstWhole { get; private set; }
@@ -143,6 +146,8 @@ public sealed class ShrinkingRow : Panel
             }
         }
         KeptWidth = kept + Spacing * Math.Max(0, keeping - 1);
+        double wholeBefore = WholeWidth;
+        WholeWidth = total + Spacing * Math.Max(0, Children.Count(c => c.IsVisible) - 1);
         lister?.Measure(new Size(double.PositiveInfinity, availableSize.Height));
         double listerWidth = lister?.DesiredSize.Width ?? 0;
         gone = 0;
@@ -173,9 +178,9 @@ public sealed class ShrinkingRow : Panel
         // At its least every child that goes has gone, so its lister shows, where one may.
         bool listsAtLeast = lister is not null && staying < shown;
         LeastWidth = staysLeast + (listsAtLeast ? listerWidth : 0) + Spacing * Math.Max(0, staying + (listsAtLeast ? 1 : 0) - 1);
-        if (LeastWidth != leastBefore && Parent is ToolbarRow holder)
+        if (Parent is ToolbarRow holder && (LeastWidth != leastBefore || (holder.KeepsStartWhole && WholeWidth != wholeBefore)))
         {
-            // Measured again alone, as a widget's words grew, the row keeps the room given before until its holder hears its least.
+            // Measured again alone, as a widget's words grew, the row keeps the room given before until its holder hears of it.
             holder.InvalidateMeasure();
         }
         // Those that go whole go, last first, before another is cut below its least; of tabs, those out of sight.

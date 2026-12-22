@@ -9,7 +9,7 @@ namespace Passenger.App;
 /// give way first and the end groups' (the run configuration's, a header's buttons, the status bar's branch) only once
 /// those are at their least: neither group draws over the other. But an end group's parts held elsewhere too
 /// (<see cref="ShrinkingRow.HeldElsewhereProperty"/>: a header's Close and Hide) go before the start group's first part
-/// (a header's title) gives a letter.</summary>
+/// (a header's title) gives a letter, or any part does (<see cref="KeepsStartWhole"/>).</summary>
 public sealed class ToolbarRow : Panel
 {
     /// <summary>The most a main toolbar widget's words take (a project's, a branch's, a build or run configuration's, a run
@@ -28,6 +28,21 @@ public sealed class ToolbarRow : Panel
     /// has been measured.</summary>
     public double LeastWidth { get; private set; }
 
+    /// <summary>Whether an end group's parts held elsewhere too go before any of the start group is cut, rather than only
+    /// before its first part is: a header's whose end holds two of them.</summary>
+    public bool KeepsStartWhole
+    {
+        get;
+        set
+        {
+            if (value != field)
+            {
+                field = value;
+                InvalidateMeasure();
+            }
+        }
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
         Control? start = Start;
@@ -37,7 +52,7 @@ public sealed class ToolbarRow : Panel
         {
             start.Measure(availableSize);
             least = LeastOf(start);
-            keeps = start is ShrinkingRow row ? row.LeastFirstWhole + row.Margin.Left + row.Margin.Right : least;
+            keeps = start is ShrinkingRow row ? (KeepsStartWhole ? row.WholeWidth : row.LeastFirstWhole) + row.Margin.Left + row.Margin.Right : least;
         }
         double ends = 0;
         double endsLeast = 0;
@@ -53,7 +68,7 @@ public sealed class ToolbarRow : Panel
             }
             else if (end is ShrinkingRow row && KeptOf(row) < end.DesiredSize.Width)
             {
-                // What it holds that is held elsewhere goes while the start group's first part would give way.
+                // What it holds that is held elsewhere goes while the start group's first part, or any, would give way.
                 double leaves = Math.Max(KeptOf(row), availableSize.Width - keeps - ends);
                 if (leaves < end.DesiredSize.Width)
                 {
@@ -73,7 +88,7 @@ public sealed class ToolbarRow : Panel
         return new Size(double.IsInfinity(availableSize.Width) ? ends + (start?.DesiredSize.Width ?? 0) : availableSize.Width, height);
     }
 
-    /// <summary>What an end group keeps while the start group's first part would give way, its margin in it.</summary>
+    /// <summary>What an end group keeps while the start group would give way, its margin in it.</summary>
     private static double KeptOf(ShrinkingRow group) => group.KeptWidth + group.Margin.Left + group.Margin.Right;
 
     private static double LeastOf(Control group) => group switch

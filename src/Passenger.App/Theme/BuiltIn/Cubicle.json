@@ -25,15 +25,16 @@
     "TabMargin": 0,
     "TabPadding": [10, 0, 6, 0],
     "TabRadius": 0,
-    "TabShadow": "inset 0 2 0 0 #FF2F74D6",
+    "TabShadow": "none",
     "PopupEdge": 1,
     "EditorTextPadding": 4,
     "ToolHeaderHeight": 30,
     "ToolTitleMargin": [10, 0, 0, 0],
-    "DialogFooterPadding": [12, 8, 12, 8]
+    "DialogFooterPadding": [12, 8, 12, 8],
+    "TabMark": [0, 3, 0, 0]
   },
   "fonts": {"code": {"size": 12}},
-  "layout": {"places": {"rightTop": ["explorer", "commit"], "rightBottom": ["structure", "bookmarks"], "bottomLeft": ["build", "problems", "run", "debug", "tests", "terminal", "find", "requests"]}, "open": ["explorer", "build"], "sizes": {"left": 260, "right": 280}, "editorTabs": "top", "toolWindows": "tabs", "closedWindows": "leave", "findResults": "window"},
+  "layout": {"places": {"rightTop": ["explorer", "commit"], "rightBottom": ["structure", "bookmarks"], "bottomLeft": ["problems", "build", "run", "debug", "tests", "terminal", "find", "requests"]}, "open": ["explorer", "problems"], "sizes": {"left": 260, "right": 350}, "editorTabs": "top", "toolWindows": "tabs", "closedWindows": "leave", "findResults": "window"},
   "dark": {
     "Frame": "#15161B",
     "Panel": "#26272D",

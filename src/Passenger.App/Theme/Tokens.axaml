@@ -15,7 +15,8 @@
          the editor the page. -->
 
     <!-- Shapes: a control's corners, a toolbar's and a stripe's buttons', a popup's; a badge's and a chip's; the editor tabs'
-         (pills on their strip here); a popup's top edge (its crown here). -->
+         (pills on their strip here), the open one's chosen mark along its foot, or along its top where the top is given its
+         breadth; a popup's top edge (its crown here). -->
     <CornerRadius x:Key="Passenger.ControlRadius">6</CornerRadius>
     <CornerRadius x:Key="Passenger.ToolRadius">8</CornerRadius>
     <CornerRadius x:Key="Passenger.PopupRadius">10</CornerRadius>
@@ -27,6 +28,7 @@
     <Thickness x:Key="Passenger.TabPadding">10,0,6,0</Thickness>
     <CornerRadius x:Key="Passenger.TabRadius">7</CornerRadius>
     <BoxShadows x:Key="Passenger.TabShadow">0 1 2 0 #1F000000</BoxShadows>
+    <Thickness x:Key="Passenger.TabMark">0,0,0,3</Thickness>
     <Thickness x:Key="Passenger.PopupEdge">1,3,1,1</Thickness>
     <!-- Margins: between the editor's gutter and its text; a tool window's header's height and its title's margin; the
          padding round a dialog's footer. -->

@@ -1001,6 +1001,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     private static void ChoicesMarked(MainWindow window, ThemeVariant variant, string[] chosen, string[] unchosen)
     {
         Color ink = Brush(window, TokenKeys.ChosenMark);
+        // The edge of the open editor tab its look says.
+        Dock tabEdge = window.TryFindResource(TokenKeys.TabMark, variant, out object? edge) && edge is Thickness { Top: > 0 } ? Dock.Top : Dock.Bottom;
         ILookup<Control?, ChosenMark> marks = window.GetVisualDescendants().OfType<ChosenMark>()
             .ToLookup(m => m.TemplatedParent as Control ?? m.GetVisualParent()?.GetVisualParent() as Control);
         List<string> wrong = [];
@@ -1019,7 +1021,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     { } tabs when tabs.Classes.Contains(StyleClasses.ToolTabStrip) => ("titled tab", tab.Classes.Contains(StyleClasses.Active), Dock.Bottom),
                     { } tabs when tabs.Classes.Contains(StyleClasses.EdgeTabsDown) => ("edge tab down a side", tab.Classes.Contains(StyleClasses.Active), Dock.Left),
                     { } tabs when tabs.Classes.Contains(StyleClasses.EdgeTabs) => ("edge tab across the foot", tab.Classes.Contains(StyleClasses.Active), Dock.Bottom),
-                    _ => ("editor tab", tab.Classes.Contains(StyleClasses.Active), Dock.Bottom),
+                    _ => ("editor tab", tab.Classes.Contains(StyleClasses.Active), tabEdge),
                 },
                 Border row when row.Classes.Contains(StyleClasses.Chosen) => ("row laid out by hand", true, Dock.Left),
                 _ => null,
@@ -3380,7 +3382,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     /// <summary>Passenger's themes repository and the source Passenger carries read whole: each theme an index lists reads
-    /// with no problem, named as its file, giving every token Tokens.axaml gives in Dark and Light, and each code colour
+    /// with no problem, named as its file, giving every token Tokens.axaml gives in Dark and Light but those a theme may leave out, and each code colour
     /// scheme every colour of the code but the editor's ground, and no other; the source Passenger carries lists the themes
     /// it names (<see cref="ThemeSource.Carried"/>), Passenger's own theme being Tokens.axaml.</summary>
     [Gate]
@@ -3388,9 +3390,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     public void Every_theme_of_the_repository_reads_whole_and_gives_every_colour_in_Dark_and_Light_and_the_code_colour_scheme_only_the_codes()
     {
         ResourceDictionary passenger = Dictionary("Tokens.axaml");
-        string[] keys = Keys(passenger, ThemeVariant.Dark);
-        string[] shapes = [.. passenger.Keys.Select(k => k.ToString()!).Order(StringComparer.Ordinal)];
-        Assert.Equal(keys, Keys(passenger, ThemeVariant.Light));
+        Assert.Equal(Keys(passenger, ThemeVariant.Dark), Keys(passenger, ThemeVariant.Light));
+        string[] keys = Named(Keys(passenger, ThemeVariant.Dark));
+        string[] shapes = [.. Named(passenger.Keys).Order(StringComparer.Ordinal)];
         ThemeRead<ThemeIndex> builtIn = BuiltInThemes.Index;
         Assert.True(builtIn.Read is { CodeColours: [] } && builtIn.Problems.Count == 0, $"The built-in source does not read whole: {builtIn.Refused}");
         Assert.Equal([.. CarriedThemes.BuiltInNames.Select(n => $"{n}.json")], builtIn.Read.Themes);
@@ -3407,8 +3409,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             // A theme laid over a VS Code theme gives its colours through its base.
             ResourceDictionary theme = ThemeResources.Dictionary(CarriedThemes.Theme(look)!);
             files.Add(($"{look}.json", theme));
-            // A theme over a VS Code theme gives its base's colours for both; any may add ThemeFiles.Optional's tokens.
-            string[] Named(IEnumerable<object> held) => [.. held.Select(k => k.ToString()!).Where(k => k.StartsWith("Passenger.", StringComparison.Ordinal) && !ThemeFiles.Optional.ContainsKey(k["Passenger.".Length..]))];
+            // A theme over a VS Code theme gives its base's colours for both.
             string[] Given(ThemeVariant variant) => [.. Named(theme.Keys).Where(k => !shapes.Contains(k))
                 .Concat(theme.ThemeDictionaries.TryGetValue(variant, out IThemeVariantProvider? held) ? Named(((ResourceDictionary)held).Keys) : []).Distinct().Order(StringComparer.Ordinal)];
             Assert.True(keys.SequenceEqual(Given(ThemeVariant.Dark)) && keys.SequenceEqual(Given(ThemeVariant.Light)),
@@ -3436,6 +3437,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 .Where(k => !k.StartsWith("Passenger.", StringComparison.Ordinal)).Distinct().Order(StringComparer.Ordinal)];
             Assert.True(others.Length == 0, $"{file} gives {string.Join(", ", others)}, which are not Passenger's tokens: name Fluent's keys once for every theme in FluentKeys.axaml");
         }
+
+        // The tokens a theme must give: Passenger's but those it may leave out (ThemeFiles.Optional).
+        static string[] Named(IEnumerable<object> held) => [.. held.Select(k => k.ToString()!).Where(k => k.StartsWith("Passenger.", StringComparison.Ordinal) && !ThemeFiles.Optional.ContainsKey(k["Passenger.".Length..]))];
     }
 
     /// <summary>Every colour, brush and corner Fluent gives is the look's own token in either look, Dark and Light
