@@ -504,7 +504,9 @@ pointer's "never" is a rule.
 - **Runs of services.** `ServiceRun` is the one model: Debug, Attach, Restart and Profile written once; one start at a
   time; Stop ends every session and recording before the programs go. A person's Stop is `ProgramStop`,
   which asks through `ChildProcesses.AskToEnd` (a start made askable by `LaunchPlan.Asked`), never `Kill`; `End()` only
-  where a window, folder or tab closes.
+  where a window, folder or tab closes. A start that waits for what runs to end goes through
+  `BuildRunController.EndsAsync` or `RestartsAsync` (it says so, takes a second press, gives way to a later start), never
+  a bare wait on `Ended`.
 - **Containers.** The person's `docker` CLI and context only, never the Engine API or a Docker package; a service's name
   always after `--`; Podman both ways; downloaded tools SHA256-checked. A container's state reaches a person only
   through `ContainerStates.Said`, its health `HealthStates.Said`, never the engine's English; a container's page opens
