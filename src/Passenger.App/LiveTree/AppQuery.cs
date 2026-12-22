@@ -118,11 +118,19 @@ public static class AppQuery
         return !others.MoveNext();
     }
 
+    /// <summary>The words a query is alone, naming no type, name, class or number; null for any other, and an
+    /// <see cref="ArgumentException"/> saying why for one that is no query.</summary>
+    public static string? WordsOf(string query) => Parse(query) is [{ Type: null, Name: null, Classes.Count: 0, Index: null, Shown: { } words }] ? words : null;
+
+    /// <summary>The elements a query finds as <see cref="Find"/> does; none, rather than a refusal, while its [n]th is not there yet.</summary>
+    public static List<AppNode> Found(IReadOnlyList<AppNode> nodes, string query) => Find(nodes, Parse(query), query, templates: false, waited: true);
+
     /// <summary>The elements a query finds among <paramref name="nodes"/> (a whole tree, flattened), in tree order: a
     /// template's parts only by their #name or @id, as the tree leaves them out, unless <paramref name="templates"/>.</summary>
-    public static List<AppNode> Find(IReadOnlyList<AppNode> nodes, string query, bool templates = false)
+    public static List<AppNode> Find(IReadOnlyList<AppNode> nodes, string query, bool templates = false) => Find(nodes, Parse(query), query, templates, waited: false);
+
+    private static List<AppNode> Find(IReadOnlyList<AppNode> nodes, List<Step> steps, string query, bool templates, bool waited)
     {
-        List<Step> steps = Parse(query);
         List<AppNode> found = [];
         for (int i = 0; i < steps.Count; i++)
         {
@@ -140,6 +148,10 @@ public static class AppQuery
             List<AppNode> outermost = [.. matches.Where(m => !Inside(m, matched))];
             if (step.Index is int n)
             {
+                if (waited && n > outermost.Count)
+                {
+                    return [];
+                }
                 if (n < 1 || n > outermost.Count)
                 {
                     throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"{step.Written ?? query} has {Plural.Of(outermost.Count, "match", "matches")}, so no [{n}]"));
@@ -432,12 +444,12 @@ public static class AppQuery
             if (c == '#')
             {
                 i++;
-                name = Word(text, ref i);
+                name = Named(Word(text, ref i));
             }
             else if (c == '.')
             {
                 i++;
-                classes.Add(Word(text, ref i, extra: "-:"));
+                classes.Add(Named(Word(text, ref i, extra: "-:")));
             }
             else if (c == '"')
             {
@@ -467,6 +479,8 @@ public static class AppQuery
             throw new ArgumentException(string.Create(CultureInfo.InvariantCulture, $"In {query}, a step at {start + 1} names nothing: give a type, #name, .class, \"text\" or @id"));
         }
         return new Step(type, name, classes, shown, index, null, text[start..i].Trim());
+
+        string Named(string word) => word.Length > 0 ? word : throw new ArgumentException($"In {query}, # takes a name and . a class right after it");
     }
 
     private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c is '_' or '`';

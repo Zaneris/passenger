@@ -127,6 +127,9 @@ public sealed partial class CellGrid : Control, IOwnKeys
     /// the table's own reason for the cell, where it names one.</summary>
     public event EventHandler<Words?>? WriteRefused;
 
+    /// <summary>How many rows the table it shows holds, none without one.</summary>
+    public int RowCount => table?.RowCount ?? 0;
+
     /// <summary>The box a cell is being written in, null while none is.</summary>
     public TextBox? Writing => box;
 

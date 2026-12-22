@@ -102,7 +102,7 @@ public sealed class CommandLineTests : IDisposable
                 [(global::Passenger.App.CSharp.CSharpService.SlowLoadVariable, "5m", Milliseconds), (global::Passenger.App.Editors.TypingPauses.Variable, "0", Milliseconds)],
                 (t, row) => t.A_malformed_variable_ends_Passenger_with_exit_code_2_and_the_reason_before_anything_starts(row.Item1, row.Item2, row.Item3)),
             .. Rows<(string, string)>("a screenshot's language, theme or picture step given wrongly ends Passenger with exit code 2 and the reason",
-                [("--screenshot out.png --set-language xx", "--set-language takes en, de, es, fr, hi, it, ja, pa, pt, tr, zh-Hans or a region's tag of one of them, not 'xx'"), ("--screenshot out.png --set-theme dusk", "--set-theme takes dark, light or system, not 'dusk'"), ("--screenshot out.png --set-look sakura", "--set-look takes passenger, cubicle, high contrast, harbour"), ("--screenshot out.png --picture missing/first.png", "--picture 'missing/first.png' would be written to a folder that does not exist"), ("--mcp --picture out.png", "--picture is for a --screenshot, and none is asked for")],
+                [("--screenshot out.png --set-language xx", "--set-language takes en, de, es, fr, hi, it, ja, pa, pt, tr, zh-Hans or a region's tag of one of them, not 'xx'"), ("--screenshot out.png --wait-for #", "--wait-for "), ("--screenshot out.png --set-theme dusk", "--set-theme takes dark, light or system, not 'dusk'"), ("--screenshot out.png --set-look sakura", "--set-look takes passenger, cubicle, high contrast, harbour"), ("--screenshot out.png --picture missing/first.png", "--picture 'missing/first.png' would be written to a folder that does not exist"), ("--mcp --picture out.png", "--picture is for a --screenshot, and none is asked for")],
                 (t, row) => t.A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2)),
             .. Rows<(string, string)>("a variable naming no https address for a host ends Passenger with exit code 2 and the reason before anything starts",
                 [(global::Passenger.App.Updates.ReleaseFeed.Variable, "http://192.0.2.10/repos/Zaneris/passenger/releases")],
@@ -121,6 +121,7 @@ public sealed class CommandLineTests : IDisposable
             ("a screenshot's picture after a theme change is the one a window started in it draws", t => t.A_screenshots_picture_after_a_theme_change_is_the_one_a_window_started_in_it_draws()),
             ("a screenshot writes no file its steps type into but one a step saves and says so and leaves no state of its own behind", t => t.A_screenshot_writes_no_file_its_steps_type_into_but_one_a_step_saves_and_says_so_and_leaves_no_state_of_its_own_behind()),
             ("a screenshot's picture in another language is the one a window started in it draws", t => t.A_screenshots_picture_in_another_language_is_the_one_a_window_started_in_it_draws()),
+            ("a screenshot waits for what its steps bring and one that never comes ends it keeping the window as it stood", t => t.A_screenshot_waits_for_what_its_steps_bring_and_one_that_never_comes_ends_it_keeping_the_window_as_it_stood()),
             ("a screenshot opens on the settings kept where its state is named and its keys type shifted characters", t => t.A_screenshot_opens_on_the_settings_kept_where_its_state_is_named_and_its_keys_type_shifted_characters()),
             ("a screenshot step runs an action by its id and an id no action has ends it with exit code 2 naming the nearest", t => t.A_screenshot_step_runs_an_action_by_its_id_and_an_id_no_action_has_ends_it_with_exit_code_2_naming_the_nearest()),
             ("a screenshot s key takes a key as the character it types so meta comma opens settings", t => t.A_screenshot_s_key_takes_a_key_as_the_character_it_types_so_meta_comma_opens_settings()),
@@ -259,6 +260,22 @@ public sealed class CommandLineTests : IDisposable
         (code, error) = await Run([".", "--click-name", misspelt, "--screenshot", "nothing.png"], settings);
         Assert.True(code == 2 && error.Contains(AppActions.ShowSettings, StringComparison.Ordinal) && !File.Exists(Path.Combine(folder, "nothing.png")),
             $"--click-name {misspelt}, an id no action has, was to end the screenshot with exit code 2 naming {AppActions.ShowSettings} among the nearest ids; it exited {code} and wrote:\n{error}");
+    }
+
+    /// <summary>A screenshot's --wait-for goes on once an element shows, or none does, once words an editor shows do, and once the
+    /// window stands still; one naming what never comes ends the screenshot with exit code 1 saying which, its picture of the window as it
+    /// stood kept, rather than picturing a step's work half done.</summary>
+    private async Task A_screenshot_waits_for_what_its_steps_bring_and_one_that_never_comes_ends_it_keeping_the_window_as_it_stood()
+    {
+        File.WriteAllText(Path.Combine(folder, "plan.md"), "# Plan\n\nWater the two benches.\n");
+        (int code, string error) = await Run([".", "--file", "plan.md", "--wait-for", "\"the two benches\"", "--wait-for", "no #KeymapChoice", "--click-name", AppActions.ShowSettings, "--type", "IntelliJ", "--wait-for", "#KeymapChoice",
+            "--wait-for", "still", "--size", "1600x1000", "--scale", "1", "--screenshot", "settings.png"], settings);
+        Assert.True(code == 0 && File.Exists(Path.Combine(folder, "settings.png")),
+            $"The file's words, Settings' Keymap choice and the window standing still were each to be waited for and come; the run exited {code} and wrote:\n{error}");
+
+        (code, error) = await Run([".", "--wait-for", "#KeymapChoice", "--screenshot", "never.png"], settings, new Dictionary<string, string> { [Waits.ScaleVariable] = "0.02" });
+        Assert.True(code == 1 && error.Contains("--wait-for #KeymapChoice", StringComparison.Ordinal) && File.Exists(Path.Combine(folder, "never.png")),
+            $"With Settings never opened, its Keymap choice was to end the screenshot with exit code 1 naming it, the window as it stood kept; it exited {code} and wrote:\n{error}");
     }
 
     /// <summary>A screenshot's --key takes a key a US keyboard types as that character, as the keymap's own keys are read:

@@ -12,14 +12,14 @@ using Passenger.Text;
 namespace Passenger.App;
 
 /// <summary>Renders the main window to a PNG and exits (<c>--screenshot PATH</c>), after opening what the command line
-/// names and taking its steps. It runs on Avalonia's headless platform with real Skia drawing, so nothing appears on
-/// screen and nothing takes the focus. The picture is the compositor's own frame, the path the desktop draws through,
-/// not a re-render into a bitmap, so it shows what a person would see minus the system's window chrome;
-/// <c>--window-buttons</c> draws macOS's traffic lights back in (<see cref="TrafficLights"/>). Pictures along the way
-/// (<c>--picture</c>) are of the same window, in the language and theme its steps put in force as Settings would
-/// (<c>--set-language</c>, <c>--set-theme</c>, <c>--set-look</c>, <c>--set-scheme</c>), so one setup is pictured in each.
-/// The window saves nothing by itself, as it only looks; a file a step wrote (a save, a close or a run that saves first)
-/// is said on standard error.</summary>
+/// names and taking its steps, what one names waited for (<see cref="ScreenshotWaits"/>). It runs on Avalonia's headless
+/// platform with real Skia drawing, so nothing appears on screen and nothing takes the focus. The picture is the
+/// compositor's own frame, the path the desktop draws through, not a re-render into a bitmap, so it shows what a person
+/// would see minus the system's window chrome; <c>--window-buttons</c> draws macOS's traffic lights back in
+/// (<see cref="TrafficLights"/>). Pictures along the way (<c>--picture</c>) are of the same window, in the language and theme
+/// its steps put in force as Settings would (<c>--set-language</c>, <c>--set-theme</c>, <c>--set-look</c>,
+/// <c>--set-scheme</c>), so one setup is pictured in each. The window saves nothing by itself, as it only looks; a file a
+/// step wrote (a save, a close or a run that saves first) is said on standard error.</summary>
 [VerbatimWords("the headless screenshot run's words on standard error, which agents and tests drive and read in English")]
 public static class Screenshot
 {
@@ -67,6 +67,17 @@ public static class Screenshot
             Console.Error.WriteLine($"screenshot: {refused.Message}");
             return 2;
         }
+        catch (ScreenshotWaits.NeverCame never)
+        {
+            // The window as it stands says what was there in place of what was waited for.
+            camera.Take(options.Path, said: false);
+            string? opened = window.Folder;
+            PassengerApp.Quit();
+            PassengerApp.End();
+            written.Say(opened);
+            Console.Error.WriteLine($"screenshot: {never.Message}; {options.Path} shows the window as it stood");
+            return 1;
+        }
 
         TimeSpan elapsed = Stopwatch.GetElapsedTime(Program.StartedAt);
         // A program or a build the steps started ends with the windows, as it does with the person's.
@@ -93,6 +104,7 @@ public static class Screenshot
         window.Show();
         window.Start(launch);
         bool settled = Settle();
+        ScreenshotWaits waits = new(window, Settle);
         foreach (ScriptStep step in steps)
         {
             if (step is ScriptStep.Open open)
@@ -115,6 +127,10 @@ public static class Screenshot
             else if (step is ScriptStep.Launch launched)
             {
                 settled &= Start(window, launched.Start);
+            }
+            else if (step is ScriptStep.WaitFor waited)
+            {
+                waits.Until(waited);
             }
             else if (step is ScriptStep.InLanguage language)
             {

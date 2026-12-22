@@ -77,6 +77,11 @@
         <target state="translated" state-qualifier="leveraged-mt">--click-name किसी कंट्रोल का x:Name या किसी एक्शन की ID लेता है, “{text}” नहीं</target>
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
       </trans-unit>
+      <trans-unit id="WaitForTakes">
+        <source>{flag} takes still, paused or an element Passenger's windows show (#name, a type, "text"), not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} still, paused या Passenger की विंडो में दिखता कोई एलिमेंट (#नाम, कोई टाइप, "टेक्स्ट") लेता है, “{text}” नहीं</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag; still, paused and #name are typed as written; {text} the value given.</note>
+      </trans-unit>
       <trans-unit id="UnknownFlag">
         <source>unknown flag ''{flag}''</source>
         <target state="translated" state-qualifier="leveraged-mt">अज्ञात फ़्लैग “{flag}”</target>

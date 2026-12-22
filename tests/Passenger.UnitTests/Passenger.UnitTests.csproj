@@ -275,6 +275,7 @@
     <Compile Include="../../src/Passenger.Inspector/InspectorSays.cs" Link="Inspector/InspectorSays.cs" />
     <Compile Include="../../src/Passenger.Inspector/ElementTrees.cs" Link="Inspector/ElementTrees.cs" />
     <Compile Include="../../src/Passenger.App/LiveTree/AppQuery.cs" Link="App/AppQuery.cs" />
+    <Compile Include="../../src/Passenger.App/LiveTree/AwaitedElement.cs" Link="App/AwaitedElement.cs" />
     <Compile Include="../../src/Passenger.App/LiveTree/InspectorSaid.cs" Link="App/InspectorSaid.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/LiveTree/InspectorWords.resx" WordsNamespace="Passenger.App.LiveTree" />
     <EmbeddedResource Include="../../src/Passenger.App/LiveTree/InspectorWords.resx" LogicalName="Passenger.App.LiveTree.InspectorWords.resources" WordsNamespace="Passenger.App.LiveTree" />
