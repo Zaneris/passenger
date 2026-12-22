@@ -140,7 +140,8 @@ holds a rule, its failure names the way through, so the line here says the rule 
   `AspireContainerOwnership`; persistent ones and the person's never.
 - **Colours are tokens** (`Passenger.*` in `Theme/Tokens.axaml`, laid under every theme through `ThemeResources`), given
   in every theme (the others in Zaneris/passenger-themes, the tests' copy in `tests/Passenger.Tests/Themes`;
-  `just themes`; one a theme may leave out in `ThemeFiles.Optional`). A theme file is read only through `ThemeFiles`
+  `just themes`; one a theme may leave out in `ThemeFiles.Optional`, one that then takes another's in
+  `ThemeFiles.Follows`). A theme file is read only through `ThemeFiles`
   (`docs/themes.md`), a VS Code theme as data only (`VsCodeThemes`), Open VSX only through `OpenVsx`, never Microsoft's
   Marketplace. A control drawing its own colours reads `Tokens.Brush`/`Find` as it draws and follows `Tokens.Follow`,
   its words' family `TextElement.GetFontFamily`, never a named one; the typefaces are `WindowFonts.Key` and
@@ -387,7 +388,8 @@ pointer's "never" is a rule.
   (UiRulesTests); a crash is kept by `CrashFile`; the system's request to end (SIGTERM) is taken only
   through `SystemEnd`, whose `Asked` means nothing is asked; a Linux display is taken by `NoDisplay`, never by unsetting
   `WAYLAND_DISPLAY`. Anything new on the toolbar goes inside `ToolbarStart` or `ToolbarEnd`, or Windows takes a press
-  for the caption's. The `passenger-ide` command is `PassengerCommand` (on Windows in `bin\`, never inside `current\`);
+  for the caption's, and into the toolbar's row (`MainWindow.FillTools`); what comes and goes with a run is a
+  `PassingTool`, so nothing before it moves. The `passenger-ide` command is `PassengerCommand` (on Windows in `bin\`, never inside `current\`);
   the display scale is one `InterfaceScale` transform per window. The code a build writes is `BuiltProject.Made`, never
   a walk of `obj`; an inspected app is waited for through `Looking`, never a fixed sleep. A window tells the person only
   through its `Announcer` (live words a `LiveText`; what changes by itself `TellOnceStood`, a list open at the code
@@ -415,7 +417,7 @@ pointer's "never" is a rule.
   none (#2894); a theme's default (`DockHost.UseDefault`) is never laid over a kept layout or what the person placed. A
   kept layout records windows by `ToolWindowIds`, so a value never changes; one `Dock.Add` per window; a window leaves
   its stripe only through `DockHost.SetOnStripe`, comes by itself only through `DockHost.Offer`, asks its split through
-  `ToolWindow.Half` and its least width through `IWantsWidth`, never `MinWidth`; every row of tabs short of room is laid
+  `ToolWindow.Half` and its least width through `IWantsWidth`, never `MinWidth`; the room between panels and their line only through `Panels`; every row of tabs short of room is laid
   out by `TabsInSight`, a tab cut at its end only where its icon shows (`ShrinkingRow.LeadOf`); every property list a `PropertyList<T>`. A view is built when first shown: what the IDE writes
   while it's hidden lives in a model; a view letting go on `DetachedFromVisualTree` shows itself again on attach.
 - **C#.** `CSharpService`, `CodeAssist`, each language's answers a `LanguageAssist` in `LanguageAssists`' one order. A
@@ -921,7 +923,7 @@ stop's evaluations, so stop once it has run a round (#599); `SelfDebuggingTests`
   `TablePage` in a `GridPlace`; a chart a `ValueChart` on a `ValueScale` (Charts/), a pane's charts sharing one `AxisColumn`; a timeline's time
   `TimeAxis` (`Across`/`Back`, the stretch shown and chosen, `KeyOf`, zoom and pan), its lanes `TimeLanes`, heard through
   `ChartPeer`; `ToolWindow.ExpandAll`/`CollapseAll`; buttons and bars `ToolButtons` (`Of`, `Toggle`,
-  `Tip`, `Grey`), `ToolBars`, `ToolFlow`, `ToolColumn`, `CopyButton`, `Banner`, `GroupByButton`; fields `SearchBox`,
+  `Tip`, `Grey`, `Word`), `RowKeys.Step` (arrows along a row of buttons), `ToolBars` (`Filter` for one alone in its bar), `ToolFlow`, `ToolColumn`, `CopyButton`, `Banner`, `GroupByButton`; fields `SearchBox`,
   `DropDown` (`FormDropDown`, `ToolDropDown`, `CellDropDown`, `DropDownSearch`), `BrowseRow`; words `TypeRamp` (every
   size), `MutedText`, `EmptyState`, `Plural`, `FewNames.Of`, `WrappingWords`, `SelectableWords` (a name broken only at
   its parts, `SelectableWords(breaksAtParts)`); panes `PaneSplit`; pictures `ZoomedPicture`, `ZoomBar`, `FileIcons`,
