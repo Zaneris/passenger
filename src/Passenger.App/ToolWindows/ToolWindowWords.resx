@@ -1710,6 +1710,10 @@ Hold {key} to select multiple filters</value>
     <value>{count, number, integer} transitive</value>
     <comment>Part of the NuGet window's status over the installed packages, after a comma: how many are transitive.</comment>
   </data>
+  <data name="NotReferencedCount" xml:space="preserve">
+    <value>{count, number, integer} not referenced</value>
+    <comment>Part of the NuGet window's status over the installed packages, after a comma: how many have a central version no project references.</comment>
+  </data>
   <data name="VulnerableCount" xml:space="preserve">
     <value>{count, number, integer} vulnerable</value>
     <comment>Part of the NuGet window's status over the installed packages, after a comma: how many have a known vulnerability.</comment>
@@ -1806,6 +1810,10 @@ Hold {key} to select multiple filters</value>
     <value>Install references {version} directly</value>
     <comment>The tip of a project's versions where it gets the package only through others: what Install does.</comment>
   </data>
+  <data name="MovesCentral" xml:space="preserve">
+    <value>Moves {package} to {version} in {file}, for every project that gets it</value>
+    <comment>The tip of a project's Update or Downgrade where it gets the package only through others, at the central version {file} (Directory.Packages.props) gives: what the button does.</comment>
+  </data>
   <data name="VulnerabilityAt" xml:space="preserve">
     <value>Known security vulnerability in {version}: {severity} severity ({address})</value>
     <comment>The tip of a project's warning: the vulnerable version it references, the gravest advisory's severity and address.</comment>
@@ -1870,6 +1878,14 @@ Hold {key} to select multiple filters</value>
     <value>transitive</value>
     <comment>A tag after a package or project: it gets the package only through others.</comment>
   </data>
+  <data name="NotReferencedTag" xml:space="preserve">
+    <value>not referenced</value>
+    <comment>A tag after a package: Directory.Packages.props gives it a version, but no project references it.</comment>
+  </data>
+  <data name="NotReferencedTip" xml:space="preserve">
+    <value>No project references it; its version stands in {file}</value>
+    <comment>The tip of the tag after a package whose central version no project references; {file} is the file that gives it (Directory.Packages.props).</comment>
+  </data>
   <data name="DeprecatedTag" xml:space="preserve">
     <value>deprecated</value>
     <comment>A tag after a package or project: a version it has is deprecated.</comment>
@@ -1929,6 +1945,10 @@ Hold {key} to select multiple filters</value>
   <data name="FixBroughtCentralFor" xml:space="preserve">
     <value>References the central version of {dependency}, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</value>
     <comment>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management, for some frameworks.</comment>
+  </data>
+  <data name="FixMovesCentral" xml:space="preserve">
+    <value>Moves {dependency} to {version} in {file}, in place of the vulnerable {versions} brought in by {by}</value>
+    <comment>The tip of a project's Fix on the package that brings a vulnerable one in, where that one's central version in {file} (Directory.Packages.props) moves it.</comment>
   </data>
   <data name="FixLine" xml:space="preserve">
     <value>{project}: references {version}, in place of the vulnerable {versions} brought in by {by}</value>
@@ -2085,6 +2105,10 @@ Hold {key} to select multiple filters</value>
   <data name="VersionBroughtBy" xml:space="preserve">
     <value>{version}, brought in by {by}</value>
     <comment>A line of a project's versions tip: a version others bring in, and what brings it.</comment>
+  </data>
+  <data name="VersionPinnedIn" xml:space="preserve">
+    <value>{version}, pinned in {file}</value>
+    <comment>A line of a project's versions tip: the central version it takes of a package it gets only through others, and the file that gives it (Directory.Packages.props).</comment>
   </data>
   <data name="FiltersLeaveNoUpdate" xml:space="preserve">
     <value>The filters leave no update</value>

@@ -27,7 +27,12 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
         ForgetUnfoldered, ForgetUnbundled, ForgetGodotFoldered, ForgetUnconfigured, ForgetUndeclared, ForgetFunctionless, ForgetUnshared,
-        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable];
+        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed, ForgetFeatures, ForgetIncapable, ForgetUnpinned];
+
+    /// <summary>The evaluations of projects under central package management, kept before they carried its versions and
+    /// whether it pins what comes only through others, by which the NuGet window moves a central version.</summary>
+    private static void ForgetUnpinned(JsonObject document) => Forget(document, kept =>
+        kept["properties"] is JsonObject properties && properties.ContainsKey(CarriedProperties.ManagePackageVersionsCentrally));
 
     /// <summary>Every evaluation, kept before they carried a project's capabilities and whether its restore succeeded, by
     /// which New Item tells a template dotnet new refuses in it.</summary>

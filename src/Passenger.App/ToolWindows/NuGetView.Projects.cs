@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.App.MSBuild;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Packages;
@@ -68,7 +69,8 @@ public sealed partial class NuGetView
         set => NarrowProjects(() => projectsShown = value);
     }
 
-    /// <summary>The names of the chosen package's projects as the pane lists them, in its order.</summary>
+    /// <summary>The names on the pane's lines, in its order: each file giving a version no project references, then the
+    /// chosen package's projects.</summary>
     public IReadOnlyList<string> ProjectNames => [.. ProjectLines.Select(l => l.Children.OfType<ProjectLabel>().FirstOrDefault()?.Text).OfType<string>()];
 
     private (TextBox Search, FilterMenu Filters, ToolFlow Header) MakeProjectsHeader()
@@ -129,8 +131,8 @@ public sealed partial class NuGetView
             {
                 ProjectsShown.Installed => p.At.Count > 0,
                 ProjectsShown.NotInstalled => p.At.Count == 0,
-                ProjectsShown.WithUpdate => p.At.Count > 0 && InstalledVersion.Newest(versions, p.At) is { } newest
-                    && InstalledVersion.Move(newest, p.At) is PackageMove.Update or PackageMove.UpdateAndDowngrade,
+                ProjectsShown.WithUpdate => (row.Pinned.TryGetValue(p.Project.Path, out CentralPlace? pinned) ? [pinned.At] : p.At) is { Count: > 0 } at
+                    && InstalledVersion.Newest(versions, at) is { } newest && InstalledVersion.Move(newest, at) is PackageMove.Update or PackageMove.UpdateAndDowngrade,
                 _ => true,
             });
         IOrderedEnumerable<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> ordered = projectOrder switch

@@ -2327,7 +2327,7 @@ public sealed class ProjectSession : IAsyncDisposable
             || Moved(landed, static p => p.NamedGodotFolder);
         // A multi-targeted project's outer evaluation lacks its frameworks' own references: told once they are in.
         bool packages = landed.Any(p => p.Second.Evaluated is not { Complete: false }
-            && (p.First.Evaluated is { Complete: false } || !FrameworkPackages(p.First).SequenceEqual(FrameworkPackages(p.Second))));
+            && (p.First.Evaluated is { Complete: false } || !FrameworkPackages(p.First).SequenceEqual(FrameworkPackages(p.Second)) || MovedCentrally(p.First, p.Second)));
         ProjectsEvaluated?.Invoke(this, new EvaluatedProjects([.. landed.Select(p => p.Second)], tests, packages));
         StaleAnalyzers.LookAgain();
         if (Workspace.Solution is null)
@@ -2389,6 +2389,11 @@ public sealed class ProjectSession : IAsyncDisposable
         project.Evaluated is { Dependencies.Count: > 0 } evaluated
             ? evaluated.Dependencies.SelectMany(d => d.Packages.Select(r => (d.Framework, r.Name, r.Version)))
             : project.Packages.Select(r => ((string?)null, r.Name, r.Version));
+
+    /// <summary>Whether a project's central versions, or whether it pins what it gets only through others to them, are not as
+    /// they were.</summary>
+    private static bool MovedCentrally(ProjectModel before, ProjectModel after) => Passenger.App.MSBuild.CentralPackages.Pins(before) != Passenger.App.MSBuild.CentralPackages.Pins(after)
+        || !(before.Evaluated?.Dependencies ?? []).SelectMany(d => d.Central).SequenceEqual((after.Evaluated?.Dependencies ?? []).SelectMany(d => d.Central));
 
     /// <summary>The log's phase of a folder's opening: the Solution view with every project as MSBuild evaluates it.</summary>
     private void TimeSolutionView()

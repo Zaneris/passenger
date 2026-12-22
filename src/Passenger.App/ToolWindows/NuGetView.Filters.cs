@@ -13,8 +13,8 @@ public enum PackageOrder
     NameDescending,
 }
 
-/// <summary>Which of the projects' packages the NuGet window lists: those they reference, those too that they get only
-/// through another package or project, or those alone. The Updates tab lists a fix of a vulnerable version a project
+/// <summary>Which of the projects' packages the NuGet window lists: those they reference, and those a central version of
+/// their own moves, those too that they get only through another package or project, or those alone. The Updates tab lists a fix of a vulnerable version a project
 /// gets through others with the referenced packages alone only where a project references that package.</summary>
 public enum PackageKinds
 {
@@ -115,7 +115,7 @@ public sealed partial class NuGetView
         IEnumerable<PackageRow> shown = rows;
         if (usedBy is { } project)
         {
-            shown = shown.Where(r => r.Installed.ContainsKey(project) || (kinds != PackageKinds.Referenced && r.Transitive.ContainsKey(project)));
+            shown = shown.Where(r => r.Installed.ContainsKey(project) || r.Pinned.ContainsKey(project) || (kinds != PackageKinds.Referenced && r.Transitive.ContainsKey(project)));
         }
         if (vulnerableOnly)
         {
@@ -131,7 +131,7 @@ public sealed partial class NuGetView
         }
         else if (kinds == PackageKinds.Referenced && showsUpdates)
         {
-            shown = shown.Where(r => r.IsInstalled);
+            shown = shown.Where(r => r.Movable.Any());
         }
         return order switch
         {

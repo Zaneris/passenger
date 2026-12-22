@@ -20,6 +20,9 @@ public sealed class ProjectModels
     internal ProjectChecks Checks { get; } = new(Stamps.Holds);
 
     private readonly Dictionary<string, EvaluatedProject> known = new(StringComparer.Ordinal);
+
+    /// <summary>The central versions the last evaluation taken in was given (<see cref="Sharing"/>).</summary>
+    private IReadOnlyList<CentralVersion> central = [];
     private readonly ConcurrentQueue<(int Generation, string? Given, EvaluatedProject Project)> landed = new();
 
     /// <summary>What each evaluation known was given, as a key (<see cref="GivenOf"/>): one given otherwise than a round
@@ -188,7 +191,7 @@ public sealed class ProjectModels
         sdk = value.Sdk;
         foreach ((string path, EvaluatedProject project) in value.Projects)
         {
-            known[path] = project;
+            known[path] = Sharing(project);
             under[path] = value.Given.GetValueOrDefault(path);
             unkeptSince.Add(path);
         }
@@ -680,6 +683,17 @@ public sealed class ProjectModels
         }
     }
 
+    /// <summary>An evaluation holding the central versions the last one held where they are the same, as a folder's projects
+    /// are given hundreds of them alike.</summary>
+    private EvaluatedProject Sharing(EvaluatedProject evaluated)
+    {
+        if (evaluated.Dependencies.All(d => d.Central.Count == 0))
+        {
+            return evaluated;
+        }
+        return evaluated with { Dependencies = [.. evaluated.Dependencies.Select(d => d with { Central = central = d.Central.SequenceEqual(central) ? central : d.Central })] };
+    }
+
     /// <summary>The evaluations landed since the last batch, taken in (those for a folder let go, dropped).</summary>
     private void Land()
     {
@@ -691,7 +705,7 @@ public sealed class ProjectModels
             {
                 continue;
             }
-            known[one.Project.Path] = one.Project;
+            known[one.Project.Path] = Sharing(one.Project);
             under[one.Project.Path] = one.Given;
             unkeptSince.Add(one.Project.Path);
             changed.Add(one.Project.Path);

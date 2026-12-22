@@ -252,11 +252,21 @@ internal static class Evaluation
     private static FrameworkDependencies Dependencies(Project project, string? framework, HashSet<string> excluded)
     {
         Dictionary<string, string> central = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, CentralVersion> own = new(StringComparer.OrdinalIgnoreCase);
         if (project.GetPropertyValue(CarriedProperties.ManagePackageVersionsCentrally).Equals("true", StringComparison.OrdinalIgnoreCase))
         {
+            string props = project.GetPropertyValue(CarriedProperties.DirectoryPackagesPropsPath);
             foreach (ProjectItem version in project.GetItems(MSBuildNames.PackageVersion))
             {
-                central[version.EvaluatedInclude] = version.GetMetadataValue(MSBuildNames.Version);
+                string given = central[version.EvaluatedInclude] = version.GetMetadataValue(MSBuildNames.Version);
+                if (version.Xml?.ContainingProject?.FullPath is { Length: > 0 } file && !excluded.Any(root => PathNames.IsUnder(file, root)))
+                {
+                    own[version.EvaluatedInclude] = new CentralVersion(version.EvaluatedInclude, given, PathNames.Same(file, props) ? null : file);
+                }
+                else
+                {
+                    own.Remove(version.EvaluatedInclude);
+                }
             }
         }
         List<PackageDependency> packages = [.. project.GetItems(MSBuildNames.PackageReference)
@@ -270,6 +280,7 @@ internal static class Evaluation
         List<string> shared = [.. project.GetItems(MSBuildNames.FrameworkReference).Select(r => r.EvaluatedInclude).Distinct(StringComparer.OrdinalIgnoreCase)];
         return new FrameworkDependencies(framework, packages, projects)
         {
+            Central = [.. own.Values],
             AnalyzerProjects = [.. project.GetItems(MSBuildNames.ProjectReference)
                 .Where(r => r.GetMetadataValue(MSBuildNames.OutputItemType).Split(';', StringSplitOptions.TrimEntries)
                     .Contains(MSBuildNames.Analyzer, StringComparer.OrdinalIgnoreCase))

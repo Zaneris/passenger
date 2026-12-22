@@ -2129,6 +2129,11 @@ Tieni premuto {key} per selezionare più filtri</target>
         <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} transitivi</target>
         <note>Part of the NuGet window's status over the installed packages, after a comma: how many are transitive.</note>
       </trans-unit>
+      <trans-unit id="NotReferencedCount">
+        <source>{count, number, integer} not referenced</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} senza riferimenti</target>
+        <note>Part of the NuGet window's status over the installed packages, after a comma: how many have a central version no project references.</note>
+      </trans-unit>
       <trans-unit id="VulnerableCount">
         <source>{count, number, integer} vulnerable</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, number, integer} vulnerabili</target>
@@ -2249,6 +2254,11 @@ Tieni premuto {key} per selezionare più filtri</target>
         <target state="translated" state-qualifier="leveraged-mt">Installa fa riferimento direttamente a {version}</target>
         <note>The tip of a project's versions where it gets the package only through others: what Install does.</note>
       </trans-unit>
+      <trans-unit id="MovesCentral">
+        <source>Moves {package} to {version} in {file}, for every project that gets it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Porta {package} a {version} in {file}, per ogni progetto che lo riceve</target>
+        <note>The tip of a project's Update or Downgrade where it gets the package only through others, at the central version {file} (Directory.Packages.props) gives: what the button does.</note>
+      </trans-unit>
       <trans-unit id="VulnerabilityAt">
         <source>Known security vulnerability in {version}: {severity} severity ({address})</source>
         <target state="translated" state-qualifier="leveraged-mt">Vulnerabilità di sicurezza nota in {version}: gravità {severity} ({address})</target>
@@ -2329,6 +2339,16 @@ Tieni premuto {key} per selezionare più filtri</target>
         <target state="translated" state-qualifier="leveraged-mt">transitivo</target>
         <note>A tag after a package or project: it gets the package only through others.</note>
       </trans-unit>
+      <trans-unit id="NotReferencedTag">
+        <source>not referenced</source>
+        <target state="translated" state-qualifier="leveraged-mt">senza riferimenti</target>
+        <note>A tag after a package: Directory.Packages.props gives it a version, but no project references it.</note>
+      </trans-unit>
+      <trans-unit id="NotReferencedTip">
+        <source>No project references it; its version stands in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun progetto vi fa riferimento; la sua versione è in {file}</target>
+        <note>The tip of the tag after a package whose central version no project references; {file} is the file that gives it (Directory.Packages.props).</note>
+      </trans-unit>
       <trans-unit id="DeprecatedTag">
         <source>deprecated</source>
         <target state="translated" state-qualifier="leveraged-mt">deprecato</target>
@@ -2403,6 +2423,11 @@ Tieni premuto {key} per selezionare più filtri</target>
         <source>References the central version of {dependency}, {version} where that is lower, for {frameworks}, in place of the vulnerable {versions} brought in by {by}</source>
         <target state="translated" state-qualifier="leveraged-mt">Fa riferimento alla versione centrale di {dependency}, {version} dove questa è inferiore, per {frameworks}, al posto di {versions} (vulnerabilità nota; introdotto da {by})</target>
         <note>The tip of a project's Fix on the package that brings a vulnerable one in, under central package management, for some frameworks.</note>
+      </trans-unit>
+      <trans-unit id="FixMovesCentral">
+        <source>Moves {dependency} to {version} in {file}, in place of the vulnerable {versions} brought in by {by}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Porta {dependency} a {version} in {file}, al posto di {versions} (vulnerabilità nota; introdotto da {by})</target>
+        <note>The tip of a project's Fix on the package that brings a vulnerable one in, where that one's central version in {file} (Directory.Packages.props) moves it.</note>
       </trans-unit>
       <trans-unit id="FixLine">
         <source>{project}: references {version}, in place of the vulnerable {versions} brought in by {by}</source>
@@ -2598,6 +2623,11 @@ Tieni premuto {key} per selezionare più filtri</target>
         <source>{version}, brought in by {by}</source>
         <target state="translated" state-qualifier="leveraged-mt">{version}, introdotta da {by}</target>
         <note>A line of a project's versions tip: a version others bring in, and what brings it.</note>
+      </trans-unit>
+      <trans-unit id="VersionPinnedIn">
+        <source>{version}, pinned in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{version}, fissata in {file}</target>
+        <note>A line of a project's versions tip: the central version it takes of a package it gets only through others, and the file that gives it (Directory.Packages.props).</note>
       </trans-unit>
       <trans-unit id="FiltersLeaveNoUpdate">
         <source>The filters leave no update</source>

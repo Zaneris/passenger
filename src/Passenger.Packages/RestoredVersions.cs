@@ -48,6 +48,9 @@ public sealed class RestoredVersions
     /// it resolved none.</summary>
     public string? Of(string? framework, string id) => Named(framework)?.Packages.GetValueOrDefault(id);
 
+    /// <summary>The versions of a package the frameworks' restores resolved, however the project came by it.</summary>
+    public IEnumerable<string> VersionsOf(string id) => byFramework.Values.Select(f => f.Packages.GetValueOrDefault(id)).OfType<string>();
+
     /// <summary>Whether any framework's restore resolved a package, however the project came by it.</summary>
     public bool Holds(string id) => byFramework.Values.Any(f => f.Packages.ContainsKey(id));
 

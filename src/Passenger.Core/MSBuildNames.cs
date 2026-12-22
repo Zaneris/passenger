@@ -122,6 +122,10 @@ public static class MSBuildNames
     public const string GlobalPackageReference = "GlobalPackageReference";
     public const string PackageDownload = "PackageDownload";
     public const string PackageVersion = "PackageVersion";
+
+    /// <summary>The projects a restore restores together in place of the one it is run on, separated by ';'.</summary>
+    public const string RestoreGraphProjectInput = "RestoreGraphProjectInput";
+    public const string RestoreUseStaticGraphEvaluation = "RestoreUseStaticGraphEvaluation";
     public const string Version = "Version";
     public const string VersionOverride = "VersionOverride";
     public const string IsImplicitlyDefined = "IsImplicitlyDefined";

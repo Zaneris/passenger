@@ -1,9 +1,18 @@
 using Passenger.App.CSharp;
 using Passenger.Core;
 using Passenger.Host;
+using Passenger.Packages;
 using Passenger.Workspace;
 
 namespace Passenger.App.MSBuild;
+
+/// <summary>Where a package's central version stands: the file that gives it, a project whose evaluation takes it from
+/// there, and the version.</summary>
+public sealed record CentralPlace(string File, string Project, InstalledVersion At)
+{
+    /// <summary>The file's name, as a line and a change name where the version stands.</summary>
+    public Words Named => Words.Verbatim(System.IO.Path.GetFileName(File));
+}
 
 /// <summary>Central package management as a project's evaluation has it on (<see cref="MSBuildInsight.PackagesProps"/>):
 /// the Directory.Packages.props that holds its versions, those versions by package, and whether a reference may override
@@ -50,6 +59,38 @@ public sealed record CentralPackages(string Props, IReadOnlyDictionary<string, s
     /// (<paramref name="managed"/>) is true; else null.</summary>
     public static string? PropsOf(string? managed, string? path) =>
         string.Equals(managed, "true", StringComparison.OrdinalIgnoreCase) && path is { Length: > 0 } ? PathNames.Canonical(path) : null;
+
+    /// <summary>Whether a project pins the packages it gets only through others to their central versions, as its evaluation
+    /// has it (CentralPackageTransitivePinningEnabled): each then moves with its central version, no reference needed.</summary>
+    public static bool Pins(ProjectModel project) =>
+        string.Equals(project.Property(CarriedProperties.CentralPackageTransitivePinningEnabled), "true", StringComparison.OrdinalIgnoreCase) && PropsOf(project) is not null;
+
+    /// <summary>The central versions a project's evaluation gives, by package, whether it references each or not: those every
+    /// framework of it gives alike, as one element gives them; none where central package management is off.</summary>
+    public static IReadOnlyDictionary<string, CentralPlace> PlacesOf(ProjectModel project) => Places.Of(project);
+
+    /// <summary><see cref="PlacesOf"/>, read once for each model.</summary>
+    private static readonly ProjectFact<IReadOnlyDictionary<string, CentralPlace>> Places = new(project =>
+    {
+        Dictionary<string, CentralPlace> places = new(StringComparer.OrdinalIgnoreCase);
+        if (project.Evaluated is not { Dependencies: [{ Central.Count: > 0 } first, ..] each } || PropsOf(project) is not { } props)
+        {
+            return places;
+        }
+        HashSet<CentralVersion> alike = [.. first.Central];
+        foreach (FrameworkDependencies other in each.Skip(1))
+        {
+            if (!ReferenceEquals(other.Central, first.Central))
+            {
+                alike.IntersectWith(other.Central);
+            }
+        }
+        foreach (CentralVersion version in alike)
+        {
+            places[version.Name] = new CentralPlace(version.File is { } file ? PathNames.Canonical(file) : props, project.Path, new InstalledVersion(null, version.Version));
+        }
+        return places;
+    });
 
     /// <summary>Directory.Packages.props' text with a PackageVersion for each package pinned that it lacks, in turn.</summary>
     public static string Pinned(string text, IEnumerable<(string Id, string Version)> pins)
