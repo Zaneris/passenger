@@ -459,7 +459,7 @@ public sealed class ColumnTitles : Border
     public ColumnTitles Sorting(Action<int> sort) => Pressed(sort, null, sorts: true);
 
     /// <summary>Marks the title of the column the rows are sorted by with its arrow, down where the most comes first, up where
-    /// the least does; none for a column of none (the rows' own order).</summary>
+    /// the least does, and names it so to a screen reader; none for a column of none (the rows' own order).</summary>
     public void SortedBy(int column, bool descending)
     {
         for (int i = 0; i < marks.Length; i++)
@@ -468,9 +468,14 @@ public sealed class ColumnTitles : Border
             {
                 mark.IsVisible = i == column;
                 mark.DataKey = descending ? IconKeys.ArrowDown : IconKeys.ArrowUp;
+                Words? title = ShownWords.Of(titles[i], TextBlock.TextProperty);
+                ShownWords.SetName(cells[i], i == column && title is not null ? SortedSaid(title, descending) : title);
             }
         }
     }
+
+    /// <summary>A sorted column's title as a screen reader hears it, its arrow in words.</summary>
+    public static Words SortedSaid(Words title, bool descending) => descending ? Tables.TableWords.SortedDescending(title) : Tables.TableWords.SortedAscending(title);
 
     /// <summary>Each title <paramref name="pressable"/> takes (every one without it) a button that does what its column
     /// offers (sorts by it, plots it), its tip (<see cref="Tips"/>) going with it.</summary>
@@ -556,9 +561,16 @@ public sealed class ColumnTitles : Border
     }
 
     /// <summary>A row of a table edited in place (<see cref="EditableTable"/>): its cells in the titles' columns, at least a
-    /// row high and as tall as its fields, over a rule as the titles are.</summary>
+    /// row high and as tall as its fields, over a rule as the titles are, each field named by the title over it.</summary>
     public Border Ruled(params Control[] cells)
     {
+        for (int i = 0; i < Math.Min(cells.Length, titles.Length); i++)
+        {
+            if (titles[i].Text is { Length: > 0 } && (FormRows.TakesValue(cells[i]) || cells[i] is Panel))
+            {
+                FormRows.Label(cells[i], titles[i]);
+            }
+        }
         Grid row = Cells(cells);
         row.MinHeight = ListRow.Height;
         Border ruled = new() { Child = row, BorderThickness = Hairlines.Below };

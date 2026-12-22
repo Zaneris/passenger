@@ -51,7 +51,7 @@ public sealed class AccessibilityTests : IDisposable
         Flow.StepApart<AccessibilityTests>("what the window tells is heard once a refusal at once and a progress tick never", t => t.What_the_window_tells_is_heard_once_a_refusal_at_once_and_a_progress_tick_never());
         Flow.StepApart<AccessibilityTests>("a banner is heard once it has stood and Next Region takes the keys to its links in the order they read", t => t.A_banner_is_heard_once_it_has_stood_and_Next_Region_takes_the_keys_to_its_links_in_the_order_they_read());
         Flow.StepApart<AccessibilityTests>("a searchs answers are heard while the keys stay in its field and why a dialog refused is heard in the dialog", t => t.A_searchs_answers_are_heard_while_the_keys_stay_in_its_field_and_why_a_dialog_refused_is_heard_in_the_dialog());
-        Flow.StepApart<AccessibilityTests>("the colour picker a swatch opens is a group called colour its hex a named field", t => t.The_colour_picker_a_swatch_opens_is_a_group_called_colour_its_hex_a_named_field());
+        Flow.StepApart<AccessibilityTests>("the colour picker a swatch opens is a group called colour its hex a named field its square and bars sliders the arrows step", t => t.The_colour_picker_a_swatch_opens_is_a_group_called_colour_its_hex_a_named_field_its_square_and_bars_sliders_the_arrows_step());
         Flow.StepApart<AccessibilityTests>("the toolbar and stripes icons are named by what they do their keys left in the tip", t => t.The_toolbar_and_stripes_icons_are_named_by_what_they_do_their_keys_left_in_the_tip());
         Flow.StepApart<AccessibilityTests>("Next and Previous Region take the keys round the window saying each region in every keymap", t => t.Next_and_Previous_Region_take_the_keys_round_the_window_saying_each_region_in_every_keymap());
         Flow.StepApart<AccessibilityTests>("Under titled tabs an edge of hidden tool windows is a region of tabs named as buttons Tab goes along and Enter opens over the editors saying so", t => t.Under_titled_tabs_an_edge_of_hidden_tool_windows_is_a_region_of_tabs_named_as_buttons_Tab_goes_along_and_Enter_opens_over_the_editors_saying_so());
@@ -269,8 +269,9 @@ public sealed class AccessibilityTests : IDisposable
     }
 
     /// <summary>The colour picker a swatch opens is met as a group called Colour, placed at its line as every popup there
-    /// is, its hex a field named so.</summary>
-    private void The_colour_picker_a_swatch_opens_is_a_group_called_colour_its_hex_a_named_field()
+    /// is, its hex a field named so; its square and its bars of hue and opacity are sliders named by what they choose, which
+    /// Tab reaches with their ring and the arrows step, a reader told each; Enter on Cancel leaves the colour as it was.</summary>
+    private void The_colour_picker_a_swatch_opens_is_a_group_called_colour_its_hex_a_named_field_its_square_and_bars_sliders_the_arrows_step()
     {
         string palette = TestFolders.Write(folder, "Palette.cs", "class Palette\n{\n    static object Brand = Avalonia.Media.Color.FromRgb(0x33, 0x66, 0x99);\n}\n");
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);
@@ -285,7 +286,32 @@ public sealed class AccessibilityTests : IDisposable
             AutomationPeer picker = met.FirstOrDefault(peer => peer.GetAutomationControlType() == AutomationControlType.Group && peer.GetName() == "Color")
                 ?? throw new Xunit.Sdk.XunitException($"A walk of the window meets no group called Colour with the picker open, only: {Heard(met.Where(peer => peer.GetAutomationControlType() == AutomationControlType.Group))}");
             AutomationPeer[] fields = [.. Walk(picker).Where(peer => peer.GetAutomationControlType() == AutomationControlType.Edit)];
-            Assert.True(fields is [{ } hex] && hex.GetName() == "Hex", $"The picker's fields are met as {Heard(fields)}, not one named Hex");
+            Assert.True(fields is [{ } hex] && hex.GetName() == XamlWords.Hex.Shown, $"The picker's fields are met as {Heard(fields)}, not one named Hex");
+
+            AutomationPeer[] sliders = [.. Walk(picker).Where(peer => peer.GetAutomationControlType() == AutomationControlType.Slider)];
+            Assert.True(sliders.Select(s => s.GetName()).SequenceEqual([XamlWords.Shade.Shown, XamlWords.Hue.Shown, XamlWords.Opacity.Shown]),
+                $"The picker's square and bars are met as {Heard(sliders)}, not as sliders named by what they choose");
+            string? shade = sliders[0].GetProvider<IValueProvider>()?.Value;
+            Assert.True(shade == XamlWords.ShadeSaid(saturation: Numbers.Percent(67, 0), brightness: Numbers.Percent(60, 0)).Shown, $"The square says \"{shade}\" of #336699");
+            IRangeValueProvider hue = sliders[1].GetProvider<IRangeValueProvider>() ?? throw new Xunit.Sdk.XunitException("The hue's bar says no number");
+            Assert.True((hue.Value, hue.Maximum) == (210, 360), $"The hue's bar says {hue.Value} of {hue.Maximum}, not #336699's 210 degrees");
+            List<object?> told = [];
+            sliders[1].PropertyChanged += (_, e) => told.Add(e.NewValue);
+            Control bar = ((ControlAutomationPeer)sliders[1]).Owner;
+            for (int tabs = 0; tabs < 8 && !bar.IsFocused; tabs++)
+            {
+                Ui.Press(window, "TAB");
+            }
+            Assert.True(bar.IsFocused && Ringed(bar), $"Tab round the picker came to {window.FocusManager?.GetFocusedElement()}, ringed {Ringed(bar)}, not to the hue's bar");
+            Ui.Press(window, "shift RIGHT");
+            Assert.True(hue.Value == 246 && told.Contains(246.0), $"Shift+Right on the hue's bar went to {hue.Value}, telling {string.Join(", ", told)}, not a tenth on to 246");
+            hue.SetValue(0);
+            Assert.True(window.PickingColour == "#993333", $"A reader's hue of 0 made {window.PickingColour} of #336699");
+            ((ControlAutomationPeer)Walk(picker).Single(peer => peer is ControlAutomationPeer { Owner: Button { IsDefault: false } })).Owner.Focus(NavigationMethod.Tab);
+            Ui.Press(window, "ENTER");
+            Ui.Settle();
+            Assert.True(window.PickingColour is null && editor.Document.Snapshot.ToString().Contains("FromRgb(0x33, 0x66, 0x99)", StringComparison.Ordinal),
+                $"Enter on the picker's Cancel left it open ({window.PickingColour}) or wrote a colour: {editor.Document.Snapshot}");
         }
         finally
         {

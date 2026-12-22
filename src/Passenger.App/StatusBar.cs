@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Passenger.App.Docking;
@@ -201,6 +202,9 @@ public sealed class StatusBar
         StatusPlace? place = Place;
         message.Classes.Set(StyleClasses.Place, place is not null);
         string? said = text.Text;
+        // A button to a screen reader only while a press on it goes somewhere, named by the words, which are met either way.
+        AutomationProperties.SetAccessibilityView(message, place is null ? AccessibilityView.Raw : AccessibilityView.Default);
+        AutomationProperties.SetName(message, said);
         message[ShownWords.TipProperty] = string.IsNullOrEmpty(said) ? null : place is null ? Words.Verbatim(said) : WindowWords.ClickTo(Words.Verbatim(said), place.Name);
     }
 

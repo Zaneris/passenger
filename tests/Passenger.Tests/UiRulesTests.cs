@@ -1823,7 +1823,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         window.Perform(AppActions.Find);
         Ui.Settle();
 
-        List<string> unnamedButtons = [];
+        List<string> unheard = [];
+        HashSet<Control> seenParts = [];
         HashSet<Button> seenButtons = [];
         List<string> fieldFaults = [];
         HashSet<TextBox> seenFields = [];
@@ -1837,10 +1838,6 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             foreach (TextBox box in within.GetVisualDescendants().OfType<TextBox>().Where(b => b.IsEffectivelyVisible && b.Bounds.Width > 0 && b.TemplatedParent is null).Where(seenFields.Add))
             {
                 string shown = $"{where}'s {box.GetType().Name} {box.Name} \"{box.PlaceholderText}\" in {box.GetVisualParent()?.GetType().Name}";
-                if (string.IsNullOrWhiteSpace(Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(box).GetName()))
-                {
-                    fieldFaults.Add($"{shown}: nameless to a screen reader");
-                }
                 if (!box.AcceptsReturn && box is not ValueField && !box.Classes.Contains(StyleClasses.Cell) && Math.Abs(box.Bounds.Height - height) > 0.5)
                 {
                     fieldFaults.Add($"{shown}: {box.Bounds.Height:0.#} tall");
@@ -1859,19 +1856,14 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             }
         }
 
-        Flow.Step("No button in the window or a tool window goes unnamed and every tool window action runs through the registry", () =>
+        Flow.Step("Nothing to press choose or type in goes unnamed in the window or a tool window and every tool window action runs through the registry", () =>
         {
             foreach (Passenger.App.Docking.ToolWindow tool in window.DockHost.Windows.ToList())
             {
                 window.DockHost.Show(tool.Id);
                 Ui.Settle();
-                foreach (Button button in window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Bounds.Width > 0).Where(seenButtons.Add))
-                {
-                    if (string.IsNullOrWhiteSpace(Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(button).GetName()))
-                    {
-                        unnamedButtons.Add($"{tool.Title}'s {button.GetType().Name} {button.Name} tip \"{ToolTip.GetTip(button)}\" in {button.GetVisualParent()?.GetType().Name}");
-                    }
-                }
+                seenButtons.UnionWith(window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Bounds.Width > 0));
+                unheard.AddRange(HeardFaults.Of(window, $"The window with {tool.Title} shown", seenParts));
                 foreach (Button button in ToolWindowParts(window).OfType<Button>().Where(b => b.Classes.Contains(StyleClasses.Tool)))
                 {
                     if (ToolTip.GetTip(button) is not string tip || kinds.FirstOrDefault(k => tip.StartsWith(k, StringComparison.Ordinal)) is not { } kind)
@@ -1888,7 +1880,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 CheckRows(tool.Title.English, window);
             }
             Assert.True(seenButtons.Count >= 40, $"Only {seenButtons.Count} buttons were found in the window and its tool windows");
-            Assert.True(unnamedButtons.Count == 0, $"{unnamedButtons.Count} buttons are nameless to a screen reader: give each ToolButtons.Tip or AutomationProperties.Name:\n{string.Join("\n", unnamedButtons)}");
+            Assert.True(unheard.Count == 0, $"{unheard.Count} controls are heard without a name that says what they are: give each its words (ToolButtons.Tip, FormRows, "
+                + $"SearchBox, ShownWords.SetName):\n{string.Join("\n", unheard)}");
             Assert.True(bareActions.Count == 0, $"These buttons run no action, so Find Action, the keymap and agents cannot reach them: {string.Join(", ", bareActions)}");
             Assert.True(seenKinds.Count == kinds.Length, $"Only {string.Join(", ", seenKinds)} were found among the tool windows' buttons");
         });
@@ -1908,6 +1901,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     settings.Page = page;
                     Ui.Settle();
                     CheckFields($"Settings | {page}", settings);
+                    unheard.AddRange(HeardFaults.Of(settings, $"Settings | {page}", seenParts));
                     CheckRows($"Settings | {page}", settings);
                     foreach (OptionRow row in settings.GetVisualDescendants().OfType<OptionRow>())
                     {
@@ -1935,8 +1929,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     }
                 }
                 Assert.True(seenFields.Count >= 20, $"Only {seenFields.Count} fields were found in the window, its tool windows and Settings");
-                Assert.True(fieldFaults.Count == 0, $"{fieldFaults.Count} fields are nameless or stand at a height of their own: give each a name (its label through "
-                    + $"FormRows or AutomationProperties.LabeledBy, a search through SearchBox) and leave its height the base TextBox's:\n{string.Join("\n", fieldFaults)}");
+                Assert.True(unheard.Count == 0, $"{unheard.Count} controls of Settings are heard without a name that says what they are: give each its label "
+                    + $"(FormRows, AutomationProperties.LabeledBy, SearchBox):\n{string.Join("\n", unheard)}");
+                Assert.True(fieldFaults.Count == 0, $"{fieldFaults.Count} fields stand at a height of their own: leave each the base TextBox's:\n{string.Join("\n", fieldFaults)}");
                 Assert.True(seenRows.Count >= 40, $"Only {seenRows.Count} list rows were found in the window, its tool windows and Settings");
                 Assert.True(rowFaults.Count == 0, $"{rowFaults.Count} list rows are heard by words they don't show: name a row by what it shows (ReusedRows.Names), never a label it hides:\n{string.Join("\n", rowFaults)}");
                 Assert.True(rows >= 100, $"Only {rows} rows of Settings were found: the search no longer reads them");
@@ -3535,7 +3530,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         {
             if (key.StartsWith(prefix, StringComparison.Ordinal))
             {
-                string? shown = controls.FirstOrDefault(c => Regex.IsMatch(source, $@"\b{c}\b"));
+                // A role a control is met by to a screen reader is no control of that name.
+                string? shown = controls.FirstOrDefault(c => Regex.IsMatch(source, $@"(?<!AutomationControlType\.)\b{c}\b"));
                 return shown is null ? $"no {controls[0]}" : $"!Passenger shows a {shown}, whose {prefix} keys must be named in FluentKeys.axaml";
             }
         }

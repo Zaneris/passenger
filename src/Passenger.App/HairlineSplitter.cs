@@ -1,12 +1,15 @@
 using Avalonia;
 using Avalonia.Controls;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
 /// <summary>A splitter that shares a panel with the hairline drawn under it and resizes the grid that panel stands in,
-/// where a GridSplitter looks only to its own parent.</summary>
+/// where a GridSplitter looks only to its own parent; a stop of Tab which the arrows move, named so to a screen reader.</summary>
 public sealed class HairlineSplitter : GridSplitter
 {
+    public HairlineSplitter() => ShownWords.SetName(this, SharedWords.Divider);
+
     protected override Type StyleKeyOverride => typeof(GridSplitter);
 
     protected override Grid? GetParentGrid() => Holder() is { Parent: Grid grid } ? grid : base.GetParentGrid();

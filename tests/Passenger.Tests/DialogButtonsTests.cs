@@ -181,12 +181,15 @@ public sealed class DialogButtonsTests : IDisposable
     /// <summary>Holds a dialog's buttons to the rule: each one shown has its words (or icon) centred in it unless it
     /// reads as text; its text buttons (plain or the default) are one height and one corner radius; and the default
     /// button and Cancel, when it has both, stand in the platform's order. Holds its whole layout too: no words cut and
-    /// nothing drawn over another, at its least width and at display scale 2 (LayoutFaults). Returns the dialog.</summary>
+    /// nothing drawn over another, at its least width and at display scale 2 (LayoutFaults), and nothing to press, choose or
+    /// type in without a name a screen reader says (HeardFaults). Returns the dialog.</summary>
     public static T Check<T>(T dialog) where T : Window
     {
         Ui.Settle();
         string title = dialog.Title ?? dialog.GetType().Name;
         LayoutFaults.Hold(dialog, title);
+        List<string> unheard = HeardFaults.Of(dialog, title);
+        Assert.True(unheard.Count == 0, string.Join("\n", unheard));
         Button[] shown = [.. dialog.GetVisualDescendants().OfType<Button>()
             .Where(b => b is not ToggleButton and not RepeatButton && b.IsEffectivelyVisible && b.Bounds.Width > 0 && b.Bounds.Height > 0)];
         foreach (Button button in shown.Where(b => !b.Classes.Any(ReadAsText.Contains)))

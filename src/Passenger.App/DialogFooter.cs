@@ -147,8 +147,14 @@ public static class DialogFooter
         ShownWords.Set(dialog, Window.TitleProperty, title);
         DialogWidths.Fix(dialog, width);
         StackPanel page = new() { [InsetProperty] = true, Spacing = Gaps.Wide };
-        page.Children.Add(new WrappingWords { Classes = { StyleClasses.DialogTitle }, [ShownWords.TextProperty] = title });
+        TextBlock titled = new WrappingWords { Classes = { StyleClasses.DialogTitle }, [ShownWords.TextProperty] = title };
+        page.Children.Add(titled);
         page.Children.AddRange(said);
+        // A field it asks for with no label of its own is what the title asks.
+        foreach (Control field in said.Where(part => part is not TextBlock))
+        {
+            FormRows.Label(field, titled);
+        }
         // On a screen too short for its words, they scroll above the answers, which stay in reach.
         dialog.Content = Page(new ScrollViewer { Content = page }, Bar(answers, left, holdsLeft: true));
     }

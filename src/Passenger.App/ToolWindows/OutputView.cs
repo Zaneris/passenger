@@ -52,6 +52,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
             WrapsShortOfFoldLabels = true,
             Highlighter = colours,
         };
+        ShownWords.SetName(editor, ToolWindowWords.ConsoleTab);
         editor.Bind(CodeEditor.FontSizeProperty, editor.GetResourceObservable(SizeKey, found => found is double size ? size : TypeRamp.Code), Avalonia.Data.BindingPriority.Style);
         return editor;
     }

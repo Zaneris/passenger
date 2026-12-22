@@ -391,6 +391,11 @@ Sigue al archivo elegido en la ventana Confirmación; ancle la pestaña o edite 
         <target state="translated" state-qualifier="leveraged-mt">Sin dibujar: {what}</target>
         <note>The banner over an SVG's preview: what it names that is not drawn, and why.</note>
       </trans-unit>
+      <trans-unit id="MarkdownPreviewName">
+        <source>Markdown preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vista previa de Markdown</target>
+        <note>A Markdown file's preview's name for a screen reader.</note>
+      </trans-unit>
       <trans-unit id="SvgPreviewName">
         <source>SVG preview</source>
         <target state="translated" state-qualifier="leveraged-mt">Vista previa de SVG</target>

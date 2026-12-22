@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Passenger.Core;
 using Passenger.Editor;
@@ -54,7 +55,7 @@ public static class FormRows
         if (label is { IsEmpty: false })
         {
             row.Children.Add(name);
-            AutomationProperties.SetLabeledBy(field is BrowseRow browse ? browse.Field : field, name);
+            Label(field, name);
         }
         Grid.SetColumn(field, 1);
         row.Children.Add(field);
@@ -68,6 +69,23 @@ public static class FormRows
         }
         return row;
     }
+
+    /// <summary>Has a row's label name its field to a screen reader, and each part of a field of several that takes a value
+    /// (a check box before the number it turns on, a drop-down beside its button), but one labelled or named already.</summary>
+    public static void Label(Control field, TextBlock name)
+    {
+        Control whole = field is BrowseRow browse ? browse.Field : field;
+        foreach (Control part in field.GetLogicalDescendants().OfType<Control>().Where(TakesValue).Prepend(whole))
+        {
+            if (AutomationProperties.GetLabeledBy(part) is null && (part == whole || AutomationProperties.GetName(part) is null or ""))
+            {
+                AutomationProperties.SetLabeledBy(part, name);
+            }
+        }
+    }
+
+    /// <summary>Whether a control takes a value it has no words of its own to say what of: a field, a drop-down, a bare box.</summary>
+    public static bool TakesValue(Control control) => control is TextBox or NumericUpDown or ComboBox or CheckBox { Content: null };
 
     /// <summary>What a screen reader hears of a form's rows whose fields are words: each label, then its words.</summary>
     public static IEnumerable<string> Said(Panel form) => form.Children.OfType<Grid>().Where(row => row.Children is [TextBlock, TextBlock])

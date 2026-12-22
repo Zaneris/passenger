@@ -391,6 +391,11 @@ Folgt der im Commit-Fenster gewählten Datei; hefte die Registerkarte an oder be
         <target state="translated">Nicht dargestellt: {what}</target>
         <note>The banner over an SVG's preview: what it names that is not drawn, and why.</note>
       </trans-unit>
+      <trans-unit id="MarkdownPreviewName">
+        <source>Markdown preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">Markdown-Vorschau</target>
+        <note>A Markdown file's preview's name for a screen reader.</note>
+      </trans-unit>
       <trans-unit id="SvgPreviewName">
         <source>SVG preview</source>
         <target state="translated">SVG-Vorschau</target>

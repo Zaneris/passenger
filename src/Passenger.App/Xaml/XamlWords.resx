@@ -240,6 +240,22 @@
     <value>Color</value>
     <comment>What a screen reader is told of the colour picker.</comment>
   </data>
+  <data name="Hue" xml:space="preserve">
+    <value>Hue</value>
+    <comment>The accessible name of the colour picker's bar of hues, whose value is in degrees, 0 to 360.</comment>
+  </data>
+  <data name="Shade" xml:space="preserve">
+    <value>Saturation and brightness</value>
+    <comment>The accessible name of the colour picker's square, which chooses the colour's saturation across and its brightness up.</comment>
+  </data>
+  <data name="ShadeSaid" xml:space="preserve">
+    <value>saturation {saturation}, brightness {brightness}</value>
+    <comment>What a screen reader hears of where the colour picker's square stands, after its name (Shade): each a percentage ("60%").</comment>
+  </data>
+  <data name="Opacity" xml:space="preserve">
+    <value>Opacity</value>
+    <comment>The accessible name of the colour picker's bar from clear to opaque, whose value is 0 to 100.</comment>
+  </data>
   <data name="PhoneTurned" xml:space="preserve">
     <value>Phone, turned</value>
     <comment>An Avalonia preview's size: a phone's screen on its side.</comment>

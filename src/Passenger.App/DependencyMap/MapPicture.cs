@@ -71,6 +71,7 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
 
     public MapPicture()
     {
+        ShownWords.SetName(this, ToolWindowTitles.DependencyMap);
         drawing = new Drawing(this);
         carrier = new Carrier(this);
         marks = new Marks(this);

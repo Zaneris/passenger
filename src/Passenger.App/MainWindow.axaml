@@ -35,6 +35,42 @@
         <Border Name="Toolbar" Classes="titleBar" Grid.Row="0" Height="40" PointerPressed="OnToolbarPressed">
             <Panel>
             <app:ToolbarRow Name="ToolbarContent">
+                <!-- The start group first, so Tab goes along the bar as it reads. -->
+                <app:ShrinkingRow Name="ToolbarStart" DockPanel.Dock="Left" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="{x:Static app:Gaps.Hair}"
+                           WindowDecorationProperties.ElementRole="User">
+                    <!-- The main menu, where the system has no menu bar of its own: behind a button, or as a bar of its
+                         menus' titles (Settings' Show main menu as a menu bar), those the toolbar has no room for
+                         behind the button after them. The titles are added after the button as Settings asks for
+                         them. -->
+                    <app:MainMenuPlace Name="MainMenuPlace">
+                        <Button Name="MenuButton" Click="OnMenuClicked" />
+                    </app:MainMenuPlace>
+                    <!-- The project's and the branch's widgets, at their least, hold about eight letters of their names beside
+                         their badge or icon and chevron, so each stays readable and the run's widgets give way next. -->
+                    <Button Name="ProjectButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static app:WindowWords.ProjectWidgetTip}" Click="OnProjectClicked">
+                        <DockPanel>
+                            <Border Name="ProjectBadge" Classes="initials small" DockPanel.Dock="Left" IsVisible="False">
+                                <TextBlock Name="ProjectBadgeText" Classes="badgeText" />
+                            </Border>
+                            <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
+                            <TextBlock Name="ProjectName" Classes="projectName" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center"
+                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </Button>
+                    <Button Name="BranchButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static vcs:VcsWords.VersionControl}" Click="OnBranchClicked">
+                        <DockPanel>
+                            <PathIcon DockPanel.Dock="Left" Classes="lead" Data="{DynamicResource Icon.Branch}" />
+                            <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
+                            <TextBlock Name="BranchName" editor:ShownWords.Text="{x:Static vcs:VcsWords.VersionControl}" VerticalAlignment="Center"
+                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </Button>
+                    <!-- Back and Forward through the places left, greyed where there is none that way; where the bar has
+                         no room for them they go whole, still in the Navigate menu and on their keys. -->
+                    <Button Name="BackButton" app:ShrinkingRow.GoesWhole="True" />
+                    <Button Name="ForwardButton" app:ShrinkingRow.GoesWhole="True" />
+                </app:ShrinkingRow>
+
                 <!-- The window's buttons at the bar's right on Windows and Linux; macOS's own stand at its left. Their
                      roles make Windows treat them as its caption buttons (its snap layouts on the maximize one). -->
                 <StackPanel Name="WindowButtons" DockPanel.Dock="Right" Orientation="Horizontal" Classes="windowButtons" IsVisible="False">
@@ -95,41 +131,6 @@
                     <Button Name="SearchButton" />
                     <Button Name="SettingsButton" />
                 </app:ShrinkingRow>
-
-                <app:ShrinkingRow Name="ToolbarStart" DockPanel.Dock="Left" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="{x:Static app:Gaps.Hair}"
-                           WindowDecorationProperties.ElementRole="User">
-                    <!-- The main menu, where the system has no menu bar of its own: behind a button, or as a bar of its
-                         menus' titles (Settings' Show main menu as a menu bar), those the toolbar has no room for
-                         behind the button after them. The titles are added after the button as Settings asks for
-                         them. -->
-                    <app:MainMenuPlace Name="MainMenuPlace">
-                        <Button Name="MenuButton" Click="OnMenuClicked" />
-                    </app:MainMenuPlace>
-                    <!-- The project's and the branch's widgets, at their least, hold about eight letters of their names beside
-                         their badge or icon and chevron, so each stays readable and the run's widgets give way next. -->
-                    <Button Name="ProjectButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static app:WindowWords.ProjectWidgetTip}" Click="OnProjectClicked">
-                        <DockPanel>
-                            <Border Name="ProjectBadge" Classes="initials small" DockPanel.Dock="Left" IsVisible="False">
-                                <TextBlock Name="ProjectBadgeText" Classes="badgeText" />
-                            </Border>
-                            <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
-                            <TextBlock Name="ProjectName" Classes="projectName" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center"
-                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
-                    </Button>
-                    <Button Name="BranchButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static vcs:VcsWords.VersionControl}" Click="OnBranchClicked">
-                        <DockPanel>
-                            <PathIcon DockPanel.Dock="Left" Classes="lead" Data="{DynamicResource Icon.Branch}" />
-                            <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
-                            <TextBlock Name="BranchName" editor:ShownWords.Text="{x:Static vcs:VcsWords.VersionControl}" VerticalAlignment="Center"
-                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
-                    </Button>
-                    <!-- Back and Forward through the places left, greyed where there is none that way; where the bar has
-                         no room for them they go whole, still in the Navigate menu and on their keys. -->
-                    <Button Name="BackButton" app:ShrinkingRow.GoesWhole="True" />
-                    <Button Name="ForwardButton" app:ShrinkingRow.GoesWhole="True" />
-                </app:ShrinkingRow>
             </app:ToolbarRow>
             <app:ThemeBackdrop Place="Frame" />
             </Panel>
@@ -162,6 +163,21 @@
                  indent's and the caret's words (a choice's count after it) give way, ending in an ellipsis, then the line
                  itself, so no widget stands past the window's edge; the others keep their width. -->
             <app:ToolbarRow Classes="statusRow">
+                <!-- A gap before the widgets, as between them, so neither a deep file's path nor what the bar says runs on
+                     against them. -->
+                <app:StatusLine>
+                    <!-- Cut where its line ends, and where what the bar says begins. -->
+                    <Panel Name="BreadcrumbHost" VerticalAlignment="Center" ClipToBounds="True" />
+                    <!-- What the status bar says, with whether it is an error or a warning (a project's load) while it says it;
+                         a link to where it has more to see while it has a place (StatusBar.Say), its whole text on hover. -->
+                    <Button Name="StatusMessage" Classes="statusMessage">
+                        <DockPanel>
+                            <PathIcon Name="StatusIcon" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
+                            <app:WorkingRing Name="StatusWorking" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
+                            <app:LiveText Name="StatusText" Classes="status" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </Button>
+                </app:StatusLine>
                 <app:ShrinkingRow Classes="statusWidgets" DockPanel.Dock="Right" Spacing="{x:Static app:Gaps.Group}" VerticalAlignment="Center">
                     <!-- Git, in a working tree: the branch checked out, a click opening the branches as the toolbar's Git
                          widget does; the commits the branch's upstream has that it lacks and those it has that the
@@ -276,21 +292,6 @@
                     </Button>
                     <TextBlock Name="LanguageText" Classes="status" />
                 </app:ShrinkingRow>
-                <!-- A gap before the widgets, as between them, so neither a deep file's path nor what the bar says runs on
-                     against them. -->
-                <app:StatusLine>
-                    <!-- Cut where its line ends, and where what the bar says begins. -->
-                    <Panel Name="BreadcrumbHost" VerticalAlignment="Center" ClipToBounds="True" />
-                    <!-- What the status bar says, with whether it is an error or a warning (a project's load) while it says it;
-                         a link to where it has more to see while it has a place (StatusBar.Say), its whole text on hover. -->
-                    <Button Name="StatusMessage" Classes="statusMessage">
-                        <DockPanel>
-                            <PathIcon Name="StatusIcon" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
-                            <app:WorkingRing Name="StatusWorking" DockPanel.Dock="Left" Classes="lead" Width="14" Height="14" IsVisible="False" VerticalAlignment="Center" />
-                            <app:LiveText Name="StatusText" Classes="status" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
-                    </Button>
-                </app:StatusLine>
             </app:ToolbarRow>
             <app:ThemeBackdrop Place="Frame" />
             </Panel>

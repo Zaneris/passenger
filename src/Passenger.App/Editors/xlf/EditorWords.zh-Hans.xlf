@@ -391,6 +391,11 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
         <target state="translated" state-qualifier="leveraged-mt">未绘制：{what}</target>
         <note>The banner over an SVG's preview: what it names that is not drawn, and why.</note>
       </trans-unit>
+      <trans-unit id="MarkdownPreviewName">
+        <source>Markdown preview</source>
+        <target state="translated" state-qualifier="leveraged-mt">Markdown 预览</target>
+        <note>A Markdown file's preview's name for a screen reader.</note>
+      </trans-unit>
       <trans-unit id="SvgPreviewName">
         <source>SVG preview</source>
         <target state="translated" state-qualifier="leveraged-mt">SVG 预览</target>

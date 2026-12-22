@@ -892,12 +892,7 @@ public sealed partial class SettingsDialog : IdeWindow
             [ShownWords.TextProperty] = label,
             Padding = new Thickness(0, 0, Gaps.Group, 0),
         };
-        AutomationProperties.SetLabeledBy(editor, name);
-        // The one field of an editor of several parts (a check box before it, its problem under it) is heard by the row's words.
-        if (editor is not TextBox && editor.GetLogicalDescendants().OfType<TextBox>().ToList() is [{ } field] && AutomationProperties.GetName(field) is null or "")
-        {
-            AutomationProperties.SetLabeledBy(field, name);
-        }
+        FormRows.Label(editor, name);
         TextBlock? said = note is null ? null
             : new WrappingWords { [ShownWords.TextProperty] = note, HorizontalAlignment = HorizontalAlignment.Left, Classes = { StyleClasses.Muted } };
         TextBlock? setOver = null;

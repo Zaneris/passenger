@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Passenger.Core;
 
@@ -26,6 +27,14 @@ public static class NumberBoxes
             UiLanguage.Changed += Follow;
         };
         box.DetachedFromVisualTree += (_, _) => UiLanguage.Changed -= Follow;
+        // The keys are in the field its template holds, which a screen reader hears by the box's name.
+        box.TemplateApplied += (_, e) =>
+        {
+            if (e.NameScope.Find<TextBox>("PART_TextBox") is { } typed)
+            {
+                AutomationProperties.SetLabeledBy(typed, box);
+            }
+        };
         return box;
     }
 }

@@ -45,6 +45,7 @@ public sealed class MarkdownPreview : ScrollViewer
         this.area = area;
         Classes.Add(StyleClasses.MarkdownPreview);
         Focusable = true;
+        ShownWords.SetName(this, EditorWords.MarkdownPreviewName);
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
         links = new MarkdownPage(Follow) { LocalLinks = true, ImageFile = ImageFile, Load = LoadAsync };
         typing = new Debounce(TypingPauses.Previews, RenderAsync);

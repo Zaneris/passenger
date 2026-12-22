@@ -40,6 +40,14 @@
     <value>Sort Descending</value>
     <comment>A table's menu choice sorting its rows by a column, largest first.</comment>
   </data>
+  <data name="SortedAscending" xml:space="preserve">
+    <value>{column}, sorted ascending</value>
+    <comment>What a screen reader hears of the title of the column a table's rows are sorted by, smallest first, where the title shows an arrow: {column} the title.</comment>
+  </data>
+  <data name="SortedDescending" xml:space="preserve">
+    <value>{column}, sorted descending</value>
+    <comment>What a screen reader hears of the title of the column a table's rows are sorted by, largest first, where the title shows an arrow: {column} the title.</comment>
+  </data>
   <data name="FileOrder" xml:space="preserve">
     <value>File Order</value>
     <comment>A table's menu choice showing its rows in the file's own order.</comment>

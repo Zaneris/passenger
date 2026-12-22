@@ -262,6 +262,7 @@ public sealed partial class SettingsDialog
         keymapTable.Children.AddRange([keymapTitles, keymapList]);
         KeymapChoice.ItemsSource = KeymapChoices.Select(DefaultKeymaps.NameOf).ToArray();
         KeymapChoice.SelectedIndex = Array.IndexOf(KeymapChoices, Working.Keymap);
+        ShownWords.SetName(KeymapChoice, SettingsWords.KeymapPage);
         KeymapChoice.HorizontalAlignment = HorizontalAlignment.Left;
         KeymapChoice.SelectionChanged += (_, _) => ChooseKeymap(KeymapChoices[Math.Max(0, KeymapChoice.SelectedIndex)]);
 

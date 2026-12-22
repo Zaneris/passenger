@@ -432,6 +432,18 @@
     <value>Body</value>
     <comment>A response pane's part and Interactive Test's tab: the body.</comment>
   </data>
+  <data name="MethodName" xml:space="preserve">
+    <value>Method</value>
+    <comment>The accessible name of the interactive endpoint test's drop-down of the request's HTTP method (GET, POST).</comment>
+  </data>
+  <data name="AddressName" xml:space="preserve">
+    <value>Address</value>
+    <comment>The accessible name of the interactive endpoint test's field of the address the request goes to.</comment>
+  </data>
+  <data name="SendRow" xml:space="preserve">
+    <value>Send this row</value>
+    <comment>The accessible name of the check box before a header or a query's parameter in the interactive endpoint test: ticked, the row goes with the request.</comment>
+  </data>
   <data name="Headers" xml:space="preserve">
     <value>Headers</value>
     <comment>A response pane's part and Interactive Test's tab: the headers.</comment>
