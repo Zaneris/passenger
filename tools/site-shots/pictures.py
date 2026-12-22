@@ -1,5 +1,6 @@
 """What shots.py does with a capture once taken: a WebP for the site, kept out of the site where it shows what the
 committed one shows, and two captures compared pixel by pixel. On macOS, whose sips reads a PNG's pixels, with libwebp."""
+import concurrent.futures
 import os
 import re
 import struct
@@ -28,9 +29,13 @@ def encoded(png, webp):
 
 
 def animated(frames, webp):
-    """Frames as one animated picture, every frame a key frame, so each is whole wherever a viewer joins."""
-    subprocess.run(["img2webp", "-loop", "0", "-kmin", "0", "-kmax", "1", "-lossy", "-q", "78", "-m", "6", "-d", "1800", *frames, "-o", webp],
-                   check=True, stdout=subprocess.DEVNULL)
+    """Frames as one animated picture, each a picture of its own, so it is whole wherever a viewer joins, encoded beside the others."""
+    with tempfile.TemporaryDirectory() as folder:
+        each = [os.path.join(folder, f"{number}.webp") for number in range(len(frames))]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            for made in [pool.submit(subprocess.run, ["cwebp", "-quiet", "-q", "78", "-m", "6", frame, "-o", out], check=True) for frame, out in zip(frames, each)]:
+                made.result()
+        subprocess.run(["webpmux", *(word for frame in each for word in ("-frame", frame, "+1800+0+0+0-b")), "-loop", "0", "-o", webp], check=True, capture_output=True)
 
 
 def lossless(png, webp):

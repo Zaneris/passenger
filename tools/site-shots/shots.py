@@ -40,6 +40,10 @@ pictures = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = pictures
 _spec.loader.exec_module(pictures)
 ROOT = os.path.realpath(os.path.join(HERE, "..", ".."))
+_spec = importlib.util.spec_from_file_location("test_run", os.path.join(ROOT, "tools", "test-run.py"))
+test_run = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = test_run
+_spec.loader.exec_module(test_run)
 BUILD = os.path.join(ROOT, "artifacts", "bin", "Passenger.App", "debug")
 WORK = os.path.join(ROOT, "artifacts", "site-shots")
 IMAGES = os.path.join(ROOT, "site", "images")
@@ -58,7 +62,7 @@ class Scene:
     """One of the site's pictures: the steps that set its window up, each waiting for what it brings; what the picture must show,
     held just before it is taken (--wait-for's words); the sample and what of it Passenger opens; the steps after each change of
     theme or language; main, a page's first picture, in every language; apart, a window a language, as words its steps leave stay
-    in the one they were said in; seconds, about how long a window takes, the longest first; port, added to its web servers';
+    in the one they were said in; seconds, about how long its first picture takes, the longest first; port, added to its web servers';
     never, what no picture shows; moving, where a running program's figures stand (X,Y,WIDTH,HEIGHT), alone no new picture."""
     steps: str
     shows: str
@@ -67,7 +71,7 @@ class Scene:
     after: str = "--wait-for still"
     main: bool = False
     apart: bool = False
-    seconds: int = 15
+    seconds: int = 20
     port: int = 0
     never: str = "'no EmptyState' 'no Banner'"
     moving: str = ""
@@ -99,7 +103,7 @@ SCENES = {
                            "FindInFilesPopup/ListBoxItem[5]"),
     # The command-line program profiled to its end (about 2 s): its timeline and call tree.
     "profiler": Scene("--file src/Greenhouse.Core/Forecast.cs --click-name ProfileButton --wait-for ProfilerView/ListBoxItem[5] --wait-for still",
-                      "ProfilerView/ListBoxItem[5]"),
+                      "ProfilerView/ListBoxItem[5]", seconds=25),
     # XAML Preview, then completion from its x:DataType, with nothing typed so the preview stays live.
     "xaml": Scene("--file src/Greenhouse.App/MainWindow.axaml --caret 16:40 --key meta+shift+F12 --click-name app.editor.xamlPreview "
                   "--wait-for XamlPreviewPane/Image --wait-for still --key control+SPACE --wait-for CompletionPopup/ListBoxItem --wait-for still",
@@ -114,28 +118,28 @@ SCENES = {
     "live-tree": Scene("--file src/Greenhouse.App/MainWindow.axaml --caret 16:1 --debug Greenhouse.App --wait-for DebugView "
                        "--key meta+shift+F12 --click-name app.showLiveTree --wait-for LiveTreeView/ListBoxItem[10] --click 994,363 "
                        "--click-name app.showProperties --wait-for 'LiveDetailsView/\"FontFamily\"' --hover 600,600 --wait-for still",
-                       "LiveTreeView/ListBoxItem[10] 'LiveDetailsView/\"FontFamily\"' '\"Command: \"'"),
+                       "LiveTreeView/ListBoxItem[10] 'LiveDetailsView/\"FontFamily\"' '\"Command: \"'", seconds=30),
     # agent.py in the Agent tab debugs the app and clicks its button (the tab saying it ended); the Live tree shows it.
     "agent": Scene(f"--file src/Greenhouse.App/MainWindow.axaml --caret 16:1 --agent 'python3 -I \"{HERE}/agent.py\"' --key meta+shift+F12 "
                    "--click-name app.showLiveTree --wait-for LiveTreeView/ListBoxItem[10] --key meta+control+1 --drag 700,444,700,404 --click-name app.showProperties "
                    "--click 1020,121 " + "--key down " * 11 + "--wait-for 'LiveDetailsView/\"ActualThemeVariant\"' --hover 600,300 --wait-for still",
-                   "LiveTreeView/ListBoxItem[3] 'LiveDetailsView/\"ActualThemeVariant\"'", main=True, apart=True),
+                   "LiveTreeView/ListBoxItem[3] 'LiveDetailsView/\"ActualThemeVariant\"'", main=True, apart=True, seconds=30),
     # The AppHost debugged, stopped in the API's handler while the sensors run on, beside the Aspire window: each a row and a log.
     "aspire": services("--file src/Greenhouse.Api/Program.cs --caret 32:9 --key F9 --click 16,50 --drag 20,362,900,640 --click-name DebugButton "
                        "--wait-for paused --wait-for AspireView/ListBoxItem[2] --drag 600,600,585,600 --drag 815,640,778,640 --click 921,531 "
                        "--drag 700,444,700,372 --hover 900,120 --wait-for still",
-                       "'AspireView/\"sensors\"[2]' '\"thirsty: Count = 0\"'", main=True),
+                       "'AspireView/\"sensors\"[2]' '\"thirsty: Count = 0\"'", main=True, seconds=60),
     # The AppHost run, the sensors asking the API each second: the Requests window, thirsty-plants marked N+1.
     "requests": services("--file src/Greenhouse.Api/Program.cs --caret 31:9 --click 16,50 --click-name RunButton --wait-for AspireView/ListBoxItem[2] "
                          "--click-name app.showRequests --click 578,463 --drag 700,444,700,290 --wait-for RequestsView/ListBoxItem[12] --hover 900,120",
-                         "'RequestsView/\"N+1\"'", after="", port=10),
+                         "'RequestsView/\"N+1\"'", after="", seconds=60, port=10),
     # The game's C# beside its scene, whose tree Structure shows with each node's script.
     "godot-scene": game("--file Greenhouse.cs --caret 25:5 --click-name app.editor.splitRight --click-name app.goToFile --type main.tscn --wait-for still "
                         "--key enter --click-name app.showStructure --wait-for StructureView/ListBoxItem[5] --drag 751,400,880,400 --wait-for still",
                         "StructureView/ListBoxItem[5] '\"[gd_scene\"'"),
     # The game run: its scripts' values at their lines as it plays, from its fifth day on.
     "godot-values": game("--file Greenhouse.cs --caret 8:5 --click-name RunButton --wait-for '\"TankLitres: \"' --key meta+shift+F12 --wait-for '\"Day: 5\"' --hover 1000,560",
-                         "'\"Day: \"' '\"TankLitres: \"'", after="", main=True, moving="510,298,180,24 478,466,100,24 535,528,190,24 322,592,120,24"),
+                         "'\"Day: \"' '\"TankLitres: \"'", after="", main=True, seconds=30, moving="510,298,180,24 478,466,100,24 535,528,190,24 322,592,120,24"),
     # The game run: its scene's nodes as they are in the Live tree, a plant chosen, its values in Properties.
     "godot-live-tree": game("--file plant.gd --caret 6:1 --click-name RunButton --wait-for LiveTreeView/ListBoxItem --key meta+shift+F12 --click-name app.showLiveTree "
                             "--wait-for LiveTreeView/ListBoxItem[2] --wait-for LiveTreeView/Button.link --drag 859,400,740,400 --click 900,168 --key right --wait-for LiveTreeView/ListBoxItem[4] --key down --key down --key right "
@@ -146,11 +150,11 @@ SCENES = {
                           "--click-name ProfilerGetSnapshot --wait-for ProfilerView/ListBoxItem[5] --click-name app.window.hideSides --drag 700,444,700,160 "
                           "--drag 525,316,1147,316 --wait-for still --click 600,470 --key end --key up --key right --key down --key down --key down --key up --key up "
                           "--key enter --hover 600,100 --wait-for still",
-                          "ProfilerView/ListBoxItem[10]", after=""),
+                          "ProfilerView/ListBoxItem[10]", after="", seconds=45),
     # The Blazor Web App debugged, its WebAssembly page stopped in the browser, its fields shown, the Timeline saying it records no browser.
     "blazor-wasm": Scene("--file Greenhouse.Web.Client/Pages/Benches.razor --caret 24:9 --key F9 --click-name DebugButton --wait-for paused "
                          "--click 311,589 --hover 200,420 --wait-for still",
-                         "'DebugView/\"tankLitres\"'", sample="web", opens="GreenhouseWeb", never="'no Banner'", moving="768,312,392,24"),
+                         "'DebugView/\"tankLitres\"'", sample="web", opens="GreenhouseWeb", never="'no Banner'", seconds=50, moving="768,312,392,24"),
     # Show Usages of the plant's watering interval, every use in the solution in a popup at the caret.
     "usages": Scene("--file src/Greenhouse.Core/Plant.cs --caret 7:20 --click-name app.code.showUsages --wait-for UsagesPopup/ListBoxItem --wait-for still",
                     "UsagesPopup/ListBoxItem[4]"),
@@ -168,7 +172,7 @@ SCENES = {
     # GUT's tests of the plants run in the Unit Tests window, the failed one chosen beside its code and its line.
     "godot-tests": game("--file test/test_plant.gd --caret 1:1 --click 319,59 --click-name app.showTests --wait-for 'TestsView/\"test_plant\"' --click-name app.tests.runAll "
                         "--wait-for 'TestsView/\"3\"' --wait-for still --double-click 300,645 --wait-for still",
-                        "'TestsView/\"3\"' 'TestsView/\"test_a_wet_pot_grows_six_leaves\"'", sample="more"),
+                        "'TestsView/\"3\"' 'TestsView/\"test_a_wet_pot_grows_six_leaves\"'", sample="more", seconds=35),
     # The AppHost run, the sensors asking the API each second: the Aspire window's Stats charting the API's metrics, one reading a second.
     "aspire-metrics": services("--file src/Greenhouse.Api/Program.cs --caret 31:9 --click 16,50 --click-name RunButton --wait-for AspireView/ListBoxItem[2] "
                                "--drag 700,444,700,200 --drag 489,500,330,500 --click 82,281 --click 415,285 "
@@ -181,15 +185,15 @@ SCENES = {
     # Stopped in the sprinkler's first call: the code its values say won't run grayed, the values ahead shown.
     "debug-ahead": Scene("--file src/Greenhouse.Core/Sprinkler.cs --caret 8:9 --key F9 --click-name DebugButton --wait-for paused "
                          "--drag 700,444,700,560 --hover 150,480 --wait-for still",
-                         "'\"raining: false\"'", main=True, moving="588,298,572,24"),
+                         "'\"raining: false\"'", main=True, seconds=30, moving="588,298,572,24"),
     # Recorded, a check typed into the sprinkler throws for the third plant: its card, frames, values and Timeline calls.
     "step-back": Scene("--file src/Greenhouse.Core/Sprinkler.cs --caret 13:9 --key end --key enter --type 'if (minutes > 20)' --key enter --type { --key enter "
                        "--type 'throw new InvalidOperationException($\"{plant.Name} needs {minutes} minutes, more than one run gives\");' "
                        "--click 16,50 --click-name DebugButton --wait-for paused --hover 600,100 --wait-for still",
-                       "ExceptionCard '\"minutes: 24\"'", main=True),
+                       "ExceptionCard '\"minutes: 24\"'", main=True, seconds=35),
     # DB Deck over the API's SQLite database, found in its appsettings.json: the Plants table's rows.
     "db-deck": services("--file src/Greenhouse.Api/appsettings.json --click-name app.showDatabase --wait-for '\"Greenhouse\"' --click 16,50 "
-                        "--click 990,123 --key right --wait-for '\"Tables\"' --click 1020,147 --key right --wait-for '\"Plants\"' --double-click 1040,171 "
+                        "--click 990,123 --key right --wait-for DatabaseExplorer/ListBoxItem[2] --click 1020,147 --key right --wait-for '\"Plants\"' --double-click 1040,171 "
                         "--wait-for '#DatabaseTabResults' --hover 600,700 --wait-for still",
                         "'CellGrid#DatabaseTabResults{RowCount>=6}'", main=True),
 }
@@ -232,7 +236,7 @@ class Window:
     kind: str = "png"
     size: str = "1200x750"
     scale: str = "2"
-    seconds: int = 15
+    seconds: int = 20
     port: int = 0
 
     def command(self, passenger, folder):
@@ -330,9 +334,12 @@ class Run:
         """Runs windows, as many at once as asked, the longest first of those whose sample is ready; captured is told each shot as it
         is taken."""
         left = sorted(windows, key=lambda window: -window.seconds)
+        self.say(f"{len(left)} windows, {self.at_once} at once")
         ready = samples.all_ready(self.samples, dict.fromkeys(window.sample for window in left))
         for name, made in ready.items():
             made.add_done_callback(lambda _, name=name: self.say(f"{name}'s sample stands after {self.seconds():.0f} s"))
+        # A kept sample stands at once, so the longest window of them all goes first, not of the first one looked at.
+        concurrent.futures.wait(ready.values(), timeout=1)
         pool = concurrent.futures.ThreadPoolExecutor(max_workers=self.at_once)
         running = {}
         while left or running:
@@ -374,7 +381,7 @@ class Run:
         # The themes scene opens a copy of the solution file named after its look, so its title bar and Solution view name it.
         if not os.path.exists(opened):
             shutil.copyfile(os.path.join(top, SCENES["editor"].opens), opened)
-        left = {shot.png(window.kind): shot for shot in window.shots}
+        left, taken = {shot.png(window.kind): shot for shot in window.shots}, []
         try:
             with open(log, "w", encoding="utf-8") as errors:
                 errors.write(shlex.join(command) + "\n")
@@ -383,14 +390,16 @@ class Run:
                                              stdout=subprocess.PIPE, stderr=errors, text=True, encoding="utf-8", errors="replace")
                 self.passengers.add(passenger)
                 for line in passenger.stdout:
-                    if (taken := re.match(r"screenshot: (.*\.png) after ", line)) and (shot := left.pop(taken.group(1), None)):
+                    if (told := re.match(r"screenshot: (.*\.png) after ", line)) and (shot := left.pop(told.group(1), None)):
+                        taken.append(time.monotonic() - began)
                         captured(shot)
                 passenger.wait()
                 self.passengers.discard(passenger)
             if passenger.returncode != 0 or left:
                 raise samples.Failed(f"Passenger ended with {passenger.returncode}, {len(left)} of its {len(window.shots)} pictures not taken: "
                                      + samples.read(log).split("\n", 1)[1].strip()[-1500:])
-            self.say(f"{window.name}: {time.monotonic() - began:.0f} s, done at {self.seconds():.0f} s")
+            more = f", {len(taken) - 1} more {(taken[-1] - taken[0]) / (len(taken) - 1):.1f} s apart" if len(taken) > 1 else ""
+            self.say(f"{window.name}: {time.monotonic() - began:.0f} s, the first picture after {taken[0]:.0f} s{more}, done at {self.seconds():.0f} s")
         finally:
             shutil.rmtree(top, ignore_errors=True)
 
@@ -451,30 +460,28 @@ class Run:
 FLAGS = shlex.split(os.environ.get("SITE_SHOTS_FLAGS", "--window-buttons"))
 
 
-def one_window(themes):
-    """The themes one window is pictured in, changed from one to the next: each theme has a window of its own."""
-    return [[theme] for theme in themes]
+# About how many seconds a window takes for each picture after its first, most of them the C# server's start in another language.
+EACH = 3
 
 
-def scene_windows(name, languages, groups):
-    """The windows a scene is pictured in: one for each group of themes, changed to each language in turn, or one a language."""
+def scene_windows(name, languages, themes):
+    """The windows a scene is pictured in: one changed to each language in turn, each in every theme, or one a language."""
     scene, windows = SCENES[name], []
     for taken in [[language] for language in languages] if scene.apart else [languages]:
-        for beside, together in enumerate(groups):
-            shots, turned = [], list(together)
-            for language in taken:
-                shots += [Shot(name, theme, language) for theme in turned]
-                turned.reverse()
-            windows.append(Window("-".join([name, *taken[:scene.apart], *together]), scene.sample, scene.opens, scene.steps, scene.after, shots, f"{scene.shows} {scene.never}",
-                                  seconds=scene.seconds + 5 * len(taken), port=scene.port + 5 * beside))
+        shots, turned = [], list(themes)
+        for language in taken:
+            shots += [Shot(name, theme, language) for theme in turned]
+            turned.reverse()
+        windows.append(Window("-".join([name, *taken[:scene.apart]]), scene.sample, scene.opens, scene.steps, scene.after, shots, f"{scene.shows} {scene.never}",
+                              seconds=scene.seconds + EACH * len(shots), port=scene.port))
     return windows
 
 
-def look_windows(scene, looks, groups, named=False, **more):
-    """The sample's window in each look, one for each group of themes: the class's doc comment, keywords, types, a lambda and
+def look_windows(scene, looks, themes, named=False, **more):
+    """The sample's window in each look, pictured in each theme it has: the class's doc comment, keywords, types, a lambda and
     numbers in the editor, the Explorer beside it. Where named, each opens a solution file named after its look."""
-    shots = [[Shot(scene, theme, look=look) for theme in together if theme == "dark" or look not in DARK_ONLY] for look in looks for together in groups]
-    return [Window("-".join([scene, taken[0].look, *(shot.theme for shot in taken)]), "greenhouse", f"Greenhouse/{taken[0].look if named else 'Greenhouse'}.slnx",
+    shots = [[Shot(scene, theme, look=look) for theme in themes if theme == "dark" or look not in DARK_ONLY] for look in looks]
+    return [Window(f"{scene}-{taken[0].look}", "greenhouse", f"Greenhouse/{taken[0].look if named else 'Greenhouse'}.slnx",
                    "--file src/Greenhouse.Core/WateringPlan.cs --caret 4:21 --wait-for still", "--wait-for still", taken, "'\"WateringPlan\"' 'no Banner'", **more) for taken in shots if taken]
 
 
@@ -487,8 +494,7 @@ def site(options, scenes):
     run = Run(options.at_once)
     windows = []
     for name, languages in scenes.items():
-        groups = one_window(options.themes)
-        windows += look_windows(name, LOOKS, groups, named=True, **THEMES_SIZE) if name == "themes" else scene_windows(name, languages, groups)
+        windows += look_windows(name, LOOKS, options.themes, named=True, **THEMES_SIZE) if name == "themes" else scene_windows(name, languages, options.themes)
     frames = [shot for window in windows for shot in window.shots if shot.scene == "themes"]
     taken = set()
 
@@ -532,15 +538,15 @@ def compare_starts(options, scenes):
         shutil.rmtree(os.path.join(WORK, kind), ignore_errors=True)
     for name, languages in scenes.items():
         if name == "themes":
-            worn = look_windows(name, LOOKS, [options.themes], **THEMES_SIZE)
+            worn = look_windows(name, LOOKS, options.themes, **THEMES_SIZE)
             changed = [dataclasses.replace(worn[0], shots=[shot for window in worn for shot in window.shots], seconds=90)]
         else:
-            changed = scene_windows(name, languages, [options.themes])
+            changed = scene_windows(name, languages, options.themes)
         for window in changed:
             first = alike.setdefault(name, window.shots[0])
             windows.append(dataclasses.replace(window, name=f"{window.name}-changed", kind="changed"))
             windows += [dataclasses.replace(window, name="-".join([name, shot.look, shot.language, shot.theme, "started"]), shots=[shot], kind="started",
-                                            seconds=SCENES[name].seconds if name in SCENES else 15) for shot in window.shots if shot in (first, *window.shots[1:])]
+                                            seconds=SCENES[name].seconds if name in SCENES else 20) for shot in window.shots if shot in (first, *window.shots[1:])]
     # Two windows asking for the same ports would never both run, so each has its own.
     windows = [dataclasses.replace(window, port=30 + 5 * at) for at, window in enumerate(windows)]
     run.windows(windows, lambda shot: None)
@@ -569,7 +575,7 @@ def first_start(options):
     out, carried = (os.path.join(ROOT, "src", "Passenger.App", *names) for names in (("Assets", "FirstStart"), ("Theme", "BuiltIn")))
     looks = [LOOKS[0], *(json.loads(samples.read(os.path.join(carried, file)))["name"] for file in json.loads(samples.read(os.path.join(carried, "passenger-themes.json")))["themes"])]
     run = Run(options.at_once)
-    run.windows(look_windows("first-start", looks, one_window(options.themes), size="960x600", scale="3"), lambda shot: run.encodes.append(
+    run.windows(look_windows("first-start", looks, options.themes, size="960x600", scale="3"), lambda shot: run.encodes.append(
         run.encoders.submit(pictures.lossless, shot.png(), os.path.join(out, os.path.basename(shot.png())[:-len("png")] + "webp"))))
     version = re.search(r"<Version>(.*)</Version>", samples.read(os.path.join(ROOT, "Directory.Build.props"))).group(1)
     samples.written(os.path.join(out, "pictures.json"), json.dumps({"version": version}, indent=2) + "\n")
@@ -602,10 +608,11 @@ def main():
     parser.add_argument("scenes", nargs="*", metavar="SCENE", help=f"the scenes to take, every headless one when none is named: {', '.join(known)}")
     parser.add_argument("--language", dest="languages", action="append", choices=["en", *TRANSLATED], help="those languages' pictures alone")
     parser.add_argument("--theme", dest="themes", action="append", choices=THEMES, help="one theme's pictures alone")
-    parser.add_argument("--at-once", type=int, default=5, help="how many windows run at once (5)")
+    parser.add_argument("--at-once", type=int, help="how many windows run at once (by default as many as just test runs processes: half the processors, as the memory free allows)")
     parser.add_argument("--compare-starts", action="store_true", help="take no picture for the site: compare a window changed to each theme, look and language with one started in it")
     options = parser.parse_args()
     options.themes = options.themes or list(THEMES)
+    options.at_once = options.at_once or test_run.default_processes()
     if unknown := [name for name in options.scenes if name not in known]:
         parser.error(f"no scene '{unknown[0]}'; the scenes are {', '.join(known)}")
     if not os.access(os.path.join(BUILD, "Passenger"), os.X_OK):
