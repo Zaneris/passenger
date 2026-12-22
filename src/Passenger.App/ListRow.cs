@@ -43,12 +43,12 @@ public static class ListRow
         Classes = { StyleClasses.Muted, StyleClasses.Caption },
         VerticalAlignment = VerticalAlignment.Center,
         Margin = Beside,
-        TextTrimming = path ? PathTrimming.LastNames : CutOf(address: false),
+        TextTrimming = path ? PathTrimming.LastNames : CutOf(inMiddle: false),
     };
 
-    /// <summary>Where a row's detail is cut with an ellipsis: at its end, or, naming a server (an <paramref name="address"/>),
-    /// in its middle, its first letters and its end kept, as a host's end tells it from a look-alike.</summary>
-    public static TextTrimming CutOf(bool address) => address ? TextTrimming.PrefixCharacterEllipsis : TextTrimming.CharacterEllipsis;
+    /// <summary>Where a row's detail is cut with an ellipsis: at its end, or, <paramref name="inMiddle"/>, its first letters and
+    /// its end kept, where its end must be read (a host's tells it from a look-alike).</summary>
+    public static TextTrimming CutOf(bool inMiddle) => inMiddle ? TextTrimming.PrefixCharacterEllipsis : TextTrimming.CharacterEllipsis;
 
     /// <summary>A row's detail as every row shows it, last in its <see cref="ShrinkingRow"/>: muted at the caption's size, at
     /// the row's end (<see cref="Detail"/>), and the first to give way, so its name stays whole while the row has room for

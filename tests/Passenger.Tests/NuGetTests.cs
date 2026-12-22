@@ -1163,7 +1163,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
     {
         const string Early = "Passenger.Early";
         const string Gone = "Passenger.Gone";
-        const string Mixed = "Passenger.Mixed";
+        const string Mixed = "Passenger.Mixed.Extensions.DependencyInjection.Abstractions";
         const string Newest = "Passenger.Newest";
         const string Released = "Passenger.Released";
         const string Steady = "Passenger.Steady";
@@ -1180,6 +1180,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Project("Lib", Restorable, Items((Early, "1.0.0-beta.1"), (Mixed, "1.1.0-beta.1"), (Newest, "1.0.0-beta.3"), (Released, "1.0.0-rc.1")));
         string app = Project("App", Restorable, Items((Mixed, "1.0.0"), (Steady, "1.0.0")));
         Project("Tool", Restorable, Items((Gone, "1.0.0-beta.1")));
+        Project("Kit", Restorable, Items((Gone, "1.0.0-beta.2")));
         (string Lib, string App) before = (File.ReadAllText(lib), File.ReadAllText(app));
         MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
@@ -1189,6 +1190,15 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
             nuget.Rows.Select(r => $"{r.Id} {string.Join(", ", r.Moves.Select(m => $"{Path.GetFileNameWithoutExtension(m.Key)} {m.Value}"))}"));
         Words incomplete = ToolWindowWords.CheckIncomplete(ToolWindowWords.NoVersionsFrom(Words.Verbatim(Gone), Words.Verbatim(nuget.Feed.Name)));
         Assert.Equal(Clauses.Then(ToolWindowWords.UpdatesFound(3), incomplete).Shown, nuget.Status);
+        TextBlock shown = VersionsLabel(nuget, Mixed);
+        Assert.True(shown.Text!.Contains("1.0.0", StringComparison.Ordinal) && shown.Text.Contains("1.1.0-beta.1", StringComparison.Ordinal),
+            $"{Mixed}'s row in Updates shows {shown.Text}, not both projects' versions");
+        double wide = window.Width;
+        window.Width = MainWindow.SmallestWidth;
+        Ui.Settle();
+        Assert.True(TrimmedTip.IsCutShort(VersionsLabel(nuget, Mixed)), $"At {window.Width} wide {Mixed}'s versions stand whole, its name alone giving way to them");
+        window.Width = wide;
+        Ui.Settle();
 
         // App, on a stable version, is offered no move to the prerelease Lib's update chose, until the person picks one.
         string update = ToolWindowWords.UpdatePackage.English;
@@ -1209,9 +1219,11 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Assert.True(File.ReadAllText(lib) == Moved(before.Lib, ("1.0.0-beta.1", "1.0.0-beta.2"), ("1.1.0-beta.1", "1.1.0-beta.2"), ("1.0.0-rc.1", "1.0.0")) && File.ReadAllText(app) == before.App,
             $"Update All left Lib and App as\n{File.ReadAllText(lib)}\n{File.ReadAllText(app)}\nsaying {nuget.Status}\n{nuget.Log}");
 
-        // Every project at its newest, the package's own tab chooses Lib's prerelease and says why App keeps its version.
+        // Every project at its newest, the Packages tab's row shows each version, and its details choose Lib's prerelease and say why App keeps its own.
         ShowTab(nuget, ToolWindowWords.PackagesTab.English);
         Ui.Settle();
+        Assert.Equal(["1.0.0", "1.1.0-beta.2"], VersionsLabel(nuget, Mixed).Text!.Split(PackageRow.Between).Order(StringComparer.Ordinal));
+        Assert.Equal("1.0.0", VersionsLabel(nuget, Steady).Text);
         ChoosePackage(nuget, Mixed);
         everywhere = nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, ToolWindowWords.UpdateInAllProjects.English));
         Assert.True(nuget.ChosenVersion == "1.1.0-beta.2" && Labels(nuget, "Lib").SequenceEqual([remove]) && Labels(nuget, "App").SequenceEqual([remove])
@@ -1220,6 +1232,10 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
             + $"and Update in All Projects {(everywhere.IsEnabled ? "enabled" : "greyed")}, saying {ToolTip.GetTip(everywhere)}");
         ChoosePackage(nuget, Steady);
         Assert.Equal(("1.0.0", "1.0.0"), (nuget.ChosenVersion, string.Join(", ", nuget.Versions)));
+
+        // No feed gives a version of it: the one chosen is the newest a project has, never the row's whole list.
+        ChoosePackage(nuget, Gone);
+        Assert.Equal("1.0.0-beta.2", nuget.ChosenVersion);
         MigrationsTests.UndoFromExplorer(window, lib);
         Assert.Equal((before.Lib, before.App), (File.ReadAllText(lib), File.ReadAllText(app)));
     }
@@ -2415,6 +2431,10 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Assert.True(!nuget.Rows.Any(r => r.Id is DoomedParent or Left or Right),
             $"Updates lists [{string.Join(", ", nuget.Rows.Select(r => r.Id))}], {DoomedParent}'s {Doomed} fixed by no version and {Shared} fixed already, so neither leaves anything to update");
     }
+
+    /// <summary>The label after a package's id in its row: its versions, and in Updates the one it moves to.</summary>
+    private static TextBlock VersionsLabel(NuGetView nuget, string id) =>
+        Ui.Row(nuget.PackageList, nuget.Rows.Single(r => r.Id == id)).GetLogicalDescendants().OfType<ShrinkingRow>().Single().Children.OfType<TextBlock>().ElementAt(1);
 
     private static string? WarningTip(NuGetView nuget, string id)
     {

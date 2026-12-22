@@ -656,7 +656,7 @@ public sealed class DatabaseExplorer : DockPanel
             text.Classes.Set(StyleClasses.Muted, waiting is not null);
             ShownWords.Set(line, ToolTip.TipProperty, waiting);
             ShownWords.Set(detail, TextBlock.TextProperty, ContainerSecrets.InSaid(node.Detail));
-            detail.TextTrimming = ListRow.CutOf(address: node.Kind == DatabaseNodeKind.Connection);
+            detail.TextTrimming = ListRow.CutOf(inMiddle: node.Kind == DatabaseNodeKind.Connection);
             detail.IsVisible = !node.Detail.IsEmpty;
             production.IsVisible = node.Kind == DatabaseNodeKind.Connection && node.Mark == DatabaseMark.Production;
             readOnly.IsVisible = node.Kind == DatabaseNodeKind.Connection && node.Mark == DatabaseMark.ReadOnly;

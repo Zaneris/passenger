@@ -169,7 +169,7 @@ public sealed partial class NuGetView
     private static PackageRow UpdateRow(string id, Dictionary<string, IReadOnlyList<InstalledVersion>> byProject, IReadOnlyList<InstalledVersion>? versions = null)
     {
         IReadOnlyList<InstalledVersion> at = versions ?? [.. byProject.Values.SelectMany(v => v)];
-        return new PackageRow(id, string.Join(", ", at.Select(v => v.Shown).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)), string.Empty, string.Empty, 0, byProject)
+        return new PackageRow(id, string.Join(PackageRow.Between, at.Select(v => v.Shown).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)), string.Empty, string.Empty, 0, byProject)
         {
             VersionUnknown = at.Any(v => v.Shown is null),
         };
@@ -269,7 +269,7 @@ public sealed partial class NuGetView
             PackageRow fixing = Listing(row, answer) with
             {
                 Version = row.Version.Length > 0 ? row.Version
-                    : string.Join(", ", each.Values.SelectMany(f => f.Fixes).Select(u => u.Version).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(v => v, VersionOrder.Instance)),
+                    : string.Join(PackageRow.Between, each.Values.SelectMany(f => f.Fixes).Select(u => u.Version).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(v => v, VersionOrder.Instance)),
                 Fixes = each,
             };
             if (i >= 0)

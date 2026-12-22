@@ -47,6 +47,12 @@ public sealed record PackageRow(string Id, string Version, string Description, s
     public IEnumerable<InstalledVersion> Had =>
         Movable.SelectMany(at => at).Concat(Transitive.Values.SelectMany(u => u).Select(u => new InstalledVersion(u.Framework, u.Version)));
 
+    /// <summary>The versions of it known with no feed asked, newest first: those there are of it, or, found by a search, the
+    /// feed's own.</summary>
+    public IReadOnlyList<string> Known => Feeds.Count == 0 && Had.Any()
+        ? [.. Had.Select(v => v.Shown).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(v => v, VersionOrder.Instance)]
+        : Version.Length > 0 ? [Version] : [];
+
     /// <summary>Whether projects get it only through others, none referencing it.</summary>
     public bool IsTransitive => !IsInstalled && Transitive.Count > 0;
 
@@ -99,6 +105,12 @@ public sealed record PackageRow(string Id, string Version, string Description, s
     /// <summary>Whether a project's version of it is said by nothing (a floating version not restored, none given), which
     /// its line says beside the versions known (<see cref="Version"/>, which holds only those).</summary>
     public bool VersionUnknown { get; init; }
+
+    /// <summary>What stands between two versions in <see cref="Version"/>.</summary>
+    public const string Between = ", ";
+
+    /// <summary>Whether its line says more than one version, its projects not all at the same.</summary>
+    public bool SaysSeveral => Version.Contains(Between, StringComparison.Ordinal) || (VersionUnknown && Version.Length > 0);
 
     /// <summary>Its versions as its line says them: those known, and that a project's is unknown where one is.</summary>
     public Words VersionsSaid => !VersionUnknown ? Words.Verbatim(Version)
@@ -573,12 +585,11 @@ public sealed partial class NuGetView : DockPanel
             bool unanswered = false;
             if (Query.Trim().Length == 0)
             {
-                IEnumerable<PackageRow> referenced = installed.Select(p => new PackageRow(p.Key,
-                    p.Value.Values.SelectMany(v => v).Select(v => v.Shown).FirstOrDefault(v => v is not null) ?? string.Empty, string.Empty, string.Empty, 0, p.Value));
+                IEnumerable<PackageRow> referenced = installed.Select(p => UpdateRow(p.Key, p.Value, [.. Movable(p.Key, p.Value, central).Values.SelectMany(v => v)]));
                 // A package some project references is listed as referenced, however the others get it.
                 IEnumerable<PackageRow> brought = kinds == PackageKinds.Referenced ? []
                     : transitive.Where(p => !installed.ContainsKey(p.Key) && !central.Pinned.ContainsKey(p.Key) && !central.Unreferenced.ContainsKey(p.Key))
-                    .Select(p => new PackageRow(p.Key, string.Join(", ", p.Value.Values.SelectMany(v => v).Select(v => v.Version).Distinct(StringComparer.OrdinalIgnoreCase)),
+                    .Select(p => new PackageRow(p.Key, string.Join(PackageRow.Between, p.Value.Values.SelectMany(v => v).Select(v => v.Version).Distinct(StringComparer.OrdinalIgnoreCase)),
                         string.Empty, string.Empty, 0, new Dictionary<string, IReadOnlyList<InstalledVersion>>()));
                 found = [.. referenced.Concat(CentralRows(central, installed)).Concat(brought).OrderBy(r => r.Id, StringComparer.OrdinalIgnoreCase).Select(r => Standing(Brought(r, transitive), central))];
             }
@@ -838,7 +849,7 @@ public sealed partial class NuGetView : DockPanel
             Hold(Refusals.VulnerabilitiesUnread);
             return false;
         }
-        return Selected is { } row && (ChosenVersion ?? row.Version) is { Length: > 0 } version
+        return Selected is { } row && (ChosenVersion ?? row.Known.FirstOrDefault()) is { Length: > 0 } version
             && (BeforeInstall is null || await BeforeInstall(project, row.Id, version, null, CancellationToken.None))
             && Said(await model.InstallAsync(project, row.Id, version));
     }
@@ -954,7 +965,7 @@ public sealed partial class NuGetView : DockPanel
         }
         catch (Exception failed) when (FeedSet.IsFeedFailure(failed))
         {
-            found = row.Version.Length > 0 ? [row.Version] : [];
+            found = row.Known;
         }
         if (cancel.IsCancellationRequested)
         {
@@ -966,7 +977,7 @@ public sealed partial class NuGetView : DockPanel
         VulnerabilityData known = Known;
         string? vulnerable = row.AuditedVersions.Where(v => known.Of(row.Id, v).Count > 0).OrderByDescending(v => v, VersionOrder.Instance).FirstOrDefault();
         string? fix = vulnerable is null ? null : known.FixedVersion(row.Id, vulnerable, offered);
-        ChosenVersion = PickedOf(row) ?? row.UpdateVersion ?? fix ?? Taken(row, offered) ?? offered.For([.. row.Had]).FirstOrDefault() ?? row.Version;
+        ChosenVersion = PickedOf(row) ?? row.UpdateVersion ?? fix ?? Taken(row, offered) ?? offered.For([.. row.Had]).FirstOrDefault() ?? row.Known.FirstOrDefault();
         ComboBox picker = new ToolDropDown { Name = "Versions", ItemsSource = versions, SelectedItem = ChosenVersion, VerticalAlignment = VerticalAlignment.Center };
         picker[ShownWords.NameProperty] = ToolWindowWords.VersionOf(Words.Verbatim(row.Id));
         StackPanel vulnerabilities = new() { Spacing = Gaps.Normal };
@@ -1485,11 +1496,15 @@ public sealed partial class NuGetView : DockPanel
         return button;
     }
 
-    /// <summary>A package's row: its icon, its id (strong where a project references it), its version muted, a tag on one
-    /// projects get only through others, on one only a central version is given for, on one a project has a deprecated version
-    /// of, on one whose newer version a range keeps out and on one the Updates tab fixes a vulnerable version of (each saying why on hover), its description or
-    /// what brings it in on hover, and a warning saying the gravest advisory of a vulnerable version a project has and the
-    /// vulnerable packages it brings in. In a narrow list the id is cut, its version and marks kept whole after it.</summary>
+    /// <summary>The least a row's several versions are cut to before its id is: room for the first and, in Updates, for the
+    /// one it moves to.</summary>
+    private const double VersionsLeast = 150;
+
+    /// <summary>A package's row: its icon, its id (strong where a project references it), its version muted, and a tag for
+    /// each thing to know of it, why on hover: brought in only through others, given a central version alone, deprecated, held
+    /// back by a range, a vulnerable version fixed. Its description or what brings it in on hover, and a warning of the
+    /// vulnerable versions there are. In a narrow list the id is cut, its version and marks whole after it, but several
+    /// versions are cut first, down to <see cref="VersionsLeast"/>.</summary>
     private Control Row()
     {
         TextBlock version = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
@@ -1505,7 +1520,8 @@ public sealed partial class NuGetView : DockPanel
         RowIcon warning = Warning(null);
         warning.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         ShrinkingRow line = new() { Height = ListRow.Height, Children = { icon, id, version, transitive, unused, deprecated, held, fix, warning } };
-        foreach (Control kept in (Control[])[version, transitive, unused, deprecated, held, fix])
+        ShrinkingRow.SetLeast(version, VersionsLeast);
+        foreach (Control kept in (Control[])[transitive, unused, deprecated, held, fix])
         {
             ShrinkingRow.SetKeepsWidth(kept, true);
         }
@@ -1514,6 +1530,8 @@ public sealed partial class NuGetView : DockPanel
             id.Text = row.Id;
             id.Classes.Set(StyleClasses.Strong, row.IsInstalled);
             ShownWords.Set(version, TextBlock.TextProperty, row.MovesTo is { } latest ? ToolWindowWords.VersionMovesTo(row.VersionsSaid, Words.Verbatim(latest)) : row.VersionsSaid);
+            version.TextTrimming = ListRow.CutOf(inMiddle: row.MovesTo is not null);
+            ShrinkingRow.SetKeepsWidth(version, !row.SaysSeveral);
             transitive.IsVisible = row.IsTransitive;
             unused.IsVisible = row.IsUnused;
             ShownWords.Set(unused, ToolTip.TipProperty, row.IsUnused ? ToolWindowWords.NotReferencedTip(row.Unreferenced[0].Named) : null);
