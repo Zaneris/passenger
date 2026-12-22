@@ -418,13 +418,16 @@ public sealed class TerminalTests
             (MainWindow window, TerminalSession shell) = Open(folder);
             RunCase(window, "keys");
             WaitForLine(shell, "keys?", "the program to wait for its keys");
-            foreach (string key in (string[])["UP", "control RIGHT", "DELETE", "shift TAB", "ENTER"])
+            // Shift+F10 is a program's on macOS alone: elsewhere it opens the terminal's menu.
+            string[] own = OperatingSystem.IsMacOS() ? ["shift F10"] : [];
+            string read = own.Length > 0 ? "^[[A^[[1;5C^[[3~^[[Z^[[21;2~" : "^[[A^[[1;5C^[[3~^[[Z";
+            foreach (string key in (string[])["UP", "control RIGHT", "DELETE", "shift TAB", .. own, "ENTER"])
             {
                 Ui.Press(window, key);
             }
-            WaitForLine(shell, "^[[A^[[1;5C^[[3~^[[Z", "the keys as the program read them");
+            WaitForLine(shell, read, "the keys as the program read them");
             Ui.Press(window, "control C");
-            WaitForPromptBelow(window, shell, "^[[A^[[1;5C^[[3~^[[Z");
+            WaitForPromptBelow(window, shell, read);
 
             RunCase(window, "keys", "application");
             WaitForScreen(window, shell, s => s.ApplicationCursorKeys && s.Lines.Count(l => l.Text() == "keys?") == 2, "the program to wait in the application cursor mode");
@@ -741,6 +744,22 @@ public sealed class TerminalTests
                 Ui.Press(window, keys.Notation());
                 Assert.True(window.DockHost.IsShown(shown), $"{keys.Display().Shown}, pressed in the terminal, went to the shell rather than opening the {shown} window");
             }
+
+            // Shift+F10 opens the terminal's own menu, as it opens every place's, on macOS only as the person's own shortcut.
+            window.ShowToolWindow(ToolWindowIds.Terminal);
+            window.TerminalPanel.FocusView();
+            Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go to the terminal");
+            if (OperatingSystem.IsMacOS())
+            {
+                Ui.Run(window, AppActions.ShowContextMenu);
+                Assert.True(window.TerminalPanel.View is { IsFocused: true, ContextMenu.IsOpen: false }, "Shift+F10, which no Mac program opens a menu by, was kept from the shell");
+                window.ApplySettings(window.Settings.WithOwnShortcuts(new() { [AppActions.ShowContextMenu] = ["shift F10"] }));
+                Ui.Settle();
+            }
+            Ui.Run(window, AppActions.ShowContextMenu);
+            Assert.True(window.TerminalPanel.View.ContextMenu is { IsOpen: true, IsKeyboardFocusWithin: true }, "Show Context Menu's keys, pressed in the terminal, opened no menu of the terminal's with the keys in it");
+            Ui.Press(window, "ESCAPE");
+            Assert.True(window.TerminalPanel.View is { IsFocused: true, ContextMenu.IsOpen: false }, "Escape in the terminal's menu did not close it and give the terminal its keys back");
 
             // Next Tab and Previous Tab step the shells' tabs round, the keys staying with the shell shown.
             window.ShowToolWindow(ToolWindowIds.Terminal);

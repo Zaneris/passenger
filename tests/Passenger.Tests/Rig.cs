@@ -30,7 +30,24 @@ public static class TestApp
     public static NativeMenu? ApplicationMenuAtSetup { get; private set; }
 
     public static AppBuilder BuildAvaloniaApp() => Passenger.App.HeadlessPlatform.UseHeadlessPlatform(AppBuilder.Configure<Passenger.App.App>())
-        .AfterSetup(built => ApplicationMenuAtSetup = NativeMenu.GetMenu(built.Instance!));
+        .AfterSetup(built =>
+        {
+            ApplicationMenuAtSetup = NativeMenu.GetMenu(built.Instance!);
+            TakeWindowsMenuKeys(built.Instance!);
+        });
+
+    /// <summary>Gives the platform, on every system, the keys Avalonia opens and closes a control's menu by on Windows as they
+    /// are let go: Shift+F10 beside the menu key, where the headless platform and Linux's have the menu key alone. So a key
+    /// pressed in a test is let go as a person's is on Windows, which has the most of them.</summary>
+    private static void TakeWindowsMenuKeys(Application app)
+    {
+        KeyGesture shiftF10 = new(Key.F10, KeyModifiers.Shift);
+        List<KeyGesture> keys = app.PlatformSettings!.HotkeyConfiguration.OpenContextMenu;
+        if (!keys.Contains(shiftF10))
+        {
+            keys.Add(shiftF10);
+        }
+    }
 }
 
 /// <summary>What the whole run shares, set before anything reads it and never changed: a folder of the run's own in the

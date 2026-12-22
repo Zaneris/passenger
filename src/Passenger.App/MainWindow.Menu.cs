@@ -201,8 +201,7 @@ public partial class MainWindow
         OpenBarMenu(title);
         if (barMenu is { } flyout)
         {
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                flyout.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsEffectivelyEnabled)?.Focus(NavigationMethod.Directional));
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => MenuKeys.TakeFirst(flyout.Items));
         }
     }
 

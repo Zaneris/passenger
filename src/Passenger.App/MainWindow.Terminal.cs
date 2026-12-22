@@ -126,10 +126,10 @@ public partial class MainWindow
     ];
 
     /// <summary>Whether a key goes to the focused terminal alone rather than the IDE: everything but Cmd's keys on the Mac
-    /// (save Cmd+K, its Clear Buffer), the second key of a chord already begun, a modifier alone (which types nothing, so
-    /// the keymap hears it too, for a double tap's Run Anything), the shortcuts of the actions that run from the terminal
-    /// (<see cref="IdeAction.FromTerminal"/>: the tool windows', their frame's and Next and Previous Tab's, but never a
-    /// Ctrl+letter or Ctrl+arrow, the shell's), and, in a program's tab, Stop's and the debugger's (<see cref="ProgramLeaves"/>).</summary>
+    /// (save Cmd+K, its Clear Buffer), a begun chord's second key, a modifier alone (which types nothing, so the keymap hears
+    /// it too, for a double tap's Run Anything), the shortcuts of the actions that run from the terminal (<see
+    /// cref="IdeAction.FromTerminal"/>; never a Ctrl+letter or Ctrl+arrow, the shell's), and, in a program's tab, Stop's and
+    /// the debugger's (<see cref="ProgramLeaves"/>).</summary>
     private bool TerminalTakes(object? focused, KeyEventArgs e)
     {
         if (focused is not Terminal.TerminalView || keys.IsPending || KeymapDispatcher.IsModifierOnly(e.Key))
@@ -148,6 +148,11 @@ public partial class MainWindow
         }
         if (keys.Keymap.ActionFor(new Shortcut(Keystroke.From(e))) is not { } action)
         {
+            return true;
+        }
+        if (action == AppActions.ShowContextMenu && OperatingSystem.IsMacOS() && !settings.OwnShortcuts().ContainsKey(action))
+        {
+            // No Mac program opens a menu by these keys, so they are the shell's until the person gives them to the action.
             return true;
         }
         return actions![action] is not { FromTerminal: true } && !(terminal?.ActiveTab?.Run is not null && ProgramLeaves.Contains(action));

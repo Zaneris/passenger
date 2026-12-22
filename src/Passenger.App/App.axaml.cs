@@ -52,6 +52,7 @@ public partial class App : Application
         classHandlersAdded = true;
         InterfaceScale.Install();
         MenuShadow.Install();
+        MenuKeys.Install();
         AgentAsks.Install();
         DropDownSearch.Install();
         DropDown.Install();
@@ -72,6 +73,8 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // As setup ends, once the platform has all its keys.
+        MenuKeys.TakeFrom(this);
         // Whichever dispatcher is the UI thread's when a tracked task ends: a headless session can bring its own.
         BackgroundWork.Install(work => Dispatcher.UIThread.Post(work));
         IdeErrors.Install();

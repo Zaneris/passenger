@@ -14,7 +14,7 @@ namespace Passenger.App;
 
 /// <summary>Right-click menus: the editor's for what is under the click (the caret goes there first, unless the click
 /// is in the selection), built from the window's actions with the keymap's shortcuts, items that cannot run disabled;
-/// and the menu key (Shift+F10) opening the focused place's menu at its caret or chosen row.</summary>
+/// and Show Context Menu, opening the menu of what has the keys (<see cref="MenuKeys"/>).</summary>
 public partial class MainWindow
 {
     /// <summary>The context menu open now, if any.</summary>
@@ -23,7 +23,7 @@ public partial class MainWindow
     private void AddContextMenus()
     {
         Editors.ForEachEditor(editor => editor.ContextMenuRequested += (_, at) => ShowEditorMenu(editor, at));
-        actions!.Add(new IdeAction(A.ShowContextMenu, ActionTitles.ShowContextMenu, ActionGroups.Ide, context => ShowFocusedContextMenu(context.Focused)));
+        actions!.Add(new IdeAction(A.ShowContextMenu, ActionTitles.ShowContextMenu, ActionGroups.Ide, context => MenuKeys.Open(context.Focused)) { FromTerminal = true });
     }
 
     /// <summary>The editor's menu: fixes and refactorings and the clipboard, Find Usages, Refactor, Go To, Generate and
@@ -115,29 +115,6 @@ public partial class MainWindow
         Open(menu, editor);
     }
 
-    /// <summary>The menu key (Shift+F10): the menu of the place with the focus, in whichever of the IDE's windows it was
-    /// pressed, at its caret or under its chosen row.</summary>
-    private static void ShowFocusedContextMenu(object? focused)
-    {
-        switch (focused)
-        {
-            case CodeEditor editor:
-                editor.RequestContextMenu();
-                break;
-            case Control control:
-                // The menu a request from it opens (its own, or its list's), placed under it; one its owner makes is placed there.
-                Action? back = control.GetSelfAndVisualAncestors().OfType<Control>().FirstOrDefault(c => c.ContextMenu is not null)?.ContextMenu is { } menu
-                    ? ToolWindows.ListMenus.PlaceForKeys(menu, control)
-                    : null;
-                control.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
-                if (back is not null && control.GetSelfAndVisualAncestors().OfType<Control>().All(c => c.ContextMenu is not { IsOpen: true }))
-                {
-                    back();
-                }
-                break;
-        }
-    }
-
     /// <summary>Opens a context menu, remembering it while it is open, the keys kept in it (<see cref="KeepKeys"/>). A
     /// widget's (the project's, the branch's, the run configuration's) drops from under it, where one at the pointer
     /// covered the widget; a status bar widget's (the file's encoding, the branch's) rises from over it, its right edge
@@ -182,7 +159,7 @@ public partial class MainWindow
             Control? chosen = menu.SelectedIndex >= 0 ? menu.ContainerFromIndex(menu.SelectedIndex) : null;
             if (chosen?.Focus() != true && !menu.Focus())
             {
-                menu.GetLogicalChildren().OfType<MenuItem>().FirstOrDefault(i => i.IsEffectivelyEnabled)?.Focus();
+                MenuKeys.TakeFirst(menu.GetLogicalChildren());
             }
         });
         window.Activated += Back;
