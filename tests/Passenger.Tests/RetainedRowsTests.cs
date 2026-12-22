@@ -30,6 +30,8 @@ public sealed class RetainedRowsTests
     {
         Flow.StepApart<RetainedRowsTests>("a view the wheel scrolled shows every row as the rows drawn afresh there do", t => t.A_view_the_wheel_scrolled_shows_every_row_as_the_rows_drawn_afresh_there_do());
         Flow.StepApart<RetainedRowsTests>("a key draws again only the rows it changed and those the caret left or entered", t => t.A_key_draws_again_only_the_rows_it_changed_and_those_the_caret_left_or_entered());
+        Flow.StepApart<RetainedRowsTests>("rows above lines said again draw no row of text, and one come above a line draws only the rows it moved, their chips and annotations with them",
+            t => t.Rows_above_lines_said_again_draw_no_row_of_text_and_one_come_draws_only_the_rows_it_moved());
         Flow.StepApart<RetainedRowsTests>("relative line numbers count from the caret and a move draws again only the numbers it changed, laying out no line", t => t.Relative_line_numbers_count_from_the_caret_and_a_move_draws_again_only_the_numbers_it_changed_laying_out_no_line());
         Flow.StepApart<RetainedRowsTests>("a host's control standing in the gutter comes, moves, scrolls with its line and goes with no row drawn again", t => t.A_hosts_control_standing_in_the_gutter_comes_moves_scrolls_with_its_line_and_goes_with_no_row_drawn_again());
         Flow.StepApart<RetainedRowsTests>("rows where lines were deleted or put back show what an editor opened on the text shows", t => t.Rows_where_lines_were_deleted_or_put_back_show_what_an_editor_opened_on_the_text_shows());
@@ -295,6 +297,49 @@ public sealed class RetainedRowsTests
             Assert.True(mostDrawn < rowsOnScreen / 2,
                 $"{(wrapped ? "Soft-wrapped" : "Not wrapped")}, a wheel's step drew as many as {mostDrawn} rows of the {rowsOnScreen} on screen: the rows on screen were drawn again, not moved");
         }
+    }
+
+    /// <summary>The signposts' counts land while a person scrolls: other words above lines change no row of text, and a row
+    /// more above one moves those below it, what a click finds on them moved too, and leaves those above it as drawn.</summary>
+    private void Rows_above_lines_said_again_draw_no_row_of_text_and_one_come_draws_only_the_rows_it_moved()
+    {
+        EditorRig rig = Steady(string.Join('\n', Enumerable.Range(0, 200).Select(Line)));
+        CodeEditor editor = rig.Editor;
+        TextSnapshot text = rig.Document.Snapshot;
+        editor.SetFoldRegions([new FoldRegion(text.GetLineStart(20) + text.GetLine(20).Length, text.GetLineStart(25), "{...}", Folded: true)]);
+        editor.SetLineAnnotations([new LineAnnotation(20, "five lines", LineAnnotationLook.Muted)]);
+        editor.SetRowsAbove(Above("usages", line => line % 6 == 3));
+        editor.ScrollTo(new Vector(0, 4 * editor.LineHeight));
+        Ui.Settle();
+        (long rows, long above) = (editor.RowsDrawn, editor.RowsAboveDrawn);
+
+        editor.SetRowsAbove(Above("uses", line => line % 6 == 3));
+        Ui.Settle();
+        Assert.True(editor.RowsDrawn == rows && editor.RowsAboveDrawn > above,
+            $"Other words above lines drew {editor.RowsDrawn - rows} rows of text and {editor.RowsAboveDrawn - above} rows above lines, where only the words above changed");
+
+        Rect stood = editor.AnnotationBox(20, "five lines")!.Value;
+        editor.SetRowsAbove(Above("uses", line => line % 6 == 3 || line == 17));
+        Ui.Settle();
+        Rect stands = editor.AnnotationBox(20, "five lines")!.Value;
+        // At least fifteen rows stand between the view's top, at line 4, and line 18, none of them moved.
+        int below = (int)(editor.Bounds.Height / editor.LineHeight) + 1 - 15;
+        Assert.True(editor.RowsDrawn - rows <= below, $"A row come above line 18 drew {editor.RowsDrawn - rows} rows of text, where at most {below} stand below it: rows above it were drawn again");
+        Assert.True(Math.Abs(stands.Y - stood.Y - editor.LineHeight) < 0.5, $"A row come above line 18, line 21's annotation is found at {stands.Y:0.#}, where it was at {stood.Y:0.#} and the row is {editor.LineHeight:0.#} high");
+        byte[] shown = Pixels(rig, editor);
+        editor.ShowWhitespaces = editor.ShowWhitespaces;
+        Ui.Settle();
+        Assert.True(shown.AsSpan().SequenceEqual(Pixels(rig, editor)), "A row come above a line, the view differs from its rows drawn afresh: a row kept stands elsewhere or shows what it showed before");
+
+        editor.SetRowsAbove(Above("uses", line => line % 6 == 3));
+        Ui.Settle();
+        // The fold's chip stands a space before the words after it.
+        Point chip = editor.AnnotationBox(20, "five lines")!.Value.Center.WithX(stands.X - editor.LineHeight);
+        Ui.Click(editor, chip);
+        Assert.True(!Assert.Single(editor.FoldRegions).Folded, "A click on a fold's chip whose row had moved did not unfold it");
+
+        RowAbove[] Above(string said, Func<int, bool> at) =>
+            [.. Enumerable.Range(0, 200).Where(at).Select(line => new RowAbove(text.GetLineStart(line) + 8, [new RowAboveWord($"{line} {said}")]))];
     }
 
     private void A_key_draws_again_only_the_rows_it_changed_and_those_the_caret_left_or_entered()

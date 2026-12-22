@@ -296,6 +296,7 @@ public sealed partial class CodeEditor
             active.Add(scroll.Y);
             active.Add(rowsShown[0].Start);
             active.Add(rowsShown.Count);
+            active.Add(rowShape);
             active.Add(frameGutter);
         }
         if (stale || active.Value != activeDrawn)

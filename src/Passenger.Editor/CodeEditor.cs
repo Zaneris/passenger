@@ -727,14 +727,14 @@ public sealed partial class CodeEditor : Control
             ? RowOfOffset(document.Snapshot, jumped.Caret, LeansBack(jumped.Caret)).Row : -1;
         if (placed is not { } at || row < 0 || row == at.Row || at.Caret != selections.Primary.Caret || at.Top != scroll.Y)
         {
-            KeepTopLine(() => { });
+            KeepTopLine(() => { }, onlyMoved: true);
             return;
         }
         double y = Math.Clamp(at.Still ? PlaceFor(at.Caret, at.From).Top : Fits ? 0 : ThirdDown(at.Caret), 0, MaxScrollY);
         placed = at with { Top = y, Row = row };
         scroll = new Vector(scroll.X, y);
         UpdateScrollBars();
-        Redraw();
+        RedrawChanged();
         TellRowsMoved();
     }
 

@@ -631,20 +631,22 @@ public sealed partial class CodeEditor
     private int AboveKept(int line, int sub) => sub < 0 ? Math.Min(-sub, Rows.AboveOf(line)) : 0;
 
     /// <summary>Changes what the rows are made of, keeping the offset at the view's top on the row at the top, or the row
-    /// above its line it was; a view at the text's top stays there, so rows coming above the first line show.</summary>
-    private void KeepTopLine(Action change)
+    /// above its line it was; a view at the text's top stays there, so rows coming above the first line show. Rows that
+    /// only move (<paramref name="onlyMoved"/>) are drawn again only where their own drawing changed.</summary>
+    private void KeepTopLine(Action change, bool onlyMoved = false)
     {
+        Action redraw = onlyMoved ? RedrawChanged : Redraw;
         if (Bounds.Height <= 0 || rowMap is not { } before || !ReferenceEquals(before.Folds.Text, document.Snapshot))
         {
             change();
-            Redraw();
+            redraw();
             return;
         }
         if (scroll.Y <= 0)
         {
             change();
             UpdateScrollBars();
-            Redraw();
+            redraw();
             // The rows below moved though the view did not: a host placing things by them hears of it as when scrolled.
             TellRowsMoved();
             return;
@@ -658,7 +660,7 @@ public sealed partial class CodeEditor
         int row = RowOfOffset(text, anchor, beforeWrap: false).Row - (line < text.LineCount ? AboveKept(line, sub) : 0);
         scroll = new Vector(scroll.X, Math.Clamp((row * metrics.LineHeight) + Math.Min(within, metrics.LineHeight - 1), 0, MaxScrollY));
         UpdateScrollBars();
-        Redraw();
+        redraw();
         TellRowsMoved();
     }
 
