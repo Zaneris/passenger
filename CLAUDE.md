@@ -838,7 +838,8 @@ secrets, templates, themes, Godot's user folders (`PersonsGodot` fails a run tha
 nuget.org (local feeds, `TestRun.Feedless`, the restore-only `tests/*Graphs`, which name every package their test apps
 resolve: a CI cache restored by key prefix hides one missing), GitHub, Open VSX, registries, symbol servers or the
 person's Passenger (`PASSENGER_START=headless`). After each window test its windows close, what they started is
-waited out (`TestsLeaveNothingBehind`) and the settings it left in force are put back (`ProcessSettings`); each takes its own dispatcher (`UiThread.Own`). A plain `[Fact]` using
+waited out (`TestsLeaveNothingBehind`) and the settings it left in force are put back (`ProcessSettings`); on macOS its builds use no compiler server, which locks in TMPDIR
+and listens in /tmp (`TestRun.SharedCompilationVariable`); each takes its own dispatcher (`UiThread.Own`). A plain `[Fact]` using
 `HeadlessUnitTestSession.Dispatch` must not end on the session's thread (`await Task.Yield()` before throwing).
 
 **Collections** (`Collections.cs`). Window tests run one at a time on the session's thread; beside them only
