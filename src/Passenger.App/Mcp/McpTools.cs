@@ -80,6 +80,27 @@ public static class McpTools
     /// every tool at once. An agent's own Passenger (<c>--mcp</c>), which asks nobody, lists the rest.</summary>
     public static IReadOnlySet<string> AttachedOnly { get; } = new HashSet<string>(StringComparer.Ordinal) { RequestFullAccess };
 
+    /// <summary>The parameters by which a call names a file or folder, whatever tool has them, each with whether a relative
+    /// path is one: a project and a dependency map's node are names too, so only a full path there is a place. The worktree
+    /// they lie in is the one the call is answered about (<see cref="WorktreeRouter"/>); vcs_commit's lines name files as
+    /// its keys.</summary>
+    public static IReadOnlyDictionary<string, bool> Places { get; } = new Dictionary<string, bool>(StringComparer.Ordinal)
+    {
+        ["path"] = true,
+        ["paths"] = true,
+        ["lines"] = true,
+        ["within"] = true,
+        ["directory"] = true,
+        ["project"] = false,
+        ["node"] = false,
+    };
+
+    /// <summary>The tools whose call is the open folder's whatever worktree a path it names lies in: open, which chooses what is
+    /// open; the debugger's places, which are a debugged program's, built anywhere; and Local History, which the Passenger
+    /// that saw a file's versions keeps.</summary>
+    public static IReadOnlySet<string> OfTheOpenFolder { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { Open, BreakpointSet, DebugContinue, DebugSetNextStatement, LocalHistory, LocalHistoryRevert };
+
     /// <summary>The IDE's actions a tool does for an agent, each with that tool, so an agent has one way to do each thing:
     /// ide_action refuses them naming the tool, and ide_actions leaves them out. The tool takes a path, a name or a place
     /// where the action takes the person's caret, tab or chosen row, and answers what it came to.</summary>

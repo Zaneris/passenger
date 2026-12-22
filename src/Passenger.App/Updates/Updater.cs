@@ -224,9 +224,10 @@ public abstract class Updater
 
     /// <summary>What runs from this install besides this process, whose files an install would change under it: agents'
     /// relays (<c>--mcp-attach</c>), which the install has follow it (<see cref="FollowRelays"/>), each with the folder it
-    /// works in, and anything else, which holds the install back until it closes.</summary>
+    /// works in, and anything else, which holds the install back until it closes; one that answers about another worktree for
+    /// either is no other, as it ends with it (<see cref="Mcp.WorktreeClaims.Holds"/>).</summary>
     public IReadOnlyList<OtherCopy> Others() =>
-        [.. RunningHere().Select(id => new OtherCopy(id, Mcp.McpProxy.RelayAt(id)))];
+        [.. RunningHere().Where(id => !Mcp.WorktreeClaims.Holds(id)).Select(id => new OtherCopy(id, Mcp.McpProxy.RelayAt(id)))];
 
     /// <summary>A program in the install's way as a person is told of it: its process id and command line, or its
     /// executable where the system gives no command line.</summary>

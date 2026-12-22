@@ -13,6 +13,7 @@ public sealed class TrustedFoldersTests
         ("A folder trusted trusts every folder and file under it and nothing beside it", A_folder_trusted_trusts_every_folder_and_file_under_it_and_nothing_beside_it),
         ("A parent trusted takes the place of the folders under it and a folder under a trusted one adds nothing", A_parent_trusted_takes_the_place_of_the_folders_under_it_and_a_folder_under_a_trusted_one_adds_nothing),
         ("Where every folder is trusted a folder held to the persons answer is trusted only once it or a parent is", Where_every_folder_is_trusted_a_folder_held_to_the_persons_answer_is_trusted_only_once_it_or_a_parent_is),
+        ("A folder the person said not to trust stays declined though they trust its parent until they trust it or one inside it", A_folder_the_person_said_not_to_trust_stays_declined_though_they_trust_its_parent_until_they_trust_it_or_one_inside_it),
         ("A trusted workspaces folders beyond its own are trusted while it lends them and no longer once it lets them go", A_trusted_workspaces_folders_beyond_its_own_are_trusted_while_it_lends_them_and_no_longer_once_it_lets_them_go),
         ("A workspace lends a folder beside its own never a disks root the home folder a folder holding it or its own", A_workspace_lends_a_folder_beside_its_own_never_a_disks_root_the_home_folder_a_folder_holding_it_or_its_own));
 
@@ -45,6 +46,19 @@ public sealed class TrustedFoldersTests
         Assert.True(everything.Trusts(At("elsewhere")), "A folder no one asked of was not trusted where every folder is");
         Assert.False(everything.Trusts(At("work", "app", "src")), "A folder under one held to the person's answer was trusted before they trusted it");
         Assert.True(everything.With([At("work")]).Trusts(At("work", "app", "src")), "The parent trusted did not trust the folder held to the person's answer");
+    }
+
+    private void A_folder_the_person_said_not_to_trust_stays_declined_though_they_trust_its_parent_until_they_trust_it_or_one_inside_it()
+    {
+        TrustedFolders declined = TrustedFolders.None.With([At("work")]).Declining([At("work", "app")]);
+
+        Assert.True(declined.Declines(At("work", "app")) && declined.Declines(At("work", "app", "src")), "A folder the person said not to trust was not declined, as its parent is trusted");
+        Assert.False(declined.Declines(At("work", "lib")) || declined.Declines(At("work")), "A no to one folder declined another beside it, or its parent");
+        TrustedFolders inside = TrustedFolders.None.Declining([At("work")]).With([At("work", "app")]);
+        Assert.False(inside.Declines(At("work", "app", "src")), "A folder trusted inside one declined was declined");
+        Assert.True(inside.Declines(At("work", "lib")), "A folder trusted inside one declined took the no back for the rest");
+        Assert.False(declined.With([At("work", "app")]).Declines(At("work", "app")), "A folder trusted since stayed declined");
+        Assert.Same(declined, declined.With([At("work", "lib")]));
     }
 
     private void A_trusted_workspaces_folders_beyond_its_own_are_trusted_while_it_lends_them_and_no_longer_once_it_lets_them_go()

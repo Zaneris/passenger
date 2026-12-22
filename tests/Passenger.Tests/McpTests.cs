@@ -259,7 +259,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     {
         CallToolResult named = await Result(client, McpTools.FindSymbol, new() { ["name"] = "Language" });
         Assert.True(named.IsError == true && Text(named) == "find_symbol has no parameter name, and needs query. Its parameters: query (string, required), kind (string), "
-            + "limit (integer), exact (boolean)", $"find_symbol given name for query answered: {Text(named)}");
+            + "limit (integer), exact (boolean), within (string)", $"find_symbol given name for query answered: {Text(named)}");
         CallToolResult typed = await Result(client, McpTools.EditorText, new() { ["path"] = "Program.cs", ["from"] = "first" });
         Assert.True(typed.IsError == true && Text(typed).StartsWith("editor_text takes an integer as from, not \"first\". Its parameters: path (string, required), from (integer)", StringComparison.Ordinal),
             $"editor_text given a word for a line answered: {Text(typed)}");

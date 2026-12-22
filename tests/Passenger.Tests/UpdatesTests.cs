@@ -2010,6 +2010,17 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Process joinedRelay = StartPassenger(["--mcp-attach", joining], executable: copy.Executable);
         McpClient joined = Await(Waiting.Apart(() => Connect(joinedRelay, ["--mcp-attach", joining])), "the first agent's session starting");
         Unasked(agents, joined, McpTools.Workspace);
+        // Asked about another worktree, its relay has a Passenger with no window answer, run from the app too, which goes with it.
+        string worktree = PathNames.Canonical(Plain("relay-worktree-"));
+        Directory.Delete(worktree, recursive: true);
+        TestGit.Init(joining);
+        TestGit.Run(joining, "worktree", "add", "-q", "-b", "helper", worktree);
+        Unasked(agents, joined, McpTools.EditorText, new() { ["path"] = Path.Combine(worktree, "Notes.txt") });
+        int answering = Assert.Single(Started(joinedRelay));
+        // macOS's file events leave threads that a loaded Mac runs last, and the relay follows only once each has run to its end.
+        string[] threads = OwnProcess.ThreadNames(joinedRelay.Id);
+        Assert.Contains("Passenger relay input", threads);
+        Assert.False(threads.Contains(".NET File Watcher"), "The relay watches files, which holds it from following an update on a loaded Mac until it is ended with its agent's session");
         Process idleRelay = StartPassenger(["--mcp-attach", idle], executable: copy.Executable);
         McpClient waiting = Await(Waiting.Apart(() => Connect(idleRelay, ["--mcp-attach", idle], protocol: "2025-06-18")), "the second agent's session starting");
         int relisted = 0;
@@ -2050,6 +2061,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         MainWindow restartedIdle = AgentsWindow(idle, languageServer: false);
         // The quit closed the watching window first, which handed the watch to the agents' window, the last to close.
         agents.InstallUpdate();
+        Assert.False(Processes.IsRunning(answering), "What answered an agent about another worktree ran on from the app replaced");
         Assert.True(copy.InstalledVersion == newer, $"Restart to Update with agents' relays running left {copy.Bundle} at {copy.InstalledVersion}, not {newer}");
         Assert.True(Ui.Shared(copy.Started) == $"started {newer}\n", $"Restart to Update did not start the new version once: what started says '{Ui.Shared(copy.Started)}'");
 
@@ -2711,14 +2723,16 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             return left;
         }
 
-        /// <summary>The installed app made the build's own Passenger, its executable beside the build's assemblies, signed
-        /// again as each file of Contents/MacOS is: an agent's relay runs from it.</summary>
+        /// <summary>The installed app made the build's own Passenger, its executable beside the build's assemblies and what
+        /// draws its windows, signed again as each file of Contents/MacOS is: an agent's relay runs from it, and what answers
+        /// for it about another worktree.</summary>
         public void Relaying()
         {
             string macOS = Path.Combine(Bundle, "Contents", "MacOS");
             File.Delete(Executable);
             string[] build = [.. Directory.EnumerateFiles(AppContext.BaseDirectory)
-                .Where(file => Path.GetFileName(file) is "Passenger" or "Passenger.deps.json" or "Passenger.runtimeconfig.json" || file.EndsWith(".dll", StringComparison.Ordinal))];
+                .Where(file => Path.GetFileName(file) is "Passenger" or "Passenger.deps.json" or "Passenger.runtimeconfig.json" || file.EndsWith(".dll", StringComparison.Ordinal)),
+                .. ((string[])["libSkiaSharp.dylib", "libHarfBuzzSharp.dylib"]).Select(library => Path.Combine(AppContext.BaseDirectory, "runtimes", "osx", "native", library))];
             // A clone where the volume makes one, as fast as a link and as much the app's own as a copy.
             if (!Ran("/bin/cp", ["-c", .. build, macOS], TimeSpan.FromMinutes(1)).Succeeded)
             {

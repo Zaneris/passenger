@@ -88,6 +88,13 @@ public sealed class AgentCall : IAsyncDisposable
     /// <summary>The connection of the agent calling, by which what the call starts is known as that agent's; null in the relay.</summary>
     public AgentConnection? Connection { get; }
 
+    /// <summary>Whether its answer names each path in full: one sent here for another worktree than its agent's window or
+    /// folder (<see cref="Elsewhere"/>), whose relative paths are not this folder's.</summary>
+    public bool NamesInFull { get; set; }
+
+    /// <summary>What of a place it names its answer leaves out, said after the answer; null for one that leaves out nothing.</summary>
+    public string? LeftOut { get; set; }
+
     /// <summary>What the call does now, as the agent is told it: what it waits on, else what the window serving it said,
     /// else the stage of the work it follows, else what the tool said, else the tool's title.</summary>
     public string Doing => waitingOn ?? heard ?? stage ?? said ?? title;

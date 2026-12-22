@@ -640,13 +640,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "schema), in C# its documentation id too, by symbol every symbol the name names; in XAML the type, property, event, resource or element a name is; in an MSBuild file what the evaluation " +
         "makes of a name (a property's value and where it was set, an item's items, a target, an import's files); in an .editorconfig, " +
         ".gitattributes or .gitignore what a key, attribute or line does.")]
-    public Task<string> SymbolInfo(string? path = null, int? line = null, int? column = null, string? symbol = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    public Task<string> SymbolInfo(string? path = null, int? line = null, int? column = null, string? symbol = null, string? within = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
+        string? inside = Within(within);
         if (symbol is not null && path is null && line is null && column is null)
         {
-            return await SymbolsInfo(symbol, cancel);
+            return await SymbolsInfo(symbol, inside, cancel);
         }
-        CodePlace at = await AskedAt(path, line, column, symbol, cancel);
+        CodePlace at = await AskedAt(path, line, column, symbol, cancel, inside);
         Served served = await Serve(at.Path, cancel);
         int offset = Offset(served.Document, at.Line, at.Column);
         await ExpressionSettledAsync(served, offset, cancel);
@@ -682,9 +683,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "run scripts; a compose file's build (Dockerfile, project), names, variables (.env) and env_files; Aspire's AddProject, " +
         "AddCSharpApp and AddDotnetProject and the resource names a service reads; an MSBuild file's properties (where set, the one in force first), item types, " +
         "targets, imports and SDKs; an .editorconfig section's glob, the files it matches.")]
-    public Task<IReadOnlyList<Place>> Definition(string? path = null, int? line = null, int? column = null, string? symbol = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
+    public Task<IReadOnlyList<Place>> Definition(string? path = null, int? line = null, int? column = null, string? symbol = null, string? within = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
-        CodePlace at = await AskedAt(path, line, column, symbol, cancel);
+        CodePlace at = await AskedAt(path, line, column, symbol, cancel, Within(within));
         bool fromGenerated = GeneratedCode.IsCopy(Resolve(at.Path));
         Served served = fromGenerated ? await CodeOrCopy(at.Path, cancel) : await Serve(at.Path, cancel);
         int offset = Offset(served.Document, at.Line, at.Column);
@@ -881,6 +882,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string full = Resolve(within);
         return Directory.Exists(full) || File.Exists(full) ? full : throw new ArgumentException($"within names {within}, which is no folder or file here");
     }
+
+    /// <summary>The folder or file (in full) a search for symbols is narrowed to: none for the open folder itself, whose code
+    /// a source generator makes lies in no file of it.</summary>
+    private string? Narrowed(string? within) => within is not null && Session.Folder is { } open && PathNames.Same(within, open) ? null : within;
 
     /// <summary>Whether a path an answer shows (<see cref="Relative(string)"/>) lies within a folder or file in full, read
     /// from its text alone.</summary>
@@ -1593,17 +1598,19 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.FindSymbol, Title = "Go to symbol", ReadOnly = true), Description(
-        "The solution's own C# and Razor symbols (not packages') whose names match query by substring, initials or camel " +
+        "The solution's own C# and Razor symbols (no package's) whose names match query by substring, initials or camel " +
         "humps (\"GH\" finds GetHashCode), ranked: the name itself first, then the solution's " +
-        "own before what only its source generators declare (in a read-only copy of their code), names starting with it " +
-        "before others; an indexer by this[] or Item. Other files' names are in their outline.")]
+        "own before what only source generators declare (in a read-only copy), names starting with it " +
+        "before others; an indexer by this[] or Item. Names in other files are in their outline.")]
     public Task<CallToolResult> FindSymbol(
         string query,
         [Description("class, interface, struct, enum, method, property, field, event, constructor...")] string? kind = null,
         int limit = 50,
         [Description("Only the symbols query names exactly, as symbol does, each with its documentation id")] bool exact = false,
+        string? within = null,
         CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
+        string? inside = Narrowed(Within(within));
         // Go to Symbol finds an indexer by neither of its names, this[] or its metadata's Item: the exact find does.
         bool indexer = query.StartsWith("this[", StringComparison.Ordinal);
         if (limit < 1)
@@ -1619,17 +1626,18 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         string? without = WentWithout(untaken)?.English;
         if (exact || indexer)
         {
-            SymbolsNamed named = await NamedAsync(session, query, kind, limit, cancel, waited: untaken);
+            SymbolsNamed named = await NamedAsync(session, query, kind, limit, cancel, waited: untaken, within: inside);
             return Held([.. named.Symbols.Select(Found)], "symbol", NarrowedSymbols, named.More, LargerLimit, note: without);
         }
         IReadOnlyList<SymbolFound> indexers = query == "Item" && kind is null or "property"
-            ? [.. (await NamedAsync(session, "this[]", "property", limit, cancel, noneRefused: false)).Symbols.Select(Found)]
+            ? [.. (await NamedAsync(session, "this[]", "property", limit, cancel, noneRefused: false, within: inside)).Symbols.Select(Found)]
             : [];
         IReadOnlyList<SymbolInformation> found = await session.SymbolsAsync(query);
         // Each target framework finds a symbol again; the server's order is not by match, so as Go to Symbol ranks, the name itself first, a generator's too, which no limit cuts.
         string? root = Session.Folder;
         List<SymbolInformation> matching = [.. GoToRank.Ordered(WorkspaceSymbols.Kept(found)
-            .Where(s => kind is null || SymbolKinds.Name(s.Kind).Equals(kind, StringComparison.OrdinalIgnoreCase))
+            .Where(s => (kind is null || SymbolKinds.Name(s.Kind).Equals(kind, StringComparison.OrdinalIgnoreCase))
+                && (inside is null || !WorkspaceSymbols.Generated(s) && PathNames.Within(DocumentUris.ToPath(s.Location.Uri), inside)))
             .DistinctBy(s => (s.Name, s.Kind, s.Location.Uri, s.Location.Range.Start.Line, s.Location.Range.Start.Character)), s => GoToRank.OfName(query, s.Name, Navigation.GoToOrigins.Of(s, root)))
             .ThenBy(s => SymbolKinds.Name(s.Kind) is "class" or "interface" or "struct" or "enum" ? 0 : 1)];
         List<SymbolInformation> kept = [.. matching.Take(Math.Max(0, limit - indexers.Count))];
@@ -1651,7 +1659,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private const string FilesOfTheChange = "local_history of a folder within names those there";
 
     /// <summary>How find_symbol's symbols left out are read.</summary>
-    private const string NarrowedSymbols = "kind or a longer query narrows them";
+    private const string NarrowedSymbols = "kind, within or a longer query narrows them";
 
     /// <summary>How the entries an agent's limit left out are read.</summary>
     private const string LargerLimit = "a larger limit lists them";
@@ -1660,8 +1668,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private sealed record CodePlace(string Path, int Line, int Column);
 
     /// <summary>The place a code tool asks about: path, line and column, or where the one symbol a name names is declared;
-    /// a name that names several is refused, listing each to tell them apart.</summary>
-    private async Task<CodePlace> AskedAt(string? path, int? line, int? column, string? symbol, CancellationToken cancel)
+    /// a name that names several is refused, listing each to tell them apart, of those declared in <paramref name="within"/>
+    /// (a full path) where one is given.</summary>
+    private async Task<CodePlace> AskedAt(string? path, int? line, int? column, string? symbol, CancellationToken cancel, string? within = null)
     {
         if (symbol is null)
         {
@@ -1672,7 +1681,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new ArgumentException("Give symbol, a name, or path, line and column, a place: not both");
         }
-        SymbolsNamed named = await NamedAsync(await SettledServer(cancel), symbol, null, 10, cancel);
+        SymbolsNamed named = await NamedAsync(await SettledServer(cancel), symbol, null, 10, cancel, within: Narrowed(within));
         return named.Symbols.Count == 1 ? new CodePlace(named.Symbols[0].Path, named.Symbols[0].Line, named.Symbols[0].Column)
             : throw new InvalidOperationException($"{symbol} names {Plural.Of(named.Symbols.Count + named.More, "symbol")} of the solution's own code: "
                 + $"{string.Join("; ", named.Symbols.Select(n => n.ToString()))}{(named.More > 0 ? $"; and {Numbers.Said(named.More)} more" : string.Empty)}. Name one by its container, "
@@ -1687,26 +1696,28 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     private sealed record SymbolsNamed(IReadOnlyList<NamedPlace> Symbols, int More);
 
-    /// <summary>The solution's own C# symbols a name names exactly, of a kind when one is given, at most limit; none is
-    /// refused, saying how to find a name like it, unless <paramref name="noneRefused"/> is false. A name none declares is
-    /// looked for again once the C# files come under the folder's projects are in them, a file just written may declare it,
-    /// unless the caller waited for them (<paramref name="waited"/>, those still in none); none found is said to be without
-    /// those still in none after the wait (<see cref="UntakenAsync"/>).</summary>
+    /// <summary>The solution's own C# symbols a name names exactly, of a kind and in a folder or file (a full path) where one is
+    /// given, at most limit; none is refused, saying how to find a name like it, unless <paramref name="noneRefused"/> is false.
+    /// A name none declares is looked for again once the C# files come under the folder's projects are in them, unless the
+    /// caller waited for them (<paramref name="waited"/>, those still in none); none found is said to be without those still
+    /// in none after the wait (<see cref="UntakenAsync"/>).</summary>
     private async Task<SymbolsNamed> NamedAsync(RoslynSession session, string name, string? kind, int limit, CancellationToken cancel, bool noneRefused = true,
-        IReadOnlyList<(string Path, string Project)>? waited = null)
+        IReadOnlyList<(string Path, string Project)>? waited = null, string? within = null)
     {
-        Roslyn.Extension.SymbolsFound found = await session.SymbolsNamedAsync(name, kind is null ? limit : 1000, cancel);
-        List<Roslyn.Extension.NamedSymbol> kept = [.. found.Symbols.Where(s => kind is null || s.Kind.Equals(kind, StringComparison.OrdinalIgnoreCase))];
+        bool whole = kind is null && within is null;
+        int most = whole ? limit : 1000;
+        Roslyn.Extension.SymbolsFound found = await session.SymbolsNamedAsync(name, most, cancel);
+        List<Roslyn.Extension.NamedSymbol> kept = [.. found.Symbols.Where(Asked)];
         IReadOnlyList<(string Path, string Project)> untaken = waited ?? [];
         if (kept.Count == 0 && noneRefused && waited is null && await UntakenAsync(cancel) is { } left && Session.CSharp?.Session is { } now)
         {
             untaken = left;
-            found = await now.SymbolsNamedAsync(name, kind is null ? limit : 1000, cancel);
-            kept = [.. found.Symbols.Where(s => kind is null || s.Kind.Equals(kind, StringComparison.OrdinalIgnoreCase))];
+            found = await now.SymbolsNamedAsync(name, most, cancel);
+            kept = [.. found.Symbols.Where(Asked)];
         }
         if (kept.Count == 0 && noneRefused)
         {
-            string none = $"No {kind ?? "symbol"} of the solution's own code is named {name}";
+            string none = $"No {kind ?? "symbol"} of the solution's own code {(within is null ? string.Empty : $"in {Relative(within)} ")}is named {name}";
             throw new RefusedException(FailedLoads() is { Count: > 0 } failed ? Refusals.NoneWhileUnloaded(ToAgent(none), failed)
                 : ToAgent($"{none}: find_symbol finds names like it{(WentWithout(untaken) is { } without ? $". {without.English}" : string.Empty)}"));
         }
@@ -1714,14 +1725,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         IReadOnlyList<Place> places = await Places([.. kept.Select(s => new LspLocation(s.Path is { } path ? DocumentUris.FromPath(path) : s.Generated!,
             new LspRange(new LspPosition(s.At!.Line, s.At.Character), new LspPosition(s.At.Line, s.At.Character))))], cancel);
         List<NamedPlace> named = [.. kept.Select((s, i) => new NamedPlace(s.Name, s.Shown, s.Kind, s.Id, s.Container, places[i].Path, places[i].Line, places[i].Column))];
-        return new SymbolsNamed([.. named.Take(limit)], Math.Max(0, named.Count - limit) + (kind is null ? found.More : 0));
+        return new SymbolsNamed([.. named.Take(limit)], Math.Max(0, named.Count - limit) + (whole ? found.More : 0));
+
+        bool Asked(Roslyn.Extension.NamedSymbol symbol) => (kind is null || symbol.Kind.Equals(kind, StringComparison.OrdinalIgnoreCase))
+            && (within is null || symbol.Path is { } path && PathNames.Within(PathNames.Canonical(path), within));
     }
 
     /// <summary>symbol_info of a name: each symbol it names, with its kind, place and documentation id, then what its hover
     /// card says.</summary>
-    private async Task<string> SymbolsInfo(string symbol, CancellationToken cancel)
+    private async Task<string> SymbolsInfo(string symbol, string? within, CancellationToken cancel)
     {
-        SymbolsNamed named = await NamedAsync(await SettledServer(cancel), symbol, null, 10, cancel);
+        SymbolsNamed named = await NamedAsync(await SettledServer(cancel), symbol, null, 10, cancel, within: Narrowed(within));
         List<string> each = [];
         foreach (NamedPlace place in named.Symbols)
         {
@@ -3823,6 +3837,56 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// walk of a whole folder lets the call go on, what it finds coming as heard.</summary>
     private static TimeSpan LookLimit => Waits.Of(TimeSpan.FromSeconds(5));
 
+    /// <summary>Where a call goes on that names places in another worktree of the open folder's repository
+    /// (<see cref="WorktreeRouter.RouteAsync"/>); null where it is this window's to answer.</summary>
+    internal async Task<WorktreeRouter.Routed?> RouteAsync(WorktreeRouter router, Tool tool, CallToolRequestParams call, CancellationToken cancel)
+    {
+        if (!WorktreeRouter.Asks(call))
+        {
+            return null;
+        }
+        (string? folder, bool asks) = await UiThread.InvokeAsync(() => (window.FolderHeld, Beside && !window.AgentsUnattended));
+        return await router.RouteAsync(tool, call, folder, worktree => UiThread.InvokeAsync(async () =>
+        {
+            await Session.WorkspaceRead.WaitAsync(cancel);
+            // A window of the person's that lets no agent in says no for its worktree, whoever would answer.
+            bool shut = Beside && PassengerApp.Windows.Any(other => other != window && other.AgentSocket is null && MainWindow.IsOn(other, worktree));
+            return new WorktreeRouter.Asked(Session.Workspace?.OpenedAs, shut ? $"The person's Passenger window on {worktree} lets no agent in." : null);
+        }), asks, cancel);
+    }
+
+    /// <summary>Whether the folder open now is not trusted.</summary>
+    internal Task<bool> IsUntrustedAsync() => UiThread.InvokeAsync(() => Session is { Folder: not null, Trusted: false });
+
+    /// <summary>Whether <see cref="ReadWholeAsync"/> waited once already.</summary>
+    private bool readWhole;
+
+    /// <summary>How long a worktree's first answer waits for the work its opening began to end, once its projects are loaded.</summary>
+    private static readonly TimeSpan OpenedLimit = TimeSpan.FromSeconds(10);
+
+    /// <summary>Waits, before the first answer about a worktree this Passenger was started for, until its projects are restored
+    /// and loaded and what opening it began has ended, whatever the call asks: it writes into the worktree and works in its
+    /// folder, which would keep Windows from deleting it as its agent ends straight after the answer. One that cannot load
+    /// is the code tools' to refuse.</summary>
+    internal Task ReadWholeAsync(CancellationToken cancel) => readWhole ? Task.CompletedTask : OnUi(cancel, async () =>
+    {
+        readWhole = true;
+        if (Session.CSharp is not null)
+        {
+            try
+            {
+                await SettledServer(cancel);
+            }
+            catch (Exception error) when (error is InvalidOperationException or TimeoutException or LanguageServerFailed)
+            {
+                IdeErrors.Write($"Agents: the projects of {Session.Folder} are not all read as its agent is first answered: {error.Message}");
+            }
+        }
+        // Looked at every 50 ms: background work ends on any thread and raises nothing.
+        await Until(() => BackgroundWork.Pending == 0, OpenedLimit, cancel);
+        return true;
+    });
+
     /// <summary>An agent's call coming to the window: the window looks again for what the system dropped, as it does coming
     /// in front, when the agent's calls had stopped a while (<see cref="MainWindow.AgentCalling"/>), and the call waits until
     /// what it found reached the window's thread, so the call's own work, queued after, reads it.</summary>
@@ -5144,6 +5208,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private string Resolve(string path, bool changes = false)
     {
         string full = Named(path);
+        // A call sent here for its worktree may name it whole, or a folder of it above the open one: what is open there is meant.
+        if (AgentCall.Current is { NamesInFull: true } sent && Session.Folder is { } open && PathNames.IsUnder(open, full)
+            && WorkspaceTrust.WorkTreeOf(open) is { } tree && PathNames.Within(full, tree))
+        {
+            sent.LeftOut = $"Of {full}, only {open} is open here, as it is in the folder this agent's Passenger has open: nothing outside it is in this answer.";
+            return open;
+        }
         return Reaches(full, changes) ? full
             : throw new RefusedException(changes && Reaches(full, changes: false) ? $"{ReadOnlyHere(full, Relative(full))}, so nothing changed"
                 : Refusals.OutOfReach(full, Session.Folder, changes));
@@ -5171,7 +5242,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     private string Relative(string path) => Relative(Session.Folder, path);
 
-    private static string Relative(string? folder, string path) => folder is not null && PathNames.IsUnder(path, folder)
+    private static string Relative(string? folder, string path) => folder is not null && AgentCall.Current is not { NamesInFull: true } && PathNames.IsUnder(path, folder)
         ? Path.GetRelativePath(folder, path)
         : path;
 

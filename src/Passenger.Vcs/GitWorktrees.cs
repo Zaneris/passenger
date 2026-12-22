@@ -52,6 +52,22 @@ public sealed partial class Git
         return listed.Succeeded ? (Worktrees.Read(listed.Output), null) : ([], listed.Said);
     }
 
+    /// <summary>The folders of the working trees there to work in, this one's among them: each git lists for the repository
+    /// whose own <c>.git</c> leads back to it (<see cref="Worktrees.CommonOf"/>), so neither a folder that only says it is one
+    /// nor another's that the repository's files name counts. Canonical paths; none where git could not list them, saying
+    /// why, or did not list this one.</summary>
+    public async Task<(IReadOnlyList<string> Folders, Words? Unread)> WorktreeFoldersAsync()
+    {
+        (IReadOnlyList<WorktreeInfo> listed, Words? unread) = await WorktreesListedAsync();
+        IReadOnlyList<string> folders = await BackgroundWork.Run<IReadOnlyList<string>>(() =>
+        {
+            string[] own = [.. listed.Where(w => w.Gone is null && !w.Bare && FoundPaths.Askable(w.Folder, [Root])).Select(w => PathNames.Canonical(w.Folder))
+                .Where(folder => Worktrees.CommonOf(folder) is { } common && PathNames.Same(common, CommonDir))];
+            return own.Contains(Root, PathNames.Comparer) ? own : [];
+        });
+        return (folders, unread);
+    }
+
     /// <summary>Whether the repository has a working tree besides its main one, read where git keeps a folder for each such
     /// (its common folder's worktrees, one whose folder is gone too), so asking costs no git; true where that cannot be read.</summary>
     public bool HasLinkedWorktrees
@@ -155,6 +171,22 @@ public static class Worktrees
     /// inside another's folder, as agents make them under a dot folder, so the path's own is the innermost. Canonical paths.</summary>
     public static string? Holding(string path, IEnumerable<string> folders) =>
         folders.Where(folder => PathNames.Within(path, folder)).MaxBy(folder => folder.Length);
+
+    /// <summary>The folder git keeps what a working tree shares with its repository's others in, as the tree's own files say
+    /// (<see cref="GitFolders"/>); null where it is none, or they cannot be read. A canonical path.</summary>
+    public static string? CommonOf(string tree)
+    {
+        try
+        {
+            return GitFolders.Of(tree) is { } git && FoundPaths.Askable(git, [tree]) && GitFolders.CommonOf(git) is var common && FoundPaths.Askable(common, [tree])
+                ? PathNames.Canonical(common)
+                : null;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>When each linked working tree was made, by its folder: git keeps no date, but writes the gitdir file it keeps
     /// for one (worktrees/NAME/gitdir in its common folder, naming the working tree's .git) as it adds it, and again only as

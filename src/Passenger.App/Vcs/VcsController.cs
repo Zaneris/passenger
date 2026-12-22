@@ -2228,9 +2228,9 @@ public sealed class VcsController : IDisposable
         git is { } repository && worktree.Gone is null ? await repository.WorktreeChangesAsync(worktree.Folder) : null;
 
     /// <summary>A working tree removed, held as Open Worktree…'s work from the person's yes to its end (a second ask told so):
-    /// its folder moved to the Trash off the window's thread, as a large one takes a while (the Recycle Bin reads every
-    /// file), its changes no commit holds with it (none where the folder is gone already), then forgotten by git; told where
-    /// the folder went. Its branch and commits stay.</summary>
+    /// what answers agents about it ended, and its folder moved to the Trash off the window's thread, as a large one takes a
+    /// while (the Recycle Bin reads every file), its changes no commit holds with it (none where the folder is gone
+    /// already), then forgotten by git; told where the folder went. Its branch and commits stay.</summary>
     public async Task<VcsOutcome> RemoveWorktreeAsync(WorktreeInfo worktree)
     {
         UiThread.Check();
@@ -2257,6 +2257,8 @@ public sealed class VcsController : IDisposable
                         holding.Holding.SetResult();
                         await holding.Until;
                     }
+                    // A Passenger that answers an agent about it goes first: what works in the folder keeps Windows from moving it.
+                    using IDisposable removing = await Mcp.WorktreeClaims.RemovingAsync(PathNames.Canonical(worktree.Folder));
                     return Trash.Move(worktree.Folder);
                 });
             }

@@ -377,11 +377,7 @@ internal static class BuildReads
     {
         for (string? at = folder; at is not null; at = Path.GetDirectoryName(at))
         {
-            string dotGit = Path.Combine(at, ".git");
-            string? git = Directory.Exists(dotGit) ? dotGit
-                : File.Exists(dotGit) && File.ReadAllText(dotGit).Trim() is { } link && link.StartsWith("gitdir:", StringComparison.Ordinal)
-                    ? Path.GetFullPath(link["gitdir:".Length..].Trim(), at)
-                    : null;
+            string? git = GitFolders.Of(at);
             if (git is null)
             {
                 continue;
@@ -392,7 +388,7 @@ internal static class BuildReads
             }
             string head = Path.Combine(git, "HEAD");
             read(head);
-            string common = File.Exists(Path.Combine(git, "commondir")) ? Path.GetFullPath(File.ReadAllText(Path.Combine(git, "commondir")).Trim(), git) : git;
+            string common = GitFolders.CommonOf(git);
             read(Path.Combine(common, "packed-refs"));
             if (File.Exists(head) && File.ReadAllText(head).Trim() is { } said && said.StartsWith("ref:", StringComparison.Ordinal))
             {

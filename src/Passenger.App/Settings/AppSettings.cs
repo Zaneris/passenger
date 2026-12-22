@@ -707,6 +707,19 @@ public sealed record AppSettings : IStateDocument<AppSettings>
         : NamingServers.Contains(property) ? Refusals.SettingNamesServers(name)
         : null;
 
+    /// <summary>The settings of a Passenger nobody sees that answers an agent beside a person: the defaults, but reaching the
+    /// network only where <paramref name="persons"/> let theirs.</summary>
+    public static AppSettings Reaching(AppSettings persons) => new()
+    {
+        SymbolServers = persons.SymbolServers,
+        SymbolServerAddresses = persons.SymbolServerAddresses,
+        DownloadJsonSchemas = persons.DownloadJsonSchemas,
+        DownloadStylesheets = persons.DownloadStylesheets,
+        DockerHubTags = persons.DockerHubTags,
+        BuildKitChecks = persons.BuildKitChecks,
+        CheckForUpdates = persons.CheckForUpdates,
+    };
+
     /// <summary>The name <see cref="Browser"/> was kept under while it named the browser of debugging alone.</summary>
     private const string FormerBrowser = "debugBrowser";
 

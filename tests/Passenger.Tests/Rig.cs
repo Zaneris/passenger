@@ -5002,6 +5002,33 @@ public readonly struct OwnProcess
     private const int BsdStatusOffset = 4;
     private const int BsdStartOffset = 120;
 
+    /// <summary>The names of a process's threads on macOS, as proc_pidinfo lists them (PROC_PIDLISTTHREADS, then each's
+    /// PROC_PIDTHREADINFO), read without holding the process still as sample does; none elsewhere.</summary>
+    public static unsafe string[] ThreadNames(int id)
+    {
+        const int ListThreads = 6;
+        const int ThreadInfo = 5;
+        const int InfoSize = 112;
+        const int NameOffset = 48;
+        const int Most = 512;
+        if (!OperatingSystem.IsMacOS())
+        {
+            return [];
+        }
+        ulong* threads = stackalloc ulong[Most];
+        byte* info = stackalloc byte[InfoSize];
+        int count = ProcPidInfo(id, ListThreads, 0, (byte*)threads, Most * sizeof(ulong)) / sizeof(ulong);
+        List<string> names = [];
+        for (int i = 0; i < count; i++)
+        {
+            if (ProcPidInfo(id, ThreadInfo, threads[i], info, InfoSize) == InfoSize)
+            {
+                names.Add(System.Runtime.InteropServices.Marshal.PtrToStringUTF8((nint)(info + NameOffset)) ?? string.Empty);
+            }
+        }
+        return [.. names];
+    }
+
     /// <summary>The BSD side's status of a process that has ended and waits for its parent (SZOMB).</summary>
     private const uint ZombieStatus = 5;
 

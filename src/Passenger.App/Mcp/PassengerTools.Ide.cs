@@ -632,6 +632,11 @@ public sealed partial class PassengerTools
             await SettledServer(cancel);
             without = WentWithout(await UntakenAsync(cancel) ?? [])?.English;
         }
+        // A worktree's solution is analysed whole only from when its problems are asked for (WorktreePassengers).
+        if (AgentCall.Current is { NamesInFull: true } && !Beside && Session.CSharp is { SolutionWide: false } unasked)
+        {
+            unasked.SolutionWide = true;
+        }
         if (Session.CSharp is { SolutionWide: true } wide)
         {
             // Looked at every 50 ms: the analysis's pulls and the open files' own, whose problems it lists, raise nothing as they land.

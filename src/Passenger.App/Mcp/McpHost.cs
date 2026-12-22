@@ -63,7 +63,7 @@ public static partial class McpHost
     private const string ByTask = $"""
         Passenger is an IDE for C# and .NET, and these tools act on the workspace it has open. For C# it answers from the compiler: ask it who calls, uses, overrides or declares something, and have it change code across the solution, rather than searching and editing text. It also knows XAML, project files, GDScript and the web languages.
 
-        Begin with {McpTools.Workspace}: the open folder, its projects, run configurations and open files. {McpTools.Open} opens another folder, solution or file.
+        Begin with {McpTools.Workspace}: the open folder, its projects, run configurations and open files. {McpTools.Open} opens another folder, solution or file. In another Git worktree of its repository, give full paths instead (path, or within with symbol) to be answered about that worktree.
 
         Find code
         - {McpTools.Hierarchy}: who calls a method, what it calls, and what implements, overrides or derives from a symbol.
@@ -71,9 +71,9 @@ public static partial class McpHost
         - {McpTools.FindSymbol}: a type or member by name. {McpTools.Outline}: a file's types and members. {McpTools.Clones}: duplicated code. {McpTools.Dependencies}: what each project, namespace and type uses. {McpTools.FindInFiles}: text.
 
         Change code
-        - {McpTools.Edit} changes a file, and {McpTools.EditorText} reads one. A file you write on disk yourself is taken in too: no need to wait.
+        - {McpTools.Edit} changes a file, and {McpTools.EditorText} reads one. Files you write on disk are taken in too, with no wait.
         - {McpTools.Rename}: a symbol, everywhere it is used.
-        - {McpTools.Refactor}: change a signature and its calls, move, safely delete, extract an interface, pull members up, push them down, clean up code and more. With describe true it answers the options to send.
+        - {McpTools.Refactor}: change a signature and its calls, move, delete safely, extract an interface, pull members up or push them down, clean up code and more. With describe true it answers the options to send.
         - {McpTools.CodeActions}: the fixes and refactorings offered at a place. {McpTools.ApplyCodeAction} applies one.
 
         Check, build and test
@@ -86,18 +86,18 @@ public static partial class McpHost
 
         Use an app's UI
         - Start it with {McpTools.Run} or {McpTools.DebugStart}. {McpTools.AppTree} lists its elements, {McpTools.AppScreenshot} shows it, and {McpTools.AppClick}, {McpTools.AppType}, {McpTools.AppKey} and {McpTools.AppScroll} use it as a person would. {McpTools.AppDetails}: why an element looks as it does.
-        - The app is an Avalonia 12, WPF, WinUI, Windows Forms, MAUI or Godot one, or with app ide, Passenger itself.
+        - The app: Avalonia 12, WPF, WinUI, Windows Forms, MAUI, Godot, or with app ide, Passenger itself.
 
-        Also: git (vcs_), packages (nuget_), earlier versions of files ({McpTools.LocalHistory}), {McpTools.Containers}, logs, traces and metrics ({McpTools.Telemetry}), databases, read only ({McpTools.Database}), a shell ({McpTools.TerminalRun}), {McpTools.Settings}, and the IDE's other commands ({McpTools.IdeAction}, listed by {McpTools.IdeActions}).
+        Also: git (vcs_), packages (nuget_), earlier versions of files ({McpTools.LocalHistory}), {McpTools.Containers}, logs, traces and metrics ({McpTools.Telemetry}), databases, read only ({McpTools.Database}), a shell ({McpTools.TerminalRun}), {McpTools.Settings}, and other IDE commands ({McpTools.IdeAction}, listed by {McpTools.IdeActions}).
         """;
 
     /// <summary>What a person's window asks them, and what it refuses while its folder is not trusted.</summary>
     private static readonly string Attached = $"""
         Beside a person
-        - Your first call joins the window a person has open on your folder, or opens one. They may be asked to let you in.
-        - They may be asked before each call that changes something ({McpTools.Edit}, {McpTools.Build}, {McpTools.Run}, {McpTools.VcsCommit}, {McpTools.AppClick} and the like) or opens another folder. The call waits up to 2 minutes and says if it was refused; a later one asks again. Reading, stepping, {McpTools.Stop} and {McpTools.SaveAll} never ask.
-        - Before several changes, call {McpTools.RequestFullAccess}, which asks once for them all.
-        - Files you open or edit come in a tab behind theirs.
+        - Your first call joins the person's window on your folder, or opens one. They may be asked to let you in.
+        - They may be asked before each call that changes something ({McpTools.Edit}, {McpTools.Build}, {McpTools.Run}, {McpTools.VcsCommit}, {McpTools.AppClick} and the like) or opens another folder. The call waits up to 2 minutes; if refused, a later one asks again. Reading, stepping, {McpTools.Stop} and {McpTools.SaveAll} never ask.
+        - Before several changes, {McpTools.RequestFullAccess} asks once for them all.
+        - Files you open or edit come behind theirs.
         - Until they trust the folder, none of its code runs: questions about C# are refused, as are {Plural.Listed([.. McpTools.Untrusted.Keys])}.
         """;
 
@@ -108,12 +108,12 @@ public static partial class McpHost
     private const string SharedParameters = $"""
         Parameters several tools share
         - Lines and columns count from 1. Relative paths are the open folder's.
-        - symbol: a C# symbol by name, in place of path, line and column: Name, Type.Member, Namespace.Type, or Member(string, int) for one overload.
-        - within: the folder or file that {McpTools.Usages}, {McpTools.Hierarchy}, {McpTools.Clones} or {McpTools.Workspace} answers about.
+        - symbol: a C# symbol's name in place of path, line and column: Name, Type.Member, Namespace.Type, or Member(string, int) for one overload.
+        - within: the folder or file to answer about.
         - control: an app's element, by the @id {McpTools.AppTree} shows or a query: type, #name, .class or "text" (Button#Save), / for one inside another (#Panel/Button), [2] for the second.
         - session: which debugged program, as {McpTools.DebugState} names them.
         - resource: one service or project of a run, as {McpTools.Workspace} names it.
-        - waitSeconds: how long to wait for the program to stop, end or be up.
+        - waitSeconds: how long to wait for a program to stop, end or be up.
         """;
 
     // After the parts they are made of, which a static field's initializer reads in the order they are written.
@@ -240,6 +240,11 @@ public static partial class McpHost
     /// it), so an agent asking as it connects finds the tools at once; each call waits for the IDE.</summary>
     public static int RunStdio(LaunchOptions launch, Stream input)
     {
+        if (McpProxy.Worktree is { } alone && WorktreeRouter.WhyNotOpened(launch.Workspace ?? launch.Folder ?? alone, alone) is { } outside)
+        {
+            Console.Error.WriteLine($"passenger: {outside}");
+            return 2;
+        }
         // Before the head start, so nothing it starts finds a display.
         PassengerApp.RunsHeadless();
         PassengerApp.RunsForAgent();
@@ -247,7 +252,13 @@ public static partial class McpHost
         // Standard output is the protocol's alone, standard error the agent may never read: the rest goes to the log.
         Stream output = IdeLog.TakeForProtocol();
         // The settings read first, so a trace they ask for has the language server begun ahead and the agent's first calls.
-        AppSettings? named = SettingsStore.KeptWhereNamed();
+        AppSettings? named = SettingsStore.KeptWhereNamed()
+            ?? (McpProxy.BesidePerson && StateDocument<AppSettings>.KeptUnwritten(Path.Combine(StateStore.DefaultRoot, StateStore.SettingsFile)) is { } persons ? AppSettings.Reaching(persons) : null);
+        if (McpProxy.Worktree is not null)
+        {
+            // It costs the machine most of what a Passenger takes: begun once an agent asks for the solution's problems.
+            named = named is null ? null : named with { SolutionWideAnalysis = false };
+        }
         if (named is not null)
         {
             SettingsStore.LogsInForce(named);
@@ -260,7 +271,8 @@ public static partial class McpHost
         TaskCompletionSource<PassengerTools> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         // The agent's own IDE: nobody else is at it to ask.
-        AgentConnection connection = new(done.Token, attached: false);
+        WorktreePassengers worktrees = new(beside: false);
+        AgentConnection connection = new(done.Token, attached: false) { Worktrees = worktrees };
         // Not held, and made on a worker while the window is: it serves as long as the agent stays, each tool holding what it starts.
         IdeErrors.Observe(BackgroundWork.Unheld(async () =>
         {
@@ -298,8 +310,11 @@ public static partial class McpHost
         IdeErrors.Observe(ended.Task.ContinueWith(_ => UiThread.Post(done.Cancel), TaskScheduler.Default));
         Dispatcher.UIThread.MainLoop(done.Token);
         // What the agent left running (a program, a debugger) ends with the windows, as it does with the person's.
+        Task others = worktrees.EndAsync();
         PassengerApp.Quit();
         PassengerApp.End();
+        // Main's thread, its loop ended: nothing else waits on it.
+        Synchronously.Run(() => others);
         return 0;
     }
 

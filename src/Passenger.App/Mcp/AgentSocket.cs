@@ -169,11 +169,26 @@ public sealed class AgentSocket : IDisposable
             McpServerOptions options = await BackgroundWork.Unheld(() => McpHost.Options(window, connection));
             StreamServerTransport transport = new(stream, new Lines(stream, this), "passenger");
             await using McpServer server = McpServer.Create(new PeerTransport(transport), options);
-            Task running = server.RunAsync(gone.Token);
-            // The server waits out the calls still running when the agent goes, so its going is watched for here.
-            await Task.WhenAny(running, transport.MessageReader.Completion);
-            await gone.CancelAsync();
-            await running;
+            EventHandler trust = (_, _) => IdeErrors.Observe(BackgroundWork.Unheld(async () =>
+            {
+                if (connection.Router.TrustTakenBack())
+                {
+                    await server.SendNotificationAsync(Elsewhere.TrustTakenBack, CancellationToken.None);
+                }
+            }));
+            WorkspaceTrust.Changed += trust;
+            try
+            {
+                Task running = server.RunAsync(gone.Token);
+                // The server waits out the calls still running when the agent goes, so its going is watched for here.
+                await Task.WhenAny(running, transport.MessageReader.Completion);
+                await gone.CancelAsync();
+                await running;
+            }
+            finally
+            {
+                WorkspaceTrust.Changed -= trust;
+            }
         }
         catch (Exception error) when (error is OperationCanceledException or IOException or SocketException)
         {
@@ -294,6 +309,12 @@ public sealed class AgentConnection(CancellationToken gone, bool attached)
 
     /// <summary>A person's window, rather than the agent's own IDE.</summary>
     public bool Attached { get; } = attached;
+
+    /// <summary>Where its calls go that name places in another worktree.</summary>
+    internal WorktreeRouter Router { get; } = new();
+
+    /// <summary>What answers them, on an agent's own IDE; none on a person's window, whose agent's relay starts it.</summary>
+    internal WorktreePassengers? Worktrees { get; init; }
 
     /// <summary>The agent as its client names itself (initialize's clientInfo: its title, else its name), once it has
     /// called a tool.</summary>
@@ -598,6 +619,10 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
                 return Refused(misgiven);
             }
             CallToolResult answer = await ServeAsync(request, shown, told, call.Token);
+            if (told.LeftOut is { } without && answer.IsError != true)
+            {
+                answer.Content = [.. answer.Content, new TextContentBlock { Text = without }];
+            }
             told.Ended(answer.IsError == true ? "answered an error" : "answered");
             return answer;
         }
@@ -628,8 +653,16 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
         {
             // --mcp's own IDE, whose server answers before the IDE is up: a call waits for it.
             McpHost.Serving.Value = await tools.WaitAsync(cancel);
+            if (await ElsewhereAsync(request, shown, told, cancel) is { } there)
+            {
+                return there;
+            }
             await McpHost.Serving.Value.LookedAgainAsync(cancel);
-            return await base.InvokeAsync(request, cancel);
+            if (told.NamesInFull)
+            {
+                await McpHost.Serving.Value.ReadWholeAsync(cancel);
+            }
+            return await UntrustedAsync(shown) is { } held ? Refused(held) : await base.InvokeAsync(request, cancel);
         }
         // Read-only or not, no call goes on before the agent is let into the window.
         string? refused = await UiThread.InvokeAsync(() =>
@@ -637,12 +670,12 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
             connection.Named(request.Server.ClientInfo);
             return connection.AdmitAsync(window!, told, cancel);
         });
-        // A folder not trusted runs none of its code, nor are its feeds asked, for any agent: the person trusts it first.
-        if (refused is null && McpTools.Untrusted.TryGetValue(shown.Name, out string? untrusted)
-            && await UiThread.InvokeAsync(() => window!.Session is { Folder: not null, Trusted: false }))
+        McpHost.Serving.Value = await tools.WaitAsync(cancel);
+        if (refused is null && await ElsewhereAsync(request, shown, told, cancel) is { } elsewhere)
         {
-            refused = untrusted;
+            return elsewhere;
         }
+        refused ??= await UntrustedAsync(shown);
         if (refused is null && Asks(shown) && !ChangesNothing(shown, request.Params?.Arguments))
         {
             refused = await UiThread.InvokeAsync(() => connection.AllowAsync(window!, shown, request.Params?.Arguments, told, cancel));
@@ -653,8 +686,6 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
             return Refused(refused);
         }
         told.Logged("working");
-        // The tools are every connection's (McpHost.Tools): the call reaches this one's.
-        McpHost.Serving.Value = await tools;
         await McpHost.Serving.Value.LookedAgainAsync(cancel);
         if (shown.Annotations is { ReadOnlyHint: true })
         {
@@ -671,7 +702,33 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
         }
     }
 
-    private static CallToolResult Refused(string why) => new() { IsError = true, Content = [new TextContentBlock { Text = why }] };
+    /// <summary>Why a tool runs nothing in a folder not trusted: none of its code, nor are its feeds asked, for any agent, until
+    /// the person trusts it; null for one that may run.</summary>
+    private static async Task<string?> UntrustedAsync(Tool shown) =>
+        McpTools.Untrusted.TryGetValue(shown.Name, out string? untrusted) && await McpHost.Serving.Value!.IsUntrustedAsync() ? untrusted : null;
+
+    /// <summary>The answer to a call that names places in another worktree (<see cref="WorktreeRouter"/>), once the agent is
+    /// let in here: from there on an agent's own IDE, else what sends its relay there, or why nothing answers it; null for a
+    /// call this window answers, its paths in full where it was sent here for its worktree.</summary>
+    private async Task<CallToolResult?> ElsewhereAsync(RequestContext<CallToolRequestParams> request, Tool shown, AgentCall told, CancellationToken cancel)
+    {
+        if (request.Params is not { } call || await McpHost.Serving.Value!.RouteAsync(connection.Router, shown, call, cancel) is not { } routed)
+        {
+            told.NamesInFull = Elsewhere.MarkOf(request.Params) is not null;
+            return null;
+        }
+        if (routed.There is not { } there)
+        {
+            return Refused(routed.Refused);
+        }
+        told.Logged($"goes on to the worktree {there.Worktree}");
+        return connection.Worktrees is not { } answering ? there.Said(routed.Refused)
+            : there.Opens is null ? Refused(routed.Refused)
+            : await answering.CallAsync(there, answering.Stands, call, request.Server, told, cancel);
+    }
+
+    /// <summary>The answer that refuses a call, in Passenger's words to the agent.</summary>
+    internal static CallToolResult Refused(string why) => new() { IsError = true, Content = [new TextContentBlock { Text = why }] };
 
     /// <summary>Whether a tool's calls on a person's window wait for them to allow it: it may change something, being neither
     /// read-only nor declared harmless.</summary>
@@ -680,7 +737,7 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
     /// <summary>Whether a call of a tool that may change something changes nothing by what it is given, and so asks nobody:
     /// godot_editor's reads (<see cref="PassengerTools.GodotEditorReads"/>), and ide_action of an action a tool does, which it
     /// refuses (<see cref="McpTools.Covered"/>).</summary>
-    private static bool ChangesNothing(Tool tool, IDictionary<string, JsonElement>? arguments) =>
+    internal static bool ChangesNothing(Tool tool, IDictionary<string, JsonElement>? arguments) =>
         arguments is not null && arguments.TryGetValue("action", out JsonElement action) && action.ValueKind == JsonValueKind.String
         && (tool.Name == McpTools.GodotEditor && PassengerTools.GodotEditorReads.Contains(action.GetString()!.Trim().ToLowerInvariant())
             || tool.Name == McpTools.IdeAction && McpTools.Covered.ContainsKey(action.GetString()!));

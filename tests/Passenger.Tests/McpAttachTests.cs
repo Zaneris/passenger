@@ -1545,23 +1545,4 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>The process a window's socket is named for (<c>PID-WINDOW.sock</c>).</summary>
     private static int McpHostProcess(string socket) => int.Parse(Path.GetFileNameWithoutExtension(socket).Split('-')[0], System.Globalization.CultureInfo.InvariantCulture);
-
-    /// <summary>The Passengers a process has started, as the system lists them now: those it started, at any depth, that are
-    /// its own program.</summary>
-    private static int[] Started(Process proxy)
-    {
-        string name = proxy.ProcessName;
-        return [.. Processes.Descendants(proxy.Id).Where(id =>
-        {
-            try
-            {
-                using Process child = Process.GetProcessById(id);
-                return child.ProcessName == name;
-            }
-            catch (Exception gone) when (gone is ArgumentException or InvalidOperationException)
-            {
-                return false;
-            }
-        })];
-    }
 }

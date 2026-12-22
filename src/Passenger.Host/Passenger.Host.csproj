@@ -40,6 +40,7 @@
     <Compile Include="../Passenger.Core/PathComparer.cs" Link="PathComparer.cs" />
     <Compile Include="../Passenger.Core/ProjectFolders.cs" Link="ProjectFolders.cs" />
     <Compile Include="../Passenger.Core/FolderNames.cs" Link="FolderNames.cs" />
+    <Compile Include="../Passenger.Core/GitFolders.cs" Link="GitFolders.cs" />
     <Compile Include="../Passenger.Core/JsonLines.cs" Link="JsonLines.cs" />
     <!-- A design-time build's infos carried as the JSON they are. -->
     <Compile Include="../Passenger.Core/RawJson.cs" Link="RawJson.cs" />

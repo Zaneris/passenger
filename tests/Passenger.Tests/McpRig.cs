@@ -706,6 +706,25 @@ public abstract class McpRig : IDisposable
         return made;
     }
 
+    /// <summary>The Passengers a process has started, as the system lists them now: those it started, at any depth, that are
+    /// its own program.</summary>
+    protected static int[] Started(Process proxy)
+    {
+        string name = proxy.ProcessName;
+        return [.. Processes.Descendants(proxy.Id).Where(id =>
+        {
+            try
+            {
+                using Process child = Process.GetProcessById(id);
+                return child.ProcessName == name;
+            }
+            catch (Exception gone) when (gone is ArgumentException or InvalidOperationException)
+            {
+                return false;
+            }
+        })];
+    }
+
     /// <summary>The window's question whether an agent may work there, once asked, held to the dialogs' rules.</summary>
     protected AgentAdmissionDialog Admission(MainWindow window, string what)
     {

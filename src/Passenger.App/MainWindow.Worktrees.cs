@@ -145,13 +145,14 @@ public partial class MainWindow
 
     /// <summary>What a worktree opens on (<see cref="OpenWorktree"/>, <see cref="WorktreeLaunch"/>): the solution, project or
     /// folder at the same path below its folder as <paramref name="shown"/> lies below <paramref name="top"/>, the top of
-    /// the worktree it was opened in, where the worktree has one; else the worktree's folder. Canonical paths.</summary>
+    /// the worktree it was opened in, where the worktree has one, no link out of it; else the worktree's folder. Canonical
+    /// paths.</summary>
     internal static string SameInWorktree(string? shown, string? top, string worktree)
     {
         string? same = shown is not null && top is not null && PathNames.Relative(shown, top) is { } below
             ? PathNames.Canonical(Path.Combine(worktree, below))
             : null;
-        return same is not null && (File.Exists(same) || Directory.Exists(same)) ? same : worktree;
+        return same is not null && PathNames.Within(same, worktree) && (File.Exists(same) || Directory.Exists(same)) ? same : worktree;
     }
 
     /// <summary>Remove Worktree… in the branches panel, and Delete in Open Worktree…: refused, said, by the one rule
@@ -194,17 +195,16 @@ public partial class MainWindow
     }
 
     /// <summary>Why a worktree cannot be removed while a window of this Passenger is on it (<see cref="IsOn"/>); null where
-    /// none is.</summary>
+    /// none is, one with no window that answers an agent about it ending as it is removed (<see cref="Mcp.WorktreeClaims"/>).</summary>
     private static Words? WhyNotRemoveWorktree(WorktreeInfo worktree) =>
         PassengerApp.Windows.Any(w => IsOn(w, PathNames.Canonical(worktree.Folder))) ? VcsWords.WorktreeShownElsewhere(worktree.Name) : null;
 
-    /// <summary>The one rule a worktree opened as a worktree (Open Worktree…, the branches panel, New Worktree…, a launch's
-    /// --worktree) is trusted by: as its repository is, the folder git keeps it in (<paramref name="repository"/>, its common
-    /// folder, which trusting the main worktree trusts), never as the worktree it was opened from happens to be; only where
-    /// trusting it trusts it alone (beside the repository, in no other), and never on an agent's input (<see cref="TrustFolder"/>).</summary>
+    /// <summary>A worktree opened as a worktree (Open Worktree…, the branches panel, New Worktree…, a launch's --worktree)
+    /// trusted as its repository is (<see cref="WorkspaceTrust.TrustsWorktree"/>, <paramref name="repository"/> the folder git
+    /// keeps it in), and never on an agent's input (<see cref="TrustFolder"/>).</summary>
     private void TrustAsRepository(string worktree, string? repository)
     {
-        if (repository is not null && WorkspaceTrust.Trusts(repository) && !WorkspaceTrust.Trusts(worktree) && WorkspaceTrust.TrustsAlone(worktree))
+        if (repository is not null && !WorkspaceTrust.Trusts(worktree) && WorkspaceTrust.TrustsWorktree(worktree, repository))
         {
             TrustFolder(worktree);
         }
