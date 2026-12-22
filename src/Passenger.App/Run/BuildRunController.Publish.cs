@@ -212,7 +212,7 @@ public sealed partial class BuildRunController
         if (!done.Task.IsCompleted)
         {
             // Canceled on the UI thread, by Stop, so the build it stops is this publish, still running.
-            stopping = cancel.Register(session.Builder.Stop);
+            stopping = cancel.Register(() => session.Builder.Stop());
         }
         return await done.Task;
     }

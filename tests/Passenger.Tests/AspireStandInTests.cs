@@ -258,6 +258,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.Await(Complete(limitHost.DisposeAsync().AsTask()), "the stand-in resource service to stop");
         }
         StepApart("an Aspire services Restart goes through its run and one attached as it ran is attached again", t => t.An_Aspire_services_Restart_goes_through_its_run_and_one_attached_as_it_ran_is_attached_again());
+        StepApart("a service stopped alone is ended at once as its Stop is asked for again", t => t.A_service_stopped_alone_is_ended_at_once_as_its_Stop_is_asked_for_again());
     }
 
     /// <summary>Debugging Aspire services: Rerun attaching again past a refused attach, both replicas debugged and one
@@ -646,7 +647,8 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Assert.Equal(first, Assert.Single(window.AspireRuntime.Apps).ProcessId);
 
             File.Delete(project.KeyFile);
-            File.WriteAllText(project.Program, File.ReadAllText(project.Program).Replace("The stand-in AppHost is up\"", "The stand-in AppHost is up again\"", StringComparison.Ordinal));
+            File.WriteAllText(project.Program, File.ReadAllText(project.Program).Replace("Console.WriteLine(\"The stand-in AppHost is up\");",
+                "Console.CancelKeyPress += (_, asked) => { asked.Cancel = true; Console.WriteLine(\"The stand-in AppHost stays up\"); };\nConsole.WriteLine(\"The stand-in AppHost is up again\");", StringComparison.Ordinal));
             Ui.Run(window, AppActions.Rerun);
             Ui.WaitFor(() => window.AspireRuntime.Apps is [{ ProcessId: int again } app] && again != first && Said(app).Contains("The stand-in AppHost is up again", StringComparison.Ordinal),
                 () => $"Rerun to run the changed AppHost again, the first as process {first}{Seen(window)}", TimeSpan.FromMinutes(3));
@@ -657,6 +659,29 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
                 string[] onWindow = [.. heard.Where(start => start.OnWindow).Select(start => start.Command)];
                 Assert.True(onWindow.Length == 0, $"{onWindow.Length} of the {heard.Count} programs started in the AppHost's folder started on the window's thread: {string.Join("; ", onWindow.Distinct())}");
             }
+
+            // Now one that passes over being asked to end: Run asked for again ends it at once and starts it once.
+            Passenger.App.Aspire.AspireAppRun deaf = Assert.Single(window.AspireRuntime.Apps);
+            int second = deaf.ProcessId!.Value;
+            File.Delete(project.KeyFile);
+            Assert.Null(window.RunAsChosen(AppActions.RunProgram));
+            Ui.PumpUntil(() => Said(deaf).Contains("The stand-in AppHost stays up", StringComparison.Ordinal), "Run to ask the AppHost that runs to end", TimeSpan.FromMinutes(1));
+            Assert.Contains(LaunchWords.ShuttingDownToRestart(ActionTitles.RunProgram).Shown, Said(deaf), StringComparison.Ordinal);
+            Words? refused = window.RunAsChosen(AppActions.RunProgram);
+            Assert.True(refused is null, $"Run asked for again while the AppHost shut down was refused: {refused?.English}");
+            Ui.WaitFor(() => window.AspireRuntime.Apps is [{ ProcessId: int again } app] && again != second && Said(app).Contains("The stand-in AppHost is up again", StringComparison.Ordinal),
+                () => $"Run to run the AppHost again, the last as process {second}{Seen(window)}", TimeSpan.FromMinutes(3));
+            Assert.Equal(StopWay.Ended, deaf.Runner.Stopped);
+
+            // Debug asked for while a Run waits for the AppHost that runs takes its place.
+            deaf = Assert.Single(window.AspireRuntime.Apps);
+            File.Delete(project.KeyFile);
+            Assert.Null(window.RunAsChosen(AppActions.RunProgram));
+            Ui.PumpUntil(() => Said(deaf).Contains("The stand-in AppHost stays up", StringComparison.Ordinal), "Run to ask the AppHost that runs to end", TimeSpan.FromMinutes(1));
+            Assert.Null(window.RunAsChosen(AppActions.Debug));
+            Ui.WaitFor(() => window.AspireRuntime.Apps is [{ Mode: RunStart.Debug } app] && app != deaf && Said(app).Contains("The stand-in AppHost is up again", StringComparison.Ordinal),
+                () => $"Debug to run the AppHost in Run's place{Seen(window)}", TimeSpan.FromMinutes(3));
+            Assert.Equal(StopWay.Ended, deaf.Runner.Stopped);
         }
         finally
         {
@@ -2277,6 +2302,82 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             {
                 Ui.Await(again, "the restart's start request").Notified.Dispose();
             }
+            Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
+        }
+    }
+
+    /// <summary>A service its AppHost stops alone, which passes over being asked to end: its row's Stop, which its AppHost
+    /// says is disabled while it stops, stays there and ends it at once, the AppHost and the command it still answers going on.</summary>
+    private void A_service_stopped_alone_is_ended_at_once_as_its_Stop_is_asked_for_again()
+    {
+        project.Reset();
+        TestFolders.Write(project.Folder, $"{StandInAppHost.Api}/Program.cs", """
+            System.Console.CancelKeyPress += (_, asked) =>
+            {
+                asked.Cancel = true;
+                System.Console.WriteLine("The API stays up");
+            };
+            System.Console.WriteLine("The API is up");
+            System.Threading.Thread.Sleep(System.Threading.Timeout.Infinite);
+            """);
+        project.BuildApi();
+        AspireInteractionHost backend = Ui.Await(AspireInteractionHost.StartAsync(project.KeyFile), "the stand-in resource service");
+        MainWindow window = OpenRunning(backend);
+        try
+        {
+            (System.Net.WebSockets.ClientWebSocket notified, System.Net.HttpStatusCode answer) = project.AskToStartApi("apiservice");
+            using System.Net.WebSockets.ClientWebSocket subscribed = notified;
+            Assert.True((int)answer is >= 200 and < 300, $"The IDE refused the run session: {answer}");
+            Api(window);
+            AspireResourceRun api = window.AspireRuntime.Apps.Single().Services.Single();
+            Ui.WaitFor(() => Said().Contains("The API is up", StringComparison.Ordinal), "the API to be up");
+            Resource resource = ApiResource();
+            ResourceCommand stop = new() { Name = "resource-stop", DisplayName = "Stop", State = ResourceCommandState.Enabled };
+            resource.Commands.Add(stop);
+            backend.PushResource(resource);
+            // As DCP does, the command is answered once the service has gone.
+            backend.OnCommand = _ =>
+            {
+                resource.State = AspireStates.Stopping;
+                stop.State = ResourceCommandState.Disabled;
+                backend.PushResource(resource);
+                Blocking.Until(project.StopApiAsync(api.Id));
+            };
+            FindAction(window, "Show Aspire Resources");
+            Ui.WaitFor(() => window.Aspire.Rows.Any(row => row.Resource.Name == "apiservice"), "the API's row");
+            Ui.Click(Words(Row(window, "apiservice"), "apiservice"));
+            ChooseStop(settle: false);
+            Ui.PumpUntil(() => Said().Contains("The API stays up", StringComparison.Ordinal) && window.Aspire.ResourceSnapshots.Any(shown => shown.State == AspireStates.Stopping),
+                "the API to be asked to end", TimeSpan.FromMinutes(1));
+            Assert.Contains(ProgramStop.Stopping.Shown, Said(), StringComparison.Ordinal);
+            Assert.True(Processes.IsRunning(api.ProcessId!.Value), "The API that passed over the asking was ended by it");
+
+            ChooseStop(settle: false);
+            Ui.WaitFor(() => window.AspireRuntime.Apps.Single().Services.Count == 0, $"the API to end as its Stop was asked for again ({window.Status})", TimeSpan.FromSeconds(20));
+            Assert.DoesNotContain(LaunchWords.StoppedAtLimit(Durations.Words(ProgramStop.Limit)).Shown, Said(), StringComparison.Ordinal);
+            Assert.Single(backend.Commands);
+            Assert.True(window.AspireRuntime.Apps.Single().Runner.IsRunning, "The service's Stop ended its AppHost");
+            Assert.Empty(backend.Errors);
+
+            string Said()
+            {
+                api.Console.Flush();
+                return api.Console.Document.Snapshot.ToString();
+            }
+
+            void ChooseStop(bool settle)
+            {
+                Ui.Click(window.AspireWindow.Tools[AppActions.AspireCommand], settle: settle);
+                ContextMenu? commands = null;
+                Ui.PumpUntil(() => (commands = window.GetVisualDescendants().OfType<ContextMenu>().FirstOrDefault(menu => menu.IsOpen)) is not null, "the commands menu");
+                MenuItem item = commands!.Items.OfType<MenuItem>().Single(each => (string?)each.Header == "Stop");
+                Assert.True(item.IsEnabled, $"Stop is greyed: {ToolTip.GetTip(item)}");
+                Ui.Click(item, settle: settle);
+            }
+        }
+        finally
+        {
+            window.Close();
             Ui.Await(Complete(backend.DisposeAsync().AsTask()), "the stand-in resource service to stop");
         }
     }
@@ -4340,6 +4441,19 @@ public sealed class StandInAppHost : SharedProject
         {
             return (notified, 0);
         }
+    }
+
+    /// <summary>Has the IDE stop the run session <paramref name="id"/>, as DCP does for a resource its AppHost stops; done as it
+    /// answers.</summary>
+    internal async Task StopApiAsync(string id)
+    {
+        string[] session = (await File.ReadAllTextAsync(SessionFile)).Split('\n', 3);
+        using JsonDocument info = JsonDocument.Parse(session[2]);
+        using HttpClient http = new() { Timeout = TimeSpan.FromMinutes(2).Scaled() };
+        using HttpRequestMessage stop = new(HttpMethod.Delete, $"http://{session[0]}/run_session/{id}?api-version={info.RootElement.GetProperty("protocols_supported")[0].GetString()}");
+        stop.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", session[1]);
+        stop.Headers.Add("Microsoft-Developer-DCP-Instance-ID", "standin-tests-abcdefghijkl");
+        (await http.SendAsync(stop)).Dispose();
     }
 
     /// <summary>Reads the notifications <paramref name="notified"/> brings, each JSON line of a message, until it closes or is

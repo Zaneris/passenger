@@ -40,10 +40,12 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
         {
             Flow.Step("a host stops its services as it is stopped, its console showing it, and nothing else hears it", () => A_host_shuts_down_in_the_Run_window(window));
             Flow.Step("a rerun starts the program again only once it has shut down", () => A_rerun_waits_for_the_program_to_shut_down(window));
+            Flow.Step("a restart asked for again while the program shuts down ends it at once and starts it once", () => A_restart_asked_for_again_waits_no_longer(window));
             Flow.Step("a second Stop ends a program that passes over the first", () => A_second_Stop_ends_a_program_at_once(window));
             Flow.Step("a Stop as a rerun waits for the program ends it and starts nothing", () => A_Stop_during_a_rerun_starts_nothing(window));
             Flow.Step("a program still running at the limit is ended and its console says so", () => A_program_is_ended_at_the_limit(window));
             Flow.Step("a host in the terminal shuts down as it does in the Run window", () => A_host_shuts_down_in_the_terminal(window));
+            Flow.Step("a part restarted alone is ended at once as its Rerun is pressed again, the others running on", () => A_part_is_restarted_at_once(window));
             Flow.Step("the parts of a run end at once as their folder closes", () => A_runs_parts_end_with_their_folder(window));
         }
         finally
@@ -62,6 +64,9 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
             Flow.Step("a host held at a breakpoint goes on from it and stops at no other", () => A_debugged_host_shuts_down(window, paused: true, Host));
             Flow.Step("a host debugged in the terminal goes on from its breakpoint and shuts down there", () => A_debugged_host_shuts_down(window, paused: true, InTerminal));
             Flow.Step("a debugged program that passes over the first Stop is ended by a second", () => A_second_Stop_ends_a_debugged_program(window));
+            Flow.Step("a debug restart asked for again while the program shuts down ends it at once and starts it once", () => A_debug_restart_asked_for_again_waits_no_longer(window));
+            Flow.Step("a Stop as a debug restart waits for the program ends it and starts nothing", () => A_Stop_during_a_debug_restart_starts_nothing(window));
+            Flow.Step("another start asked for while one waits for the program takes its place, the only one", () => The_last_start_asked_for_is_the_one_that_starts(window));
             Flow.Step("a debugged program still running at the limit is ended and its console says so", () => A_debugged_program_is_ended_at_the_limit(window));
         }
         finally
@@ -111,6 +116,7 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
         File.Delete(orders.Settled);
         int first = window.Runner.ProcessId ?? 0;
         Task again = window.Builds.RerunAsync();
+        Assert.Contains(Restarting(ActionTitles.Rerun), Shown(window), StringComparison.Ordinal);
         Ui.WaitFor(() => window.Runner.IsRunning && window.Runner.ProcessId is int id && id != first && Shown(window).Contains(Orders.Up, StringComparison.Ordinal),
             () => $"the host to run again: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
         Assert.True(File.Exists(orders.Settled), "Rerun started the program again before its services had stopped");
@@ -118,6 +124,142 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
         Ui.Run(window, AppActions.Stop);
         Assert.Equal(Own, Ui.Await(window.RunEnd, "the host's end"));
     }
+
+    private void A_restart_asked_for_again_waits_no_longer(MainWindow window)
+    {
+        using IDisposable limit = Limited(TimeSpan.FromMinutes(30));
+        Run(window, Deaf);
+        foreach ((string first, string second, Words title) in ((string, string, Words)[])
+        [
+            (AppActions.Rerun, AppActions.Rerun, ActionTitles.Rerun),
+            (AppActions.RunProgram, AppActions.RunProgram, ActionTitles.RunProgram),
+            (AppActions.RunWindowRerun, AppActions.RunWindowRerun, ActionTitles.Rerun),
+            (AppActions.RunProgram, AppActions.Rerun, ActionTitles.RunProgram),
+        ])
+        {
+            int starts = orders.Starts;
+            Ask(window, first);
+            Ui.PumpUntil(() => Shown(window).Contains(Orders.Asked, StringComparison.Ordinal), $"{first} to ask the program to end", TimeSpan.FromMinutes(1));
+            SaysItStartsAgain(window, title, Shown(window));
+            Ask(window, second);
+            Ui.WaitFor(() => orders.Starts > starts && window.Runner.IsRunning && Shown(window).Contains(Orders.Up, StringComparison.Ordinal),
+                () => $"the program to run again as {second} was asked for after {first}: {Ui.Said(window)}\n{Shown(window)}", TimeSpan.FromMinutes(2));
+            Ui.Settle();
+            Assert.True(orders.Starts == starts + 1, $"{first}, then {second}, started the program {orders.Starts - starts} times");
+        }
+        Ui.Run(window, AppActions.Stop);
+        Ui.Run(window, AppActions.Stop);
+        Ui.Await(window.RunEnd, "the program's end");
+    }
+
+    private void A_part_is_restarted_at_once(MainWindow window)
+    {
+        using IDisposable limit = Limited(TimeSpan.FromMinutes(30));
+        PartRun[] parts = StartParts(window);
+        PartRun shown = window.BottomPanel.RunWindow.ShownPart ?? throw new Xunit.Sdk.XunitException("The Run window shows no part of the run");
+        PartRun other = parts.Single(p => p != shown);
+        (int? first, int? beside, int starts) = (shown.ProcessId, other.ProcessId, orders.Starts);
+        Ask(window, AppActions.RunWindowRerun);
+        Ui.PumpUntil(() => Text(shown).Contains(Orders.Asked, StringComparison.Ordinal), "the part to be asked to end", TimeSpan.FromMinutes(1));
+        SaysItStartsAgain(window, ActionTitles.Rerun, Text(shown));
+        Ask(window, AppActions.RunWindowRerun);
+        Ui.WaitFor(() => shown.IsRunning && shown.ProcessId != first && Text(shown).Contains(Orders.Up, StringComparison.Ordinal), () => $"the part to run again:\n{Text(shown)}", TimeSpan.FromMinutes(2));
+        Ui.Settle();
+        Assert.True(orders.Starts == starts + 1, $"The part was started {orders.Starts - starts} times");
+        Assert.True(other.IsRunning && other.ProcessId == beside, "The run's other part did not run on");
+    }
+
+    private void A_debug_restart_asked_for_again_waits_no_longer(MainWindow window)
+    {
+        using IDisposable limit = Limited(TimeSpan.FromMinutes(30));
+        DebugDeaf(window);
+        foreach ((string? first, string second, Words title) in ((string?, string, Words)[])
+        [
+            (AppActions.Rerun, AppActions.Rerun, ActionTitles.Rerun),
+            (AppActions.Debug, AppActions.Debug, ActionTitles.Debug),
+            // Hot Reload's own, for an edit it cannot apply.
+            (null, AppActions.Rerun, ActionTitles.Rerun),
+        ])
+        {
+            int starts = orders.Starts;
+            DebugSession session = window.Debugger.SessionNamed(Deaf)!;
+            if (first is null)
+            {
+                IdeErrors.Observe(window.Builds.RestartDebugAsync(Deaf));
+            }
+            else
+            {
+                Ask(window, first);
+            }
+            Ui.PumpUntil(() => Debugged(window, session).Contains(Orders.Asked, StringComparison.Ordinal), "the restart to ask the program to end", TimeSpan.FromMinutes(1));
+            SaysItStartsAgain(window, title, Debugged(window, session));
+            Ask(window, second);
+            Ui.WaitFor(() => window.Debugger.SessionNamed(Deaf) is { State: DebugState.Running } again && again != session && Debugged(window, again).Contains(Orders.Up, StringComparison.Ordinal),
+                () => $"the program to be debugged again as {second} was asked for after {first ?? "Hot Reload's restart"}: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+            Ui.Settle();
+            Assert.True(orders.Starts == starts + 1, $"{first ?? "Hot Reload's restart"}, then {second}, started the program {orders.Starts - starts} times");
+        }
+    }
+
+    private void A_Stop_during_a_debug_restart_starts_nothing(MainWindow window)
+    {
+        DebugSession session = window.Debugger.SessionNamed(Deaf) ?? throw new Xunit.Sdk.XunitException("The step before left no program debugged");
+        int starts = orders.Starts;
+        Ask(window, AppActions.Debug);
+        Ui.PumpUntil(() => Debugged(window, session).Contains(Orders.Asked, StringComparison.Ordinal), "the restart to ask the program to end", TimeSpan.FromMinutes(1));
+        Ask(window, AppActions.Stop);
+        Ui.WaitFor(() => session.State == DebugState.Ended, "the program to end once Stop was pressed");
+        Ui.Settle();
+        Assert.True(!window.Debugger.IsDebugging && orders.Starts == starts, "The restart debugged the program again though Stop was pressed");
+    }
+
+    /// <summary>Rerun then Debug ends debugged, Debug then Run without the debugger, and Run then the Run window's own Stop
+    /// starts nothing: each time the program is ended at once and started once at most.</summary>
+    private void The_last_start_asked_for_is_the_one_that_starts(MainWindow window)
+    {
+        using IDisposable limit = Limited(TimeSpan.FromMinutes(30));
+        Run(window, Deaf);
+        int starts = orders.Starts;
+        Ask(window, AppActions.Rerun);
+        Ui.PumpUntil(() => Shown(window).Contains(Orders.Asked, StringComparison.Ordinal), "Rerun to ask the program to end", TimeSpan.FromMinutes(1));
+        Ask(window, AppActions.Debug);
+        Ui.WaitFor(() => window.Debugger.SessionNamed(Deaf) is { State: DebugState.Running } up && Debugged(window, up).Contains(Orders.Up, StringComparison.Ordinal),
+            () => $"the program to be debugged in Rerun's place: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+        Ui.Settle();
+        Assert.True(!window.Runner.IsRunning && orders.Starts == starts + 1, $"Rerun, then Debug, started the program {orders.Starts - starts} times");
+
+        DebugSession session = window.Debugger.SessionNamed(Deaf)!;
+        Ask(window, AppActions.Debug);
+        Ui.PumpUntil(() => Debugged(window, session).Contains(Orders.Asked, StringComparison.Ordinal), "Debug to ask the program to end", TimeSpan.FromMinutes(1));
+        Ask(window, AppActions.RunProgram);
+        Ui.WaitFor(() => window.Runner.IsRunning && Shown(window).Contains(Orders.Up, StringComparison.Ordinal), () => $"the program to run in Debug's place: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+        Ui.Settle();
+        Assert.True(!window.Debugger.IsDebugging && orders.Starts == starts + 2, $"Debug, then Run, started the program {orders.Starts - starts - 1} times");
+
+        Ask(window, AppActions.RunProgram);
+        Ui.PumpUntil(() => Shown(window).Contains(Orders.Asked, StringComparison.Ordinal), "Run to ask the program to end", TimeSpan.FromMinutes(1));
+        Ask(window, AppActions.RunWindowStop);
+        Ui.WaitFor(() => !window.Runner.IsRunning && window.Actions.Work.Of(AppActions.RunProgram) is null, "the Run window's Stop to end the program");
+        Assert.True(orders.Starts == starts + 2, "Run started the program again though the Run window's Stop was pressed");
+    }
+
+    /// <summary>An action asked for where the window has the keys, what it starts not waited for.</summary>
+    private static void Ask(MainWindow window, string action)
+    {
+        Words? why = window.RunAsChosen(action);
+        Assert.True(why is null, $"{action} was refused: {why?.English}");
+    }
+
+    /// <summary>A program shutting down to start again: its console and the status bar say so, naming the action that does it
+    /// at once, and nothing of Stop's.</summary>
+    private static void SaysItStartsAgain(MainWindow window, Words title, string console)
+    {
+        Assert.Contains(Restarting(title), console, StringComparison.Ordinal);
+        Assert.DoesNotContain(ProgramStop.Stopping.Shown, console, StringComparison.Ordinal);
+        Assert.Contains(Restarting(title), Ui.Said(window), StringComparison.Ordinal);
+    }
+
+    private static string Restarting(Words title) => LaunchWords.ShuttingDownToRestart(title).Shown;
 
     private void A_second_Stop_ends_a_program_at_once(MainWindow window)
     {
@@ -144,7 +286,7 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
 
     private void A_program_is_ended_at_the_limit(MainWindow window)
     {
-        using IDisposable limit = Limited();
+        using IDisposable limit = Limited(TimeSpan.FromSeconds(1.5));
         Run(window, Deaf);
         Ui.Run(window, AppActions.Stop);
         int code = Ui.Await(window.RunEnd, "the program's end at the limit");
@@ -166,17 +308,24 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
 
     private void A_runs_parts_end_with_their_folder(MainWindow window)
     {
+        int[] processes = [.. window.RunParts.Select(p => p.ProcessId ?? 0)];
+        Assert.Equal(2, processes.Length);
+        Assert.True(window.Perform(AppActions.CloseSolution), $"The solution did not close: {window.Status}");
+        Assert.Null(window.Folder);
+        Assert.All(processes, process => Assert.True(Processes.Gone(process), $"A part of the run ran on once its folder closed: {Processes.Describe(process)}"));
+    }
+
+    /// <summary>A run of two programs that pass over the asking, each in a tab of its own, up.</summary>
+    private PartRun[] StartParts(MainWindow window)
+    {
         string command = $"\"{Dotnet.Host()}\" \"{orders.Built}\" deaf".Replace('\\', '/');
         window.Session.Configurations.SetOwnRuns([new RunConfiguration { Name = "Both", Kind = RunKind.Projects, Starts = [Part("first"), Part("second")] }]);
         Assert.True(window.SelectConfiguration("Both"));
         Ui.Launched(window, window.RunAsync(), "the run's parts to start", TimeSpan.FromMinutes(1));
         PartRun[] parts = [.. window.RunParts];
         Assert.Equal(["first", "second"], parts.Select(p => p.Name));
-        Ui.WaitFor(() => parts.All(p => p.Console.Document.Snapshot.ToString().Contains(Orders.Up, StringComparison.Ordinal)), "each part to be up", TimeSpan.FromMinutes(1));
-        int[] processes = [.. parts.Select(p => p.ProcessId ?? 0)];
-        Assert.True(window.Perform(AppActions.CloseSolution), $"The solution did not close: {window.Status}");
-        Assert.Null(window.Folder);
-        Assert.All(processes, process => Assert.True(Processes.Gone(process), $"A part of the run ran on once its folder closed: {Processes.Describe(process)}"));
+        Ui.WaitFor(() => parts.All(p => Text(p).Contains(Orders.Up, StringComparison.Ordinal)), "each part to be up", TimeSpan.FromMinutes(1));
+        return parts;
 
         RunPart Part(string name) => new(string.Empty, ProjectLaunchAction.Start, string.Empty) { Kind = RunPartKind.Command, Command = command, Name = name };
     }
@@ -226,7 +375,7 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
 
     private void A_debugged_program_is_ended_at_the_limit(MainWindow window)
     {
-        using IDisposable limit = Limited();
+        using IDisposable limit = Limited(TimeSpan.FromSeconds(1.5));
         DebugSession session = DebugDeaf(window);
         Ui.Run(window, AppActions.Stop);
         Ui.WaitFor(() => session.State == DebugState.Ended, "the program to end at the limit");
@@ -250,6 +399,8 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
         Ui.WaitFor(() => Shown(window).Contains(Orders.Up, StringComparison.Ordinal), () => $"the program to be up; the Run window shows:\n{Shown(window)}", TimeSpan.FromMinutes(1));
     }
 
+    private static string Text(PartRun part) => part.Console.Document.Snapshot.ToString();
+
     private static string Shown(MainWindow window) => window.BottomPanel.Run.Document.Snapshot.ToString();
 
     private static string Screen(TerminalRun run) => string.Join('\n', run.Session.Screen.Lines.Select(l => l.Text()));
@@ -268,10 +419,11 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
 
     private static string AtLimit => LaunchWords.StoppedAtLimit(Durations.Words(ProgramStop.Limit)).Shown;
 
-    /// <summary>Stop's limit made short while held.</summary>
-    private static IDisposable Limited()
+    /// <summary>Stop's limit made <paramref name="limit"/> while held: short, or past any wait here, so nothing but what is
+    /// asked for again ends a program that passes over the asking.</summary>
+    private static IDisposable Limited(TimeSpan limit)
     {
-        Environment.SetEnvironmentVariable(ProgramStop.LimitVariable, "1500");
+        Environment.SetEnvironmentVariable(ProgramStop.LimitVariable, limit.TotalMilliseconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
         return new Undone(() => Environment.SetEnvironmentVariable(ProgramStop.LimitVariable, null));
     }
 
@@ -322,6 +474,7 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
                         asked.Cancel = true;
                         Console.WriteLine("{{Asked}}");
                     };
+                    File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "starts.txt"), "started\n");
                     Console.WriteLine("{{Up}}");
                     Thread.Sleep(Timeout.Infinite);
                 }
@@ -370,6 +523,9 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
 
         /// <summary>What its service writes beside the program once it has stopped.</summary>
         public string Settled => PathOf($"bin/Debug/{TestProjects.Framework}/settled.txt");
+
+        /// <summary>How often the program that passes over the asking was started.</summary>
+        public int Starts => File.Exists(PathOf($"bin/Debug/{TestProjects.Framework}/starts.txt")) ? File.ReadAllLines(PathOf($"bin/Debug/{TestProjects.Framework}/starts.txt")).Length : 0;
 
         public int LineOf(string code) => File.ReadAllLines(Program).ToList().FindIndex(line => line.Contains(code, StringComparison.Ordinal));
     }

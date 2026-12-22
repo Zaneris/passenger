@@ -573,9 +573,14 @@ public partial class MainWindow
         return starting;
     }
 
-    /// <summary>Run, from its key, the toolbar or the Run window: what stopped it, if anything, is in the status bar.</summary>
+    /// <summary>Run, from its key, the toolbar or the Run window: what stopped it, if anything, is in the status bar. Asked
+    /// for again while it waits for the last run to shut down, it waits no longer (<see cref="BuildRunController.Hurry"/>).</summary>
     private void RunSelected()
     {
+        if (buildRun.Hurry(AppActions.RunProgram))
+        {
+            return;
+        }
         AskHotReload();
         IdeErrors.Observe(RunAsync());
     }
@@ -626,9 +631,14 @@ public partial class MainWindow
     private Task RerunAsync() => buildRun.RerunAsync();
 
     /// <summary>Debug, from its key or the toolbar: what stopped it, if anything, goes to the status bar. With
-    /// <paramref name="record"/>, the program records its calls or not as it says, whatever Settings says.</summary>
+    /// <paramref name="record"/>, the program records its calls or not as it says, whatever Settings says. Asked for again
+    /// while it waits for the last to shut down, it waits no longer (<see cref="BuildRunController.Hurry"/>).</summary>
     public void DebugSelected(bool? record = null)
     {
+        if (buildRun.Hurry(AppActions.Debug))
+        {
+            return;
+        }
         AskHotReload();
         IdeErrors.Observe(record is bool on ? session.Debug.StartingAsync(on, Debug) : Debug());
 

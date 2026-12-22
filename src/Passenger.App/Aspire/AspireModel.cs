@@ -91,6 +91,10 @@ public sealed class AspireModel : IDisposable
     /// <summary>Whether a resource command runs now, which the commands' menu greys the others for.</summary>
     internal bool Executing => executing;
 
+    /// <summary>Whether a resource's command asked for now ends at once a service that shuts down already
+    /// (<see cref="AspireController.EndsNow"/>), however its AppHost advertises it meanwhile; null where Passenger runs none.</summary>
+    public Func<AspireSelection, string, bool>? EndsNow { get; set; }
+
     internal bool IsDisposed => disposed;
 
     /// <summary>Returns an owned connection snapshot task, or null to use the CLI for an external AppHost. Called on the UI thread.</summary>

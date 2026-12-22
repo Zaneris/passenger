@@ -178,7 +178,7 @@ public sealed partial class BuildRunController
                         return (unstarted, 0);
                     }
                     RunningChanged?.Invoke(this, EventArgs.Empty);
-                    using (work.Stopping.Register(session.Runner.Stop))
+                    using (work.Stopping.Register(() => session.Runner.Stop()))
                     {
                         return ((Words?)null, await session.Runner.Ended);
                     }

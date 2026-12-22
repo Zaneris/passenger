@@ -491,6 +491,9 @@ public sealed class DebugSession
     /// <summary>How Stop is ending the program, or ended it; null where none came.</summary>
     public Run.StopWay? Stopped => stop?.Way;
 
+    /// <summary>What was said as the program was asked to end, while it shuts down; null else.</summary>
+    public Words? ShuttingDown => stop is { Way: Run.StopWay.Asked } asked ? asked.Said : null;
+
     /// <summary>The program, when it runs in a tab of the Terminal window rather than the adapter's console: where it reads
     /// and writes, and how it ended, which the adapter cannot tell of a program it did not start on macOS and Linux.</summary>
     public Run.TerminalRun? Terminal { get; private set; }
@@ -837,9 +840,9 @@ public sealed class DebugSession
 
     /// <summary>Stop, done once the session is over: the program the debugger launched is asked to end, as Ctrl+C in its
     /// console asks, let go on from a stop and stopped no more, and ended at a second Stop or its limit
-    /// (<see cref="Run.ProgramStop"/>); any other, one still starting, or with <paramref name="now"/>, is ended
-    /// (<see cref="EndAsync"/>).</summary>
-    public Task StopAsync(bool now = false)
+    /// (<see cref="Run.ProgramStop"/>, which says what <paramref name="says"/> gives); any other, one still starting, or
+    /// with <paramref name="now"/>, is ended (<see cref="EndAsync"/>).</summary>
+    public Task StopAsync(bool now = false, Func<Words>? says = null)
     {
         UiThread.Check();
         if (State == DebugState.Ended || now || programEnded || !asks || State == DebugState.Starting)
@@ -847,7 +850,7 @@ public sealed class DebugSession
             return EndAsync();
         }
         stop ??= new Run.ProgramStop(Ask, () => IdeErrors.Observe(EndAsync()), say, over.Task);
-        stop.Press();
+        stop.Press(says);
         return over.Task;
     }
 

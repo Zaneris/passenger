@@ -565,7 +565,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
 
     /// <summary>Stops the process: a program that can be asked to end is asked first, a second Stop, or its limit, ending it
     /// (<see cref="ProgramStop"/>); any other is ended now (<see cref="End"/>).</summary>
-    public void Stop() => Stop(stop => stop.Press());
+    public void Stop(Func<Words>? says = null) => Stop(stop => stop.Press(says));
 
     /// <summary>Ends the process and all it started now, and on macOS and Linux what it left holding its output after it
     /// ended, which the console would otherwise end only after its grace; a runner of builds also the nodes its builds left,

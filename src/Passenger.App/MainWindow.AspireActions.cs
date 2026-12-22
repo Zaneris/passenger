@@ -42,11 +42,15 @@ public partial class MainWindow
         {
             if (Aspire.TakePendingCommand() is { } command)
             {
+                if (Aspire.Selection is { } chosen && session.Aspire.EndNow(chosen, command))
+                {
+                    return;
+                }
                 IdeErrors.Observe(WorkingAsync(A.AspireCommand, AspireWords.RunningCommand, async () =>
                 {
                     await Aspire.ExecuteSelectedCommandAsync(command);
                     return (true, Aspire.Status);
-                }));
+                }, takesAgain: () => Aspire.Selection is { } asked && session.Aspire.EndsNow(asked, "stop")));
             }
             else
             {

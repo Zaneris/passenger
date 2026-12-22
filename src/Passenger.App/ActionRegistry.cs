@@ -183,10 +183,10 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
     }
 
     /// <summary>Null when the action can run in this context, else why not: no action has the id, its work is under way
-    /// already, or what it needs is not there.</summary>
+    /// already and takes no second asking (<see cref="Working.TakesAgain"/>), or what it needs is not there.</summary>
     public Words? WhyNot(string id, ActionContext context) =>
         !byId.TryGetValue(AppActions.Now(id), out IdeAction? action) ? Refusals.NoActionCalled(id)
-        : work.Of(action.WorkId) is { } under ? ActionWork.Busy(under)
+        : work.Of(action.WorkId) is { } under && (under.Id != action.Id || under.TakesAgain?.Invoke() != true) ? ActionWork.Busy(under)
         : action.WhyNot(context);
 
     /// <summary>Runs an action where it is asked for now; null once it has run, else why it could not.</summary>
@@ -207,11 +207,20 @@ public sealed class ActionRegistry(Func<ActionContext> context, Func<Keymap> key
         }
         IdeAction action = byId[AppActions.Now(id)];
         Running?.Invoke(this, (action, context));
-        if (context.ByAgent)
+        string? within = work.Asked;
+        work.Asked = action.Id;
+        try
         {
-            return AgentAsks.Act(() => action.Run(context));
+            if (context.ByAgent)
+            {
+                return AgentAsks.Act(() => action.Run(context));
+            }
+            action.Run(context);
+            return null;
         }
-        action.Run(context);
-        return null;
+        finally
+        {
+            work.Asked = within;
+        }
     }
 }

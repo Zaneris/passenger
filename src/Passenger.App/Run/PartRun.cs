@@ -104,14 +104,14 @@ public sealed class PartRun : INamedRun, IDisposable
 
     public StopWay? Stopped => Runner.Stopped;
 
-    public void Stop()
+    public void Stop(Func<Words>? says = null)
     {
         if (stopContainers is { } down)
         {
             down();
             return;
         }
-        Runner.Stop();
+        Runner.Stop(says);
     }
 
     public void End()

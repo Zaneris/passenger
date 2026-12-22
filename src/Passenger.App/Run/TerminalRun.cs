@@ -69,13 +69,13 @@ public sealed class TerminalRun : INamedRun
     public StopWay? Stopped => stop.Way;
 
     /// <summary>Asks the program to end, or, asked already, ends it (<see cref="End"/>).</summary>
-    public void Stop()
+    public void Stop(Func<Words>? says = null)
     {
         UiThread.Check();
         if (IsRunning)
         {
             stopping = true;
-            stop.Press();
+            stop.Press(says);
         }
     }
 

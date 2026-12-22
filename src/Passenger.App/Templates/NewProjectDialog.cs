@@ -1088,7 +1088,7 @@ public sealed class NewProjectDialog : IdeWindow
         }
         BackgroundWork.Track(runner.Ended);
         int code;
-        using (cancel.Register(runner.Stop))
+        using (cancel.Register(() => runner.Stop()))
         {
             code = await runner.Ended;
         }

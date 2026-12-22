@@ -1,4 +1,3 @@
-using Avalonia.Input;
 using Passenger.Core;
 
 namespace Passenger.App.Run;
@@ -30,14 +29,18 @@ public sealed class ProgramStop(Func<bool> ask, Action end, Action<Words> say, T
     /// (HostOptions.ShutdownTimeout), and 5 s more for one that took them all to say so and end by itself.</summary>
     public static TimeSpan Limit => EnvironmentValues.Milliseconds(LimitVariable, Waits.Of(TimeSpan.FromSeconds(35)));
 
-    /// <summary>What a console and the status bar say while a program asked to end shuts down.</summary>
-    public static Words Stopping => LaunchWords.Stopping(KeyWords.Of(Key.C, KeyModifiers.Control));
+    /// <summary>What a console and the status bar say while a program Stop asked to end shuts down.</summary>
+    public static Words Stopping => LaunchWords.Stopping;
+
+    /// <summary>What was said as the program was asked to end, which holds while it shuts down; null before.</summary>
+    public Words? Said { get; private set; }
 
     /// <summary>How its end came about or is coming, from the first Stop on; null before one.</summary>
     public StopWay? Way { get; private set; }
 
-    /// <summary>Stop: asks the program to end the first time, and ends it at once the next.</summary>
-    public void Press()
+    /// <summary>Stop: asks the program to end the first time, and ends it at once the next. What it says as it asks is
+    /// <paramref name="says"/>'s, asked only then, where something else than Stop has it end; else Stop's own.</summary>
+    public void Press(Func<Words>? says = null)
     {
         UiThread.Check();
         if (ended.IsCompleted)
@@ -47,7 +50,7 @@ public sealed class ProgramStop(Func<bool> ask, Action end, Action<Words> say, T
         if (Way is null && ask())
         {
             Way = StopWay.Asked;
-            say(Stopping);
+            say(Said = says?.Invoke() ?? Stopping);
             IdeErrors.Observe(EndAtLimitAsync());
             return;
         }

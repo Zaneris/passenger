@@ -385,7 +385,7 @@ public sealed partial class BuildRunController
         if (!built.Task.IsCompleted)
         {
             // Canceled on the UI thread, by Stop, so the build it stops is the one begun here, still running.
-            stopping = cancel.Register(session.Builder.Stop);
+            stopping = cancel.Register(() => session.Builder.Stop());
         }
         return built.Task;
     }
@@ -1400,7 +1400,7 @@ public sealed partial class BuildRunController
         }
         aspireEnd = null;
         // The Run console is one program's: Profile's writes there too, from its start to its end.
-        if (parts.Work.Of(AppActions.Profile) is { } profiling)
+        if (parts.Work.Of(AppActions.Profile) is { } profiling && !Awaits(chosen.Name))
         {
             return Said(ActionWork.Busy(profiling));
         }
@@ -1740,7 +1740,7 @@ public sealed partial class BuildRunController
         List<BuiltEdits?> each = [edits, .. Enumerable.Range(2, count - 1).Select(_ => edits is null ? null : session.Debug.Copied(edits))];
         try
         {
-            if (!await EndsAsync(EndCopyRunsAsync(chosen.Name), work))
+            if (!await EndsAsync(chosen.Name, work, says => EndCopyRunsAsync(chosen.Name, says)))
             {
                 return Said(Canceled(work, chosen.Name));
             }
@@ -2045,12 +2045,12 @@ public sealed partial class BuildRunController
 
     /// <summary>Ends the projects a run of several parts runs in the Terminal window (of one run, or every one), done once each
     /// has ended.</summary>
-    private Task EndCopyRunsAsync(string? configuration = null)
+    private Task EndCopyRunsAsync(string? configuration = null, Func<Words>? says = null)
     {
         List<TerminalRun> ending = [.. copyRuns.Where(c => configuration is null || c.Configuration == configuration).Select(c => c.Run)];
         foreach (TerminalRun run in ending)
         {
-            run.Stop();
+            run.Stop(says);
         }
         return Task.WhenAll(ending.Select(r => r.Ended));
     }
@@ -2118,8 +2118,7 @@ public sealed partial class BuildRunController
         using (BackgroundWork.Scope())
         {
             parts.Say(LaunchWords.RestartingToApply(copy.Name));
-            copy.Stop();
-            if (!await EndsAsync(copy.Ended, work))
+            if (!await EndsAsync(chosen.Name, work, Stopped))
             {
                 return false;
             }
@@ -2136,6 +2135,12 @@ public sealed partial class BuildRunController
                 return false;
             }
             return await RunCopyInTerminalAsync(chosen, plan, place, reloaded: true, work, Take(ref edits)) is null;
+
+            Task Stopped(Func<Words> says)
+            {
+                copy.Stop(says);
+                return copy.Ended;
+            }
         }
     }
 
@@ -2201,19 +2206,24 @@ public sealed partial class BuildRunController
     public bool RunsOwnProgram(string name) => RunsInConsole && ran == name && session.ContainerRun is not { IsStopped: false };
 
     /// <summary>The one rule for a start of a configuration that runs, by Run, Debug or Profile (<paramref name="doing"/>),
-    /// whichever of them started it: what runs of it ends first, before its build (Windows' cannot write over a program
-    /// running): another start of it under way, stopped, then the copies of it Run runs, Run's program of it and the
-    /// programs Debug launched of it, done once their ends have landed. Null to go on, else why not (the folder left
+    /// what runs of it ends first, before its build (Windows' cannot write over a program running): another start of it under
+    /// way, stopped (one waiting for its end taken over, nothing asked), then the copies of it Run runs, Run's program of it
+    /// and the programs Debug launched of it, done once their ends have landed. Null to go on, else why not (the folder left
     /// meanwhile, or a debugged program the debugger cannot let go).</summary>
     public async Task<Words?> EndRunningAsync(RunConfiguration chosen, Working work, string doing)
     {
         starts.RemoveAll(s => s.Work.HasEnded);
         Working[] under = [.. starts.Where(s => s.Configuration == chosen.Name && s.Work != work).Select(s => s.Work)];
         starts.Add((chosen.Name, work));
+        bool over = await TakeOverAsync(chosen.Name, work);
+        if (session.IsEnded || work.IsStopped)
+        {
+            return Canceled(work, chosen.Name);
+        }
         bool copies = copyRuns.Any(c => c.Configuration == chosen.Name) || CopyTabs(chosen.Name).Any(c => c.IsRunning);
         bool runs = under.Length > 0 || copies || RunsOwnProgram(chosen.Name)
             || session.Debug.CopiesOf(chosen.Name).Any(c => debugged.ContainsKey(c.Tab.Name));
-        RunAgain answer = runs && parts.AskRunAgain is { } ask ? await ask(chosen.Name, doing, work.Stopping) : RunAgain.StopAndRerun;
+        RunAgain answer = runs && !over && parts.AskRunAgain is { } ask ? await ask(chosen.Name, doing, work.Stopping) : RunAgain.StopAndRerun;
         if (answer == RunAgain.Cancel || session.IsEnded)
         {
             return session.IsEnded ? Refusals.SolutionClosed : LaunchWords.RunsOn(chosen.Name);
@@ -2234,7 +2244,7 @@ public sealed partial class BuildRunController
         if (copies)
         {
             work.Say(LaunchWords.EndingCopies(doing, chosen.Name));
-            if (!await EndsAsync(Task.WhenAll(EndCopyRunsAsync(chosen.Name), EndPartRunsAsync(chosen.Name)), work))
+            if (!await EndsAsync(chosen.Name, work, says => Task.WhenAll(EndCopyRunsAsync(chosen.Name, says), EndPartRunsAsync(chosen.Name, says))))
             {
                 return Canceled(work, chosen.Name);
             }
@@ -2250,11 +2260,17 @@ public sealed partial class BuildRunController
             {
                 starting.Cancel();
             }
-            Task<int> ended = session.RunProgram.Ended;
-            session.RunProgram.Stop();
-            if (!await EndsAsync(ended, work))
+            IRunningProgram program = session.RunProgram;
+            Task<int> ended = program.Ended;
+            if (!await EndsAsync(chosen.Name, work, Stopped))
             {
                 return Canceled(work, chosen.Name);
+            }
+
+            Task Stopped(Func<Words> says)
+            {
+                program.Stop(says);
+                return ended;
             }
             if (session.IsEnded)
             {
@@ -2265,12 +2281,12 @@ public sealed partial class BuildRunController
         if (debugging.Count > 0)
         {
             work.Say(LaunchWords.EndingDebugging(doing, chosen.Name));
-            Task<Words?> ending = session.Debug.EndAsync(debugging);
-            if (!await EndsAsync(ending, work))
+            Words? kept = null;
+            if (!await EndsAsync(chosen.Name, work, async says => kept ??= await session.Debug.EndAsync(debugging, says)))
             {
                 return Canceled(work, chosen.Name);
             }
-            if (await ending is { } kept)
+            if (kept is not null)
             {
                 return kept;
             }
@@ -2282,35 +2298,143 @@ public sealed partial class BuildRunController
         return answer == RunAgain.Stop ? LaunchWords.StoppedNotStarted(chosen.Name) : null;
     }
 
-    /// <summary>Ends what the Run console (or the terminal's tab) has, done once its end has landed; false where Stop was
-    /// pressed meanwhile, which ends it at once and starts nothing in its place.</summary>
-    private async Task<bool> EndInConsoleAsync()
+    /// <summary>Ends what the Run console (or the terminal's tab) has for a Rerun of the configuration <paramref name="name"/>,
+    /// done once its end has landed; false where Stop was pressed meanwhile, which ends it at once and starts nothing in its
+    /// place, or another start took it.</summary>
+    private Task<bool> EndInConsoleAsync(string name)
     {
         Task<int> ended = session.RunProgram.Ended;
-        int asked = stops;
-        StopRun();
-        await ended;
-        return stops == asked;
+        return RestartsAsync(name, AppActions.RunProgram, Stopped, again: IsRunningConfiguration(name));
+
+        Task Stopped(Func<Words> says)
+        {
+            StopRun(says);
+            return ended;
+        }
     }
 
-    /// <summary>How often a person or an agent has pressed Stop: a restart waiting for its program's end goes no further where
-    /// one came meanwhile.</summary>
+    /// <summary>How often a person or an agent has pressed Stop, of every run: a restart waiting for its program's end goes no
+    /// further where one came meanwhile.</summary>
     private int stops;
 
-    /// <summary>Waits for a program's end, asked for so that a start may take its place, as long as the program shuts down:
-    /// false where the start was stopped first.</summary>
-    private static async Task<bool> EndsAsync(Task ended, Working work)
+    /// <summary>A start that waits for programs of the configuration <paramref name="Name"/> to shut down before it takes
+    /// their place, by the action that starts it (<paramref name="Start"/>: Run, Debug or Profile), of <paramref name="Part"/>
+    /// alone where it restarts one: what ends them at once, how often Stop had been pressed as it began, and its work, null for
+    /// a restart that has none under way yet.</summary>
+    private sealed record Awaited(string Name, string Start, PartRun? Part, Action EndNow, int Stops, Working? Work)
     {
+        /// <summary>Whether it is to start nothing: its programs stopped in the Run window, or another start of the
+        /// configuration asked for since, which takes its place.</summary>
+        public bool GivenUp { get; set; }
+
+        /// <summary>Done once it waits no longer.</summary>
+        public TaskCompletionSource Over { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private readonly List<Awaited> awaited = [];
+
+    /// <summary>Whether a start that waits still starts once the programs it waits for have ended.</summary>
+    private bool GoesOn(Awaited waiting) => waiting.Stops == stops && !waiting.GivenUp;
+
+    /// <summary>Whether a start of a configuration waits for its programs to shut down, which another start of it takes over
+    /// (<see cref="TakeOverAsync"/>).</summary>
+    public bool Awaits(string configuration) => awaited.Any(a => a.Name == configuration);
+
+    /// <summary>A start of a configuration in the place of each that waits for its programs to shut down, as what was asked for
+    /// last is what starts: those programs ended at once, and each start that waited over, starting nothing. Whether one
+    /// waited.</summary>
+    private async Task<bool> TakeOverAsync(string configuration, Working? work)
+    {
+        Awaited[] waiting = [.. awaited.Where(a => a.Name == configuration && (work is null || a.Work != work))];
+        foreach (Awaited each in waiting)
+        {
+            each.GivenUp = true;
+            each.EndNow();
+            each.Work?.Cancel();
+        }
+        await Task.WhenAll(waiting.Select(each => each.Work?.Ended ?? each.Over.Task));
+        return waiting.Length > 0;
+    }
+
+    /// <summary>Whether the action <paramref name="start"/> (Run, Debug or Profile) asked for now hurries a start by it of the
+    /// configuration chosen (<see cref="Hurry"/>) rather than starting one.</summary>
+    public bool Hurries(string start) => Hurried(start) is not null;
+
+    /// <summary>The action <paramref name="start"/> asked for again while a start by it of the configuration chosen waits for
+    /// what ran to shut down: that is ended at once, and the start waiting goes on, the only one. False where none waits.</summary>
+    public bool Hurry(string start)
+    {
+        UiThread.Check();
+        if (Hurried(start) is not { } waiting)
+        {
+            return false;
+        }
+        waiting.EndNow();
+        return true;
+    }
+
+    private Awaited? Hurried(string start) =>
+        session.Configurations.Chosen is { } chosen ? awaited.FindLast(a => a.Start == start && a.Name == chosen.Name && GoesOn(a)) : null;
+
+    /// <summary>Waits for programs of the configuration <paramref name="name"/> to shut down so that a start of
+    /// <paramref name="start"/>'s may take their place, <paramref name="stop"/> asking them to and, asked again, ending them;
+    /// false where Stop, or another start, came meanwhile. As they are asked, <paramref name="status"/> and their consoles say
+    /// it starts again, at once by <paramref name="asked"/>, the action it was asked by; or, where another configuration's
+    /// start takes their place (not <paramref name="again"/>), that they shut down.</summary>
+    private async Task<bool> ShutDownAsync(string name, string start, string asked, Action<Words> status, Func<Func<Words>, Task> stop, PartRun? part = null,
+        bool again = true, Working? work = null)
+    {
+        Awaited waiting = new(name, start, part, () => IdeErrors.Observe(stop(Says)), stops, work);
+        awaited.Add(waiting);
         try
         {
-            await ended.WaitAsync(work.Stopping);
-            return true;
+            await stop(Says).WaitAsync(work?.Stopping ?? CancellationToken.None);
+        }
+        finally
+        {
+            awaited.Remove(waiting);
+            waiting.Over.TrySetResult();
+        }
+        return GoesOn(waiting);
+
+        Words Says()
+        {
+            // Another configuration chosen, the action would start that one.
+            Words said = !again || part is null && session.Configurations.Chosen?.Name != name ? LaunchWords.ShuttingDown : LaunchWords.ShuttingDownToRestart(asked switch
+            {
+                AppActions.RunProgram => ActionTitles.RunProgram,
+                AppActions.Debug => ActionTitles.Debug,
+                AppActions.Profile => ActionTitles.Profile,
+                _ => ActionTitles.Rerun,
+            });
+            status(said);
+            return said;
+        }
+    }
+
+    /// <summary>As <see cref="ShutDownAsync"/>, for a start whose <paramref name="work"/> is under way, which takes its action
+    /// again meanwhile: false where the start was stopped first.</summary>
+    private async Task<bool> EndsAsync(string name, Working work, Func<Func<Words>, Task> stop, PartRun? part = null)
+    {
+        work.TakesAgain = () => Hurries(work.Id);
+        try
+        {
+            return await ShutDownAsync(name, work.Id, part is null && work.AskedBy is not (AppActions.Rerun or AppActions.RunWindowRerun) ? work.Id : AppActions.Rerun,
+                work.Say, stop, part, work: work);
         }
         catch (OperationCanceledException) when (work.Stopping.IsCancellationRequested)
         {
             return false;
         }
+        finally
+        {
+            work.TakesAgain = null;
+        }
     }
+
+    /// <summary>As <see cref="ShutDownAsync"/>, for a restart by Rerun, or one Rerun hurries, that has no work under way yet.</summary>
+    private Task<bool> RestartsAsync(string name, string start, Func<Func<Words>, Task> stop, bool again = true) =>
+        ShutDownAsync(name, start, AppActions.Rerun, said => parts.Say(said), stop, again: again);
 
     /// <summary>Says in the status bar that a program asked to end is ending, which Stop again ends at once.</summary>
     private void SayStopping(IRunningProgram stopping)
@@ -2638,6 +2762,7 @@ public sealed partial class BuildRunController
                     return Said(unsaved);
                 }
                 RunConfiguration configuration = arguments is null ? chosen : chosen with { Arguments = arguments };
+                await TakeOverAsync(chosen.Name, work);
                 // A start of the same AppHosts under way (Run's, as Debug begins) ends first.
                 using StartTaken? taken = await TakeStartAsync([configuration.Project, .. configuration.LinkedAppHosts], work);
                 if (taken is null)
@@ -2663,9 +2788,10 @@ public sealed partial class BuildRunController
                 if (running.Count > 0)
                 {
                     work.Say(LaunchWords.EndingToRestart(chosen.Name));
-                    foreach (string group in running)
+                    if (!await EndsAsync(chosen.Name, work, says => Task.WhenAll(running.Select(group => session.Aspire.StopGroupAsync(group, says)))))
                     {
-                        await session.Aspire.StopGroupAsync(group);
+                        // Asked again, it ends at once: this start is over once it has.
+                        await Task.WhenAll(running.Select(group => session.Aspire.StopGroupAsync(group)));
                     }
                     if (Checkpoint(work, chosen.Name) is { } ended)
                     {
@@ -2741,8 +2867,8 @@ public sealed partial class BuildRunController
     /// <summary>Rerun, which follows the configuration chosen: an AppHost's that runs, what changed in it restarted
     /// (<see cref="RerunAspireAsync"/>); else the container run of it under way in fast mode, the services whose build changed
     /// restarted (<see cref="RerunContainersAsync"/>); else what the Run console (or a terminal's tab) has stopped, its end
-    /// waited for, and the chosen run, as Run runs it. What else runs (another configuration's AppHost, a debugged program,
-    /// tests, a build) runs on. Null once done, else why not, said.</summary>
+    /// waited for unless asked again (<see cref="Hurry"/>), and the chosen run, as Run runs it. What else runs (a debugged
+    /// program, tests, a build) runs on. Null once done, else why not, said.</summary>
     public async Task<Words?> RerunAsync()
     {
         UiThread.Check();
@@ -2753,6 +2879,10 @@ public sealed partial class BuildRunController
         if (session.Configurations.Chosen is not { } chosen)
         {
             return Said(session.NothingTo("run"));
+        }
+        if (Hurry(AppActions.RunProgram))
+        {
+            return null;
         }
         if (chosen.IsMultiple)
         {
@@ -2770,9 +2900,14 @@ public sealed partial class BuildRunController
         rerun = Containers is { } going && going.Name == chosen.Name ? going : null;
         try
         {
+            await TakeOverAsync(chosen.Name, null);
+            if (session.IsEnded)
+            {
+                return Refusals.SolutionClosed;
+            }
             if (RunsInConsole || session.ContainerRun is { IsStopped: false })
             {
-                bool goesOn = await EndInConsoleAsync();
+                bool goesOn = await EndInConsoleAsync(chosen.Name);
                 if (session.IsEnded)
                 {
                     return Refusals.SolutionClosed;
@@ -2854,8 +2989,8 @@ public sealed partial class BuildRunController
         RunConfiguration again = main.Configuration;
         RunStart mode = main.Mode;
         parts.Say(LaunchWords.AppHostChanged(chosen.Name));
-        await session.Aspire.StopGroupAsync(main.Group);
-        return session.IsEnded ? Refusals.SolutionClosed : await RunAspireAsync(again, null, mode);
+        bool goesOn = await RestartsAsync(chosen.Name, AppActions.RunProgram, says => session.Aspire.StopGroupAsync(main.Group, says));
+        return session.IsEnded ? Refusals.SolutionClosed : goesOn ? await RunAspireAsync(again, null, mode) : Said(StoppedRestarting(chosen.Name));
     }
 
     /// <summary>Whether Hot Reload reaches the program a configuration runs: one program, the folder's own (not a script's,
@@ -2899,9 +3034,8 @@ public sealed partial class BuildRunController
         {
             return await RestartDebuggedCopyAsync(configuration, arguments, tab, own.Copy);
         }
-        int asked = stops;
-        await session.Debug.StopAsync(configuration.Name);
-        return stops == asked ? await DebugAsync(configuration, arguments) : StoppedRestarting(configuration.Name);
+        return await RestartsAsync(configuration.Name, AppActions.Debug, says => session.Debug.StopAsync(configuration.Name, says))
+            ? await DebugAsync(configuration, arguments) : StoppedRestarting(configuration.Name);
     }
 
     /// <summary>One copy of a game debugged beside others restarted alone: its session stopped, the game built again, and the
@@ -2916,7 +3050,7 @@ public sealed partial class BuildRunController
         using (work)
         using (BackgroundWork.Scope())
         {
-            if (!await EndsAsync(session.Debug.StopAsync(tab), work))
+            if (!await EndsAsync(configuration.Name, work, says => session.Debug.StopAsync(tab, now: false, says)))
             {
                 return StoppedRestarting(tab.Name);
             }
@@ -3701,13 +3835,13 @@ public sealed partial class BuildRunController
     /// <summary>Rerun's stop: Run's own start under way and the program it started (in the Run window or the terminal, or its
     /// container run), never another configuration's AppHost, the debugger's session, a test run or a build, which Rerun
     /// does not run again.</summary>
-    public void StopRun()
+    private void StopRun(Func<Words> says)
     {
         parts.Work.Of(AppActions.RunProgram)?.Cancel();
         IdeErrors.Observe(session.StopContainersAsync());
-        session.RunProgram.Stop();
-        IdeErrors.Observe(EndCopyRunsAsync());
-        IdeErrors.Observe(EndPartRunsAsync());
+        session.RunProgram.Stop(says);
+        IdeErrors.Observe(EndCopyRunsAsync(says: says));
+        IdeErrors.Observe(EndPartRunsAsync(says: says));
     }
 
     /// <summary>Whether a run of a configuration is up: Run's program (in the Run window or the terminal) or container run,

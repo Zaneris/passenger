@@ -1376,7 +1376,38 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private Task StopResourceAsync(AspireAppRun app, string id)
+    /// <summary>The service of a resource whose program shuts down, asked to end: by its project and name, or, among several,
+    /// its replica, as its AppHost no longer says it runs; null for none.</summary>
+    private AspireResourceRun? ShuttingDown(AspireSelection selection)
+    {
+        AspireResourceRun[] asked = FindApp(selection.AppHostPath) is { } app && selection.Resource.Source is { } source
+            ? [.. app.Services.Where(s => IsAsked(s) && PathNames.Same(s.Project, source) && selection.Resource.IsNamed(((IRunService)s).Name))] : [];
+        return asked.Length > 1 ? asked.FirstOrDefault(s => selection.Resource.Name == s.Replica || selection.Resource.Name == s.Instance) : asked.FirstOrDefault();
+    }
+
+    private static bool IsAsked(AspireResourceRun service) => service.Runner is { IsRunning: true, Stopped: StopWay.Asked };
+
+    /// <summary>Whether a resource's command, its Stop or its Restart, asked for now ends its service at once, as that shuts
+    /// down already (<see cref="EndNow(AspireSelection, string)"/>).</summary>
+    public bool EndsNow(AspireSelection selection, string command) =>
+        command is "stop" or "resource-stop" or "restart" or "resource-restart" && ShuttingDown(selection) is not null;
+
+    /// <summary>A resource's Stop or Restart asked for again while its service shuts down: its program is ended at once, what
+    /// its AppHost was asked first going on from there. False where none shuts down, or for another command.</summary>
+    public bool EndNow(AspireSelection selection, string command)
+    {
+        UiThread.Check();
+        if (!EndsNow(selection, command))
+        {
+            return false;
+        }
+        ShuttingDown(selection)!.Runner!.End();
+        return true;
+    }
+
+    /// <summary>Ends a service's start, its session, recording and program, once however many ask, saying what
+    /// <paramref name="says"/> gives as its program is asked to end, else Stop's own line.</summary>
+    private Task StopResourceAsync(AspireAppRun app, string id, Func<Words>? says = null)
     {
         UiThread.Check();
         if (!app.Resources.TryGetValue(id, out AspireResourceRun? resource))
@@ -1395,7 +1426,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             {
                 if (runner.IsRunning)
                 {
-                    runner.Stop();
+                    runner.Stop(says);
                     await runner.Ended;
                 }
                 runner.Dispose();
@@ -1419,7 +1450,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         }
     }
 
-    public async Task StopAppAsync(AspireAppRun app)
+    public async Task StopAppAsync(AspireAppRun app, Func<Words>? says = null)
     {
         UiThread.Check();
         if (app.Stopping)
@@ -1434,7 +1465,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             // Stop's order, every run of services': the sessions and the recording reaching its services end first.
             await app.EndSessionsAsync(workspace.Debug);
             await StopResourcesAsync();
-            app.Runner.Stop();
+            app.Runner.Stop(says);
             app.Following?.Dispose();
             if (app.Interactions is { } interactions)
             {
@@ -1464,7 +1495,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
-        Task StopResourcesAsync() => Task.WhenAll(app.Resources.Keys.ToArray().Select(id => StopResourceAsync(app, id)));
+        Task StopResourcesAsync() => Task.WhenAll(app.Resources.Keys.ToArray().Select(id => StopResourceAsync(app, id, says)));
     }
 
     /// <summary>Ends an AppHost's program and its services' at once, those asked to end that have not among them.</summary>
@@ -1478,18 +1509,23 @@ public sealed partial class AspireController(ProjectSession workspace, string st
     }
 
     /// <summary>Stop of an AppHost (<see cref="StopAppAsync"/>), its services and then its program asked to end; asked again
-    /// meanwhile, what still runs of it is ended at once.</summary>
-    private Task StopAskedAsync(AspireAppRun app)
+    /// meanwhile, what still runs of it is ended at once, as is a service that shut down alone already. Their consoles say what
+    /// <paramref name="says"/> gives, else Stop's own line.</summary>
+    private Task StopAskedAsync(AspireAppRun app, Func<Words>? says = null)
     {
         if (app.Stopping)
         {
             EndNow(app);
         }
-        return StopAppAsync(app);
+        foreach (AspireResourceRun service in app.Resources.Values.Where(IsAsked).ToArray())
+        {
+            service.Runner!.End();
+        }
+        return StopAppAsync(app, says);
     }
 
-    public Task StopGroupAsync(string group) => Task.WhenAll(apps.Where(app => app.Group == group).ToArray().Select(StopAskedAsync));
-    public Task StopAllAsync() => Task.WhenAll(apps.ToArray().Select(StopAskedAsync));
+    public Task StopGroupAsync(string group, Func<Words>? says = null) => Task.WhenAll(apps.Where(app => app.Group == group).ToArray().Select(app => StopAskedAsync(app, says)));
+    public Task StopAllAsync() => Task.WhenAll(apps.ToArray().Select(app => StopAskedAsync(app)));
 
     public Task CloseAsync()
     {

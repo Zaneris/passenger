@@ -242,7 +242,7 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
         HashSet<string> named = [.. each.Select(SessionName)];
         // The whole run's: a session left of a service no longer among its services ends too.
         List<Task> ending = [.. each.Select(s => EndSessionAsync(debug, s, closing)),
-            .. given is null && !closing ? Debugged.Where(name => !named.Contains(name)).Select(debug.StopAsync) : []];
+            .. given is null && !closing ? Debugged.Where(name => !named.Contains(name)).Select(name => debug.StopAsync(name)) : []];
         if (!closing && (given is null || Profiled is { } profiled && given.Any(s => KeyOf(s) == KeyOf(profiled))) && EndProfiling is { } end)
         {
             ending.Add(EndRecordingAsync(end));

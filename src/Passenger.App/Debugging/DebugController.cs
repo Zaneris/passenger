@@ -2123,23 +2123,23 @@ public sealed partial class DebugController : IDisposable
         return Task.WhenAll([.. view.Sessions.Where(t => t.IsLive).Select(StopAsync)]);
     }
 
-    /// <summary>Stops the program a name gives (a run configuration's) while it is debugged.</summary>
-    public Task StopAsync(string name)
+    /// <summary>Stops the program a name gives (a run configuration's) while it is debugged, as Stop on its tab does.</summary>
+    public Task StopAsync(string name, Func<Words>? says = null)
     {
         UiThread.Check();
-        return view.Sessions.FirstOrDefault(t => t.Name == name && t.IsLive) is { } tab ? StopAsync(tab)
-            : running.FirstOrDefault(r => r.Name == name) is { } run ? run.Session.StopAsync()
+        return view.Sessions.FirstOrDefault(t => t.Name == name && t.IsLive) is { } tab ? StopAsync(tab, now: false, says)
+            : running.FirstOrDefault(r => r.Name == name) is { } run ? run.Session.StopAsync(says: says)
             : Task.CompletedTask;
     }
 
     public Task StopAsync(DebugTab tab) => StopAsync(tab, now: false);
 
-    /// <summary>Stop on one tab: the program the debugger started is asked to end, a second Stop ending it
-    /// (<see cref="DebugSession.StopAsync"/>), or ends at once with <paramref name="now"/> and while the debugger still waits for its
-    /// runtime; one it is still attaching to is let go, running on, as nothing of the session has reached it, as is one
-    /// another program keeps (<see cref="DebugTab.StopLetsGo"/>) unless Hot Reload changed it; one Passenger started through
-    /// another (<see cref="DebugTab.FollowedStarts"/>) ends with that one, at any point.</summary>
-    public async Task StopAsync(DebugTab tab, bool now)
+    /// <summary>Stop on one tab (<see cref="DebugSession.StopAsync"/>, saying what <paramref name="says"/> gives as it asks), or
+    /// its end at once with <paramref name="now"/> and while the debugger still waits for its runtime; one it is still attaching
+    /// to is let go, running on, as nothing of the session has reached it, as is one another program keeps
+    /// (<see cref="DebugTab.StopLetsGo"/>) unless Hot Reload changed it; one Passenger started through another
+    /// (<see cref="DebugTab.FollowedStarts"/>) ends with that one, at any point.</summary>
+    public async Task StopAsync(DebugTab tab, bool now, Func<Words>? says = null)
     {
         UiThread.Check();
         tab.OpeningStopped = true;
@@ -2166,21 +2166,21 @@ public sealed partial class DebugController : IDisposable
                 return;
             }
         }
-        await session.StopAsync(now);
+        await session.StopAsync(now, says);
         // A program the debugger ends takes its run's dashboard down with it, once it has ended.
         OwnDashboard(tab)?.Dispose();
     }
 
     /// <summary>Ends the programs of these tabs as a start in their place does (<see cref="EndAsync(DebugTab)"/>), done once
     /// each has ended: null, else why one cannot be (<see cref="WhyNotEnded"/>), none ended then.</summary>
-    public async Task<Words?> EndAsync(IReadOnlyList<DebugTab> tabs)
+    public async Task<Words?> EndAsync(IReadOnlyList<DebugTab> tabs, Func<Words>? says = null)
     {
         UiThread.Check();
         if (tabs.Select(WhyNotEnded).OfType<Words>().FirstOrDefault() is { } kept)
         {
             return kept;
         }
-        await Task.WhenAll([.. tabs.Where(t => t.IsLive).Select(t => EndAsync(t))]);
+        await Task.WhenAll([.. tabs.Where(t => t.IsLive).Select(t => EndAsync(t, says: says))]);
         return null;
     }
 
@@ -2192,8 +2192,8 @@ public sealed partial class DebugController : IDisposable
     /// debugger attached to is let go, running on, as Detach does, unless Hot Reload changed it, whose runtime would then
     /// hold it for good; that one, one it started and one Passenger started through another, stop, as Stop stops them, at once
     /// with <paramref name="now"/> (its tab or its folder closes).</summary>
-    private Task EndAsync(DebugTab tab, bool now = false) =>
-        tab.Session is { Attached: true, State: DebugState.Running or DebugState.Paused } attached && !HotReloadChanged(attached) && !tab.FollowedStarts ? attached.DetachAsync() : StopAsync(tab, now);
+    private Task EndAsync(DebugTab tab, bool now = false, Func<Words>? says = null) =>
+        tab.Session is { Attached: true, State: DebugState.Running or DebugState.Paused } attached && !HotReloadChanged(attached) && !tab.FollowedStarts ? attached.DetachAsync() : StopAsync(tab, now, says);
 
     /// <summary>The run of services Detach acts on (a container run: whole, its containers left running, or the chosen one of
     /// its services), the window's: whether it takes Detach given where it runs and the session chosen, why it cannot now,
@@ -3333,7 +3333,7 @@ public sealed partial class DebugController : IDisposable
         DebugState.Paused when session.StoppedShortOf is int line => DebuggingWords.PausedShortOf(name, StopReasonWords(session.StopReason), (line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)),
         DebugState.Paused when stoppedOn is { } thread => DebuggingWords.PausedForOn(name, StopReasonWords(session.StopReason), thread),
         DebugState.Paused => DebuggingWords.PausedFor(name, StopReasonWords(session.StopReason)),
-        DebugState.Running when session.Stopped == Run.StopWay.Asked => Run.ProgramStop.Stopping,
+        DebugState.Running when session.ShuttingDown is { } said => said,
         DebugState.Running when session.Progress is { } busy => DebuggingWords.WaitsForDebugger(name, busy),
         DebugState.Running when session.Records && session.RecordsFromStart => DebuggingWords.RunningRecorded(name),
         DebugState.Running => DebuggingWords.Running(name),

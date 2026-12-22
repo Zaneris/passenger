@@ -443,7 +443,8 @@ public sealed class AspireView : DockPanel, IDisposable
     [
         .. selected.Resource.Commands.Where(command => !command.Hidden).OrderBy(Order).Select(command =>
         {
-            string? whyNot = (model.Executing ? Refusals.CommandRunning
+            string? whyNot = (model.EndsNow?.Invoke(selected, command.Name) == true ? null
+                : model.Executing ? Refusals.CommandRunning
                 : !command.Enabled ? Refusals.CommandDisabled
                 : command.HasArguments && model.ArgumentCommand is null ? AspireWords.CommandNeedsArguments
                 : null)?.Shown;

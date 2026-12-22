@@ -74,14 +74,16 @@ public partial class MainWindow
     }
 
     /// <summary>Runs an action's work held under its id: begun at once with its first stage, ended with the task, telling
-    /// what <paramref name="run"/> says it came to; asked for again while it works, it says what is under way.</summary>
-    private async Task WorkingAsync(string id, Words stage, Func<Task<(bool Succeeded, Words Said)>> run, bool stoppable = false)
+    /// what <paramref name="run"/> says it came to; asked for again while it works, it says what is under way, or runs again
+    /// while <paramref name="takesAgain"/> says so (<see cref="Working.TakesAgain"/>).</summary>
+    private async Task WorkingAsync(string id, Words stage, Func<Task<(bool Succeeded, Words Said)>> run, bool stoppable = false, Func<bool>? takesAgain = null)
     {
         if (work.Begin(id, stage, stoppable) is not { } working)
         {
             status.Text = work.Busy(id);
             return;
         }
+        working.TakesAgain = takesAgain;
         using (working)
         {
             (bool succeeded, Words said) = await run();
