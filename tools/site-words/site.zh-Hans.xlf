@@ -1382,9 +1382,9 @@
         <target state="translated" state-qualifier="leveraged-mt">窗口与布局</target>
         <note>index: h3 66</note>
       </trans-unit>
-      <trans-unit id="ed4e06372d17">
-        <source>Tool windows docked, floating or as tabs among your files, titled tabs, editor tabs split, down a side or in windows of their own, diffs beside your files, a layout for ultrawide screens, and the whole interface scaled larger.</source>
-        <target state="translated" state-qualifier="leveraged-mt">工具窗口可停靠、浮动，或作为选项卡与文件并列；带标题的选项卡；编辑器选项卡可拆分，放在一侧或独立窗口中；差异显示在文件旁；有专为超宽屏设计的布局，整个界面也能放大。</target>
+      <trans-unit id="768e20d717eb">
+        <source>Tool windows docked, floating or as tabs among your files, titled tabs, editor tabs split, down a side or in windows of their own, a menu bar and a toolbar in a row of its own if you want them, diffs beside your files, a layout for ultrawide screens, and the whole interface scaled larger.</source>
+        <target state="translated" state-qualifier="leveraged-mt">工具窗口可停靠、浮动，或作为选项卡与文件并列；带标题的选项卡；编辑器选项卡可拆分，放在一侧或独立窗口中；需要时还可显示菜单栏和独占一行的工具栏；差异显示在文件旁；有专为超宽屏设计的布局，整个界面也能放大。</target>
         <note>index: p 109</note>
       </trans-unit>
       <trans-unit id="ed2301482f76">
@@ -1427,9 +1427,9 @@
         <target state="translated" state-qualifier="leveraged-mt">有个性的主题</target>
         <note>index: h2 13</note>
       </trans-unit>
-      <trans-unit id="2b09eaf6baf4">
-        <source>A theme sets more than colors: the layout, the code's and the window's fonts, its shapes, colors for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, calm and dense for long days, and Settings offers eleven more from Passenger's themes repository, each with a character of its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">主题不只是颜色：还有布局、代码和窗口的字体、形状、每种语言的配色，以及代码后面一幅淡淡的图片。Passenger 自带自己的主题和 Cubicle（沉静而紧凑，适合长时间工作），设置中还提供来自 Passenger 主题存储库的另外十一款，每款都有自己的个性。</target>
+      <trans-unit id="f1364cae41c4">
+        <source>A theme sets more than colors: the layout, the code's and the window's fonts, its shapes, colors for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, with a menu bar, a full toolbar and each panel a box of its own in a cool blue frame, and Settings offers eleven more from Passenger's themes repository, each with a character of its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">主题不只是颜色：还有布局、代码和窗口的字体、形状、每种语言的配色，以及代码后面一幅淡淡的图片。Passenger 自带自己的主题和 Cubicle（带菜单栏和完整的工具栏，每个面板都是冷蓝色边框中的独立方框），设置中还提供来自 Passenger 主题存储库的另外十一款，每款都有自己的个性。</target>
         <note>index: p 114</note>
       </trans-unit>
       <trans-unit id="2c0ff6ec8524">

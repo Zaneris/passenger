@@ -1382,9 +1382,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Fenêtres et disposition</target>
         <note>index: h3 66</note>
       </trans-unit>
-      <trans-unit id="ed4e06372d17">
-        <source>Tool windows docked, floating or as tabs among your files, titled tabs, editor tabs split, down a side or in windows of their own, diffs beside your files, a layout for ultrawide screens, and the whole interface scaled larger.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Des fenêtres Outil ancrées, flottantes ou en onglets parmi vos fichiers, des onglets titrés, des onglets d’éditeur fractionnés, sur un côté ou dans leurs propres fenêtres, des diffs à côté de vos fichiers, une disposition pour écrans ultralarges, et toute l’interface agrandie.</target>
+      <trans-unit id="768e20d717eb">
+        <source>Tool windows docked, floating or as tabs among your files, titled tabs, editor tabs split, down a side or in windows of their own, a menu bar and a toolbar in a row of its own if you want them, diffs beside your files, a layout for ultrawide screens, and the whole interface scaled larger.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Des fenêtres Outil ancrées, flottantes ou en onglets parmi vos fichiers, des onglets titrés, des onglets d’éditeur fractionnés, sur un côté ou dans leurs propres fenêtres, une barre de menus et une barre d’outils sur sa propre ligne si vous le voulez, des diffs à côté de vos fichiers, une disposition pour écrans ultralarges, et toute l’interface agrandie.</target>
         <note>index: p 109</note>
       </trans-unit>
       <trans-unit id="ed2301482f76">
@@ -1427,9 +1427,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Des thèmes qui ont du caractère</target>
         <note>index: h2 13</note>
       </trans-unit>
-      <trans-unit id="2b09eaf6baf4">
-        <source>A theme sets more than colors: the layout, the code's and the window's fonts, its shapes, colors for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, calm and dense for long days, and Settings offers eleven more from Passenger's themes repository, each with a character of its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un thème règle bien plus que les couleurs : la disposition, les polices du code et de la fenêtre, ses formes, des couleurs pour chaque langage et une image discrète derrière votre code. Passenger embarque son propre thème et Cubicle, calme et dense pour les longues journées, et les Paramètres en proposent onze autres depuis le dépôt de thèmes de Passenger, chacun avec son propre caractère.</target>
+      <trans-unit id="f1364cae41c4">
+        <source>A theme sets more than colors: the layout, the code's and the window's fonts, its shapes, colors for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, with a menu bar, a full toolbar and each panel a box of its own in a cool blue frame, and Settings offers eleven more from Passenger's themes repository, each with a character of its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un thème règle bien plus que les couleurs : la disposition, les polices du code et de la fenêtre, ses formes, des couleurs pour chaque langage et une image discrète derrière votre code. Passenger embarque son propre thème et Cubicle, avec une barre de menus, une barre d’outils complète et chaque panneau dans son propre cadre sur un fond bleu froid, et les Paramètres en proposent onze autres depuis le dépôt de thèmes de Passenger, chacun avec son propre caractère.</target>
         <note>index: p 114</note>
       </trans-unit>
       <trans-unit id="2c0ff6ec8524">

@@ -550,8 +550,8 @@ until then, and one that cannot be fetched is said, never dropped from your sett
 ## Passenger's themes
 
 Passenger carries its own theme, `Tokens.axaml`, and beside it two in its built-in source
-(`src/Passenger.App/Theme/BuiltIn`): Cubicle, square, dense and calm, a blue accent on cool grays, its own default layout
-and a smaller code size, to show what a theme can set; and High Contrast, every word at WCAG AAA's 7:1 on what it is read
+(`src/Passenger.App/Theme/BuiltIn`): Cubicle, square, dense and calm, its panels apart in a cool blue frame, with a menu
+bar, a toolbar in a row of its own, its own default layout and a smaller code size, to show what a theme can set; and High Contrast, every word at WCAG AAA's 7:1 on what it is read
 on, marks and edges at 4.5:1 and stronger rules, comments in italics, which Passenger shows in the chosen theme's place,
 dark or light as the system is, while the system asks for high contrast (a Windows contrast theme, macOS's Increase
 contrast, GNOME's High Contrast) and Settings | Accessibility | Use High Contrast while the system asks for it is on;

@@ -1382,9 +1382,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਵਿੰਡੋਆਂ ਅਤੇ ਲੇਆਉਟ</target>
         <note>index: h3 66</note>
       </trans-unit>
-      <trans-unit id="ed4e06372d17">
-        <source>Tool windows docked, floating or as tabs among your files, titled tabs, editor tabs split, down a side or in windows of their own, diffs beside your files, a layout for ultrawide screens, and the whole interface scaled larger.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਟੂਲ ਵਿੰਡੋਆਂ ਡੌਕ ਕੀਤੀਆਂ, ਤੈਰਦੀਆਂ ਜਾਂ ਤੁਹਾਡੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿਚਕਾਰ ਟੈਬਾਂ ਵਜੋਂ, ਸਿਰਲੇਖ ਵਾਲੀਆਂ ਟੈਬਾਂ, ਵੰਡੀਆਂ ਐਡੀਟਰ ਟੈਬਾਂ, ਇੱਕ ਪਾਸੇ ਜਾਂ ਆਪਣੀਆਂ ਵਿੰਡੋਆਂ ਵਿੱਚ, ਤੁਹਾਡੀਆਂ ਫ਼ਾਈਲਾਂ ਦੇ ਨਾਲ ਡਿਫ, ਅਲਟ੍ਰਾਵਾਈਡ ਸਕ੍ਰੀਨਾਂ ਲਈ ਲੇਆਉਟ, ਅਤੇ ਪੂਰਾ ਇੰਟਰਫੇਸ ਵੱਡਾ ਕੀਤਾ ਹੋਇਆ।</target>
+      <trans-unit id="768e20d717eb">
+        <source>Tool windows docked, floating or as tabs among your files, titled tabs, editor tabs split, down a side or in windows of their own, a menu bar and a toolbar in a row of its own if you want them, diffs beside your files, a layout for ultrawide screens, and the whole interface scaled larger.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਟੂਲ ਵਿੰਡੋਆਂ ਡੌਕ ਕੀਤੀਆਂ, ਤੈਰਦੀਆਂ ਜਾਂ ਤੁਹਾਡੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿਚਕਾਰ ਟੈਬਾਂ ਵਜੋਂ, ਸਿਰਲੇਖ ਵਾਲੀਆਂ ਟੈਬਾਂ, ਵੰਡੀਆਂ ਐਡੀਟਰ ਟੈਬਾਂ, ਇੱਕ ਪਾਸੇ ਜਾਂ ਆਪਣੀਆਂ ਵਿੰਡੋਆਂ ਵਿੱਚ, ਚਾਹੋ ਤਾਂ ਮੀਨੂ ਬਾਰ ਅਤੇ ਆਪਣੀ ਵੱਖਰੀ ਕਤਾਰ ਵਿੱਚ ਟੂਲਬਾਰ, ਤੁਹਾਡੀਆਂ ਫ਼ਾਈਲਾਂ ਦੇ ਨਾਲ ਡਿਫ, ਅਲਟ੍ਰਾਵਾਈਡ ਸਕ੍ਰੀਨਾਂ ਲਈ ਲੇਆਉਟ, ਅਤੇ ਪੂਰਾ ਇੰਟਰਫੇਸ ਵੱਡਾ ਕੀਤਾ ਹੋਇਆ।</target>
         <note>index: p 109</note>
       </trans-unit>
       <trans-unit id="ed2301482f76">
@@ -1427,9 +1427,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕਿਰਦਾਰ ਵਾਲੀਆਂ ਥੀਮਾਂ</target>
         <note>index: h2 13</note>
       </trans-unit>
-      <trans-unit id="2b09eaf6baf4">
-        <source>A theme sets more than colors: the layout, the code's and the window's fonts, its shapes, colors for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, calm and dense for long days, and Settings offers eleven more from Passenger's themes repository, each with a character of its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਥੀਮ ਸਿਰਫ਼ ਰੰਗ ਤੈਅ ਨਹੀਂ ਕਰਦੀ: ਲੇਆਉਟ, ਕੋਡ ਅਤੇ ਵਿੰਡੋ ਦੇ ਫੌਂਟ, ਆਕਾਰ, ਹਰ ਭਾਸ਼ਾ ਦੇ ਰੰਗ ਅਤੇ ਤੁਹਾਡੇ ਕੋਡ ਦੇ ਪਿੱਛੇ ਇੱਕ ਹਲਕੀ ਤਸਵੀਰ ਵੀ। Passenger ਆਪਣੀ ਥੀਮ ਅਤੇ Cubicle ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ, ਜੋ ਲੰਮੇ ਦਿਨਾਂ ਲਈ ਸ਼ਾਂਤ ਅਤੇ ਸੰਘਣੀ ਹੈ, ਅਤੇ ਸੈਟਿੰਗਾਂ Passenger ਦੀ ਥੀਮ ਰਿਪੋਜ਼ਟਰੀ ਤੋਂ ਗਿਆਰਾਂ ਹੋਰ ਦਿੰਦੀਆਂ ਹਨ, ਹਰ ਇੱਕ ਦਾ ਆਪਣਾ ਕਿਰਦਾਰ।</target>
+      <trans-unit id="f1364cae41c4">
+        <source>A theme sets more than colors: the layout, the code's and the window's fonts, its shapes, colors for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, with a menu bar, a full toolbar and each panel a box of its own in a cool blue frame, and Settings offers eleven more from Passenger's themes repository, each with a character of its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਥੀਮ ਸਿਰਫ਼ ਰੰਗ ਤੈਅ ਨਹੀਂ ਕਰਦੀ: ਲੇਆਉਟ, ਕੋਡ ਅਤੇ ਵਿੰਡੋ ਦੇ ਫੌਂਟ, ਆਕਾਰ, ਹਰ ਭਾਸ਼ਾ ਦੇ ਰੰਗ ਅਤੇ ਤੁਹਾਡੇ ਕੋਡ ਦੇ ਪਿੱਛੇ ਇੱਕ ਹਲਕੀ ਤਸਵੀਰ ਵੀ। Passenger ਆਪਣੀ ਥੀਮ ਅਤੇ Cubicle ਨਾਲ ਲਿਆਉਂਦਾ ਹੈ, ਜਿਸ ਵਿੱਚ ਮੀਨੂ ਬਾਰ, ਪੂਰੀ ਟੂਲਬਾਰ ਅਤੇ ਠੰਢੇ ਨੀਲੇ ਫਰੇਮ ਵਿੱਚ ਹਰ ਪੈਨਲ ਆਪਣੇ ਵੱਖਰੇ ਖਾਨੇ ਵਿੱਚ ਹੈ, ਅਤੇ ਸੈਟਿੰਗਾਂ Passenger ਦੀ ਥੀਮ ਰਿਪੋਜ਼ਟਰੀ ਤੋਂ ਗਿਆਰਾਂ ਹੋਰ ਦਿੰਦੀਆਂ ਹਨ, ਹਰ ਇੱਕ ਦਾ ਆਪਣਾ ਕਿਰਦਾਰ।</target>
         <note>index: p 114</note>
       </trans-unit>
       <trans-unit id="2c0ff6ec8524">

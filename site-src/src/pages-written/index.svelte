@@ -710,8 +710,8 @@
                 </Card>
                 <Card title="Windows and layout">
                     <p>Tool windows docked, floating or as tabs among your files, titled tabs, editor tabs split, down a side
-                        or in windows of their own, diffs beside your files, a layout for ultrawide screens, and the whole
-                        interface scaled larger.</p>
+                        or in windows of their own, a menu bar and a toolbar in a row of its own if you want them, diffs
+                        beside your files, a layout for ultrawide screens, and the whole interface scaled larger.</p>
                 </Card>
                 <Card title="New projects and files">
                     <p>New Solution and New Project offer every template <code>dotnet&nbsp;new</code> has, with their
@@ -736,9 +736,9 @@
             <p class="kicker">Make it yours</p>
             <h2>Themes with character</h2>
             <p class="intro">A theme sets more than colors: the layout, the code's and the window's fonts, its shapes, colors
-                for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, calm
-                and dense for long days, and Settings offers eleven more from Passenger's themes repository, each with a
-                character of its own.</p>
+                for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, with
+                a menu bar, a full toolbar and each panel a box of its own in a cool blue frame, and Settings offers eleven
+                more from Passenger's themes repository, each with a character of its own.</p>
             <Shot name="themes" width={1920} height={1092} still="themes-still" kind="cycle" alt="Passenger's window changing theme every two seconds, each named in its title bar: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only" />
             <div class="grid">
                 <Card title="Pictures, fonts and layouts">
