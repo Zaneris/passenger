@@ -1371,6 +1371,13 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The errors and warnings the last build found, each once.</summary>
     public List<Problem> Problems { get; } = [];
 
+    /// <summary>The parts of runs of several parts and the copies of games Run runs (<see cref="PartRun.Copy"/>), in tabs of
+    /// the Run window, in the order they were started, those of a run started since gone.</summary>
+    public List<PartRun> PartRuns { get; } = [];
+
+    /// <summary>Those of <see cref="PartRuns"/> that run in a console of their own, beside the Run console's program.</summary>
+    private IEnumerable<PartRun> OwnParts => PartRuns.Where(part => part.Runner != Runner && part.IsRunning);
+
     /// <summary>The program Run last started in a tab of the Terminal window, until a run in the Run console comes after it.</summary>
     public TerminalRun? InTerminal { get; set; }
 
@@ -2923,6 +2930,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             parts.Add((RunProgram == InTerminal ? "the program in the terminal" : "the program", RunProgram.Ended));
         }
+        parts.AddRange(OwnParts.Select(part => (part.Name, (Task)part.Ended)));
         if (Profiled is { } program)
         {
             parts.Add(("the profiled program", program.Landed));
@@ -2981,6 +2989,10 @@ public sealed class ProjectSession : IAsyncDisposable
         parts.Add(("the Aspire applications", Aspire.DisposeAsync().AsTask()));
         parts.Add(("git", Vcs.EndGitAsync()));
         RunProgram.End();
+        foreach (PartRun part in OwnParts.ToList())
+        {
+            part.End();
+        }
         Builder.Stop();
         parts.Add(("the builds' MSBuild nodes", Builder.EndNodesAsync()));
         Packages.Stop();

@@ -26,9 +26,8 @@ public sealed partial class BuildRunController
     /// start.</summary>
     private readonly Dictionary<string, (IReadOnlyList<string> Debugged, IReadOnlyList<INamedRun> Ran, IReadOnlyList<Words> Notes)> profileStarts = new(StringComparer.Ordinal);
 
-    /// <summary>The parts of runs of several parts and the copies of games Run runs (<see cref="PartRun.Copy"/>), in tabs of
-    /// the Run window, in the order they were started, those of a run started since gone.</summary>
-    private readonly List<PartRun> partRuns = [];
+    /// <summary>The folder's (<see cref="ProjectSession.PartRuns"/>), which end with it.</summary>
+    private List<PartRun> partRuns => session.PartRuns;
 
     /// <summary>The parts of runs of several parts and the copies of games in tabs of the Run window.</summary>
     public IReadOnlyList<PartRun> PartRuns => partRuns;

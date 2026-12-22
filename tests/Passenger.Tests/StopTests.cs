@@ -6,6 +6,7 @@ using Passenger.App.Run;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Text;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -43,6 +44,7 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
             Flow.Step("a Stop as a rerun waits for the program ends it and starts nothing", () => A_Stop_during_a_rerun_starts_nothing(window));
             Flow.Step("a program still running at the limit is ended and its console says so", () => A_program_is_ended_at_the_limit(window));
             Flow.Step("a host in the terminal shuts down as it does in the Run window", () => A_host_shuts_down_in_the_terminal(window));
+            Flow.Step("the parts of a run end at once as their folder closes", () => A_runs_parts_end_with_their_folder(window));
         }
         finally
         {
@@ -160,6 +162,23 @@ public sealed class StopTests : IClassFixture<StopTests.Orders>
         Assert.Equal(StopWay.Asked, run.Stopped);
         Assert.Equal(Own, Ui.Await(run.Ended, "the host's end in the terminal"));
         ShutDown(Screen(run));
+    }
+
+    private void A_runs_parts_end_with_their_folder(MainWindow window)
+    {
+        string command = $"\"{Dotnet.Host()}\" \"{orders.Built}\" deaf".Replace('\\', '/');
+        window.Session.Configurations.SetOwnRuns([new RunConfiguration { Name = "Both", Kind = RunKind.Projects, Starts = [Part("first"), Part("second")] }]);
+        Assert.True(window.SelectConfiguration("Both"));
+        Ui.Launched(window, window.RunAsync(), "the run's parts to start", TimeSpan.FromMinutes(1));
+        PartRun[] parts = [.. window.RunParts];
+        Assert.Equal(["first", "second"], parts.Select(p => p.Name));
+        Ui.WaitFor(() => parts.All(p => p.Console.Document.Snapshot.ToString().Contains(Orders.Up, StringComparison.Ordinal)), "each part to be up", TimeSpan.FromMinutes(1));
+        int[] processes = [.. parts.Select(p => p.ProcessId ?? 0)];
+        Assert.True(window.Perform(AppActions.CloseSolution), $"The solution did not close: {window.Status}");
+        Assert.Null(window.Folder);
+        Assert.All(processes, process => Assert.True(Processes.Gone(process), $"A part of the run ran on once its folder closed: {Processes.Describe(process)}"));
+
+        RunPart Part(string name) => new(string.Empty, ProjectLaunchAction.Start, string.Empty) { Kind = RunPartKind.Command, Command = command, Name = name };
     }
 
     private void A_debugged_host_shuts_down(MainWindow window, bool paused, string configuration)
