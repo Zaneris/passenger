@@ -340,7 +340,7 @@ public sealed partial class TerminalView : Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == FontSizeProperty || change.Property == FontFamilyProperty)
+        if (change.Property == FontSizeProperty || change.Property == FontFamilyProperty || change.Property == LetterForms.LanguageProperty)
         {
             Measure();
             FitSize();

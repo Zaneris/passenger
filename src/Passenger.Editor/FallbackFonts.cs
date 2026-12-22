@@ -5,12 +5,13 @@ using System.Globalization;
 using Avalonia.Media;
 using Avalonia.Media.Fonts;
 using Avalonia.Media.TextFormatting.Unicode;
+using Passenger.Core;
 
 namespace Passenger.Editor;
 
 /// <summary>Passenger's own font collection, through which every family it draws code or words in is named (<see cref="Carry"/>,
 /// <see cref="Of"/>): a character the family lacks is drawn in the face the platform's own fallback names for it (DirectWrite,
-/// CoreText, fontconfig: <see cref="Platform"/>), in the run's culture or else the UI's (an emoji's in emoji presentation's,
+/// CoreText, fontconfig: <see cref="Platform"/>), in the language in force's forms, whatever culture a run names (an emoji's in emoji presentation's,
 /// <see cref="LanguageOf"/>), as the system's own apps draw it, never in whichever face the process happened to load first.
 /// An answer is kept for its <see cref="Bucket"/>, language, family and style, the platform asked again only for a character
 /// that face lacks; a face that lacks the character or can't shape its
@@ -137,7 +138,7 @@ public sealed class FallbackFonts : IFontCollection
     public bool TryMatchCharacter(int codepoint, FontStyle fontStyle, FontWeight fontWeight, FontStretch fontStretch, string? familyName,
         CultureInfo? culture, out Typeface typeface)
     {
-        string language = LanguageOf(codepoint, culture ?? CultureInfo.CurrentUICulture);
+        string language = LanguageOf(codepoint, UiLanguage.InForce.Letters);
         Asked bucket = new(Bucket(codepoint), -1, language, familyName, new FontCollectionKey(fontStyle, fontWeight, fontStretch));
         if (answers.TryGetValue(bucket, out Answer? kept) && kept is not null && kept.Covers(codepoint))
         {

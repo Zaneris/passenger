@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Media.Fonts;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.Core;
 using Passenger.Editor;
 using SkiaSharp;
 
@@ -118,6 +119,88 @@ public sealed class FontFallbackTests
                     $"In {where} {one} is drawn in {face} as glyphs [{string.Join(", ", run.GlyphInfos.Select(g => g.GlyphIndex))}], not one glyph of its own: a part of it is missing or drawn apart");
             }
         }
+    }
+
+    /// <summary>The window's thread takes the culture of a language put in force, whose words a library reads by its thread's
+    /// culture and whose background work carries it on, put by an async method too, which takes its own changes back as it ends.</summary>
+    [AvaloniaFact]
+    public void The_windows_thread_takes_the_culture_of_a_language_put_in_force()
+    {
+        string? own = Taken();
+        try
+        {
+            Ui.Await(PutAsync("ja"), "Japanese put in force");
+            Assert.Equal("ja", Taken());
+            UiLanguage.Put(UiLanguage.Of("zh-Hans", Passenger.App.Settings.LanguageSetting.Carried)!);
+            Assert.Equal("zh-Hans", Taken());
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+        }
+        Assert.Equal(own, Taken());
+
+        static async Task PutAsync(string tag)
+        {
+            await Task.Yield();
+            UiLanguage.Put(UiLanguage.Of(tag, Passenger.App.Settings.LanguageSetting.Carried)!);
+        }
+
+        // As the thread's next piece of work finds it.
+        static string? Taken()
+        {
+            string? culture = null;
+            Ui.Settle();
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => culture = CultureInfo.CurrentUICulture.Name);
+            Ui.Settle();
+            return culture;
+        }
+    }
+
+    /// <summary>Characters Japanese and Chinese share are drawn in the face the platform names for the language in force, in a
+    /// window as it is changed from one to another as in one started so: code and a file's name in the Explorer, whose words
+    /// no language changes, and words of Passenger's own; in English in the system's forms, back from another too.</summary>
+    [AvaloniaFact]
+    public void Han_characters_take_the_forms_of_the_language_in_force_as_it_changes()
+    {
+        const string Shared = "直";
+        string? japanese = SKFontManager.Default.MatchCharacter("Inter", SKFontStyle.Normal, ["ja"], Shared[0])?.FamilyName;
+        string? chinese = SKFontManager.Default.MatchCharacter("Inter", SKFontStyle.Normal, ["zh-Hans"], Shared[0])?.FamilyName;
+        Assert.SkipWhen(japanese is null || japanese == chinese, $"The platform names one face for {Shared} in Japanese and in Chinese ({japanese ?? "none"}), so nothing drawn tells which was asked");
+        string folder = TestFolders.Create("letter-forms-");
+        string file = Path.Combine(folder, Shared + ".txt");
+        File.WriteAllText(file, $"{Shared} in the text\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile(file);
+            window.DockHost.Show(ToolWindowIds.Explorer);
+            Ui.Settle();
+            string?[] system = Faces();
+            foreach (string tag in (string[])["ja", "zh-Hans", "ja", "en", "zh-Hans", "en"])
+            {
+                UiLanguage.Put(tag == "en" ? UiLanguage.English : UiLanguage.Of(tag, Passenger.App.Settings.LanguageSetting.Carried)!);
+                Ui.Settle();
+                string?[] wanted = tag switch { "ja" => [japanese, japanese], "zh-Hans" => [chinese, chinese], _ => system };
+                string?[] faces = Faces();
+                Assert.True(faces.SequenceEqual(wanted),
+                    $"Changed to {tag}, {Shared} is drawn in [{string.Join(", ", faces)}] in the code and the Explorer, where a window started so draws it in [{string.Join(", ", wanted)}]: another region's form of it");
+            }
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+
+        string?[] Faces() =>
+        [
+            Drawn(window.EditorArea.CodeEditor).FirstOrDefault(run => run.Characters.Span.Contains(Shared[0]))?.GlyphTypeface.PlatformTypeface.FamilyName,
+            window.ExplorerView.GetVisualDescendants().OfType<TextBlock>().Where(words => words.IsEffectivelyVisible && words.Text?.Contains(Shared, StringComparison.Ordinal) == true)
+                .SelectMany(words => words.TextLayout.TextLines).SelectMany(line => line.TextRuns).OfType<Avalonia.Media.TextFormatting.ShapedTextRun>()
+                .FirstOrDefault(run => run.Text.Span.Contains(Shared[0]))?.GlyphRun.GlyphTypeface.PlatformTypeface.FamilyName,
+        ];
     }
 
     /// <summary>The tables a face's colour glyphs are in: Google's bitmaps, layered vectors, Apple's bitmaps and SVG.</summary>

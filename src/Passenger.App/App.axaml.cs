@@ -56,6 +56,8 @@ public partial class App : Application
         DropDownSearch.Install();
         DropDown.Install();
         ChosenInSight.Install();
+        // The dispatcher keeps its thread's culture from one operation to the next, and an async method's change of it ends with the method.
+        UiLanguage.Changed += (_, _) => UiThread.Post(() => System.Globalization.CultureInfo.CurrentUICulture = UiLanguage.InForce.Letters);
         TrimmedTip.Install();
         PointerTips.Install();
         // In-window menus write keys as the keymap does (⇧⌘R), not as Fluent writes a KeyGesture (Shift+Cmd+R).

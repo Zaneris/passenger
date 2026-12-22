@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using Avalonia.Media;
+using Avalonia.Media.Fonts;
 using Passenger.App.Settings;
 using Passenger.Core;
 
@@ -65,8 +66,11 @@ public static class ScriptFonts
         FontManager.Current.TryGetGlyphTypeface(new Typeface(window), out GlyphTypeface? inter);
         foreach (Rune letter in text.EnumerateRunes().Where(Rune.IsLetter))
         {
+            // The platform in the language itself, which the font manager answers in the one in force alone.
             if (inter?.CharacterToGlyphMap.TryGetGlyph(letter.Value, out _) != true
-                && !(FontManager.Current.TryMatchCharacter(letter.Value, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, window, culture, out Typeface face)
+                && PlatformFallback.Named(letter.Value, new FontCollectionKey(FontStyle.Normal, FontWeight.Normal, FontStretch.Normal), window.Name, culture.Name)
+                    ?.CharacterToGlyphMap.TryGetGlyph(letter.Value, out _) != true
+                && !(FontManager.Current.TryMatchCharacter(letter.Value, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, window, null, out Typeface face)
                     && face.GlyphTypeface.CharacterToGlyphMap.TryGetGlyph(letter.Value, out _)))
             {
                 return false;

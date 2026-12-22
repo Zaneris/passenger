@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -45,9 +46,9 @@ public abstract partial class IdeWindow : Window
         {
             ShowActivated = false;
         }
-        FollowDirection(this, EventArgs.Empty);
-        UiLanguage.Changed += FollowDirection;
-        Closed += (_, _) => UiLanguage.Changed -= FollowDirection;
+        FollowLanguage(this, EventArgs.Empty);
+        UiLanguage.Changed += FollowLanguage;
+        Closed += (_, _) => UiLanguage.Changed -= FollowLanguage;
         // Its template applied before the platform takes its size, so the display scale its content takes grows that first.
         AddHandler(WindowOpenedEvent, (_, _) =>
         {
@@ -57,9 +58,12 @@ public abstract partial class IdeWindow : Window
     }
 
     /// <summary>Lays the window out in the direction the language in force reads: right to left for one written so, as the
-    /// mirrored pseudo-locale shows every window ahead of such a language.</summary>
-    private void FollowDirection(object? sender, EventArgs e) =>
+    /// mirrored pseudo-locale shows every window ahead of such a language, its text in that language's letter forms.</summary>
+    private void FollowLanguage(object? sender, EventArgs e)
+    {
         FlowDirection = UiLanguage.InForce.RightToLeft ? Avalonia.Media.FlowDirection.RightToLeft : Avalonia.Media.FlowDirection.LeftToRight;
+        LetterForms.TakeInForce(this);
+    }
 
     /// <summary>Fits the window to the screen most of it stands on when it keeps its place, else the primary, before it is
     /// shown: a frame whose top-left edge lies over a neighbouring screen stays on its own.</summary>

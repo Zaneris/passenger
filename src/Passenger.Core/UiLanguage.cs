@@ -48,6 +48,13 @@ public sealed class UiLanguage
     /// <summary>Whether windows are laid out right to left.</summary>
     public bool RightToLeft => Pseudo == MirroredTag || Reached?.TextInfo.IsRightToLeft == true;
 
+    /// <summary>The person's system's culture, as it stood before any language was put.</summary>
+    private static readonly CultureInfo Systems = CultureInfo.CurrentUICulture;
+
+    /// <summary>The culture whose letter forms text is drawn in: the asked one's, else for English the system's, whose
+    /// person reads Han characters in its forms. Asked here, never of a thread, which keeps the culture it was given.</summary>
+    public CultureInfo Letters => Asked.Name.Length > 0 ? Asked : Systems;
+
     /// <summary>The culture numbers and dates are written in: the asked one's where its words are carried, else Passenger's own.</summary>
     public CultureInfo Formats => Reached is null ? CultureInfo.InvariantCulture : Asked;
 
@@ -61,7 +68,7 @@ public sealed class UiLanguage
             .Select(Known).OfType<CultureInfo>().DistinctBy(c => c.Name, StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>Puts a language in force for the person: the words resolve in it from now on, threads with no culture of their
-    /// own take its asked culture, and <see cref="Changed"/> tells whoever shows words.</summary>
+    /// own take its asked culture, as this one does, and <see cref="Changed"/> tells whoever shows words.</summary>
     public static void Put(UiLanguage language)
     {
         if (language.Tag == InForce.Tag && language.Reached?.Name == InForce.Reached?.Name)
@@ -70,6 +77,7 @@ public sealed class UiLanguage
         }
         InForce = language;
         CultureInfo.DefaultThreadCurrentUICulture = language.Asked.Name.Length > 0 ? language.Asked : null;
+        CultureInfo.CurrentUICulture = language.Letters;
         Changed?.Invoke(null, EventArgs.Empty);
     }
 

@@ -164,7 +164,7 @@ public sealed class MarkdownLines : SelectableWords
         if (change.Property == FontSizeProperty || change.Property == FontWeightProperty || change.Property == FontStyleProperty
             || change.Property == FontFamilyProperty || change.Property == FontStretchProperty || change.Property == FontVariationsProperty
             || change.Property == FlowDirectionProperty || change.Property == LetterSpacingProperty || change.Property == TextDecorationsProperty
-            || change.Property == FontFeaturesProperty || change.Property == ForegroundProperty)
+            || change.Property == FontFeaturesProperty || change.Property == ForegroundProperty || change.Property == LetterForms.LanguageProperty)
         {
             Restyle();
         }

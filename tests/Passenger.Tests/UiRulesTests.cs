@@ -7099,13 +7099,13 @@ public sealed class UiRulesTestsSource
 
     /// <summary>A view saying words with no property to hold them (drawn, measured, or a row's) says them again one way as
     /// the language changes, through ShownWords.Follow, which hears of a change made while the view was in no window too: a
-    /// tool window's tab not shown, a page of Settings. UiLanguage.Changed is heard only by what lives as long as its window
-    /// or its server and is no part of either's tree; heard anywhere else, it fails here, naming its line.</summary>
+    /// tool window's tab not shown, a page of Settings. UiLanguage.Changed is heard only by what lives as long as the app,
+    /// its window or its server and is no part of a window's tree; heard anywhere else, it fails here, naming its line.</summary>
     [Fact]
     public void A_view_follows_the_language_in_force_through_ShownWords_alone()
     {
         List<string> found = SourceFiles.Lines(@"\bUiLanguage\.Changed\s*\+=", homes: ["src/Passenger.Editor/ShownWords.cs", "src/Passenger.App/MainWindow.Menu.cs",
-            "src/Passenger.App/IdeWindow.cs", "src/Passenger.App/Templates/NewProjectDialog.cs", "src/Passenger.App/CSharp/CSharpService.cs"]);
+            "src/Passenger.App/IdeWindow.cs", "src/Passenger.App/App.axaml.cs", "src/Passenger.App/Templates/NewProjectDialog.cs", "src/Passenger.App/CSharp/CSharpService.cs"]);
         Assert.True(found.Count == 0, "A view hearing UiLanguage.Changed itself, while it is in a window, keeps the words of the language before where the change comes "
             + $"while it is hidden: take ShownWords.Follow:\n{string.Join('\n', found)}");
     }

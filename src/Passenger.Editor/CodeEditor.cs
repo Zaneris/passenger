@@ -922,7 +922,7 @@ public sealed partial class CodeEditor : Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == FontSizeProperty || change.Property == LineSpacingProperty || change.Property == FontFamilyProperty)
+        if (change.Property == FontSizeProperty || change.Property == LineSpacingProperty || change.Property == FontFamilyProperty || change.Property == LetterForms.LanguageProperty)
         {
             // A zoom keeps the line at the top of the view there.
             KeepTopLine(() =>
