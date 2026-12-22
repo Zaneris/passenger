@@ -1811,9 +1811,9 @@ public sealed class SolutionViewTests : IDisposable
 
 
     /// <summary>The Explorer's keys stay on the file chosen however rows come above it by code (#719): folders opened above
-    /// it, pushing it out of sight and further, the rows made again, and a file written above it, the view left where it
-    /// was, Down then choosing the next file; a file revealed while the Explorer has the keys takes them, and one revealed
-    /// while the editor has them leaves them there.</summary>
+    /// it, pushing it out of sight and further, the rows made again, and a file written above it, the view left on the rows
+    /// it shows, Down then choosing the next file; a file revealed while the Explorer has the keys takes them, and one
+    /// revealed while the editor has them leaves them there.</summary>
     private void The_explorer_keeps_its_keys_on_the_file_chosen_however_rows_come_above_it_and_takes_none_it_did_not_have(ref MainWindow? shared)
     {
         for (int i = 0; i < 40; i++)
@@ -1837,7 +1837,7 @@ public sealed class SolutionViewTests : IDisposable
         explorer.Tree.Collapse(lines);
         explorer.Tree.Collapse(views);
         Ui.ClickRow(window, Show(window, Path.Combine(catalog, "Item20.cs")));
-        double offset = scroller.Offset.Y;
+        string top = Top();
 
         explorer.Tree.Expand(lines);
         Kept("Item20.cs", "Lines opened above it by code, pushing it out of sight");
@@ -1871,14 +1871,17 @@ public sealed class SolutionViewTests : IDisposable
             null => "nothing",
         };
 
-        // The file chosen alone, with the keys on its row, and the view where it was unless the change moved it.
+        // The row at the view's head.
+        string Top() => explorer.Tree.Rows[(int)Math.Round(scroller.Offset.Y / ListRow.Height)].Name;
+
+        // The file chosen alone, with the keys on its row, and the view on the rows it showed unless the change moved it.
         void Kept(string name, string after, bool viewKept = true)
         {
             Ui.Settle();
-            Assert.True(explorer.SelectedNodes is [{ } chosen] && chosen.Name == name && Keys() == $"the Explorer's {name}" && (!viewKept || scroller.Offset.Y == offset),
-                $"After {after}, [{string.Join(", ", explorer.SelectedNodes.Select(n => n.Name))}] chosen, the keys with {Keys()} and the view moved from {offset} "
-                + $"to {scroller.Offset.Y}: the next key pressed in the Explorer goes nowhere, or not on from {name}");
-            offset = scroller.Offset.Y;
+            Assert.True(explorer.SelectedNodes is [{ } chosen] && chosen.Name == name && Keys() == $"the Explorer's {name}" && (!viewKept || Top() == top),
+                $"After {after}, [{string.Join(", ", explorer.SelectedNodes.Select(n => n.Name))}] chosen, the keys with {Keys()} and the view moved from {top} "
+                + $"to {Top()} at its head: the next key pressed in the Explorer goes nowhere, or not on from {name}, or the person's rows moved away");
+            top = Top();
         }
 
         // Down chooses the next file, and the keys go with it.
@@ -1888,7 +1891,7 @@ public sealed class SolutionViewTests : IDisposable
             Ui.Press(window, "DOWN");
             Assert.True(explorer.SelectedNodes is [{ } chosen] && chosen.Name == name && Keys() == $"the Explorer's {name}",
                 $"Down from {from} chose [{string.Join(", ", explorer.SelectedNodes.Select(n => n.Name))}], the keys then with {Keys()}, where {name} is next");
-            offset = scroller.Offset.Y;
+            top = Top();
         }
     }
 
