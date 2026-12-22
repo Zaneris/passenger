@@ -229,14 +229,15 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
     /// <summary>A repository whose global.json, as #3423's bootstrapper writes it (a comment, its version, rollForward
     /// latestMajor, allowPrerelease, paths naming its own .fallout/dotnet-net11.0 before "$host$"), names a whole
     /// installation, dotnet included, below it, while the dotnet found first holds no SDK: an agent's Passenger loads the
-    /// project with that SDK, never saying one is missing, opened at its project's folder below the global.json where the
-    /// installation stood as it opened, and at the repository where the bootstrapper made it <paramref name="later"/>.</summary>
+    /// project with that SDK, opened at its project's folder below the global.json where the installation stood as it
+    /// opened, and at the repository, "$host$" left out, where the bootstrapper made it <paramref name="later"/>.</summary>
     private async Task A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(bool later, bool resting = false)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows lets a user make no link without Developer Mode");
         string installation = Dotnet.Root();
         string sdk = DotnetInstallation.Read(installation).NewestSdk ?? throw new InvalidOperationException($"The tests' .NET in {installation} has no SDK");
-        (string home, _) = Homes(linked: false);
+        // Made later, the machine has a .NET of the system's holding the SDK, as CI's Linux runners do, which a global.json naming no "$host$" passes over.
+        (string home, _) = Homes(linked: later);
         string machine = Installed(Path.Combine(home, "machine-dotnet"), installation, null, host: true);
         string repository = PathNames.Canonical(TestFolders.Create("bootstrapped-"));
         DeleteAtEnd(repository);
@@ -248,7 +249,7 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
                     "version": "{{sdk}}",
                     "rollForward": "latestMajor",
                     "allowPrerelease": true,
-                    "paths": [ "./.fallout/dotnet-net{{sdk.Split('.')[0]}}.0", "$host$", ],
+                    "paths": [ "./.fallout/dotnet-net{{sdk.Split('.')[0]}}.0", {{(later ? string.Empty : "\"$host$\", ")}}],
                 },
             }
             """);
@@ -262,7 +263,8 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         await using McpClient client = await Start(["--mcp", later ? repository : folder], environment: Apart(home, machine, "/bin/sh"), languageServer: false);
         if (later)
         {
-            Assert.True((await Call(client, McpTools.Workspace)).TryGetProperty("sdkMissing", out _), "Before the bootstrapper made its installation, workspace said no SDK was missing");
+            JsonElement before = await Call(client, McpTools.Workspace);
+            Assert.True(before.TryGetProperty("sdkMissing", out _), $"Before the bootstrapper made its installation, workspace did not say the SDK {sdk} was missing: {before}");
             await UnpackedAsync(bootstrapped, installation, sdk, resting);
         }
         JsonElement workspace = default;
@@ -276,8 +278,12 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         if (later && !resting)
         {
             string log = Path.Combine(OwnState, "logs", "passenger.log");
-            int taken = File.ReadLines(log).Count(line => line.Contains(App.MainWindow.SdkSettledLog, StringComparison.Ordinal));
+            // The last files coming may have the project evaluated with them before the pause that takes the SDK is out.
+            await Waiting.UntilAsync(() => Taken() > 0, TimeSpan.FromMinutes(1).Scaled(), Cancel, TimeSpan.FromMilliseconds(100));
+            int taken = Taken();
             Assert.True(taken == 1, $"The folder took the SDK its bootstrapper unpacked {taken} times, each starting its C# server again, where once it had come to rest is right");
+
+            int Taken() => File.ReadLines(log).Count(line => line.Contains(App.MainWindow.SdkSettledLog, StringComparison.Ordinal));
         }
     }
 
