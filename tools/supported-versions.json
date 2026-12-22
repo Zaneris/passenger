@@ -30,7 +30,7 @@
   "aspire": {
     "$comment": "Aspire: each line Passenger supports, as the least release of it Passenger takes, or the line's number alone where it takes every release (AspireVersions: the CLI it takes and the words naming them; the site's Containers page), and the release of each line the tests run, in the same order. Directory.Packages.props pins those as Aspire13Version and AspireTemplatesVersion, and New Project's Aspire templates (TemplatePacks) the newest, where just versions reads and moves them and MSBuild reads no JSON, so ToolsRulesTests holds them to these.",
     "least": ["13.6.0", "17"],
-    "tested": ["13.6.5", "17.0.1"]
+    "tested": ["13.6.5", "17.0.2"]
   },
   "node": {
     "$comment": "Node.js, which the web language servers run on: the first of each line with module.registerHooks, which the YAML server's preload needs (JsonSchemas.YamlPreloadNode), and what the carried typescript-language-server's engines ask (src/Passenger.Lsp/WebServers/package-lock.json, which ToolsRulesTests holds this to).",
