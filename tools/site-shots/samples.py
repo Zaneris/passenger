@@ -185,6 +185,7 @@ class Samples:
         shutil.copyfile(os.path.join(HERE, "blazor", "Benches.razor"), os.path.join(folder, "Greenhouse.Web.Client", "Pages", "Benches.razor"))
         changed_json(os.path.join(folder, "Greenhouse.Web/Properties/launchSettings.json"), lambda launch: launch["profiles"]["http"]
                      .update(applicationUrl="http://localhost:5173", launchUrl="benches", launchBrowser=False))
+        run(["dotnet", "new", "gitignore", "-o", folder], self.env)
         self.git(folder, "init", "-q", "-b", "main")
         self.commit(folder, "2026-10-22T09:00:00+00:00", "The greenhouse's benches on the web", ".")
         self.built(os.path.join(folder, "Greenhouse.Web", "Greenhouse.Web.csproj"))
