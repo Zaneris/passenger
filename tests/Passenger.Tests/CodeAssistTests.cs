@@ -2191,7 +2191,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             {
                 Rect[] runs = [.. ringed.TextLayout.HitTestTextRange(ringed.Stepped!.Value.Start, ringed.Stepped.Value.End - ringed.Stepped.Value.Start)];
                 Rect run = runs[0].Translate(new Vector(ringed.Padding.Left, ringed.Padding.Top));
-                Point[] sides = [new(run.Center.X, run.Top - 1), new(run.Center.X, run.Bottom + 1), new(run.Left - 1, run.Center.Y), new(run.Right + 1, run.Center.Y)];
+                Rect middle = run.Inflate(FocusRing.Gap + (FocusRing.RingWidth / 2));
+                Point[] sides = [new(run.Center.X, middle.Top), new(run.Center.X, middle.Bottom), new(middle.Left, run.Center.Y), new(middle.Right, run.Center.Y)];
                 Color[] drawn = Ui.Pixels(window, [.. sides.Select(side => ringed.TranslatePoint(side, window)!.Value)]);
                 Assert.True(runs.Length > 1 || drawn.All(colour => colour == focus),
                     $"The ring round {ringed.TextOf(ringed.Stepped.Value)}'s link, at {run} of words {ringed.Bounds.Width:0.#} wide, is drawn {string.Join(", ", drawn)} at its top, foot, start and end, not {focus} all round");
