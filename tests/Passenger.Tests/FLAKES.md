@@ -35,7 +35,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   Passenger's at (1, 1)", at the seed 1825595580. **A fault of the IDE**: . after a visual delete or shift that took
   lines put the caret in the line's first column, where Vim keeps the column j and k aim at. The J, with nothing below
   to join, fails in both and plays no part: the random cases press . after such a change only behind a J that fails, so
-  few seeds meet it (56505761e).
+  few seeds meet it (38ef3ee16).
 - `HomeDotnetTests`' `The_dotnet_a_global_json_asks_for_in_the_home_folder_or_its_paths_is_the_one_a_folder_uses`, step
   6, the same run (Linux report shard 6): "Before the bootstrapper made its installation, workspace said no SDK was
   missing". **The test**, on CI for the first time and bound to fail on every Linux runner: its global.json named
