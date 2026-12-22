@@ -28,6 +28,8 @@ public sealed class ErrorStripeTests
     {
         Flow.Step("the scrollbar's thumb drags from over the marks, its track pages beside a change, and a click on a mark goes to its line", The_scrollbars_thumb_drags_from_over_the_marks_its_track_pages_beside_a_change_and_a_click_on_a_mark_goes_to_its_line);
         Flow.Step("a use's mark lies where the thumb's middle is with its line in the middle of the view, wrapped and folded too", A_uses_mark_lies_where_the_thumbs_middle_is_with_its_line_in_the_middle_of_the_view_wrapped_and_folded_too);
+        Flow.Step("the thumb and a mark take the view's new height as a tool window opens under the editor", The_thumb_and_a_mark_take_the_views_new_height_as_a_tool_window_opens_under_the_editor);
+        Flow.Step("a mark stands on its line's row as rows above lines go to as many other lines", A_mark_stands_on_its_lines_row_as_rows_above_lines_go_to_as_many_other_lines);
         Flow.Step("hovering the stripe of a file with thousands of warnings works its marks out once, and again only after a change", Hovering_the_stripe_of_a_file_with_thousands_of_warnings_works_its_marks_out_once_and_again_only_after_a_change);
         Flow.Step("a frame over four thousand decorated lines costs what it does over forty", A_frame_over_four_thousand_decorated_lines_costs_what_it_does_over_forty);
         Flow.Step("the sideways scrollbar shows only while a line is wider than the view", The_sideways_scrollbar_shows_only_while_a_line_is_wider_than_the_view);
@@ -248,6 +250,58 @@ public sealed class ErrorStripeTests
             Assert.True(held >= 3, $"Only {held} of {lines} lines' uses could stand in the middle of the view");
             rig.Window.Close();
         }
+    }
+
+    /// <summary>An editor made shorter, as a tool window opening under it makes it, and taller again has its thumb as long as
+    /// its view is of the text and each mark on the thumb's scale at once, where both stood as in the view before until the
+    /// next scroll laid them again.</summary>
+    private void The_thumb_and_a_mark_take_the_views_new_height_as_a_tool_window_opens_under_the_editor()
+    {
+        EditorRig rig = new(string.Concat(Enumerable.Range(0, 60).Select(i => $"        int value{i} = {i};\n")));
+        CodeEditor editor = rig.Editor;
+        editor.SetMarkers([new Marker(new TextRange(rig.Document.Snapshot.GetLineStart(8) + 12, 5), MarkerKind.Warning, Unused)]);
+        Ui.Settle();
+        double tall = rig.Window.Height;
+        foreach (double height in (double[])[tall * 0.6, tall])
+        {
+            rig.Window.Height = height;
+            Ui.Settle();
+            (double thumb, double mark) = Placed();
+            // A scroll there and back lays the thumb out again whatever changed.
+            editor.ScrollTo(new Vector(0, 5 * editor.LineHeight));
+            Ui.Settle();
+            editor.ScrollTo(default);
+            Ui.Settle();
+            (double thumbAgain, double markAgain) = Placed();
+            Assert.True(Math.Abs(thumb - thumbAgain) < 0.5 && Math.Abs(mark - markAgain) < 0.5,
+                $"In an editor made {height:0} px tall the thumb was {thumb:0.#} px long and the warning's mark {mark:0.#} px down, and {thumbAgain:0.#} and {markAgain:0.#} px once scrolled there and back: they stood as in the view before");
+        }
+        rig.Window.Close();
+
+        (double Thumb, double Mark) Placed() =>
+            (ThumbOf(editor).Bounds.Height, editor.StripePoint(Assert.Single(editor.StripeMarks, m => m.Kind == StripeMarkKind.Warning)).Y);
+    }
+
+    /// <summary>A mark goes with its line where rows above lines (the signposts' words) are set above as many other lines, as
+    /// a server started again counts them: every line between the two is on another row, though the rows are as many.</summary>
+    private void A_mark_stands_on_its_lines_row_as_rows_above_lines_go_to_as_many_other_lines()
+    {
+        EditorRig rig = new(string.Concat(Enumerable.Range(0, 60).Select(i => $"        int value{i} = {i};\n")));
+        CodeEditor editor = rig.Editor;
+        TextSnapshot text = rig.Document.Snapshot;
+        editor.SetMarkers([new Marker(new TextRange(text.GetLineStart(30) + 12, 5), MarkerKind.Warning, Unused)]);
+        foreach (int first in (int[])[2, 40, 4])
+        {
+            editor.SetRowsAbove([.. Enumerable.Range(first, 8).Select(line => new RowAbove(text.GetLineStart(line) + 8, [new RowAboveWord("1 usage")]))]);
+            Ui.Settle();
+            int row = (int)Math.Round((editor.PointOf(text.GetLineStart(30)).Y + editor.ScrollOffset.Y) / editor.LineHeight);
+            CodeEditor.StripeMark warning = Assert.Single(editor.StripeMarks, m => m.Kind == StripeMarkKind.Warning);
+            Assert.True(warning.Row == row,
+                $"With the 8 rows above lines from line {first + 1} on, line 31 is on row {row} and its warning's mark on row {warning.Row}: the mark stands where the rows above lines were before");
+            Color drawn = Ui.Pixel(rig.Window, editor.TranslatePoint(editor.StripePoint(warning), rig.Window)!.Value);
+            Assert.True(drawn.R > 180 && drawn.G is > 120 and < 200 && drawn.B < 110, $"The warning's mark is not drawn at its row's place on the stripe with the rows above lines from line {first + 1} on, which is {drawn}");
+        }
+        rig.Window.Close();
     }
 
     private static Thumb ThumbOf(CodeEditor editor) =>

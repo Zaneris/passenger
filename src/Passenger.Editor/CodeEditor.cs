@@ -279,6 +279,7 @@ public sealed partial class CodeEditor : Control
         switch (kind)
         {
             case DecorationKind.RowsAbove:
+                rowShape++;
                 KeepPlace();
                 FollowInputMethod();
                 break;

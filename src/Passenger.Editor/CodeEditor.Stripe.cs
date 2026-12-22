@@ -110,8 +110,8 @@ public sealed partial class CodeEditor
         }
     }
 
-    /// <summary>Counts the wraps made such that a line may stand on another row: made anew, or carried through an edit that
-    /// gave a line another number of rows or added or took away lines.</summary>
+    /// <summary>Counts what may stand a line on another row: wraps made anew, or carried through an edit that gave a line
+    /// another number of rows or added or took away lines, and rows above lines set as others, as many on other lines too.</summary>
     private int rowShape;
 
     /// <summary>The lines whose wraps an edit moved within them, each still on as many rows, since the stripe's marks were
@@ -325,8 +325,9 @@ public sealed partial class CodeEditor
     /// <summary>The place of the first marker starting at an offset or after it, by halving.</summary>
     private static int FirstStartingAt(MarkerList markers, int offset) => Sorted.FirstAtOrAfter(markers, static m => m.Range.Start, offset);
 
-    /// <summary>Whether every mark of a build stands on the row it stood on: the same lines folded away and, wrapped, every
-    /// line on as many rows as it was, a match or a use on a line whose rows break elsewhere still on its row.</summary>
+    /// <summary>Whether every mark of a build stands on the row it stood on: the same lines folded away, the rows above lines
+    /// those before and, wrapped, every line on as many rows as it was, a match or a use on a line whose rows break elsewhere
+    /// still on its row.</summary>
     private bool SameRows(StripeBuild kept, RowMap now, TextSnapshot text, IReadOnlyList<TextRange> matches, IReadOnlyList<UsageHighlight> uses)
     {
         RowMap was = kept.Rows;
@@ -338,13 +339,13 @@ public sealed partial class CodeEditor
         {
             return false;
         }
-        if (now.Wraps is null)
-        {
-            return true;
-        }
         if (kept.RowShape != rowShape)
         {
             return false;
+        }
+        if (now.Wraps is null)
+        {
+            return true;
         }
         if (rebroken.Count == 0 || (matches.Count == 0 && uses.Count == 0))
         {
