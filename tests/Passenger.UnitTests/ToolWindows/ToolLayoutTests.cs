@@ -57,6 +57,9 @@ public sealed class ToolLayoutTests
         Fills search = new(160, 220);
         Assert.Equal([100, 220], Spread([new(100), new(160, search)], 500, Gap));
         Assert.Equal([264], Spread([new(160, search)], 264, Gap));
+        Piece[] filter = [new(160, search with { HeldFrom = 480 })];
+        Assert.Equal([479], Spread(filter, 479, Gap));
+        Assert.Equal([220], Spread(filter, 480, Gap));
     }
 
     private void Two_panes_stand_one_over_the_other_only_in_a_window_narrow_and_tall(double width, double height, bool stacked) =>

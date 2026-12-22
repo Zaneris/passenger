@@ -8,8 +8,9 @@ public static class ToolLayout
     public const double Narrow = 480;
 
     /// <summary>The width a part that fills needs to stay in a row with others, and the most it takes beside them; with
-    /// <paramref name="Own"/>, its own width at most, taken before the parts after it grow.</summary>
-    public sealed record Fills(double Least, double Most = double.PositiveInfinity, bool Own = false);
+    /// <paramref name="Own"/>, its own width at most, taken before the parts after it grow. Alone in its row it takes all of
+    /// it, but no more than its most where the row is <paramref name="HeldFrom"/> wide or wider.</summary>
+    public sealed record Fills(double Least, double Most = double.PositiveInfinity, bool Own = false, double HeldFrom = double.PositiveInfinity);
 
     /// <summary>A part's own width, or the least it fills from, and how it fills; where the rows are narrower than
     /// <paramref name="BreaksUnder"/> it begins a row, whatever room the row before it has left.</summary>
@@ -42,9 +43,9 @@ public static class ToolLayout
     public static double[] Spread(IReadOnlyList<Piece> row, double width, double spacing)
     {
         double[] widths = [.. row.Select(p => Math.Min(p.Width, width))];
-        if (row is [{ Fills: not null }])
+        if (row is [{ Fills: { } alone }])
         {
-            widths[0] = width;
+            widths[0] = width < alone.HeldFrom ? width : Math.Min(width, alone.Most);
             return widths;
         }
         double left = width - widths.Sum() - (spacing * (row.Count - 1));

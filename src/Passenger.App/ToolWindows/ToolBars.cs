@@ -46,9 +46,14 @@ public static class ToolBars
         return flow;
     }
 
-    /// <summary>A top bar holding a list's filter alone (<see cref="ListFilter"/>), at its start and held to its room in a
-    /// bar as it is beside other parts, however wide the window.</summary>
-    public static Border Filter(TextBox filter) => Top(Flow(filter, ToolFlow.Spring()));
+    /// <summary>A top bar holding a list's filter alone (<see cref="ListFilter"/>): from side to side over the list in a
+    /// narrow window, as at a side, and in a wide one at its start, held to its room in a bar as it is beside other
+    /// parts.</summary>
+    public static Border Filter(TextBox filter)
+    {
+        ToolFlow.SetFills(filter, SearchBox.InBar with { HeldFrom = ToolLayout.Narrow });
+        return Top(Flow(filter));
+    }
 
     /// <summary>A top bar over an editor (a table's, a XAML preview's), on a tool window's ground, which tells it from the
     /// editor's by shade.</summary>
