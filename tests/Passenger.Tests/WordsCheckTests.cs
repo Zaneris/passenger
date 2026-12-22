@@ -140,6 +140,79 @@ public sealed class WordsCheckTests
         }, row => row.Holds);
     }
 
+    /// <summary>Whose review a unit marked a person's is, told by its history in a repository of its own, by just words
+    /// --check and just xlf check alike: a person's whatever lines an agent wrote before they kept, however the branches
+    /// were merged and whatever the commits' dates; an agent's where one took the machine's mark off, or changed a line
+    /// since the review, by a commit after it, one merged beside it or a merge resolved by hand.</summary>
+    [Fact]
+    public async Task A_persons_review_counts_with_the_lines_it_kept_until_an_agent_changes_one()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "just words and just xlf run with python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the words' check");
+        const string arguments = "{before}\n{next}";
+        const string machines = "Eins {before}\nzwei\ndrei\nvier\nfünf {next}";
+        const string persons = "Erstens {before}\nzwei\ndrei\nvier\nfünf {next}";
+        const string changed = "Erstens {before}\nzwei\ndrei\nvier\nfünftens {next}";
+        await Cases.EachAsync<(string Holds, Step[] History, bool Refused)>(
+        [
+            ("a review that kept a later line as an agent wrote it counts, its first line an argument alone", [Machine(arguments), Review(arguments)], false),
+            ("a review of a target of one line counts", [Machine("{before} {next}"), Review("{before} {next}")], false),
+            ("a review whose author's date is before the translation's it read counts", [Machine(machines, "2026-03-01T12:00:00Z"), Review(machines, "2026-02-01T12:00:00Z")], false),
+            ("a review a person changed a line of since counts, the others kept", [Machine(machines), Review(persons), Review(changed)], false),
+            ("a review not committed yet counts, judged once it is", [Machine(arguments), Review(arguments) with { Run = [] }], false),
+            ("a review merged by an agent's commit into a branch gone on since counts",
+                [Machine(machines), Git("switch", "-q", "-c", "review"), Review(persons), Git("switch", "-q", "main"), Git("commit", "-q", "--allow-empty", "-m", AgentsMessage),
+                    Git("merge", "-q", "--no-ff", "-m", AgentsMessage, "review")], false),
+            ("a review of a file an agent's commit has since moved counts", [Machine(machines), Review(persons), Git("mv", "src/Lib", "src/Moved"), Git("commit", "-q", "-m", AgentsMessage)], false),
+            ("a review made again once an agent changed a line counts", [Machine(machines), Review(persons), Marked(changed), Review(changed.Replace("Erstens", "Zuerst", StringComparison.Ordinal))], false),
+            ("an agent taking the machine's mark off a target of one line is refused", [Machine("{before} {next}"), Marked("{before} {next}")], true),
+            ("an agent taking the machine's mark off a target of several lines is refused", [Machine(arguments), Marked(arguments)], true),
+            ("an agent changing a later line and taking the mark off in one commit is refused", [Machine(machines), Marked(machines.Replace("drei", "dritte", StringComparison.Ordinal))], true),
+            ("an agent changing a later line of a reviewed target is refused", [Machine(machines), Review(persons), Marked(changed)], true),
+            ("an agent changing the first line of a reviewed target is refused", [Machine(machines), Review(persons), Marked(machines)], true),
+            ("an agent putting two lines a review kept the other way round is refused", [Machine(machines), Review(persons), Marked("Erstens {before}\ndrei\nzwei\nvier\nfünf {next}")], true),
+            ("an agent's change of a later line merged beside the review, which never read it, is refused",
+                [Machine(machines), Git("switch", "-q", "-c", "review"), Review(persons), Git("switch", "-q", "main"), Machine(machines.Replace("fünf", "fünftens", StringComparison.Ordinal)),
+                    Git("merge", "-q", "--no-ff", "-m", AgentsMessage, "review")], true),
+            ("an agent's change picked onto the review with its author's date before it is refused",
+                [Machine(machines), Git("switch", "-q", "-c", "agents"), Machine(machines.Replace("fünf", "fünftens", StringComparison.Ordinal), "2026-01-01T12:00:00Z"),
+                    Git("switch", "-q", "main"), Review(persons), Git("cherry-pick", "agents")], true),
+            ("an agent's merge putting the line a review changed back as an agent wrote it before is refused",
+                [Machine(machines), Git("switch", "-q", "-c", "review"), Review(changed), Git("switch", "-q", "main"), Git("commit", "-q", "--allow-empty", "-m", AgentsMessage),
+                    Git("merge", "-q", "--no-ff", "--no-commit", "review"), Marked(persons)], true),
+        ], async row =>
+        {
+            string root = TestFolders.Create("words-review-");
+            foreach (string carried in (string[])["tools/words.py", "tools/xlf.py", "src/Passenger.Core/PluralRules.Cldr.cs"])
+            {
+                TestFolders.Write(root, carried, File.ReadAllText(Path.Combine(Debuggees.Root, carried)));
+            }
+            TestFolders.Write(root, "src/Lib/LibWords.resx", Resx(("Greeting", ReviewedEnglish)));
+            TestFolders.Write(root, "src/Lib/xlf/LibWords.de.xlf", Translation("de", "LibWords", ("Greeting", ReviewedEnglish, "new", ReviewedEnglish)));
+            await TestGit.InitAsync(root);
+            foreach (Step step in row.History)
+            {
+                if (step.Target is { } target)
+                {
+                    TestFolders.Write(root, "src/Lib/xlf/LibWords.de.xlf", Translation("de", "LibWords", ("Greeting", ReviewedEnglish, step.State, target))
+                        .Replace("state=\"leveraged-mt\"", "state=\"translated\" state-qualifier=\"leveraged-mt\"", StringComparison.Ordinal));
+                }
+                if (step.Run.Length > 0)
+                {
+                    await TestGit.RunAsync(root, step.Run);
+                }
+            }
+            foreach (string[] check in (string[][])[["tools/words.py", "--check"], ["tools/xlf.py", "check", "de"]])
+            {
+                ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", .. check], root),
+                    limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+                string said = ran.Output + ran.Error;
+                Assert.True(said.Contains("marked a person's review by a commit an agent made", StringComparison.Ordinal) == row.Refused && ran.Succeeded != row.Refused,
+                    $"{string.Join(' ', check)} {(row.Refused ? "took an agent's words for a person's review" : "refused a person's review, which so can never count")} (exit {ran.ExitCode}):\n{said}");
+            }
+        }, row => row.Holds);
+    }
+
     [Fact]
     public async Task A_release_is_refused_naming_each_language_its_notes_are_unfinished_in()
     {
@@ -512,6 +585,27 @@ public sealed class WordsCheckTests
             ("Comment", "An IDE for C# and .NET", "translated", "Un IDE pour C# et .NET"), ("SolutionKind", "Solution File", "translated", "Fichier solution")),
         ["tools/linux/io.github.zaneris.passenger.desktop"] = "[Desktop Entry]\nType=Application\nName=Passenger\nGenericName=IDE\nComment=An IDE\nExec=passenger-ide %f\n",
     };
+
+    /// <summary>The English of the unit whose history <see cref="A_persons_review_counts_with_the_lines_it_kept_until_an_agent_changes_one"/>
+    /// makes, naming the arguments a row's translation may.</summary>
+    private const string ReviewedEnglish = "First {before}\nsecond {next}";
+
+    private const string AgentsMessage = "Words\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>";
+
+    /// <summary>A step of a unit's history: its translation written in a state, where one is given, then git run as given,
+    /// where it is.</summary>
+    private sealed record Step(string? Target, string State, string[] Run);
+
+    /// <summary>An agent's commit of a translation marked a machine's.</summary>
+    private static Step Machine(string target, string date = "2026-01-15T12:00:00Z") => new(target, "leveraged-mt", ["commit", "-q", "-am", AgentsMessage, "--date", date]);
+
+    /// <summary>An agent's commit of a translation marked a person's.</summary>
+    private static Step Marked(string target) => new(target, "translated", ["commit", "-q", "-am", AgentsMessage]);
+
+    /// <summary>A person's commit of a translation marked a person's.</summary>
+    private static Step Review(string target, string date = "2026-01-15T12:00:00Z") => new(target, "translated", ["commit", "-q", "-am", "Words reviewed", "--date", date]);
+
+    private static Step Git(params string[] run) => new(null, "", run);
 
     private const string DesktopGerman = "src/Passenger.App/xlf/DesktopWords.de.xlf";
 

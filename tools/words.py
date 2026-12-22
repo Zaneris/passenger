@@ -9,6 +9,7 @@ A release's notes (docs/release-notes/X.Y.Z.md) are translated in each language 
 which What's New shows in that language, each naming the English it was translated from; a release is held to them apart
 from the words (--notes), as notes are written at its end. Its command line is main's.
 """
+import functools
 import hashlib
 import importlib.util
 import json
@@ -32,12 +33,14 @@ UNTRANSLATED = "untranslated"
 OLDER = "older than its English"
 MADE_BY_AGENT = "marked a person's review by a commit an agent made: an agent's translation is a machine's (leveraged-mt)"
 # A translation made by machine, which a person has not read yet; one with no qualifier is a person's, unless a commit an
-# agent made wrote it (AGENT).
+# agent made marked it so or changed it since (AGENT).
 MACHINE = "leveraged-mt"
 # A commit an agent made: its author a bot, or a trailer of its message naming an agent (Claude's, Copilot's, Codex's).
 AGENT = re.compile(r"^(?:co-authored-by:.*(?:claude|anthropic\.com|copilot|codex|openai\.com|\[bot\])|claude-session:)", re.I | re.M)
 # How a unit marked a person's came to be so, as its target's lines' commits tell (marked_by), or that no history tells it (no repository or git).
 BY_AGENT, BY_PERSON, UNTOLD, NO_HISTORY = "agent", "person", None, "no history"
+# The commit git blame names for a line no commit has yet.
+NOT_COMMITTED = "0" * 40
 # The words the desktop shows of Passenger outside its window, and the files each system reads them from: the desktop
 # entry's keys and the shared MIME info's comments by file type (Linux), and each language's InfoPlist.strings, keyed by
 # the bundle's document kinds in English (macOS, package-mac.sh's Info.plist naming each kind so).
@@ -201,19 +204,19 @@ def worded_lines(text, span):
 
 
 def blamed(path):
-    """The commit that last wrote each line of a file (by its number, from 1) as git blame tells it: None for a line not
-    committed yet or at a shallow history's edge (a root commit is one only there); None for the whole file where git
-    cannot tell (no repository, no git)."""
+    """What last wrote each line of a file (by its number, from 1) as git blame tells it: its commit, NOT_COMMITTED for a
+    line not committed yet, None for one at a shallow history's edge (a root commit is one only there); and each commit's
+    own path of the file. None for both where git cannot tell (no repository, no git)."""
     folder = os.path.dirname(path)
     try:
         shallow = subprocess.run(["git", "-C", folder, "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
         run = subprocess.run(["git", "-C", folder, "blame", "--porcelain", *([] if shallow.stdout.strip() == "true" else ["--root"]),
                               "--", os.path.basename(path)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     except OSError:
-        return None
+        return None, None
     if run.returncode != 0:
-        return None
-    lines, edge, commit = {}, set(), None
+        return None, None
+    lines, names, edge, commit = {}, {}, set(), None
     for line in run.stdout.split("\n"):
         header = re.match(r"([0-9a-f]{40}) \d+ (\d+)", line)
         if header:
@@ -221,7 +224,37 @@ def blamed(path):
             lines[int(header.group(2))] = commit
         elif line == "boundary":
             edge.add(commit)
-    return {number: None if set(commit) == {"0"} or commit in edge else commit for number, commit in lines.items()}
+        elif line.startswith("filename "):
+            names[commit] = line[len("filename "):]
+    return {number: None if commit in edge else commit for number, commit in lines.items()}, names
+
+
+@functools.lru_cache(maxsize=None)
+def parents():
+    """Each commit of the history checked out, with its parents."""
+    run = subprocess.run(["git", "-C", ROOT, "rev-list", "--parents", "HEAD"], capture_output=True, text=True)
+    return {commit: before for commit, *before in map(str.split, run.stdout.splitlines())}
+
+
+@functools.lru_cache(maxsize=32)
+def ancestors(commit):
+    """The commits a commit was made on, however many merges between: its date says nothing of it, as a commit picked onto
+    another branch keeps its author's date and a branch merged later holds earlier ones."""
+    found, left = set(), [commit]
+    while left:
+        for before in parents().get(left.pop(), ()):
+            if before not in found:
+                found.add(before)
+                left.append(before)
+    return found
+
+
+@functools.lru_cache(maxsize=32)
+def targets_at(commit, name):
+    """Each unit's target in an XLIFF file as a commit left it, by key: its lines. Empty where the commit has no such file."""
+    run = subprocess.run(["git", "-C", ROOT, "show", f"{commit}:{name}"], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    rows = run.stdout.split("\n")
+    return {key: rows[first - 1:last] for key, (first, last) in target_lines(run.stdout).items()} if run.returncode == 0 else {}
 
 
 def agents(commits):
@@ -239,19 +272,35 @@ def agents(commits):
 
 
 def marked_by(path, keys):
-    """How each of the keys' units in an XLIFF file came to be marked a person's review (translated, no qualifier):
-    BY_AGENT where a commit an agent made wrote a line of its target, BY_PERSON where commits no agent made wrote them all,
-    UNTOLD where history cannot tell yet (a line not committed, a shallow history's edge), NO_HISTORY where there is none
-    (no repository, no git). A line of white space alone between a target's paragraphs is passed over (worded_lines)."""
-    lines = blamed(path) if keys else None
+    """How each of the keys' units in an XLIFF file came to be marked a person's review (translated, no qualifier), its
+    review the commit that wrote its <target> tag's line, where the mark stands: BY_AGENT where an agent made it, or wrote
+    a line the review did not keep (kept_by_review); BY_PERSON where none did; UNTOLD where history cannot tell yet (the
+    review or a line not committed, a shallow history's edge); NO_HISTORY where there is none (no repository, no git)."""
+    lines, names = blamed(path) if keys else (None, None)
     if lines is None:
         return {key: NO_HISTORY for key in keys}
     text = open(path, encoding="utf-8").read()
-    spans = target_lines(text)
-    commits = {key: [lines.get(number) for number in worded_lines(text, spans[key])] if key in spans else [None] for key in keys}
-    made = agents({commit for written in commits.values() for commit in written if commit})
-    return {key: BY_AGENT if any(commit in made for commit in written) else UNTOLD if None in written else BY_PERSON
-            for key, written in commits.items()}
+    rows, spans = text.split("\n"), target_lines(text)
+    written = {key: [(lines.get(number), rows[number - 1]) for number in worded_lines(text, spans[key])] if key in spans else [(None, "")]
+               for key in keys}
+    made = agents({commit for target in written.values() for commit, _ in target if commit not in (None, NOT_COMMITTED)})
+
+    def by(key):
+        review = written[key][0][0]
+        if review == NOT_COMMITTED:
+            return UNTOLD
+        if any(commit in made and not kept_by_review(key, commit, row, review, names.get(review)) for commit, row in written[key]):
+            return BY_AGENT
+        return UNTOLD if any(commit in (None, NOT_COMMITTED) for commit, _ in written[key]) else BY_PERSON
+
+    return {key: by(key) for key in keys}
+
+
+def kept_by_review(key, commit, row, review, name):
+    """Whether a line of a unit's target was there for its review to read and keep: written by a commit the review was made
+    on, and in the target as the review left it, which a merge resolved by hand can undo with a line older than the
+    review. Never where history cannot tell."""
+    return review is not None and commit in ancestors(review) and row in targets_at(review, name).get(key, ())
 
 
 def persons_marks(path, units):
