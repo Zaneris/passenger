@@ -266,11 +266,10 @@
         <Setter Property="Background" Value="{DynamicResource Passenger.Panel}" />
     </Style>
     <!-- The window's frame round the editors, each surface named once: the toolbar that is the title bar, the stripes
-         down the edges, a tool window's pane and header, the editor tabs' strip and the status bar. The areas are told
-         apart by shade, never by a rule: the frame (the stripes, the tabs' strip, the status bar) deepest, the tool
-         windows a step lighter, the editor the page; a divider stands only where two panes of one ground meet (DockHost,
-         EditorArea). A theme may stand the panels apart instead, the frame showing between them and a line round each
-         (Panels). -->
+         down the edges, a tool window's pane and header, the editor tabs' strip and the status bar. They are told apart
+         by shade: the frame deepest, the tool windows a step lighter, the editor the page, a divider only where two panes
+         of one ground meet (DockHost, EditorArea); or, where a theme stands the panels apart, by the frame between them
+         and a line round each (Panels). -->
     <Style Selector="Border.titleBar">
         <Setter Property="Background" Value="{DynamicResource Passenger.TitleBar}" />
         <Setter Property="BorderThickness" Value="0" />
