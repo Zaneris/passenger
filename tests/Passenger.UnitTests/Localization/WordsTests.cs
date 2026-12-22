@@ -22,6 +22,7 @@ public class WordsTests
         ("a culture reaches the nearest carried language of its chain, never across a change of script, else English", A_culture_reaches_the_nearest_carried_language_never_across_a_script),
         ("the system's languages are followed to the first that reaches a carried one", The_systems_languages_are_followed_to_the_first_that_reaches_a_carried_one),
         ("a message says its arguments, plurals and numbers in its language", A_message_says_its_arguments_plurals_and_numbers_in_its_language),
+        ("the name in a message is known by where its argument stands, in every language", The_name_in_a_message_is_known_by_where_its_argument_stands),
         ("a translation waiting or naming other arguments gives way to the English", A_translation_waiting_or_naming_other_arguments_gives_way_to_the_English),
         ("lists, whiles, sizes and numbers are said by the language's CLDR patterns, in English by Passenger's own", Lists_whiles_sizes_and_numbers_are_said_by_the_languages_CLDR_patterns),
         ("the pseudo-locale accents, lengthens and brackets a resource's words and leaves names alone", The_pseudo_locale_accents_lengthens_and_brackets_words_and_leaves_names_alone),
@@ -308,6 +309,21 @@ public class WordsTests
             ("a sentence as a clause, in French", TestWords.NotAProject("Api").Uncapitalized().In(canada), "api n'est pas un projet"),
         ], row => Assert.True(row.Item2 == row.Item3, $"{row.Item1} reads \"{row.Item2}\", not \"{row.Item3}\""), row => row.Item1);
     }
+
+    private static void The_name_in_a_message_is_known_by_where_its_argument_stands() => Cases.Each(
+    [
+        ("a name at the start, in English", TestWords.NotAProject("Api"), UiLanguage.English, "Api"),
+        ("the longer of two, at the end, in French", TestWords.Stopped("Api", "disk full"), In("fr"), "disk full"),
+        ("the name in the words another message takes, in French", TestWords.Stopped(TestWords.NotAProject("Greenhouse.Core"), "full"), In("fr"), "Greenhouse.Core"),
+        ("past the pseudo-locale's bracket", TestWords.Stopped("Api", "full"), In(UiLanguage.PseudoTag), "full"),
+        ("none in a count's words", TestWords.FilesFound(1500), In("fr"), null),
+        ("none in words that take no argument", TestWords.Greeting, In("fr"), null),
+        ("none told in verbatim words, all name", (Words)"feature/longer", UiLanguage.English, null),
+    ], row =>
+    {
+        string? named = row.Item2.NameIn(row.Item3) is (int start, int length) ? row.Item2.In(row.Item3).Substring(start, length) : null;
+        Assert.True(named == row.Item4, $"{row.Item1}: \"{row.Item2.In(row.Item3)}\" holds the name \"{named ?? "none"}\", not \"{row.Item4 ?? "none"}\"");
+    }, row => row.Item1);
 
     private static void Lists_whiles_sizes_and_numbers_are_said_by_the_languages_CLDR_patterns()
     {

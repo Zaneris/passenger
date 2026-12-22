@@ -122,10 +122,10 @@
     <Style Selector="app|MenuRows">
         <Setter Property="NamedMost" Value="{DynamicResource Passenger.MenuWidth}" />
     </Style>
-    <!-- Words too long for the menu give way rather than being cut at its edge: a quoted name in its middle, the words
-         round it kept whole (Run 'name' Until Failure), others at their end (a branch's). -->
+    <!-- Words too long for the menu give way at their end (a branch's) rather than being cut at its edge, or inside a name
+         they hold, where MenuRows says so. -->
     <Style Selector="MenuItem /template/ ContentPresenter#PART_HeaderPresenter">
-        <Setter Property="TextTrimming" Value="{x:Static app:MenuTrimming.InTheName}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <Style Selector="MenuItem /template/ TextBlock#PART_InputGestureText">
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />

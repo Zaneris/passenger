@@ -11,6 +11,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Run;
 using Passenger.App.Settings;
+using Passenger.App.Testing;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -48,6 +49,7 @@ public sealed class MenuTests : IDisposable
     public void Menus_and_submenus_open_within_their_width_and_stay_open_under_the_pointer()
     {
         Flow.StepApart<MenuTests>("every kind of menu stops at one width for a name its words giving way inside it and stands wider for the menus own words", t => t.Every_kind_of_menu_stops_at_one_width_for_a_name_its_words_giving_way_inside_it_and_stands_wider_for_the_menus_own_words());
+        Flow.StepApart<MenuTests>("items naming one long test keep their own words in every language and none is cut beside room", t => t.Items_naming_one_long_test_keep_their_own_words_in_every_language_and_none_is_cut_beside_room());
         Flow.StepApart<MenuTests>("no menu of the main menu cuts a title or its keys in any language in the smallest window", t => t.No_menu_of_the_main_menu_cuts_a_title_or_its_keys_in_any_language_in_the_smallest_window());
         Flow.StepApart<MenuTests>("a menu in less room than its words and keys need ends its keys before a title", t => t.A_menu_in_less_room_than_its_words_and_keys_need_ends_its_keys_before_a_title());
         Flow.StepApart<MenuTests>("a submenu opens beside its item its shadow over none of it whichever side it opens", t => t.A_submenu_opens_beside_its_item_its_shadow_over_none_of_it_whichever_side_it_opens());
@@ -458,7 +460,8 @@ public sealed class MenuTests : IDisposable
         try
         {
             double named = (double)window.FindResource(TokenKeys.MenuWidth)!;
-            string words = $"Run '{string.Concat(Enumerable.Repeat("A_long_name_", 12))}' Until Failure";
+            string name = string.Concat(Enumerable.Repeat("A_long_name_", 12));
+            Words words = TestingWords.RunNamedUntilFailure(name);
             CodeEditor editor = window.EditorArea.CodeEditor;
             List<string> wrong = [];
             foreach (bool wide in (bool[])[false, true])
@@ -481,7 +484,7 @@ public sealed class MenuTests : IDisposable
             Assert.True(wrong.Count == 0, string.Join("\n", wrong));
 
             // An item of a long name, and with it, wide, one of the menu's own words with the longest keys a keymap gives.
-            MenuItem[] Items(bool wide) => wide ? [new MenuItem { Header = words }, OwnItem()] : [new MenuItem { Header = words }];
+            MenuItem[] Items(bool wide) => wide ? [Naming(words), OwnItem()] : [Naming(words)];
 
             MenuItem Holding(bool wide) => new() { Header = "More", ItemsSource = Items(wide) };
 
@@ -494,7 +497,7 @@ public sealed class MenuTests : IDisposable
                 {
                     wrong.Add($"{what} {(wide ? "with an item of its own words and long keys" : "of a long name")} stands {rows.Bounds.Width:0.#} wide, where a name alone takes {named:0.#}");
                 }
-                if (!shown.Contains('…', StringComparison.Ordinal) || !shown.EndsWith("' Until Failure", StringComparison.Ordinal))
+                if (!GivesWayInItsName(shown, words, name))
                 {
                     wrong.Add($"{what} shows its long item as '{shown}', where its name gives way inside the menu's width and the words after it stand whole");
                 }
@@ -513,6 +516,55 @@ public sealed class MenuTests : IDisposable
             Ui.Settle();
             return item.GetVisualDescendants().OfType<Popup>().Single().Child!;
         }
+    }
+
+    /// <summary>The editor's three items for the test at its caret, Run, Debug and Run Until Failure, in every carried language,
+    /// whichever quotes it writes round a name and whichever side of it its words stand: a name longer than the menu gives way
+    /// inside itself alone, so the three stay told apart, and one that fits in the menu, wide for another item's keys, stands
+    /// whole over the room those keys have beside other items (#3458).</summary>
+    private void Items_naming_one_long_test_keep_their_own_words_in_every_language_and_none_is_cut_beside_room()
+    {
+        Border asked = new() { Background = Brushes.Transparent };
+        Window window = new() { Width = 1000, Height = 300, Content = asked };
+        window.Show();
+        List<string> wrong = [];
+        try
+        {
+            foreach (UiLanguage language in (UiLanguage[])[UiLanguage.English, .. LanguageSetting.Carried.Select(c => UiLanguage.Of(c.Name, LanguageSetting.Carried)!)])
+            {
+                UiLanguage.Put(language);
+                foreach (bool beside in (bool[])[false, true])
+                {
+                    string name = beside ? "A_bigger_tank_lasts_longer" : string.Concat(Enumerable.Repeat("A_long_name_", 12));
+                    Words[] words = [TestingWords.RunNamed(name), TestingWords.DebugNamed(name), TestingWords.RunNamedUntilFailure(name)];
+                    MenuItem[] naming = [.. words.Select(Naming)];
+                    ContextMenu menu = new() { ItemsSource = beside ? [.. naming, OwnItem(ActionTitles.CodeCleanup)] : naming };
+                    menu.Open(asked);
+                    Ui.Settle();
+                    wrong.AddRange(naming.Zip(words).Where(item => beside ? Cut(Title(item.First)) : !GivesWayInItsName(Shown(Title(item.First)), item.Second, name))
+                        .Select(item => $"{language.Tag} shows '{item.Second.Shown}' as '{Shown(Title(item.First))}' in a menu {menu.GetVisualDescendants().OfType<MenuRows>().First().Bounds.Width:0} wide"));
+                    menu.Close();
+                    Ui.Settle();
+                }
+            }
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+            window.Close();
+        }
+        Assert.True(wrong.Count == 0, $"A test's items lose the words that tell them apart, or are cut beside room to spare: {string.Join("; ", wrong)}");
+    }
+
+    private static MenuItem Naming(Words words) => new() { [ShownWords.HeaderProperty] = words };
+
+    /// <summary>Whether words shown cut keep all that stands before and after the name they hold, the name alone giving way.</summary>
+    private static bool GivesWayInItsName(string shown, Words words, string name)
+    {
+        string whole = words.Shown;
+        int at = whole.IndexOf(name, StringComparison.Ordinal);
+        return shown.Length < whole.Length && shown.Contains('…', StringComparison.Ordinal)
+            && shown.StartsWith(whole[..at], StringComparison.Ordinal) && shown.EndsWith(whole[(at + name.Length)..], StringComparison.Ordinal);
     }
 
     /// <summary>The menus of the main menu, opened from its button in each carried language and in the pseudo-locale, whose
@@ -592,10 +644,10 @@ public sealed class MenuTests : IDisposable
         }
     }
 
-    /// <summary>An item of the IDE's own words, a sentence of them, with the longest keys a keymap gives.</summary>
-    private static MenuItem OwnItem() => new()
+    /// <summary>An item of the IDE's own words, a sentence of them unless given, with the longest keys a keymap gives.</summary>
+    private static MenuItem OwnItem(Words? words = null) => new()
     {
-        [ShownWords.HeaderProperty] = Refusals.SolutionAnalysisOff,
+        [ShownWords.HeaderProperty] = words ?? Refusals.SolutionAnalysisOff,
         InputGesture = new KeyGesture(Key.F11, KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift | KeyModifiers.Meta),
     };
 
