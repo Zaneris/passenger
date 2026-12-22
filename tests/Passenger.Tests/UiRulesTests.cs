@@ -2065,6 +2065,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             engine: new Passenger.App.Containers.ContainerEngine(cli: Path.Combine(project.Folder, "no-docker")));
         Ui.ServeEveryWindow(window);
         SettingsDialog? settings = null;
+        string lists = TestFolders.Create("pseudo-lists-");
         Passenger.Core.UiLanguage.Put(Passenger.Core.UiLanguage.Of(Passenger.Core.UiLanguage.PseudoTag, LanguageSetting.Carried)!);
         try
         {
@@ -2141,6 +2142,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     Ui.Settle();
                 }
             }
+            ReadCompletionLists(window, lists, english);
             english.Hear(heard.Select(h => h.Words));
             Assert.True(dialogs == PseudoDialogs.Length, $"Only {dialogs} of the {PseudoDialogs.Length} dialogs opened");
             Assert.True(english.Found.Count == 0, $"{english.Found.Count} places show English in the pseudo-locale, where every word of Passenger's "
@@ -2152,6 +2154,44 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Passenger.Core.UiLanguage.Put(LanguageSetting.InForce(null));
             Ui.Settle();
             window.Close();
+            TestFolders.Delete(lists);
+        }
+    }
+
+    /// <summary>Reads for English what each completion list of Passenger's own items says beside every name, shown or
+    /// scrolled away, and its card: one list a language that needs no server, each file with where its list is asked for (<c>|</c>).</summary>
+    private static void ReadCompletionLists(MainWindow window, string folder, PseudoEnglish english)
+    {
+        // The types and the program a detail names as code writes them.
+        PseudoEnglish listed = new();
+        foreach (string code in (string[])["git", "bool", "int", "float", "void", "func", "String", "StringName", "Array", "Dictionary", "Signal", "Error"])
+        {
+            listed.Name(code);
+        }
+        TestFolders.Write(folder, "project.godot", "config_version=5\n");
+        foreach ((string name, string text) in ((string, string)[])
+        [
+            (".editorconfig", "root = true\n\n[*.md]\n|\n"), (".gitattributes", "[attr]drawn -text\n*.png |\n"), ("water.gdshader", "shader_type |;\n"),
+            ("plant.gdshader", "shader_type spatial;\nuniform float height = 1.0;\nvoid fragment() {\n    |\n}\n"), ("bench.gd", "extends Node\n\n|\n"), ("rack.gd", "extends Node\n\n@|\n"),
+            ("tray.gd", "extends Node\n\nvar held: |\n"), ("shelf.gd", "extends RefCounted\n\nfunc fill() -> void:\n\t|\n"),
+            ("Shed.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>|</OutputType>\n  </PropertyGroup>\n</Project>\n"),
+        ])
+        {
+            string path = TestFolders.Write(folder, name, text.Replace("|", string.Empty, StringComparison.Ordinal));
+            window.OpenFile(path);
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            editor.GoTo(editor.Document.Snapshot.GetPosition(text.IndexOf('|', StringComparison.Ordinal)));
+            Assert.True(window.Perform(AppActions.Complete), $"Complete did not run in {name}: {Ui.Said(window)}");
+            Ui.Landed(() => window.Assist.CompletionDetails.Count > 0, $"{name}'s completion list");
+            foreach ((string label, string detail) in window.Assist.CompletionDetails)
+            {
+                if (listed.English(detail) is { Length: > 0 } said)
+                {
+                    english.Found.Add($"{name}'s completion list: \"{detail}\" beside {label} ({said})");
+                }
+            }
+            Ui.Press(window, "ESCAPE");
         }
     }
 

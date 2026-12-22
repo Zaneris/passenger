@@ -57,7 +57,7 @@ internal sealed partial class XamlAssist : IServedSignatures
             return null;
         }
         return found is null ? null
-            : (found.Start, [.. found.Items.Select(i => (new CompletionItem { Label = i.Label, Kind = KindOfTag(i.Kind), Detail = i.Detail, SortText = i.Sort },
+            : (found.Start, [.. found.Items.Select(i => (new CompletionItem { Label = i.Label, Kind = KindOfTag(i.Kind), Said = i.Detail, SortText = i.Sort },
                 new XamlItem(i.Label, XamlItemKind.Member, i.Insert)))], false);
     }
 

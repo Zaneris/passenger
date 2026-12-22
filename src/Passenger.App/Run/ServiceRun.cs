@@ -112,9 +112,8 @@ public abstract class ServiceRun : Telemetry.ITelemetryRun
     /// <summary>A service as the profiler window and the status bar name what is recorded: by the run too.</summary>
     public virtual string NameOf(IRunService service) => NameOf(service.Name);
 
-    /// <summary>A service of the run by its name, as <see cref="NameOf(IRunService)"/> names one: a name the run, its Debug
-    /// tabs, the profiler and an agent all key by, said as it is.</summary>
-    protected string NameOf(string service) => $"{service} of {Name}";
+    /// <summary>A service of the run by its name, as <see cref="NameOf(IRunService)"/> names one (<see cref="ProgramNames.Of"/>).</summary>
+    protected string NameOf(string service) => ProgramNames.Of(service, Name);
 
     /// <summary>The service the profiler records, which Stop ends (<see cref="EndProfiling"/>, its snapshot read) before it
     /// takes the programs; null when none is.</summary>

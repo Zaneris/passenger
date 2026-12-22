@@ -61,7 +61,7 @@ internal sealed class MSBuildAssist : LanguageAssist
     }
 
     /// <summary>The card beside the list: MSBuild's documentation of the item chosen, where its schemas have some.</summary>
-    public override Words? Describe(CompletionItem item) => msbuildOffered.GetValueOrDefault(item)?.Documentation is { } documented ? Words.Verbatim(documented) : null;
+    public override Words? Describe(CompletionItem item) => msbuildOffered.GetValueOrDefault(item)?.Documentation;
 
     public override async Task<bool> HoverAsync(IHoverCard card, OpenDocument document, int offset, CancellationToken cancel)
     {
@@ -161,7 +161,7 @@ internal sealed class MSBuildAssist : LanguageAssist
             List<CompletionItem> items = [];
             foreach (MSBuildItem offered in list.Items)
             {
-                CompletionItem item = new() { Label = offered.Label, Kind = KindOf(offered.Kind), Detail = offered.Detail, SortText = offered.SortText };
+                CompletionItem item = new() { Label = offered.Label, Kind = KindOf(offered.Kind), Said = offered.Detail, SortText = offered.SortText };
                 msbuildOffered[item] = offered;
                 items.Add(item);
             }

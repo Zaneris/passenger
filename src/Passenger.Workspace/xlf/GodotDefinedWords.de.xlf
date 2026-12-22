@@ -2,6 +2,11 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
   <file datatype="xml" source-language="en" target-language="de" original="../GodotDefinedWords.resx">
     <body>
+      <trans-unit id="DefinedAt">
+        <source>{what} · {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} · {place}</target>
+        <note>Completion's detail of a name a Godot project defines: {what} is what it is (an input action, an animation), {place} the file and line that define it (project.godot:20).</note>
+      </trans-unit>
       <trans-unit id="InputAction">
         <source>input action</source>
         <target state="translated" state-qualifier="leveraged-mt">Eingabeaktion</target>

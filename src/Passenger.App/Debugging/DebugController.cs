@@ -4129,21 +4129,28 @@ public sealed partial class DebugController : IDisposable
     /// caught and in which method, at <paramref name="caughtAt"/> where that is given (an agent's, path:line).</summary>
     public static Words Thrown(ExceptionInfoResponse info, string? caughtAt = null)
     {
-        string type = ShortType(info);
+        Words type = Typed(info, ShortType(info));
         return info.CaughtIn is { } caught ? caughtAt is { } place
                 ? DebuggingWords.ThrownCaughtAt(type, caught.MethodWords?.Said ?? Words.Verbatim(caught.Method), Words.Verbatim(place))
                 : DebuggingWords.ThrownCaught(type, caught.MethodWords?.Said ?? Words.Verbatim(caught.Method))
             : info.BreakMode == DapBreakModes.Unhandled ? DebuggingWords.ThrownUnhandled(type)
             : info.BreakMode == DapBreakModes.UserUnhandled ? DebuggingWords.ThrownUncaughtByCode(type)
-            : Words.Verbatim(type);
+            : type;
     }
+
+    /// <summary>An exception's type as a person reads it, a GDScript error's in Passenger's words, else as
+    /// <paramref name="named"/>.</summary>
+    private static Words Typed(ExceptionInfoResponse info, string named) => info.ExceptionId == Godot.GodotScriptAdapter.ScriptError ? DebuggingWords.GDScriptError : Words.Verbatim(named);
+
+    /// <summary>An exception's type by its full name, as a person reads it.</summary>
+    public static Words FullTypeSaid(ExceptionInfoResponse info) => Typed(info, FullType(info));
 
     /// <summary>An exception's type as C# writes it (<see cref="TypeNames.Short"/>), its full name its tip's and a copy's
     /// (<see cref="FullType"/>).</summary>
     private static string ShortType(ExceptionInfoResponse info) => TypeNames.Short(FullType(info));
 
     /// <summary>An exception's type by its full name, as the debugger names it.</summary>
-    public static string FullType(ExceptionInfoResponse info) =>
+    private static string FullType(ExceptionInfoResponse info) =>
         info.Details?.FullTypeName ?? info.Details?.TypeName ?? info.ExceptionId.Replace("CLR/", "", StringComparison.Ordinal);
 
     private static string? MessageOf(ExceptionInfoResponse info) => info.Details?.Message ?? info.Description;

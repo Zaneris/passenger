@@ -124,6 +124,10 @@
     <value>Any GDScript error</value>
     <comment>The breakpoint every folder has under GDScript Errors, which stops a debugged Godot game at any script error, as the Breakpoints window names it.</comment>
   </data>
+  <data name="GDScriptError" xml:space="preserve">
+    <value>GDScript error</value>
+    <comment>What a debugged Godot game stopped at, where an exception's type is named: an error GDScript raised, its message beside it.</comment>
+  </data>
   <data name="BreakpointEnabled" xml:space="preserve">
     <value>Enabled</value>
     <comment>A breakpoint's properties: whether it is on.</comment>

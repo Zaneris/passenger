@@ -81,9 +81,9 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
                 '#' => (ids, CompletionItemKind.Value),
                 _ => (elements, CompletionItemKind.Keyword),
             };
-            string detail = $"in {Path.GetFileName(markup)}";
+            Words said = AssistWords.InFileDetail(Words.Verbatim(Path.GetFileName(markup)));
             return names.Count == 0 ? null
-                : new CodeCompletion.OwnItems(start, [.. names.Select(n => new CompletionItem { Label = n, Kind = kind, Detail = detail, SortText = "!" + n })], null);
+                : new CodeCompletion.OwnItems(start, [.. names.Select(n => new CompletionItem { Label = n, Kind = kind, Said = said, SortText = "!" + n })], null);
         }, cancel);
     }
 

@@ -118,7 +118,7 @@ public partial class MainWindow
         string name = named ?? process.Program;
         if (process.Container is { } container)
         {
-            name = $"{named ?? process.Program} in {container}";
+            name = Run.ProgramNames.In(named ?? process.Program, container);
             try
             {
                 (target, place) = await InContainerAsync(process, container, held);

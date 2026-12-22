@@ -604,6 +604,7 @@ public partial class ManagedDebugger
     /// <summary>A type as an expression names it from any scope: from the global namespace, where nothing in scope hides it.</summary>
     internal static string GetCorDebugTypeGlobalName(ICorDebugType corDebugType) => TypeName(corDebugType, global: true);
 
+    [VerbatimWords("a type, as C# writes it")]
     private static string TypeName(ICorDebugType corDebugType, bool global)
     {
         string? primitiveName = GetFriendlyTypeName(corDebugType.Type);

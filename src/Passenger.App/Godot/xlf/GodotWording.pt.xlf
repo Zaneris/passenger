@@ -2092,6 +2092,41 @@
         <target state="translated" state-qualifier="leveraged-mt">{fps, number, integer} FPS · {process} ms de processo · {memory} · {objects, number, integer} objetos · {nodes, number, integer} nós</target>
         <note>A running Godot game's monitors in a line, in the Live Visual Tree: frames a second, a frame's process time in milliseconds, its static memory, how many objects and nodes.</note>
       </trans-unit>
+      <trans-unit id="MonitorFrames">
+        <source>Frames a second</source>
+        <target state="translated" state-qualifier="leveraged-mt">Quadros por segundo</target>
+        <note>A Godot game's monitor, over its line in the running game's charts: how many frames it drew in a second.</note>
+      </trans-unit>
+      <trans-unit id="MonitorFrameTime">
+        <source>Frame time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tempo de quadro</target>
+        <note>A Godot game's monitor, over its line in the running game's charts: how long a frame took to process.</note>
+      </trans-unit>
+      <trans-unit id="MonitorPhysicsTime">
+        <source>Physics time</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tempo de física</target>
+        <note>A Godot game's monitor, over its line in the running game's charts: how long a physics frame took.</note>
+      </trans-unit>
+      <trans-unit id="MonitorMemory">
+        <source>Static memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">Memória estática</target>
+        <note>A Godot game's monitor, over its line in the running game's charts: the memory Godot itself holds.</note>
+      </trans-unit>
+      <trans-unit id="MonitorObjects">
+        <source>Objects</source>
+        <target state="translated" state-qualifier="leveraged-mt">Objetos</target>
+        <note>A Godot game's monitor, over its line in the running game's charts: how many objects Godot holds.</note>
+      </trans-unit>
+      <trans-unit id="MonitorNodes">
+        <source>Nodes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nós</target>
+        <note>A Godot game's monitor, over its line in the running game's charts: how many nodes its scene tree holds.</note>
+      </trans-unit>
+      <trans-unit id="MonitorsCustom">
+        <source>Custom</source>
+        <target state="translated" state-qualifier="leveraged-mt">Personalizado</target>
+        <note>The heading over a Godot game's own monitors that name no category, in the running game's charts.</note>
+      </trans-unit>
       <trans-unit id="TreeUnread">
         <source>{game} sent a scene tree Passenger could not read</source>
         <target state="translated" state-qualifier="leveraged-mt">{game} enviou uma árvore de cena que o Passenger não conseguiu ler</target>

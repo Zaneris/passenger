@@ -40,6 +40,22 @@
     <value>{count, plural, one {# item} other {# items}}</value>
     <comment>An item type's note in an MSBuild file's completion: how many items of that type the project's evaluation holds.</comment>
   </data>
+  <data name="OutputExe" xml:space="preserve">
+    <value>Console application</value>
+    <comment>Beside the value Exe of a project file's OutputType in its completion list: what the project builds.</comment>
+  </data>
+  <data name="OutputLibrary" xml:space="preserve">
+    <value>Class library</value>
+    <comment>Beside the value Library of a project file's OutputType in its completion list: what the project builds.</comment>
+  </data>
+  <data name="OutputWinExe" xml:space="preserve">
+    <value>Windows application</value>
+    <comment>Beside the value WinExe of a project file's OutputType in its completion list: what the project builds, a windowed program of Windows'.</comment>
+  </data>
+  <data name="OutputModule" xml:space="preserve">
+    <value>Module</value>
+    <comment>Beside the value Module of a project file's OutputType in its completion list: what the project builds, a .netmodule.</comment>
+  </data>
   <data name="Prerelease" xml:space="preserve">
     <value>prerelease</value>
     <comment>A package version's note in completion: a prerelease.</comment>

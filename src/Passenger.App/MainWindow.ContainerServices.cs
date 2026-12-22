@@ -235,7 +235,7 @@ public partial class MainWindow
     /// session named for the resource and its AppHost. Null once attached, else why not (said too).</summary>
     private async Task<Words?> AttachElsewhereAsync(AspireSelection chosen, int program)
     {
-        string name = $"{chosen.Resource.DisplayName} of {Path.GetFileNameWithoutExtension(chosen.AppHostPath)}";
+        string name = ProgramNames.Of(chosen.Resource.DisplayName, Path.GetFileNameWithoutExtension(chosen.AppHostPath));
         DotnetProcess? found = await BackgroundWork.Run(() => DotnetProcesses.Find(program));
         Words? why = found is null ? Refusals.Unattached(name, AspireWords.ProgramGone(program.ToString(System.Globalization.CultureInfo.InvariantCulture))) : await AttachAsync(found, name);
         if (why is not null)

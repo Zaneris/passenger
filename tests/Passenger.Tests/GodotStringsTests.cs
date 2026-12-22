@@ -383,7 +383,7 @@ public sealed class GodotStringsTests : IClassFixture<GodotStringsTests.Game>
             GodotSceneTests.Hover(window, "jump\")", $"project.godot:{GodotSceneTests.LineOf(File.ReadAllText(ProjectPath), "jump={")}");
             Completed(window, "IsActionPressed(\"", "jump", "ui_accept");
             IReadOnlyList<(string Label, string Detail)> details = Detailed(window, "IsActionPressed(\"", "jump", "ui_accept");
-            (string, string)[] said = [("jump", $"{GodotDefinedWords.InputAction.In(Pseudo)} · project.godot:{GodotSceneTests.LineOf(File.ReadAllText(ProjectPath), "jump={")}"),
+            (string, string)[] said = [("jump", GodotDefinedWords.DefinedAt(GodotDefinedWords.InputAction, $"project.godot:{GodotSceneTests.LineOf(File.ReadAllText(ProjectPath), "jump={")}").In(Pseudo)),
                 ("ui_accept", Passenger.App.Godot.GodotWording.OwnInputAction.In(Pseudo))];
             Assert.True(said.All(details.Contains), $"Completion was to say what jump and ui_accept are in the person's language, {string.Join(", ", said)}: {string.Join(", ", details.Take(8))}");
 
@@ -442,7 +442,7 @@ public sealed class GodotStringsTests : IClassFixture<GodotStringsTests.Game>
             Completed(window, "Play(\"", "run", "idle");
             IReadOnlyList<(string Label, string Detail)> details = Detailed(window, "Play(\"", "run");
             string run = GodotDefinedWords.AnimationOf(Words.Verbatim("Anim")).In(Pseudo);
-            Assert.True(details.Any(d => d.Label == "run" && d.Detail.StartsWith($"{run} · main.tscn:", StringComparison.Ordinal)),
+            Assert.True(details.Any(d => d.Label == "run" && d.Detail.Contains(run, StringComparison.Ordinal) && d.Detail.Contains("main.tscn:", StringComparison.Ordinal)),
                 $"Completion was to say run is an animation of Anim in the person's language, {run}: {string.Join(", ", details.Take(8))}");
             Declared(window, "Play(\"r", "main.tscn", "&\"run\": SubResource");
             Renamed(window, "Play(\"r", "run", "sprint");

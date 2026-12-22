@@ -70,8 +70,7 @@ internal sealed partial class CSharpAssist
         {
             Label = n.Name,
             Kind = kind,
-            Said = n.Detail,
-            Detail = n.Places.FirstOrDefault()?.Shown,
+            Said = n.DetailAt(n.Places.FirstOrDefault()),
             FilterText = n.Name,
             SortText = " " + n.Name,
         })];
@@ -193,7 +192,7 @@ internal sealed partial class CSharpAssist
     private static IReadOnlyList<CompletionItem> ResItems(string folder, (string? Root, IReadOnlyList<string> Files) listing, IReadOnlyList<string>[] edited)
     {
         List<CompletionItem> files = [.. GodotSceneIndex.FilesUnder(folder, listing).Select(f => GodotResPaths.Of(folder, f)).OfType<string>()
-            .Select(res => new CompletionItem { Label = res, Kind = CompletionItemKind.File, Detail = Path.GetExtension(res), FilterText = res, SortText = " " + res })];
+            .Select(res => new CompletionItem { Label = res, Kind = CompletionItemKind.File, Said = Words.Verbatim(Path.GetExtension(res)), FilterText = res, SortText = " " + res })];
         HashSet<string> listed = [.. files.Select(f => f.Label)];
         files.AddRange(edited.SelectMany(names => names).Where(res => res.StartsWith(GodotResPaths.Scheme, StringComparison.Ordinal) && listed.Add(res))
             .Select(res => new CompletionItem { Label = res, Kind = CompletionItemKind.File, Said = AssistWords.EditorFileDetail(Words.Verbatim(Path.GetExtension(res))), FilterText = res, SortText = " " + res }));

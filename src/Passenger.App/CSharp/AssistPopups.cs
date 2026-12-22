@@ -846,12 +846,12 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
 }
 
 /// <summary>One completion row: the badge for its kind (a coloured letter, its colour the theme's resource of that key,
-/// found as it is shown), its label and the detail the server gives (<paramref name="Served"/>: a type, a namespace) or
-/// Passenger's own words. Made where the list is filtered, off the UI thread.</summary>
+/// found as it is shown), its label and the detail the server gives (<paramref name="Served"/>: a type, a namespace) or the
+/// item's own words. Made where the list is filtered, off the UI thread.</summary>
 internal sealed record CompletionRow(Lsp.CompletionItem Item, string Letter, string BadgeKey, string Served)
 {
-    /// <summary>The detail as it reads now, an own item's words in the language in force, ahead of its place where it has one.</summary>
-    public string Detail => Item.Said is not { } said ? Served : Served.Length == 0 ? said.Shown : $"{said.Shown} · {Served}";
+    /// <summary>The detail as it reads now, an own item's words in the language in force.</summary>
+    public string Detail => Item.Said?.Shown ?? Served;
 
     public string Label => Item.Label + (Item.LabelDetails?.Detail ?? string.Empty);
 }

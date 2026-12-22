@@ -113,32 +113,32 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         List<(CompletionItem, Words)> items = [];
         string? type = shader.Type;
         GodotShaderType? kind = table.TypeOf(type);
-        void Add(string label, CompletionItemKind itemKind, string detail, Words said, int rank) =>
-            items.Add((new CompletionItem { Label = label, Kind = itemKind, Detail = detail, FilterText = label, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank}{label}") }, said));
+        void Add(string label, CompletionItemKind itemKind, Words detail, Words said, int rank) =>
+            items.Add((new CompletionItem { Label = label, Kind = itemKind, Said = detail, FilterText = label, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank}{label}") }, said));
         switch (spot)
         {
             case GodotShaderSpot.ShaderType:
                 foreach (GodotShaderType each in table.Types)
                 {
-                    Add(each.Name, CompletionItemKind.Keyword, AssistWords.ShaderTypeDetail.Shown, Words.Verbatim($"shader_type {each.Name};"), 0);
+                    Add(each.Name, CompletionItemKind.Keyword, AssistWords.ShaderTypeDetail, Words.Verbatim($"shader_type {each.Name};"), 0);
                 }
                 return items;
             case GodotShaderSpot.RenderModes:
                 foreach (string mode in kind?.Modes.SelectMany(m => m.Written) ?? [])
                 {
-                    Add(mode, CompletionItemKind.EnumMember, AssistWords.RenderModeDetail.Shown, AssistWords.RenderModeOf(type ?? string.Empty), 0);
+                    Add(mode, CompletionItemKind.EnumMember, AssistWords.RenderModeDetail, AssistWords.RenderModeOf(type ?? string.Empty), 0);
                 }
                 return items;
             case GodotShaderSpot.StencilModes:
                 foreach (string mode in kind?.StencilModes.SelectMany(m => m.Written) ?? [])
                 {
-                    Add(mode, CompletionItemKind.EnumMember, AssistWords.StencilModeDetail.Shown, AssistWords.StencilModeOf(type ?? string.Empty), 0);
+                    Add(mode, CompletionItemKind.EnumMember, AssistWords.StencilModeDetail, AssistWords.StencilModeOf(type ?? string.Empty), 0);
                 }
                 return items;
             case GodotShaderSpot.Hints:
                 foreach (string hint in type is null ? table.Types.SelectMany(t => table.HintsOf(t.Name)).Distinct() : table.HintsOf(type))
                 {
-                    Add(hint, CompletionItemKind.Keyword, AssistWords.HintDetail.Shown, type is null ? AssistWords.UniformHint : AssistWords.UniformHintOf(type), 0);
+                    Add(hint, CompletionItemKind.Keyword, AssistWords.HintDetail, type is null ? AssistWords.UniformHint : AssistWords.UniformHintOf(type), 0);
                 }
                 return items;
         }
@@ -148,7 +148,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         {
             if (named.Add(declared.Name) && (spot == GodotShaderSpot.Body || declared.Kind is not (GodotShaderDeclared.Parameter or GodotShaderDeclared.Local)))
             {
-                Add(declared.Name, ItemKind(declared.Kind), declared.Type ?? KindSaid(declared.Kind).Shown, Words.Verbatim(declared.Written), 0);
+                Add(declared.Name, ItemKind(declared.Kind), declared.Type is { } typed ? Words.Code(typed) : KindSaid(declared.Kind), Words.Verbatim(declared.Written), 0);
             }
         }
         if (type is not null)
@@ -157,7 +157,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
             {
                 if (named.Add(builtIn.Name))
                 {
-                    Add(builtIn.Name, builtIn.Constant ? CompletionItemKind.Constant : CompletionItemKind.Variable, builtIn.Type,
+                    Add(builtIn.Name, builtIn.Constant ? CompletionItemKind.Constant : CompletionItemKind.Variable, Words.Code(builtIn.Type),
                         Clauses.Below(Words.Verbatim(Written(builtIn)), Said(builtIn, scope, Words.Verbatim(type))), 1);
                 }
             }
@@ -165,7 +165,7 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
             {
                 foreach (GodotShaderCall call in table.StageFunctionsIn(type, function).Where(c => named.Add(c.Name)))
                 {
-                    Add(call.Name, CompletionItemKind.Function, call.Returns, Clauses.Below(Words.Verbatim(call.Signature), AssistWords.StageFunctionOf(type, function)), 1);
+                    Add(call.Name, CompletionItemKind.Function, Words.Code(call.Returns), Clauses.Below(Words.Verbatim(call.Signature), AssistWords.StageFunctionOf(type, function)), 1);
                 }
             }
         }
@@ -173,12 +173,12 @@ internal sealed class GodotShaderAssist(AssistContext context, CodeCompletion co
         {
             foreach (IGrouping<string, GodotShaderCall> overloads in table.Functions.GroupBy(f => f.Name).Where(g => named.Add(g.Key)))
             {
-                Add(overloads.Key, CompletionItemKind.Function, overloads.First().Returns, Words.Verbatim(string.Join('\n', overloads.Select(o => o.Signature).Distinct().Take(6))), 2);
+                Add(overloads.Key, CompletionItemKind.Function, Words.Code(overloads.First().Returns), Words.Verbatim(string.Join('\n', overloads.Select(o => o.Signature).Distinct().Take(6))), 2);
             }
         }
         foreach (string word in GodotShaderCode.BuiltInTypes.Concat(GodotShaderCode.Keywords).Where(named.Add))
         {
-            Add(word, CompletionItemKind.Keyword, (GodotShaderCode.BuiltInTypes.Contains(word) ? AssistWords.ShaderTypeWord : AssistWords.ShaderKeywordWord).Shown, Words.Verbatim(word), 3);
+            Add(word, CompletionItemKind.Keyword, GodotShaderCode.BuiltInTypes.Contains(word) ? AssistWords.ShaderTypeWord : AssistWords.ShaderKeywordWord, Words.Verbatim(word), 3);
         }
         return items;
     }

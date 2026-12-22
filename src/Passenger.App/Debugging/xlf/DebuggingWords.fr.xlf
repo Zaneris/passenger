@@ -142,6 +142,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Toute erreur GDScript</target>
         <note>The breakpoint every folder has under GDScript Errors, which stops a debugged Godot game at any script error, as the Breakpoints window names it.</note>
       </trans-unit>
+      <trans-unit id="GDScriptError">
+        <source>GDScript error</source>
+        <target state="translated" state-qualifier="leveraged-mt">erreur GDScript</target>
+        <note>What a debugged Godot game stopped at, where an exception's type is named: an error GDScript raised, its message beside it.</note>
+      </trans-unit>
       <trans-unit id="BreakpointEnabled">
         <source>Enabled</source>
         <target state="translated" state-qualifier="leveraged-mt">Activé</target>

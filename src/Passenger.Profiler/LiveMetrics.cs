@@ -2,6 +2,7 @@ using System.Diagnostics.Tracing;
 using System.Globalization;
 using Microsoft.Diagnostics.NETCore.Client;
 using Microsoft.Diagnostics.Tracing;
+using Passenger.Core;
 
 namespace Passenger.Profiler;
 
@@ -9,7 +10,12 @@ namespace Passenger.Profiler;
 /// counter's rate a second, a gauge's or an up-down counter's value (or its change alone, <see cref="MetricKind.Change"/>), a
 /// histogram's median and 95th percentile, each in the instrument's unit, with how many it measured (<paramref name="Count"/>;
 /// none measured, no median).</summary>
-public sealed record MetricReading(string Meter, string Instrument, string Unit, MetricKind Kind, string Tags, double Value, double? Upper, double? Count = null);
+public sealed record MetricReading(string Meter, string Instrument, string Unit, MetricKind Kind, string Tags, double Value, double? Upper, double? Count = null)
+{
+    /// <summary>The meter and the instrument as a person reads them, where Passenger names them in words of its own (a Godot
+    /// game's monitors); null for a program's, read as it names them.</summary>
+    public (Words Meter, Words Instrument)? Named { get; init; }
+}
 
 /// <summary>What an instrument measures, as its readings say it.</summary>
 public enum MetricKind

@@ -93,7 +93,7 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         actions.Children.Add(copy);
         actions.Children.Add(CloseLink);
         thrown = DebugController.Thrown(exception);
-        ShownWords.Set(thrownRow, ToolTip.TipProperty, Words.Verbatim(DebugController.FullType(exception)));
+        ShownWords.Set(thrownRow, ToolTip.TipProperty, DebugController.FullTypeSaid(exception));
         caughtIn = exception.CaughtIn is { } catches ? catches.MethodWords?.Said ?? Words.Verbatim(catches.Method) : null;
         caughtFrame = exception.CaughtIn is { Path: { } path, Line: { } line } caught ? string.Create(CultureInfo.InvariantCulture, $"   at {caught.Method}() in {path}:line {line}") : null;
         rest.Children.Add(thrownRow);

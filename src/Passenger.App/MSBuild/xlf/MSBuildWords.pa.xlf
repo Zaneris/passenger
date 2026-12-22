@@ -37,6 +37,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# ਆਈਟਮ} other {# ਆਈਟਮਾਂ}}</target>
         <note>An item type's note in an MSBuild file's completion: how many items of that type the project's evaluation holds.</note>
       </trans-unit>
+      <trans-unit id="OutputExe">
+        <source>Console application</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੰਸੋਲ ਐਪ</target>
+        <note>Beside the value Exe of a project file's OutputType in its completion list: what the project builds.</note>
+      </trans-unit>
+      <trans-unit id="OutputLibrary">
+        <source>Class library</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ ਲਾਇਬ੍ਰੇਰੀ</target>
+        <note>Beside the value Library of a project file's OutputType in its completion list: what the project builds.</note>
+      </trans-unit>
+      <trans-unit id="OutputWinExe">
+        <source>Windows application</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows ਐਪ</target>
+        <note>Beside the value WinExe of a project file's OutputType in its completion list: what the project builds, a windowed program of Windows'.</note>
+      </trans-unit>
+      <trans-unit id="OutputModule">
+        <source>Module</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੋਡੀਊਲ</target>
+        <note>Beside the value Module of a project file's OutputType in its completion list: what the project builds, a .netmodule.</note>
+      </trans-unit>
       <trans-unit id="Prerelease">
         <source>prerelease</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੀਰਿਲੀਜ਼</target>

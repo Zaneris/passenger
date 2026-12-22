@@ -163,8 +163,8 @@ public sealed record DatabaseSchema(DatabaseTable Table, IReadOnlyList<DatabaseC
     public bool RowsFixed { get; init; }
 }
 
-/// <summary>A part of a table by its own name (an index, a trigger) and the words its row shows.</summary>
-public sealed record DatabasePart(string Name, string Said);
+/// <summary>A part of a table by its own name (an index, a trigger) and what its row shows of it.</summary>
+public sealed record DatabasePart(string Name, [property: VerbatimWords("an index or a trigger as its database describes it, in that database's own terms")] string Said);
 
 /// <summary>What kind of thing a schema holds, or a table holds of its own (an index, a trigger, a column).</summary>
 public enum DatabaseObjectKind

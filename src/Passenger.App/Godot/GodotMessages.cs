@@ -400,25 +400,25 @@ public sealed record GodotMonitors(double Fps, double Process, double Physics, d
     {
         List<Passenger.Profiler.MetricReading> readings =
         [
-            Reading(Engine, "Frames a second", string.Empty, Fps),
-            Reading(Engine, "Frame time", "s", Process),
-            Reading(Engine, "Physics time", "s", Physics),
-            Reading(Engine, "Static memory", "By", Memory),
-            Reading(Engine, "Objects", string.Empty, Objects),
-            Reading(Engine, "Nodes", string.Empty, Nodes),
+            Reading(Words.Verbatim(Engine), GodotWording.MonitorFrames, string.Empty, Fps),
+            Reading(Words.Verbatim(Engine), GodotWording.MonitorFrameTime, "s", Process),
+            Reading(Words.Verbatim(Engine), GodotWording.MonitorPhysicsTime, "s", Physics),
+            Reading(Words.Verbatim(Engine), GodotWording.MonitorMemory, "By", Memory),
+            Reading(Words.Verbatim(Engine), GodotWording.MonitorObjects, string.Empty, Objects),
+            Reading(Words.Verbatim(Engine), GodotWording.MonitorNodes, string.Empty, Nodes),
         ];
         foreach ((string id, double? value) in Custom)
         {
             if (value is double number)
             {
                 int slash = id.LastIndexOf('/');
-                readings.Add(Reading(slash > 0 ? id[..slash] : "Custom", slash > 0 ? id[(slash + 1)..] : id, string.Empty, number));
+                readings.Add(Reading(slash > 0 ? Words.Verbatim(id[..slash]) : GodotWording.MonitorsCustom, Words.Verbatim(slash > 0 ? id[(slash + 1)..] : id), string.Empty, number));
             }
         }
         return readings;
 
-        static Passenger.Profiler.MetricReading Reading(string meter, string name, string unit, double value) =>
-            new(meter, name, unit, Passenger.Profiler.MetricKind.Gauge, string.Empty, value, null);
+        static Passenger.Profiler.MetricReading Reading(Words meter, Words name, string unit, double value) =>
+            new(meter.English, name.English, unit, Passenger.Profiler.MetricKind.Gauge, string.Empty, value, null) { Named = (meter, name) };
     }
 
     /// <summary>The monitors in a line of words: "60 FPS · 1.2 ms process · 41.7 MB · 1,500 objects · 2 nodes".</summary>

@@ -63,13 +63,13 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
         foreach (string path in reading.Untracked.OrderBy(p => p.EndsWith('/') ? 0 : 1).ThenBy(p => p, StringComparer.Ordinal))
         {
             bool folder = path.EndsWith('/');
-            items.Add((Item(path, folder ? CompletionItemKind.Folder : CompletionItemKind.File, (folder ? AssistWords.UntrackedFolder : AssistWords.UntrackedFile).Shown, items.Count),
+            items.Add((Item(path, folder ? CompletionItemKind.Folder : CompletionItemKind.File, folder ? AssistWords.UntrackedFolder : AssistWords.UntrackedFile, items.Count),
                 AssistWords.UntrackedNotIgnored(Words.Verbatim(path))));
         }
         foreach (IGrouping<string, string> kind in reading.Untracked.Where(p => !p.EndsWith('/')).GroupBy(p => Path.GetExtension(p).ToLowerInvariant())
             .Where(g => g.Key.Length > 1).OrderByDescending(g => g.Count()))
         {
-            items.Add((Item("*" + kind.Key, CompletionItemKind.File, AssistWords.UntrackedFiles(kind.Count()).Shown, items.Count),
+            items.Add((Item("*" + kind.Key, CompletionItemKind.File, AssistWords.UntrackedFiles(kind.Count()), items.Count),
                 AssistWords.EveryExtensionFile(Words.Verbatim("*" + kind.Key), Words.Verbatim(kind.Key), kind.Count())));
         }
         if (cancel.IsCancellationRequested || context.Editors.Active != shown || shown.Text.Snapshot != asked)
@@ -79,7 +79,7 @@ internal sealed class GitIgnoreAssist(AssistContext context, CodeCompletion comp
         described.Show(items, listed => new CodeCompletion.Completion(listed, spot.Start, [], false) { Own = this, WordCharacters = PathCharacters });
         return true;
 
-        static CompletionItem Item(string label, CompletionItemKind kind, string detail, int rank) => new() { Label = label, Kind = kind, Detail = detail, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank:D5}") };
+        static CompletionItem Item(string label, CompletionItemKind kind, Words said, int rank) => new() { Label = label, Kind = kind, Said = said, SortText = string.Create(CultureInfo.InvariantCulture, $"{rank:D5}") };
     }
 
     public override void Commit(CompletionItem item, int start) =>

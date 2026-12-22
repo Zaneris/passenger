@@ -306,6 +306,7 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
 
     /// <summary>What the tool said of an attach that failed, its last line but a warning, named as hdiutil names itself
     /// ("hdiutil: attach failed - Resource busy", "diskutil: The disk image is corrupted"); else how it ended.</summary>
+    [VerbatimWords("another program's own words, under its name")]
     private string FailureOf(ChildResult attached) =>
         attached.Error.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .LastOrDefault(line => !line.StartsWith("hdiutil: WARNING", StringComparison.Ordinal)) is not { } said ? attached.Ended

@@ -82,8 +82,7 @@ internal sealed partial class CSharpAssist
         {
             Label = n.Name,
             Kind = CompletionItemKind.Constant,
-            Said = n.Detail,
-            Detail = n.Places.FirstOrDefault(p => p.Defines)?.Shown,
+            Said = n.DetailAt(n.Places.FirstOrDefault(p => p.Defines)),
             FilterText = n.Name,
             SortText = (n.Places.Count == 0 ? "~" : " ") + n.Name,
         })];

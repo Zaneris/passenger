@@ -33,7 +33,7 @@ public sealed record PackageChoice(string Id, string Version);
 /// <summary>One thing completion offers in an MSBuild file: what the list shows, what goes in (a snippet's <c>$0</c> is
 /// where the caret stays), whether completion opens again after it (a property's values once its tags are in), and for a
 /// package id the version its reference takes.</summary>
-public sealed record MSBuildItem(string Label, MSBuildItemKind Kind, string Insert, string? Detail = null, string? Documentation = null,
+public sealed record MSBuildItem(string Label, MSBuildItemKind Kind, string Insert, Words? Detail = null, Words? Documentation = null,
     bool IsSnippet = false, bool Reopen = false)
 {
     public string? SortText { get; init; }
@@ -232,7 +232,7 @@ public static class MSBuildCompletion
         {
             int count = context.Insight?.ItemType(name)?.Count ?? 0;
             string insert = !fresh ? name : definition ? $"{name}>$0</{name}>" : $"{name} Include=\"$0\" />";
-            yield return new MSBuildItem(name, MSBuildItemKind.Item, insert, count > 0 ? MSBuildWords.ItemCount(count).Shown : null,
+            yield return new MSBuildItem(name, MSBuildItemKind.Item, insert, count > 0 ? MSBuildWords.ItemCount(count) : null,
                 documentation, fresh, fresh && !definition)
             {
                 SortText = Ranked(CommonItems, name, documentation is null ? 2 : 1),
@@ -377,7 +377,7 @@ public static class MSBuildCompletion
         switch (MSBuildSyntax.RoleOf(element))
         {
             case MSBuildRole.Property:
-                IReadOnlyList<(string Value, string? Detail)> values = PropertyValues(context, element.LocalName);
+                IReadOnlyList<(string Value, Words? Detail)> values = PropertyValues(context, element.LocalName);
                 if (values.Count == 0)
                 {
                     return null;
@@ -404,34 +404,35 @@ public static class MSBuildCompletion
 
     /// <summary>The values a property takes: the schemas' (an enumeration, or true and false), else the SDK's own
     /// (target frameworks the evaluation's SDK supports, output types, language versions).</summary>
-    public static IReadOnlyList<(string Value, string? Detail)> PropertyValues(MSBuildContext context, string name)
+    public static IReadOnlyList<(string Value, Words? Detail)> PropertyValues(MSBuildContext context, string name)
     {
         if (context.Schema.Properties.GetValueOrDefault(name) is { Values.Count: > 0 } property)
         {
-            return [.. property.Values.Select(v => (v, (string?)null))];
+            return [.. property.Values.Select(v => (v, (Words?)null))];
         }
         return name switch
         {
             "TargetFramework" or "TargetFrameworks" => context.Insight?.Raw.Frameworks is { Count: > 0 } known
-                ? [.. known.Select(f => (f.Alias, (string?)f.Name))]
-                : [("net11.0", ".NET 11.0"), ("net10.0", ".NET 10.0"), ("net9.0", ".NET 9.0"), ("net8.0", ".NET 8.0"), ("netstandard2.1", ".NET Standard 2.1"), ("netstandard2.0", ".NET Standard 2.0"), ("net48", ".NET Framework 4.8")],
-            "OutputType" => [("Exe", "Console application"), ("Library", "Class library"), ("WinExe", "Windows application"), ("Module", "Module")],
-            "LangVersion" => [.. new[] { "latest", "latestMajor", "preview", "default", "15.0", "14.0", "13.0", "12.0", "11.0", "10.0", "9.0", "8.0", "7.3" }.Select(v => (v, (string?)null))],
+                ? [.. known.Select(f => (f.Alias, (Words?)f.Name))]
+                : [.. new[] { ("net11.0", ".NET 11.0"), ("net10.0", ".NET 10.0"), ("net9.0", ".NET 9.0"), ("net8.0", ".NET 8.0"), ("netstandard2.1", ".NET Standard 2.1"), ("netstandard2.0", ".NET Standard 2.0"), ("net48", ".NET Framework 4.8") }
+                    .Select(known => (known.Item1, (Words?)Words.Verbatim(known.Item2)))],
+            "OutputType" => [("Exe", MSBuildWords.OutputExe), ("Library", MSBuildWords.OutputLibrary), ("WinExe", MSBuildWords.OutputWinExe), ("Module", MSBuildWords.OutputModule)],
+            "LangVersion" => [.. new[] { "latest", "latestMajor", "preview", "default", "15.0", "14.0", "13.0", "12.0", "11.0", "10.0", "9.0", "8.0", "7.3" }.Select(v => (v, (Words?)null))],
             "Configuration" => Declared(context, "Configurations") ?? [("Debug", null), ("Release", null)],
             "Platform" => Declared(context, "Platforms") ?? [("AnyCPU", null), ("x64", null), ("x86", null), ("ARM64", null)],
             "PlatformTarget" => [("AnyCPU", null), ("x64", null), ("x86", null), ("ARM64", null)],
             "RuntimeIdentifier" or "RuntimeIdentifiers" => [.. new[] { "win-x64", "win-x86", "win-arm64", "osx-arm64", "osx-x64", "linux-x64", "linux-arm64", "linux-musl-x64" }
-                .Select(v => (v, (string?)null))],
+                .Select(v => (v, (Words?)null))],
             _ => [],
         };
     }
 
     /// <summary>The configurations or platforms the project declares as evaluated (Godot.NET.Sdk's Debug, ExportDebug and
     /// ExportRelease), each once; null before an evaluation says.</summary>
-    private static IReadOnlyList<(string Value, string? Detail)>? Declared(MSBuildContext context, string list) =>
+    private static IReadOnlyList<(string Value, Words? Detail)>? Declared(MSBuildContext context, string list) =>
         context.Insight?.Raw.Properties.FirstOrDefault(p => p.Name.Equals(list, StringComparison.OrdinalIgnoreCase))?.Value
             .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(v => (v, (string?)null)).ToList() is { Count: > 0 } declared ? declared : null;
+            .Select(v => (v, (Words?)null)).ToList() is { Count: > 0 } declared ? declared : null;
 
     /// <summary>Inside <c>$(</c>, <c>@(</c> or <c>%(</c> before the caret: the names the evaluation knows, the closing
     /// bracket put in with the name unless it is there.</summary>
@@ -466,7 +467,7 @@ public static class MSBuildCompletion
             case '@':
                 IEnumerable<string> types = (insight?.ItemTypes.Select(t => t.Name) ?? []).Concat(context.Schema.Items.Keys);
                 items.AddRange(types.Distinct(StringComparer.OrdinalIgnoreCase).Select(t => new MSBuildItem(t, MSBuildItemKind.ItemReference, t + close,
-                    insight?.ItemType(t) is { } known ? MSBuildWords.ItemCount(known.Count).Shown : null) { SortText = (t.StartsWith('_') ? "1" : "0") + t }));
+                    insight?.ItemType(t) is { } known ? MSBuildWords.ItemCount(known.Count) : null) { SortText = (t.StartsWith('_') ? "1" : "0") + t }));
                 break;
             case '%':
                 if (dot >= 0)

@@ -288,8 +288,10 @@ public sealed class PropertyBreakpoint(int id, object session, long element, str
     /// <summary>The property, by the name the element's details list it under (Owner.Name when attached).</summary>
     public string Property { get; } = property;
 
-    /// <summary>"Background on Button#Save".</summary>
-    public override string Location { get; } = $"{property} on {described}";
+    /// <summary>"Background on Button#Save", in the person's language.</summary>
+    public override string Location => Named.Shown;
+
+    public override Words Named { get; } = DebuggerWords.MemberOn(member: Words.Code(property), owner: Words.Code(described));
 }
 
 /// <summary>The XAML Binding Errors breakpoint, as an exception breakpoint is for exceptions: on, it stops an Avalonia or WPF app

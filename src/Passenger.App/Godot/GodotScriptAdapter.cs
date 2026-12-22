@@ -19,6 +19,10 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     /// <summary>The exception filter GDScript Errors is sent as.</summary>
     public const string ErrorsFilter = "gdscript-errors";
 
+    /// <summary>What a stop at a script's error is called to the debugger's client, which names it in its own words.</summary>
+    [VerbatimWords("a debug adapter's id of an exception, told apart by it")]
+    public const string ScriptError = "GDScript error";
+
     /// <summary>Why a frame of a static function, or a pause outside every script, evaluates nothing.</summary>
     public static Words NoInstance => DebuggerWords.GodotNoInstance;
 
@@ -654,10 +658,10 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     private ExceptionInfoResponse ExceptionInfo() => stop is { IsError: true } stopped
         ? new ExceptionInfoResponse
         {
-            ExceptionId = "GDScript error",
+            ExceptionId = ScriptError,
             Description = stopped.Error,
             BreakMode = DapBreakModes.Always,
-            Details = new DapExceptionDetails { Message = stopped.Error, TypeName = "GDScript error" },
+            Details = new DapExceptionDetails { Message = stopped.Error, TypeName = ScriptError },
         }
         : throw new DapException(DapCommands.ExceptionInfo, DebuggerWords.GameNotAtError);
 

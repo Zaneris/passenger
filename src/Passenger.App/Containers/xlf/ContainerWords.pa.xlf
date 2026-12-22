@@ -112,6 +112,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{container} ਵਿੱਚ ਸ਼ੈੱਲ ਖੋਲ੍ਹਣ ਲਈ ਇਸ ਨੂੰ ਸ਼ੁਰੂ ਕਰੋ</target>
         <note>Open Shell refused: the container is not running.</note>
       </trans-unit>
+      <trans-unit id="ShellTab">
+        <source>{container} (shell)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{container} (ਸ਼ੈੱਲ)</target>
+        <note>The Terminal tab of a shell opened in a container, {container} its name.</note>
+      </trans-unit>
       <trans-unit id="NoDockerLogin">
         <source>No docker login for {registry} was found in {file}: run docker login {registry} in a terminal, then publish again</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ {registry} ਲਈ ਕੋਈ docker ਲੌਗਇਨ ਨਹੀਂ ਮਿਲਿਆ: ਟਰਮੀਨਲ ਵਿੱਚ docker login {registry} ਚਲਾਓ, ਫਿਰ ਦੁਬਾਰਾ ਪਬਲਿਸ਼ ਕਰੋ</target>

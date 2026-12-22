@@ -756,6 +756,10 @@
     <value>The language GitHub colors and counts the file as, by Linguist's name for it.</value>
     <comment>What a .gitattributes attribute does, as its hover card and completion say it (linguist-language).</comment>
   </data>
+  <data name="LinguistsAttribute" xml:space="preserve">
+    <value>GitHub''s Linguist</value>
+    <comment>Beside an attribute of a .gitattributes in its completion list: who reads it, GitHub's program Linguist, which tells a repository's languages.</comment>
+  </data>
   <data name="EolTakes" xml:space="preserve">
     <value>eol takes lf or crlf, not {value}</value>
     <comment>A .gitattributes problem, as its mark and hover card say it; {value} the value written; eol, lf and crlf written as in the file.</comment>

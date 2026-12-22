@@ -135,11 +135,11 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     /// <summary>The tab shown, a shell's or a program's.</summary>
     public TerminalTab? ActiveTab => tabs.FirstOrDefault(t => t.IsActive);
 
-    /// <summary>Runs a program in a tab of its own named for what runs it (a run configuration), in place of an ended one
+    /// <summary>Runs a program in a tab of its own named for what runs it (a run configuration), or titled so, in place of an ended one
     /// of that name, and shows it, the keys going to it. The program gets the terminal's variables over those the start
     /// sets, and leads a process group of its own (a session, on macOS and Linux). Throws a <see cref="Run.LaunchException"/>
     /// saying why it could not start, which its tab says too.</summary>
-    public async Task<Run.TerminalRun> RunAsync(string name, System.Diagnostics.ProcessStartInfo start)
+    public async Task<Run.TerminalRun> RunAsync(string name, System.Diagnostics.ProcessStartInfo start, Words? title = null)
     {
         UiThread.Check();
         int at = tabs.Count;
@@ -151,7 +151,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         }
         TerminalSession session = new(view.Session?.Screen.Columns ?? 120, view.Session?.Screen.Rows ?? 30);
         Run.TerminalRun run = new(name, session, start);
-        TerminalTab tab = new(session, name, run);
+        TerminalTab tab = new(session, name, run, title);
         tabs.Insert(at, tab);
         Show(tab);
         if (view.Bounds.Width <= 0)

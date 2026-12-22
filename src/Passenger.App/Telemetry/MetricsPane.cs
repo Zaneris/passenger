@@ -382,12 +382,12 @@ public sealed class MetricsPane : DockPanel
             double? counted = instrument.Any(reading => reading.Count is not null) ? instrument.Sum(reading => reading.Count ?? 0) : null;
             if (measured.Length == 0)
             {
-                return new MetricValue(one.Meter, one.Instrument, one.Unit, one.Kind, 0, null, counted, Idle: true);
+                return new MetricValue(one.Meter, one.Instrument, one.Unit, one.Kind, 0, null, counted, Idle: true) { NamedIn = one.Named };
             }
             double value = one.Kind == MetricKind.Histogram ? measured.Max(reading => reading.Value) : measured.Sum(reading => reading.Value);
             double? upper = one.Kind == MetricKind.Histogram ? measured.Max(reading => reading.Upper ?? reading.Value) : null;
             MetricKind kind = measured.Any(reading => reading.Kind == MetricKind.Change) ? MetricKind.Change : one.Kind;
-            return new MetricValue(one.Meter, one.Instrument, one.Unit, kind, value, upper, counted, Idle: false);
+            return new MetricValue(one.Meter, one.Instrument, one.Unit, kind, value, upper, counted, Idle: false) { NamedIn = one.Named };
         }),
     ];
 
@@ -410,7 +410,7 @@ public sealed class MetricsPane : DockPanel
             }
             if (!charts.TryGetValue(named, out Chart? chart) || chart.Kind != instrument.Kind)
             {
-                charts[named] = chart = new Chart(instrument.Meter, instrument.Instrument, instrument.Unit, instrument.Kind, axis);
+                charts[named] = chart = new Chart(instrument.Named, instrument.Unit, instrument.Kind, axis);
                 came = true;
             }
             if (instrument.Upper is double high)
@@ -449,7 +449,7 @@ public sealed class MetricsPane : DockPanel
         {
             if (!headings.TryGetValue(meter.Key, out TextBlock? heading))
             {
-                headings[meter.Key] = heading = new TextBlock { Classes = { StyleClasses.PaneTitle }, Text = meter.Key, Margin = new Thickness(0, Gaps.Normal, 0, Gaps.Hair) };
+                headings[meter.Key] = heading = new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = meter.First().Value.Meter, Margin = new Thickness(0, Gaps.Normal, 0, Gaps.Hair) };
             }
             rows.Children.Add(heading);
             foreach (KeyValuePair<(string Meter, string Instrument), Chart> chart in meter)
@@ -487,19 +487,19 @@ public sealed class MetricsPane : DockPanel
     /// <summary>An instrument's row: its name and latest value, then its line, a histogram's 95th percentile beside its median.</summary>
     private sealed class Chart
     {
-        public Chart(string meter, string instrument, string unit, MetricKind kind, AxisColumn axis)
+        public Chart((Words Meter, Words Instrument) named, string unit, MetricKind kind, AxisColumn axis)
         {
             Kind = kind;
-            MetricReading first = new(meter, instrument, unit, kind, string.Empty, 0, null);
-            Func<double, Words> amount = first.Kind == MetricKind.Rate ? value => TelemetryWords.PerSecond(Amount(value, unit)) : value => Amount(value, unit);
+            Meter = named.Meter;
+            Func<double, Words> amount = kind == MetricKind.Rate ? value => TelemetryWords.PerSecond(Amount(value, unit)) : value => Amount(value, unit);
             Func<double[], Words> reading = values => Shown(kind, unit, values[0], values.Length > 1 ? values[1] : null);
-            Line = first.Kind == MetricKind.Histogram
+            Line = kind == MetricKind.Histogram
                 ? new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link, TokenKeys.Graph_2) { Least = 0, Unit = amount, ReadingWords = reading, Column = axis }
                 : new Sparkline(Kept, fromZero: true, fromRight: false, TokenKeys.Link) { Least = 0, Unit = amount, ReadingWords = reading, Column = axis };
-            ShownWords.Set(Line, Avalonia.Automation.AutomationProperties.NameProperty, Words.Verbatim(first.Instrument));
-            TextBlock title = new() { Text = first.Instrument, TextTrimming = TextTrimming.CharacterEllipsis };
-            ShownWords.Set(title, ToolTip.TipProperty, first.Unit.Length > 0 ? TelemetryWords.MetricInUnitTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument), Words.Verbatim(first.Unit))
-                : TelemetryWords.MetricTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument)));
+            ShownWords.Set(Line, Avalonia.Automation.AutomationProperties.NameProperty, named.Instrument);
+            TextBlock title = new() { [ShownWords.TextProperty] = named.Instrument, TextTrimming = TextTrimming.CharacterEllipsis };
+            ShownWords.Set(title, ToolTip.TipProperty, unit.Length > 0 ? TelemetryWords.MetricInUnitTip(named.Meter, named.Instrument, Words.Verbatim(unit))
+                : TelemetryWords.MetricTip(named.Meter, named.Instrument));
             Value = MutedText.Caption(string.Empty);
             if (kind == MetricKind.Change)
             {
@@ -517,6 +517,8 @@ public sealed class MetricsPane : DockPanel
             };
         }
 
+        /// <summary>Its meter, as the heading over its meter's instruments names it.</summary>
+        public Words Meter { get; }
         public MetricKind Kind { get; }
         public Sparkline Line { get; }
         public TextBlock Value { get; }
@@ -528,6 +530,12 @@ public sealed class MetricsPane : DockPanel
 /// that measured nothing is <see cref="Idle"/>, with no value.</summary>
 public sealed record MetricValue(string Meter, string Instrument, string Unit, MetricKind Kind, double Value, double? Upper, double? Counted, bool Idle)
 {
+    /// <summary>The words Passenger names its meter and itself in (<see cref="MetricReading.Named"/>); null for a program's.</summary>
+    public (Words Meter, Words Instrument)? NamedIn { get; init; }
+
+    /// <summary>Its meter and itself as a person reads them.</summary>
+    public (Words Meter, Words Instrument) Named => NamedIn ?? (Words.Verbatim(Meter), Words.Verbatim(Instrument));
+
     /// <summary>Its value as a person reads it, as the Stats tab says it.</summary>
     public Words Said => Idle ? TelemetryWords.NoneThisSecond : MetricsPane.Shown(Kind, Unit, Value, Upper, Counted);
 }

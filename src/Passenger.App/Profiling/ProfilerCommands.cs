@@ -900,7 +900,7 @@ public sealed class ProfilerCommands
     /// <summary>A program in a container to profile there: by its name in its container, its file's name its program's, its
     /// PDBs' paths made this machine's through <paramref name="paths"/>.</summary>
     private static AttachTarget InContainer(DotnetProcess program, ContainerPaths paths, bool resume) =>
-        new(program.Id, $"{program.Program} in {program.Container}", FileName(program.Program)) { Elsewhere = program, Paths = paths, Resume = resume };
+        new(program.Id, ProgramNames.In(program.Program, program.Container!), FileName(program.Program)) { Elsewhere = program, Paths = paths, Resume = resume };
 
     /// <summary>Attach Profiler in a container, under the attach's work: Passenger's tools put in it as the window's (each
     /// stage said, Stop ending it), then the program recorded there.</summary>

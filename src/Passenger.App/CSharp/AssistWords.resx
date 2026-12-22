@@ -2457,7 +2457,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   </data>
   <data name="CompletionKindClass" xml:space="preserve">
     <value>class</value>
-    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+    <comment>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</comment>
   </data>
   <data name="CompletionKindInterface" xml:space="preserve">
     <value>interface</value>
@@ -2481,11 +2481,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   </data>
   <data name="CompletionKindEnum" xml:space="preserve">
     <value>enum</value>
-    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+    <comment>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</comment>
   </data>
   <data name="CompletionKindKeyword" xml:space="preserve">
     <value>keyword</value>
-    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+    <comment>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</comment>
   </data>
   <data name="CompletionKindTemplate" xml:space="preserve">
     <value>template</value>
@@ -2513,7 +2513,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
   </data>
   <data name="CompletionKindConstant" xml:space="preserve">
     <value>constant</value>
-    <comment>What a completion item is, as a screen reader is told it after the item's name.</comment>
+    <comment>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</comment>
   </data>
   <data name="CompletionKindStruct" xml:space="preserve">
     <value>struct</value>
@@ -3039,6 +3039,50 @@ Click to toggle the increments at the ends of lines</value>
   <data name="GDScriptVoid" xml:space="preserve">
     <value>void: the function returns nothing</value>
     <comment>A GDScript completion item's card for void, after a function's arrow; void as written.</comment>
+  </data>
+  <data name="GDScriptAnnotationDetail" xml:space="preserve">
+    <value>annotation</value>
+    <comment>Completion's detail of a GDScript annotation (@export).</comment>
+  </data>
+  <data name="GDScriptBuiltInTypeDetail" xml:space="preserve">
+    <value>built-in type</value>
+    <comment>Completion's detail of one of Godot's built-in types (Vector2) in a GDScript.</comment>
+  </data>
+  <data name="GDScriptSingletonDetail" xml:space="preserve">
+    <value>singleton</value>
+    <comment>Completion's detail of one of Godot's singletons (Input, Engine) in a GDScript.</comment>
+  </data>
+  <data name="GDScriptAnyValueDetail" xml:space="preserve">
+    <value>any value</value>
+    <comment>Completion's detail of GDScript's type Variant, which holds any value.</comment>
+  </data>
+  <data name="GDScriptOverrideDetail" xml:space="preserve">
+    <value>{type}''s</value>
+    <comment>Completion's detail of a function of Godot's a GDScript may override (_process): {type} is the class it is of (Node).</comment>
+  </data>
+  <data name="SettingsSectionDetail" xml:space="preserve">
+    <value>section</value>
+    <comment>Completion's detail of a key of a .NET settings file (appsettings.json) that holds others.</comment>
+  </data>
+  <data name="SettingReadDetail" xml:space="preserve">
+    <value>{type} — read by the code</value>
+    <comment>Completion's detail of a key of a .NET settings file (appsettings.json) that the app's code reads by its name, bound to no property: {type} is the type it is read as (int).</comment>
+  </data>
+  <data name="InFileDetail" xml:space="preserve">
+    <value>in {file}</value>
+    <comment>Completion's detail of an element, class or id a scoped stylesheet's selector may name: {file} is the component's markup that writes it (Counter.razor).</comment>
+  </data>
+  <data name="ComposeNameDetail" xml:space="preserve">
+    <value>{kind, select, service {service} network {network} volume {volume} secret {secret} config {config} other {{kind}}}</value>
+    <comment>Completion's detail of a name a compose file declares: what it is, as Docker Compose calls it.</comment>
+  </data>
+  <data name="ComposeNameInFile" xml:space="preserve">
+    <value>{what} in {file}</value>
+    <comment>Completion's detail of a service another compose file declares: {what} is what it is (ComposeNameDetail), {file} that file as the one completed names it.</comment>
+  </data>
+  <data name="NoResourcesOfType" xml:space="preserve">
+    <value>No .resx gives {type}''s strings, so each shows as written: {files} {count, plural, one {is} other {are}} named for {component}, not {resource}</value>
+    <comment>Problems, at a Razor component's first localized string, where its .resx files are named for its file rather than its type, so its localizer reads none: {type} is the localized type (Localizer's Catalog), {files} the files' names in a list, {count} how many, {component} the name they are named for, {resource} the name the localizer reads.</comment>
   </data>
   <data name="RestoreFailed" xml:space="preserve">
     <value>Restore failed: {said}</value>

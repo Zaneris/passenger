@@ -8,7 +8,7 @@ namespace Passenger.App.Godot;
 /// <summary>A member of a node's C# script a GDScript reaches (<c>$Player.TakeDamage</c>): its name as the GDScript writes it,
 /// its kind as GDScript's own members are named (func, var, const, signal), what it is as C# declares it, and where its
 /// name is written (offsets in the file's text).</summary>
-public sealed record GodotCSharpMember(string Name, string Kind, string Shown, string Path, int Start, int End);
+public sealed record GodotCSharpMember(string Name, string Kind, [property: VerbatimWords("the member's declaration, as C# writes it")] string Shown, string Path, int Start, int End);
 
 /// <summary>The members of the C# script class a file declares that a GDScript reaches on a node running it: the class
 /// named as the file is, its public methods, properties, fields, constants and <c>[Signal]</c> delegates (by the signal's

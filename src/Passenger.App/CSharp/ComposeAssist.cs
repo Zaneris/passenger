@@ -143,7 +143,7 @@ internal sealed class ComposeAssist(AssistContext context, PopupPlacement popups
         {
             Label = n.Name,
             Kind = ComposeItemKind,
-            Detail = n.File is null ? n.Kind : $"{n.Kind} in {n.File}",
+            Said = n.File is null ? AssistWords.ComposeNameDetail(n.Kind) : AssistWords.ComposeNameInFile(AssistWords.ComposeNameDetail(n.Kind), Words.Verbatim(n.File)),
             // Before the server's items alike matched, which sort by their own words.
             SortText = " " + n.Name,
         })]);

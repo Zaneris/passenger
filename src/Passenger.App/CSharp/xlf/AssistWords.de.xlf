@@ -3070,7 +3070,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       <trans-unit id="CompletionKindClass">
         <source>class</source>
         <target state="translated" state-qualifier="leveraged-mt">Klasse</target>
-        <note>What a completion item is, as a screen reader is told it after the item's name.</note>
+        <note>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindInterface">
         <source>interface</source>
@@ -3100,12 +3100,12 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       <trans-unit id="CompletionKindEnum">
         <source>enum</source>
         <target state="translated" state-qualifier="leveraged-mt">Enumeration</target>
-        <note>What a completion item is, as a screen reader is told it after the item's name.</note>
+        <note>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindKeyword">
         <source>keyword</source>
         <target state="translated" state-qualifier="leveraged-mt">Schlüsselwort</target>
-        <note>What a completion item is, as a screen reader is told it after the item's name.</note>
+        <note>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindTemplate">
         <source>template</source>
@@ -3140,7 +3140,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       <trans-unit id="CompletionKindConstant">
         <source>constant</source>
         <target state="translated" state-qualifier="leveraged-mt">Konstante</target>
-        <note>What a completion item is, as a screen reader is told it after the item's name.</note>
+        <note>What a completion item is, as a screen reader is told it after the item's name and as a GDScript's list says it beside the name.</note>
       </trans-unit>
       <trans-unit id="CompletionKindStruct">
         <source>struct</source>
@@ -3798,6 +3798,61 @@ Klicken, um die Inkremente am Zeilenende ein- oder auszublenden</target>
         <source>void: the function returns nothing</source>
         <target state="translated" state-qualifier="leveraged-mt">void: Die Funktion gibt nichts zurück</target>
         <note>A GDScript completion item's card for void, after a function's arrow; void as written.</note>
+      </trans-unit>
+      <trans-unit id="GDScriptAnnotationDetail">
+        <source>annotation</source>
+        <target state="translated" state-qualifier="leveraged-mt">Annotation</target>
+        <note>Completion's detail of a GDScript annotation (@export).</note>
+      </trans-unit>
+      <trans-unit id="GDScriptBuiltInTypeDetail">
+        <source>built-in type</source>
+        <target state="translated" state-qualifier="leveraged-mt">integrierter Typ</target>
+        <note>Completion's detail of one of Godot's built-in types (Vector2) in a GDScript.</note>
+      </trans-unit>
+      <trans-unit id="GDScriptSingletonDetail">
+        <source>singleton</source>
+        <target state="translated" state-qualifier="leveraged-mt">Singleton</target>
+        <note>Completion's detail of one of Godot's singletons (Input, Engine) in a GDScript.</note>
+      </trans-unit>
+      <trans-unit id="GDScriptAnyValueDetail">
+        <source>any value</source>
+        <target state="translated" state-qualifier="leveraged-mt">beliebiger Wert</target>
+        <note>Completion's detail of GDScript's type Variant, which holds any value.</note>
+      </trans-unit>
+      <trans-unit id="GDScriptOverrideDetail">
+        <source>{type}''s</source>
+        <target state="translated" state-qualifier="leveraged-mt">von {type}</target>
+        <note>Completion's detail of a function of Godot's a GDScript may override (_process): {type} is the class it is of (Node).</note>
+      </trans-unit>
+      <trans-unit id="SettingsSectionDetail">
+        <source>section</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abschnitt</target>
+        <note>Completion's detail of a key of a .NET settings file (appsettings.json) that holds others.</note>
+      </trans-unit>
+      <trans-unit id="SettingReadDetail">
+        <source>{type} — read by the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} — vom Code gelesen</target>
+        <note>Completion's detail of a key of a .NET settings file (appsettings.json) that the app's code reads by its name, bound to no property: {type} is the type it is read as (int).</note>
+      </trans-unit>
+      <trans-unit id="InFileDetail">
+        <source>in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">in {file}</target>
+        <note>Completion's detail of an element, class or id a scoped stylesheet's selector may name: {file} is the component's markup that writes it (Counter.razor).</note>
+      </trans-unit>
+      <trans-unit id="ComposeNameDetail">
+        <source>{kind, select, service {service} network {network} volume {volume} secret {secret} config {config} other {{kind}}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, service {Dienst} network {Netzwerk} volume {Volume} secret {Geheimnis} config {Konfiguration} other {{kind}}}</target>
+        <note>Completion's detail of a name a compose file declares: what it is, as Docker Compose calls it.</note>
+      </trans-unit>
+      <trans-unit id="ComposeNameInFile">
+        <source>{what} in {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} in {file}</target>
+        <note>Completion's detail of a service another compose file declares: {what} is what it is (ComposeNameDetail), {file} that file as the one completed names it.</note>
+      </trans-unit>
+      <trans-unit id="NoResourcesOfType">
+        <source>No .resx gives {type}''s strings, so each shows as written: {files} {count, plural, one {is} other {are}} named for {component}, not {resource}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Keine .resx-Datei liefert die Zeichenfolgen von {type}, daher erscheint jede so, wie sie geschrieben ist: {files} {count, plural, one {ist} other {sind}} nach {component} benannt, nicht nach {resource}</target>
+        <note>Problems, at a Razor component's first localized string, where its .resx files are named for its file rather than its type, so its localizer reads none: {type} is the localized type (Localizer's Catalog), {files} the files' names in a list, {count} how many, {component} the name they are named for, {resource} the name the localizer reads.</note>
       </trans-unit>
       <trans-unit id="RestoreFailed">
         <source>Restore failed: {said}</source>

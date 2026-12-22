@@ -4348,9 +4348,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     private IReadOnlyList<BreakpointInfo> DataBreakpoints() =>
         [.. Session.Debug.Breakpoints.Data.Select(b => new BreakpointInfo(null, null, b.Enabled, b.Status.ToString().ToLowerInvariant(), b.Condition, b.HitCondition,
-            b.LogMessage, b.Suspend, b.Message?.English, Data: b.Location)),
+            b.LogMessage, b.Suspend, b.Message?.English, Data: b.Named.English)),
          .. Session.Debug.Breakpoints.Properties.Select(b => new BreakpointInfo(null, null, b.Enabled, b.Status.ToString().ToLowerInvariant(), b.Condition, b.HitCondition,
-            b.LogMessage, b.Suspend, b.Message?.English, Property: b.Location, Control: Id(b.Element)))];
+            b.LogMessage, b.Suspend, b.Message?.English, Property: b.Named.English, Control: Id(b.Element)))];
 
     private IReadOnlyList<BreakpointInfo> ExceptionBreakpoints()
     {

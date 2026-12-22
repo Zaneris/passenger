@@ -453,7 +453,8 @@ public partial class MainWindow
         }
         try
         {
-            TerminalRun run = await TerminalPanel.RunAsync($"{container.Name} (shell)", engine.Command(["exec", "-it", container.Id, "sh"]));
+            Words shell = ContainerWords.ShellTab(container.Name);
+            TerminalRun run = await TerminalPanel.RunAsync(shell.English, engine.Command(["exec", "-it", container.Id, "sh"]), shell);
             TerminalPanel.FocusView();
             return run;
         }

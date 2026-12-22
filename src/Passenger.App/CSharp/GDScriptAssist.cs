@@ -83,7 +83,7 @@ internal sealed partial class GDScriptAssist(AssistContext context, CodeCompleti
             "signal" => CompletionItemKind.Event,
             _ => CompletionItemKind.Variable,
         },
-        Detail = $"C# · {member.Shown}",
+        Said = Words.Code($"C# · {member.Shown}"),
         FilterText = member.Name,
         SortText = $"0{member.Name}",
     };

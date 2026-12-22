@@ -227,7 +227,12 @@ public sealed class CompletionItem
     public string Label { get; init; } = string.Empty;
     public CompletionItemLabelDetails? LabelDetails { get; init; }
     public CompletionItemKind? Kind { get; init; }
-    public string? Detail { get; init; }
+
+    /// <summary>What a server says beside the label (a type, a namespace), which a server's answer alone sets: Passenger's own
+    /// items say theirs in <see cref="Said"/>.</summary>
+    [JsonInclude]
+    public string? Detail { get; internal init; }
+
     public JsonElement? Documentation { get; init; }
     public string? SortText { get; init; }
     public string? FilterText { get; init; }
@@ -274,8 +279,8 @@ public sealed class CompletionItem
     [JsonIgnore]
     public string? TypeShown { get; internal set; }
 
-    /// <summary>What an item no server gave is, in Passenger's own words: said in the language in force as the list shows them,
-    /// ahead of its <see cref="Detail"/> (where it is defined), if it has one. Never sent back.</summary>
+    /// <summary>What an item no server gave is, in words: Passenger's own, said in the language in force as the list shows them,
+    /// or a name or code said as written (a type, a file). Never sent back.</summary>
     [JsonIgnore]
     public Words? Said { get; init; }
 

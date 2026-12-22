@@ -552,7 +552,7 @@ internal sealed partial class CodeCompletion
         {
             Label = new string('m', 4 + i * 3),
             Kind = kinds[i % kinds.Length],
-            Detail = i % 2 == 0 ? new string('n', 6 + i) : null,
+            Said = i % 2 == 0 ? Words.Verbatim(new string('n', 6 + i)) : null,
         }))]);
     }
 
@@ -701,7 +701,7 @@ internal sealed partial class CodeCompletion
             postfixOffered.Clear();
             foreach ((PostfixTemplate postfix, PostfixTarget target) in Templates.PostfixInCompletion ? Postfixes(Math.Min(start, caret), caret) : [])
             {
-                postfixOffered[new CompletionItem { Label = postfix.Name, Kind = CompletionItemKind.Snippet, Detail = postfix.Example, SortText = "~" + postfix.Name }] = (postfix, target);
+                postfixOffered[new CompletionItem { Label = postfix.Name, Kind = CompletionItemKind.Snippet, Said = Words.Code(postfix.Example), SortText = "~" + postfix.Name }] = (postfix, target);
             }
         }
         IReadOnlyList<CompletionItem> ahead = named?.Items ?? [];

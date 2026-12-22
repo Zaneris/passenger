@@ -90,13 +90,15 @@ public sealed partial class CSharpDocument
             if (localized.Unnamed.ElementAtOrDefault(read.Resource) is { } near && unread.Add(read.Resource))
             {
                 LocalizedResource resource = localized.Resources[read.Resource];
+                Words said = AssistWords.NoResourcesOfType(type: Words.Code(resource.Type), files: Plural.Listed(Words.Names(near.Files.Select(f => f.Name))), count: near.Files.Count,
+                    component: Words.Verbatim(near.Name), resource: Words.Verbatim(resource.Name.Split('.')[^1]));
                 found.Add(new Diagnostic
                 {
                     Range = new LspRange(new LspPosition(read.At.Line, read.At.Character), new LspPosition(read.End.Line, read.End.Character)),
                     Severity = DiagnosticSeverity.Warning,
                     Source = LocalizationDiagnosticSource,
-                    Message = $"No .resx gives {resource.Type}'s strings, so each shows as written: {Plural.Listed([.. near.Files.Select(f => f.Name)])} "
-                        + $"{Plural.Agreeing(near.Files.Count, "is", "are")} named for {near.Name}, not {resource.Name.Split('.')[^1]}",
+                    Message = said.English,
+                    Worded = said,
                 });
             }
             if (read.Key.Length == 0 || localized.Sets[read.Resource] is not { } set)
@@ -105,14 +107,8 @@ public sealed partial class CSharpDocument
             }
             foreach (ResourceGap gap in set.Lacking(read.Key))
             {
-                found.Add(new Diagnostic
-                {
-                    Range = new LspRange(new LspPosition(read.At.Line, read.At.Character), new LspPosition(read.End.Line, read.End.Character)),
-                    Severity = DiagnosticSeverity.Warning,
-                    Source = LocalizationDiagnosticSource,
-                    Message = gap.Message.English,
-                    Data = DataOf(new LocalizedKeyMark(gap.Key, gap.File.Path, gap.Culture, gap.BasePath, gap.Untranslated)),
-                });
+                found.Add(Own(LocalizationDiagnosticSource, gap.Message, new LspRange(new LspPosition(read.At.Line, read.At.Character), new LspPosition(read.End.Line, read.End.Character)),
+                    new LocalizedKeyMark(gap.Key, gap.File.Path, gap.Culture, gap.BasePath, gap.Untranslated)));
             }
         }
         return found;

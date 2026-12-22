@@ -211,7 +211,7 @@ internal sealed class SettingsAssist(AssistContext context, CodeCompletion compl
             {
                 Label = o.Key,
                 Kind = KeyItemKind,
-                Detail = o.Value is { } key ? key.Owner is { } owner ? $"{key.TypeName} — {owner}" : $"{key.TypeName} — read by the code" : "section",
+                Said = o.Value is { } key ? key.Owner is { } owner ? Words.Code($"{key.TypeName} — {owner}") : AssistWords.SettingReadDetail(Words.Code(key.TypeName)) : AssistWords.SettingsSectionDetail,
                 InsertText = named ? Quoted(o.Key) : $"{Quoted(o.Key)}: {Placeholder(o.Value)}{(more ? "," : string.Empty)}",
                 InsertTextFormat = InsertTextFormat.Snippet,
                 SortText = " " + o.Key,
@@ -237,12 +237,12 @@ internal sealed class SettingsAssist(AssistContext context, CodeCompletion compl
             .OrderBy(k => k.Kind == ConfigurationKinds.Option ? 0 : 1).FirstOrDefault();
         return typed switch
         {
-            { Type: ConfigurationTypes.Boolean } => [.. new[] { "true", "false" }.Select(v => new CompletionItem { Label = v, Kind = CompletionItemKind.Value, Detail = typed.TypeName, InsertText = v, SortText = " " + v })],
+            { Type: ConfigurationTypes.Boolean } => [.. new[] { "true", "false" }.Select(v => new CompletionItem { Label = v, Kind = CompletionItemKind.Value, Said = Words.Code(typed.TypeName), InsertText = v, SortText = " " + v })],
             { Type: ConfigurationTypes.Enum, Values: { } names } => [.. names.Select(v => new CompletionItem
             {
                 Label = v,
                 Kind = CompletionItemKind.EnumMember,
-                Detail = typed.TypeName,
+                Said = Words.Code(typed.TypeName),
                 InsertText = System.Text.Json.JsonSerializer.Serialize(v, JsonText.Written),
                 SortText = " " + v,
             })],

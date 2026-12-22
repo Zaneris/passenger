@@ -11,10 +11,10 @@ namespace Passenger.Analyzers;
 /// moment written as text or a type's own ToString, kept in a member, variable, parameter, return, tuple element, list or
 /// what a delegate returns, whose value, however many such steps on, is made Words, given to a control's words or listed by
 /// a control, where PSG0012 sees only the value itself. Followed through the compilation by assignment, initializer,
-/// argument, return, out parameter, a list's items, a lambda or method given as a delegate, a positional record's property
-/// and a pattern's or deconstruction's variable, never into another assembly, through an exception's message, nor into a
-/// place marked [VerbatimWords], whose words are another program's own, said as written. Text with no space (a name, a
-/// path, an identifier) is not words here. Off until .editorconfig turns it on, as PSG0012 is.</summary>
+/// argument, return, out parameter, a list's items, a lambda or method given as a delegate, a positional record's property,
+/// a member of another of Passenger's assemblies this one both sets and reads, and a pattern's or deconstruction's variable,
+/// never into another assembly's code, through an exception's message, nor into a place marked [VerbatimWords], whose words
+/// are another program's own. Text with no space (a name, a path) is not words here.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class WordsThroughStrings : DiagnosticAnalyzer
 {
@@ -139,7 +139,7 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                     break;
                 // A failure's message written in the code is PSG0016's to say.
                 case IArgumentOperation { Parameter: { } parameter, Value: { } value } argument when !(argument.Parent is IObjectCreationOperation { Type: INamedTypeSymbol made } && Fails(made)):
-                    Into(new Node(parameter.OriginalDefinition, -1), value);
+                    Into(new Node(Kept(parameter) ?? parameter.OriginalDefinition, -1), value);
                     if (parameter.RefKind is RefKind.Out or RefKind.Ref && parameter.Type.SpecialType == SpecialType.System_String && NodeOf(argument.Value) is { } back)
                     {
                         Onward(new Node(parameter.OriginalDefinition, -1), back);
@@ -412,8 +412,19 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
             }
         }
 
-        /// <summary>Whether a place is this compilation's own, where a string kept is followed.</summary>
-        private bool Kept(Node node) => node.Symbol.Locations.Any(l => l.IsInSource) && SymbolEqualityComparer.Default.Equals(node.Symbol.ContainingAssembly, compilation.Assembly);
+        /// <summary>Whether a string kept in a place is followed: one of this compilation's own, or a property or field of
+        /// another of Passenger's assemblies, which this one may set in one place and show from another.</summary>
+        private bool Kept(Node node) => Own(node.Symbol) ? node.Symbol.Locations.Any(l => l.IsInSource) : node.Symbol is IPropertySymbol or IFieldSymbol && Passengers(node.Symbol);
+
+        private bool Own(ISymbol symbol) => SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, compilation.Assembly);
+
+        private static bool Passengers(ISymbol symbol) => symbol.ContainingAssembly?.Name.StartsWith("Passenger.", StringComparison.Ordinal) == true;
+
+        /// <summary>The property a positional record of another of Passenger's assemblies keeps a parameter in; null for any
+        /// other parameter.</summary>
+        private ISymbol? Kept(IParameterSymbol parameter) =>
+            parameter.ContainingSymbol is IMethodSymbol { MethodKind: MethodKind.Constructor, ContainingType: { } made } && !Own(made) && Passengers(made)
+                ? made.GetMembers(parameter.Name).OfType<IPropertySymbol>().FirstOrDefault()?.OriginalDefinition : null;
 
         /// <summary>The places and written words a value is made of, each with what it is told to become: a literal's or
         /// interpolation's words where they hold a sentence, English a member marked [EnglishOnly] writes, an enum's value
@@ -441,7 +452,7 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
                         return;
                     case IInterpolatedStringOperation interpolated:
                         string shown = string.Concat(interpolated.Parts.Select(p => p is IInterpolatedStringTextOperation { Text.ConstantValue.Value: string t } ? t : "{}"));
-                        if (Sentence(shown.Replace("{}", string.Empty)))
+                        if (Sentence(shown))
                         {
                             texts.Add((operation.Syntax.GetLocation(), Quoted(shown), Resourced));
                         }
@@ -598,8 +609,8 @@ public sealed class WordsThroughStrings : DiagnosticAnalyzer
             _ => null,
         }).OfType<ISymbol>();
 
-        /// <summary>Whether text holds words a person reads rather than a name, a path or an identifier: words apart, one of
-        /// them a word of lower-case letters ("UTF-8 BOM" and "Count = 3" are names).</summary>
+        /// <summary>Whether text holds words a person reads rather than a name, a path or an identifier: words apart, a hole of an
+        /// interpolation among them ("in {}"), one of them a word of lower-case letters ("UTF-8 BOM" and "Count = 3" are names).</summary>
         private static bool Sentence(string text) => text.Trim().Contains(' ')
             && text.Split(' ', '\n').Any(word => word.Trim(',', '.', ':', ';', '(', ')', '!', '?').Length > 1 && word.Trim(',', '.', ':', ';', '(', ')', '!', '?').All(char.IsLower));
 

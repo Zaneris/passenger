@@ -157,15 +157,15 @@ public sealed class MSBuildDocument : IDisposable
                 {
                     Deprecation? deprecation = service.Deprecated?.Invoke(ask.Id, v);
                     // Both marks shortened to fit the width a list gives a detail; the card says them whole.
-                    string? detail = (known.Of(ask.Id, v), deprecation) switch
+                    Words? detail = (known.Of(ask.Id, v), deprecation) switch
                     {
-                        ([{ } gravest, ..], not null) => MSBuildWords.VulnerableDeprecated(gravest.Severity.ToString()).Shown,
-                        ([{ } gravest, ..], null) => MSBuildWords.SeverityVulnerability(gravest.Severity.ToString()).Shown,
-                        (_, not null) => MSBuildWords.Deprecated.Shown,
-                        _ => VersionOrder.IsPrerelease(v) ? MSBuildWords.Prerelease.Shown : null,
+                        ([{ } gravest, ..], not null) => MSBuildWords.VulnerableDeprecated(gravest.Severity.ToString()),
+                        ([{ } gravest, ..], null) => MSBuildWords.SeverityVulnerability(gravest.Severity.ToString()),
+                        (_, not null) => MSBuildWords.Deprecated,
+                        _ => VersionOrder.IsPrerelease(v) ? MSBuildWords.Prerelease : null,
                     };
-                    string said = string.Join("\n", Card(Advise(known, ask.Id, v)?.Message, deprecation is null ? [] : Told(ask.Id, v, deprecation)).Select(l => l.Shown));
-                    return new MSBuildItem(v, MSBuildItemKind.Version, v, detail, said.Length > 0 ? said : null) { SortText = string.Create(CultureInfo.InvariantCulture, $"{i:D4}") };
+                    Words[] said = [.. Card(Advise(known, ask.Id, v)?.Message, deprecation is null ? [] : Told(ask.Id, v, deprecation))];
+                    return new MSBuildItem(v, MSBuildItemKind.Version, v, detail, said.Length > 0 ? Words.Joined("\n", said) : null) { SortText = string.Create(CultureInfo.InvariantCulture, $"{i:D4}") };
                 })],
             };
         }

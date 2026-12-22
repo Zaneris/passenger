@@ -493,6 +493,7 @@ public sealed class WebLanguages : IAsyncDisposable
         && LackOf(features, document)?.Folder is { } where && !installing.Contains(where) ? where : null;
 
     /// <summary>The install a folder's package manager runs ("npm install"), as its lockfile or packageManager field says.</summary>
+    [VerbatimWords("a command line, as a shell takes it")]
     public string InstallOf(string where) => $"{NodeProjects.ProgramOf(ManagerOf(where))} install";
 
     /// <summary>The package manager that installs a package's folder, as its lockfile or packageManager field says.</summary>

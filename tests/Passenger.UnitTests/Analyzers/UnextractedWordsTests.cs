@@ -105,6 +105,9 @@ public class UnextractedWordsTests
         ("string[] listed = [name, \"Open every file\"]; ListBox l = new() { ItemsSource = listed };", "\"Open every file\" reaches words a person reads by way of listed", null),
         ("System.Func<int, string> text = i => \"the file is gone\"; TextBlock t = new() { Text = text(1) };",
             "\"the file is gone\" reaches words a person reads by way of a lambda in Show → text's call", null),
+        ("TextBlock t = new() { Text = new Passenger.Lists.Item { Detail = $\"in {name}\" }.Detail };", "\"in {}\" reaches words a person reads by way of Item.Detail", null),
+        ("Words w = new Passenger.Lists.Place(\"read by the code\").Shown;", "\"read by the code\" reaches words a person reads by way of Place.Shown", null),
+        ("Words w = new Passenger.Lists.Item { Detail = $\"{name}.cs\" }.Detail!;", null, null),
         ("ListBox l = new() { ItemsSource = new List<Timed>() };", "\"no time was measured\" reaches words a person reads by way of Timed.ToString's return", null),
     ], async row =>
     {
@@ -193,6 +196,11 @@ public class UnextractedWordsTests
 
     private static readonly SyntaxTree HomeTree = CSharpSyntaxTree.ParseText(Home, ParseOptions);
 
+    /// <summary>Another of Passenger's assemblies, whose types keep strings an assembly over it sets and shows.</summary>
+    private static readonly MetadataReference Lists = CSharpCompilation.Create("Passenger.Lists",
+        [CSharpSyntaxTree.ParseText("namespace Passenger.Lists { public sealed class Item { public string? Detail { get; init; } } public sealed record Place(string Shown); }", ParseOptions)],
+        PlatformReferences.System, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)).ToMetadataReference();
+
     private static readonly ImmutableArray<DiagnosticAnalyzer> Analyzers =
         [new UnextractedWords(), new WordsComparisons(), new AgentsWords(), new WordsGivenAsObjects(), new UnwordedFailures(), new WordsThroughStrings()];
 
@@ -201,7 +209,7 @@ public class UnextractedWordsTests
     private static readonly CSharpCompilation AgentsBase = BaseCompilation(agents: true);
 
     private static CSharpCompilation BaseCompilation(bool agents) => CSharpCompilation.Create("Shows", [HomeTree],
-        PlatformReferences.System.Add(PlatformReferences.FromAssembly(typeof(Assert).Assembly)),
+        PlatformReferences.System.Add(PlatformReferences.FromAssembly(typeof(Assert).Assembly)).Add(Lists),
         new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, specificDiagnosticOptions: new Dictionary<string, ReportDiagnostic>
         {
             ["PSG0012"] = agents ? ReportDiagnostic.Suppress : ReportDiagnostic.Warn,
