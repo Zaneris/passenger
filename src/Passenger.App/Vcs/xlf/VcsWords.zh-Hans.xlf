@@ -697,6 +697,16 @@
         <target state="translated" state-qualifier="leveraged-mt">未移除工作树 {name}：无法将其文件夹移到回收站：{why}</target>
         <note>Remove Worktree failed: its folder stayed; {why} is the system's words.</note>
       </trans-unit>
+      <trans-unit id="BeingRemoved">
+        <source>being removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在移除</target>
+        <note>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) from the person's yes to its removal until it has gone.</note>
+      </trans-unit>
+      <trans-unit id="NotRemoved">
+        <source>not removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">未移除</target>
+        <note>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) whose removal failed; why is said under the list and on the row's tip.</note>
+      </trans-unit>
       <trans-unit id="RemovingWorktree">
         <source>Removing the worktree {name}…</source>
         <target state="translated" state-qualifier="leveraged-mt">正在移除工作树 {name}…</target>

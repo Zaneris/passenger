@@ -26,7 +26,8 @@ public class WorktreeRowTests
         ("rows of the same time keep gits order", Rows_of_the_same_time_keep_gits_order),
         ("a solution below a worktrees top counts for it and its latest opening wins", A_solution_below_a_worktrees_top_counts_for_it_and_its_latest_opening_wins),
         ("an opening inside a nested worktree counts for the nested one alone", An_opening_inside_a_nested_worktree_counts_for_the_nested_one_alone),
-        ("a path outside every worktree counts for none", A_path_outside_every_worktree_counts_for_none));
+        ("a path outside every worktree counts for none", A_path_outside_every_worktree_counts_for_none),
+        ("a row follows its worktrees removal and leaves once it has gone", A_row_follows_its_worktrees_removal_and_leaves_once_it_has_gone));
 
     private void This_windows_row_is_first_then_the_last_used_first() =>
         Assert.Equal("here, new, old", Order(Row("old", Noon.AddHours(-2)), Row("new", Noon), Row("here", Noon.AddDays(-9), here: true)));
@@ -58,6 +59,17 @@ public class WorktreeRowTests
             [new(Path.Combine(nested.Folder, "src", "App.slnx"), Noon), new(Path.Combine(Top, "src", "App.slnx"), Noon.AddHours(-1))]);
         Assert.Equal(Noon, opened[nested]);
         Assert.True(opened[main] == Noon.AddHours(-1), $"The main worktree's last opening reads {opened[main]:O}: one inside the worktree nested in it was counted for it too, so it would be listed as used when the nested one was");
+    }
+
+    private void A_row_follows_its_worktrees_removal_and_leaves_once_it_has_gone()
+    {
+        IReadOnlyList<WorktreeRow> rows = [Row("main", Noon), Row("one", Noon), Row("two", Noon)];
+        rows = WorktreeRow.Following(rows, w => w.Name == "one" ? new WorktreeRemoval() : null);
+        Assert.Equal("main, one going, two", string.Join(", ", rows.Select(r => $"{r.Label.English}{(r.Going ? " going" : "")}")));
+        Assert.Equal(["main", "two"], WorktreeRow.Following(rows, _ => null).Select(r => r.Label.English));
+        rows = WorktreeRow.Following(rows, w => w.Name == "one" ? new WorktreeRemoval(Words.Code("held")) : null);
+        Assert.True(rows is [_, { Going: false, Removal.Stayed.English: "held" }, _], "A worktree that stayed is not listed with why");
+        Assert.Equal(3, WorktreeRow.Following(rows, _ => null).Count);
     }
 
     private void A_path_outside_every_worktree_counts_for_none() =>

@@ -74,8 +74,10 @@ public partial class MainWindow
         {
             return null;
         }
-        WorktreesPopup popup = new(TitleOf(AppActions.Worktrees), WorktreeRows(worktrees), async chosen =>
-            vcs == session.Vcs && await RemoveWorktreeAsync(chosen.Worktree) ? WorktreeRows(await vcs.WorktreesAsync()) : null);
+        WorktreesPopup popup = new(TitleOf(AppActions.Worktrees), WorktreeRows(worktrees), chosen =>
+            vcs == session.Vcs ? BeginRemovalAsync(chosen.Worktree) : Task.CompletedTask);
+        // However it closes, why a worktree stayed was seen.
+        popup.DetachedFromVisualTree += (_, _) => vcs.ForgetStayed(popup.Stayed);
         popups.Show(popup, chosen =>
         {
             if (chosen is { Here: false })
@@ -99,7 +101,7 @@ public partial class MainWindow
     {
         IReadOnlyDictionary<WorktreeInfo, DateTimeOffset> opened = WorktreeRow.LastOpened(read, (RecentKept?.Value ?? new()).Solutions.Select(recent => KeyValuePair.Create(recent.Key, recent.Value.Opened)));
         return [.. read.Where(w => w.Gone is null && !w.Bare).Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, read), w, session.Vcs.Shows(w),
-            Elsewhere: ShownElsewhere(w) is not null, Used: opened.TryGetValue(w, out DateTimeOffset at) ? at : w.Made))];
+            Elsewhere: ShownElsewhere(w) is not null, Used: opened.TryGetValue(w, out DateTimeOffset at) ? at : w.Made) { Removal = session.Vcs.RemovalOf(w) })];
     }
 
     /// <summary>A worktree chosen of those listed: the window that shows it brought forward, else it opened
@@ -170,17 +172,31 @@ public partial class MainWindow
         return same is not null && PathNames.Within(same, worktree) && (File.Exists(same) || Directory.Exists(same)) ? same : worktree;
     }
 
-    /// <summary>Remove Worktree… in the branches panel, and Delete in Open Worktree…: refused, said, by the one rule
-    /// (<see cref="ToolWindows.BranchesPanel.WhyNotRemove(WorktreeInfo, VcsController, Func{WorktreeInfo, Words})"/>) or while
-    /// another removal is under way, before the question and once it is answered; else, the person agreeing, told what goes
-    /// to the Trash with its folder (its changes no commit holds, the files git ignores there), the folder moved there and
-    /// the worktree forgotten by git (<see cref="VcsController.RemoveWorktreeAsync"/>). Whether it went.</summary>
+    /// <summary>Remove Worktree… (<see cref="BeginRemovalAsync"/>) to its end: whether it was agreed to.</summary>
     public async Task<bool> RemoveWorktreeAsync(WorktreeInfo worktree)
+    {
+        if (await BeginRemovalAsync(worktree) is not { } removal)
+        {
+            return false;
+        }
+        await removal.Ended;
+        return true;
+    }
+
+    /// <summary>A removal the person agreed to, done once the worktree has gone or stayed.</summary>
+    private sealed record Removal(Task Ended);
+
+    /// <summary>Remove Worktree… in the branches panel, and Delete in Open Worktree…: refused, said, by the one rule
+    /// (<see cref="ToolWindows.BranchesPanel.WhyNotRemove(WorktreeInfo, VcsController, Func{WorktreeInfo, Words})"/>), before
+    /// the question and once it is answered; else, the person agreeing, told what goes to the Trash with its folder (its
+    /// changes no commit holds, the files git ignores there), its removal begun
+    /// (<see cref="VcsController.RemoveWorktreeAsync"/>). That, or null where they did not agree.</summary>
+    private async Task<Removal?> BeginRemovalAsync(WorktreeInfo worktree)
     {
         VcsController vcs = session.Vcs;
         if (Refused())
         {
-            return false;
+            return null;
         }
         int? changes = await vcs.WorktreeChangesAsync(worktree);
         string? branch = worktree.BranchName;
@@ -193,14 +209,15 @@ public partial class MainWindow
         // Asked again once answered: a window may have opened the worktree while the question stood.
         if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null, lasting: changes > 0) || vcs != session.Vcs || Refused())
         {
-            return false;
+            return null;
         }
-        await vcs.RemoveWorktreeAsync(worktree);
-        return true;
+        Task<VcsOutcome> ended = vcs.RemoveWorktreeAsync(worktree);
+        IdeErrors.Observe(ended);
+        return new Removal(ended);
 
         bool Refused()
         {
-            if ((work.Of(AppActions.Worktrees) is { } under ? ActionWork.Busy(under) : vcs.Repository is null ? vcs.NoRepository : ToolWindows.BranchesPanel.WhyNotRemove(worktree, vcs, WhyNotRemoveWorktree)) is not { } refused)
+            if ((vcs.Repository is null ? vcs.NoRepository : ToolWindows.BranchesPanel.WhyNotRemove(worktree, vcs, WhyNotRemoveWorktree)) is not { } refused)
             {
                 return false;
             }

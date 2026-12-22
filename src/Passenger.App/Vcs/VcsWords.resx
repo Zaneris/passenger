@@ -568,6 +568,14 @@
     <value>The worktree {name} was not removed: its folder could not be moved to the Trash: {why}</value>
     <comment>Remove Worktree failed: its folder stayed; {why} is the system's words.</comment>
   </data>
+  <data name="BeingRemoved" xml:space="preserve">
+    <value>being removed</value>
+    <comment>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) from the person's yes to its removal until it has gone.</comment>
+  </data>
+  <data name="NotRemoved" xml:space="preserve">
+    <value>not removed</value>
+    <comment>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) whose removal failed; why is said under the list and on the row's tip.</comment>
+  </data>
   <data name="RemovingWorktree" xml:space="preserve">
     <value>Removing the worktree {name}…</value>
     <comment>Remove Worktree's stage, from the person's yes until its folder is in the Trash and git has forgotten it.</comment>

@@ -697,6 +697,16 @@
         <target state="translated" state-qualifier="leveraged-mt">worktree {name} ਨਹੀਂ ਹਟਾਇਆ ਗਿਆ: ਇਸ ਦਾ ਫੋਲਡਰ ਟ੍ਰੈਸ਼ ਵਿੱਚ ਨਹੀਂ ਭੇਜਿਆ ਜਾ ਸਕਿਆ: {why}</target>
         <note>Remove Worktree failed: its folder stayed; {why} is the system's words.</note>
       </trans-unit>
+      <trans-unit id="BeingRemoved">
+        <source>being removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਟਾਇਆ ਜਾ ਰਿਹਾ ਹੈ</target>
+        <note>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) from the person's yes to its removal until it has gone.</note>
+      </trans-unit>
+      <trans-unit id="NotRemoved">
+        <source>not removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਹੀਂ ਹਟਾਇਆ ਗਿਆ</target>
+        <note>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) whose removal failed; why is said under the list and on the row's tip.</note>
+      </trans-unit>
       <trans-unit id="RemovingWorktree">
         <source>Removing the worktree {name}…</source>
         <target state="translated" state-qualifier="leveraged-mt">worktree {name} ਹਟਾਇਆ ਜਾ ਰਿਹਾ ਹੈ…</target>

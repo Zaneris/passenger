@@ -2276,22 +2276,81 @@ public sealed class VcsController : IDisposable
     public async Task<int?> WorktreeChangesAsync(WorktreeInfo worktree) =>
         git is { } repository && worktree.Gone is null ? await repository.WorktreeChangesAsync(worktree.Folder) : null;
 
-    /// <summary>A working tree removed, held as Open Worktree…'s work from the person's yes to its end (a second ask told so):
-    /// what answers agents about it ended, and its folder moved to the Trash off the window's thread, as a large one takes a
-    /// while (the Recycle Bin reads every file), its changes no commit holds with it (none where the folder is gone
-    /// already), then forgotten by git; told where the folder went. Its branch and commits stay.</summary>
+    /// <summary>The removals of working trees under way, and those that left one there, by its folder.</summary>
+    private readonly Dictionary<string, WorktreeRemoval> removals = new(PathNames.Comparer);
+
+    /// <summary>A working tree's removal, under way or, until it was seen (<see cref="ForgetStayed"/>), why the last left it
+    /// there; null with none.</summary>
+    public WorktreeRemoval? RemovalOf(WorktreeInfo worktree) => removals.GetValueOrDefault(PathNames.Canonical(worktree.Folder));
+
+    /// <summary>Raised as a working tree's removal begins, once it is gone from the working trees git lists, as it stays, and as
+    /// that is forgotten.</summary>
+    public event EventHandler? RemovalsChanged;
+
+    /// <summary>Why the last removal left these working trees there was seen: said no more.</summary>
+    public void ForgetStayed(IEnumerable<WorktreeInfo> seen)
+    {
+        UiThread.Check();
+        int forgotten = 0;
+        foreach (WorktreeInfo worktree in seen.Where(w => RemovalOf(w) is { Stayed: not null }).ToList())
+        {
+            removals.Remove(PathNames.Canonical(worktree.Folder));
+            forgotten++;
+        }
+        if (forgotten > 0)
+        {
+            RemovalsChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>A working tree removed (<see cref="TrashWorktreeAsync"/>), its row wherever it is listed saying so until it
+    /// has gone, or why it stayed; one going already is refused, another beside it is not.</summary>
     public async Task<VcsOutcome> RemoveWorktreeAsync(WorktreeInfo worktree)
     {
         UiThread.Check();
-        if (git is not { } repository)
-        {
-            return Report(false, NoRepository);
-        }
-        if (Busy(AppActions.Worktrees, VcsWords.RemovingWorktree(Words.Verbatim(worktree.Name)), out Working? work, stoppable: false) is { } underWay)
+        string folder = PathNames.Canonical(worktree.Folder);
+        // A work of its own, so Open Worktree… opens meanwhile.
+        if (Busy($"{AppActions.Worktrees} {folder}", VcsWords.RemovingWorktree(Words.Verbatim(worktree.Name)), out Working? work, stoppable: false) is { } underWay)
         {
             return underWay;
         }
         using Working? held = work;
+        VcsOutcome? came = null;
+        // The next one asked for: what is said of the last is over.
+        foreach (string stayed in removals.Where(each => !each.Value.IsUnderWay).Select(each => each.Key).ToList())
+        {
+            removals.Remove(stayed);
+        }
+        removals[folder] = new WorktreeRemoval();
+        RemovalsChanged?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            return came = await TrashWorktreeAsync(worktree);
+        }
+        finally
+        {
+            if (came is { Succeeded: false, Said: { } stayed })
+            {
+                removals[folder] = new WorktreeRemoval(stayed);
+            }
+            else
+            {
+                removals.Remove(folder);
+            }
+            RemovalsChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>A working tree's folder gone: what answers agents about it ended, and its folder moved to the Trash off the
+    /// window's thread, as a large one takes a while (the Recycle Bin reads every file), its changes no commit holds with
+    /// it (none where the folder is gone already), then forgotten by git; told where the folder went. Its branch and
+    /// commits stay.</summary>
+    private async Task<VcsOutcome> TrashWorktreeAsync(WorktreeInfo worktree)
+    {
+        if (git is not { } repository)
+        {
+            return Report(false, NoRepository);
+        }
         Trashed? went = null;
         if (worktree.Gone is null)
         {

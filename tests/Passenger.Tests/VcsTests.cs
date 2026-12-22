@@ -249,6 +249,7 @@ public sealed partial class VcsTests : IDisposable
     {
         Flow.Step("a worktree chosen in Open Worktree or the branches panel opens showing what this window shows of the repository (true)", () => A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(true));
         Flow.StepApart<VcsTests>("delete in Open Worktree removes the worktree chosen once asked and keeps the rest listed", t => t.Delete_in_Open_Worktree_removes_the_worktree_chosen_once_asked_and_keeps_the_rest_listed());
+        Flow.StepApart<VcsTests>("a worktree being removed says so on its rows until it has gone or why it stayed while the others open", t => t.A_worktree_being_removed_says_so_on_its_rows_until_it_has_gone_or_why_it_stayed_while_the_others_open());
         Flow.StepApart<VcsTests>("Open Worktree lists the worktrees last used first and marks one another window has open which Delete leaves", t => t.Open_Worktree_lists_the_worktrees_last_used_first_and_marks_one_another_window_has_open_which_Delete_leaves());
     }
 
@@ -3311,6 +3312,95 @@ public sealed partial class VcsTests : IDisposable
             TestFolders.Delete(worktrees);
             TestFolders.Delete(twins);
         }
+    }
+
+    /// <summary>#3489: agreed to, a worktree's removal is said on its row in Open Worktree… and the branches panel for as long
+    /// as its folder takes, the popup the person's meanwhile: that row opens nothing, asked for again the list opens with it
+    /// marked, and another worktree opens. Gone, the row leaves; one that stays says why in the popup.</summary>
+    private void A_worktree_being_removed_says_so_on_its_rows_until_it_has_gone_or_why_it_stayed_while_the_others_open()
+    {
+        string worktrees = PathNames.Canonical(TestFolders.Create("git-worktree-"));
+        foreach (string name in (string[])["one", "two", "three"])
+        {
+            Git("worktree", "add", "-q", "-b", name, Path.Combine(worktrees, name));
+        }
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        Ui.Landed(() => window.Vcs.Branch == "main", "the window's repository read");
+        window.Perform(AppActions.ShowGit);
+        Ui.Landed(() => window.GitBranches.Worktrees.Count == 4, "the worktrees in the branches panel");
+        // In sight, so what its row draws is what the person sees.
+        Ui.Row((ListBox)Find(window.GitBranches, window.GitBranches.Rows), window.GitBranches.Rows.Single(r => r.Worktree is { Name: "one" }));
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        string delete = AppActions.Keymap().ShortcutsFor(EditorActions.Delete)[0].First.Notation();
+
+        WorktreesPopup popup = Listed();
+        TaskCompletionSource trashed = Remove(popup, "one");
+        Assert.True(Row(popup, "one") is { Going: true }, "The row of the worktree being removed does not say so");
+        Assert.Equal(VcsWords.BeingRemoved, WorktreesPopup.Removing(window.Vcs.RemovalOf(window.GitBranches.Worktrees.Single(w => w.Name == "one"))));
+        Ui.PumpUntil(() => Drawn(window.GitBranches).Any(words => words.Contains(VcsWords.BeingRemoved.Shown, StringComparison.Ordinal)), "the branches panel's row to say it is being removed");
+        Ui.Press(window, "ENTER", settle: false);
+        Assert.True(window.Popup == popup && PassengerApp.Windows.Count == 1, "Enter took the worktree being removed");
+
+        // Asked for again, it opens with the row marked and another chosen, which opens.
+        Ui.Press(window, "ESCAPE", settle: false);
+        popup = Listed();
+        Assert.True(Row(popup, "one") is { Going: true } && popup.Selected is { Going: false, Here: false }, $"Open Worktree… opened on {popup.Selected?.Label.Shown}, its row for one going {Row(popup, "one")?.Going}");
+        Choose(popup, "two");
+        Ui.Press(window, Ui.Command("ENTER"), settle: false);
+        Ui.PumpUntil(() => PassengerApp.Windows.Any(w => w != window && w.Folder is { } shown && PathNames.Same(shown, Path.Combine(worktrees, "two"))), "the worktree two in a window of its own while one is going");
+        PassengerApp.Windows.Single(w => w != window).Close();
+        PassengerApp.BringForward(window);
+        popup = Listed();
+        trashed.SetResult();
+        Ui.WaitFor(() => Row(popup, "one") is null && window.GitBranches.Worktrees.All(w => w.Name != "one"), "the worktree gone from both lists");
+        Assert.Null(popup.SaidUnder);
+
+        // The Trash refuses the next, with no popup open: why it stayed is said as one opens, until that one closes.
+        trashed = Remove(popup, "three");
+        Ui.Press(window, "ESCAPE", settle: false);
+        Trash.Folder = Path.Combine(folder, "Shop.cs");
+        trashed.SetResult();
+        WorktreeInfo three = window.GitBranches.Worktrees.Single(w => w.Name == "three");
+        Ui.WaitFor(() => window.Vcs.RemovalOf(three)?.Stayed is not null, "the removal that failed known");
+        popup = Listed();
+        Assert.True(Row(popup, "three")?.Removal?.Stayed is { } why && popup.SaidUnder == why.Shown, $"The popup says {popup.SaidUnder ?? "nothing"} of the worktree that stayed");
+        Assert.True(window.GitBranches.Rows.Single(r => r.Worktree?.Name == "three").Removal is { Stayed: not null }, "The branches panel does not say that it stayed");
+        Ui.Press(window, "ESCAPE");
+        Assert.Null(window.GitBranches.Rows.Single(r => r.Worktree?.Name == "three").Removal);
+        popup = Listed();
+        Assert.True(Row(popup, "three") is { Removal: null } && popup.SaidUnder is null, "Seen once, why the worktree stayed is said again");
+        window.Close();
+
+        WorktreesPopup Listed()
+        {
+            Assert.True(window.Perform(AppActions.Worktrees), window.Status);
+            Ui.PumpUntil(() => window.Popup is WorktreesPopup, "Open Worktree's list");
+            return (WorktreesPopup)window.Popup!;
+        }
+
+        static WorktreeRow? Row(WorktreesPopup listed, string name) => listed.Rows.FirstOrDefault(r => r.Label.Shown == name);
+
+        void Choose(WorktreesPopup listed, string name)
+        {
+            for (int moved = 0; moved < listed.Rows.Count && listed.Selected?.Label.Shown != name; moved++)
+            {
+                Ui.Press(window, listed.Rows.ToList().FindIndex(r => r.Label.Shown == name) < listed.Rows.ToList().IndexOf(listed.Selected!) ? "UP" : "DOWN", settle: false);
+            }
+            Assert.Equal(name, listed.Selected?.Label.Shown);
+        }
+
+        // Delete on a row, its folder's move to the Trash held until what is given back is set.
+        TaskCompletionSource Remove(WorktreesPopup listed, string name)
+        {
+            Choose(listed, name);
+            TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task trashing = window.Vcs.HoldNextTrash(release.Task);
+            Ui.Press(window, delete, settle: false);
+            Ui.PumpUntil(() => trashing.IsCompleted, $"the move of {name} to the Trash, held");
+            return release;
+        }
+
+        static IEnumerable<string> Drawn(Avalonia.Controls.Control view) => view.GetVisualDescendants().OfType<TextBlock>().Select(words => words.Text ?? string.Empty);
     }
 
     /// <summary>Delete in Open Worktree… (the keymap's Delete, ⌘⌫ too on a Mac, as its hint names it) removes the worktree

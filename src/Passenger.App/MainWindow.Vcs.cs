@@ -203,6 +203,11 @@ public partial class MainWindow
             next.FileChecks.WorkingTreeChanged();
         });
         vcs.ConflictsFound += (_, _) => WhileBound(next, () => ShowConflicts());
+        vcs.RemovalsChanged += (_, _) => WhileBound(next, () =>
+        {
+            gitView?.Log.Branches?.FollowRemovals();
+            (Popup as WorktreesPopup)?.Follow(vcs.RemovalOf);
+        });
         // A worktree made or removed: a recent one in it is kept with its repository, or forgotten.
         vcs.HistoryChanged += (_, _) => WhileBound(next, () => IdeErrors.Observe(LookAtRecentAsync()));
         next.RepositoriesChanged += (_, _) => WhileBound(next, () => FollowOthers(next));

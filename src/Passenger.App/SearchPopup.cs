@@ -35,6 +35,7 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
     private readonly TextBox query;
     private readonly ListBox results;
     private readonly TextBlock empty;
+    private readonly TextBlock under;
     private readonly CheckBox? option;
     private readonly DockPanel heading = new();
     private readonly AvaloniaList<Place> places = [];
@@ -75,7 +76,9 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
         StackPanel top = new() { Margin = new Thickness(Gaps.Wide, Gaps.Wide, Gaps.Wide, Gaps.Normal), Spacing = Gaps.Normal, Children = { heading, query } };
         DockPanel.SetDock(top, Dock.Top);
         DockPanel.SetDock(empty, Dock.Top);
-        Content = new Border { Classes = { StyleClasses.Popup }, Child = new DockPanel { Children = { top, empty, results } } };
+        under = new WrappingWords { Classes = { StyleClasses.Error }, Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Wide), IsVisible = false };
+        DockPanel.SetDock(under, Dock.Bottom);
+        Content = new Border { Classes = { StyleClasses.Popup }, Child = new DockPanel { Children = { top, empty, under, results } } };
         Dispatcher.UIThread.Post(() =>
         {
             query.Focus();
@@ -236,6 +239,16 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
 
     /// <summary>What it says in place of rows (nothing found, or why nothing could be listed), or null while it lists some.</summary>
     public string? Said => empty.IsVisible ? empty.Text : null;
+
+    /// <summary>What it says under its rows, or null.</summary>
+    public string? SaidUnder => under.IsVisible ? under.Text : null;
+
+    /// <summary>Says why something asked of a row did not come about, under the list; null takes it back.</summary>
+    protected void SayUnder(Words? why)
+    {
+        ShownWords.Set(under, TextBlock.TextProperty, why);
+        under.IsVisible = why is not null;
+    }
 
     /// <summary>Says why nothing could be listed (a search that failed), over the list.</summary>
     protected void Say(Words why)

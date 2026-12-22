@@ -697,6 +697,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Il worktree {name} non è stato rimosso: impossibile spostarne la cartella nel Cestino: {why}</target>
         <note>Remove Worktree failed: its folder stayed; {why} is the system's words.</note>
       </trans-unit>
+      <trans-unit id="BeingRemoved">
+        <source>being removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">rimozione in corso</target>
+        <note>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) from the person's yes to its removal until it has gone.</note>
+      </trans-unit>
+      <trans-unit id="NotRemoved">
+        <source>not removed</source>
+        <target state="translated" state-qualifier="leveraged-mt">non rimosso</target>
+        <note>Muted at the end of a worktree's row (Open Worktree…'s list, the branches panel) whose removal failed; why is said under the list and on the row's tip.</note>
+      </trans-unit>
       <trans-unit id="RemovingWorktree">
         <source>Removing the worktree {name}…</source>
         <target state="translated" state-qualifier="leveraged-mt">Rimozione del worktree {name}…</target>
