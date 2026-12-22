@@ -423,7 +423,8 @@ pointer's "never" is a rule.
   none (#2894); a theme's default (`DockHost.UseDefault`) is never laid over a kept layout or what the person placed. A
   kept layout records windows by `ToolWindowIds`, so a value never changes; one `Dock.Add` per window; a window leaves
   its stripe only through `DockHost.SetOnStripe`, comes by itself only through `DockHost.Offer`, asks its split through
-  `ToolWindow.Half` and its least width through `IWantsWidth`, never `MinWidth`; the room between panels and their line only through `Panels`; every row of tabs short of room is laid
+  `ToolWindow.Half` and its least width through `IWantsWidth`, never `MinWidth`; the room between panels and their line only through `Panels`; where a dragged window will stand
+  `DockHost.LandingOf`; every row of tabs short of room is laid
   out by `TabsInSight`, a tab cut at its end only where its icon shows (`ShrinkingRow.LeadOf`); every property list a `PropertyList<T>`. A view is built when first shown: what the IDE writes
   while it's hidden lives in a model; a view letting go on `DetachedFromVisualTree` shows itself again on attach.
 - **C#.** `CSharpService`, `CodeAssist`, each language's answers a `LanguageAssist` in `LanguageAssists`' one order. A
@@ -918,11 +919,12 @@ stop's evaluations, so stop once it has run a round (#599); `SelfDebuggingTests`
   names, its default button where its fields come filled as most people take them, its Cancel where Enter must not agree,
   else its first field, its default button, its first tab stop, never an answer that agrees; following the rule until the
   person acts; never a `Focus` of its own; a popup's the same, `KeysRule`), `ConfirmDialog` (`Lasting`), `FormRows` (`Read`, `Asked`),
-  `CheckRows`; menus `MenuChoice`, `ListMenus`, `RowMenuItem`, `FilterMenu`, `MenuTrimming`, `ChoicePopup`; tabs
+  `CheckRows`; menus `MenuChoice`, `ListMenus`, `RowMenuItem`, `FilterMenu`, `MenuRows` (a menu's width), `MenuTrimming`, `ChoicePopup`; tabs
   `ToolTabs` (a Strip lays its tabs in `ToolTabs.Row` wherever it stands, a window's pages in its header through `ToolWindow.Tools`, never a bar of their own), `Segments`, `TabStrips` (an editor group's file tabs alone); popups `PopupFrame` (`HoldKeys`; a key it takes is the keymap's,
   `AppActions.Presses`), `PopupHost`, `PopupPlacement.Place` (`SpotOn`, `HideBeside`, `OverWindow`; a card beside the list
   never narrower than its code reads, `InfoCard.CodeLinesBroken`), `InfoCard` (its code `CodeLines`, at the code size in
-  force through `.code.atCodeSize`, `CodeFonts.SizeKey`; Parameter Info giving way to its signature, `IGivesWayToItsHead`); rows `ListRow` (`Height` 24, cut only as `ListRow.CutOf` says), `ShrinkingRow` (a row's parts side
+  force through `.code.atCodeSize`, `CodeFonts.SizeKey`; Parameter Info giving way to its signature, `IGivesWayToItsHead`); rows `ListRow` (`Height` 24, cut only as `ListRow.CutOf` says), `PartsRow` (what a row
+  hides goes through its `Show`, out of Tab's and a reader's reach), `ShrinkingRow` (a row's parts side
   by side, never a horizontal StackPanel; a part's least `ShrinkingRow.Least`, never `MinWidth`; `KeptLeast`,
   `Readable`), `ReusedRows`, `RowIcon` and `RowGlyphs` (never `PathIcon`), `ChangedFileRow`, `ChangedFileList`,
   `RunRows`, `MarkedCode`, `FilePlace.Of`, `SymbolBadge`, `Tags`, `FilterChip`, `ChosenMark`; lists `ListKeys` (`Move`,
