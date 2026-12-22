@@ -4,727 +4,727 @@
     <body>
       <trans-unit id="OpenSolution">
         <source>Open Solution…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappe öffnen…</target>
+        <target state="translated">Projektmappe öffnen…</target>
         <note>The title of the action app.openSolution, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="OpenFolder">
         <source>Open Folder…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ordner öffnen…</target>
+        <target state="translated">Ordner öffnen…</target>
         <note>The title of the action app.openFolder, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="OpenFile">
         <source>Open File…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datei öffnen…</target>
+        <target state="translated">Datei öffnen…</target>
         <note>The title of the action app.openFile, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NewSolution">
         <source>New Solution…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neue Projektmappe…</target>
+        <target state="translated">Neue Projektmappe…</target>
         <note>The title of the action app.newSolution, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NewProject">
         <source>New Project…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neues Projekt…</target>
+        <target state="translated">Neues Projekt…</target>
         <note>The title of the action app.newProject, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Exit">
         <source>Exit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beenden</target>
+        <target state="translated">Beenden</target>
         <note>The title of the action app.exit in the File menu, where no application menu names it.</note>
       </trans-unit>
       <trans-unit id="QuitPassenger">
         <source>Quit Passenger</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger beenden</target>
+        <target state="translated">Passenger beenden</target>
         <note>The title of the action app.exit in macOS's application menu.</note>
       </trans-unit>
       <trans-unit id="NextProjectWindow">
         <source>Next Solution Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächstes Projektmappenfenster</target>
+        <target state="translated">Nächstes Projektmappenfenster</target>
         <note>The title of the action app.nextProjectWindow, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviousProjectWindow">
         <source>Previous Solution Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorheriges Projektmappenfenster</target>
+        <target state="translated">Vorheriges Projektmappenfenster</target>
         <note>The title of the action app.previousProjectWindow, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FileEncoding">
         <source>File Encoding</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateicodierung</target>
+        <target state="translated">Dateicodierung</target>
         <note>The title of the action app.fileEncoding, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="LineSeparatorsCrlf">
         <source>CRLF - Windows ({escaped})</source>
-        <target state="translated" state-qualifier="leveraged-mt">CRLF - Windows ({escaped})</target>
+        <target state="translated">CRLF - Windows ({escaped})</target>
         <note>The Line Separators menu's item turning a file's lines to CRLF; {escaped} is the break escaped, \r\n.</note>
       </trans-unit>
       <trans-unit id="LineSeparatorsLf">
         <source>LF - Unix and macOS ({escaped})</source>
-        <target state="translated" state-qualifier="leveraged-mt">LF - Unix und macOS ({escaped})</target>
+        <target state="translated">LF - Unix und macOS ({escaped})</target>
         <note>The Line Separators menu's item turning a file's lines to LF; {escaped} is the break escaped, \n.</note>
       </trans-unit>
       <trans-unit id="LineSeparatorsCr">
         <source>CR - Classic Mac OS ({escaped})</source>
-        <target state="translated" state-qualifier="leveraged-mt">CR - klassisches Mac OS ({escaped})</target>
+        <target state="translated">CR - klassisches Mac OS ({escaped})</target>
         <note>The Line Separators menu's item turning a file's lines to CR; {escaped} is the break escaped, \r.</note>
       </trans-unit>
       <trans-unit id="FileIndentation">
         <source>File Indentation</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateieinzug</target>
+        <target state="translated">Dateieinzug</target>
         <note>The title of the action app.fileIndentation, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ConvertIndentationToTabs">
         <source>Convert Indentation to Tabs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzug in Tabstopps umwandeln</target>
+        <target state="translated">Einzug in Tabstopps umwandeln</target>
         <note>The title of the action app.convertIndentation.tabs, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ConvertIndentationToSpaces">
         <source>Convert Indentation to Spaces</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzug in Leerzeichen umwandeln</target>
+        <target state="translated">Einzug in Leerzeichen umwandeln</target>
         <note>The title of the action app.convertIndentation.spaces, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="TargetFramework">
         <source>Target Framework</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zielframework</target>
+        <target state="translated">Zielframework</target>
         <note>The title of the action app.code.targetFramework, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Save">
         <source>Save</source>
-        <target state="translated" state-qualifier="leveraged-mt">Speichern</target>
+        <target state="translated">Speichern</target>
         <note>The title of the action app.save, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SaveAll">
         <source>Save All</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle speichern</target>
+        <target state="translated">Alle speichern</target>
         <note>The title of the action app.saveAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CloseTab">
         <source>Close Tab</source>
-        <target state="translated" state-qualifier="leveraged-mt">Registerkarte schließen</target>
+        <target state="translated">Registerkarte schließen</target>
         <note>The title of the action app.closeTab, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CloseTabInMenu">
         <source>Close</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schließen</target>
+        <target state="translated">Schließen</target>
         <note>Close Tab's title on a tab's own menu.</note>
       </trans-unit>
       <trans-unit id="NextTab">
         <source>Next Tab</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächste Registerkarte</target>
+        <target state="translated">Nächste Registerkarte</target>
         <note>The title of the action app.nextTab, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviousTab">
         <source>Previous Tab</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorherige Registerkarte</target>
+        <target state="translated">Vorherige Registerkarte</target>
         <note>The title of the action app.previousTab, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Switcher">
         <source>Switcher</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umschalter</target>
+        <target state="translated">Umschalter</target>
         <note>The title of the action app.switcher, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SwitcherBackward">
         <source>Switcher Backward</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umschalter rückwärts</target>
+        <target state="translated">Umschalter rückwärts</target>
         <note>The title of the action app.switcherBackward, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToFile">
         <source>Go to File</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu Datei</target>
+        <target state="translated">Gehe zu Datei</target>
         <note>The title of the action app.goToFile, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToLine">
         <source>Go to Line:Column</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu Zeile:Spalte</target>
+        <target state="translated">Gehe zu Zeile:Spalte</target>
         <note>The title of the action app.goToLine, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToSymbol">
         <source>Go to Symbol</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu Symbol</target>
+        <target state="translated">Gehe zu Symbol</target>
         <note>The title of the action app.goToSymbol, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToEverything">
         <source>Search Everywhere</source>
-        <target state="translated" state-qualifier="leveraged-mt">Überall suchen</target>
+        <target state="translated">Überall suchen</target>
         <note>The title of the action app.goToEverything, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FileStructure">
         <source>File Structure</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateistruktur</target>
+        <target state="translated">Dateistruktur</target>
         <note>The title of the action app.fileStructure, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="JumpToNavigationBar">
         <source>Jump to Navigation Bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zur Navigationsleiste springen</target>
+        <target state="translated">Zur Navigationsleiste springen</target>
         <note>The title of the action app.jumpToNavigationBar, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToRelated">
         <source>Go to Related File</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu verwandter Datei</target>
+        <target state="translated">Gehe zu verwandter Datei</target>
         <note>The title of the action app.goToRelated, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FindAction">
         <source>Find Action…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktion suchen…</target>
+        <target state="translated">Aktion suchen…</target>
         <note>The title of the action app.findAction, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FindInFiles">
         <source>Find in Files…</source>
-        <target state="translated" state-qualifier="leveraged-mt">In Dateien suchen…</target>
+        <target state="translated">In Dateien suchen…</target>
         <note>The title of the action app.findInFiles, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RecentFiles">
         <source>Recent Files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zuletzt verwendete Dateien</target>
+        <target state="translated">Zuletzt verwendete Dateien</target>
         <note>The title of the action app.recentFiles, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RecentChangedFiles">
         <source>Recently Changed Files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zuletzt geänderte Dateien</target>
+        <target state="translated">Zuletzt geänderte Dateien</target>
         <note>The title of the action app.recentChangedFiles, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RecentLocations">
         <source>Recent Locations</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zuletzt besuchte Stellen</target>
+        <target state="translated">Zuletzt besuchte Stellen</target>
         <note>The title of the action app.recentLocations, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="LastEditLocation">
         <source>Last Edit Location</source>
-        <target state="translated" state-qualifier="leveraged-mt">Letzte Bearbeitungsstelle</target>
+        <target state="translated">Letzte Bearbeitungsstelle</target>
         <note>The title of the action app.lastEditLocation, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NextEditLocation">
         <source>Next Edit Location</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächste Bearbeitungsstelle</target>
+        <target state="translated">Nächste Bearbeitungsstelle</target>
         <note>The title of the action app.nextEditLocation, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ToggleBookmark">
         <source>Toggle Bookmark</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lesezeichen umschalten</target>
+        <target state="translated">Lesezeichen umschalten</target>
         <note>The title of the action app.bookmarks.toggle, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NextBookmark">
         <source>Next Bookmark</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächstes Lesezeichen</target>
+        <target state="translated">Nächstes Lesezeichen</target>
         <note>The title of the action app.bookmarks.next, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviousBookmark">
         <source>Previous Bookmark</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorheriges Lesezeichen</target>
+        <target state="translated">Vorheriges Lesezeichen</target>
         <note>The title of the action app.bookmarks.previous, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ToggleNumberedBookmark">
         <source>Toggle Bookmark {digit}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lesezeichen {digit} umschalten</target>
+        <target state="translated">Lesezeichen {digit} umschalten</target>
         <note>The title of Toggle Bookmark 0 to 9; {digit} is the bookmark's digit, the key that goes to it.</note>
       </trans-unit>
       <trans-unit id="GoToNumberedBookmark">
         <source>Go to Bookmark {digit}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu Lesezeichen {digit}</target>
+        <target state="translated">Gehe zu Lesezeichen {digit}</target>
         <note>The title of Go to Bookmark 0 to 9; {digit} is the bookmark's digit, the key that goes to it.</note>
       </trans-unit>
       <trans-unit id="ReplaceInFiles">
         <source>Replace in Files…</source>
-        <target state="translated" state-qualifier="leveraged-mt">In Dateien ersetzen…</target>
+        <target state="translated">In Dateien ersetzen…</target>
         <note>The title of the action app.replaceInFiles, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowSettings">
         <source>Settings…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einstellungen…</target>
+        <target state="translated">Einstellungen…</target>
         <note>The title of the action app.settings, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowLog">
         <source>Show Log in {fileManager}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Protokoll in {fileManager} anzeigen</target>
+        <target state="translated">Protokoll im {fileManager} anzeigen</target>
         <note>The title of the action app.showLog; {fileManager} is the system's file manager: Finder, Explorer, File Manager.</note>
       </trans-unit>
       <trans-unit id="ReportProblem">
         <source>Report a Problem…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Problem melden…</target>
+        <target state="translated">Problem melden…</target>
         <note>The title of the action app.reportProblem, as the menus, Find Action and its tips show it: it opens GitHub's new issue page for Passenger in the person's browser, filled in for them to read, change and submit.</note>
       </trans-unit>
       <trans-unit id="About">
         <source>About</source>
-        <target state="translated" state-qualifier="leveraged-mt">Info</target>
+        <target state="translated">Info</target>
         <note>The title of the action app.about, in the Help menu where it is no application menu's.</note>
       </trans-unit>
       <trans-unit id="AboutPassenger">
         <source>About Passenger</source>
-        <target state="translated" state-qualifier="leveraged-mt">Über Passenger</target>
+        <target state="translated">Über Passenger</target>
         <note>The title of the action app.about in macOS's application menu.</note>
       </trans-unit>
       <trans-unit id="CheckForUpdates">
         <source>Check for Updates</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Updates suchen</target>
+        <target state="translated">Nach Updates suchen</target>
         <note>The title of the action app.checkForUpdates, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RestartToUpdate">
         <source>Restart to Update</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zum Aktualisieren neu starten</target>
+        <target state="translated">Zum Aktualisieren neu starten</target>
         <note>The title of the action app.restartToUpdate, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="WhatsNew">
         <source>What's New</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neuigkeiten</target>
+        <target state="translated">Neuigkeiten</target>
         <note>The title of the action app.whatsNew, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Profile">
         <source>Profile</source>
-        <target state="translated" state-qualifier="leveraged-mt">Profil erstellen</target>
+        <target state="translated">Profil erstellen</target>
         <note>The title of the action app.profile, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AttachProfiler">
         <source>Attach Profiler to Running Program</source>
-        <target state="translated" state-qualifier="leveraged-mt">Profiler an laufendes Programm anhängen</target>
+        <target state="translated">Profiler an laufendes Programm anhängen</target>
         <note>The title of the action app.profiler.attach, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MemorySnapshot">
         <source>Get Memory Snapshot</source>
-        <target state="translated" state-qualifier="leveraged-mt">Speichermomentaufnahme erstellen</target>
+        <target state="translated">Speichermomentaufnahme erstellen</target>
         <note>The title of the action app.profiler.memorySnapshot, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SelectElement">
         <source>Select Element</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element auswählen</target>
+        <target state="translated">Element auswählen</target>
         <note>The title of the action app.liveTree.selectElement, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SelectIn3D">
         <source>Select Element Among 3D Nodes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element unter 3D-Nodes auswählen</target>
+        <target state="translated">Element unter 3D-Nodes auswählen</target>
         <note>The title of the action app.liveTree.selectIn3D, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PauseGameLoop">
         <source>Pause Game Loop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Spielschleife anhalten</target>
+        <target state="translated">Spielschleife anhalten</target>
         <note>The title of the action app.godot.pauseLoop, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NextFrame">
         <source>Next Frame</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächster Frame</target>
+        <target state="translated">Nächster Frame</target>
         <note>The title of the action app.godot.nextFrame, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GameKeys">
         <source>Give the Keys to the Game</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tastatur an das Spiel geben</target>
+        <target state="translated">Tastatur an das Spiel übergeben</target>
         <note>The title of the action app.godot.gameKeys, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MuteGameAudio">
         <source>Mute Game Audio</source>
-        <target state="translated" state-qualifier="leveraged-mt">Spielton stummschalten</target>
+        <target state="translated">Spielton stummschalten</target>
         <note>The title of the action app.godot.muteAudio, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnmuteGameAudio">
         <source>Unmute Game Audio</source>
-        <target state="translated" state-qualifier="leveraged-mt">Spielton einschalten</target>
+        <target state="translated">Spielton einschalten</target>
         <note>Mute Game Audio's title while the game's audio is muted.</note>
       </trans-unit>
       <trans-unit id="GodotScriptEditor">
         <source>Make Passenger Godot's Script Editor…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger zum Skripteditor von Godot machen…</target>
+        <target state="translated">Passenger zum Skripteditor von Godot machen…</target>
         <note>The title of the action app.godot.scriptEditor, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityPlay">
         <source>Play in Unity Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Unity-Editor abspielen</target>
+        <target state="translated">Im Unity-Editor starten</target>
         <note>The title of the action app.unity.play, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityDebug">
         <source>Debug in Unity Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Unity-Editor debuggen</target>
+        <target state="translated">Im Unity-Editor debuggen</target>
         <note>The title of the action app.unity.debug, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityStop">
         <source>Stop in Unity Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Unity-Editor beenden</target>
+        <target state="translated">Im Unity-Editor beenden</target>
         <note>The title of the action app.unity.stop, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityRefresh">
         <source>Refresh Unity Assets</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity-Assets aktualisieren</target>
+        <target state="translated">Unity-Assets aktualisieren</target>
         <note>The title of the action app.unity.refresh, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityOpen">
         <source>Open in Unity Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Unity-Editor öffnen</target>
+        <target state="translated">Im Unity-Editor öffnen</target>
         <note>The title of the action app.unity.open, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityPackage">
         <source>Install Passenger's Unity Package…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity-Paket von Passenger installieren…</target>
+        <target state="translated">Unity-Paket von Passenger installieren…</target>
         <note>The title of the action app.unity.package, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GodotScriptTemplates">
         <source>Write C# Script Templates for Godot…</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#-Skriptvorlagen für Godot schreiben…</target>
+        <target state="translated">C#-Skriptvorlagen für Godot schreiben…</target>
         <note>The title of the action app.godot.scriptTemplates, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GodotOpenInEditor">
         <source>Open in Godot Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Godot-Editor öffnen</target>
+        <target state="translated">Im Godot-Editor öffnen</target>
         <note>The title of the action app.godot.openInEditor, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GodotAddon">
         <source>Install Passenger's Godot Addon…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot-Add-on von Passenger installieren…</target>
+        <target state="translated">Godot-Add-on von Passenger installieren…</target>
         <note>The title of the action app.godot.addon, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GodotProject">
         <source>Godot Project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot-Projekt</target>
+        <target state="translated">Godot-Projekt</target>
         <note>The title of the action app.godot.project, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="InstallGodotTemplates">
         <source>Install Godot Export Templates…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot-Exportvorlagen installieren…</target>
+        <target state="translated">Godot-Exportvorlagen installieren…</target>
         <note>The title of the action app.godot.installTemplates, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GodotSolution">
         <source>Make Godot's Solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot-Projektmappe erstellen</target>
+        <target state="translated">Projektmappe für Godot anlegen</target>
         <note>The title of the action app.godot.solution, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="TrustFolder">
         <source>Trust Folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ordner vertrauen</target>
+        <target state="translated">Ordner vertrauen</target>
         <note>The title of the action app.trustFolder, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AddDotnetToPath">
         <source>Add .NET to the Shell's PATH…</source>
-        <target state="translated" state-qualifier="leveraged-mt">.NET zum PATH der Shell hinzufügen…</target>
+        <target state="translated">.NET zum PATH der Shell hinzufügen…</target>
         <note>The title of the action app.dotnet.addToPath, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AddCommand">
         <source>Add the {command} Command…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Befehl {command} hinzufügen…</target>
+        <target state="translated">Befehl {command} hinzufügen…</target>
         <note>The title of the action app.command.add; {command} is the command's name, passenger-ide.</note>
       </trans-unit>
       <trans-unit id="RemoveCommand">
         <source>Remove the {command} Command…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Befehl {command} entfernen…</target>
+        <target state="translated">Befehl {command} entfernen…</target>
         <note>The title of the action app.command.remove; {command} is the command's name, passenger-ide.</note>
       </trans-unit>
       <trans-unit id="InstallWorkloads">
         <source>Install Workloads…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Workloads installieren…</target>
+        <target state="translated">Workloads installieren…</target>
         <note>The title of the action app.dotnet.installWorkloads, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="InstallNodePackages">
         <source>Install Node Packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Node-Pakete installieren</target>
+        <target state="translated">Node-Pakete installieren</target>
         <note>The title of the action app.web.installPackages, as the menus, Find Action and its tips show it: npm install (or pnpm's, Yarn's or Bun's) in the folder of the package.json listing what the file's tools lack.</note>
       </trans-unit>
       <trans-unit id="InstallAndroidDependencies">
         <source>Install Android SDK and Java…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Android SDK und Java installieren…</target>
+        <target state="translated">Android SDK und Java installieren…</target>
         <note>The title of the action app.android.install, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MakeMobileEdits">
         <source>Make the Mobile Edits</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen für Mobilgeräte vornehmen</target>
+        <target state="translated">Änderungen für Mobilgeräte vornehmen</target>
         <note>The title of the action app.mobile.makeEdits, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="KeepAssembliesWhole">
         <source>Keep .NET's Assemblies Whole in Debug</source>
-        <target state="translated" state-qualifier="leveraged-mt">.NET-Assemblys in Debug vollständig lassen</target>
+        <target state="translated">.NET-Assemblys in Debug vollständig lassen</target>
         <note>The title of the action app.mobile.keepAssembliesWhole, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="TestEndpoint">
         <source>Test Request</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anforderung testen</target>
+        <target state="translated">Anforderung testen</target>
         <note>The title of the action app.endpoints.test, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="TestEndpointNamed">
         <source>Send ''{request}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">„{request}“ senden</target>
+        <target state="translated">„{request}“ senden</target>
         <note>Test Request's title in an .http file's gutter menu; {request} is the request's name.</note>
       </trans-unit>
       <trans-unit id="TestEndpointTo">
         <source>Send {method} {url}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{method} {url} senden</target>
+        <target state="translated">{method} {url} senden</target>
         <note>Test Request's title in an .http file's gutter menu for a request of no name; {method} and {url} are its method and address.</note>
       </trans-unit>
       <trans-unit id="GenerateOpenApiRequests">
         <source>Generate Requests from OpenAPI</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anforderungen aus OpenAPI generieren</target>
+        <target state="translated">Anforderungen aus OpenAPI generieren</target>
         <note>The title of the action app.endpoints.openApiRequests, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NameOpenApiDocument">
         <source>Name OpenAPI Document…</source>
-        <target state="translated" state-qualifier="leveraged-mt">OpenAPI-Dokument benennen…</target>
+        <target state="translated">OpenAPI-Dokument benennen…</target>
         <note>The title of the action app.endpoints.openApiDocument, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RequestsCommandConsole">
         <source>Open Command in Query Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Befehl in Abfragekonsole öffnen</target>
+        <target state="translated">Befehl in Abfragekonsole öffnen</target>
         <note>The title of the action app.requests.commandConsole, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseRefresh">
         <source>Refresh Database Connections</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datenbankverbindungen aktualisieren</target>
+        <target state="translated">Datenbankverbindungen aktualisieren</target>
         <note>The title of the action app.database.refresh, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseConnect">
         <source>Open Database Connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datenbankverbindung öffnen</target>
+        <target state="translated">Datenbankverbindung öffnen</target>
         <note>The title of the action app.database.connect, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseAdd">
         <source>New Database Connection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neue Datenbankverbindung…</target>
+        <target state="translated">Neue Datenbankverbindung…</target>
         <note>The title of the action app.database.add, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseConnectionEdit">
         <source>Edit Database Connection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datenbankverbindung bearbeiten…</target>
+        <target state="translated">Datenbankverbindung bearbeiten…</target>
         <note>The title of the action app.database.connectionEdit, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseConnectionRename">
         <source>Rename Database Connection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datenbankverbindung umbenennen…</target>
+        <target state="translated">Datenbankverbindung umbenennen…</target>
         <note>The title of the action app.database.connectionRename, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseConnectionRemove">
         <source>Remove Database Connection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datenbankverbindung entfernen…</target>
+        <target state="translated">Datenbankverbindung entfernen…</target>
         <note>The title of the action app.database.connectionRemove, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseOpenTable">
         <source>Open Table Data</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tabellendaten öffnen</target>
+        <target state="translated">Tabellendaten öffnen</target>
         <note>The title of the action app.database.openTable, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseCancel">
         <source>Stop Database Operation</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datenbankvorgang beenden</target>
+        <target state="translated">Datenbankvorgang beenden</target>
         <note>The title of the action app.database.cancel, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseShowDdl">
         <source>Show DDL</source>
-        <target state="translated" state-qualifier="leveraged-mt">DDL anzeigen</target>
+        <target state="translated">DDL anzeigen</target>
         <note>The title of the action app.database.showDdl, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseScriptCreate">
         <source>Generate Create Script</source>
-        <target state="translated" state-qualifier="leveraged-mt">CREATE-Skript generieren</target>
+        <target state="translated">CREATE-Skript generieren</target>
         <note>The title of the action app.database.scriptCreate, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseScriptAlter">
         <source>Generate Alter Script</source>
-        <target state="translated" state-qualifier="leveraged-mt">ALTER-Skript generieren</target>
+        <target state="translated">ALTER-Skript generieren</target>
         <note>The title of the action app.database.scriptAlter, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseScriptDrop">
         <source>Generate Drop Script</source>
-        <target state="translated" state-qualifier="leveraged-mt">DROP-Skript generieren</target>
+        <target state="translated">DROP-Skript generieren</target>
         <note>The title of the action app.database.scriptDrop, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseConsole">
         <source>Open Query Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abfragekonsole öffnen</target>
+        <target state="translated">Abfragekonsole öffnen</target>
         <note>The title of the action app.database.console, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseNewConsole">
         <source>New Query Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neue Abfragekonsole</target>
+        <target state="translated">Neue Abfragekonsole</target>
         <note>The title of the action app.database.newConsole, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseRun">
         <source>Run Statement</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anweisung ausführen</target>
+        <target state="translated">Anweisung ausführen</target>
         <note>The title of the action app.database.run, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseRunStop">
         <source>Stop Statement</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anweisung beenden</target>
+        <target state="translated">Anweisung beenden</target>
         <note>The title of the action app.database.runStop, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseRunFile">
         <source>Run SQL File</source>
-        <target state="translated" state-qualifier="leveraged-mt">SQL-Datei ausführen</target>
+        <target state="translated">SQL-Datei ausführen</target>
         <note>The title of the action app.database.runFile, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseHistory">
         <source>Query History</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abfrageverlauf</target>
+        <target state="translated">Abfrageverlauf</target>
         <note>The title of the action app.database.history, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseExplain">
         <source>Explain Plan</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausführungsplan anzeigen</target>
+        <target state="translated">Ausführungsplan anzeigen</target>
         <note>The title of the action app.database.explain, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseCommit">
         <source>Commit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commit</target>
+        <target state="translated">Commit</target>
         <note>The title of the action app.database.commit, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseRollback">
         <source>Roll Back</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rollback</target>
+        <target state="translated">Rollback</target>
         <note>The title of the action app.database.rollback, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseSubmit">
         <source>Submit Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen übermitteln</target>
+        <target state="translated">Änderungen übermitteln</target>
         <note>The title of the action app.database.submit, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseRevert">
         <source>Revert Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen verwerfen</target>
+        <target state="translated">Änderungen verwerfen</target>
         <note>The title of the action app.database.revert, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseAddRow">
         <source>Add Row</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeile hinzufügen</target>
+        <target state="translated">Zeile hinzufügen</target>
         <note>The title of the action app.database.addRow, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseAddNamedRow">
         <source>Add {noun, select, document {Document} item {Item} other {Row}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{noun, select, document {Dokument hinzufügen} item {Element hinzufügen} other {Zeile hinzufügen}}</target>
+        <target state="translated">{noun, select, document {Dokument hinzufügen} item {Element hinzufügen} other {Zeile hinzufügen}}</target>
         <note>Add Row's title on a table of documents; {noun} is document (a collection's) or item (DynamoDB's).</note>
       </trans-unit>
       <trans-unit id="DatabaseDeleteRows">
         <source>Delete Rows</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilen löschen</target>
+        <target state="translated">Zeilen löschen</target>
         <note>The title of the action app.database.deleteRows, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseDeleteNamedRows">
         <source>Delete {noun, select, document {Documents} item {Items} other {Rows}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{noun, select, document {Dokumente löschen} item {Elemente löschen} other {Zeilen löschen}}</target>
+        <target state="translated">{noun, select, document {Dokumente löschen} item {Elemente löschen} other {Zeilen löschen}}</target>
         <note>Delete Rows' title on a table of documents; {noun} is document (a collection's) or item (DynamoDB's).</note>
       </trans-unit>
       <trans-unit id="DatabaseExpire">
         <source>Set Time to Live…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gültigkeitsdauer festlegen…</target>
+        <target state="translated">Gültigkeitsdauer festlegen…</target>
         <note>The title of the action app.database.expire, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseSignIn">
         <source>Sign In…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anmelden…</target>
+        <target state="translated">Anmelden…</target>
         <note>The title of the action app.database.signIn, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseDiagramMermaid">
         <source>Copy Schema Diagram as Mermaid</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schemadiagramm als Mermaid kopieren</target>
+        <target state="translated">Schemadiagramm als Mermaid kopieren</target>
         <note>The title of the action app.database.diagramMermaid, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseSignOut">
         <source>Sign Out</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abmelden</target>
+        <target state="translated">Abmelden</target>
         <note>The title of the action app.database.signOut, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseReadOnly">
         <source>Read-Only Connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schreibgeschützte Verbindung</target>
+        <target state="translated">Schreibgeschützte Verbindung</target>
         <note>The title of the action app.database.readOnly, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseProduction">
         <source>Production Connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Produktionsverbindung</target>
+        <target state="translated">Produktionsverbindung</target>
         <note>The title of the action app.database.production, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseExport">
         <source>Export Data…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Daten exportieren…</target>
+        <target state="translated">Daten exportieren…</target>
         <note>The title of the action app.database.export, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseImport">
         <source>Import Data…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Daten importieren…</target>
+        <target state="translated">Daten importieren…</target>
         <note>The title of the action app.database.import, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableReadAgain">
         <source>Read Table Data Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tabellendaten erneut lesen</target>
+        <target state="translated">Tabellendaten erneut lesen</target>
         <note>The title of the action app.database.tableReadAgain, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableFirstPage">
         <source>First Page of Table Data</source>
-        <target state="translated" state-qualifier="leveraged-mt">Erste Seite der Tabellendaten</target>
+        <target state="translated">Erste Seite der Tabellendaten</target>
         <note>Opens the first page with the current filter and order.</note>
       </trans-unit>
       <trans-unit id="DatabaseTablePreviousPage">
         <source>Previous Page of Table Data</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorherige Seite der Tabellendaten</target>
+        <target state="translated">Vorherige Seite der Tabellendaten</target>
         <note>The title of the action app.database.tablePreviousPage, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableNextPage">
         <source>Next Page of Table Data</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächste Seite der Tabellendaten</target>
+        <target state="translated">Nächste Seite der Tabellendaten</target>
         <note>The title of the action app.database.tableNextPage, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableLastPage">
         <source>Last Page of Table Data</source>
-        <target state="translated" state-qualifier="leveraged-mt">Letzte Seite der Tabellendaten</target>
+        <target state="translated">Letzte Seite der Tabellendaten</target>
         <note>Opens the last page once the person has counted the matching rows.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableCount">
         <source>Count Matching Rows</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passende Zeilen zählen</target>
+        <target state="translated">Passende Zeilen zählen</target>
         <note>Asks the server for the exact number of rows matching the table tab's filter.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableStop">
         <source>Stop Reading Table Data</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lesen der Tabellendaten beenden</target>
+        <target state="translated">Lesen der Tabellendaten beenden</target>
         <note>The title of the action app.database.tableStop, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableFilter">
         <source>Apply Table Data Filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Filter der Tabellendaten anwenden</target>
+        <target state="translated">Filter der Tabellendaten anwenden</target>
         <note>The title of the action app.database.tableFilter, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseTableClearFilter">
         <source>Clear Table Data Filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Filter der Tabellendaten löschen</target>
+        <target state="translated">Filter der Tabellendaten löschen</target>
         <note>The title of the action app.database.tableClearFilter, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseDiagramReadAgain">
         <source>Read Schema Diagram Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schemadiagramm erneut lesen</target>
+        <target state="translated">Schemadiagramm erneut lesen</target>
         <note>The title of the action app.database.diagramReadAgain, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseDiagramLayOut">
         <source>Lay Out Schema Diagram Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schemadiagramm neu anordnen</target>
+        <target state="translated">Schemadiagramm neu anordnen</target>
         <note>The title of the action app.database.diagramLayOut, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DependencyMapMermaid">
         <source>Copy Dependency Map as Mermaid</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abhängigkeitskarte als Mermaid kopieren</target>
+        <target state="translated">Abhängigkeitskarte als Mermaid kopieren</target>
         <note>The title of the action app.dependencyMap.mermaid, as the menus, Find Action and its tips show it: the Dependency Map or the class diagram it shows put on the clipboard as Mermaid's text.</note>
       </trans-unit>
       <trans-unit id="DependencyMapReadAgain">
         <source>Read Dependency Map Again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abhängigkeitskarte neu lesen</target>
+        <target state="translated">Abhängigkeitskarte erneut lesen</target>
         <note>The title of the action app.dependencyMap.readAgain, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseDiagram">
         <source>Show Schema Diagram</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schemadiagramm anzeigen</target>
+        <target state="translated">Schemadiagramm anzeigen</target>
         <note>The title of the action app.database.diagram, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseCompare">
         <source>Compare Schemas…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schemas vergleichen…</target>
+        <target state="translated">Schemas vergleichen…</target>
         <note>The title of the action app.database.compare, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CopyAsCsv">
         <source>Copy as CSV</source>
-        <target state="translated" state-qualifier="leveraged-mt">Als CSV kopieren</target>
+        <target state="translated">Als CSV kopieren</target>
         <note>The title of the action app.table.copyAsCsv, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CopyAsTsv">
         <source>Copy as Tab-Separated</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tabulatorgetrennt kopieren</target>
+        <target state="translated">Als TSV kopieren</target>
         <note>The title of the action app.table.copyAsTsv, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CopyAsJson">
         <source>Copy as JSON</source>
-        <target state="translated" state-qualifier="leveraged-mt">Als JSON kopieren</target>
+        <target state="translated">Als JSON kopieren</target>
         <note>The title of the action app.table.copyAsJson, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CopyAsInserts">
         <source>Copy as SQL Inserts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Als SQL-INSERTs kopieren</target>
+        <target state="translated">Als SQL-INSERTs kopieren</target>
         <note>The title of the action app.table.copyAsInserts, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MigrationsRefresh">
