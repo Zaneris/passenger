@@ -9,6 +9,7 @@ using Passenger.App.History;
 using Passenger.App;
 using Passenger.App.ToolWindows;
 using Passenger.App.Vcs;
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -4251,7 +4252,8 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>A program writing a log git ignores, sixty times 50 ms apart, has the status read for none of it; writing a
     /// file git lists as often has it read no more than once a second, where a read followed the last at once and so ran
     /// for every few writes, the file listed once the writes stop; and the first change after a quiet spell is read at
-    /// once, waiting for no pause.</summary>
+    /// once, waiting for no pause. Each count begins once the window heard of all that changed before it, which a busy Mac
+    /// tells of seconds late.</summary>
     private void A_program_writing_in_the_folder_without_pause_has_the_status_read_a_second_apart_and_its_writes_git_ignores_none(SharedScope scope)
     {
         File.WriteAllText(Path.Combine(folder, ".gitignore"), "logs/\n");
@@ -4264,6 +4266,7 @@ public sealed partial class VcsTests : IDisposable
         Task opened = window.Vcs.RefreshAsync();
         Ui.Landed(() => opened.IsCompleted && window.Vcs.Branch == "main", "the working tree read");
 
+        HearAll("opened");
         long reads = window.Vcs.StatusReads;
         Write(log, 60);
         Assert.True(window.Vcs.StatusReads == reads, $"Sixty writes of a log git ignores had the status read {window.Vcs.StatusReads - reads} times");
@@ -4278,12 +4281,27 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(made <= seconds + 2, $"Sixty writes of a file git lists, over {seconds:F1} s, had the status read {made} times, not a second apart");
         Assert.Contains(window.Vcs.Changes, c => c.Name == "notes.txt");
 
+        string late = Path.Combine(folder, "logs", "late.txt");
+        File.WriteAllText(late, "late\n");
+        HearAll("written");
         Ui.Hold(TimeSpan.FromSeconds(2), "a quiet spell past the pause between reads");
         (reads, long paused) = (window.Vcs.StatusReads, window.Vcs.PausedReads);
-        string late = Path.Combine(folder, "late.txt");
-        File.WriteAllText(late, "late\n");
+        // Moved in as it is, so it comes as one change, where one made and then written may come as two.
+        File.Move(late, Path.Combine(folder, "late.txt"));
         Ui.WaitFor(() => window.Vcs.Changes.Any(c => c.Name == "late.txt"), "the file written after a quiet spell listed");
         Assert.True(window.Vcs.StatusReads > reads && window.Vcs.PausedReads == paused, "The first change after a quiet spell waited for the pause between reads");
+
+        // What changed until now heard of, as the system tells of changes in their order: this one, which git ignores, last.
+        void HearAll(string last)
+        {
+            bool heard = false;
+            EventHandler<FolderChanges> hears = (_, changes) => heard |= changes.Lost || changes.Paths.Any(path => Path.GetFileName(path) == last);
+            window.FolderWatcher!.Changed += hears;
+            File.WriteAllText(Path.Combine(folder, "logs", last), "\n");
+            Ui.WaitFor(() => heard, $"the window to hear of {last}, and so of all that changed before it");
+            window.FolderWatcher.Changed -= hears;
+            Ui.Settle();
+        }
 
         // A program's writes, 50 ms apart, then the window's work landed.
         static void Write(string path, int times)
