@@ -91,6 +91,7 @@ public partial class App : Application
         }
         else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            SystemEnd.TakeForWindows();
             // Only the person's window updates Passenger, and only a copy its installer or disk image put in place.
             Updates.Updater? updater = Updates.Updater.OfThisCopy(State.StateStore.DefaultRoot, out string notUpdating, out Updates.UpdatedElsewhere? elsewhere);
             MainWindow window = new()

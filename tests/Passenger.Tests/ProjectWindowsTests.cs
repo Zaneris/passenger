@@ -50,6 +50,7 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
         Flow.StepApart<ProjectWindowsTests>("quitting closes every window and a start reopens each on the persons one layout with both windows changes but not one closed alone", t => t.Quitting_closes_every_window_and_a_start_reopens_each_on_the_persons_one_layout_with_both_windows_changes_but_not_one_closed_alone());
         Flow.StepApart<ProjectWindowsTests>("a solution the system hands Passenger opens from a second window in front whose solution was closed", t => t.A_solution_the_system_hands_Passenger_opens_from_a_second_window_in_front_whose_solution_was_closed());
         Flow.StepApart<ProjectWindowsTests>("a quit that asks about a read only files changes carries on once answered and a start reopens every window", t => t.A_quit_that_asks_about_a_read_only_files_changes_carries_on_once_answered_and_a_start_reopens_every_window());
+        Flow.StepApart<ProjectWindowsTests>("the system ending Passenger closes every window asking nothing and keeps what was typed the layout and each solution", t => t.The_system_ending_Passenger_closes_every_window_asking_nothing_and_keeps_what_was_typed_the_layout_and_each_solution());
         Flow.StepApart<ProjectWindowsTests>("a setting changed in one window shows in the other and both changes are kept in settings json", t => t.A_setting_changed_in_one_window_shows_in_the_other_and_both_changes_are_kept_in_settings_json());
     }
 
@@ -726,6 +727,54 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
             Assert.True((reopened.Folder, beside.Folder) == (PathNames.Canonical(alpha), PathNames.Canonical(beta)),
                 $"A start after the quit reopened {reopened.Folder} and {beside.Folder}, not both solutions");
             return (reopened, beside);
+        }
+    }
+
+    /// <summary>The system asks Passenger to end (<see cref="SystemEnd"/>) with a dialog open, each close asked about by its
+    /// setting and changes in a read-only file no save takes: every window closes and none asks, what was typed the moment
+    /// before is on disk, and a start reopens each solution on the layout just changed.</summary>
+    private void The_system_ending_Passenger_closes_every_window_asking_nothing_and_keeps_what_was_typed_the_layout_and_each_solution()
+    {
+        string plan = TestFolders.Write(alpha, "Plan.txt", "plan\n");
+        string locked = TestFolders.Write(beta, "Locked.txt", "locked\n");
+        File.SetAttributes(locked, FileAttributes.ReadOnly);
+        try
+        {
+            MainWindow first = Started(LaunchOptions.Empty with { Folder = alpha }, languageServer: false);
+            MainWindow second = InNewWindow(first, beta);
+            first.ApplySettings(first.Settings with { ConfirmBeforeClosing = ConfirmClosing.EveryWindow });
+            Type(first, plan);
+            Type(second, locked);
+            bool built = second.DockHost.IsShown(ToolWindowIds.Build);
+            second.DockHost.Toggle(ToolWindowIds.Build);
+            SettingsDialog open = first.ShowSettings();
+            Ui.Draw();
+
+            Ui.EndedBySystem();
+            Assert.True(PassengerApp.Windows.Count == 0 && !first.IsVisible && !second.IsVisible && !open.IsVisible,
+                $"The system asked Passenger to end, and {PassengerApp.Windows.Count} windows stayed open: [{string.Join("; ", first.OwnedWindows.Concat(second.OwnedWindows).Select(w => w.Title))}]");
+            Assert.True(File.ReadAllText(plan) == "typed plan\n", $"What was typed the moment before the system ended Passenger is lost: Plan.txt holds \"{File.ReadAllText(plan)}\"");
+            Assert.Equal("locked\n", File.ReadAllText(locked));
+
+            MainWindow again = Started(LaunchOptions.Empty, languageServer: false);
+            MainWindow beside = Assert.Single(PassengerApp.Windows, w => w != again);
+            Assert.True((again.Folder, beside.Folder) == (PathNames.Canonical(alpha), PathNames.Canonical(beta)) && again.DockHost.IsShown(ToolWindowIds.Build) != built,
+                $"A start after the system's end opened {again.Folder} and {beside.Folder}, the Build window {(again.DockHost.IsShown(ToolWindowIds.Build) ? "shown" : "hidden")} as before it was {(built ? "hidden" : "shown")}");
+            again.ApplySettings(again.Settings with { ConfirmBeforeClosing = ConfirmClosing.Never });
+            PassengerApp.Quit();
+        }
+        finally
+        {
+            File.SetAttributes(locked, FileAttributes.Normal);
+        }
+
+        static void Type(MainWindow window, string file)
+        {
+            window.OpenFile(file);
+            Ui.Settle();
+            window.EditorArea.CodeEditor.Focus();
+            window.KeyTextInput("typed ");
+            Assert.True(window.EditorArea.Active is { IsModified: true }, $"What was typed in {file} was saved at once, so nothing here could be lost");
         }
     }
 

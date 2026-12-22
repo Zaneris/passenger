@@ -235,52 +235,6 @@ public static partial class McpHost
     internal static IEnumerable<McpServerTool> ToolsOf(bool attached) =>
         Tools.Where(tool => attached || !McpTools.AttachedOnly.Contains(tool.ProtocolTool.Name));
 
-    /// <summary>How long an MCP mode the system asked to end takes to end as the end of its input ends it, before it goes
-    /// however far it got.</summary>
-    internal static readonly TimeSpan EndLimit = TimeSpan.FromSeconds(3);
-
-    /// <summary>Has the system's request to end the process (SIGTERM, which a client may send just after closing the
-    /// input) end it as the end of its input does, <paramref name="end"/>, so its state is written and what it started
-    /// ends, the process going after <see cref="EndLimit"/> at the latest, or once what its starts put on devices is out
-    /// (<see cref="ExitOnceEndedAsync"/>), unless <paramref name="kept"/> takes the signal as its own. Null where the system
-    /// has no such signal.</summary>
-    internal static System.Runtime.InteropServices.PosixSignalRegistration? EndOnSignal(Action end, Func<bool>? kept = null)
-    {
-        try
-        {
-            return System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, context =>
-            {
-                context.Cancel = true;
-                if (kept?.Invoke() == true)
-                {
-                    return;
-                }
-                end();
-                IdeErrors.Observe(ExitOnceEndedAsync());
-            });
-        }
-        catch (PlatformNotSupportedException)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>The process gone, however far its end got, <see cref="EndLimit"/> after the system asked it to end, or later
-    /// while an app's end on a device is under way: once every start there is out, within the
-    /// <see cref="DeviceLaunches.EndLimit"/> a folder's end gives them, as an end through its input waits for them.</summary>
-    private static async Task ExitOnceEndedAsync()
-    {
-        try
-        {
-            await Task.WhenAll(Task.Delay(EndLimit), DeviceStart.EveryOut().WaitAsync(DeviceLaunches.EndLimit));
-        }
-        catch (TimeoutException)
-        {
-            // Past that limit the process goes all the same.
-        }
-        Environment.Exit(143);
-    }
-
     /// <summary><c>--mcp</c>: the IDE with no window, its tools on the standard input given (<see cref="StandardInput.Take"/>)
     /// and output until the agent closes them or the system asks it to end. Its server answers before the IDE is up (initialize and the tools' list need none of
     /// it), so an agent asking as it connects finds the tools at once; each call waits for the IDE.</summary>
@@ -320,7 +274,7 @@ public static partial class McpHost
                 ended.TrySetResult();
             }
         }));
-        using System.Runtime.InteropServices.PosixSignalRegistration? terminated = EndOnSignal(() => ended.TrySetResult());
+        using System.Runtime.InteropServices.PosixSignalRegistration? terminated = SystemEnd.Take(() => ended.TrySetResult());
 
         if (!Program.SetUpHeadless(launch))
         {
@@ -365,8 +319,7 @@ public static partial class McpHost
         }
 
         using CancellationTokenSource done = new();
-        // Taken before its window opens: ended by the signal itself, it would leave the window's socket.
-        using System.Runtime.InteropServices.PosixSignalRegistration? terminated = EndOnSignal(() => UiThread.Post(done.Cancel));
+        SystemEnd.TakeForWindows(closed: done.Cancel);
         MainWindow window = new() { Width = 1600, Height = 1000, AgentsAllowed = launch.ListenForAgents };
         window.SetRenderScaling(2);
         window.Show();
@@ -408,7 +361,7 @@ public static partial class McpHost
     internal static void RemoveStale() => Remove(static process => !DotnetProcesses.Runs(process));
 
     /// <summary>Has this process's sockets and their folder files taken away as it exits with windows still open, past the
-    /// limit of an end the system asked for (<see cref="EndOnSignal"/>), as a window closed takes away its own.</summary>
+    /// limit of an end the system asked for (<see cref="SystemEnd"/>), as a window closed takes away its own.</summary>
     internal static void LetGoAtExit()
     {
         if (Interlocked.Exchange(ref letsGo, 1) == 0)

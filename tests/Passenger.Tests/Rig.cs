@@ -1974,6 +1974,21 @@ public static class Ui
         close.Invoke(window, [WindowCloseReason.ApplicationShutdown, false, false]);
     }
 
+    /// <summary>Has the system end Passenger, as its signal does once it reaches the window's thread (<see
+    /// cref="Passenger.App.SystemEnd"/>), but for the process, which is every test's.</summary>
+    public static void EndedBySystem()
+    {
+        try
+        {
+            Passenger.App.SystemEnd.CloseWindows();
+            Settle();
+        }
+        finally
+        {
+            Passenger.App.SystemEnd.Forget();
+        }
+    }
+
     /// <summary>Whether what a closed window started ended within its limit and a moment more, as the IDE's process waits for
     /// it before it goes (<see cref="Passenger.App.MainWindow.EndLimit"/>), the loop running meanwhile; its fault thrown.</summary>
     public static bool Ended(Passenger.App.MainWindow window)

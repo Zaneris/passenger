@@ -51,11 +51,11 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Saves before anything else hears of the close (but a close refused to an agent's input, <see
-    /// cref="CloseRefused"/>, or asked about first, <see cref="ConfirmFirst"/>); a file that cannot be written keeps the window
-    /// open and asks whether to make it writable or close without it (<see cref="CloseUnsavedAsync"/>). A save still landing
-    /// holds the close until it has (<see cref="CloseLandedAsync"/>); programs Hot Reload changed, runs Detach let go of and
-    /// database changes not written are asked about (<see cref="CloseHeldAsync"/>, <see cref="CloseLetGoAsync"/>, <see cref="CloseDatabaseAsync"/>).</summary>
+    /// <summary>Saves before anything else hears of the close (but one refused to an agent's input, <see cref="CloseRefused"/>, or
+    /// asked about first, <see cref="ConfirmFirst"/>), a save still landing holding it (<see cref="CloseLandedAsync"/>), and asks about
+    /// what it would lose or stop: text no file takes (<see cref="CloseUnsavedAsync"/>), programs Hot Reload changed, runs Detach let go of
+    /// and database changes not written (<see cref="CloseHeldAsync"/>, <see cref="CloseLetGoAsync"/>, <see cref="CloseDatabaseAsync"/>). Where
+    /// the system ends the session it asks of the text alone, and of nothing where it asked Passenger to end (<see cref="SystemEnd.Asked"/>).</summary>
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         if (CloseRefused())
@@ -73,9 +73,13 @@ public partial class MainWindow
         bool quit = PassengerApp.Quitting || e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown;
         if (Autosaves && !(Editors.SaveAll(new HashSet<OpenDocument>(conflicted.Concat(leftUnsaved))) && conflicted.Count == 0))
         {
-            e.Cancel = true;
-            IdeErrors.Observe(CloseUnsavedAsync(quit));
-            return;
+            if (!SystemEnd.Asked)
+            {
+                e.Cancel = true;
+                IdeErrors.Observe(CloseUnsavedAsync(quit));
+                return;
+            }
+            IdeErrors.Write($"The system ended Passenger with changes no file took: {string.Join(", ", Editors.Documents.Where(d => d.IsModified).Select(d => d.Path))}");
         }
         if (Editors.Documents.Select(d => d.Landing).OfType<Task<bool>>().Where(t => !t.IsCompleted).ToList() is { Count: > 0 } landing)
         {
@@ -84,21 +88,22 @@ public partial class MainWindow
             return;
         }
         // Nobody is at an agent's own IDE to ask, nor does the system's shutdown wait for an answer: its close stops them unasked.
-        if (e.CloseReason != WindowCloseReason.OSShutdown && AsksOfHeld)
+        bool system = SystemEnd.Asked || e.CloseReason == WindowCloseReason.OSShutdown;
+        if (!system && AsksOfHeld)
         {
             e.Cancel = true;
             IdeErrors.Observe(CloseHeldAsync(HeldByLeaving(), quit));
             return;
         }
         // The containers of runs Detach let go of: stopped with the folder, or left running as the person's.
-        if (e.CloseReason != WindowCloseReason.OSShutdown && AsksOfLetGo)
+        if (!system && AsksOfLetGo)
         {
             e.Cancel = true;
             IdeErrors.Observe(CloseLetGoAsync(quit));
             return;
         }
         // A table's changes not submitted and a console's open transaction: written, or dropped, as the person answers.
-        if (e.CloseReason != WindowCloseReason.OSShutdown && AsksOfDatabase)
+        if (!system && AsksOfDatabase)
         {
             e.Cancel = true;
             IdeErrors.Observe(CloseDatabaseAsync(quit));

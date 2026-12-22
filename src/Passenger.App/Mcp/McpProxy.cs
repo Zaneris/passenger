@@ -198,7 +198,7 @@ public sealed partial class McpProxy
         // The server waits out calls still going as the agent goes, so its going, or SIGTERM, is watched for here.
         TaskCompletionSource terminated = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource following = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        endSignal ??= McpHost.EndOnSignal(() => terminated.TrySetResult(), kept: () =>
+        endSignal ??= SystemEnd.Take(() => terminated.TrySetResult(), kept: () =>
         {
             // Following an update already, it ends as the host does: the follow has no end of its own to wait for.
             if (following.Task.IsCompleted)
@@ -1189,7 +1189,7 @@ public sealed partial class McpProxy
         EndHeadless();
     }
 
-    /// <summary>The headless window ends with its input, cleanly; one still running past <see cref="McpHost.EndLimit"/> (held
+    /// <summary>The headless window ends with its input, cleanly; one still running past <see cref="SystemEnd.Limit"/> (held
     /// up opening its folder on a loaded machine) is ended, and its socket, which it had no time to take away, taken away
     /// for it once it has gone.</summary>
     private void EndHeadless()
@@ -1202,9 +1202,9 @@ public sealed partial class McpProxy
 
         static async Task EndAsync(Process child)
         {
-            if (!await ChildProcesses.EndThroughInputAsync(child, McpHost.EndLimit))
+            if (!await ChildProcesses.EndThroughInputAsync(child, SystemEnd.Limit))
             {
-                await child.WaitForExitAsync().EndedWithin(McpHost.EndLimit);
+                await child.WaitForExitAsync().EndedWithin(SystemEnd.Limit);
                 McpHost.RemoveStale();
             }
         }
