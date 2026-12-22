@@ -526,6 +526,13 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
             Passenger.App.Profiling.SnapshotRead read = Ui.Await(window.SnapshotAsync(), "the game's snapshot", TimeSpan.FromMinutes(2));
             Assert.True(read.Snapshot is { Game: not null, GameFrames.Count: > 100 }, $"{read.Message}: {read.Snapshot?.GameFrames.Count} of Godot's frames, {read.Snapshot?.Game?.Why}");
 
+            // The game's one thread runs wander or C#, never both, so the two together take no longer than the run.
+            Passenger.Profiler.Snapshot run = read.Snapshot!;
+            double sampledMs = run.Milliseconds(run.Threads[0].Total);
+            double wanderedMs = run.Game!.Spots(run.GameFrames).First(s => s.Function.Name == "wander").SelfMs;
+            Assert.True(sampledMs + wanderedMs <= run.Duration.TotalMilliseconds,
+                $"C# is said to have run {sampledMs:0} ms beside wander's {wanderedMs:0} in a run of {run.Duration.TotalMilliseconds:0} ms: a sample is taken to stand for {run.SampleMs:0.00} ms");
+
             Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
             view.ShowPage(Passenger.App.Profiling.ProfilerPage.CallTree);
             Passenger.Profiler.CallNode scripts = view.Rows.Select(r => r.Node).FirstOrDefault(n => n.Name == Passenger.Profiler.GameProfile.GDScriptRoot)

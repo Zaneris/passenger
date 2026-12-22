@@ -48,10 +48,8 @@ public sealed class ProfilerView : DockPanel
 
     private readonly MeasuredTree<CallNode> calls;
 
-    /// <summary>The call tree's top nodes (threads, and a Godot game's GDScript and engine), the samples its shares are of,
-    /// and a sample's milliseconds.</summary>
-    private IReadOnlyList<CallNode> callTops = [];
-    private int callsWhole = 1;
+    /// <summary>The call tree shown (threads, and a Godot game's GDScript and engine), and a sample's milliseconds.</summary>
+    private CallTree callTree = new([]);
     private double samplePeriod = 1;
     private readonly CellGrid spots;
     private readonly DockPanel spotsTable;
@@ -100,8 +98,8 @@ public sealed class ProfilerView : DockPanel
     {
         calls = new MeasuredTree<CallNode>(
         [
-            MethodOf(node => callTops.Contains(node)),
-            new(ProfilingWords.ShareColumn, node => Numbers.Percent(100.0 * node.Total / callsWhole, 1).Shown, Number: true, Width: ShareWidth, Value: node => node.Total),
+            MethodOf(node => callTree.Tops.Contains(node)),
+            new(ProfilingWords.ShareColumn, node => Numbers.Percent(100 * callTree.Share(node), 1).Shown, Number: true, Width: ShareWidth, Value: node => node.Shared),
             new(ProfilingWords.TimeInAllColumn, node => ProfilingWords.Milliseconds(Numbers.Column(node.Total * samplePeriod, 0)).Shown, Number: true, Width: NumberWidth,
                 Value: node => node.Total),
             new(ProfilingWords.OwnTimeColumn, node => ProfilingWords.Milliseconds(Numbers.Column(node.Self * samplePeriod, 0)).Shown, Number: true, Muted: node => node.Self == 0,
@@ -501,19 +499,14 @@ public sealed class ProfilerView : DockPanel
         {
             ToolButtons.Grey(page, null);
         }
-        // A Godot game's frames give its GDScript and Godot's own work, counted as samples of the run's period, beside the threads.
-        samplePeriod = snapshot.SampleMs > 0 ? snapshot.SampleMs : 1;
-        IReadOnlyList<CallNode> gameRoots = whole.Game is { } profile && snapshot.GameFrames.Count > 0
-            ? profile.CallRoots(snapshot.GameFrames, snapshot.Samples > 0 ? snapshot.Joined(snapshot.GameFrames).FrameMs : [], samplePeriod)
-            : [];
-        callsWhole = snapshot.Samples > 0 ? snapshot.Samples : Math.Max(1, gameRoots.Sum(r => r.Total));
-        callTops = [.. snapshot.Threads, .. gameRoots];
-        calls.Show(callTops);
+        samplePeriod = snapshot.SampleMs;
+        callTree = snapshot.Calls();
+        calls.Show(callTree.Tops);
         // The hot path opened: down the heaviest callee while it holds at least half of its caller's time, its last chosen.
-        if (callTops.Count > 0)
+        if (callTree.Tops.Count > 0)
         {
             List<CallNode> opened = [];
-            CallNode at = callTops[0];
+            CallNode at = callTree.Tops[0];
             for (int depth = 0; depth < 60 && at.Children.Count > 0; depth++)
             {
                 opened.Add(at);
@@ -656,7 +649,7 @@ public sealed class ProfilerView : DockPanel
             ScriptOpened?.Invoke(this, (function, game.Folder));
             return true;
         }
-        return !callTops.Contains(node) && Open(node.Name, node.Code);
+        return !callTree.Tops.Contains(node) && Open(node.Name, node.Code);
     }
 
     /// <summary>The page last asked shown.</summary>
@@ -674,13 +667,13 @@ public sealed class ProfilerView : DockPanel
     {
         await ChooseAsync((frame.StartMs, frame.EndMs));
         ShowPage(ProfilerPage.CallTree);
-        if (Costliest(callTops) is not { } costliest)
+        if (Costliest(callTree.Tops) is not { } costliest)
         {
             return;
         }
         // Up to its top row: a thread's node has the whole run's above it, which no row shows.
         List<CallNode> path = [];
-        for (CallNode? at = costliest; at is not null; at = callTops.Contains(at) ? null : at.Parent)
+        for (CallNode? at = costliest; at is not null; at = callTree.Tops.Contains(at) ? null : at.Parent)
         {
             path.Insert(0, at);
         }

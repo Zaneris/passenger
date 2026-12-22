@@ -21,6 +21,8 @@ public sealed class GameFramesTests
             A_games_frames_give_the_call_tree_its_GDScript_functions_with_their_own_times_and_Godots_own_work_beside_the_threads),
         (nameof(The_CSharp_the_engine_called_is_joined_to_each_frame_by_its_samples_there_and_other_threads_work_is_left_out),
             The_CSharp_the_engine_called_is_joined_to_each_frame_by_its_samples_there_and_other_threads_work_is_left_out),
+        (nameof(A_games_shares_are_of_all_the_time_its_languages_ran_however_late_its_frames_came_and_seldom_its_CSharp_was_caught),
+            A_games_shares_are_of_all_the_time_its_languages_ran_however_late_its_frames_came_and_seldom_its_CSharp_was_caught),
         (nameof(The_work_of_a_script_passenger_put_in_the_game_is_written_into_no_frame_and_its_time_into_no_total),
             The_work_of_a_script_passenger_put_in_the_game_is_written_into_no_frame_and_its_time_into_no_total));
 
@@ -38,11 +40,11 @@ public sealed class GameFramesTests
         IReadOnlyList<CallNode> roots = game.CallRoots(frames, [2, 3], 0.5);
 
         Assert.Equal([(GameProfile.GDScriptRoot, 0, 16), (GameProfile.EngineRoot, 18, 18)], roots.Select(r => (r.Name, r.Self, r.Total)));
-        Assert.Equal([("_process", "wander.gd:6", 2, 18), ("wander", "wander.gd:10", 12, 12), (GameProfile.ApiRoot, "Godot", 0, 2)],
+        Assert.Equal([("wander", "wander.gd:10", 12, 12), (GameProfile.ApiRoot, "Godot", 0, 2), ("_process", "wander.gd:6", 2, 18)],
             roots[0].Ordered.Select(n => (n.Name, n.Module, n.Self, n.Total)));
-        Assert.Equal(game.FunctionAt(1), roots[0].Ordered[1].Script);
-        Assert.Equal([("Node.get_parent", "from wander.gd", 2, 2)], roots[0].Ordered[2].Ordered.Select(n => (n.Name, n.Module, n.Self, n.Total)));
-        Assert.True(roots[0].Ordered[2].Script is null && roots[1].Script is null, "A row of Godot's API or of its own work was taken for a GDScript function");
+        Assert.Equal(game.FunctionAt(1), roots[0].Ordered[0].Script);
+        Assert.Equal([("Node.get_parent", "from wander.gd", 2, 2)], roots[0].Ordered[1].Ordered.Select(n => (n.Name, n.Module, n.Self, n.Total)));
+        Assert.True(roots[0].Ordered[1].Script is null && roots[1].Script is null, "A row of Godot's API or of its own work was taken for a GDScript function");
     }
 
     private void The_CSharp_the_engine_called_is_joined_to_each_frame_by_its_samples_there_and_other_threads_work_is_left_out()
@@ -67,6 +69,43 @@ public sealed class GameFramesTests
         Assert.Equal(spin, joined.CSharp[0].Code);
         Assert.Equal([3.0], snapshot.Joined([frames[1]]).FrameMs);
     }
+
+    /// <summary>A game of 16 ms frames, 12 of them its GDScript's and 1 its C#'s, after a start of C# alone, its frames told in
+    /// batches a fifth of a second late: past the start each language's share is of all the time the stretch's work took, one caller's
+    /// rows adding up to no more than its own, and a frame alone holds its own work, none of its neighbours'.</summary>
+    private void A_games_shares_are_of_all_the_time_its_languages_ran_however_late_its_frames_came_and_seldom_its_CSharp_was_caught()
+    {
+        const int Started = 3000;
+        const int Played = 600;
+        (string, string, MethodCode?)[] starting = [("Main.Load()", "Spinner", null), ("System.Threading.Thread.StartCallback()", "System.Private.CoreLib", null)];
+        (string, string, MethodCode?)[] processing = [("Main._Process(float64)", "Spinner", null), ("Godot.Bridge.CSharpInstanceBridge.Call(int)", "GodotSharp", null)];
+        List<(GameFrame Frame, DateTime Received)> sent = [.. Enumerable.Range(0, Played).Select(i =>
+            (Frame(i, 16, new ScriptWork(0, 1, 0.5, 12, 0), new ScriptWork(1, 1, 11, 11, 0), new ScriptWork(2, 2, 0.5, 0.5, 0)) with { ScriptMs = 12 },
+                Began.AddMilliseconds(Started + (((i / 60) + 1) * 60 * 16) + 200)))];
+        GameProfile game = new("Godot 4.7.2", "/games/spinner", draws: false, null,
+            [ScriptFunction.Of("res://wander.gd::6::_process"), ScriptFunction.Of("res://wander.gd::10::wander"), ScriptFunction.Of("res://wander.gd::0::Node.get_parent")],
+            GameProfile.Placed(sent, TraceMs));
+        // A pass of the sampler a millisecond, which catches C# in one of a frame's sixteen.
+        Snapshot whole = Snapshot.Of([(starting, Started), .. Enumerable.Range(0, Played).SelectMany(_ => new[] { (processing, 1), ([], 15) })], game);
+
+        Snapshot playing = whole.Within(Started, whole.EndMs);
+        CallTree tree = playing.Calls();
+        double[] tops = [.. tree.Tops.Select(tree.Share)];
+
+        Assert.True(tops.Sum() <= 1.0001, $"The shares of the call tree's top rows add up to {tops.Sum():P1}: {Said(tree, tree.Tops)}");
+        CallNode scripts = Assert.Single(tree.Tops, t => t.Name == GameProfile.GDScriptRoot);
+        Assert.True(Math.Abs(tree.Share(scripts) - 0.75) < 0.01, $"GDScript ran 12 of each frame's 16 ms, where the call tree says: {Said(tree, tree.Tops)}");
+        Assert.True(Math.Abs(tree.Share(tree.Tops[0]) - 0.0625) < 0.01, $"C# ran 1 of each frame's 16 ms, where the call tree says: {Said(tree, tree.Tops)}");
+        Assert.True(scripts.Ordered.Sum(tree.Share) <= tree.Share(scripts) + 0.0001, $"GDScript's functions' shares add up to more than its own {tree.Share(scripts):P1}: {Said(tree, scripts.Ordered)}");
+        Assert.Equal("wander", scripts.Ordered[0].Name);
+
+        GameFrame frame = game.Frames[300];
+        Snapshot alone = whole.Within(frame.StartMs, frame.EndMs);
+        Assert.True(alone.GameFrames is [{ } only] && only == frame, $"Frame {frame.Number} opened alone holds the work of frames {string.Join(", ", alone.GameFrames.Select(f => f.Number))}");
+
+        static string Said(CallTree tree, IEnumerable<CallNode> rows) => string.Join("; ", rows.Select(r => FormattableString.Invariant($"{r.Name} {tree.Share(r):P1}")));
+    }
+
     /// <summary>Passenger's helper in a profiled game is none of the game's work: its functions and its calls into Godot's API
     /// are written into no frame, and its own time is in no frame's script time, process time or whole.</summary>
     private void The_work_of_a_script_passenger_put_in_the_game_is_written_into_no_frame_and_its_time_into_no_total()
