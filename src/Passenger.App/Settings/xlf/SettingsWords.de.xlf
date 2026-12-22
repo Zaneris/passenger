@@ -969,87 +969,87 @@
       </trans-unit>
       <trans-unit id="EslintFixOnSaveLabel">
         <source>Run eslint --fix on save</source>
-        <target state="translated" state-qualifier="leveraged-mt">eslint --fix beim Speichern ausführen</target>
+        <target state="translated">eslint --fix beim Speichern ausführen</target>
         <note>Settings row label: EslintFixOnSave.</note>
       </trans-unit>
       <trans-unit id="EslintFixOnSaveNote">
         <source>{save} and {saveAll} fix what ESLint can fix in each file it checks first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{save} und {saveAll} beheben zuerst, was ESLint in jeder Datei, die es prüft, beheben kann.</target>
+        <target state="translated">{save} und {saveAll} beheben vor dem Speichern, was ESLint in jeder geprüften Datei beheben kann.</target>
         <note>Settings row note: EslintFixOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</note>
       </trans-unit>
       <trans-unit id="PrettierOnReformatLabel">
         <source>Run on 'Reformat Code' action</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bei der Aktion „Code neu formatieren“ ausführen</target>
+        <target state="translated">Bei der Aktion „Code neu formatieren“ ausführen</target>
         <note>Settings row label: PrettierOnReformat.</note>
       </trans-unit>
       <trans-unit id="PrettierOnSaveLabel">
         <source>Run on save</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beim Speichern ausführen</target>
+        <target state="translated">Beim Speichern ausführen</target>
         <note>Settings row label: PrettierOnSave.</note>
       </trans-unit>
       <trans-unit id="PrettierOnSaveNote">
         <source>{save} and {saveAll} format each file the glob covers with Prettier first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{save} und {saveAll} formatieren zuerst jede Datei, die das Glob-Muster abdeckt, mit Prettier.</target>
+        <target state="translated">{save} und {saveAll} formatieren zuerst jede Datei, die das Glob-Muster abdeckt, mit Prettier.</target>
         <note>Settings row note: PrettierOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</note>
       </trans-unit>
       <trans-unit id="DownloadJsonSchemasLabel">
         <source>Allow downloading JSON Schemas from remote sources</source>
-        <target state="translated" state-qualifier="leveraged-mt">Herunterladen von JSON-Schemas aus Remotequellen zulassen</target>
+        <target state="translated">Herunterladen von JSON-Schemas aus Remotequellen zulassen</target>
         <note>Settings row label: DownloadJsonSchemas.</note>
       </trans-unit>
       <trans-unit id="DownloadJsonSchemasNote">
         <source>A JSON file that names a schema on the web ($schema) has it downloaded to check and complete it. package.json, tsconfig.json, jsconfig.json, appsettings.json, launchSettings.json and global.json use the schemas Passenger carries from SchemaStore, which are never downloaded.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für eine JSON-Datei, die ein Schema im Web nennt ($schema), wird es heruntergeladen, um die Datei zu prüfen und zu vervollständigen. package.json, tsconfig.json, jsconfig.json, appsettings.json, launchSettings.json und global.json verwenden die Schemas, die Passenger von SchemaStore mitbringt und die nie heruntergeladen werden.</target>
+        <target state="translated">Nennt eine JSON-Datei ein Schema im Web ($schema), wird es heruntergeladen, um die Datei zu prüfen und zu vervollständigen. Für package.json, tsconfig.json, jsconfig.json, appsettings.json, launchSettings.json und global.json verwendet Passenger mitgelieferte Schemas von SchemaStore, die nie heruntergeladen werden.</target>
         <note>Settings row note: DownloadJsonSchemas.</note>
       </trans-unit>
       <trans-unit id="DownloadStylesheetsLabel">
         <source>Allow downloading the stylesheets a page links from the web</source>
-        <target state="translated" state-qualifier="leveraged-mt">Herunterladen der von einer Seite verlinkten Stylesheets aus dem Web zulassen</target>
+        <target state="translated">Herunterladen verlinkter Stylesheets aus dem Web zulassen</target>
         <note>Settings row label: DownloadStylesheets.</note>
       </trans-unit>
       <trans-unit id="DownloadStylesheetsNote">
         <source>A page's &lt;link rel="stylesheet"&gt; to an address on the web (a CDN's Bootstrap) has the stylesheet downloaded once, kept in Passenger's cache, to complete, describe and check the classes it defines; one whose link gives an integrity hash is used only while it matches. The app's own stylesheets and its packages' are read from disk, never downloaded.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für ein &lt;link rel="stylesheet"&gt; einer Seite auf eine Adresse im Web (das Bootstrap eines CDN) wird das Stylesheet einmal heruntergeladen und im Cache von Passenger aufbewahrt, um die Klassen, die es definiert, zu vervollständigen, zu beschreiben und zu prüfen; eines, dessen Link einen Integritätshash angibt, wird nur verwendet, solange es übereinstimmt. Die eigenen Stylesheets der App und die ihrer Pakete werden vom Datenträger gelesen, nie heruntergeladen.</target>
+        <target state="translated">Verlinkt eine Seite mit &lt;link rel="stylesheet"&gt; ein Stylesheet im Web (etwa Bootstrap von einem CDN), wird es einmal heruntergeladen und im Cache von Passenger aufbewahrt. So lassen sich die darin definierten Klassen vervollständigen, beschreiben und prüfen. Gibt der Link einen Integritätshash an, wird das Stylesheet nur verwendet, solange er übereinstimmt. Die eigenen Stylesheets der App und die ihrer Pakete werden vom Datenträger gelesen, nie heruntergeladen.</target>
         <note>Settings row note: DownloadStylesheets.</note>
       </trans-unit>
       <trans-unit id="WebRuntimeLabel">
         <source>Runtime</source>
-        <target state="translated" state-qualifier="leveraged-mt">Runtime</target>
+        <target state="translated">Runtime</target>
         <note>Settings row label: WebRuntime.</note>
       </trans-unit>
       <trans-unit id="WebRuntimeNote">
         <source>What the JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile and YAML language servers, ESLint and Prettier run on. As the folder's lockfile says, a folder with a bun.lock (or a packageManager field naming Bun) runs them on Bun, one with a deno.lock on Deno, any other on Node.js. Bun and Deno are the first on the PATH.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Worauf die Sprachserver für JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile und YAML, ESLint und Prettier laufen. Wie die Sperrdatei des Ordners angibt, führt ein Ordner mit einer bun.lock (oder einem packageManager-Feld, das Bun nennt) sie auf Bun aus, einer mit einer deno.lock auf Deno, jeder andere auf Node.js. Bun und Deno sind jeweils die ersten im PATH.</target>
+        <target state="translated">Die Runtime, auf der die Sprachserver für JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile und YAML sowie ESLint und Prettier laufen. „Laut Sperrdatei des Ordners“ verwendet Bun, wenn der Ordner eine bun.lock hat (oder ein packageManager-Feld, das Bun nennt), Deno bei einer deno.lock und sonst Node.js. Von Bun und Deno wird jeweils die erste Installation im PATH verwendet.</target>
         <note>Settings row note: WebRuntime.</note>
       </trans-unit>
       <trans-unit id="ContainerEngineLabel">
         <source>Container engine</source>
-        <target state="translated" state-qualifier="leveraged-mt">Container-Engine</target>
+        <target state="translated">Container-Engine</target>
         <note>Settings row label: ContainerEngine.</note>
       </trans-unit>
       <trans-unit id="ContainerEngineNote">
         <source>The CLI the Containers window, container runs, Testcontainers and Dockerfile checks reach the engine through: Docker's docker, through its context (Docker Desktop, Rancher Desktop, Podman), or WSL Containers' wslc, which comes with WSL. WSL Containers has no Compose, Buildx or Docker Scout, so a Compose run, BuildKit's checks and an image's vulnerabilities need Docker or Podman. Docker's CLI, else WSL Containers, takes docker where it is found.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die CLI, über die das Fenster „Container“, Containerausführungen, Testcontainers und Dockerfile-Prüfungen die Engine erreichen: docker von Docker, über seinen Kontext (Docker Desktop, Rancher Desktop, Podman), oder wslc von WSL Containers, das mit WSL kommt. WSL Containers hat kein Compose, Buildx oder Docker Scout, daher brauchen eine Compose-Ausführung, die Prüfungen von BuildKit und die Sicherheitsrisiken eines Images Docker oder Podman. „Docker-CLI, sonst WSL Containers“ nimmt docker, wo es gefunden wird.</target>
+        <target state="translated">Die CLI, über die das Fenster „Container“, Containerausführungen, Testcontainers und Dockerfile-Prüfungen die Engine erreichen: docker von Docker mit dem dort eingestellten Kontext (Docker Desktop, Rancher Desktop, Podman) oder wslc von WSL Containers, das zu WSL gehört. WSL Containers hat kein Compose, Buildx oder Docker Scout. Für Compose-Ausführungen, BuildKit-Prüfungen und die Sicherheitsrisiken eines Images brauchst du daher Docker oder Podman. „Docker-CLI, sonst WSL Containers“ verwendet docker, wenn es gefunden wird.</target>
         <note>Settings row note: ContainerEngine.</note>
       </trans-unit>
       <trans-unit id="DockerHubTagsLabel">
         <source>Complete image tags from Docker Hub</source>
-        <target state="translated" state-qualifier="leveraged-mt">Image-Tags aus Docker Hub vervollständigen</target>
+        <target state="translated">Image-Tags aus Docker Hub vervollständigen</target>
         <note>Settings row label: DockerHubTags.</note>
       </trans-unit>
       <trans-unit id="DockerHubTagsNote">
         <source>In a Dockerfile, completion after FROM image: lists the image's tags, which the Dockerfile language server asks Docker Hub for, naming the image. Off, it asks Docker Hub nothing and offers no tags.</source>
-        <target state="translated" state-qualifier="leveraged-mt">In einem Dockerfile listet die Codevervollständigung nach FROM image: die Tags des Images auf, die der Dockerfile-Sprachserver bei Docker Hub erfragt und dabei das Image nennt. Ausgeschaltet fragt er Docker Hub nichts und bietet keine Tags an.</target>
+        <target state="translated">In einem Dockerfile bietet die Codevervollständigung nach FROM image: die Tags des Images an. Der Dockerfile-Sprachserver fragt sie bei Docker Hub ab und übermittelt dabei den Namen des Images. Ist die Einstellung ausgeschaltet, wird bei Docker Hub nichts abgefragt, und es werden keine Tags angeboten.</target>
         <note>Settings row note: DockerHubTags.</note>
       </trans-unit>
       <trans-unit id="BuildKitChecksLabel">
         <source>Check Dockerfiles with BuildKit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dockerfiles mit BuildKit prüfen</target>
+        <target state="translated">Dockerfiles mit BuildKit prüfen</target>
         <note>Settings row label: BuildKitChecks.</note>
       </trans-unit>
       <trans-unit id="BuildKitChecksNote">
         <source>As a Dockerfile opens and is saved, the container engine's BuildKit checks it by its build rules with the engine's own Dockerfile frontend, never one a # syntax= line names, which is neither pulled nor run. BuildKit reads each base image's metadata from its registry. Off, no check runs and no registry is asked; a compose file's values and errors, which Compose works out on this computer, stay.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wenn ein Dockerfile geöffnet und gespeichert wird, prüft BuildKit der Container-Engine es nach seinen Buildregeln mit dem eigenen Dockerfile-Frontend der Engine, nie mit einem, das eine # syntax=-Zeile nennt und das weder gepullt noch ausgeführt wird. BuildKit liest die Metadaten jedes Basisimages aus seiner Registry. Ausgeschaltet läuft keine Prüfung und keine Registry wird gefragt; die Werte und Fehler einer Compose-Datei, die Compose auf diesem Computer ermittelt, bleiben.</target>
+        <target state="translated">Beim Öffnen und Speichern eines Dockerfiles prüft das BuildKit der Container-Engine die Datei nach seinen Buildregeln. Dabei verwendet es immer das Dockerfile-Frontend der Engine, nie eines aus einer # syntax=-Zeile; ein solches wird weder gepullt noch ausgeführt. BuildKit liest die Metadaten jedes Basisimages aus dessen Registry. Ist die Einstellung ausgeschaltet, läuft keine Prüfung, und es wird keine Registry abgefragt. Werte und Fehler in Compose-Dateien, die Compose auf diesem Computer ermittelt, werden weiterhin angezeigt.</target>
         <note>Settings row note: BuildKitChecks.</note>
       </trans-unit>
       <trans-unit id="TerminalFontSizeLabel">
@@ -1074,47 +1074,47 @@
       </trans-unit>
       <trans-unit id="GodotExecutableLabel">
         <source>Godot executable</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausführbare Godot-Datei</target>
+        <target state="translated">Ausführbare Godot-Datei</target>
         <note>Settings row label: GodotExecutable.</note>
       </trans-unit>
       <trans-unit id="GodotLiveValuesLabel">
         <source>Show a running game's values in the code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Werte eines laufenden Spiels im Code anzeigen</target>
+        <target state="translated">Werte eines laufenden Spiels im Code anzeigen</target>
         <note>Settings row label: GodotLiveValues.</note>
       </trans-unit>
       <trans-unit id="GodotLiveValuesNote">
         <source>While a Godot game runs, each member of a script's class shows its value at the end of its line, read from the game once a second for the lines shown, from the node chosen in the Live Visual Tree where several run the script. Hovering a value shows its last minute.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Während ein Godot-Spiel läuft, zeigt jedes Member der Klasse eines Skripts seinen Wert am Ende seiner Zeile, einmal pro Sekunde für die angezeigten Zeilen aus dem Spiel gelesen, aus dem im Fenster „Visuelle Livestruktur“ ausgewählten Node, wo mehrere das Skript ausführen. Wenn du auf einen Wert zeigst, siehst du seine letzte Minute.</target>
+        <target state="translated">Während ein Godot-Spiel läuft, steht am Zeilenende jedes Members einer Skriptklasse sein aktueller Wert. Für die angezeigten Zeilen wird er einmal pro Sekunde aus dem Spiel gelesen. Führen mehrere Nodes das Skript aus, gilt der Node, der im Fenster „Visuelle Livestruktur“ ausgewählt ist. Zeigst du auf einen Wert, siehst du seinen Verlauf in der letzten Minute.</target>
         <note>Settings row note: GodotLiveValues.</note>
       </trans-unit>
       <trans-unit id="GodotTestsWindowedLabel">
         <source>Show the game's window as GUT and GoDotTest run its tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fenster des Spiels anzeigen, während GUT und GoDotTest seine Tests ausführen</target>
+        <target state="translated">Spielfenster bei Tests mit GUT und GoDotTest anzeigen</target>
         <note>Settings row label: GodotTestsWindowed.</note>
       </trans-unit>
       <trans-unit id="GodotTestsWindowedNote">
         <source>Off, Godot runs a game's GUT and GoDotTest tests headless, with no window; on, it shows the game's window as they run. GdUnit4 runs Godot as its run settings' parameters say. A Passenger nobody sees runs every Godot headless.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausgeschaltet führt Godot die GUT- und GoDotTest-Tests eines Spiels headless aus, ohne Fenster; eingeschaltet zeigt es das Fenster des Spiels, während sie laufen. GdUnit4 führt Godot so aus, wie es die Parameter seiner Ausführungseinstellungen angeben. Ein Passenger, das niemand sieht, führt jedes Godot headless aus.</target>
+        <target state="translated">Ist die Einstellung ausgeschaltet, führt Godot die GUT- und GoDotTest-Tests eines Spiels ohne Anzeige (headless) aus; sonst ist dabei das Fenster des Spiels zu sehen. GdUnit4 startet Godot so, wie es die Parameter in seinen Ausführungseinstellungen vorgeben. Eine Passenger-Instanz ohne sichtbares Fenster führt Godot immer ohne Anzeige aus.</target>
         <note>Settings row note: GodotTestsWindowed.</note>
       </trans-unit>
       <trans-unit id="GodotDebugPlaysLabel">
         <source>Debug what Godot's Play starts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debuggen, was „Play“ von Godot startet</target>
+        <target state="translated">Mit „Play“ in Godot gestartete Spiele debuggen</target>
         <note>Settings row label: GodotDebugPlays.</note>
       </trans-unit>
       <trans-unit id="GodotDebugPlaysNote">
         <source>With Passenger's addon in a project, each game Play starts in Godot's editor waits at its start for this Passenger's debugger, which attaches to it, so a breakpoint set here stops it. Off, Play still builds here, and the game runs undebugged.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit dem Add-on von Passenger in einem Projekt wartet jedes Spiel, das „Play“ im Godot-Editor startet, bei seinem Start auf den Debugger dieses Passenger, der sich an es anhängt, sodass ein hier gesetzter Haltepunkt es anhält. Ausgeschaltet erstellt „Play“ weiterhin hier, und das Spiel läuft ohne Debugger.</target>
+        <target state="translated">Ist das Add-on von Passenger im Projekt installiert, wartet jedes Spiel, das du im Godot-Editor mit „Play“ startest, zu Beginn auf den Debugger dieser Passenger-Instanz. Er hängt sich an das Spiel an, sodass ein hier gesetzter Haltepunkt es anhält. Ist die Einstellung ausgeschaltet, erstellt „Play“ das Projekt weiterhin hier, das Spiel läuft aber ohne Debugger.</target>
         <note>Settings row note: GodotDebugPlays.</note>
       </trans-unit>
       <trans-unit id="GodotSelectionFollowsLabel">
         <source>Show here the node selected in Godot's editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Den im Godot-Editor ausgewählten Node hier anzeigen</target>
+        <target state="translated">Den im Godot-Editor ausgewählten Node hier anzeigen</target>
         <note>Settings row label: GodotSelectionFollows.</note>
       </trans-unit>
       <trans-unit id="GodotSelectionFollowsNote">
         <source>With Passenger's addon in a project, a node selected in the scene dock of Godot's editor shows here: its scene at the node, which the outline follows, and its script, behind, at its class. The keys stay where they are.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit dem Add-on von Passenger in einem Projekt wird ein Node, der im Szenendock des Godot-Editors ausgewählt wird, hier angezeigt: seine Szene am Node, dem die Struktur folgt, und sein Skript, dahinter, bei seiner Klasse. Der Tastaturfokus bleibt, wo er ist.</target>
+        <target state="translated">Ist das Add-on von Passenger im Projekt installiert, wird ein Node, den du im Szenendock des Godot-Editors auswählst, auch hier angezeigt: seine Szene an der Stelle des Nodes, auch im Fenster „Struktur“, und im Hintergrund sein Skript an der Stelle der Klasse. Der Tastaturfokus bleibt, wo er ist.</target>
         <note>Settings row note: GodotSelectionFollows.</note>
       </trans-unit>
       <trans-unit id="TerminalCopyOnSelectionLabel">
@@ -1144,32 +1144,32 @@
       </trans-unit>
       <trans-unit id="McpServerLabel">
         <source>Enable MCP server</source>
-        <target state="translated" state-qualifier="leveraged-mt">MCP-Server aktivieren</target>
+        <target state="translated">MCP-Server aktivieren</target>
         <note>Settings row label: McpServer.</note>
       </trans-unit>
       <trans-unit id="McpServerNote">
         <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for longer than one call.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Agenten, die mit passenger --mcp-attach gestartet wurden, können dieses Fenster ohne Nachfrage verwenden: Dateien lesen und ändern, erstellen, ausführen und debuggen, Git, NuGet und das Terminal verwenden. Ausgeschaltet fragt das Fenster, bevor es einen Agenten hereinlässt. In beiden Fällen fragt das Fenster vor jedem Aufruf eines Tools, das mehr als Speichern, Beenden und Schrittausführung ändert, es sei denn, du hast dieses Tool oder auf Wunsch des Agenten jedes Tool länger als für einen Aufruf zugelassen.</target>
+        <target state="translated">Agenten, die mit passenger --mcp-attach gestartet wurden, dürfen dieses Fenster ohne Nachfrage verwenden: Dateien lesen und ändern, erstellen, ausführen und debuggen sowie Git, NuGet und das Terminal nutzen. Ist die Einstellung ausgeschaltet, fragt das Fenster bei jedem Agenten, bevor es ihn zulässt. In beiden Fällen fragt es vor jedem Aufruf eines Tools, das etwas ändert, außer beim Speichern, Beenden und bei Schritten im Debugger. Die Frage entfällt, wenn du dieses Tool oder auf Anfrage des Agenten alle Tools für mehr als einen Aufruf zugelassen hast.</target>
         <note>Settings row note: McpServer.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsLabel">
         <source>Trace protocol messages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Protokollnachrichten aufzeichnen</target>
+        <target state="translated">Protokollnachrichten aufzeichnen</target>
         <note>Settings row label: TraceProtocols.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsNote">
         <source>Every message to and from the C# language server, the debugger and the test runner is written to lsp.log, dap.log and vstest.log in the logs folder ({place}), and each agent's MCP call, with what it waited on and for how long, to mcp.log.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jede Nachricht an und von dem C#-Sprachserver, dem Debugger und dem Testrunner wird in lsp.log, dap.log und vstest.log im Protokollordner geschrieben ({place}), und jeder MCP-Aufruf eines Agenten, mit dem, worauf er gewartet hat und wie lange, in mcp.log.</target>
+        <target state="translated">Jede Nachricht an den C#-Sprachserver, den Debugger und den Testrunner und jede Nachricht von ihnen wird in lsp.log, dap.log und vstest.log im Protokollordner ({place}) geschrieben. In mcp.log steht jeder MCP-Aufruf eines Agenten, und worauf er wie lange gewartet hat.</target>
         <note>Settings row note: TraceProtocols; {place} is where the action that shows the logs is in the menus (Help | Show Log in Finder).</note>
       </trans-unit>
       <trans-unit id="LogEveryProgramLabel">
         <source>Log every program started</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jedes gestartete Programm protokollieren</target>
+        <target state="translated">Jedes gestartete Programm protokollieren</target>
         <note>Settings row label: LogEveryProgram.</note>
       </trans-unit>
       <trans-unit id="LogEveryProgramNote">
         <source>Each program the IDE runs (git, dotnet, the servers) is written to passenger.log with its exit code and time. Otherwise only those that fail or take a second or more are.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jedes Programm, das die IDE ausführt (git, dotnet, die Server), wird mit seinem Exitcode und seiner Dauer in passenger.log geschrieben. Andernfalls nur die, die fehlschlagen oder eine Sekunde oder länger dauern.</target>
+        <target state="translated">Jedes Programm, das die IDE ausführt (git, dotnet, die Server), wird mit Exitcode und Dauer in passenger.log geschrieben. Ist die Einstellung ausgeschaltet, stehen dort nur Programme, die fehlschlagen oder eine Sekunde oder länger laufen.</target>
         <note>Settings row note: LogEveryProgram.</note>
       </trans-unit>
       <trans-unit id="OpenDiffsInLabel">
@@ -1234,12 +1234,12 @@
       </trans-unit>
       <trans-unit id="ShowInDiscordOff">
         <source>Show activity in Discord is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Aktivität in Discord anzeigen“ ist ausgeschaltet</target>
+        <target state="translated">„Aktivität in Discord anzeigen“ ist ausgeschaltet</target>
         <note>Why a Discord row is greyed: the folder is not shown in Discord at all.</note>
       </trans-unit>
       <trans-unit id="DiscordIdleOff">
         <source>Only Passenger when idle is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Nur Passenger, wenn inaktiv“ ist ausgeschaltet</target>
+        <target state="translated">„Nur Passenger bei Inaktivität“ ist ausgeschaltet</target>
         <note>Why Discord's idle minutes are greyed: the box beside them, that Discord shows only Passenger once you are idle, is off.</note>
       </trans-unit>
       <trans-unit id="SoftWrapOff">
@@ -1264,7 +1264,7 @@
       </trans-unit>
       <trans-unit id="ToolPackageNotManual">
         <source>Only a Manual {tool} configuration names its package</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur eine manuelle {tool}-Konfiguration nennt ihr Paket</target>
+        <target state="translated">Das Paket lässt sich nur bei manueller {tool}-Konfiguration angeben</target>
         <note>Why ESLint's or Prettier's package field is greyed: the tool is Disabled or Automatic. {tool} is ESLint or Prettier.</note>
       </trans-unit>
       <trans-unit id="NothingToRestore">
@@ -1384,7 +1384,7 @@
       </trans-unit>
       <trans-unit id="GodotExecutableNote">
         <source>The Godot a Godot project's game and its editor run on: its .NET build, which runs C#, with any arguments to give each start after it. Empty, it is the one {variable} names, else {variable4}, else the first on the PATH, else on macOS the newest in Applications.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Godot, auf dem das Spiel und der Editor eines Godot-Projekts laufen: seine .NET-Variante, die C# ausführt, mit allen Argumenten, die jedem Start danach übergeben werden. Leer ist es das, das {variable} nennt, sonst {variable4}, sonst das erste im PATH, sonst unter macOS das neueste in „Programme“.</target>
+        <target state="translated">Die Godot-Installation, mit der das Spiel und der Editor eines Godot-Projekts laufen: der .NET-Build, der C# ausführt, bei Bedarf gefolgt von Argumenten für jeden Start. Ist das Feld leer, gilt die Installation aus {variable}, sonst die aus {variable4}, sonst die erste im PATH, sonst unter macOS die neueste in „Programme“.</target>
         <note>Settings row note: GodotExecutable; the environment variables that name Godot.</note>
       </trans-unit>
       <trans-unit id="ComplexityOff">
@@ -1509,7 +1509,7 @@
       </trans-unit>
       <trans-unit id="NotFound">
         <source>Not found</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht gefunden</target>
+        <target state="translated">Nicht gefunden</target>
         <note>Settings | Godot | Godot executable: what the empty box shows where no Godot is found.</note>
       </trans-unit>
       <trans-unit id="FollowSystemContrastWords">
@@ -1979,32 +1979,32 @@
       </trans-unit>
       <trans-unit id="DownloadJsonSchemasWords">
         <source>json schema schemas remote download web http https schemastore $schema validation completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">schema schemas entfernt herunterladen web internet validierung überprüfung vervollständigung</target>
+        <target state="translated">schema schemas entfernt herunterladen web internet validierung überprüfung vervollständigung</target>
         <note>Settings' search: the words that find the row “Allow downloading JSON Schemas from remote sources”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DownloadStylesheetsWords">
         <source>css stylesheet stylesheets class classes remote download web http https cdn bootstrap link completion html razor blazor</source>
-        <target state="translated" state-qualifier="leveraged-mt">stylesheet stylesheets formatvorlage klassen entfernt herunterladen web internet link vervollständigung</target>
+        <target state="translated">stylesheet stylesheets formatvorlage klassen entfernt herunterladen web internet link vervollständigung</target>
         <note>Settings' search: the words that find the row “Allow downloading the stylesheets a page links from the web”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WebRuntimeWords">
         <source>runtime node nodejs bun deno lockfile bun.lock deno.lock javascript typescript language server eslint prettier</source>
-        <target state="translated" state-qualifier="leveraged-mt">laufzeit runtime sperrdatei sprachserver</target>
+        <target state="translated">laufzeit runtime sperrdatei sprachserver</target>
         <note>Settings' search: the words that find the row “Runtime”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ContainerEngineWords">
         <source>container engine docker podman wsl wslc wsl containers windows cli context runtime compose</source>
-        <target state="translated" state-qualifier="leveraged-mt">container containerengine laufzeit kontext</target>
+        <target state="translated">container containerengine laufzeit kontext</target>
         <note>Settings' search: the words that find the row “Container engine”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DockerHubTagsWords">
         <source>docker hub dockerfile containerfile image images tag tags from completion registry remote download web network</source>
-        <target state="translated" state-qualifier="leveraged-mt">image images tag tags vervollständigung registrierung entfernt herunterladen web netzwerk</target>
+        <target state="translated">image images tag tags vervollständigung registrierung entfernt herunterladen web netzwerk</target>
         <note>Settings' search: the words that find the row “Complete image tags from Docker Hub”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="BuildKitChecksWords">
         <source>buildkit buildx build check checks lint rules warnings dockerfile containerfile base image images metadata registry registries network engine</source>
-        <target state="translated" state-qualifier="leveraged-mt">build prüfen prüfung prüfungen regeln warnungen basisimage image images metadaten registrierung netzwerk</target>
+        <target state="translated">build prüfen prüfung prüfungen regeln warnungen basisimage image images metadaten registrierung netzwerk</target>
         <note>Settings' search: the words that find the row “Check Dockerfiles with BuildKit”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TerminalFontSizeWords">
@@ -2024,27 +2024,27 @@
       </trans-unit>
       <trans-unit id="GodotExecutableWords">
         <source>godot godot4 engine game editor executable path program dotnet mono csharp c# scene environment variable</source>
-        <target state="translated" state-qualifier="leveraged-mt">engine spiel editor ausführbare datei programm pfad szene umgebungsvariable dotnet</target>
+        <target state="translated">engine spiel editor ausführbare datei programm pfad szene umgebungsvariable dotnet</target>
         <note>Settings' search: the words that find the row “Godot executable”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GodotLiveValuesWords">
         <source>godot live values members fields properties variables hints inline running game sparkline</source>
-        <target state="translated" state-qualifier="leveraged-mt">live werte member felder eigenschaften variablen hinweise inline laufendes spiel verlauf</target>
+        <target state="translated">live werte member felder eigenschaften variablen hinweise inline laufendes spiel verlauf</target>
         <note>Settings' search: the words that find the row “Show a running game's values in the code”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GodotTestsWindowedWords">
         <source>godot tests gut godottest window headless visible run unit</source>
-        <target state="translated" state-qualifier="leveraged-mt">tests fenster ohne fenster sichtbar ausführen komponententests</target>
+        <target state="translated">tests fenster ohne fenster sichtbar ausführen komponententests</target>
         <note>Settings' search: the words that find the row “Show the game's window as GUT and GoDotTest run its tests”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GodotDebugPlaysWords">
         <source>godot editor play addon debug attach breakpoint held start</source>
-        <target state="translated" state-qualifier="leveraged-mt">editor abspielen spielen add-on debuggen anhängen haltepunkt starten</target>
+        <target state="translated">editor abspielen spielen add-on debuggen anhängen haltepunkt starten</target>
         <note>Settings' search: the words that find the row “Debug what Godot's Play starts”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GodotSelectionFollowsWords">
         <source>godot editor selection scene dock node outline follow addon</source>
-        <target state="translated" state-qualifier="leveraged-mt">editor auswahl szene dock knoten struktur folgen add-on</target>
+        <target state="translated">editor auswahl szene dock knoten struktur folgen add-on</target>
         <note>Settings' search: the words that find the row “Show here the node selected in Godot's editor”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TerminalCopyOnSelectionWords">
@@ -2064,12 +2064,12 @@
       </trans-unit>
       <trans-unit id="TraceProtocolsWords">
         <source>trace log lsp dap json-rpc language server debugger adapter vstest tests messages verbose mcp agent calls</source>
-        <target state="translated" state-qualifier="leveraged-mt">ablaufverfolgung protokoll protokollieren sprachserver debugger adapter tests nachrichten ausführlich agent aufrufe</target>
+        <target state="translated">ablaufverfolgung protokoll protokollieren sprachserver debugger adapter tests nachrichten ausführlich agent aufrufe</target>
         <note>Settings' search: the words that find the row “Trace protocol messages”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="LogEveryProgramWords">
         <source>debug log processes programs commands git dotnet exit code time</source>
-        <target state="translated" state-qualifier="leveraged-mt">debuggen protokoll protokollieren prozesse programme befehle exitcode zeit dotnet</target>
+        <target state="translated">debuggen protokoll protokollieren prozesse programme befehle exitcode zeit dotnet</target>
         <note>Settings' search: the words that find the row “Log every program started”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenDiffsInWords">
@@ -2254,17 +2254,17 @@
       </trans-unit>
       <trans-unit id="EslintFixOnSaveWords">
         <source>{pageWords} fix on save actions on save autofix</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} korrigieren beheben beim speichern speicheraktionen automatisch</target>
+        <target state="translated">{pageWords} korrigieren beheben beim speichern speicheraktionen automatisch</target>
         <note>Settings' search: the words that find the row “Run eslint --fix on save”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="PrettierOnReformatWords">
         <source>{pageWords} run on reformat code action</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} ausführen code neu formatieren aktion</target>
+        <target state="translated">{pageWords} ausführen code neu formatieren aktion</target>
         <note>Settings' search: the words that find the row “Run on 'Reformat Code' action”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="PrettierOnSaveWords">
         <source>{pageWords} run on save actions on save</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} ausführen beim speichern speicheraktionen</target>
+        <target state="translated">{pageWords} ausführen beim speichern speicheraktionen</target>
         <note>Settings' search: the words that find the row “Run on save”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ThemeSystemChoice">
@@ -2454,37 +2454,37 @@
       </trans-unit>
       <trans-unit id="WebRuntimeFromLockfileChoice">
         <source>As the folder's lockfile says</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie die Sperrdatei des Ordners angibt</target>
+        <target state="translated">Laut Sperrdatei des Ordners</target>
         <note>Settings | Runtime: the name of the choice FromLockfile.</note>
       </trans-unit>
       <trans-unit id="WebRuntimeNodeChoice">
         <source>Node.js</source>
-        <target state="translated" state-qualifier="leveraged-mt">Node.js</target>
+        <target state="translated">Node.js</target>
         <note>Settings | Runtime: the name of the choice Node.</note>
       </trans-unit>
       <trans-unit id="WebRuntimeBunChoice">
         <source>Bun</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bun</target>
+        <target state="translated">Bun</target>
         <note>Settings | Runtime: the name of the choice Bun.</note>
       </trans-unit>
       <trans-unit id="WebRuntimeDenoChoice">
         <source>Deno</source>
-        <target state="translated" state-qualifier="leveraged-mt">Deno</target>
+        <target state="translated">Deno</target>
         <note>Settings | Runtime: the name of the choice Deno.</note>
       </trans-unit>
       <trans-unit id="ContainerEngineAutomaticChoice">
         <source>Docker's CLI, else WSL Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Docker-CLI, sonst WSL Containers</target>
+        <target state="translated">Docker-CLI, sonst WSL Containers</target>
         <note>Settings | Container engine: the name of the choice Automatic.</note>
       </trans-unit>
       <trans-unit id="ContainerEngineDockerChoice">
         <source>Docker's CLI (docker)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Docker-CLI (docker)</target>
+        <target state="translated">Docker-CLI (docker)</target>
         <note>Settings | Container engine: the name of the choice Docker.</note>
       </trans-unit>
       <trans-unit id="ContainerEngineWslcChoice">
         <source>WSL Containers (wslc)</source>
-        <target state="translated" state-qualifier="leveraged-mt">WSL Containers (wslc)</target>
+        <target state="translated">WSL Containers (wslc)</target>
         <note>Settings | Container engine: the name of the choice Wslc.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorStyleBlockChoice">
@@ -2539,7 +2539,7 @@
       </trans-unit>
       <trans-unit id="UnitMinutes">
         <source>minutes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Minuten</target>
+        <target state="translated">Minuten</target>
         <note>Settings: the unit after a number of minutes (Discord's Only Passenger when idle for).</note>
       </trans-unit>
       <trans-unit id="UnitPixels">
@@ -2594,17 +2594,17 @@
       </trans-unit>
       <trans-unit id="EslintWords">
         <source>eslint lint linter linting javascript typescript code quality tools problems inspections</source>
-        <target state="translated" state-qualifier="leveraged-mt">linter codequalität qualität tools probleme prüfungen</target>
+        <target state="translated">linter codequalität qualität tools probleme prüfungen</target>
         <note>Settings' search: the words that find every row of Settings | Languages and Frameworks | Web | ESLint, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="PrettierWords">
         <source>prettier format formatter formatting reformat code style javascript typescript css json</source>
-        <target state="translated" state-qualifier="leveraged-mt">formatieren formatierer formatierung neu formatieren codestil</target>
+        <target state="translated">formatieren formatierer formatierung neu formatieren codestil</target>
         <note>Settings' search: the words that find every row of Settings | Languages and Frameworks | Web | Prettier, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="McpWords">
         <source>mcp model context protocol agents ai attach socket</source>
-        <target state="translated" state-qualifier="leveraged-mt">agenten agent ki künstliche intelligenz verbinden anhängen protokoll</target>
+        <target state="translated">agenten agent ki künstliche intelligenz verbinden anhängen protokoll</target>
         <note>Settings' search: the words that find the row “Enable MCP Server” and every other row of Settings | Agents, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="BrowserLabel">
@@ -2679,17 +2679,17 @@
       </trans-unit>
       <trans-unit id="GodotScriptEditorTitle">
         <source>Make Passenger Godot's Script Editor?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger zum Skript-Editor von Godot machen?</target>
+        <target state="translated">Passenger zum Skripteditor von Godot machen?</target>
         <note>The first-time question asked as the first Godot project opens: its title.</note>
       </trans-unit>
       <trans-unit id="GodotScriptEditorAsked">
         <source>Godot's editor can open its C# scripts and its other scripts in Passenger, at their line, in the window on their project.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Godot-Editor kann seine C#-Skripts und seine anderen Skripts in Passenger öffnen, an ihrer Zeile, im Fenster ihres Projekts.</target>
+        <target state="translated">Der Godot-Editor kann seine C#-Skripts und anderen Skripts in Passenger öffnen, direkt an der richtigen Zeile und im Fenster des Projekts.</target>
         <note>The first-time question Make Passenger Godot's Script Editor?: its words where no Godot was found.</note>
       </trans-unit>
       <trans-unit id="GodotScriptEditorYes">
         <source>Write Settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einstellungen schreiben</target>
+        <target state="translated">Einstellungen schreiben</target>
         <note>The first-time question Make Passenger Godot's Script Editor?: its answer that writes Godot's editor settings.</note>
       </trans-unit>
       <trans-unit id="DecidedByEditorConfig">
@@ -2799,62 +2799,62 @@
       </trans-unit>
       <trans-unit id="DiscordWords">
         <source>discord rich presence activity status playing</source>
-        <target state="translated" state-qualifier="leveraged-mt">aktivität status spielt anzeige präsenz</target>
+        <target state="translated">aktivität status spielt anzeige präsenz</target>
         <note>Settings' search: the words that find every row of Settings | General | Discord, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowInDiscordLabel">
         <source>Show activity in Discord</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktivität in Discord anzeigen</target>
+        <target state="translated">Aktivität in Discord anzeigen</target>
         <note>Settings row label: Show activity in Discord.</note>
       </trans-unit>
       <trans-unit id="ShowInDiscordWords">
         <source>{pageWords} friends share game</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} freunde teilen spiel</target>
+        <target state="translated">{pageWords} freunde teilen spiel</target>
         <note>Settings' search: the words that find the row “Show activity in Discord”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowInDiscordNote">
         <source>Discord shows Playing Passenger with its icon, what is chosen below and how long the solution has been open, to whoever can see your activity. Passenger tells the Discord app on this computer alone. Off, it tells Discord nothing.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Discord zeigt allen, die deine Aktivität sehen können, „Spielt Passenger“ mit seinem Symbol, das unten Gewählte und wie lange die Projektmappe schon geöffnet ist. Passenger informiert nur die Discord-App auf diesem Computer. Ausgeschaltet teilt es Discord nichts mit.</target>
+        <target state="translated">Discord zeigt allen, die deine Aktivität sehen können, „Spielt Passenger“ mit dem Symbol von Passenger, dazu die unten gewählten Angaben und wie lange die Projektmappe schon geöffnet ist. Passenger informiert nur die Discord-App auf diesem Computer. Ist die Einstellung ausgeschaltet, teilt es Discord nichts mit.</target>
         <note>Settings row note: Show activity in Discord.</note>
       </trans-unit>
       <trans-unit id="DiscordShowsLabel">
         <source>Show</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anzeigen</target>
+        <target state="translated">Anzeigen</target>
         <note>Settings row label: Discord's Show (what Discord shows of the person's work).</note>
       </trans-unit>
       <trans-unit id="DiscordShowsWords">
         <source>{pageWords} solution project file name details visibility privacy</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} projektmappe projekt datei name details sichtbarkeit datenschutz privatsphäre</target>
+        <target state="translated">{pageWords} projektmappe projekt datei name details sichtbarkeit datenschutz privatsphäre</target>
         <note>Settings' search: the words that find Discord's row “Show”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DiscordShowsNote">
         <source>Passenger only: that you are using Passenger, and nothing of your work. The solution: its name too. The solution and the file: the name of the file you are editing as well. Whoever can see your Discord activity sees these names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur Passenger: dass du Passenger verwendest, und nichts von deiner Arbeit. Die Projektmappe: zusätzlich ihr Name. Die Projektmappe und die Datei: außerdem der Name der Datei, die du bearbeitest. Wer deine Discord-Aktivität sehen kann, sieht diese Namen.</target>
+        <target state="translated">„Nur Passenger“: dass du Passenger verwendest, aber nichts über deine Arbeit. „Die Projektmappe“: zusätzlich ihr Name. „Die Projektmappe und die Datei“: außerdem der Name der Datei, die du bearbeitest. Alle, die deine Discord-Aktivität sehen können, sehen diese Namen.</target>
         <note>Settings row note: Discord's Show, naming its choices (DiscordShows…Choice).</note>
       </trans-unit>
       <trans-unit id="DiscordShowsPassengerOnlyChoice">
         <source>Passenger only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur Passenger</target>
+        <target state="translated">Nur Passenger</target>
         <note>Settings | Discord's Show: the name of the choice PassengerOnly.</note>
       </trans-unit>
       <trans-unit id="DiscordShowsSolutionChoice">
         <source>The solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Projektmappe</target>
+        <target state="translated">Die Projektmappe</target>
         <note>Settings | Discord's Show: the name of the choice Solution.</note>
       </trans-unit>
       <trans-unit id="DiscordShowsSolutionAndFileChoice">
         <source>The solution and the file</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Projektmappe und die Datei</target>
+        <target state="translated">Die Projektmappe und die Datei</target>
         <note>Settings | Discord's Show: the name of the choice SolutionAndFile.</note>
       </trans-unit>
       <trans-unit id="DiscordIdleLabel">
         <source>Only Passenger when idle for</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur Passenger, wenn inaktiv seit</target>
+        <target state="translated">Nur Passenger bei Inaktivität ab</target>
         <note>Settings row label: Discord's Only Passenger when idle for, a number of minutes after it.</note>
       </trans-unit>
       <trans-unit id="DiscordIdleWords">
         <source>{pageWords} idle inactive away timeout minutes</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} leerlauf inaktiv inaktivität abwesend zeitlimit minuten</target>
+        <target state="translated">{pageWords} leerlauf inaktiv inaktivität abwesend zeitlimit minuten</target>
         <note>Settings' search: the words that find the row “Only Passenger when idle for”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoftWrapFilesLabel">
@@ -2919,22 +2919,22 @@
       </trans-unit>
       <trans-unit id="NodeInterpreterLabel">
         <source>Node interpreter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Node-Interpreter</target>
+        <target state="translated">Node-Interpreter</target>
         <note>Settings row label: Node interpreter (Languages and Frameworks | Web).</note>
       </trans-unit>
       <trans-unit id="NodeInterpreterWords">
         <source>node nodejs interpreter javascript typescript html css json language server npm path</source>
-        <target state="translated" state-qualifier="leveraged-mt">interpreter laufzeit runtime sprachserver npm pfad programm ausführbare datei</target>
+        <target state="translated">interpreter laufzeit runtime sprachserver npm pfad programm ausführbare datei</target>
         <note>Settings' search: the words that find the row “Node interpreter”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="NodeInterpreterNote">
         <source>The Node.js the JavaScript, TypeScript, HTML, CSS and JSON language servers run on where they run on Node.js. Empty, it is the first on the PATH, as the login shell finds it. Without one, those files keep their colors only.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Node.js, auf dem die Sprachserver für JavaScript, TypeScript, HTML, CSS und JSON laufen, wo sie auf Node.js laufen. Leer ist es das erste im PATH, wie die Anmelde-Shell es findet. Ohne eines behalten diese Dateien nur ihre Farben.</target>
+        <target state="translated">Die Node.js-Installation, mit der die Sprachserver für JavaScript, TypeScript, HTML, CSS und JSON laufen, sofern sie Node.js verwenden. Ist das Feld leer, gilt die erste im PATH der Anmelde-Shell. Ohne Node.js haben diese Dateien nur Syntaxfarben.</target>
         <note>Settings row note: Node interpreter.</note>
       </trans-unit>
       <trans-unit id="NotOnPath">
         <source>Not found on the PATH</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht im PATH gefunden</target>
+        <target state="translated">Nicht im PATH gefunden</target>
         <note>Settings | Node interpreter: what the empty box shows where no Node.js is on the PATH.</note>
       </trans-unit>
       <trans-unit id="ShowBuildResultsAlwaysChoice">
@@ -3369,317 +3369,317 @@
       </trans-unit>
       <trans-unit id="ToolDisabledChoice">
         <source>Disabled {tool} configuration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Deaktivierte {tool}-Konfiguration</target>
+        <target state="translated">Deaktivierte {tool}-Konfiguration</target>
         <note>Settings | ESLint or Prettier | Configuration: the choice that turns the tool ({tool}) off.</note>
       </trans-unit>
       <trans-unit id="ToolAutomaticChoice">
         <source>Automatic {tool} configuration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Automatische {tool}-Konfiguration</target>
+        <target state="translated">Automatische {tool}-Konfiguration</target>
         <note>Settings | ESLint or Prettier | Configuration: the choice that finds the tool ({tool}) in each project.</note>
       </trans-unit>
       <trans-unit id="ToolManualChoice">
         <source>Manual {tool} configuration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Manuelle {tool}-Konfiguration</target>
+        <target state="translated">Manuelle {tool}-Konfiguration</target>
         <note>Settings | ESLint or Prettier | Configuration: the choice that takes the tool's ({tool}) package named below.</note>
       </trans-unit>
       <trans-unit id="ToolConfigurationLabel">
         <source>Configuration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Konfiguration</target>
+        <target state="translated">Konfiguration</target>
         <note>Settings row label: Configuration, on the ESLint and Prettier pages.</note>
       </trans-unit>
       <trans-unit id="ToolConfigurationWords">
         <source>{pageWords} automatic manual disabled configuration</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} automatisch manuell deaktiviert ausgeschaltet konfiguration einrichtung</target>
+        <target state="translated">{pageWords} automatisch manuell deaktiviert ausgeschaltet konfiguration einrichtung</target>
         <note>Settings' search: the words that find the row “Configuration” on the ESLint and Prettier pages, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EslintConfigurationNote">
         <source>Automatic: the eslint package installed in the project, found from each file's folder up, with the project's own configuration (eslint.config.js, or .eslintrc). Its problems show as you type, and Show Fixes and Refactorings fixes them. ESLint runs on the runtime the Web page names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Automatisch: das im Projekt installierte Paket eslint, gesucht vom Ordner jeder Datei aufwärts, mit der eigenen Konfiguration des Projekts (eslint.config.js oder .eslintrc). Seine Probleme werden während der Eingabe angezeigt, und „Korrekturen und Refactorings anzeigen“ behebt sie. ESLint läuft auf der Runtime, die die Seite „Web“ nennt.</target>
+        <target state="translated">Automatisch: Verwendet wird das im Projekt installierte Paket eslint, gesucht vom Ordner jeder Datei aufwärts, mit der Konfiguration des Projekts (eslint.config.js oder .eslintrc). Probleme werden schon während der Eingabe angezeigt und lassen sich mit „Korrekturen und Refactorings anzeigen“ beheben. ESLint läuft auf der Runtime, die auf der Seite „Web“ eingestellt ist.</target>
         <note>Settings row note: ESLint's Configuration.</note>
       </trans-unit>
       <trans-unit id="PrettierConfigurationNote">
         <source>Automatic: the prettier package installed in the project, found from each file's folder up, with the project's own .prettierrc, .prettierignore and .editorconfig. Reformat with Prettier formats any file it reads.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Automatisch: das im Projekt installierte Paket prettier, gesucht vom Ordner jeder Datei aufwärts, mit den eigenen Dateien .prettierrc, .prettierignore und .editorconfig des Projekts. „Mit Prettier neu formatieren“ formatiert jede Datei, die es liest.</target>
+        <target state="translated">Automatisch: Verwendet wird das im Projekt installierte Paket prettier, gesucht vom Ordner jeder Datei aufwärts, mit .prettierrc, .prettierignore und .editorconfig des Projekts. „Mit Prettier neu formatieren“ formatiert jede Datei, die Prettier lesen kann.</target>
         <note>Settings row note: Prettier's Configuration.</note>
       </trans-unit>
       <trans-unit id="EslintPackageLabel">
         <source>ESLint package</source>
-        <target state="translated" state-qualifier="leveraged-mt">ESLint-Paket</target>
+        <target state="translated">ESLint-Paket</target>
         <note>Settings row label: ESLint package (the package a Manual configuration takes).</note>
       </trans-unit>
       <trans-unit id="PrettierPackageLabel">
         <source>Prettier package</source>
-        <target state="translated" state-qualifier="leveraged-mt">Prettier-Paket</target>
+        <target state="translated">Prettier-Paket</target>
         <note>Settings row label: Prettier package (the package a Manual configuration takes).</note>
       </trans-unit>
       <trans-unit id="ToolPackageWords">
         <source>{pageWords} package node_modules path folder manual</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} paket pfad ordner manuell</target>
+        <target state="translated">{pageWords} paket pfad ordner manuell</target>
         <note>Settings' search: the words that find the rows “ESLint package” and “Prettier package”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ToolFilesLabel">
         <source>Run for files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für Dateien ausführen</target>
+        <target state="translated">Für Dateien ausführen</target>
         <note>Settings row label: Run for files, on the ESLint and Prettier pages.</note>
       </trans-unit>
       <trans-unit id="ToolFilesWords">
         <source>{pageWords} run for files glob pattern extensions</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} ausführen dateien muster platzhalter dateierweiterungen erweiterungen endungen</target>
+        <target state="translated">{pageWords} ausführen dateien muster platzhalter dateierweiterungen erweiterungen endungen</target>
         <note>Settings' search: the words that find the row “Run for files” on the ESLint and Prettier pages, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ToolFilesNote">
         <source>A glob of the files' paths from the folder open, for example **/*.'{js,ts}'.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Glob der Dateipfade ab dem geöffneten Ordner, zum Beispiel **/*.'{js,ts}'.</target>
+        <target state="translated">Ein Glob-Muster für die Dateipfade, ausgehend vom geöffneten Ordner, zum Beispiel **/*.'{js,ts}'.</target>
         <note>Settings row note: Run for files, on the ESLint and Prettier pages; the braces of the example glob are quoted as ICU writes them.</note>
       </trans-unit>
       <trans-unit id="Remove">
         <source>Remove</source>
-        <target state="translated" state-qualifier="leveraged-mt">Entfernen</target>
+        <target state="translated">Entfernen</target>
         <note>Settings: the tip and name of a row's × that takes it off its list (Agents' folders, theme sources).</note>
       </trans-unit>
       <trans-unit id="NoAgentFolders">
         <source>None: a window asks before it lets an agent in</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine: Ein Fenster fragt, bevor es einen Agenten zulässt</target>
+        <target state="translated">Keine: Ein Fenster fragt, bevor es einen Agenten zulässt</target>
         <note>Settings | Agents | Folders agents join unasked: what the empty list says.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersLabel">
         <source>Folders agents join unasked</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ordner, denen Agenten ohne Nachfrage beitreten</target>
+        <target state="translated">Ordner, in denen Agenten ohne Nachfrage zugelassen sind</target>
         <note>Settings row label: Folders agents join unasked (Agents).</note>
       </trans-unit>
       <trans-unit id="AgentFoldersWords">
         <source>{pageWords} always for this folder allowed trusted remove take back let in</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} immer für diesen ordner zugelassen erlaubt vertrauenswürdig entfernen widerrufen zurücknehmen beitreten zulassen</target>
+        <target state="translated">{pageWords} immer für diesen ordner zugelassen erlaubt vertrauenswürdig entfernen widerrufen zurücknehmen beitreten zulassen</target>
         <note>Settings' search: the words that find the row “Folders agents join unasked”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersNote">
         <source>Always for this folder, in the question a window asks an agent, puts its folder here: agents then join that folder's window without the question. Remove takes it back once you choose OK or Apply, and an agent on its window is asked again at its next call.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Immer für diesen Ordner“ in der Frage, die ein Fenster zu einem Agenten stellt, trägt seinen Ordner hier ein: Agenten treten dem Fenster dieses Ordners dann ohne die Frage bei. „Entfernen“ nimmt das zurück, sobald du „OK“ oder „Übernehmen“ wählst, und ein Agent in seinem Fenster wird bei seinem nächsten Aufruf erneut gefragt.</target>
+        <target state="translated">Beantwortest du die Frage, ob ein Agent zugelassen wird, mit „Immer für diesen Ordner“, steht der Ordner danach hier: Agenten verbinden sich dann ohne Nachfrage mit dem Fenster dieses Ordners. „Entfernen“ nimmt das zurück, sobald du „OK“ oder „Übernehmen“ wählst; bei einem schon verbundenen Agenten fragt das Fenster dann beim nächsten Aufruf wieder.</target>
         <note>Settings row note: Folders agents join unasked.</note>
       </trans-unit>
       <trans-unit id="AllowedToolsLabel">
         <source>Tools allowed always in this folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immer zugelassene Tools in diesem Ordner</target>
+        <target state="translated">In diesem Ordner immer zugelassene Tools</target>
         <note>Settings row label: Tools allowed always in this folder (Agents): the agents' tools whose question the person answered Allow Always.</note>
       </trans-unit>
       <trans-unit id="AllowedToolsWords">
         <source>{pageWords} allow always tool allowed every tool unasked take back</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} immer zulassen tool zugelassen alle tools ohne nachfrage zurücknehmen</target>
+        <target state="translated">{pageWords} immer zulassen tool zugelassen alle tools ohne nachfrage zurücknehmen</target>
         <note>Settings' search: the words that find the row “Tools allowed always in this folder”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AllowedToolsNote">
         <source>Allow Always, in the question an agent's tool asks, puts the tool here: any agent then uses it in this folder without asking. Remove takes it back once you choose OK or Apply, and the tool asks again at its next call.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Immer zulassen“ in der Frage, die das Tool eines Agenten stellt, trägt das Tool hier ein: Jeder Agent verwendet es dann in diesem Ordner ohne Nachfrage. „Entfernen“ nimmt das zurück, sobald du „OK“ oder „Übernehmen“ wählst, und das Tool fragt bei seinem nächsten Aufruf wieder.</target>
+        <target state="translated">Beantwortest du die Frage eines Tools mit „Immer zulassen“, steht das Tool danach hier: Jeder Agent kann es dann in diesem Ordner ohne Nachfrage verwenden. „Entfernen“ nimmt das zurück, sobald du „OK“ oder „Übernehmen“ wählst; das Tool fragt dann beim nächsten Aufruf wieder.</target>
         <note>Settings row note: Tools allowed always in this folder.</note>
       </trans-unit>
       <trans-unit id="NoAllowedTools">
         <source>None: each tool asks before it changes something</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine: Jedes Tool fragt, bevor es etwas ändert</target>
+        <target state="translated">Keine: Jedes Tool fragt, bevor es etwas ändert</target>
         <note>Settings | Agents | Tools allowed always in this folder: what the empty list says.</note>
       </trans-unit>
       <trans-unit id="EveryTool">
         <source>Every tool</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Tools</target>
+        <target state="translated">Alle Tools</target>
         <note>Settings | Agents | Tools allowed always in this folder: the row of every tool at once, which an agent asks for in one request.</note>
       </trans-unit>
       <trans-unit id="ToolColumn">
         <source>Tool</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tool</target>
+        <target state="translated">Tool</target>
         <note>Settings | Agents | Tools allowed always in this folder: the title of the table's column of agents' tools, by their names (edit, build).</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgent">
         <source>Set up an agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">Agent einrichten</target>
+        <target state="translated">Agent einrichten</target>
         <note>Settings | Agents: the heading over each agent's setup.</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgentSays">
         <source>Each runs this copy of Passenger, by its own path, with --mcp-attach. An agent has Passenger's tools from its start; its first call joins the window open on the folder it works in, or opens that folder in Passenger, starting it if need be, in a window you see. That window asks you before it lets the agent in and before the agent first makes each kind of change, saving, stopping and stepping aside, and a call waits 2 minutes at most for each answer, telling the agent so.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jede Einrichtung startet diese Kopie von Passenger über ihren eigenen Pfad mit --mcp-attach. Ein Agent hat die Tools von Passenger von seinem Start an; sein erster Aufruf tritt dem Fenster bei, das den Ordner geöffnet hat, in dem er arbeitet, oder öffnet diesen Ordner in Passenger, das bei Bedarf gestartet wird, in einem Fenster, das du siehst. Dieses Fenster fragt dich, bevor es den Agenten zulässt und bevor der Agent zum ersten Mal eine Art von Änderung vornimmt, abgesehen vom Speichern, Beenden und schrittweisen Durchlaufen, und ein Aufruf wartet auf jede Antwort höchstens 2 Minuten und teilt dies dem Agenten mit.</target>
+        <target state="translated">Jede Einrichtung startet diese Passenger-Installation über ihren Pfad mit --mcp-attach. Ein Agent kann die Tools von Passenger ab seinem Start verwenden. Mit dem ersten Aufruf verbindet er sich mit dem Fenster, in dem sein Arbeitsordner geöffnet ist. Gibt es keines, wird der Ordner in Passenger in einem sichtbaren Fenster geöffnet und Passenger dafür bei Bedarf gestartet. Dieses Fenster fragt dich, bevor es den Agenten zulässt und bevor er eine Art von Änderung zum ersten Mal vornimmt, außer beim Speichern, Beenden und bei Schritten im Debugger. Ein Aufruf wartet höchstens 2 Minuten auf jede Antwort und teilt das dem Agenten mit.</target>
         <note>Settings | Agents | Set up an agent: the first paragraph under the heading.</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgentAlone">
         <source>For an agent working on its own, put --mcp and the folder in place of --mcp-attach: a Passenger of the agent's own, with no window, which asks nothing.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für einen Agenten, der allein arbeitet, setze --mcp und den Ordner anstelle von --mcp-attach: ein eigenes Passenger des Agenten, ohne Fenster, das nichts fragt.</target>
+        <target state="translated">Für einen Agenten, der eigenständig arbeitet, ersetze --mcp-attach durch --mcp und den Ordner: Er bekommt dann eine eigene Passenger-Instanz ohne Fenster, die nichts fragt.</target>
         <note>Settings | Agents | Set up an agent: the second paragraph under the heading.</note>
       </trans-unit>
       <trans-unit id="SetupWords">
         <source>{pageWords} setup set up install configure command config json toml copy path</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} einrichtung einrichten installieren installation konfigurieren konfiguration befehl kopieren pfad</target>
+        <target state="translated">{pageWords} einrichtung einrichten installieren installation konfigurieren konfiguration befehl kopieren pfad</target>
         <note>Settings' search: the words that find every agent's setup on Settings | Agents, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RunInTerminal">
         <source>a terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">einem Terminal</target>
+        <target state="translated">einem Terminal</target>
         <note>Settings | Agents: where an agent's setup command runs, for sh and the shells that quote as it does, after 'Run it in'.</note>
       </trans-unit>
       <trans-unit id="ClaudeCodeNote">
         <source>Run it in {shell} in your project's folder (with --scope user after add, for every project).</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führe ihn in {shell} im Ordner deines Projekts aus (mit --scope user nach add für alle Projekte).</target>
+        <target state="translated">Führe den Befehl in {shell} im Ordner deines Projekts aus (für alle Projekte mit --scope user nach add).</target>
         <note>Settings | Agents | Claude Code: the note over its command, {shell} the shell it is written for (PowerShell, cmd, fish, Nushell) or RunInTerminal.</note>
       </trans-unit>
       <trans-unit id="ClaudeCodeWords">
         <source>terminal cli</source>
-        <target state="translated" state-qualifier="leveraged-mt">terminal befehlszeile kommandozeile</target>
+        <target state="translated">terminal befehlszeile kommandozeile</target>
         <note>Settings' search: the words that find Claude Code's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="McpJsonTitle">
         <source>A repository's .mcp.json</source>
-        <target state="translated" state-qualifier="leveraged-mt">.mcp.json eines Repositorys</target>
+        <target state="translated">.mcp.json eines Repositorys</target>
         <note>Settings | Agents: the heading of the setup for a repository's .mcp.json.</note>
       </trans-unit>
       <trans-unit id="McpJsonNote">
         <source>For everyone who works in the repository with Claude Code or GitHub Copilot, in .mcp.json at its root.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für alle, die mit Claude Code oder GitHub Copilot im Repository arbeiten, in .mcp.json in seinem Stammverzeichnis.</target>
+        <target state="translated">Für alle, die im Repository mit Claude Code oder GitHub Copilot arbeiten: in .mcp.json im Stammverzeichnis des Repositorys.</target>
         <note>Settings | Agents | A repository's .mcp.json: the note over its text.</note>
       </trans-unit>
       <trans-unit id="McpJsonWords">
         <source>claude code github copilot repository project team shared</source>
-        <target state="translated" state-qualifier="leveraged-mt">repository projekt team gemeinsam geteilt</target>
+        <target state="translated">repository projekt team gemeinsam geteilt</target>
         <note>Settings' search: the words that find the .mcp.json setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CodexNote">
         <source>Run it in {shell}, then give a call more time in config.toml, as below: Codex's own limit would cut off a long build or test run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führe ihn in {shell} aus und gib einem Aufruf dann in config.toml mehr Zeit, wie unten: Das eigene Limit von Codex würde einen langen Build oder Testlauf abbrechen.</target>
+        <target state="translated">Führe den Befehl in {shell} aus und gib Aufrufen dann in config.toml mehr Zeit (siehe unten): Das eigene Limit von Codex würde einen langen Build oder Testlauf abbrechen.</target>
         <note>Settings | Agents | Codex: the note over its command, {shell} the shell it is written for or RunInTerminal.</note>
       </trans-unit>
       <trans-unit id="CodexWords">
         <source>terminal cli openai</source>
-        <target state="translated" state-qualifier="leveraged-mt">terminal befehlszeile kommandozeile</target>
+        <target state="translated">terminal befehlszeile kommandozeile</target>
         <note>Settings' search: the words that find Codex's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CodexTomlTitle">
         <source>Codex's config.toml</source>
-        <target state="translated" state-qualifier="leveraged-mt">config.toml von Codex</target>
+        <target state="translated">config.toml von Codex</target>
         <note>Settings | Agents: the heading of the setup for Codex's config.toml.</note>
       </trans-unit>
       <trans-unit id="CodexTomlNote">
         <source>Or in ~/.codex/config.toml, which the Codex CLI, the ChatGPT desktop app and the Codex IDE extension share: tool_timeout_sec gives a call 30 minutes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Oder in ~/.codex/config.toml, die sich die Codex CLI, die ChatGPT-Desktop-App und die Codex-IDE-Erweiterung teilen: tool_timeout_sec gibt einem Aufruf 30 Minuten.</target>
+        <target state="translated">Oder in ~/.codex/config.toml, der gemeinsamen Datei von Codex CLI, ChatGPT-Desktop-App und Codex-IDE-Erweiterung: tool_timeout_sec gibt einem Aufruf 30 Minuten.</target>
         <note>Settings | Agents | Codex's config.toml: the note over its text.</note>
       </trans-unit>
       <trans-unit id="CodexTomlWords">
         <source>toml file openai chatgpt</source>
-        <target state="translated" state-qualifier="leveraged-mt">datei konfiguration chatgpt</target>
+        <target state="translated">datei konfiguration chatgpt</target>
         <note>Settings' search: the words that find the config.toml setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChatGptDesktopTitle">
         <source>Codex in the ChatGPT desktop app</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codex in der ChatGPT-Desktop-App</target>
+        <target state="translated">Codex in der ChatGPT-Desktop-App</target>
         <note>Settings | Agents: the heading of the setup for Codex in OpenAI's ChatGPT desktop app, as OpenAI names the app.</note>
       </trans-unit>
       <trans-unit id="ChatGptDesktopNote">
         <source>In the app's Settings, MCP servers, choose Add server, name it passenger, choose STDIO and give this path as the command, with --mcp-attach as its argument. Save the server, choose Restart, then give a call more time in config.toml, as above.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wähle in der App unter Settings, MCP servers, „Add server“, nenne ihn passenger, wähle STDIO und gib diesen Pfad als Befehl an, mit --mcp-attach als Argument. Speichere den Server, wähle „Restart“ und gib einem Aufruf dann in config.toml mehr Zeit, wie oben.</target>
+        <target state="translated">Wähle in der App unter Settings, MCP servers „Add server“, gib als Namen passenger ein, wähle STDIO und trage diesen Pfad als Befehl und --mcp-attach als Argument ein. Speichere den Server, wähle „Restart“ und gib Aufrufen dann in config.toml mehr Zeit (siehe oben).</target>
         <note>Settings | Agents | Codex in the ChatGPT desktop app: the note over Passenger's path. Settings, MCP servers, Add server, STDIO and Restart are the app's own words, kept as it shows them; passenger is the server's name, typed as written.</note>
       </trans-unit>
       <trans-unit id="ChatGptDesktopWords">
         <source>chatgpt openai desktop app stdio restart</source>
-        <target state="translated" state-qualifier="leveraged-mt">chatgpt openai desktop app neu starten</target>
+        <target state="translated">chatgpt openai desktop app neu starten</target>
         <note>Settings' search: the words that find the ChatGPT desktop app's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ClaudeDesktopNoteNoFolder">
         <source>In Claude's Settings, Developer, Edit Config, then restart Claude. It starts its servers in no folder of yours, so put the folder to work in where {placeholder} is.</source>
-        <target state="translated" state-qualifier="leveraged-mt">In Claude unter Settings, Developer, Edit Config; starte Claude danach neu. Claude startet seine Server in keinem deiner Ordner, setze daher den Ordner, in dem gearbeitet werden soll, dort ein, wo {placeholder} steht.</target>
+        <target state="translated">In Claude unter Settings, Developer, Edit Config; starte Claude danach neu. Claude startet seine Server nicht in einem deiner Ordner. Ersetze daher {placeholder} durch den Ordner, in dem gearbeitet werden soll.</target>
         <note>Settings | Agents | Claude Desktop: the note over its configuration where the window has no folder, {placeholder} the word to replace (FOLDER).</note>
       </trans-unit>
       <trans-unit id="ClaudeDesktopNote">
         <source>In Claude's Settings, Developer, Edit Config, then restart Claude. It starts its servers in no folder of yours, so the folder to work in follows --mcp-attach: this window's.</source>
-        <target state="translated" state-qualifier="leveraged-mt">In Claude unter Settings, Developer, Edit Config; starte Claude danach neu. Claude startet seine Server in keinem deiner Ordner, daher folgt der Ordner, in dem gearbeitet wird, auf --mcp-attach: der dieses Fensters.</target>
+        <target state="translated">In Claude unter Settings, Developer, Edit Config; starte Claude danach neu. Claude startet seine Server nicht in einem deiner Ordner. Deshalb steht nach --mcp-attach der Ordner, in dem gearbeitet wird: der Ordner dieses Fensters.</target>
         <note>Settings | Agents | Claude Desktop: the note over its configuration where the window has a folder.</note>
       </trans-unit>
       <trans-unit id="ClaudeDesktopWords">
         <source>desktop app config claude_desktop_config.json folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">desktop app konfiguration ordner</target>
+        <target state="translated">desktop app konfiguration ordner</target>
         <note>Settings' search: the words that find Claude Desktop's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CopilotNote">
         <source>VS Code's Copilot and the Copilot CLI read ~/.copilot/mcp-config.json (in VS Code: MCP: Add Server, then Global, Copilot Global). The timeout gives a call 10 minutes, and ten times that while Passenger tells Copilot its progress.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Copilot in VS Code und die Copilot CLI lesen ~/.copilot/mcp-config.json (in VS Code: MCP: Add Server, dann Global, Copilot Global). Der timeout gibt einem Aufruf 10 Minuten, und das Zehnfache, solange Passenger Copilot seinen Fortschritt meldet.</target>
+        <target state="translated">Copilot in VS Code und die Copilot CLI lesen ~/.copilot/mcp-config.json (in VS Code: MCP: Add Server, dann Global, Copilot Global). Der Wert timeout gibt einem Aufruf 10 Minuten, und das Zehnfache, solange Passenger seinen Fortschritt an Copilot meldet.</target>
         <note>Settings | Agents | GitHub Copilot: the note over its configuration. MCP: Add Server, Global and Copilot Global are VS Code's own words for its command and choices.</note>
       </trans-unit>
       <trans-unit id="CopilotWords">
         <source>github copilot vs code vscode mcp-config.json</source>
-        <target state="translated" state-qualifier="leveraged-mt">github copilot vs code vscode mcp-config.json</target>
+        <target state="translated">github copilot vs code vscode mcp-config.json</target>
         <note>Settings' search: the words that find GitHub Copilot's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CopilotCliNote">
         <source>Or run it in {shell}: the Copilot CLI writes the same entry.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Oder führe ihn in {shell} aus: Die Copilot CLI schreibt denselben Eintrag.</target>
+        <target state="translated">Oder führe diesen Befehl in {shell} aus: Die Copilot CLI schreibt denselben Eintrag.</target>
         <note>Settings | Agents | GitHub Copilot CLI: the note over its command, {shell} the shell it is written for or RunInTerminal.</note>
       </trans-unit>
       <trans-unit id="CopilotCliWords">
         <source>github copilot terminal cli</source>
-        <target state="translated" state-qualifier="leveraged-mt">terminal befehlszeile kommandozeile</target>
+        <target state="translated">terminal befehlszeile kommandozeile</target>
         <note>Settings' search: the words that find the Copilot CLI's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AntigravityNote">
         <source>Google Antigravity's app, IDE and CLI read ~/.gemini/config/mcp_config.json, or a project's .agents/mcp_config.json. Antigravity stops a call after 3 minutes unless timeoutSeconds gives it longer: here 30 minutes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die App, die IDE und die CLI von Google Antigravity lesen ~/.gemini/config/mcp_config.json oder die .agents/mcp_config.json eines Projekts. Antigravity bricht einen Aufruf nach 3 Minuten ab, wenn timeoutSeconds ihm nicht mehr Zeit gibt: hier 30 Minuten.</target>
+        <target state="translated">Die App, die IDE und die CLI von Google Antigravity lesen ~/.gemini/config/mcp_config.json oder die .agents/mcp_config.json eines Projekts. Antigravity bricht einen Aufruf nach 3 Minuten ab, wenn timeoutSeconds ihm nicht mehr Zeit gibt: hier 30 Minuten.</target>
         <note>Settings | Agents | Antigravity: the note over its configuration.</note>
       </trans-unit>
       <trans-unit id="AntigravityWords">
         <source>google antigravity gemini agy mcp_config.json</source>
-        <target state="translated" state-qualifier="leveraged-mt">google antigravity gemini agy</target>
+        <target state="translated">google antigravity gemini agy</target>
         <note>Settings' search: the words that find Antigravity's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GrokBuildNote">
         <source>Grok Build, formerly Cursor, still reads Cursor's file: put this in your project's .cursor/mcp.json, where {folder} names the project's folder for Passenger to work in.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Grok Build, früher Cursor, liest weiterhin die Datei von Cursor: Trage dies in die .cursor/mcp.json deines Projekts ein, wo {folder} den Ordner des Projekts nennt, in dem Passenger arbeiten soll.</target>
+        <target state="translated">Grok Build, früher Cursor, liest weiterhin die Datei von Cursor: Trage dies in .cursor/mcp.json in deinem Projekt ein. {folder} steht dort für den Projektordner, in dem Passenger arbeiten soll.</target>
         <note>Settings | Agents | Grok Build: the note over its configuration, {folder} the variable Grok Build fills in with the project's folder, as written in the file (${workspaceFolder}).</note>
       </trans-unit>
       <trans-unit id="GrokBuildWords">
         <source>grok build cursor .cursor mcp.json xai</source>
-        <target state="translated" state-qualifier="leveraged-mt">grok build cursor xai</target>
+        <target state="translated">grok build cursor xai</target>
         <note>Settings' search: the words that find Grok Build's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GrokBuildTerminalNote">
         <source>Run it in {shell} for Grok Build's terminal agent, which gives a call 100 minutes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führe ihn in {shell} für den Terminal-Agenten von Grok Build aus, der einem Aufruf 100 Minuten gibt.</target>
+        <target state="translated">Führe den Befehl in {shell} aus. Er gilt für den Terminal-Agenten von Grok Build, der einem Aufruf 100 Minuten gibt.</target>
         <note>Settings | Agents | Grok Build in a terminal: the note over its command, {shell} the shell it is written for or RunInTerminal.</note>
       </trans-unit>
       <trans-unit id="GrokBuildTerminalWords">
         <source>grok terminal cli tui config.toml</source>
-        <target state="translated" state-qualifier="leveraged-mt">terminal befehlszeile kommandozeile</target>
+        <target state="translated">terminal befehlszeile kommandozeile</target>
         <note>Settings' search: the words that find the setup for Grok Build in a terminal beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenCodeNote">
         <source>OpenCode 1, in opencode.json at your project's root, or ~/.config/opencode/opencode.json for every project. The timeout gives a call 10 minutes, and Passenger tells OpenCode its progress meanwhile.</source>
-        <target state="translated" state-qualifier="leveraged-mt">OpenCode 1, in opencode.json im Stammverzeichnis deines Projekts oder in ~/.config/opencode/opencode.json für alle Projekte. Das timeout gibt einem Aufruf 10 Minuten, und Passenger meldet OpenCode währenddessen seinen Fortschritt.</target>
+        <target state="translated">Für OpenCode 1: in opencode.json im Stammverzeichnis deines Projekts oder in ~/.config/opencode/opencode.json für alle Projekte. Der Wert timeout gibt einem Aufruf 10 Minuten, und Passenger meldet währenddessen seinen Fortschritt an OpenCode.</target>
         <note>Settings | Agents | OpenCode: the note over its configuration.</note>
       </trans-unit>
       <trans-unit id="OpenCodeWords">
         <source>opencode.json sst anomaly</source>
-        <target state="translated" state-qualifier="leveraged-mt">konfiguration json</target>
+        <target state="translated">konfiguration json</target>
         <note>Settings' search: the words that find OpenCode's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenCode2Note">
         <source>OpenCode 2 lists servers under mcp.servers, in opencode.jsonc or opencode.json. With Code Mode off it calls Passenger's tools itself, as Code Mode's permission prompts can leave a call waiting, and a call that never came back would end after 30 minutes rather than 12 hours: OpenCode 2 counts a call's whole time, its progress or not, so a long build or test run needs the room.</source>
-        <target state="translated" state-qualifier="leveraged-mt">OpenCode 2 listet Server unter mcp.servers auf, in opencode.jsonc oder opencode.json. Mit ausgeschaltetem Code Mode ruft es die Tools von Passenger selbst auf, da die Berechtigungsabfragen von Code Mode einen Aufruf warten lassen können, und ein Aufruf, der nie zurückkäme, würde nach 30 Minuten statt nach 12 Stunden enden: OpenCode 2 zählt die gesamte Zeit eines Aufrufs, ob mit Fortschritt oder ohne, und ein langer Build oder Testlauf braucht den Spielraum.</target>
+        <target state="translated">OpenCode 2 listet Server unter mcp.servers auf, in opencode.jsonc oder opencode.json. Bei ausgeschaltetem Code Mode ruft es die Tools von Passenger selbst auf, denn die Berechtigungsabfragen von Code Mode können einen Aufruf warten lassen. Ein Aufruf, der nie zurückkommt, endet so nach 30 Minuten statt nach 12 Stunden. OpenCode 2 zählt die gesamte Dauer eines Aufrufs, ob mit Fortschritt oder ohne; ein langer Build oder Testlauf braucht daher diesen Spielraum.</target>
         <note>Settings | Agents | OpenCode 2: the note over its configuration.</note>
       </trans-unit>
       <trans-unit id="OpenCode2Words">
         <source>opencode.jsonc codemode code mode execution timeout</source>
-        <target state="translated" state-qualifier="leveraged-mt">ausführung zeitlimit codemodus</target>
+        <target state="translated">ausführung zeitlimit codemodus</target>
         <note>Settings' search: the words that find OpenCode 2's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="PiNote">
         <source>Run it in {shell}. --exposure direct has Pi call Passenger's tools itself, not from codemode's scripts, and a call runs on for as long as Passenger tells Pi its progress, every 10 seconds.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führe ihn in {shell} aus. --exposure direct lässt Pi die Tools von Passenger selbst aufrufen, nicht aus den Skripten von codemode, und ein Aufruf läuft so lange weiter, wie Passenger Pi seinen Fortschritt meldet, alle 10 Sekunden.</target>
+        <target state="translated">Führe den Befehl in {shell} aus. Mit --exposure direct ruft Pi die Tools von Passenger selbst auf, nicht über die Skripts von codemode. Ein Aufruf läuft weiter, solange Passenger alle 10 Sekunden seinen Fortschritt an Pi meldet.</target>
         <note>Settings | Agents | Pi: the note over its command, {shell} the shell it is written for or RunInTerminal; codemode is Pi's name for its scripts that call tools.</note>
       </trans-unit>
       <trans-unit id="PiWords">
         <source>pi earendil codemode exposure terminal cli</source>
-        <target state="translated" state-qualifier="leveraged-mt">terminal befehlszeile kommandozeile</target>
+        <target state="translated">terminal befehlszeile kommandozeile</target>
         <note>Settings' search: the words that find Pi's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="T3CodeNote">
         <source>In T3 Code's Settings, Tools, or ~/.t3/userdata/settings.json, it reaches every agent T3 Code runs but Pi and Muse Code. T3 Code keeps no time limit for a call, so each agent's own applies. For long builds and test runs, set Passenger up in each agent instead, as above: T3 Code's sessions load each agent's own setup as it is.</source>
-        <target state="translated" state-qualifier="leveraged-mt">In den Settings von T3 Code unter Tools oder in ~/.t3/userdata/settings.json erreicht er jeden Agenten, den T3 Code ausführt, außer Pi und Muse Code. T3 Code setzt kein eigenes Zeitlimit für einen Aufruf, daher gilt das jedes Agenten. Für lange Builds und Testläufe richte Passenger stattdessen in jedem Agenten ein, wie oben: Die Sitzungen von T3 Code laden die eigene Einrichtung jedes Agenten unverändert.</target>
+        <target state="translated">In T3 Code unter Settings, Tools oder in ~/.t3/userdata/settings.json: Der Eintrag gilt für jeden Agenten, den T3 Code ausführt, außer Pi und Muse Code. T3 Code hat kein eigenes Zeitlimit für Aufrufe, daher gilt das des jeweiligen Agenten. Richte Passenger für lange Builds und Testläufe stattdessen in jedem Agenten einzeln ein (siehe oben): Die Sitzungen von T3 Code übernehmen die Einrichtung jedes Agenten unverändert.</target>
         <note>Settings | Agents | T3 Code: the note over its configuration; Settings and Tools are T3 Code's own words for the page.</note>
       </trans-unit>
       <trans-unit id="T3CodeWords">
         <source>t3 code t3code theo settings.json</source>
-        <target state="translated" state-qualifier="leveraged-mt">t3 code einstellungen</target>
+        <target state="translated">t3 code einstellungen</target>
         <note>Settings' search: the words that find T3 Code's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SecondStroke">
@@ -3926,27 +3926,27 @@
       </trans-unit>
       <trans-unit id="TrustedFoldersLabel">
         <source>Folders answered for</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beantwortete Ordner</target>
+        <target state="translated">Ordner, über die du entschieden hast</target>
         <note>Settings row label: Folders answered for (General | Trusted Folders).</note>
       </trans-unit>
       <trans-unit id="TrustedFoldersWords">
         <source>workspace trust trusted untrusted restricted safe mode folders forget stop trusting code runs security</source>
-        <target state="translated" state-qualifier="leveraged-mt">arbeitsbereich vertrauen vertrauenswürdig nicht vertrauenswürdig eingeschränkt eingeschränkter modus abgesicherter modus ordner vergessen nicht mehr vertrauen code ausführen sicherheit</target>
+        <target state="translated">arbeitsbereich vertrauen vertrauenswürdig nicht vertrauenswürdig eingeschränkt eingeschränkter modus abgesicherter modus ordner vergessen nicht mehr vertrauen code ausführen sicherheit</target>
         <note>Settings' search: the words that find the row “Folders answered for”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TrustedFoldersNote">
         <source>A folder you trust has its code run as Passenger works on it: its MSBuild files, analyzers and generators, restore, its own tools. A folder in a Git repository is trusted with the whole repository, whose build files its projects take in. Clear Trusted to stop trusting a folder, and Forget to be asked again as it next opens. Taken back from a folder open in a window, its language server and project hosts end, and what you started there runs on until it ends.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bei einem Ordner, dem du vertraust, wird sein Code ausgeführt, während Passenger daran arbeitet: seine MSBuild-Dateien, Analysetools und Generatoren, die Wiederherstellung, seine eigenen Tools. Einem Ordner in einem Git-Repository wird mit dem ganzen Repository vertraut, dessen Builddateien seine Projekte übernehmen. Deaktiviere „Vertrauenswürdig“, um einem Ordner nicht mehr zu vertrauen, und wähle „Vergessen“, um beim nächsten Öffnen erneut gefragt zu werden. Wird einem in einem Fenster geöffneten Ordner das Vertrauen entzogen, enden sein Sprachserver und seine Projekthosts, und was du dort gestartet hast, läuft weiter, bis es endet.</target>
+        <target state="translated">Vertraust du einem Ordner, wird sein Code ausgeführt, während Passenger daran arbeitet: seine MSBuild-Dateien, Analysetools und Generatoren, die Wiederherstellung, seine eigenen Tools. Bei einem Ordner in einem Git-Repository gilt das Vertrauen für das ganze Repository, denn die Projekte des Ordners übernehmen dessen Builddateien. Deaktiviere „Vertrauenswürdig“, um einem Ordner nicht mehr zu vertrauen, oder wähle „Vergessen“, um beim nächsten Öffnen erneut gefragt zu werden. Ist der Ordner gerade in einem Fenster geöffnet, enden dann sein Sprachserver und seine Projekthosts; was du dort gestartet hast, läuft weiter, bis es endet.</target>
         <note>Settings row note: Folders answered for (Trusted Folders).</note>
       </trans-unit>
       <trans-unit id="NoneAnswered">
         <source>None yet: a folder is asked of as it first opens, and your answer is kept here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Noch keine: Beim ersten Öffnen eines Ordners wirst du gefragt, und deine Antwort wird hier gespeichert</target>
+        <target state="translated">Noch keine: Beim ersten Öffnen eines Ordners wirst du gefragt, und deine Antwort wird hier gespeichert</target>
         <note>Settings | Trusted Folders: what the empty table of folders says.</note>
       </trans-unit>
       <trans-unit id="FolderColumn">
         <source>Folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ordner</target>
+        <target state="translated">Ordner</target>
         <note>Settings | Trusted Folders, and Agents' folders agents join unasked: the title of the table's column of folders.</note>
       </trans-unit>
       <trans-unit id="SourceColumn">
@@ -3956,17 +3956,17 @@
       </trans-unit>
       <trans-unit id="TrustedColumn">
         <source>Trusted</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vertrauenswürdig</target>
+        <target state="translated">Vertrauenswürdig</target>
         <note>Settings | Trusted Folders: the title of the table's column of Trusted boxes.</note>
       </trans-unit>
       <trans-unit id="TrustedTip">
         <source>Checked, Passenger runs the folder's code; cleared, it runs none of it, and the folder opens without asking</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktiviert: Passenger führt den Code des Ordners aus; deaktiviert: nichts davon, und der Ordner öffnet sich ohne Nachfrage</target>
+        <target state="translated">Aktiviert: Passenger führt den Code des Ordners aus. Deaktiviert: Es wird kein Code ausgeführt, und der Ordner öffnet sich ohne Nachfrage</target>
         <note>Settings | Trusted Folders: the tip of a folder's Trusted box.</note>
       </trans-unit>
       <trans-unit id="ForgetTip">
         <source>Forget: the folder is asked of again the next time it opens</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vergessen: Beim nächsten Öffnen des Ordners wirst du erneut gefragt</target>
+        <target state="translated">Vergessen: Beim nächsten Öffnen des Ordners wirst du erneut gefragt</target>
         <note>Settings | Trusted Folders: the tip and name of a folder's × button.</note>
       </trans-unit>
       <trans-unit id="AvailabilityTitle">
@@ -4386,12 +4386,12 @@
       </trans-unit>
       <trans-unit id="OfferAgentsLabel">
         <source>Offer to connect installed agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verbinden installierter Agenten anbieten</target>
+        <target state="translated">Verbinden installierter Agenten anbieten</target>
         <note>Settings row label: OfferAgents.</note>
       </trans-unit>
       <trans-unit id="OfferAgentsNote">
         <source>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wenn ein vertrauenswürdiger Ordner mit .NET-Projekten geöffnet wird, sucht Passenger anhand ihrer Befehle und ihrer eigenen Einstellungsdateien nach den auf diesem Computer installierten KI-Agenten und bietet einmal an, die nicht verbundenen zu verbinden. Es liest nur diese Dateien und sendet nichts irgendwohin. Ist dies aus, sucht Passenger nicht, und diese Seite listet keine Agenten auf.</target>
+        <target state="translated">Beim Öffnen eines vertrauenswürdigen Ordners mit .NET-Projekten sucht Passenger nach KI-Agenten, die auf diesem Computer installiert sind, und bietet einmal an, die noch nicht verbundenen zu verbinden. Es erkennt sie an ihren Befehlen und ihren Einstellungsdateien, liest nur diese Dateien und sendet nichts. Ist die Einstellung ausgeschaltet, sucht Passenger nicht, und diese Seite listet keine Agenten auf.</target>
         <note>Settings row note: OfferAgents.</note>
       </trans-unit>
       <trans-unit id="GuidesOff">
