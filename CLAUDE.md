@@ -364,7 +364,9 @@ pointer's "never" is a rule.
   an in-memory module's image `ModuleImages.Read`, an app's metadata past `DeviceMetadata.Refused`.
   `Passenger.ContainerTools` runs inside a Linux container.
 - `Passenger.Profiler`: EventPipe and ClrMD. A trace reaches TraceEvent only as a stream Passenger opened
-  (`Snapshot.Opened`), its failures `TraceFailures`; a heap is held to `HeapGraph.Room` and dumped by Passenger's own
+  (`Snapshot.Opened`), its failures `TraceFailures`; a sample's time is `Snapshot.SampleMs`,
+  from the sampler's passes, a call tree's shares `CallTree.Share`; an up-down counter there before the session tells its
+  change alone (`MetricKind.Change`); a heap is held to `HeapGraph.Room` and dumped by Passenger's own
   `DumpTool`; Profile's program ends through `ProfiledProgram.Kill`; its Azure packages stay carried and its DAC stays
   loaded once used.
 - `Passenger.UpdateHandlers`; `Passenger.Inspector` (+`.Wpf`, `.Maui`; `Protocol.cs` in every end; a MAUI app read only
