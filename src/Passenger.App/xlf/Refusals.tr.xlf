@@ -168,13 +168,13 @@
         <note>(Name) given to the form itself, whose name is its class's.</note>
       </trans-unit>
       <trans-unit id="NothingToUndo">
-        <source>Nothing of the form's code to undo</source>
-        <target state="translated" state-qualifier="leveraged-mt">Formun kodunda geri alınacak bir şey yok</target>
-        <note>Undo or Redo in a form's design with nothing of its file's to take back or make again.</note>
+        <source>Nothing to undo</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geri alınacak bir şey yok</target>
+        <note>Undo or Redo where nothing was changed yet, or all of it taken back or made again: in a file, a form's design or a text box.</note>
       </trans-unit>
       <trans-unit id="NothingToRedo">
-        <source>Nothing of the form's code to redo</source>
-        <target state="translated" state-qualifier="leveraged-mt">Formun kodunda yinelenecek bir şey yok</target>
+        <source>Nothing to redo</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yinelenecek bir şey yok</target>
         <note />
       </trans-unit>
       <trans-unit id="NoFormsProject">

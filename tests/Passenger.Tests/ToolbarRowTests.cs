@@ -180,12 +180,19 @@ public sealed class ToolbarRowTests : IDisposable
         CodeEditor editor = window.EditorArea.CodeEditor;
         editor.Focus();
         string before = editor.Document!.Snapshot.ToString();
+        Ui.Settle();
+        (Button undo, Button redo) = (Button(window, "UndoButton"), Button(window, "RedoButton"));
+        Assert.True(!undo.IsEnabled && !redo.IsEnabled && window.Actions[EditorActions.Undo]!.WhyNot(window.Actions.Context()) is not null,
+            $"In a file nobody changed Undo is {(undo.IsEnabled ? "offered" : "greyed")} and Redo {(redo.IsEnabled ? "offered" : "greyed")} on the toolbar");
         Ui.Type(window, "X", "x");
+        Assert.True(undo.IsEnabled && !redo.IsEnabled, $"With one change made Undo is {(undo.IsEnabled ? "offered" : "greyed")} and Redo {(redo.IsEnabled ? "offered" : "greyed")}");
         Button save = Button(window, "SaveButton");
         Assert.True(save.IsEnabled, "Save is greyed with the file shown changed");
         Ui.Click(Button(window, "UndoButton"));
         Assert.True(editor.Document.Snapshot.ToString() == before && editor.IsKeyboardFocusWithin,
             $"Undo on the toolbar left the text {(editor.Document.Snapshot.ToString() == before ? "as it was" : "changed")} and the keys {(editor.IsKeyboardFocusWithin ? "in the editor" : "elsewhere")}");
+        Ui.Settle();
+        Assert.True(!undo.IsEnabled && redo.IsEnabled, $"With the one change taken back Undo is {(undo.IsEnabled ? "offered" : "greyed")} and Redo {(redo.IsEnabled ? "offered" : "greyed")}");
 
         Button(window, "SettingsButton").Focus(NavigationMethod.Tab);
         window.Actions.Run(AppActions.NextRegion);

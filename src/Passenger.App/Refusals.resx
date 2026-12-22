@@ -145,11 +145,11 @@
     <comment>(Name) given to the form itself, whose name is its class's.</comment>
   </data>
   <data name="NothingToUndo" xml:space="preserve">
-    <value>Nothing of the form's code to undo</value>
-    <comment>Undo or Redo in a form's design with nothing of its file's to take back or make again.</comment>
+    <value>Nothing to undo</value>
+    <comment>Undo or Redo where nothing was changed yet, or all of it taken back or made again: in a file, a form's design or a text box.</comment>
   </data>
   <data name="NothingToRedo" xml:space="preserve">
-    <value>Nothing of the form's code to redo</value>
+    <value>Nothing to redo</value>
   </data>
   <data name="NoFormsProject" xml:space="preserve">
     <value>No Windows Forms project is open</value>

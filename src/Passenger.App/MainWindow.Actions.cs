@@ -1,10 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Text;
 using E = Passenger.Editor.EditorActions;
 using A = Passenger.App.AppActions;
 
@@ -247,6 +249,9 @@ public partial class MainWindow
         followCaret = new FrameApart(this, FollowActionButtons);
         Editors.CaretMoved += (_, _) => followCaret.Ask();
         Editors.ActiveChanged += (_, _) => followCaret.Ask();
+        // Undo and Redo as well, which go where the keys are and take back the window's commands.
+        Editors.Commands.Ended += (_, _) => followCaret.Ask();
+        AddHandler(GotFocusEvent, (_, _) => followCaret.Ask(), RoutingStrategies.Bubble, handledEventsToo: true);
         work.Changed += (_, change) =>
         {
             status.ShowWork(change, work.Latest);
@@ -487,7 +492,7 @@ public partial class MainWindow
                     : context.Focused is SelectableWords words && WordsEdits.ContainsKey(id) ? WhyNotInWords(words, id)
                     : context.Shown is null && context.Focused is not (TextBox or CodeEditor) ? Refusals.NoFile
                     : id is E.Undo or E.Redo && TableSteps(context) is { } table ? table.WhyNotStep(id == E.Redo)
-                    : E.IsChange(id) ? ChangeRefused(id, context) : null,
+                    : E.IsChange(id) ? ChangeRefused(id, context) ?? (id is E.Undo or E.Redo ? NothingToStep(id == E.Redo, context) : null) : null,
                 TitleIn = id == E.Delete ? context => DeleteTitle(context) ?? title : null,
                 IsChecked = id switch
                 {
@@ -509,6 +514,26 @@ public partial class MainWindow
         : context.Focused is CodeEditor other && other != context.Editor
             ? (other.IsReadOnly && other.FindAncestorOfType<ToolWindows.OutputView>()?.TakesEdit(other, action) != true ? other.ReadOnlyWhy : null)
         : context.ReadOnlyWhy)?.Shown;
+
+    /// <summary>Why Undo (Redo, given true) greys with nothing to take back where it goes: the text box with the keys, another
+    /// editor with them (a diff's side the window's commands too), else those commands and the file shown, where one is. Null
+    /// where there is any, one being made or one that can't be taken back now included, which it says itself; and in a
+    /// console or a form's design, whose Undo is their own.</summary>
+    private string? NothingToStep(bool redo, ActionContext context)
+    {
+        bool commands = !undoing.IsCompleted || Editors.Commands.IsMaking || (redo ? Editors.Commands.ToRedo(null) : Editors.Commands.ToUndo(null)) is not null;
+        bool any = context.Focused switch
+        {
+            TextBox box => redo ? box.CanRedo : box.CanUndo,
+            CodeEditor other when other != context.Editor => other.FindAncestorOfType<ToolWindows.OutputView>() is not null
+                || Has(other.Document) || (commands && other.FindAncestorOfType<Vcs.DiffView>() is not null),
+            Visual inside when inside.FindAncestorOfType<WinForms.FormDesignPane>(includeSelf: true) is not null => true,
+            _ => commands || Has(Editors.Active?.Text),
+        };
+        return any ? null : (redo ? Refusals.NothingToRedo : Refusals.NothingToUndo).Shown;
+
+        bool Has(TextDocument? text) => text is not null && (redo ? text.CanRedo : text.CanUndo);
+    }
 
     /// <summary>The table whose changes not yet written Undo and Redo step through: the one shown, unless a box of its has the keys.</summary>
     private static Database.DatabaseTableTab? TableSteps(ActionContext context) => context.Focused is TextBox ? null : context.Shown?.DatabaseTable;
