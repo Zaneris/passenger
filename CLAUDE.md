@@ -920,7 +920,7 @@ stop's evaluations, so stop once it has run a round (#599); `SelfDebuggingTests`
   names, its default button where its fields come filled as most people take them, its Cancel where Enter must not agree,
   else its first field, its default button, its first tab stop, never an answer that agrees; following the rule until the
   person acts; never a `Focus` of its own; a popup's the same, `KeysRule`), `ConfirmDialog` (`Lasting`), `FormRows` (`Read`, `Asked`),
-  `CheckRows`; menus `MenuChoice`, `ListMenus`, `RowMenuItem`, `FilterMenu`, `MenuRows` (a menu's width), `MenuTrimming`, `ChoicePopup`; tabs
+  `CheckRows`; menus `MenuChoice`, `ListMenus`, `RowMenuItem`, `FilterMenu`, `MenuRows` (a menu's width), `MenuTrimming` (a name in it by `Words.NameIn`, never its quotes), `ChoicePopup`; tabs
   `ToolTabs` (a Strip lays its tabs in `ToolTabs.Row` wherever it stands, a window's pages in its header through `ToolWindow.Tools`, never a bar of their own), `Segments`, `TabStrips` (an editor group's file tabs alone); popups `PopupFrame` (`HoldKeys`; a key it takes is the keymap's,
   `AppActions.Presses`), `PopupHost`, `PopupPlacement.Place` (`SpotOn`, `HideBeside`, `OverWindow`; a card beside the list
   never narrower than its code reads, `InfoCard.CodeLinesBroken`), `InfoCard` (its code `CodeLines`, at the code size in
