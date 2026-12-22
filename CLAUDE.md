@@ -800,7 +800,10 @@ Each names the class that handles it, whose own comments say more.
   runs the window's queued work first.
 - **Avalonia's layout and drawing.** Bounds are set only after `ArrangeOverride` (`OnSizeChanged`); `Measure` returns a
   control's last size while its measure is valid (`PopupPlacement.Measured`, #3042); a visual renders again when its
-  Bounds, ZIndex or RenderTransform change, and two invalidated in one frame draw all between them (`FrameApart`); a
+  Bounds, ZIndex or RenderTransform change, and two invalidated in one frame draw all between them (`FrameApart`); `LayoutUpdated` is raised inside
+  the layout pass, so a handler never measures or lays out there but posts it, once (`CodeCompletion.PlaceSoon`);
+  `ResourcesChanged` is raised as a control gets another parent, so what moves a control follows the look through one
+  that stays put; a
   Skia context of a bitmap above 96 DPI scales a later transform twice (`Pictures.Take`); `FormattedText` lays out again
   at every draw (keep a `TextLayout`); SelectableTextBlock reads its whole text at each inline (`MarkdownText`) and
   shapes it again at every arrange and selection change, as it passes no `TextRunCache` (`MarkdownLines` keeps one); a
