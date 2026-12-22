@@ -28,6 +28,20 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-22
+
+- `VimTests`' `Vim_mode_leaves_the_text_cursor_registers_and_visual_stretch_vim_leaves_after_the_same_keys`, CI
+  51071533273 (Linux report shard 5), at c7fa6e4cb: "keys V}jxJ. on "wo\noo\n|oo\n", the cursor: Vim's at (1, 2),
+  Passenger's at (1, 1)", at the seed 1825595580. **A fault of the IDE**: . after a visual delete or shift that took
+  lines put the caret in the line's first column, where Vim keeps the column j and k aim at. The J, with nothing below
+  to join, fails in both and plays no part: the random cases press . after such a change only behind a J that fails, so
+  few seeds meet it (56505761e).
+- `HomeDotnetTests`' `The_dotnet_a_global_json_asks_for_in_the_home_folder_or_its_paths_is_the_one_a_folder_uses`, step
+  6, the same run (Linux report shard 6): "Before the bootstrapper made its installation, workspace said no SDK was
+  missing". **The test**, on CI for the first time and bound to fail on every Linux runner: its global.json named
+  "$host$", any .NET installed, and the runner's own in /usr/share/dotnet holds the SDK, so none was missing. Its step 7
+  read the log before the 3 s pause it waits on was out, met on a loaded Mac (bc8d4970d, #3423).
+
 ## 2026-12-21
 
 - Seven classes the release's own changes broke, CI 50892064217 at 431a39286, each fixed at what broke it (#3429):
