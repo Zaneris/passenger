@@ -123,7 +123,9 @@ holds a rule, its failure names the way through, so the line here says the rule 
   `WorkspaceTrust.Check`, every build, container run and restart `BuildRunController.Untrusted`, never an action's
   greying alone. Only the person gives trust, never an agent's input (`AgentAsks.PersonsAlone`), as with every action
   only the person does (`ConfirmDialog.PersonsAlone`; `MainWindow.RefusedToAgentsInput`, `AskedByAgent`, never `ByAgent`
-  alone); it is taken back only through `WorkspaceTrust.TakeBack`; trusting starts what was held back
+  alone); it is taken back only through `WorkspaceTrust.TakeBack`; a worktree is trusted only
+  through `WorkspaceTrust.TrustsWorktree`; a no is kept by the folder the question named (`Decline`), and the person's last
+  and nearest answer holds, over what a trusted solution lends too; trusting starts what was held back
   (`ProjectSession.Trust`), never a restart. A trusted solution's outside projects come through `WorkspaceTrust.Lend`,
   never a disk's root, the home folder or a folder above the open one, nor widened by a solution an agent wrote
   (`AgentReach.WroteFor`). A Passenger nobody sees and a test run trust every folder (`WorkspaceTrust.Ask`,
@@ -582,7 +584,11 @@ pointer's "never" is a rule.
   inside it, and sends an open of what another window is on to that window, `McpProxy.Taking`, never a folder open
   twice; a window counted only within the agent's own Git work tree, `WorkspaceTrust.WorkTreeOf`, as `MainWindow.IsOn`;
   its open through `AppSocket` bringing nothing forward, `OpenProject`'s `forward`, a window letting no agent in answering
-  `held`; the connection judged ended only through `McpProxy.GoneAsync`), `AgentConnection`; a tool that changes
+  `held`; the connection judged ended only through `McpProxy.GoneAsync`), `AgentConnection`; a call
+  naming a place (`McpTools.Places`, a new path parameter added there) in another worktree of the open repository is sent
+  by `WorktreeRouter` alone, to the person's window there, else to a Passenger of its own (`WorktreePassengers`, claimed in
+  `WorktreeClaims`, where only its owner lets one go); what an answer left out or isn't of is `AgentCall.LeftOut`, a tool
+  about no folder's code in `McpTools.OfNoFolder`; a tool that changes
   files answers once its saves landed (`SaveLandedAsync`). An agent's setup is its `AgentSurface` entry's
   `AgentSetupShown`, which Settings › Agents lists in order, written from the agent's own documentation, the site's
   agents page held to the entries and its name in the site's `reading.json`; where each agent keeps its servers is `AgentSurface.All` alone, read through `AgentStates`,
@@ -737,7 +743,7 @@ Each names the class that handles it, whose own comments say more.
 - **Windows.** A plain move over a file another program has open is refused (`AtomicFile.Move`), as is a replace over a
   fresh file another program just opened; a write waits out a reader (`FileText.WhileHeldAsync`); a folder can't be
   renamed while a file under it is open (`MovingFolders`; what holds a file `FileHolders`), nor deleted while a process
-  works in it, and MSBuild nodes outlive their launcher (`ChildProcesses.HoldFamily`). NTFS gives a file made again
+  works in it (a worktree's Passenger ends as Git deletes its `.git`, `WorktreePassengers.Gone`), and MSBuild nodes outlive their launcher (`ChildProcesses.HoldFamily`). NTFS gives a file made again
   within 15 s the old creation time, and a same-length write within a clock tick keeps its last-write time
   (`FileSummaries.Rested`). Closing a socket with unread input resets it. Passenger.exe has no console, so
   `Program.Start` sets UTF-8; a layered child window needs `src/Passenger.App/app.manifest`, the tests included; ConPTY
@@ -750,7 +756,9 @@ Each names the class that handles it, whose own comments say more.
   exporters refuse a second NativeMenu (`NativeMenus`). A `DispatcherTimer` or `Stopwatch` counts only time awake
   (`MainWindow.UpdateClock`). An x64 Passenger under Rosetta loads MSBuild only from an x64 SDK (`DOTNET_ROOT_X64`). A
   zombie gives no process info and KERN_PROCARGS2 withholds a system program's environment (`DotnetProcesses`); a
-  starting runtime's FIFO is opened first (`StartupPipe`); a variadic libc call through P/Invoke loses its arguments on
+  starting runtime's FIFO is opened first (`StartupPipe`); `execv` waits for every other thread to end, and FSEvents
+  leaves some of the lowest class, seconds late on a loaded Mac, so a process that becomes another (`McpProxy.Become`)
+  holds no watch; a variadic libc call through P/Invoke loses its arguments on
   arm64; `poll` never says a named pipe's writer has gone; a Unix socket path holds 104 bytes; `Screen.Scaling` is 1 on
   Retina (`RenderScaling`) and `PointToScreen` is in points; `TryGetGlyphTypeface` answers an unknown name with
   Helvetica (`WindowFonts`); TMPDIR goes through the /var link, so a test's path is `PathNames.Canonical` and its
