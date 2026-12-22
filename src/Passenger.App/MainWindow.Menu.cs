@@ -2,9 +2,11 @@ using System.Diagnostics;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.VisualTree;
 using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Editor;
@@ -83,6 +85,13 @@ public partial class MainWindow
     /// first made of it, so Alt released after an Alt-drag never takes the bar.</summary>
     private bool altHeld;
 
+    /// <summary>Whether the keys lead in the bar's menus: from the key that opens one, or a key in it, until the pointer moves.</summary>
+    private bool barKeysLead;
+
+    /// <summary>Where on the screen the pointer rests while one of the bar's menus is open, as it was last told; null as
+    /// the keys open the first of them, until it is told.</summary>
+    private PixelPoint? barPointer;
+
     /// <summary>The bar's titles and button a key moves among, as shown, in order.</summary>
     private List<Button> BarStops() =>
         [.. MainMenuPlace.Children.OfType<Button>().Where(b => b.Tag is string && b.IsHitTestVisible), .. MenuButton.IsHitTestVisible ? [MenuButton] : Array.Empty<Button>()];
@@ -127,6 +136,7 @@ public partial class MainWindow
         object? focused = FocusManager?.GetFocusedElement();
         if (barMenu is { IsOpen: true } && barMenuFrom is { } from)
         {
+            barKeysLead = true;
             // Heard by the window and the item both where the menu stands in the window's own tree: once.
             if (e.Handled || focused is not MenuItem item)
             {
@@ -179,6 +189,8 @@ public partial class MainWindow
     /// <summary>A title's menu (the button's, those it holds) opened from the keys, its first item taking them.</summary>
     private void OpenByKeys(Button title)
     {
+        barKeysLead = true;
+        barPointer = barMenu is { IsOpen: true } ? barPointer : null;
         if (title == MenuButton)
         {
             barMenu?.Hide();
@@ -226,6 +238,8 @@ public partial class MainWindow
     private void NoteBarPress(object? sender, PointerPressedEventArgs e)
     {
         altAlone = false;
+        barKeysLead = false;
+        barPointer = this.PointToScreen(e.GetPosition(this));
         Button? title = BarTitleAt(this, e);
         barPressedOpen = barMenu is { IsOpen: true } && title is not null && title == barMenuFrom ? title : null;
         if (title is not null && FocusManager?.GetFocusedElement() is { } focused && !IsBarStop(focused) && focused is not MenuItem)
@@ -243,13 +257,37 @@ public partial class MainWindow
             && t.TranslatePoint(default, this) is { } corner && new Rect(corner, t.Bounds.Size).Contains(at));
     }
 
-    /// <summary>While one of the bar's menus is open, the pointer moving over another title opens that one. The open
-    /// menu holds the pointer, so its moves are followed from the menu's own popup as well as the window.</summary>
+    /// <summary>Whether the pointer moved since the bar's menus were last told of it: a menu opening or closing tells of a
+    /// move where the pointer rests, which is none, nor is a pixel's difference between two popups' places for one point.</summary>
+    private bool BarPointerMoved(Visual root, PointerEventArgs e)
+    {
+        PixelPoint at = root.PointToScreen(e.GetPosition(root));
+        if (barPointer is { } rests && Math.Abs(at.X - rests.X) <= 1 && Math.Abs(at.Y - rests.Y) <= 1)
+        {
+            return false;
+        }
+        bool moved = barPointer is not null;
+        barPointer = at;
+        return moved;
+    }
+
+    /// <summary>An item of the bar's menus come under the pointer, as its menu opened there, is not chosen while the keys lead.</summary>
+    private void OnBarItemEntered(object? sender, RoutedEventArgs e) => e.Handled |= barKeysLead;
+
+    /// <summary>While one of the bar's menus is open, the pointer moving over another title opens that one, and moving over
+    /// an item takes the lead from the keys. The open menu holds the pointer, so its moves are followed from the menu's own
+    /// popup as well as the window.</summary>
     private void FollowBarPointer(object? sender, PointerEventArgs e)
     {
-        if (barMenu is not { IsOpen: true } || sender is not Visual root)
+        if (barMenu is not { IsOpen: true } || sender is not Visual root || !BarPointerMoved(root, e))
         {
             return;
+        }
+        if (barKeysLead)
+        {
+            barKeysLead = false;
+            // The item it is over, passed over while the keys led, is chosen as the pointer coming over it chooses it.
+            (e.Source as Visual)?.FindAncestorOfType<MenuItem>(includeSelf: true)?.RaiseEvent(new RoutedEventArgs(MenuItem.PointerEnteredItemEvent));
         }
         Button? over = BarTitleAt(root, e);
         if (over is not null && over != barMenuFrom)
@@ -291,16 +329,14 @@ public partial class MainWindow
         Action release = KeepKeys(title, () => flyout.IsOpen ? flyout.Items.OfType<Control>().FirstOrDefault()?.FindLogicalAncestorOfType<MenuBase>() : null);
         AddHandler(PointerMovedEvent, FollowBarPointer, RoutingStrategies.Tunnel, handledEventsToo: true);
         flyout.ShowAt(title);
-        // A popup of its own where the platform gives one; headless, the menu stands in the window's own tree.
-        TopLevel? popup = flyout.Items.OfType<Control>().FirstOrDefault() is { } first ? TopLevel.GetTopLevel(first) : null;
-        if (popup is not null && popup != this)
-        {
-            popup.AddHandler(PointerMovedEvent, FollowBarPointer, RoutingStrategies.Tunnel, handledEventsToo: true);
-        }
+        // A window of its own where the platform gives one, else a layer of this window's, no part of the window's route.
+        Control? popup = flyout.Items.OfType<Control>().FirstOrDefault()?.GetVisualAncestors().OfType<Control>().FirstOrDefault(c => c is PopupRoot or OverlayPopupHost);
+        popup?.AddHandler(PointerMovedEvent, FollowBarPointer, RoutingStrategies.Tunnel, handledEventsToo: true);
         // Its items' keys, which reach them in a popup of its own (the window's tunnel never sees them there).
         foreach (MenuItem item in flyout.Items.OfType<MenuItem>())
         {
             item.AddHandler(KeyDownEvent, OnBarKeyDown, RoutingStrategies.Tunnel);
+            item.AddHandler(MenuItem.PointerEnteredItemEvent, OnBarItemEntered);
         }
         flyout.Closed += (_, _) =>
         {

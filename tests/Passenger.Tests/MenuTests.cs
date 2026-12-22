@@ -373,6 +373,44 @@ public sealed class MenuTests : IDisposable
             TapAlt(window);
             Assert.True(Focused(window) == window.EditorArea.CodeEditor, "Alt tapped again did not give the keys back to the editor");
 
+            // On Cubicle's bar the keys' menus stand though each opening tells of a move where the pointer rests, until it does move.
+            window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle"), MainMenuLook = null });
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Settle();
+            Assert.True(place.ShowsBar, "Cubicle, whose main menu is a menu bar, shows none");
+            Button git = titles.Single(t => t.Tag is "Git");
+            Hover(window, git);
+            TapAlt(window);
+            Ui.Press(window, "RIGHT");
+            Ui.Press(window, "RIGHT");
+            Ui.Press(window, "DOWN");
+            Rest(git);
+            Assert.True(OpenTitle() == titles[2], $"With the pointer resting on Git, Alt, Right, Right and Down opened {OpenTitle()?.Tag ?? "no menu"}, not View");
+            Ui.Press(window, "LEFT");
+            Rest(git);
+            Assert.True(OpenTitle() == titles[1], $"With the pointer resting on Git, Left from View's menu opened {OpenTitle()?.Tag ?? "no menu"}, not Edit");
+            Hover(window, git);
+            Ui.WaitFor(() => OpenTitle() == git, "Git's menu, opened by the pointer moving over its title");
+            Ui.Press(window, "ESCAPE");
+
+            // And where View's menu opens over a resting pointer, the keys choose in it, not the item come under the pointer.
+            Point under = Ui.Centre(ViewByKeys()[2], window);
+            Ui.Press(window, "ESCAPE");
+            window.MouseMove(under + new Point(1, 1));
+            window.MouseMove(under);
+            Ui.Settle();
+            MenuItem[] items = ViewByKeys();
+            window.MouseMove(under);
+            Ui.Settle();
+            Assert.True(Ui.Centre(items[2], window) == under && Focused(window) == items[0],
+                $"View's menu, opened by Down with {items[2].Header} at {Ui.Centre(items[2], window)} under a pointer resting at {under}, has the keys on {(Focused(window) as MenuItem)?.Header}, not on its first item, {items[0].Header}");
+            Ui.Press(window, "DOWN");
+            Assert.True(Focused(window) == items[1], $"Down moved from {items[0].Header} to {(Focused(window) as MenuItem)?.Header}, not to {items[1].Header}");
+            window.MouseMove(under + new Point(6, 0));
+            Ui.Settle();
+            Assert.True(Focused(window) == items[2], $"The pointer moved over {items[2].Header}, and the keys stay on {(Focused(window) as MenuItem)?.Header}");
+            Ui.Press(window, "ESCAPE");
+
             window.KeyPress(Key.LeftAlt, RawInputModifiers.Alt, PhysicalKey.AltLeft, null);
             Ui.Press(window, "alt UP");
             window.KeyRelease(Key.LeftAlt, RawInputModifiers.None, PhysicalKey.AltLeft, null);
@@ -382,7 +420,27 @@ public sealed class MenuTests : IDisposable
         finally
         {
             MainWindow.SystemMenuBar = OperatingSystem.IsMacOS();
+            window.ApplySettings(window.Settings with { Look = null });
             window.Close();
+        }
+
+        Button? OpenTitle() => window.FindControl<MainMenuPlace>("MainMenuPlace")!.Children.OfType<Button>().SingleOrDefault(t => t.Classes.Contains(StyleClasses.Open));
+
+        // View's menu opened by Alt, Right, Right and Down: its items that can run.
+        MenuItem[] ViewByKeys()
+        {
+            TapAlt(window);
+            Ui.Press(window, "RIGHT");
+            Ui.Press(window, "RIGHT");
+            Ui.Press(window, "DOWN");
+            Ui.WaitFor(() => OpenTitle() == window.FindControl<MainMenuPlace>("MainMenuPlace")!.Children.OfType<Button>().Single(t => t.Tag is "View"), "View's menu, opened by the keys");
+            return [.. window.GetVisualDescendants().OfType<MenuFlyoutPresenter>().Single(p => p.IsEffectivelyVisible).Items.OfType<MenuItem>().Where(i => i.IsEffectivelyEnabled)];
+        }
+
+        void Rest(Button title)
+        {
+            window.MouseMove(Ui.Centre(title, window));
+            Ui.Settle();
         }
     }
 
