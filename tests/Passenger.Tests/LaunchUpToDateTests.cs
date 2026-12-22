@@ -181,6 +181,9 @@ public sealed class LaunchUpToDateTests
             Ui.WaitFor(() => Output(window).Contains("Process finished", StringComparison.Ordinal), "the run to end", Slow);
             Assert.True(stages.Contains(waiting), $"The run did not say it waited for the build under way; its work said: {string.Join(" | ", stages)}");
             Assert.True(Output(window).Contains("said: ran", StringComparison.Ordinal), $"The run did not run App, saying:\n{Output(window)}");
+            string[] servers = [.. Processes.SaltedBuilds($"passenger-{Environment.ProcessId}").Values.Where(command => command.Contains("VBCSCompiler", StringComparison.Ordinal))];
+            Assert.True(!OperatingSystem.IsMacOS() || servers.Length == 0, "A build of the run's started a compiler server on macOS, which takes the socket of every other build's "
+                + $"on the machine, a test process beside this one among them, and leaves them none as it ends:\n{string.Join('\n', servers)}");
         }
         finally
         {

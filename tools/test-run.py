@@ -58,6 +58,8 @@ SALT = "MSBUILDNODEHANDSHAKESALT"
 RUN_SALT = f"testrun{os.getpid()}-"
 # What names a run's own temporary folder, as the test processes name theirs (TestRun.Temporary).
 TEMPORARY_PREFIX = "prun-"
+# The temporary folder the run started with, the person's: its own builds keep it (as_the_persons).
+PERSONS_TEMPORARY = os.environ.get("TMPDIR")
 # Scheduling constants for build_jobs: threshold for dynamic chunking, virtual unit-test offset, affinity slack, and chunk caps.
 DYNAMIC_WORK_PER_SLOT = 120.0
 UNIT_TEST_OFFSET_SECONDS = 20.0
@@ -942,7 +944,8 @@ def end_builds():
     server one started through dotnet's own shutdown, which lets another build's compilation finish first."""
     left = build_processes()
     if any("/nodemode:" not in command for command in left.values()):
-        subprocess.run(["dotnet", "build-server", "shutdown", "--vbcscompiler", "--razor"], cwd=ROOT, capture_output=True)
+        subprocess.run(["dotnet", "build-server", "shutdown", "--vbcscompiler", "--razor"], cwd=ROOT, capture_output=True,
+                       env=as_the_persons())
     for pid, command in left.items():
         if "/nodemode:" in command:
             try:
@@ -951,6 +954,14 @@ def end_builds():
                 pass
     if left:
         print(f"test-run: ended {plural(len(left), 'build process')} the run left", flush=True)
+
+
+def as_the_persons():
+    """The environment of the run's own builds, and of the shutdown of a compiler server they left: the person's TMPDIR,
+    not the run's (run_temporary). On macOS that server locks its name in TMPDIR and listens in /tmp, so one started at a
+    lock of the run's own takes over the socket of every other build's on the machine, and leaves them none as it ends."""
+    given = {name: value for name, value in os.environ.items() if name != "TMPDIR"}
+    return given if PERSONS_TEMPORARY is None else {**given, "TMPDIR": PERSONS_TEMPORARY}
 
 
 def run_temporary():
@@ -1039,7 +1050,7 @@ def one_process(lane, chosen, no_build=False):
     running = shards.projects(lane)
     if not no_build:
         for project in running:
-            built = subprocess.run(["dotnet", "build", project], cwd=ROOT)
+            built = subprocess.run(["dotnet", "build", project], cwd=ROOT, env=as_the_persons())
             if built.returncode != 0:
                 return built.returncode
     if chosen:
@@ -1122,7 +1133,7 @@ def main():
     began = time.monotonic()
     if not arguments.no_build:
         for project in shards.projects(lane):
-            built = subprocess.run(["dotnet", "build", project], cwd=ROOT)
+            built = subprocess.run(["dotnet", "build", project], cwd=ROOT, env=as_the_persons())
             if built.returncode != 0:
                 return built.returncode
     tests = listing(chosen, assemblies(lane), lane=lane, raw_filter=given)

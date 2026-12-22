@@ -234,7 +234,7 @@ public sealed class McpProcessesTests : McpRig, IClassFixture<RestoredFolders>
             </Project>
             """);
         // No compiler server left for others' builds to use, which the kill would end under them.
-        Process passenger = StartPassenger(["--mcp", Folder], environment: new() { ["UseSharedCompilation"] = "false" });
+        Process passenger = StartPassenger(["--mcp", Folder], environment: new() { [TestRun.SharedCompilationVariable] = "false" });
         List<int> started = [];
         List<OwnProcess> own = [];
         Task<CallToolResult>? building = null;

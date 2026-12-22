@@ -60,6 +60,13 @@ public sealed class TestRun : IAsyncDisposable
     /// folder is short enough, and on Windows, whose pipes go with their process.</summary>
     public static string Temporary { get; } = OperatingSystem.IsWindows() ? PersonsTemporary : RunTemporary.Own() ?? PersonsTemporary;
 
+    /// <summary>MSBuild's switch for the C# compiler server, off for the run's builds on macOS: a server locks its name in
+    /// TMPDIR and listens in /tmp, so one started under the run's own <see cref="Temporary"/> takes over the socket of every
+    /// other build's on the machine, whose compilations wait 5 s for it once it has ended, and a server of theirs that
+    /// answers nothing holds the run's builds for good (#3420).</summary>
+    [IdentifierHome]
+    public const string SharedCompilationVariable = "UseSharedCompilation";
+
     /// <summary>Whether the run is a CI runner's (GitHub's): the one kind of machine whose settings a test may change, and
     /// one set up with what the tests need of .NET, so a lack of it fails there where a person's machine skips.</summary>
     public static bool OnRunner => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
@@ -202,6 +209,10 @@ public sealed class TestRun : IAsyncDisposable
                 }
             }
             Environment.SetEnvironmentVariable("TMPDIR", Temporary);
+            if (OperatingSystem.IsMacOS())
+            {
+                Environment.SetEnvironmentVariable(SharedCompilationVariable, "false");
+            }
         }
         // Nor the person's Godot user folders: every Godot a window starts keeps its settings, logs and user:// in the run's.
         PersonsGodot.Begin();
