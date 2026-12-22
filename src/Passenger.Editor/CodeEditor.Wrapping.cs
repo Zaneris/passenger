@@ -677,14 +677,31 @@ public sealed partial class CodeEditor
         rowsStale = true;
         // The bars measured at arrange took the size before it: Bounds is set only once arranged.
         UpdateScrollBars();
-        if (seen && Bounds.Height > 0)
-        {
-            int caret = selections.Primary.Caret;
-            double top = RowOfOffset(document.Snapshot, caret, LeansBack(caret)).Row * metrics.LineHeight;
-            ScrollTo(new Vector(scroll.X, HeldInSight.Follow(scroll.Y, top, metrics.LineHeight, Bounds.Height - horizontal.DesiredSize.Height)));
-        }
+        HoldCaret(seen);
         PrepareFrame();
     }
+
+    /// <summary>The caret's line kept in sight where it was <paramref name="seen"/> before the rows or the view's room changed
+    /// (<see cref="SawCaret"/>): the lines above it wrapped at the width as they come on screen, whose rows may push it past
+    /// the view's foot again, until it stands there.</summary>
+    private void HoldCaret(bool seen)
+    {
+        for (int screens = 0; seen && Bounds.Height > 0 && screens < MostHeld; screens++)
+        {
+            WrapOnScreen();
+            int caret = selections.Primary.Caret;
+            double top = RowOfOffset(document.Snapshot, caret, LeansBack(caret)).Row * metrics.LineHeight;
+            double at = HeldInSight.Follow(scroll.Y, top, metrics.LineHeight, Bounds.Height - horizontal.DesiredSize.Height);
+            if (at == scroll.Y)
+            {
+                return;
+            }
+            ScrollTo(new Vector(scroll.X, at));
+        }
+    }
+
+    /// <summary>The most screens of lines wrapped to hold the caret's line, which stood within one of the view's top.</summary>
+    private const int MostHeld = 8;
 
     /// <summary>Whether the caret's row stood whole in a view so high, clear of the sideways bar over its foot, in the rows as
     /// they were last made: those of the width before too, which asking for the rows now would wrap again.</summary>

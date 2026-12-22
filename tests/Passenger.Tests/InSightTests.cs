@@ -91,14 +91,20 @@ public sealed class InSightTests : IDisposable
                 editor.SoftWrap = true;
                 Ui.Settle();
                 CaretAtFoot(editor);
-                window.DockHost.Show(ToolWindowIds.Structure);
+                (double wide, double stood) = (editor.Bounds.Width, CaretsLine());
+                window.DockHost.Show(ToolWindowIds.Database);
                 Ui.Settle();
-                Check("Structure opened beside the wrapped text");
+                Assert.True(editor.Bounds.Width < wide && CaretsLine() > Math.Max(stood, editor.Bounds.Height),
+                    $"The text {editor.Bounds.Width:0.#} wide, where it was {wide:0.#}, has the caret's line at {CaretsLine():0.#} of its rows, where it was at {stood:0.#}: in sight anyway, so nothing was checked");
+                Check("DB Deck opened beside the wrapped text");
             });
+
+            // How far down the text's rows the caret's line stands.
+            double CaretsLine() => editor.HeightOf(editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret));
 
             void Check(string once)
             {
-                double line = editor.HeightOf(editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret)) - editor.ScrollOffset.Y;
+                double line = CaretsLine() - editor.ScrollOffset.Y;
                 double foot = editor.Bounds.Height - editor.GetVisualChildren().OfType<ScrollBar>().Where(b => b is { IsVisible: true, Orientation: Avalonia.Layout.Orientation.Horizontal }).Sum(b => b.Bounds.Height);
                 Assert.True(line > -1 && line + editor.LineHeight < foot + 1, $"Once {once}, the caret's line stands at {line:0.#} in an editor {foot:0.#} high: out of sight");
                 Control? chosen = tree.ContainerFromIndex(tree.SelectedIndex);
