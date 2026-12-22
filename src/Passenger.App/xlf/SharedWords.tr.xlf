@@ -164,6 +164,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Uygula</target>
         <note>A dialog's button that puts its changes in force, keeping it open: Settings', Edit Configurations'.</note>
       </trans-unit>
+      <trans-unit id="Divider">
+        <source>Divider</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ayırıcı</target>
+        <note>What a screen reader calls the bar between two panes, which the arrow keys or a drag move.</note>
+      </trans-unit>
+      <trans-unit id="RowTicked">
+        <source>{row}, checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">{row}, işaretli</target>
+        <note>What a screen reader hears on macOS of a list's row with a check box (a changed file in the Commit window), its box checked: {row} the words the row shows.</note>
+      </trans-unit>
+      <trans-unit id="RowNotTicked">
+        <source>{row}, not checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">{row}, işaretli değil</target>
+        <note>What a screen reader hears on macOS of a list's row with a check box, its box clear: {row} the words the row shows.</note>
+      </trans-unit>
+      <trans-unit id="RowPartlyTicked">
+        <source>{row}, partly checked</source>
+        <target state="translated" state-qualifier="leveraged-mt">{row}, kısmen işaretli</target>
+        <note>What a screen reader hears on macOS of a list's row with a check box showing neither (some of a file's changes go into the commit, some don't): {row} the words the row shows.</note>
+      </trans-unit>
       <trans-unit id="TreeRowNamed">
         <source>{row}, {place}</source>
         <target state="translated" state-qualifier="leveraged-mt">{row}, {place}</target>

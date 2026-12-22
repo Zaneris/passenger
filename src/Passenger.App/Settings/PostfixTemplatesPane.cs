@@ -19,7 +19,7 @@ public sealed class PostfixTemplatesPane : ListPane
 
     private readonly Action<Func<AppSettings, AppSettings>> change;
     private readonly Dictionary<string, bool> turned;
-    private readonly ListBox tree = new() { Classes = { StyleClasses.Tree } };
+    private readonly RowList tree = new() { Classes = { StyleClasses.Tree } };
     private readonly TextBlock description = new WrappingWords();
     private readonly TextBox before = Code();
     private readonly TextBox after = Code();
@@ -136,6 +136,7 @@ public sealed class PostfixTemplatesPane : ListPane
         // The example takes what the row leaves, so a long one ends in an ellipsis rather than cut at the frame.
         DockPanel line = new() { Margin = new Thickness(Gaps.Page, 0, 0, 0), Children = { on, name, example } };
         Panel row = new() { Children = { language, line } };
+        RowPeer.Ticks(row, all, on);
         bool setting = false;
         all.IsCheckedChanged += (_, _) =>
         {

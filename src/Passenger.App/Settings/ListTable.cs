@@ -62,19 +62,22 @@ public sealed class ListTable : EditableTable
     {
         TextBlock said = new() { [ShownWords.TextProperty] = named ?? Words.Verbatim(name), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = PathTrimming.LastNames };
         Button remove = Remover(removeTip);
+        if (keptWhy is not null)
+        {
+            ToolButtons.Grey(remove, keptWhy);
+        }
         Border view = Ruled(said, remove);
         Row row = new(name, remove, keptWhy is not null, view);
         rows.Add(row);
         Table.Children.Add(view);
-        if (keptWhy is not null)
+        if (row.Kept)
         {
-            ToolButtons.Grey(remove, keptWhy);
             return;
         }
         remove.Click += (_, _) =>
         {
             rows.Remove(row);
-            Table.Children.Remove(view);
+            TakeOut(view);
             SayInstead(rows.Count == 0 ? none : null);
             Tell();
         };

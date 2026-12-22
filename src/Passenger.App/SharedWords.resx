@@ -141,6 +141,22 @@
     <value>Apply</value>
     <comment>A dialog's button that puts its changes in force, keeping it open: Settings', Edit Configurations'.</comment>
   </data>
+  <data name="Divider" xml:space="preserve">
+    <value>Divider</value>
+    <comment>What a screen reader calls the bar between two panes, which the arrow keys or a drag move.</comment>
+  </data>
+  <data name="RowTicked" xml:space="preserve">
+    <value>{row}, checked</value>
+    <comment>What a screen reader hears on macOS of a list's row with a check box (a changed file in the Commit window), its box checked: {row} the words the row shows.</comment>
+  </data>
+  <data name="RowNotTicked" xml:space="preserve">
+    <value>{row}, not checked</value>
+    <comment>What a screen reader hears on macOS of a list's row with a check box, its box clear: {row} the words the row shows.</comment>
+  </data>
+  <data name="RowPartlyTicked" xml:space="preserve">
+    <value>{row}, partly checked</value>
+    <comment>What a screen reader hears on macOS of a list's row with a check box showing neither (some of a file's changes go into the commit, some don't): {row} the words the row shows.</comment>
+  </data>
   <data name="TreeRowNamed" xml:space="preserve">
     <value>{row}, {place}</value>
     <comment>What a screen reader hears of a tree's row (the Explorer's, a tool window's): {row} the words the row shows (a file's name), then {place} where it stands in the tree (TreeRowLevel or TreeRowPlace).</comment>

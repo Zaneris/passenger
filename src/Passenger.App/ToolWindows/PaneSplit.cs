@@ -64,10 +64,14 @@ public sealed class PaneSplit : Grid
     /// branches beside its log): what is given the view's keys, and Find's, is the second's before it (<see cref="MainFirst"/>).</summary>
     public bool FirstAside { get; init; }
 
-    /// <summary>Controls in their order, those of a side panel (<see cref="FirstAside"/>) after the rest, so a view's keys and
-    /// Find's go to its own work before a panel beside it.</summary>
+    /// <summary>Whether a part of a view with no split stands before its own work as a side panel does (the Commit window's
+    /// files over its message): first in Tab's order, and after the rest in <see cref="MainFirst"/>'s.</summary>
+    public static readonly AttachedProperty<bool> AsideProperty = AvaloniaProperty.RegisterAttached<PaneSplit, Control, bool>("Aside");
+
+    /// <summary>Controls in their order, those of a side panel (<see cref="FirstAside"/>, <see cref="AsideProperty"/>) after
+    /// the rest, so a view's keys and Find's go to its own work before a panel beside it.</summary>
     public static IEnumerable<T> MainFirst<T>(IEnumerable<T> controls) where T : Visual =>
-        controls.OrderBy(control => control.GetVisualAncestors().OfType<PaneSplit>().Any(split => split.FirstAside && split.first.IsVisualAncestorOf(control)));
+        controls.OrderBy(control => control.GetVisualAncestors().Any(above => above is PaneSplit { FirstAside: true } split ? split.first.IsVisualAncestorOf(control) : above.GetValue(AsideProperty)));
 
     /// <summary>The least height the first pane takes while the panes stand one over the other, whatever the divider says:
     /// the part of it that must stay in reach (a bar).</summary>

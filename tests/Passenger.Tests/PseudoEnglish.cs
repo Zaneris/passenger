@@ -136,8 +136,8 @@ internal sealed partial class PseudoEnglish
             {
                 if (heard is { Length: > 0 })
                 {
-                    // A row is heard by all it shows, its code among them (a live template's abbreviation).
-                    yield return (control, $"{what} as a reader hears it", control.GetVisualDescendants().OfType<TextBlock>().Where(IsCode)
+                    // A row is heard by all it shows, its code among them (a live template's abbreviation), as is its box by it.
+                    yield return (control, $"{what} as a reader hears it", (AutomationProperties.GetLabeledBy(control) as Visual ?? control).GetVisualDescendants().OfType<TextBlock>().Where(IsCode)
                         .Aggregate(heard, (rest, code) => code.Text is { Length: > 0 } written ? WithoutWhole(rest, written) : rest));
                 }
             }

@@ -48,7 +48,8 @@ public sealed partial class VcsTests
             ListBox list = Find(commit, commit.Rows);
             Assert.True(!Words(list, commit, "Util.cs").Contains("src/Lib/Deep"), $"Util.cs under its folders still says its folder beside its name: {Words(list, commit, "Util.cs")}");
             string named = Heard(list, commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Util.cs"));
-            Assert.True(named.StartsWith("Util.cs, level 4", StringComparison.Ordinal), $"A screen reader hears the Commit window's row of Util.cs as \"{named}\", not by its name at level 4");
+            string ticked = OperatingSystem.IsMacOS() ? SharedWords.RowTicked(row: Passenger.Core.Words.Verbatim("Util.cs")).Shown : "Util.cs";
+            Assert.True(named.StartsWith(ticked, StringComparison.Ordinal) && named.Contains(SharedWords.TreeRowLevel(level: Passenger.Core.Numbers.Words(4)).Shown, StringComparison.Ordinal), $"A screen reader hears the Commit window's row of Util.cs as \"{named}\", not by its name at level 4");
             Ui.Click(Box(list, Folder(commit, "src")));
             Assert.Equal(["intro.md", "tools.cs"], ChosenNames(commit));
             string[] held = ["Changes", "  docs/guide", "    intro.md", "  tools.cs", CommitView.HeldBackGroup, "  src", "    App", "      Main.cs", "      View.cs", "    Lib/Deep", "      Util.cs"];

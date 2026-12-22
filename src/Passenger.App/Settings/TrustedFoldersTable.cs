@@ -69,7 +69,7 @@ public sealed class TrustedFoldersTable : EditableTable
         forget.Click += (_, _) =>
         {
             rows.Remove(row);
-            Table.Children.Remove(view);
+            TakeOut(view);
             SayInstead(rows.Count == 0 ? NoneAnswered : null);
             Tell();
         };

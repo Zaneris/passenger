@@ -167,7 +167,7 @@ public class TreeList : ListBox
     /// <see cref="AutomationProperties.SizeOfSetProperty"/>. Avalonia's bridges pass a place on only to Linux's AT-SPI and
     /// Windows' UI Automation, and a level to none, so its name, the words it shows, says the level, and the place where the
     /// system is not told it.</summary>
-    public sealed class TreeRowPeer : ListItemAutomationPeer, IExpandCollapseProvider
+    public sealed class TreeRowPeer : RowPeer, IExpandCollapseProvider
     {
         /// <summary>Whether the system is told a row's place by its own bridge, which reads the properties set here.</summary>
         private static readonly bool PlaceToldApart = OperatingSystem.IsLinux() || OperatingSystem.IsWindows();

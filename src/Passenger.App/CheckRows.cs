@@ -77,7 +77,7 @@ public static class CheckRows
     /// what <paramref name="enter"/> does where given (the dialog's default button), a click on a box checks its own.</summary>
     public static ListBox List(IEnumerable<ICheckChoice> choices, Action? enter = null)
     {
-        ListBox list = new() { Classes = { StyleClasses.Tree }, ItemsSource = choices };
+        RowList list = new() { Classes = { StyleClasses.Tree }, ItemsSource = choices };
         ReusedRows.Use(list, Of);
         ListKeys.Act(list, new ListActs
         {
@@ -124,8 +124,7 @@ public static class CheckRows
         ToolWindows.ToolFlow words = new() { Spacing = ListRow.Beside.Left, VerticalAlignment = VerticalAlignment.Center, Children = { name, detail } };
         DockPanel row = new() { MinHeight = ListRow.Height, Margin = new Thickness(Gaps.Small, 0), Children = { check, words } };
         AutomationProperties.SetLabeledBy(row, name);
-        // A reader meets the box by the row's name too, as a box with words of its own is.
-        AutomationProperties.SetLabeledBy(check, name);
+        RowPeer.Ticks(row, check);
         bool setting = false;
         check.IsCheckedChanged += (_, _) =>
         {

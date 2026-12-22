@@ -234,7 +234,7 @@ public sealed class NewProjectDialog : IdeWindow
         MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        list = new ListBox
+        list = new RowList
         {
             Classes = { StyleClasses.Tree },
             // The chosen family's band as wide as the search field above, its name in line with the field's magnifier.

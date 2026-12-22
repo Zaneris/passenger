@@ -112,7 +112,7 @@ public sealed class VariablesEditor : StackPanel
             remove.Click += (_, _) =>
             {
                 rows.Remove((nameBox, valueBox));
-                Table.Children.Remove(view);
+                TakeOut(view);
                 SayInstead(rows.Count == 0 ? LaunchWords.NoVariables : null);
                 Tell();
             };

@@ -85,6 +85,23 @@ public static class ReusedRows
         return first is { Words: { } named } ? Said(named) : null;
     }
 
+    /// <summary>What the tips a row shows say, from its own to those of its parts, each on a line of its own and none that
+    /// what is before it or the row's words hold; a button's in it stay the button's; null where they say nothing.</summary>
+    public static string? TipsShown(Control row)
+    {
+        string named = WordsShown(row) ?? string.Empty;
+        string said = string.Empty;
+        foreach (Control part in row.GetLogicalDescendants().OfType<Control>().Prepend(row))
+        {
+            if (ToolTip.GetTip(part) is string { Length: > 0 } tip && part is not Button or CheckBox && ShownIn(part, row)
+                && !named.Contains(tip, StringComparison.Ordinal) && !said.Contains(tip, StringComparison.Ordinal))
+            {
+                said += said.Length == 0 ? tip : "\n" + tip;
+            }
+        }
+        return said.Length == 0 ? null : said;
+    }
+
     /// <summary>What a row's words say to a reader: their text, or their runs' where they are runs; null where they say
     /// nothing or a reader hears nothing of them.</summary>
     private static string? Said(TextBlock words)

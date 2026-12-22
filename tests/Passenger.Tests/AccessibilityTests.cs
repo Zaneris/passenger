@@ -1,8 +1,10 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -15,6 +17,7 @@ using Passenger.App.Explorer;
 using Passenger.App.Migrations;
 using Passenger.App.Packages;
 using Passenger.App.Settings;
+using Passenger.App.ToolWindows;
 using Passenger.App.Vcs;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
@@ -60,6 +63,7 @@ public sealed class AccessibilityTests : IDisposable
         Flow.StepApart<AccessibilityTests>("an Explorer row is named by its words never by its items type", t => t.An_Explorer_row_is_named_by_its_words_never_by_its_items_type());
         Flow.StepApart<AccessibilityTests>("a trees row says its level its place and whether it is open telling a reader as that changes", t => t.A_trees_row_says_its_level_its_place_and_whether_it_is_open_telling_a_reader_as_that_changes());
         Flow.StepApart<AccessibilityTests>("a trees row reused from a folder for a file answers as a file and tells a reader nothing it cannot ask", t => t.A_trees_row_reused_from_a_folder_for_a_file_answers_as_a_file_and_tells_a_reader_nothing_it_cannot_ask());
+        Flow.StepApart<AccessibilityTests>("a changed files row says whether it goes into the commit telling a reader as Space turns it", t => t.A_changed_files_row_says_whether_it_goes_into_the_commit_telling_a_reader_as_Space_turns_it());
         Flow.StepApart<AccessibilityTests>("a settings field is named by its label and the project button by the project", t => t.A_settings_field_is_named_by_its_label_and_the_project_button_by_the_project());
         Flow.StepApart<AccessibilityTests>("every field of a dialogs form is named by the label beside it", t => t.Every_field_of_a_dialogs_form_is_named_by_the_label_beside_it());
         Flow.StepApart<AccessibilityTests>("every field of a refactorings dialog is named by the label beside it", t => t.Every_field_of_a_refactorings_dialog_is_named_by_the_label_beside_it());
@@ -557,6 +561,68 @@ public sealed class AccessibilityTests : IDisposable
         finally
         {
             window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
+    /// <summary>A changed file's row in the Commit window says whether it goes into the commit, beside its name, with what its
+    /// tip says as its help and its box named by it: by the state a system's bridge reads of it, or on macOS, whose row
+    /// takes none, in its words. Space, the keys staying on the row, tells a reader the state it turned to, under Held Back
+    /// as under Changes, and Tab goes on to the commit's form.</summary>
+    private void A_changed_files_row_says_whether_it_goes_into_the_commit_telling_a_reader_as_Space_turns_it()
+    {
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "one\n");
+        TestGit.Init(folder);
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "two\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            List<(string Words, AutomationLiveSetting Live)> heard = Listen(window);
+            window.Perform(AppActions.ShowCommit);
+            CommitView commit = window.CommitView;
+            Ui.Landed(() => commit.Rows.OfType<CommitRow>().Count() == 1, "the changed file");
+            TreeList list = commit.GetVisualDescendants().OfType<TreeList>().First(l => ReferenceEquals(l.ItemsSource, commit.Rows));
+            CommitRow notes = commit.Rows.OfType<CommitRow>().Single();
+            Says(ticked: true);
+            AutomationPeer box = Walk(PeerOf(list, notes)).Single(peer => peer.GetAutomationControlType() == AutomationControlType.CheckBox);
+            Assert.True(box.GetName().StartsWith("Notes.txt", StringComparison.Ordinal), $"The row's box is named \"{box.GetName()}\", not by its file");
+            list.SelectedItem = notes;
+            list.ContainerFromItem(notes)!.Focus(NavigationMethod.Tab);
+            TreeList.TreeRowPeer row = PeerOf(list, notes);
+            List<object?> told = [];
+            row.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == TogglePatternIdentifiers.ToggleStateProperty)
+                {
+                    told.Add(e.NewValue);
+                }
+            };
+            heard.Clear();
+            Ui.Press(window, "SPACE");
+            Ui.Settle();
+            Assert.True(notes.CheckState == false, "Space on the row left it in the commit");
+            Assert.True(OperatingSystem.IsMacOS() ? heard.Any(h => h.Words.StartsWith(SharedWords.RowNotTicked(row: Words.Verbatim("Notes.txt")).Shown, StringComparison.Ordinal)) : told.Contains(ToggleState.Off),
+                $"Space on the row told a reader {string.Join(", ", told)} and was heard as {Said(heard)}, not that it is no longer ticked");
+            Says(ticked: false);
+
+            // On from the files to the form under them, where the commit is made.
+            Ui.Press(window, "TAB");
+            Assert.True(window.FocusManager?.GetFocusedElement() is CheckBox next && commit.IsVisualAncestorOf(next) && !list.IsVisualAncestorOf(next),
+                $"Tab from the changed files went to {window.FocusManager?.GetFocusedElement()}, not on to the commit's options under them");
+
+            void Says(bool ticked)
+            {
+                TreeList.TreeRowPeer peer = PeerOf(list, notes);
+                Words named = Words.Verbatim("Notes.txt");
+                bool said = OperatingSystem.IsMacOS()
+                    ? peer.GetName().StartsWith((ticked ? SharedWords.RowTicked(row: named) : SharedWords.RowNotTicked(row: named)).Shown, StringComparison.Ordinal) && peer.GetProvider<IToggleProvider>() is null
+                    : peer.GetProvider<IToggleProvider>()?.ToggleState == (ticked ? ToggleState.On : ToggleState.Off);
+                Assert.True(said, $"The row of a file {(ticked ? "in" : "left out of")} the commit says \"{peer.GetName()}\" and {peer.GetProvider<IToggleProvider>()?.ToggleState}");
+                Assert.Contains("Notes.txt", peer.GetHelpText(), StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
             window.Close();
         }
     }

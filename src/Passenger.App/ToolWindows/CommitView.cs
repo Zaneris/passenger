@@ -211,7 +211,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private bool listingRepositories;
     private readonly Panel pagesShown = new();
     private readonly ToolFlow bar;
-    private readonly DockPanel changes;
+    private readonly Grid changes;
     private readonly StackPanel tools;
     private StashesView? stashes;
     private readonly TextBox message;
@@ -415,7 +415,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         // A window shorter than the form scrolls it, so Commit is still reached sharing a column with another window.
         form = new Border
         {
-            [DockProperty] = Dock.Bottom,
+            [Grid.RowProperty] = 1,
             BorderThickness = Hairlines.Above,
             Child = new ScrollViewer { Content = new StackPanel { Children = { underWay, options, unsigned, movesOffer, message, buttons } } },
         };
@@ -446,7 +446,8 @@ public sealed class CommitView : DockPanel, IOwnKeys
         pages.Chosen += (_, shown) => ShowStashes(shown);
         bar = new ToolFlow { Margin = new Thickness(Gaps.Small, Gaps.Hair), Children = { tools } };
         Border top = ToolBars.Top(bar);
-        changes = new DockPanel { Children = { form, new Panel { Children = { list, placeholder } } } };
+        // The files first, so Tab goes from them to the form under them, whose message still takes the keys as the window shows.
+        changes = new Grid { RowDefinitions = new RowDefinitions("*,Auto"), Children = { new Panel { Children = { list, placeholder }, [PaneSplit.AsideProperty] = true }, form } };
         // However short the window, three rows of the changes stay in sight: the form scrolls first.
         changes.SizeChanged += (_, e) => form.MaxHeight = Math.Max(0, e.NewSize.Height - (ListRow.Height * 3));
 
@@ -1509,6 +1510,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         DockPanel.SetDock(toggle, Dock.Left);
         DockPanel.SetDock(box, Dock.Left);
         DockPanel row = new() { Height = ListRow.Height, Children = { toggle, box, content } };
+        RowPeer.Ticks(row, box);
         bool setting = false;
         string? nameColour = null;
         box.IsCheckedChanged += (_, _) =>

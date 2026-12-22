@@ -1,7 +1,11 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -75,8 +79,31 @@ public abstract class EditableTable : Border
         }
     }
 
-    /// <summary>A row of the cells given, in the titles' columns, ruled under it.</summary>
-    protected Border Ruled(params Control[] cells) => titles.Ruled(cells);
+    /// <summary>A row of the cells given, in the titles' columns, ruled under it; its × says the row's words as its help, so a
+    /// screen reader tells one row's from the next's, or why it is greyed, while it is.</summary>
+    protected Border Ruled(params Control[] cells)
+    {
+        if (cells.OfType<TextBlock>().FirstOrDefault() is { } named)
+        {
+            foreach (Button remove in cells.OfType<Button>().Where(b => b is not ToggleButton && ToolButtons.WhyGreyed(b) is null))
+            {
+                remove[!AutomationProperties.HelpTextProperty] = named[!TextBlock.TextProperty];
+            }
+        }
+        return titles.Ruled(cells);
+    }
+
+    /// <summary>Takes a row's view out, the keys its × had going to the row now in its place, or the last.</summary>
+    protected void TakeOut(Control view)
+    {
+        bool keyed = view.IsKeyboardFocusWithin;
+        int at = Table.Children.IndexOf(view);
+        Table.Children.Remove(view);
+        if (keyed && Table.Children.Count > 0)
+        {
+            Table.Children[Math.Min(at, Table.Children.Count - 1)].GetVisualDescendants().OfType<Button>().LastOrDefault(b => b.Focusable && b.IsEffectivelyEnabled)?.Focus(NavigationMethod.Tab);
+        }
+    }
 
     /// <summary>A row's × that takes it out, as every table edited in place has one: a glyph's button, its tip and name
     /// saying what it does, which the keys reach as they reach the row's fields.</summary>
