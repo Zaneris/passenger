@@ -501,7 +501,9 @@ pointer's "never" is a rule.
   `DeployToDevice` and `ComputeRunArguments`; an Apple start reads its app only through `AppleBuilds.ReadAsync`, never
   `_ReadAppManifest` (`AppleSimulators`, `MacCatalystApps`).
 - **Runs of services.** `ServiceRun` is the one model: Debug, Attach, Restart and Profile written once; one start at a
-  time; Stop ends every session and recording before the programs go.
+  time; Stop ends every session and recording before the programs go. A person's Stop is `ProgramStop`,
+  which asks through `ChildProcesses.AskToEnd` (a start made askable by `LaunchPlan.Asked`), never `Kill`; `End()` only
+  where a window, folder or tab closes.
 - **Containers.** The person's `docker` CLI and context only, never the Engine API or a Docker package; a service's name
   always after `--`; Podman both ways; downloaded tools SHA256-checked. A container's state reaches a person only
   through `ContainerStates.Said`, its health `HealthStates.Said`, never the engine's English; a container's page opens
