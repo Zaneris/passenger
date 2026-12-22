@@ -2784,12 +2784,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
         <source>Godot carries a game's C# in an export only where a .sln or .slnx in {folder} names {project}, and none there does: Make Godot's Solution makes one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot nimmt den C#-Code eines Spiels nur dann in einen Export auf, wenn eine .sln oder .slnx in {folder} {project} nennt, und keine dort tut das: „Godot-Projektmappe erstellen“ erstellt eine</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot nimmt den C#-Code eines Spiels nur dann in einen Export auf, wenn eine .sln oder .slnx in {folder} {project} nennt, und keine dort tut das: „Projektmappe für Godot anlegen“ erstellt eine</target>
         <note>A Godot game's C# export, from Godot 4.6, where no solution in the folder Godot looks in (project.godot's dotnet/project/solution_directory) names the game's C# project: Godot's export would build and carry none of its C#.</note>
       </trans-unit>
       <trans-unit id="GodotSolutionNotIn">
         <source>Godot {version} carries a game's C# in an export only where {folder} holds {name}.sln, and it does not: Make Godot's Solution makes it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot {version} nimmt den C#-Code eines Spiels nur dann in einen Export auf, wenn {folder} {name}.sln enthält, und das ist nicht der Fall: „Godot-Projektmappe erstellen“ erstellt sie</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot {version} nimmt den C#-Code eines Spiels nur dann in einen Export auf, wenn {folder} {name}.sln enthält, und das ist nicht der Fall: „Projektmappe für Godot anlegen“ erstellt sie</target>
         <note>A Godot game's C# export, before Godot 4.6, where the folder Godot looks in (project.godot's dotnet/project/solution_directory) holds no solution of the game's C# name: Godot's export would build and carry none of its C#.</note>
       </trans-unit>
       <trans-unit id="DotnetFormatFailedSaying">
