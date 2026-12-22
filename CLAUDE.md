@@ -384,7 +384,8 @@ pointer's "never" is a rule.
   (`MainWindow.WhileBound`); `KeepWorkspace` writes `WorkspaceState` whole, so a field added to it is added there too. A
   Passenger nobody sees (`ShowsNoWindow`) shows no first start, runs Godot, browsers and desktop apps unseen
   (`UnseenApps`) and plays no sound; a seen window draws on `DesktopPlatform`, an unseen one on `HeadlessPlatform`
-  (UiRulesTests); a crash is kept by `CrashFile`; a Linux display is taken by `NoDisplay`, never by unsetting
+  (UiRulesTests); a crash is kept by `CrashFile`; the system's request to end (SIGTERM) is taken only
+  through `SystemEnd`, whose `Asked` means nothing is asked; a Linux display is taken by `NoDisplay`, never by unsetting
   `WAYLAND_DISPLAY`. Anything new on the toolbar goes inside `ToolbarStart` or `ToolbarEnd`, or Windows takes a press
   for the caption's. The `passenger-ide` command is `PassengerCommand` (on Windows in `bin\`, never inside `current\`);
   the display scale is one `InterfaceScale` transform per window. The code a build writes is `BuiltProject.Made`, never
