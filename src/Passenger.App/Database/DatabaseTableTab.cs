@@ -733,6 +733,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
             inPopup.Measure(Size.Infinity);
             double room = frame.Width - frame.Padding.Left - frame.Padding.Right - frame.BorderThickness.Left - frame.BorderThickness.Right;
             value.Width = Math.Max(ShrinkingRow.GetLeast(value), value.DesiredSize.Width + room - inPopup.DesiredSize.Width);
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => KeysRule.GiveAsItOpens(frame), Avalonia.Threading.DispatcherPriority.Loaded);
         };
         filterPopup.Closed += (_, _) =>
         {

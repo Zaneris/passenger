@@ -245,6 +245,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     FocusRings(window, other);
                     ResetWindow(window, 1200, 800);
                 });
+                Flow.Step("a drop-down the keys reach wears the ring and a popup taking the keys opens on what shows them", () =>
+                {
+                    DropDownsAndPopupsShowTheirKeys(window);
+                    ResetWindow(window, 1200, 800);
+                });
                 Flow.Step("The status bars words are a link under the pointer only while they have a place to go", () =>
                 {
                     The_status_bars_words_are_a_link_under_the_pointer_only_while_they_have_a_place_to_go(window);
@@ -2925,6 +2930,40 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             }
         }
         return seen;
+    }
+
+    /// <summary>A drop-down the keys reach wears the ring round itself, an editable one too where its text has them, and the
+    /// Breakpoints popup, which takes the keys, opens on a control showing them, by the rule a dialog's follow (#3439).</summary>
+    private static void DropDownsAndPopupsShowTheirKeys(MainWindow window)
+    {
+        ComboBox plain = new FormDropDown { ItemsSource = DropDown.Choices([SharedWords.Ok, SharedWords.Cancel]), SelectedIndex = 0 };
+        ComboBox editable = new() { IsEditable = true, ItemsSource = new[] { "Debug", "Release" } };
+        ConfirmDialog asked = new(SharedWords.Ok, SharedWords.Ok, SharedWords.Ok, detail: new StackPanel { Spacing = Gaps.Group, Children = { plain, editable } }) { Lasting = false };
+        Task<bool> answered = asked.ShowDialog<bool>(window);
+        Ui.WaitFor(() => asked.IsVisible, "the question holding the drop-downs");
+        foreach (Control keys in new Control[] { plain, editable.GetVisualDescendants().OfType<TextBox>().First() })
+        {
+            keys.Focus(NavigationMethod.Tab);
+            Ui.Settle();
+            ComboBox box = keys as ComboBox ?? (ComboBox)keys.TemplatedParent!;
+            FocusRing ring = AdornerLayer.GetAdornerLayer(keys)?.Children.OfType<FocusRing>().SingleOrDefault(r => r.IsVisible && AdornerLayer.GetAdornedElement(r) == keys)
+                ?? throw new Xunit.Sdk.XunitException($"A{(box.IsEditable ? "n editable" : string.Empty)} drop-down the keys reached wears no ring, only its edge, so the keys seem to vanish there");
+            (Rect edge, _) = ring.Surrounds();
+            Assert.True(Math.Abs(edge.Width - box.Bounds.Width) < 0.5 && Math.Abs(edge.Height - box.Bounds.Height) < 0.5,
+                $"A{(box.IsEditable ? "n editable" : string.Empty)} drop-down's ring surrounds {edge.Width:0.#} by {edge.Height:0.#}, not the drop-down's {box.Bounds.Width:0.#} by {box.Bounds.Height:0.#}");
+        }
+        asked.Close();
+        Ui.Await(answered, "the question to close");
+
+        Assert.True(window.Perform(AppActions.ViewBreakpoints), window.Status);
+        Ui.WaitFor(() => window.Popup is Passenger.App.Debugging.BreakpointsWindow, "the Breakpoints popup");
+        Ui.Settle();
+        Control popup = window.Popup!;
+        Assert.True(window.FocusManager?.GetFocusedElement() is Control taken && (ReferenceEquals(taken, popup) || taken.GetVisualAncestors().Contains(popup))
+            && (taken is TextBox || taken.Classes.Contains(":focus-visible")),
+            $"The Breakpoints popup opened with the keys on {window.FocusManager?.GetFocusedElement()}, showing nowhere in it where they are");
+        Ui.Press(window, "ESCAPE");
+        Ui.Settle();
     }
 
     private static void FocusRings(MainWindow window, string other)

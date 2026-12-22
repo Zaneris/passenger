@@ -508,6 +508,12 @@
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ControlRadius}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Passenger.FieldBorder}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <!-- The ring every control the keys reach wears, where Fluent leaves a drop-down its edge alone (FocusRing). -->
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <app:FocusRing Brush="{DynamicResource Passenger.Focus}" />
+            </FocusAdornerTemplate>
+        </Setter>
     </Style>
     <!-- A drop-down in a form's column (FormDropDown: Settings' options, New Project's, a run configuration's): every one in
          the column as wide as the others where there is room, its edge where theirs is, and as wide as the room where there
@@ -529,6 +535,12 @@
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <!-- An editable drop-down wears the ring round itself where its text has the keys (FocusRing). -->
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <app:FocusRing Brush="{DynamicResource Passenger.Focus}" />
+            </FocusAdornerTemplate>
+        </Setter>
     </Style>
     <Style Selector="ComboBox:pointerover /template/ Border#Background">
         <Setter Property="BorderBrush" Value="{DynamicResource Passenger.FieldBorder}" />

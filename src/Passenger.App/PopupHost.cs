@@ -140,6 +140,17 @@ public sealed class PopupHost
         }
         Fit(framed, host, room);
         layer.IsVisible = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => GiveKeys(popup), Avalonia.Threading.DispatcherPriority.Loaded);
+    }
+
+    /// <summary>A popup's keys as it opens, by the rule a dialog's follow (<see cref="KeysRule.GiveAsItOpens"/>), while it is
+    /// the one open.</summary>
+    private void GiveKeys(Control popup)
+    {
+        if (handed == popup && IsOpen)
+        {
+            KeysRule.GiveAsItOpens(popup);
+        }
     }
 
     /// <summary>A popup that answers, shown as <see cref="Show(Control, Point?)"/> shows one: as it answers, it closes

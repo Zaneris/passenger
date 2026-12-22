@@ -163,36 +163,29 @@ public abstract partial class IdeWindow
         }
         Control? named = FirstKeys;
         Control? focused = FocusManager?.GetFocusedElement() as Control;
-        if (named is ListBox { ItemCount: > 0, IsEffectivelyVisible: true, IsEffectivelyEnabled: true } list)
+        if (named is ListBox list && KeysRule.Lists(list))
         {
             if (focused?.FindAncestorOfType<ListBox>(includeSelf: true) != list)
             {
                 givingKeys = true;
-                bool held = ListKeys.Hold(list, chooseFirst: true, NavigationMethod.Tab);
+                keysGiven = KeysRule.HoldRow(list) ?? keysGiven;
                 givingKeys = false;
-                keysRinged = held;
-                keysGiven = held ? FocusManager?.GetFocusedElement() as Control : keysGiven;
+                keysRinged = keysGiven is not null;
             }
             return;
         }
-        Control? keys = named is not null and not ListBox && Takes(named) ? named : FirstField() ?? DefaultButton() ?? FirstTabStop();
-        if (keys is not null && !ReferenceEquals(focused, keys))
+        if (KeysRule.Choose(this, named) is { } keys && !ReferenceEquals(focused, keys))
         {
             Give(keys, again: false);
         }
     }
 
-    /// <summary>Gives a control the keys as by Tab; <paramref name="again"/>, where it has them without the ring, they are let
-    /// go of first, as keys given to what has them change nothing.</summary>
+    /// <summary>Gives a control the keys as by Tab, as the rule gives them (<see cref="KeysRule.Give"/>).</summary>
     private void Give(Control keys, bool again)
     {
         givingKeys = true;
         keysGiven = keys;
-        if (again)
-        {
-            FocusManager?.Focus(null);
-        }
-        bool taken = keys.Focus(NavigationMethod.Tab);
+        bool taken = KeysRule.Give(keys, again);
         givingKeys = false;
         keysRinged = taken;
         if (taken)
@@ -200,31 +193,4 @@ public abstract partial class IdeWindow
             KeysTaken(keys);
         }
     }
-
-    /// <summary>The first field in reading order that a person types in (a number box's too), or null: never a drop-down,
-    /// whose Enter opens its list where the dialog's Enter presses its default button.</summary>
-    private Control? FirstField() => First(this.GetVisualDescendants().OfType<TextBox>()
-        .Where(box => !box.IsReadOnly && Takes(box) && box.FindAncestorOfType<ComboBox>() is null));
-
-    /// <summary>The button Enter presses, where it shows one it can press.</summary>
-    private Button? DefaultButton() => this.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsDefault && Takes(b));
-
-    /// <summary>The first tab stop the dialog made in reading order, past a scroller and an empty list, among what it says
-    /// above its answers, else its Cancel: never an answer that agrees, as one with no default has none on purpose.</summary>
-    private Control? FirstTabStop() => First(this.GetVisualDescendants().OfType<Control>()
-        .Where(c => Takes(c) && KeyboardNavigation.GetIsTabStop(c) && c.TemplatedParent is null && c is not ScrollViewer and not ItemsControl { ItemCount: 0 }
-            && !c.GetVisualAncestors().OfType<Border>().Any(b => b.Classes.Contains(StyleClasses.FooterBar))))
-        ?? this.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.IsCancel && Takes(b));
-
-    /// <summary>The first of <paramref name="controls"/> as the window's words are read: by line, then along it.</summary>
-    private T? First<T>(IEnumerable<T> controls) where T : Control
-    {
-        double across = FlowDirection == Avalonia.Media.FlowDirection.RightToLeft ? -1 : 1;
-        return controls.Select(c => (Control: c, At: c.TranslatePoint(default, this) ?? default))
-            .OrderBy(c => Math.Round(c.At.Y)).ThenBy(c => c.At.X * across)
-            .Select(c => c.Control).FirstOrDefault();
-    }
-
-    /// <summary>Whether a control can take the keys now.</summary>
-    private static bool Takes(Control control) => control.IsEffectivelyVisible && control.IsEffectivelyEnabled && control.Focusable;
 }
