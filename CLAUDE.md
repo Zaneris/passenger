@@ -389,7 +389,9 @@ pointer's "never" is a rule.
 `src/Passenger.App`, by area:
 - **Shell.** Every open goes through `PassengerApp.OpenProject` (a folder below a solution that names its project saying
   so, `WorkspaceModel.SolutionAbove`), a worktree only through `MainWindow.OpenWorktree`,
-  trusted only through `MainWindow.TrustAsRepository`, removed only through `MainWindow.RemoveWorktreeAsync`; a
+  trusted only through `MainWindow.TrustAsRepository`, removed only through `MainWindow.RemoveWorktreeAsync`; the open folder gone from disk is
+  `MainWindow.FolderGone.cs`'s alone, looked at twice and left through `CloseSolution`; a recent solution's row, its words
+  and whether it is missing come only through `RecentRow.Of`, the disk asked only through `RecentPlaces`; a
   `.slnf`'s left-out projects are never saved as the person's; a handler acts only while its session is bound
   (`MainWindow.WhileBound`); `KeepWorkspace` writes `WorkspaceState` whole, so a field added to it is added there too. A
   Passenger nobody sees (`ShowsNoWindow`) shows no first start, runs Godot, browsers and desktop apps unseen
@@ -408,7 +410,8 @@ pointer's "never" is a rule.
   `HeldInSight` (a list's by `ChosenInSight`), and a tree on the rows it shows as others come or go above (`TreeList`); what says a theme's default follows `Themes.FollowDefaults`; motion, contrast and
   screen readers are read only through `SystemMotion`, `SystemContrast` and `ScreenReaders`; the person is called only
   through `MainWindow.CallPerson`.
-- **Editors.** `EditorArea`: a file in two windows is one `OpenDocument`; a file opens through
+- **Editors.** `EditorArea`: a file in two windows is one `OpenDocument`; one whose folder was removed under it is in
+  `EditorArea.LeftBehind`, written only by its own Save, and holds back no build, run or commit; a file opens through
   `MainWindow.OpenFile(path, opened)`; a jump is `CodeEditor.GoTo`; every editor through `ForEachEditor`; the one close
   `CloseTab`; tabs of one name told apart only through `EditorArea.ToldApart`, files of one name `NamesApart`; the file
   shown `EditorArea.ActiveFile`, the one a shown tab is of `OpenDocument.FilePath`, never `Active?.Path`, Recent Files following every file brought to the front (`Editors.ActiveChanged`), never
