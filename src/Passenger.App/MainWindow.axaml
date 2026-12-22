@@ -39,7 +39,7 @@
                 <app:ShrinkingRow Name="ToolbarStart" DockPanel.Dock="Left" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="{x:Static app:Gaps.Hair}"
                            WindowDecorationProperties.ElementRole="User">
                     <!-- The main menu, where the system has no menu bar of its own: behind a button, or as a bar of its
-                         menus' titles (Settings' Show main menu as a menu bar), those the toolbar has no room for
+                         menus' titles (Settings' Main menu, or the theme), those the toolbar has no room for
                          behind the button after them. The titles are added after the button as Settings asks for
                          them. -->
                     <app:MainMenuPlace Name="MainMenuPlace">

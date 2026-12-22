@@ -58,9 +58,10 @@ public static class Declared
     /// <summary>Why the display scale goes no lower than the type ramp's least, which its note and its refusal both say.</summary>
     private static Words BelowLeastScale => SettingsWords.DisplayScaleLeast(Numbers.Percent(LeastDisplayScale * 100, 0));
 
-    public static readonly ToggleSetting MainMenuBar = new(s => s.MainMenuBar, (s, v) => s with { MainMenuBar = v },
-        new(D.LayoutPage, SettingsWords.MainMenuBarLabel, SettingsWords.MainMenuBarWords,
-            SettingsWords.MainMenuBarNote));
+    public static readonly ThemedChoiceSetting<MainMenuLook> MainMenuLook = new(s => s.MainMenuLook, s => s.MainMenuAs(), (s, v) => s with { MainMenuLook = v },
+        [(Passenger.App.MainMenuLook.Button, SettingsWords.MainMenuLookButtonChoice), (Passenger.App.MainMenuLook.MenuBar, SettingsWords.MainMenuLookMenuBarChoice)],
+        new(D.LayoutPage, SettingsWords.MainMenuLookLabel, SettingsWords.MainMenuLookWords,
+            SettingsWords.MainMenuLookNote));
 
     public static readonly ThemedChoiceSetting<EditorTabsPlace> EditorTabs = new(s => s.EditorTabs, s => s.TabsPlace(), (s, v) => s with { EditorTabs = v },
         [(EditorTabsPlace.Top, SettingsWords.EditorTabsTopChoice), (EditorTabsPlace.Left, SettingsWords.EditorTabsLeftChoice), (EditorTabsPlace.Right, SettingsWords.EditorTabsRightChoice)],

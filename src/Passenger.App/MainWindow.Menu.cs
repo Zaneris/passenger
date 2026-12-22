@@ -51,11 +51,11 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The main menu as a bar on the toolbar or behind its button, as Settings says; its titles made once, each
-    /// menu built from the actions as it opens.</summary>
+    /// <summary>The main menu as a bar on the toolbar or behind its button, as Settings or the theme says; its titles made
+    /// once, each menu built from the actions as it opens.</summary>
     private void FollowMainMenu(AppSettings next)
     {
-        MainMenuPlace.ShowsBar = next.MainMenuBar && MainMenuPlace.IsVisible;
+        MainMenuPlace.ShowsBar = next.MainMenuAs() == MainMenuLook.MenuBar && !SystemMenuBar;
         if (MainMenuPlace.ShowsBar && MainMenuPlace.Children.Count == 1)
         {
             foreach (string menu in MainMenu.Titles)

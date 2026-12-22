@@ -155,11 +155,12 @@ public partial class MainWindow
 
     private void UseThemeLayout() => Dock.UseDefault(Themes.Layout, Themes.LaysChosen);
 
-    /// <summary>The window's arrangement in force, the person's where they set it, else the theme's: where the editor's tabs
-    /// stand, how the tool windows are named and whether one closed leaves its stripe; and the person's own, when the side
-    /// areas run the whole height.</summary>
+    /// <summary>The window's arrangement in force, the person's where they set it, else the theme's: how the main menu stands,
+    /// where the editor's tabs stand, how the tool windows are named and whether one closed leaves its stripe; and the
+    /// person's own, when the side areas run the whole height.</summary>
     private void FollowArrangement(AppSettings next)
     {
+        FollowMainMenu(next);
         Editors.TabsPlace = next.TabsPlace();
         Dock.TitledTabs = next.ToolWindowsAs() == ToolWindowLook.TitledTabs;
         Dock.ClosesOffStripe = next.ClosedWindows() == ClosedToolWindows.LeaveStripe;

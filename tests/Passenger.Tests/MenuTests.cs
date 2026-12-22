@@ -257,7 +257,7 @@ public sealed class MenuTests : IDisposable
         MainWindow window = Ui.OpenFolder(folder, width: 1800);
         try
         {
-            window.ApplySettings(window.Settings with { MainMenuBar = true });
+            window.ApplySettings(window.Settings with { MainMenuLook = MainMenuLook.MenuBar });
             Ui.Settle();
             MainMenuPlace place = window.FindControl<MainMenuPlace>("MainMenuPlace")!;
             Button button = window.FindControl<Button>("MenuButton")!;
@@ -300,14 +300,25 @@ public sealed class MenuTests : IDisposable
             Ui.Press(window, "ESCAPE");
             double project = window.FindControl<Button>("ProjectButton")!.Bounds.Width;
 
-            window.ApplySettings(window.Settings with { MainMenuBar = false });
+            window.ApplySettings(window.Settings with { MainMenuLook = MainMenuLook.Button });
             Ui.Settle();
             Assert.True(Math.Abs(window.FindControl<Button>("ProjectButton")!.Bounds.Width - project) < 0.5,
                 $"Beside the bar the project's name was {project} wide, {window.FindControl<Button>("ProjectButton")!.Bounds.Width} without it: it narrowed while the bar still had menus to put behind its button");
-            Assert.True(titles.All(t => t.Opacity == 0) && button.Opacity == 1, "With Show main menu as a menu bar off, the bar still shows");
+            Assert.True(titles.All(t => t.Opacity == 0) && button.Opacity == 1, "With the main menu behind its button, the bar still shows");
             ClickOpen(window, "MenuButton");
             Assert.Equal(titles.Select(t => t.Content as string), OpenMenuTitles(window));
             Ui.Press(window, "ESCAPE");
+
+            // A theme gives the bar where the person chose neither, and their button stands under it.
+            window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
+            Ui.Settle();
+            Assert.False(place.ShowsBar, "Cubicle's menu bar stands where the person chose the main menu behind its button");
+            window.ApplySettings(window.Settings with { MainMenuLook = null });
+            Ui.Settle();
+            Assert.True(place is { ShowsBar: true, MenusShown: > 2 }, $"Cubicle, whose main menu is a menu bar, shows {place.MenusShown} menus on it");
+            window.ApplySettings(window.Settings with { Look = null });
+            Ui.Settle();
+            Assert.False(place.ShowsBar, "Passenger's own theme chosen again left Cubicle's menu bar on the toolbar");
         }
         finally
         {
@@ -327,7 +338,7 @@ public sealed class MenuTests : IDisposable
         try
         {
             window.OpenFile("Notes.txt");
-            window.ApplySettings(window.Settings with { MainMenuBar = true });
+            window.ApplySettings(window.Settings with { MainMenuLook = MainMenuLook.MenuBar });
             window.EditorArea.CodeEditor.Focus();
             Ui.Settle();
             MainMenuPlace place = window.FindControl<MainMenuPlace>("MainMenuPlace")!;

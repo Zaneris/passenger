@@ -138,7 +138,6 @@ public partial class MainWindow
         FollowViewSettings(visualSettings, next);
         FollowArrangement(next);
         FollowTitleBar(next);
-        FollowMainMenu(next);
         if (terminal is { } panel)
         {
             FollowTerminalLook(panel, next, visualSettings);

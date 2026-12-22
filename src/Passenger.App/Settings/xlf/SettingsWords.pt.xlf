@@ -107,15 +107,15 @@
         <target state="translated" state-qualifier="leveraged-mt">não fica abaixo de {least}: abaixo disso, as menores palavras perdem a forma das letras numa tela que o sistema não escala</target>
         <note>A clause said of the display scale, in its Settings note (after “It”) and in an agent's refusal of a smaller one (after the setting's name, the scale refused and the place of its row); {least} is the least scale, as 75%; a screen the system does not scale is one at the system's own 100%.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarLabel">
-        <source>Show main menu as a menu bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostrar menu principal como barra de menus</target>
-        <note>Settings row label: MainMenuBar.</note>
+      <trans-unit id="MainMenuLookLabel">
+        <source>Main menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">Menu principal</target>
+        <note>Settings row label: MainMenuLook.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarNote">
-        <source>File, Edit, View and the rest side by side on the toolbar rather than behind its button. Those the toolbar has no room for go behind the button after them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Arquivo, Editar, Exibir e os demais lado a lado na barra de ferramentas, em vez de atrás do botão dela. Os que não cabem na barra de ferramentas ficam atrás do botão que vem depois deles.</target>
-        <note>Settings row note: MainMenuBar.</note>
+      <trans-unit id="MainMenuLookNote">
+        <source>File, Edit, View and the rest behind one button on the toolbar, or side by side as a menu bar. Those the bar has no room for go behind the button after them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arquivo, Editar, Exibir e os demais atrás de um botão na barra de ferramentas ou lado a lado como barra de menus. Os que não cabem na barra ficam atrás do botão que vem depois deles.</target>
+        <note>Settings row note: MainMenuLook.</note>
       </trans-unit>
       <trans-unit id="EditorTabsLabel">
         <source>Editor tabs</source>
@@ -1517,10 +1517,10 @@
         <target state="translated" state-qualifier="leveraged-mt">escala da tela zoom tamanho da fonte maior menor reduzir interface acessibilidade monitor porcentagem</target>
         <note>Settings' search: the words that find the row “Display scale”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarWords">
-        <source>main menu bar hamburger file edit view toolbar ribbon menus</source>
-        <target state="translated" state-qualifier="leveraged-mt">menu principal barra de menus hambúrguer arquivo editar exibir barra de ferramentas faixa de opções menus</target>
-        <note>Settings' search: the words that find the row “Show main menu as a menu bar”, apart by spaces; add your language's own words for it.</note>
+      <trans-unit id="MainMenuLookWords">
+        <source>show main menu as a menu bar hamburger button file edit view toolbar ribbon menus layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">mostrar menu principal como barra de menus hambúrguer botão arquivo editar exibir barra de ferramentas faixa de opções menus layout disposição</target>
+        <note>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorTabsWords">
         <source>editor tabs tab well strip placement position vertical side left right top layout arrangement</source>
@@ -2261,6 +2261,16 @@
         <source>Light</source>
         <target state="translated" state-qualifier="leveraged-mt">Claro</target>
         <note>Settings | Dark or light: the name of the choice Light.</note>
+      </trans-unit>
+      <trans-unit id="MainMenuLookButtonChoice">
+        <source>Behind a button</source>
+        <target state="translated" state-qualifier="leveraged-mt">Atrás de um botão</target>
+        <note>Settings | Main menu: the name of the choice Button.</note>
+      </trans-unit>
+      <trans-unit id="MainMenuLookMenuBarChoice">
+        <source>Menu bar</source>
+        <target state="translated" state-qualifier="leveraged-mt">Barra de menus</target>
+        <note>Settings | Main menu: the name of the choice MenuBar.</note>
       </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>

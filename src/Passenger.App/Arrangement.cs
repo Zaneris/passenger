@@ -1,5 +1,13 @@
 namespace Passenger.App;
 
+/// <summary>How the main menu stands on the toolbar where the system has no menu bar of its own: behind its button, or as a
+/// bar of its menus' titles, those the toolbar has no room for behind the button after them.</summary>
+public enum MainMenuLook
+{
+    Button,
+    MenuBar,
+}
+
 /// <summary>Where each editor group's tabs stand: a row across its top, or a column down its left or right side, which
 /// fits more of them.</summary>
 public enum EditorTabsPlace

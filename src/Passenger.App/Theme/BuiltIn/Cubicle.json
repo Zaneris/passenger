@@ -34,7 +34,7 @@
     "TabMark": [0, 3, 0, 0]
   },
   "fonts": {"code": {"size": 12}},
-  "layout": {"places": {"rightTop": ["explorer", "commit"], "rightBottom": ["structure", "bookmarks"], "bottomLeft": ["problems", "build", "run", "debug", "tests", "terminal", "find", "requests"]}, "open": ["explorer", "problems"], "sizes": {"left": 260, "right": 350}, "editorTabs": "top", "toolWindows": "tabs", "closedWindows": "leave", "findResults": "window"},
+  "layout": {"places": {"rightTop": ["explorer", "commit"], "rightBottom": ["structure", "bookmarks"], "bottomLeft": ["problems", "build", "run", "debug", "tests", "terminal", "find", "requests"]}, "open": ["explorer", "problems"], "sizes": {"left": 260, "right": 350}, "mainMenu": "bar", "editorTabs": "top", "toolWindows": "tabs", "closedWindows": "leave", "findResults": "window"},
   "dark": {
     "Frame": "#15161B",
     "Panel": "#26272D",

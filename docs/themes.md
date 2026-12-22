@@ -251,6 +251,7 @@ language this Passenger does not know is passed over and named.
   "places": { "rightTop": ["explorer", "commit"], "bottomLeft": ["build", "run"], "bottomRight": ["problems"] },
   "open": ["explorer", "build", "problems"],
   "sizes": { "left": 260, "right": 320, "bottom": 220 },
+  "mainMenu": "bar",
   "editorTabs": "left",
   "toolWindows": "tabs",
   "closedWindows": "leave",
@@ -274,6 +275,9 @@ resized the new theme's size. What you moved, floated, put among the editors, op
   shows one window, the first in its order.
 - `sizes` gives the left and right areas' widths and the bottom one's height, each 100 to 2000 pixels; one left out is
   Passenger's own.
+- `mainMenu` stands the main menu on the toolbar behind its `button`, or as a `bar` of its menus side by side, those the
+  toolbar has no room for behind the button after them; left out, behind its button. On macOS, whose own menu bar holds it,
+  it says nothing.
 - `editorTabs` stands each editor's tabs in a row across its `top`, or in a column down its `left` or `right` side; left
   out, across the top.
 - `toolWindows` names and switches the tool windows by their `icons` on the stripes alone, or by `tabs`, no stripe
@@ -286,7 +290,7 @@ resized the new theme's size. What you moved, floated, put among the editors, op
   a tab to go back to, where the places Go to Declaration and the like find to choose from are listed too; left out, the
   popup.
 
-What the layout arranges beyond where the windows dock (`editorTabs`, `toolWindows`, `closedWindows`, `findResults`) is each a setting of Settings | Appearance | Layout: the
+What the layout arranges beyond where the windows dock (`mainMenu`, `editorTabs`, `toolWindows`, `closedWindows`, `findResults`) is each a setting of Settings | Appearance | Layout: the
 theme's is the default there, and the place you choose wins over it whatever theme you choose, until you choose Theme
 default again.
 

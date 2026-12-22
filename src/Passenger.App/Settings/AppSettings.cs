@@ -61,10 +61,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// draws moves, resizes and maximizes as the window manager's own does on GNOME.</summary>
     public bool MergeMainMenuWithWindowTitle { get; init; } = true;
 
-    /// <summary>The main menu as a bar of its menus on the toolbar (File, Edit, View…) rather than behind its button,
-    /// where the system has no menu bar of its own; those the toolbar has no room for behind the button after
-    /// them.</summary>
-    public bool MainMenuBar { get; init; }
+    /// <summary>How the main menu stands on the toolbar, where the system has no menu bar of its own, as the person set it, or
+    /// null where they set none: the theme's, else behind its button (<see cref="MainMenuAs"/>).</summary>
+    public MainMenuLook? MainMenuLook { get; init; }
 
     /// <summary>The window's typeface by its family's name, <see cref="WindowFontNames.SystemUi"/> for the system's own UI
     /// font, or null for the Inter Passenger carries.</summary>
@@ -710,12 +709,25 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// <summary>The name <see cref="LineNumbers"/> was kept under while the numbers were only shown or not.</summary>
     private const string FormerLineNumbers = "showLineNumbers";
 
+    /// <summary>The name <see cref="MainMenuLook"/> was kept under while no theme gave it, written off where nobody set it.</summary>
+    private const string FormerMainMenuBar = "mainMenuBar";
+
     /// <summary>A shortcut kept under an action's former id is kept under its id now, unless one is there already, as
     /// <see cref="Clamped"/> reads them: written so, the former id leaves the file, and an action's shortcuts reset stay so.
-    /// The browser debugging named is the browser, and line numbers kept shown or not are the numbering On or Off, unless
-    /// one is kept there already.</summary>
+    /// The browser debugging named is the browser, line numbers kept shown or not are the numbering On or Off, and a main menu
+    /// kept as a menu bar is one still, unless one is kept there already.</summary>
     public static void Renamed(JsonObject settings)
     {
+        if (settings.ContainsKey(FormerMainMenuBar))
+        {
+            JsonNode? shown = settings[FormerMainMenuBar];
+            settings.Remove(FormerMainMenuBar);
+            string look = StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(MainMenuLook));
+            if (shown is JsonValue kept && kept.TryGetValue(out bool bar) && bar && settings[look] is null)
+            {
+                settings[look] = nameof(Passenger.App.MainMenuLook.MenuBar);
+            }
+        }
         if (settings.ContainsKey(FormerLineNumbers))
         {
             JsonNode? shown = settings[FormerLineNumbers];
@@ -831,6 +843,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>The consoles' text size in force: the person's, else the code's.</summary>
     public double ConsoleSize() => ConsoleFontSize ?? CodeSize();
+
+    /// <summary>How the main menu stands on the toolbar: the person's choice, else the theme's, else behind its button.</summary>
+    public MainMenuLook MainMenuAs() => MainMenuLook ?? Themes.Layout?.MainMenu ?? Passenger.App.MainMenuLook.Button;
 
     /// <summary>Where the editor's tabs stand: the person's place, else the theme's, else across the top.</summary>
     public EditorTabsPlace TabsPlace() => EditorTabs ?? Themes.Layout?.EditorTabs ?? EditorTabsPlace.Top;

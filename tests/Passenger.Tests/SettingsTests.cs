@@ -1252,13 +1252,13 @@ public sealed class SettingsTests : IDisposable
     /// <summary>The browser debugging was given, kept as debugBrowser, is Settings' Browser, the one pages open and are
     /// debugged in: Settings | Run shows it there, the system's default browser said where it is empty, and a change to it is
     /// kept under browser alone. Line numbers kept as not shown (showLineNumbers false) are Line numbers' Off, which the
-    /// editor and Settings | Editor show, kept under lineNumbers alone. The program a row runs when empty is looked for off
+    /// editor and Settings | Editor show, kept under lineNumbers alone, and a main menu kept as a menu bar is one still. The program a row runs when empty is looked for off
     /// the window's thread: Settings opens without a search for Godot there, and shows the Godot found once looked for.</summary>
     private void The_browser_kept_for_debugging_and_line_numbers_kept_shown_or_not_are_what_settings_shows_and_keeps_under_their_names_and_no_program_row_looks_on_the_windows_thread()
     {
         string file = Path.Combine(settings, StateStore.SettingsFile);
         string line = $"\"{Path.Combine(folder, "Chrome Dev", "chrome")}\" --lang=fr";
-        File.WriteAllText(file, new JsonObject { ["version"] = AppSettings.Upgrades.Count, ["debugBrowser"] = line, ["showLineNumbers"] = false }.ToJsonString());
+        File.WriteAllText(file, new JsonObject { ["version"] = AppSettings.Upgrades.Count, ["debugBrowser"] = line, ["showLineNumbers"] = false, ["mainMenuBar"] = true }.ToJsonString());
         MainWindow window = Open();
         try
         {
@@ -1266,6 +1266,10 @@ public sealed class SettingsTests : IDisposable
             Assert.Equal(line, window.Settings.Browser);
             Assert.True(window.Settings.LineNumbers == LineNumbering.Off && window.EditorArea.CodeEditor.LineNumbers == LineNumbering.Off,
                 $"Line numbers kept as not shown read as {window.Settings.LineNumbers}, the editor numbering {window.EditorArea.CodeEditor.LineNumbers}: the person's choice was lost");
+            Assert.Equal(MainMenuLook.MenuBar, window.Settings.MainMenuLook);
+            JsonObject unset = new() { ["mainMenuBar"] = false };
+            AppSettings.Renamed(unset);
+            Assert.True(unset.Count == 0, $"A main menu nobody set as a bar is kept as {unset.ToJsonString()}, so no theme could give it");
             int searched = Passenger.Core.GodotExecutables.SearchedOnThisThread;
             SettingsDialog dialog = window.ShowSettings();
             Ui.Settle();
@@ -1296,6 +1300,8 @@ public sealed class SettingsTests : IDisposable
                 $"settings.json keeps the browser so: {written.ToJsonString()}");
             Assert.True(written["lineNumbers"]?.GetValue<string>() == nameof(LineNumbering.Off) && !written.ContainsKey("showLineNumbers"),
                 $"settings.json keeps the line numbers so: {written.ToJsonString()}");
+            Assert.True(written["mainMenuLook"]?.GetValue<string>() == nameof(MainMenuLook.MenuBar) && !written.ContainsKey("mainMenuBar"),
+                $"settings.json keeps the main menu so: {written.ToJsonString()}");
         }
         finally
         {

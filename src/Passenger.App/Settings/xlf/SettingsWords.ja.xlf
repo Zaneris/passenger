@@ -107,15 +107,15 @@
         <target state="translated" state-qualifier="leveraged-mt">{least} より小さくはできません: それより小さいと、システムがスケーリングしない画面では最小の文字が形を失います</target>
         <note>A clause said of the display scale, in its Settings note (after “It”) and in an agent's refusal of a smaller one (after the setting's name, the scale refused and the place of its row); {least} is the least scale, as 75%; a screen the system does not scale is one at the system's own 100%.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarLabel">
-        <source>Show main menu as a menu bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">メイン メニューをメニュー バーとして表示</target>
-        <note>Settings row label: MainMenuBar.</note>
+      <trans-unit id="MainMenuLookLabel">
+        <source>Main menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">メイン メニュー</target>
+        <note>Settings row label: MainMenuLook.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarNote">
-        <source>File, Edit, View and the rest side by side on the toolbar rather than behind its button. Those the toolbar has no room for go behind the button after them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ファイル、編集、表示などを、ボタンの奥ではなくツール バーに並べて表示します。ツール バーに入りきらないものは、その後ろのボタンの奥に入ります。</target>
-        <note>Settings row note: MainMenuBar.</note>
+      <trans-unit id="MainMenuLookNote">
+        <source>File, Edit, View and the rest behind one button on the toolbar, or side by side as a menu bar. Those the bar has no room for go behind the button after them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ファイル、編集、表示などを、ツール バーの 1 つのボタンの奥に入れるか、メニュー バーとして並べて表示します。バーに入りきらないものは、その後ろのボタンの奥に入ります。</target>
+        <note>Settings row note: MainMenuLook.</note>
       </trans-unit>
       <trans-unit id="EditorTabsLabel">
         <source>Editor tabs</source>
@@ -1517,10 +1517,10 @@
         <target state="translated" state-qualifier="leveraged-mt">表示 スケール 拡大 ズーム 文字サイズ 大きく 小さく アクセシビリティ 解像度 パーセント</target>
         <note>Settings' search: the words that find the row “Display scale”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarWords">
-        <source>main menu bar hamburger file edit view toolbar ribbon menus</source>
-        <target state="translated" state-qualifier="leveraged-mt">メイン メニュー バー メニュー ツール バー</target>
-        <note>Settings' search: the words that find the row “Show main menu as a menu bar”, apart by spaces; add your language's own words for it.</note>
+      <trans-unit id="MainMenuLookWords">
+        <source>show main menu as a menu bar hamburger button file edit view toolbar ribbon menus layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">メイン メニュー バー メニュー ボタン ハンバーガー ツール バー 表示 レイアウト 配置</target>
+        <note>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorTabsWords">
         <source>editor tabs tab well strip placement position vertical side left right top layout arrangement</source>
@@ -2261,6 +2261,16 @@
         <source>Light</source>
         <target state="translated" state-qualifier="leveraged-mt">ライト</target>
         <note>Settings | Dark or light: the name of the choice Light.</note>
+      </trans-unit>
+      <trans-unit id="MainMenuLookButtonChoice">
+        <source>Behind a button</source>
+        <target state="translated" state-qualifier="leveraged-mt">ボタンの奥</target>
+        <note>Settings | Main menu: the name of the choice Button.</note>
+      </trans-unit>
+      <trans-unit id="MainMenuLookMenuBarChoice">
+        <source>Menu bar</source>
+        <target state="translated" state-qualifier="leveraged-mt">メニュー バー</target>
+        <note>Settings | Main menu: the name of the choice MenuBar.</note>
       </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>

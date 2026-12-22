@@ -557,12 +557,12 @@ public sealed partial class SettingsDialog : IdeWindow
                 Add(Declared.ColourScheme, SchemePicker);
                 AddThemeSources();
             },
-            [Declared.MainMenuBar] = () =>
+            [Declared.MainMenuLook] = () =>
             {
                 AddMergedTitleBar();
                 if (!OperatingSystem.IsMacOS())
                 {
-                    Add(Declared.MainMenuBar);
+                    Add(Declared.MainMenuLook);
                 }
             },
             [Declared.OpenProjectIn] = AddOpenProjectIn,

@@ -107,15 +107,15 @@
         <target state="translated" state-qualifier="leveraged-mt">最低为 {least}：低于此值，在系统未缩放的屏幕上，最小的文字笔画会糊成一团</target>
         <note>A clause said of the display scale, in its Settings note (after “It”) and in an agent's refusal of a smaller one (after the setting's name, the scale refused and the place of its row); {least} is the least scale, as 75%; a screen the system does not scale is one at the system's own 100%.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarLabel">
-        <source>Show main menu as a menu bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">将主菜单显示为菜单栏</target>
-        <note>Settings row label: MainMenuBar.</note>
+      <trans-unit id="MainMenuLookLabel">
+        <source>Main menu</source>
+        <target state="translated" state-qualifier="leveraged-mt">主菜单</target>
+        <note>Settings row label: MainMenuLook.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarNote">
-        <source>File, Edit, View and the rest side by side on the toolbar rather than behind its button. Those the toolbar has no room for go behind the button after them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“文件”“编辑”“视图”等菜单在工具栏上并排显示，而不是收在工具栏的按钮后面。工具栏放不下的菜单收进其后的按钮中。</target>
-        <note>Settings row note: MainMenuBar.</note>
+      <trans-unit id="MainMenuLookNote">
+        <source>File, Edit, View and the rest behind one button on the toolbar, or side by side as a menu bar. Those the bar has no room for go behind the button after them.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“文件”“编辑”“视图”等菜单收在工具栏的一个按钮后面，或作为菜单栏并排显示。菜单栏放不下的菜单收进其后的按钮中。</target>
+        <note>Settings row note: MainMenuLook.</note>
       </trans-unit>
       <trans-unit id="EditorTabsLabel">
         <source>Editor tabs</source>
@@ -1517,10 +1517,10 @@
         <target state="translated" state-qualifier="leveraged-mt">显示缩放 缩放 字号 放大 缩小 更大 更小 界面 辅助功能 无障碍 高分屏 显示器 百分比</target>
         <note>Settings' search: the words that find the row “Display scale”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="MainMenuBarWords">
-        <source>main menu bar hamburger file edit view toolbar ribbon menus</source>
-        <target state="translated" state-qualifier="leveraged-mt">主菜单 菜单栏 汉堡菜单 文件 编辑 视图 工具栏 功能区 菜单</target>
-        <note>Settings' search: the words that find the row “Show main menu as a menu bar”, apart by spaces; add your language's own words for it.</note>
+      <trans-unit id="MainMenuLookWords">
+        <source>show main menu as a menu bar hamburger button file edit view toolbar ribbon menus layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">主菜单 菜单栏 汉堡菜单 按钮 文件 编辑 视图 工具栏 功能区 菜单 布局 排列</target>
+        <note>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorTabsWords">
         <source>editor tabs tab well strip placement position vertical side left right top layout arrangement</source>
@@ -2261,6 +2261,16 @@
         <source>Light</source>
         <target state="translated" state-qualifier="leveraged-mt">浅色</target>
         <note>Settings | Dark or light: the name of the choice Light.</note>
+      </trans-unit>
+      <trans-unit id="MainMenuLookButtonChoice">
+        <source>Behind a button</source>
+        <target state="translated" state-qualifier="leveraged-mt">收在按钮后面</target>
+        <note>Settings | Main menu: the name of the choice Button.</note>
+      </trans-unit>
+      <trans-unit id="MainMenuLookMenuBarChoice">
+        <source>Menu bar</source>
+        <target state="translated" state-qualifier="leveraged-mt">菜单栏</target>
+        <note>Settings | Main menu: the name of the choice MenuBar.</note>
       </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>

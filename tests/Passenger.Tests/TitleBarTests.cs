@@ -82,7 +82,7 @@ public sealed class TitleBarTests : IDisposable
             // Wide enough for several titles beside Windows' own window buttons.
             MainWindow window = Open(width: 1600);
             Assert.SkipUnless(window.TitleBarMerged, $"This desktop keeps the system's title bar: {TitleBars.NotOnThisDesktop}");
-            window.ApplySettings(window.Settings with { MainMenuBar = true });
+            window.ApplySettings(window.Settings with { MainMenuLook = MainMenuLook.MenuBar });
             Ui.Settle();
             Button[] titles = [.. Find<Control>(window, "MainMenuPlace").GetVisualChildren().OfType<Button>().Where(b => b.Tag is string && b.IsHitTestVisible)];
             Assert.True(titles.Length > 3, $"The bar shows {titles.Length} of the main menu's titles at 1600 wide");
