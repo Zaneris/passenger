@@ -1962,35 +1962,55 @@
         <target state="translated" state-qualifier="leveraged-mt">由按键打开的卡片（“快速文档”或“快速计算表达式”）会在出现时朗读。修复和重构列表会在打开时播报一次，之后有更多条目加入时只播报新的数量，并会在你浏览时朗读。</target>
         <note>accessibility: dd 4</note>
       </trans-unit>
+      <trans-unit id="5a227da21add">
+        <source>Searches and lists</source>
+        <target state="translated" state-qualifier="leveraged-mt">搜索和列表</target>
+        <note>accessibility: dt 5</note>
+      </trans-unit>
+      <trans-unit id="5b5a036c4d6e">
+        <source>A search says what it found once you pause, then each choice the arrows make. A row says whether its box is ticked, and a grayed one says why it can't be chosen.</source>
+        <target state="translated" state-qualifier="leveraged-mt">你停顿时，搜索会说出找到了什么，之后方向键每次选中的内容也会播报。行会说明其复选框是否已勾选，灰显的行会说明为何不能选择。</target>
+        <note>accessibility: dd 5</note>
+      </trans-unit>
+      <trans-unit id="ffe7176050a4">
+        <source>Charts and graphs</source>
+        <target state="translated" state-qualifier="leveraged-mt">图表和关系图</target>
+        <note>accessibility: dt 6</note>
+      </trans-unit>
+      <trans-unit id="6987d65b6e44">
+        <source>A chart says its latest, least and most, and the arrows go from node to node in a dependency map, a diagram or a schema, each node told as its tip says it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">图表会说出最新值、最小值和最大值；在依赖关系图、类图或架构图中，方向键可在节点之间移动，每个节点都会按其提示中的内容播报。</target>
+        <note>accessibility: dd 6</note>
+      </trans-unit>
       <trans-unit id="109d6f455ed8">
         <source>Trees</source>
         <target state="translated" state-qualifier="leveraged-mt">树</target>
-        <note>accessibility: dt 5</note>
+        <note>accessibility: dt 7</note>
       </trans-unit>
       <trans-unit id="70fad914aba1">
         <source>The Explorer and the Solution view, Unit Tests, Problems, Git's branches, Debug's variables and the profiler's calls are trees to a screen reader: each row's level, its place among the rows beside it, and whether it is open.</source>
         <target state="translated" state-qualifier="leveraged-mt">资源管理器和解决方案视图、单元测试、问题、Git 的分支、调试的变量以及性能探查器的调用，对屏幕阅读器来说都是树：每一行的层级、在相邻行中的位置，以及是否展开。</target>
-        <note>accessibility: dd 5</note>
+        <note>accessibility: dd 7</note>
       </trans-unit>
       <trans-unit id="bd4d2be786f3">
         <source>Read as Text</source>
         <target state="translated" state-qualifier="leveraged-mt">以纯文本阅读</target>
-        <note>accessibility: dt 6</note>
+        <note>accessibility: dt 8</note>
       </trans-unit>
       <trans-unit id="4f0db0fa7d25">
         <source>Ctrl+Alt+R (Ctrl+Cmd+R on the Mac) opens what the part with the keys says as plain text to read line by line: the problems on the caret's line and its card, the terminal's last command and its output, a diff's changes, a test's result, the problem chosen in Problems or the last message. Escape gives the keys back.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ctrl+Alt+R（Mac 上为 Ctrl+Cmd+R）会把当前拥有焦点的部分的内容以纯文本打开，便于逐行阅读：光标所在行的问题及其卡片、终端的最后一条命令及其输出、差异中的更改、测试结果、“问题”中选中的问题或最后一条消息。按 Escape 返回焦点。</target>
-        <note>accessibility: dd 6</note>
+        <note>accessibility: dd 8</note>
       </trans-unit>
       <trans-unit id="49ab9e5bfcf0">
         <source>Sound cues</source>
         <target state="translated" state-qualifier="leveraged-mt">提示音</target>
-        <note>accessibility: dt 7</note>
+        <note>accessibility: dt 9</note>
       </trans-unit>
       <trans-unit id="aa7ff1466570">
         <source>A short tone as the caret reaches a line with an error, a warning, a breakpoint, a fold or a change, and as a build or a test run passes or fails, the debugger stops your program, a command fails in the terminal or a save is refused. They play while a screen reader runs, or always, and Settings | Accessibility turns each on or off.</source>
         <target state="translated" state-qualifier="leveraged-mt">光标到达有错误、警告、断点、折叠或更改的行时，以及生成或测试运行通过或失败、调试器让程序中断、终端中的命令失败或保存被拒绝时，会响起一声短促的提示音。它们在屏幕阅读器运行时播放，也可以始终播放，“设置” | “辅助功能”可逐个开关。</target>
-        <note>accessibility: dd 7</note>
+        <note>accessibility: dd 9</note>
       </trans-unit>
       <trans-unit id="d267311804cf">
         <source>Round the window from the keyboard</source>
@@ -2005,52 +2025,52 @@
       <trans-unit id="610c65d84510">
         <source>Regions</source>
         <target state="translated" state-qualifier="leveraged-mt">区域</target>
-        <note>accessibility: dt 8</note>
+        <note>accessibility: dt 10</note>
       </trans-unit>
       <trans-unit id="b33440cfd3a0">
         <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
         <target state="translated" state-qualifier="leveraged-mt">“下一个区域”（Windows 和 Linux 上为 Ctrl+Alt+`，Mac 上为 Ctrl+Cmd+`）和“上一个区域”（再加 Shift）会按顺序在工具栏、工具窗口、编辑器和状态栏之间切换，进入时会播报名称：“资源管理器，工具窗口”“Notes.txt，编辑器”。</target>
-        <note>accessibility: dd 8</note>
+        <note>accessibility: dd 10</note>
       </trans-unit>
       <trans-unit id="253603ecc18f">
         <source>Every action by name</source>
         <target state="translated" state-qualifier="leveraged-mt">按名称运行任何操作</target>
-        <note>accessibility: dt 9</note>
+        <note>accessibility: dt 11</note>
       </trans-unit>
       <trans-unit id="14a8e6381957">
         <source>Find Action runs any of the IDE's actions by its name, and Search Everywhere, Go to File and Go to Symbol find the rest.</source>
         <target state="translated" state-qualifier="leveraged-mt">“查找操作”可以按名称运行 IDE 的任何操作，“全局搜索”“转到文件”和“转到符号”可以找到其余一切。</target>
-        <note>accessibility: dd 9</note>
+        <note>accessibility: dd 11</note>
       </trans-unit>
       <trans-unit id="1e0b914cf0c4">
         <source>Focus you can see</source>
         <target state="translated" state-qualifier="leveraged-mt">看得见的焦点</target>
-        <note>accessibility: dt 10</note>
+        <note>accessibility: dt 12</note>
       </trans-unit>
       <trans-unit id="0995a6f03198">
         <source>A dialog or a popup that takes the keys opens on a control that shows it has them, and drop-downs wear the ring buttons do. Left and Right move along a dialog's buttons, and a question a stray Enter shouldn't agree to opens on Cancel.</source>
         <target state="translated" state-qualifier="leveraged-mt">接管键盘的对话框或弹出窗口，打开时焦点会落在能显示焦点的控件上，下拉列表也有与按钮相同的焦点环。左右方向键可在对话框的按钮之间移动；不应被误按 Enter 同意的问题，打开时焦点在“取消”上。</target>
-        <note>accessibility: dd 10</note>
+        <note>accessibility: dd 12</note>
       </trans-unit>
       <trans-unit id="308d5a0903f2">
         <source>Lists</source>
         <target state="translated" state-qualifier="leveraged-mt">列表</target>
-        <note>accessibility: dt 11</note>
+        <note>accessibility: dt 13</note>
       </trans-unit>
       <trans-unit id="2fe1e835fb57">
         <source>Enter does what a double click does in every list, and Space ticks a row in the Commit window.</source>
         <target state="translated" state-qualifier="leveraged-mt">在任何列表中，Enter 的作用与双击相同；在提交窗口中，空格键可勾选一行。</target>
-        <note>accessibility: dd 11</note>
+        <note>accessibility: dd 13</note>
       </trans-unit>
       <trans-unit id="573c5f800848">
         <source>Shortcuts at your pace</source>
         <target state="translated" state-qualifier="leveraged-mt">按你的节奏使用快捷键</target>
-        <note>accessibility: dt 12</note>
+        <note>accessibility: dt 14</note>
       </trans-unit>
       <trans-unit id="bdd9d1337d9a">
         <source>Settings' Wait for a shortcut's second key gives a two-key shortcut up to a minute between its keys. The keys follow Visual Studio's, VS Code's or IntelliJ IDEA's keymap, and Vim mode is a setting away.</source>
         <target state="translated" state-qualifier="leveraged-mt">设置中的“等待快捷键的第二个键”让双键快捷键的两次按键之间最多可间隔一分钟。按键遵循 Visual Studio、VS Code 或 IntelliJ IDEA 的键盘映射，Vim 模式也只需一项设置即可开启。</target>
-        <note>accessibility: dd 12</note>
+        <note>accessibility: dd 14</note>
       </trans-unit>
       <trans-unit id="f16690772f4f">
         <source>Easier to see</source>
@@ -2065,62 +2085,62 @@
       <trans-unit id="45a1137a761b">
         <source>Readable contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">清晰的对比度</target>
-        <note>accessibility: dt 13</note>
+        <note>accessibility: dt 15</note>
       </trans-unit>
       <trans-unit id="26b9dd0af1c3">
         <source>Passenger's own theme, dark and light, meets WCAG 2.2 AA wherever it draws: 4.5:1 for words, 3:1 for icons, the caret, focus rings and fields' edges, held by a test.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger 自带的主题（深色和浅色）在所绘制的任何地方都符合 WCAG 2.2 AA：文字 4.5:1，图标、光标、焦点框和输入框边缘 3:1，并有测试保证。</target>
-        <note>accessibility: dd 13</note>
+        <note>accessibility: dd 15</note>
       </trans-unit>
       <trans-unit id="faf73cec0083">
         <source>High Contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">高对比度</target>
-        <note>accessibility: dt 14</note>
+        <note>accessibility: dt 16</note>
       </trans-unit>
       <trans-unit id="442adbf817ae">
         <source>A High Contrast theme, dark and light, puts every word at WCAG AAA's 7:1 and every mark and edge at 4.5:1, and takes over while Windows' contrast themes, macOS's Increase contrast or GNOME's High Contrast is on.</source>
         <target state="translated" state-qualifier="leveraged-mt">高对比度主题（深色和浅色）让每个文字达到 WCAG AAA 的 7:1，每个标记和边缘达到 4.5:1，并在 Windows 的对比度主题、macOS 的“增强对比度”或 GNOME 的高对比度开启时自动接管。</target>
-        <note>accessibility: dd 14</note>
+        <note>accessibility: dd 16</note>
       </trans-unit>
       <trans-unit id="0125fc16b4cf">
         <source>Not by color alone</source>
         <target state="translated" state-qualifier="leveraged-mt">不只靠颜色</target>
-        <note>accessibility: dt 15</note>
+        <note>accessibility: dt 17</note>
       </trans-unit>
       <trans-unit id="9dde2acce9b7">
         <source>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its letter. Settings | Accessibility | Colors of states lays a color-blind safe palette over any theme.</source>
         <target state="translated" state-qualifier="leveraged-mt">错误、警告和建议用各自不同形状的下划线标出，新增、修改和冲突的行用不同形状标记，差异会为各行加上符号，修改过的文件会显示其字母。“设置” | “辅助功能” | “状态颜色”可在任何主题上叠加一套色盲友好的调色板。</target>
-        <note>accessibility: dd 15</note>
+        <note>accessibility: dd 17</note>
       </trans-unit>
       <trans-unit id="54cd982fb2dd">
         <source>Where you are</source>
         <target state="translated" state-qualifier="leveraged-mt">你在哪里</target>
-        <note>accessibility: dt 16</note>
+        <note>accessibility: dt 18</note>
       </trans-unit>
       <trans-unit id="fe5831e84119">
         <source>The chosen row, the open tab and the open tool window carry an accent mark at 3:1 beside their tinted ground, never the tint alone.</source>
         <target state="translated" state-qualifier="leveraged-mt">选中的行、打开的选项卡和打开的工具窗口，在着色背景旁都带有 3:1 的强调标记，从不只靠着色区分。</target>
-        <note>accessibility: dd 16</note>
+        <note>accessibility: dd 18</note>
       </trans-unit>
       <trans-unit id="b05e2520a37f">
         <source>Larger</source>
         <target state="translated" state-qualifier="leveraged-mt">更大</target>
-        <note>accessibility: dt 17</note>
+        <note>accessibility: dt 19</note>
       </trans-unit>
       <trans-unit id="bd6d0cce26a8">
         <source>Settings | Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose, completion, cards and Parameter Info showing code at that size too.</source>
         <target state="translated" state-qualifier="leveraged-mt">“设置” | “外观”中的显示缩放会在系统缩放的基础上把整个界面放大，代码的字号和字体也由你选择，补全、卡片和参数信息中的代码也按该字号显示。</target>
-        <note>accessibility: dd 17</note>
+        <note>accessibility: dd 19</note>
       </trans-unit>
       <trans-unit id="b3ee96c93ce5">
         <source>Steady</source>
         <target state="translated" state-qualifier="leveraged-mt">平稳</target>
-        <note>accessibility: dt 18</note>
+        <note>accessibility: dt 20</note>
       </trans-unit>
       <trans-unit id="c50c68ef10ca">
         <source>Passenger follows your system's motion and caret settings on macOS, Windows and GNOME: with less motion asked, flings, the working ring and progress bars hold still, and carets stay steady or blink at your rate. Caret width sets how broad the caret is, the terminal's cursor too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger 在 macOS、Windows 和 GNOME 上遵循系统的动画和光标设置：要求减少动画时，惯性滚动、工作指示环和进度条都会保持静止，光标保持不闪或按你设定的频率闪烁。“光标宽度”设置光标的粗细，终端的光标也一样。</target>
-        <note>accessibility: dd 18</note>
+        <note>accessibility: dd 20</note>
       </trans-unit>
       <trans-unit id="1c72c41be34d">
         <source>Not there yet</source>

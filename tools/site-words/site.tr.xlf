@@ -1962,35 +1962,55 @@
         <target state="translated" state-qualifier="leveraged-mt">Bir tuşun açtığı bir kart, Hızlı Belgeler veya İfadeyi Hızlı Değerlendir, göründüğünde okunur. Düzeltmeler ve yeniden düzenlemeler listesi açıldığında bir kez duyurulur, sonra yenileri geldikçe yalnızca yeni sayısı; siz onda ilerledikçe de konuşur.</target>
         <note>accessibility: dd 4</note>
       </trans-unit>
+      <trans-unit id="5a227da21add">
+        <source>Searches and lists</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aramalar ve listeler</target>
+        <note>accessibility: dt 5</note>
+      </trans-unit>
+      <trans-unit id="5b5a036c4d6e">
+        <source>A search says what it found once you pause, then each choice the arrows make. A row says whether its box is ticked, and a grayed one says why it can't be chosen.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir arama, siz durakladığınızda ne bulduğunu, ardından ok tuşlarının her seçimini söyler. Bir satır kutusunun işaretli olup olmadığını, soluk olan da neden seçilemediğini söyler.</target>
+        <note>accessibility: dd 5</note>
+      </trans-unit>
+      <trans-unit id="ffe7176050a4">
+        <source>Charts and graphs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grafikler ve çizgeler</target>
+        <note>accessibility: dt 6</note>
+      </trans-unit>
+      <trans-unit id="6987d65b6e44">
+        <source>A chart says its latest, least and most, and the arrows go from node to node in a dependency map, a diagram or a schema, each node told as its tip says it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir grafik son, en küçük ve en büyük değerini söyler; bir bağımlılık haritasında, diyagramda veya şemada ok tuşları düğümden düğüme gider, her düğüm ipucunun anlattığı gibi okunur.</target>
+        <note>accessibility: dd 6</note>
+      </trans-unit>
       <trans-unit id="109d6f455ed8">
         <source>Trees</source>
         <target state="translated" state-qualifier="leveraged-mt">Ağaçlar</target>
-        <note>accessibility: dt 5</note>
+        <note>accessibility: dt 7</note>
       </trans-unit>
       <trans-unit id="70fad914aba1">
         <source>The Explorer and the Solution view, Unit Tests, Problems, Git's branches, Debug's variables and the profiler's calls are trees to a screen reader: each row's level, its place among the rows beside it, and whether it is open.</source>
         <target state="translated" state-qualifier="leveraged-mt">Gezgin ve Çözüm görünümü, Birim Testleri, Sorunlar, Git’in dalları, Hata Ayıklama’nın değişkenleri ve profil oluşturucunun çağrıları bir ekran okuyucu için ağaçtır: her satırın düzeyi, yanındaki satırlar arasındaki yeri ve açık olup olmadığı.</target>
-        <note>accessibility: dd 5</note>
+        <note>accessibility: dd 7</note>
       </trans-unit>
       <trans-unit id="bd4d2be786f3">
         <source>Read as Text</source>
         <target state="translated" state-qualifier="leveraged-mt">Metin Olarak Oku</target>
-        <note>accessibility: dt 6</note>
+        <note>accessibility: dt 8</note>
       </trans-unit>
       <trans-unit id="4f0db0fa7d25">
         <source>Ctrl+Alt+R (Ctrl+Cmd+R on the Mac) opens what the part with the keys says as plain text to read line by line: the problems on the caret's line and its card, the terminal's last command and its output, a diff's changes, a test's result, the problem chosen in Problems or the last message. Escape gives the keys back.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ctrl+Alt+R (Mac’te Ctrl+Cmd+R), tuşların bulunduğu bölümün söylediklerini satır satır okunacak düz metin olarak açar: imlecin satırındaki sorunlar ve kartı, terminalin son komutu ve çıktısı, bir farkın değişiklikleri, bir testin sonucu, Sorunlar’da seçilen sorun ya da son ileti. Escape tuşları geri verir.</target>
-        <note>accessibility: dd 6</note>
+        <note>accessibility: dd 8</note>
       </trans-unit>
       <trans-unit id="49ab9e5bfcf0">
         <source>Sound cues</source>
         <target state="translated" state-qualifier="leveraged-mt">Ses ipuçları</target>
-        <note>accessibility: dt 7</note>
+        <note>accessibility: dt 9</note>
       </trans-unit>
       <trans-unit id="aa7ff1466570">
         <source>A short tone as the caret reaches a line with an error, a warning, a breakpoint, a fold or a change, and as a build or a test run passes or fails, the debugger stops your program, a command fails in the terminal or a save is refused. They play while a screen reader runs, or always, and Settings | Accessibility turns each on or off.</source>
         <target state="translated" state-qualifier="leveraged-mt">İmleç hata, uyarı, kesme noktası, katlama veya değişiklik içeren bir satıra ulaştığında; bir derleme veya test çalıştırması geçtiğinde ya da başarısız olduğunda, hata ayıklayıcı programınızı durdurduğunda, terminalde bir komut başarısız olduğunda veya bir kaydetme reddedildiğinde kısa bir ses. Bir ekran okuyucu çalışırken ya da her zaman çalarlar; Ayarlar | Erişilebilirlik her birini açar veya kapatır.</target>
-        <note>accessibility: dd 7</note>
+        <note>accessibility: dd 9</note>
       </trans-unit>
       <trans-unit id="d267311804cf">
         <source>Round the window from the keyboard</source>
@@ -2005,52 +2025,52 @@
       <trans-unit id="610c65d84510">
         <source>Regions</source>
         <target state="translated" state-qualifier="leveraged-mt">Bölgeler</target>
-        <note>accessibility: dt 8</note>
+        <note>accessibility: dt 10</note>
       </trans-unit>
       <trans-unit id="b33440cfd3a0">
         <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
         <target state="translated" state-qualifier="leveraged-mt">Sonraki Bölge (Windows ve Linux’ta Ctrl+Alt+`, Mac’te Ctrl+Cmd+`) ve Shift ile aynısı olan Önceki Bölge; araç çubuğunu, araç pencerelerini, düzenleyicileri ve durum çubuğunu durdukları sırayla dolaşır, her biri girdiğinizde adlandırılır: “Gezgin, araç penceresi”, “Notes.txt, düzenleyici”.</target>
-        <note>accessibility: dd 8</note>
+        <note>accessibility: dd 10</note>
       </trans-unit>
       <trans-unit id="253603ecc18f">
         <source>Every action by name</source>
         <target state="translated" state-qualifier="leveraged-mt">Adıyla her eylem</target>
-        <note>accessibility: dt 9</note>
+        <note>accessibility: dt 11</note>
       </trans-unit>
       <trans-unit id="14a8e6381957">
         <source>Find Action runs any of the IDE's actions by its name, and Search Everywhere, Go to File and Go to Symbol find the rest.</source>
         <target state="translated" state-qualifier="leveraged-mt">Eylem Bul, IDE’nin eylemlerinden herhangi birini adıyla çalıştırır; Her Yerde Ara, Dosyaya Git ve Sembole Git de gerisini bulur.</target>
-        <note>accessibility: dd 9</note>
+        <note>accessibility: dd 11</note>
       </trans-unit>
       <trans-unit id="1e0b914cf0c4">
         <source>Focus you can see</source>
         <target state="translated" state-qualifier="leveraged-mt">Görebildiğiniz odak</target>
-        <note>accessibility: dt 10</note>
+        <note>accessibility: dt 12</note>
       </trans-unit>
       <trans-unit id="0995a6f03198">
         <source>A dialog or a popup that takes the keys opens on a control that shows it has them, and drop-downs wear the ring buttons do. Left and Right move along a dialog's buttons, and a question a stray Enter shouldn't agree to opens on Cancel.</source>
         <target state="translated" state-qualifier="leveraged-mt">Klavyeyi alan bir iletişim kutusu veya açılır pencere, bunu gösteren bir denetimde açılır; açılan listeler de düğmelerle aynı halkayı taşır. Sol ve Sağ, iletişim kutusunun düğmeleri boyunca gezer; yanlışlıkla basılan bir Enter’ın onaylamaması gereken bir soru İptal’de açılır.</target>
-        <note>accessibility: dd 10</note>
+        <note>accessibility: dd 12</note>
       </trans-unit>
       <trans-unit id="308d5a0903f2">
         <source>Lists</source>
         <target state="translated" state-qualifier="leveraged-mt">Listeler</target>
-        <note>accessibility: dt 11</note>
+        <note>accessibility: dt 13</note>
       </trans-unit>
       <trans-unit id="2fe1e835fb57">
         <source>Enter does what a double click does in every list, and Space ticks a row in the Commit window.</source>
         <target state="translated" state-qualifier="leveraged-mt">Enter her listede çift tıklamanın yaptığını yapar; Boşluk da Commit penceresinde bir satırı işaretler.</target>
-        <note>accessibility: dd 11</note>
+        <note>accessibility: dd 13</note>
       </trans-unit>
       <trans-unit id="573c5f800848">
         <source>Shortcuts at your pace</source>
         <target state="translated" state-qualifier="leveraged-mt">Kendi hızınızda kısayollar</target>
-        <note>accessibility: dt 12</note>
+        <note>accessibility: dt 14</note>
       </trans-unit>
       <trans-unit id="bdd9d1337d9a">
         <source>Settings' Wait for a shortcut's second key gives a two-key shortcut up to a minute between its keys. The keys follow Visual Studio's, VS Code's or IntelliJ IDEA's keymap, and Vim mode is a setting away.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ayarlar’daki Kısayolun ikinci tuşunu bekle ayarı, iki tuşlu bir kısayola tuşları arasında bir dakikaya kadar süre verir. Tuşlar Visual Studio’nun, VS Code’un veya IntelliJ IDEA’nın tuş eşlemesini izler; Vim modu da bir ayar uzağınızda.</target>
-        <note>accessibility: dd 12</note>
+        <note>accessibility: dd 14</note>
       </trans-unit>
       <trans-unit id="f16690772f4f">
         <source>Easier to see</source>
@@ -2065,62 +2085,62 @@
       <trans-unit id="45a1137a761b">
         <source>Readable contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">Okunabilir karşıtlık</target>
-        <note>accessibility: dt 13</note>
+        <note>accessibility: dt 15</note>
       </trans-unit>
       <trans-unit id="26b9dd0af1c3">
         <source>Passenger's own theme, dark and light, meets WCAG 2.2 AA wherever it draws: 4.5:1 for words, 3:1 for icons, the caret, focus rings and fields' edges, held by a test.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger’ın kendi teması, koyu ve açık, çizdiği her yerde WCAG 2.2 AA’yı karşılar: sözcükler için 4.5:1, simgeler, imleç, odak halkaları ve alanların kenarları için 3:1; bir testle korunur.</target>
-        <note>accessibility: dd 13</note>
+        <note>accessibility: dd 15</note>
       </trans-unit>
       <trans-unit id="faf73cec0083">
         <source>High Contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">Yüksek Karşıtlık</target>
-        <note>accessibility: dt 14</note>
+        <note>accessibility: dt 16</note>
       </trans-unit>
       <trans-unit id="442adbf817ae">
         <source>A High Contrast theme, dark and light, puts every word at WCAG AAA's 7:1 and every mark and edge at 4.5:1, and takes over while Windows' contrast themes, macOS's Increase contrast or GNOME's High Contrast is on.</source>
         <target state="translated" state-qualifier="leveraged-mt">Koyu ve açık bir Yüksek Karşıtlık teması her sözcüğü WCAG AAA’nın 7:1 oranına, her işareti ve kenarı 4.5:1 oranına getirir; Windows’un karşıtlık temaları, macOS’un Karşıtlığı artır ayarı veya GNOME’un Yüksek Karşıtlığı açıkken devreye girer.</target>
-        <note>accessibility: dd 14</note>
+        <note>accessibility: dd 16</note>
       </trans-unit>
       <trans-unit id="0125fc16b4cf">
         <source>Not by color alone</source>
         <target state="translated" state-qualifier="leveraged-mt">Yalnızca renkle değil</target>
-        <note>accessibility: dt 15</note>
+        <note>accessibility: dt 17</note>
       </trans-unit>
       <trans-unit id="9dde2acce9b7">
         <source>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its letter. Settings | Accessibility | Colors of states lays a color-blind safe palette over any theme.</source>
         <target state="translated" state-qualifier="leveraged-mt">Hatalar, uyarılar ve öneriler kendilerine ait şekillerde altı çizilir; eklenen, değişen ve çakışan satırlar farklı şekillerle işaretlenir; bir fark satırlarını işaretler ve değişen bir dosya harfini gösterir. Ayarlar | Erişilebilirlik | Durumların renkleri herhangi bir temanın üzerine renk körlüğüne uygun bir palet serer.</target>
-        <note>accessibility: dd 15</note>
+        <note>accessibility: dd 17</note>
       </trans-unit>
       <trans-unit id="54cd982fb2dd">
         <source>Where you are</source>
         <target state="translated" state-qualifier="leveraged-mt">Nerede olduğunuz</target>
-        <note>accessibility: dt 16</note>
+        <note>accessibility: dt 18</note>
       </trans-unit>
       <trans-unit id="fe5831e84119">
         <source>The chosen row, the open tab and the open tool window carry an accent mark at 3:1 beside their tinted ground, never the tint alone.</source>
         <target state="translated" state-qualifier="leveraged-mt">Seçilen satır, açık sekme ve açık araç penceresi, renklendirilmiş zeminlerinin yanında 3:1 oranında bir vurgu işareti taşır, asla yalnızca rengi değil.</target>
-        <note>accessibility: dd 16</note>
+        <note>accessibility: dd 18</note>
       </trans-unit>
       <trans-unit id="b05e2520a37f">
         <source>Larger</source>
         <target state="translated" state-qualifier="leveraged-mt">Daha büyük</target>
-        <note>accessibility: dt 17</note>
+        <note>accessibility: dt 19</note>
       </trans-unit>
       <trans-unit id="bd6d0cce26a8">
         <source>Settings | Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose, completion, cards and Parameter Info showing code at that size too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ayarlar | Görünüm’ün görüntü ölçeği tüm arabirimi sisteminizin ölçeklendirmesinin üzerine daha büyük çizer; kodun boyutunu ve yazı tipini siz seçersiniz; kod tamamlama, kartlar ve parametre bilgisi de kodu o boyutta gösterir.</target>
-        <note>accessibility: dd 17</note>
+        <note>accessibility: dd 19</note>
       </trans-unit>
       <trans-unit id="b3ee96c93ce5">
         <source>Steady</source>
         <target state="translated" state-qualifier="leveraged-mt">Sabit</target>
-        <note>accessibility: dt 18</note>
+        <note>accessibility: dt 20</note>
       </trans-unit>
       <trans-unit id="c50c68ef10ca">
         <source>Passenger follows your system's motion and caret settings on macOS, Windows and GNOME: with less motion asked, flings, the working ring and progress bars hold still, and carets stay steady or blink at your rate. Caret width sets how broad the caret is, the terminal's cursor too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger macOS, Windows ve GNOME’da sisteminizin hareket ve imleç ayarlarını izler: daha az hareket istendiğinde kaydırma atılımları, çalışma halkası ve ilerleme çubukları sabit durur; imleçler sabit kalır ya da sizin hızınızda yanıp söner. İmleç genişliği, terminalin imleci de dâhil, imlecin ne kadar geniş olduğunu ayarlar.</target>
-        <note>accessibility: dd 18</note>
+        <note>accessibility: dd 20</note>
       </trans-unit>
       <trans-unit id="1c72c41be34d">
         <source>Not there yet</source>

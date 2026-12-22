@@ -88,6 +88,16 @@
                         speaks as you move through it.</dd>
                 </div>
                 <div>
+                    <dt>Searches and lists</dt>
+                    <dd>A search says what it found once you pause, then each choice the arrows make. A row says whether its
+                        box is ticked, and a grayed one says why it can't be chosen.</dd>
+                </div>
+                <div>
+                    <dt>Charts and graphs</dt>
+                    <dd>A chart says its latest, least and most, and the arrows go from node to node in a dependency map, a
+                        diagram or a schema, each node told as its tip says it.</dd>
+                </div>
+                <div>
                     <dt>Trees</dt>
                     <dd>The Explorer and the Solution view, Unit Tests, Problems, Git's branches, Debug's variables and the
                         profiler's calls are trees to a screen reader: each row's level, its place among the rows beside it,

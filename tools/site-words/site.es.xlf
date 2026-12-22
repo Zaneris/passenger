@@ -1962,35 +1962,55 @@
         <target state="translated" state-qualifier="leveraged-mt">Una tarjeta que abre una tecla, Documentación rápida o Evaluación rápida de expresión, se lee en cuanto aparece. La lista de correcciones y refactorizaciones se anuncia una vez al abrirse, después solo su nuevo número cuando llegan más, y habla mientras se mueve por ella.</target>
         <note>accessibility: dd 4</note>
       </trans-unit>
+      <trans-unit id="5a227da21add">
+        <source>Searches and lists</source>
+        <target state="translated" state-qualifier="leveraged-mt">Búsquedas y listas</target>
+        <note>accessibility: dt 5</note>
+      </trans-unit>
+      <trans-unit id="5b5a036c4d6e">
+        <source>A search says what it found once you pause, then each choice the arrows make. A row says whether its box is ticked, and a grayed one says why it can't be chosen.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una búsqueda dice lo que encontró en cuanto hace una pausa, y después cada elección de las flechas. Una fila dice si su casilla está marcada, y una atenuada, por qué no se puede elegir.</target>
+        <note>accessibility: dd 5</note>
+      </trans-unit>
+      <trans-unit id="ffe7176050a4">
+        <source>Charts and graphs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gráficos y grafos</target>
+        <note>accessibility: dt 6</note>
+      </trans-unit>
+      <trans-unit id="6987d65b6e44">
+        <source>A chart says its latest, least and most, and the arrows go from node to node in a dependency map, a diagram or a schema, each node told as its tip says it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un gráfico dice su último valor, el menor y el mayor, y las flechas van de nodo en nodo en un mapa de dependencias, un diagrama o un esquema, cada nodo anunciado como lo describe su información sobre herramientas.</target>
+        <note>accessibility: dd 6</note>
+      </trans-unit>
       <trans-unit id="109d6f455ed8">
         <source>Trees</source>
         <target state="translated" state-qualifier="leveraged-mt">Árboles</target>
-        <note>accessibility: dt 5</note>
+        <note>accessibility: dt 7</note>
       </trans-unit>
       <trans-unit id="70fad914aba1">
         <source>The Explorer and the Solution view, Unit Tests, Problems, Git's branches, Debug's variables and the profiler's calls are trees to a screen reader: each row's level, its place among the rows beside it, and whether it is open.</source>
         <target state="translated" state-qualifier="leveraged-mt">El Explorador y la vista de solución, Pruebas unitarias, Problemas, las ramas de Git, las variables de la depuración y las llamadas del generador de perfiles son árboles para un lector de pantalla: el nivel de cada fila, su posición entre las de al lado y si está abierta.</target>
-        <note>accessibility: dd 5</note>
+        <note>accessibility: dd 7</note>
       </trans-unit>
       <trans-unit id="bd4d2be786f3">
         <source>Read as Text</source>
         <target state="translated" state-qualifier="leveraged-mt">Leer como texto</target>
-        <note>accessibility: dt 6</note>
+        <note>accessibility: dt 8</note>
       </trans-unit>
       <trans-unit id="4f0db0fa7d25">
         <source>Ctrl+Alt+R (Ctrl+Cmd+R on the Mac) opens what the part with the keys says as plain text to read line by line: the problems on the caret's line and its card, the terminal's last command and its output, a diff's changes, a test's result, the problem chosen in Problems or the last message. Escape gives the keys back.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ctrl+Alt+R (Ctrl+Cmd+R en el Mac) abre lo que dice la parte que tiene las teclas como texto sin formato para leer línea a línea: los problemas de la línea del cursor y su tarjeta, el último comando del terminal y su salida, los cambios de unas diferencias, el resultado de una prueba, el problema elegido en Problemas o el último mensaje. Escape devuelve las teclas.</target>
-        <note>accessibility: dd 6</note>
+        <note>accessibility: dd 8</note>
       </trans-unit>
       <trans-unit id="49ab9e5bfcf0">
         <source>Sound cues</source>
         <target state="translated" state-qualifier="leveraged-mt">Señales sonoras</target>
-        <note>accessibility: dt 7</note>
+        <note>accessibility: dt 9</note>
       </trans-unit>
       <trans-unit id="aa7ff1466570">
         <source>A short tone as the caret reaches a line with an error, a warning, a breakpoint, a fold or a change, and as a build or a test run passes or fails, the debugger stops your program, a command fails in the terminal or a save is refused. They play while a screen reader runs, or always, and Settings | Accessibility turns each on or off.</source>
         <target state="translated" state-qualifier="leveraged-mt">Un tono breve cuando el cursor llega a una línea con un error, una advertencia, un punto de interrupción, un pliegue o un cambio, y cuando una compilación o una serie de pruebas pasa o falla, el depurador detiene su programa, un comando falla en el terminal o se rechaza un guardado. Suenan mientras se ejecuta un lector de pantalla, o siempre, y Configuración | Accesibilidad activa o desactiva cada una.</target>
-        <note>accessibility: dd 7</note>
+        <note>accessibility: dd 9</note>
       </trans-unit>
       <trans-unit id="d267311804cf">
         <source>Round the window from the keyboard</source>
@@ -2005,52 +2025,52 @@
       <trans-unit id="610c65d84510">
         <source>Regions</source>
         <target state="translated" state-qualifier="leveraged-mt">Áreas</target>
-        <note>accessibility: dt 8</note>
+        <note>accessibility: dt 10</note>
       </trans-unit>
       <trans-unit id="b33440cfd3a0">
         <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
         <target state="translated" state-qualifier="leveraged-mt">Siguiente área (Ctrl+Alt+` en Windows y Linux, Ctrl+Cmd+` en el Mac) y Área anterior, lo mismo con Mayús, recorren la barra de herramientas, las ventanas de herramientas, los editores y la barra de estado en el orden en que están, cada uno nombrado al entrar: «Explorador, ventana de herramientas», «Notes.txt, editor».</target>
-        <note>accessibility: dd 8</note>
+        <note>accessibility: dd 10</note>
       </trans-unit>
       <trans-unit id="253603ecc18f">
         <source>Every action by name</source>
         <target state="translated" state-qualifier="leveraged-mt">Cada acción por su nombre</target>
-        <note>accessibility: dt 9</note>
+        <note>accessibility: dt 11</note>
       </trans-unit>
       <trans-unit id="14a8e6381957">
         <source>Find Action runs any of the IDE's actions by its name, and Search Everywhere, Go to File and Go to Symbol find the rest.</source>
         <target state="translated" state-qualifier="leveraged-mt">Buscar acción ejecuta cualquier acción del IDE por su nombre, y Buscar en todas partes, Ir a archivo e Ir a símbolo encuentran el resto.</target>
-        <note>accessibility: dd 9</note>
+        <note>accessibility: dd 11</note>
       </trans-unit>
       <trans-unit id="1e0b914cf0c4">
         <source>Focus you can see</source>
         <target state="translated" state-qualifier="leveraged-mt">Un foco que se ve</target>
-        <note>accessibility: dt 10</note>
+        <note>accessibility: dt 12</note>
       </trans-unit>
       <trans-unit id="0995a6f03198">
         <source>A dialog or a popup that takes the keys opens on a control that shows it has them, and drop-downs wear the ring buttons do. Left and Right move along a dialog's buttons, and a question a stray Enter shouldn't agree to opens on Cancel.</source>
         <target state="translated" state-qualifier="leveraged-mt">Un cuadro de diálogo o una ventana emergente que toma el teclado se abre en un control que lo muestra, y las listas desplegables llevan el mismo anillo que los botones. Izquierda y Derecha recorren los botones de un cuadro de diálogo, y una pregunta que un Entrar accidental no debería aceptar se abre en Cancelar.</target>
-        <note>accessibility: dd 10</note>
+        <note>accessibility: dd 12</note>
       </trans-unit>
       <trans-unit id="308d5a0903f2">
         <source>Lists</source>
         <target state="translated" state-qualifier="leveraged-mt">Listas</target>
-        <note>accessibility: dt 11</note>
+        <note>accessibility: dt 13</note>
       </trans-unit>
       <trans-unit id="2fe1e835fb57">
         <source>Enter does what a double click does in every list, and Space ticks a row in the Commit window.</source>
         <target state="translated" state-qualifier="leveraged-mt">Entrar hace lo que un doble clic en cualquier lista, y Espacio marca una fila en la ventana de confirmación.</target>
-        <note>accessibility: dd 11</note>
+        <note>accessibility: dd 13</note>
       </trans-unit>
       <trans-unit id="573c5f800848">
         <source>Shortcuts at your pace</source>
         <target state="translated" state-qualifier="leveraged-mt">Métodos abreviados a su ritmo</target>
-        <note>accessibility: dt 12</note>
+        <note>accessibility: dt 14</note>
       </trans-unit>
       <trans-unit id="bdd9d1337d9a">
         <source>Settings' Wait for a shortcut's second key gives a two-key shortcut up to a minute between its keys. The keys follow Visual Studio's, VS Code's or IntelliJ IDEA's keymap, and Vim mode is a setting away.</source>
         <target state="translated" state-qualifier="leveraged-mt">La opción Esperar la segunda tecla de un método abreviado da a un método abreviado de dos teclas hasta un minuto entre ellas. Las teclas siguen la asignación de teclado de Visual Studio, VS Code o IntelliJ IDEA, y el modo Vim está a una opción de distancia.</target>
-        <note>accessibility: dd 12</note>
+        <note>accessibility: dd 14</note>
       </trans-unit>
       <trans-unit id="f16690772f4f">
         <source>Easier to see</source>
@@ -2065,62 +2085,62 @@
       <trans-unit id="45a1137a761b">
         <source>Readable contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">Contraste legible</target>
-        <note>accessibility: dt 13</note>
+        <note>accessibility: dt 15</note>
       </trans-unit>
       <trans-unit id="26b9dd0af1c3">
         <source>Passenger's own theme, dark and light, meets WCAG 2.2 AA wherever it draws: 4.5:1 for words, 3:1 for icons, the caret, focus rings and fields' edges, held by a test.</source>
         <target state="translated" state-qualifier="leveraged-mt">El propio tema de Passenger, oscuro y claro, cumple WCAG 2.2 AA dondequiera que dibuja: 4,5:1 para las palabras, 3:1 para los iconos, el cursor, los anillos de foco y los bordes de los campos, garantizado por una prueba.</target>
-        <note>accessibility: dd 13</note>
+        <note>accessibility: dd 15</note>
       </trans-unit>
       <trans-unit id="faf73cec0083">
         <source>High Contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">Contraste alto</target>
-        <note>accessibility: dt 14</note>
+        <note>accessibility: dt 16</note>
       </trans-unit>
       <trans-unit id="442adbf817ae">
         <source>A High Contrast theme, dark and light, puts every word at WCAG AAA's 7:1 and every mark and edge at 4.5:1, and takes over while Windows' contrast themes, macOS's Increase contrast or GNOME's High Contrast is on.</source>
         <target state="translated" state-qualifier="leveraged-mt">Un tema de contraste alto, oscuro y claro, lleva cada palabra al 7:1 de WCAG AAA y cada marca y borde a 4,5:1, y toma el relevo mientras están activos los temas de contraste de Windows, Aumentar contraste de macOS o el contraste alto de GNOME.</target>
-        <note>accessibility: dd 14</note>
+        <note>accessibility: dd 16</note>
       </trans-unit>
       <trans-unit id="0125fc16b4cf">
         <source>Not by color alone</source>
         <target state="translated" state-qualifier="leveraged-mt">No solo con color</target>
-        <note>accessibility: dt 15</note>
+        <note>accessibility: dt 17</note>
       </trans-unit>
       <trans-unit id="9dde2acce9b7">
         <source>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its letter. Settings | Accessibility | Colors of states lays a color-blind safe palette over any theme.</source>
         <target state="translated" state-qualifier="leveraged-mt">Los errores, advertencias y sugerencias se subrayan con formas propias, las líneas agregadas, cambiadas y en conflicto se marcan con formas distintas, unas diferencias señalan sus líneas con signos y un archivo cambiado muestra su letra. Configuración | Accesibilidad | Colores de los estados pone una paleta segura para daltonismo sobre cualquier tema.</target>
-        <note>accessibility: dd 15</note>
+        <note>accessibility: dd 17</note>
       </trans-unit>
       <trans-unit id="54cd982fb2dd">
         <source>Where you are</source>
         <target state="translated" state-qualifier="leveraged-mt">Dónde está usted</target>
-        <note>accessibility: dt 16</note>
+        <note>accessibility: dt 18</note>
       </trans-unit>
       <trans-unit id="fe5831e84119">
         <source>The chosen row, the open tab and the open tool window carry an accent mark at 3:1 beside their tinted ground, never the tint alone.</source>
         <target state="translated" state-qualifier="leveraged-mt">La fila elegida, la pestaña abierta y la ventana de herramientas abierta llevan una marca de acento a 3:1 junto a su fondo tintado, nunca solo el tinte.</target>
-        <note>accessibility: dd 16</note>
+        <note>accessibility: dd 18</note>
       </trans-unit>
       <trans-unit id="b05e2520a37f">
         <source>Larger</source>
         <target state="translated" state-qualifier="leveraged-mt">Más grande</target>
-        <note>accessibility: dt 17</note>
+        <note>accessibility: dt 19</note>
       </trans-unit>
       <trans-unit id="bd6d0cce26a8">
         <source>Settings | Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose, completion, cards and Parameter Info showing code at that size too.</source>
         <target state="translated" state-qualifier="leveraged-mt">La escala de pantalla de Configuración | Apariencia dibuja toda la interfaz más grande por encima del escalado de su sistema, y el tamaño y la fuente del código son de su elección; el autocompletado, las tarjetas y la información de parámetros también muestran el código a ese tamaño.</target>
-        <note>accessibility: dd 17</note>
+        <note>accessibility: dd 19</note>
       </trans-unit>
       <trans-unit id="b3ee96c93ce5">
         <source>Steady</source>
         <target state="translated" state-qualifier="leveraged-mt">Estable</target>
-        <note>accessibility: dt 18</note>
+        <note>accessibility: dt 20</note>
       </trans-unit>
       <trans-unit id="c50c68ef10ca">
         <source>Passenger follows your system's motion and caret settings on macOS, Windows and GNOME: with less motion asked, flings, the working ring and progress bars hold still, and carets stay steady or blink at your rate. Caret width sets how broad the caret is, the terminal's cursor too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger sigue la configuración de movimiento y de cursor de su sistema en macOS, Windows y GNOME: si pide menos movimiento, los desplazamientos por inercia, el anillo de actividad y las barras de progreso se quedan quietos, y los cursores se quedan fijos o parpadean a su ritmo. Ancho del cursor fija lo ancho que es el cursor, también el del terminal.</target>
-        <note>accessibility: dd 18</note>
+        <note>accessibility: dd 20</note>
       </trans-unit>
       <trans-unit id="1c72c41be34d">
         <source>Not there yet</source>

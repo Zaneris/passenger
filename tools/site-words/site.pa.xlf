@@ -1962,35 +1962,55 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਕੁੰਜੀ ਨਾਲ ਖੁੱਲ੍ਹਣ ਵਾਲਾ ਕਾਰਡ, ਤੁਰੰਤ ਦਸਤਾਵੇਜ਼ ਜਾਂ ਐਕਸਪ੍ਰੈਸ਼ਨ ਦਾ ਤੁਰੰਤ ਮੁਲਾਂਕਣ, ਦਿਸਦੇ ਹੀ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ। ਸੁਧਾਰਾਂ ਅਤੇ ਰੀਫੈਕਟਰਿੰਗ ਦੀ ਸੂਚੀ ਖੁੱਲ੍ਹਣ ਵੇਲੇ ਇੱਕ ਵਾਰ ਦੱਸੀ ਜਾਂਦੀ ਹੈ, ਫਿਰ ਹੋਰ ਆਉਣ ਉੱਤੇ ਸਿਰਫ਼ ਉਹਨਾਂ ਦੀ ਨਵੀਂ ਗਿਣਤੀ, ਅਤੇ ਉਹ ਤੁਹਾਡੇ ਅੱਗੇ ਵਧਣ ਨਾਲ ਬੋਲਦੀ ਹੈ।</target>
         <note>accessibility: dd 4</note>
       </trans-unit>
+      <trans-unit id="5a227da21add">
+        <source>Searches and lists</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੋਜਾਂ ਅਤੇ ਸੂਚੀਆਂ</target>
+        <note>accessibility: dt 5</note>
+      </trans-unit>
+      <trans-unit id="5b5a036c4d6e">
+        <source>A search says what it found once you pause, then each choice the arrows make. A row says whether its box is ticked, and a grayed one says why it can't be chosen.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੇ ਰੁਕਦੇ ਹੀ ਖੋਜ ਦੱਸਦੀ ਹੈ ਕਿ ਉਸਨੂੰ ਕੀ ਮਿਲਿਆ, ਫਿਰ ਤੀਰ ਕੁੰਜੀਆਂ ਨਾਲ ਚੁਣੀ ਹਰ ਚੀਜ਼। ਕਤਾਰ ਦੱਸਦੀ ਹੈ ਕਿ ਉਸਦੇ ਬਾਕਸ ਉੱਤੇ ਟਿੱਕ ਹੈ ਜਾਂ ਨਹੀਂ, ਅਤੇ ਧੁੰਦਲੀ ਕਤਾਰ ਦੱਸਦੀ ਹੈ ਕਿ ਉਸਨੂੰ ਕਿਉਂ ਨਹੀਂ ਚੁਣਿਆ ਜਾ ਸਕਦਾ।</target>
+        <note>accessibility: dd 5</note>
+      </trans-unit>
+      <trans-unit id="ffe7176050a4">
+        <source>Charts and graphs</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚਾਰਟ ਅਤੇ ਗ੍ਰਾਫ਼</target>
+        <note>accessibility: dt 6</note>
+      </trans-unit>
+      <trans-unit id="6987d65b6e44">
+        <source>A chart says its latest, least and most, and the arrows go from node to node in a dependency map, a diagram or a schema, each node told as its tip says it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚਾਰਟ ਆਪਣਾ ਸਭ ਤੋਂ ਨਵਾਂ, ਸਭ ਤੋਂ ਛੋਟਾ ਅਤੇ ਸਭ ਤੋਂ ਵੱਡਾ ਮੁੱਲ ਦੱਸਦਾ ਹੈ, ਅਤੇ ਡਿਪੈਂਡੈਂਸੀ ਮੈਪ, ਡਾਇਗ੍ਰਾਮ ਜਾਂ ਸਕੀਮਾ ਵਿੱਚ ਤੀਰ ਕੁੰਜੀਆਂ ਇੱਕ ਨੋਡ ਤੋਂ ਦੂਜੇ ਨੋਡ ਉੱਤੇ ਜਾਂਦੀਆਂ ਹਨ, ਹਰ ਨੋਡ ਉਵੇਂ ਹੀ ਦੱਸਿਆ ਜਾਂਦਾ ਹੈ ਜਿਵੇਂ ਉਸਦਾ ਟਿੱਪ ਦੱਸਦਾ ਹੈ।</target>
+        <note>accessibility: dd 6</note>
+      </trans-unit>
       <trans-unit id="109d6f455ed8">
         <source>Trees</source>
         <target state="translated" state-qualifier="leveraged-mt">ਟ੍ਰੀ</target>
-        <note>accessibility: dt 5</note>
+        <note>accessibility: dt 7</note>
       </trans-unit>
       <trans-unit id="70fad914aba1">
         <source>The Explorer and the Solution view, Unit Tests, Problems, Git's branches, Debug's variables and the profiler's calls are trees to a screen reader: each row's level, its place among the rows beside it, and whether it is open.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਪਲੋਰਰ ਅਤੇ ਸੋਲਿਊਸ਼ਨ ਵਿਊ, ਯੂਨਿਟ ਟੈਸਟ, ਸਮੱਸਿਆਵਾਂ, Git ਦੀਆਂ ਬ੍ਰਾਂਚਾਂ, ਡੀਬੱਗ ਦੇ ਵੇਰੀਏਬਲ ਅਤੇ ਪ੍ਰੋਫਾਈਲਰ ਦੀਆਂ ਕਾਲਾਂ, ਸਕ੍ਰੀਨ ਰੀਡਰ ਲਈ ਟ੍ਰੀ ਹਨ: ਹਰ ਕਤਾਰ ਦਾ ਪੱਧਰ, ਆਪਣੇ ਨੇੜਲੀਆਂ ਕਤਾਰਾਂ ਵਿੱਚ ਉਸਦੀ ਥਾਂ, ਅਤੇ ਉਹ ਖੁੱਲ੍ਹੀ ਹੈ ਜਾਂ ਨਹੀਂ।</target>
-        <note>accessibility: dd 5</note>
+        <note>accessibility: dd 7</note>
       </trans-unit>
       <trans-unit id="bd4d2be786f3">
         <source>Read as Text</source>
         <target state="translated" state-qualifier="leveraged-mt">ਟੈਕਸਟ ਵਜੋਂ ਪੜ੍ਹੋ</target>
-        <note>accessibility: dt 6</note>
+        <note>accessibility: dt 8</note>
       </trans-unit>
       <trans-unit id="4f0db0fa7d25">
         <source>Ctrl+Alt+R (Ctrl+Cmd+R on the Mac) opens what the part with the keys says as plain text to read line by line: the problems on the caret's line and its card, the terminal's last command and its output, a diff's changes, a test's result, the problem chosen in Problems or the last message. Escape gives the keys back.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ctrl+Alt+R (Mac 'ਤੇ Ctrl+Cmd+R) ਉਸ ਹਿੱਸੇ ਦੀ ਗੱਲ, ਜਿਸ ਕੋਲ ਕੁੰਜੀਆਂ ਹਨ, ਸਾਦੇ ਟੈਕਸਟ ਵਿੱਚ ਖੋਲ੍ਹਦਾ ਹੈ ਤਾਂ ਜੋ ਲਾਈਨ-ਦਰ-ਲਾਈਨ ਪੜ੍ਹਿਆ ਜਾ ਸਕੇ: ਕਰਸਰ ਵਾਲੀ ਲਾਈਨ ਦੀਆਂ ਸਮੱਸਿਆਵਾਂ ਅਤੇ ਉਹਨਾਂ ਦਾ ਕਾਰਡ, ਟਰਮੀਨਲ ਦੀ ਆਖ਼ਰੀ ਕਮਾਂਡ ਅਤੇ ਉਸਦਾ ਆਉਟਪੁੱਟ, ਕਿਸੇ ਡਿਫ ਦੇ ਬਦਲਾਅ, ਕਿਸੇ ਟੈਸਟ ਦਾ ਨਤੀਜਾ, ਸਮੱਸਿਆਵਾਂ ਵਿੱਚ ਚੁਣੀ ਸਮੱਸਿਆ ਜਾਂ ਆਖ਼ਰੀ ਸੁਨੇਹਾ। Escape ਕੁੰਜੀਆਂ ਵਾਪਸ ਦਿੰਦਾ ਹੈ।</target>
-        <note>accessibility: dd 6</note>
+        <note>accessibility: dd 8</note>
       </trans-unit>
       <trans-unit id="49ab9e5bfcf0">
         <source>Sound cues</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਾਊਂਡ ਕਿਊ</target>
-        <note>accessibility: dt 7</note>
+        <note>accessibility: dt 9</note>
       </trans-unit>
       <trans-unit id="aa7ff1466570">
         <source>A short tone as the caret reaches a line with an error, a warning, a breakpoint, a fold or a change, and as a build or a test run passes or fails, the debugger stops your program, a command fails in the terminal or a save is refused. They play while a screen reader runs, or always, and Settings | Accessibility turns each on or off.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਜਦੋਂ ਕਰਸਰ ਕਿਸੇ ਗਲਤੀ, ਚਿਤਾਵਨੀ, ਬ੍ਰੇਕਪੁਆਇੰਟ, ਫੋਲਡ ਜਾਂ ਬਦਲਾਅ ਵਾਲੀ ਲਾਈਨ 'ਤੇ ਪਹੁੰਚੇ, ਅਤੇ ਜਦੋਂ ਕੋਈ ਬਿਲਡ ਜਾਂ ਟੈਸਟ ਰਨ ਪਾਸ ਜਾਂ ਫੇਲ੍ਹ ਹੋਵੇ, ਡੀਬੱਗਰ ਤੁਹਾਡਾ ਪ੍ਰੋਗਰਾਮ ਰੋਕੇ, ਟਰਮੀਨਲ ਵਿੱਚ ਕੋਈ ਕਮਾਂਡ ਫੇਲ੍ਹ ਹੋਵੇ ਜਾਂ ਸੰਭਾਲਣ ਤੋਂ ਇਨਕਾਰ ਹੋਵੇ, ਤਾਂ ਇੱਕ ਛੋਟੀ ਜਿਹੀ ਧੁਨੀ। ਇਹ ਸਕ੍ਰੀਨ ਰੀਡਰ ਚੱਲਦੇ ਸਮੇਂ ਵੱਜਦੀਆਂ ਹਨ, ਜਾਂ ਹਮੇਸ਼ਾ, ਅਤੇ ਸੈਟਿੰਗਾਂ | ਪਹੁੰਚਯੋਗਤਾ ਹਰ ਇੱਕ ਨੂੰ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰਦੀ ਹੈ।</target>
-        <note>accessibility: dd 7</note>
+        <note>accessibility: dd 9</note>
       </trans-unit>
       <trans-unit id="d267311804cf">
         <source>Round the window from the keyboard</source>
@@ -2005,52 +2025,52 @@
       <trans-unit id="610c65d84510">
         <source>Regions</source>
         <target state="translated" state-qualifier="leveraged-mt">ਖੇਤਰ</target>
-        <note>accessibility: dt 8</note>
+        <note>accessibility: dt 10</note>
       </trans-unit>
       <trans-unit id="b33440cfd3a0">
         <source>Next Region (Ctrl+Alt+` on Windows and Linux, Ctrl+Cmd+` on the Mac) and Previous Region, the same with Shift, go round the toolbar, the tool windows, the editors and the status bar in the order they stand, each named as you enter it: “Explorer, tool window”, “Notes.txt, editor”.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਅਗਲਾ ਖੇਤਰ (Windows ਅਤੇ Linux 'ਤੇ Ctrl+Alt+`, Mac 'ਤੇ Ctrl+Cmd+`) ਅਤੇ ਪਿਛਲਾ ਖੇਤਰ, ਉਹੀ Shift ਨਾਲ, ਟੂਲਬਾਰ, ਟੂਲ ਵਿੰਡੋਆਂ, ਐਡੀਟਰਾਂ ਅਤੇ ਸਟੇਟਸ ਬਾਰ ਵਿੱਚ ਉਸੇ ਕ੍ਰਮ ਵਿੱਚ ਘੁੰਮਦੇ ਹਨ ਜਿਸ ਵਿੱਚ ਉਹ ਹਨ, ਹਰ ਇੱਕ ਵਿੱਚ ਜਾਂਦੇ ਸਮੇਂ ਉਸਦਾ ਨਾਮ ਦੱਸਿਆ ਜਾਂਦਾ ਹੈ: “ਐਕਸਪਲੋਰਰ, ਟੂਲ ਵਿੰਡੋ”, “Notes.txt, ਐਡੀਟਰ”।</target>
-        <note>accessibility: dd 8</note>
+        <note>accessibility: dd 10</note>
       </trans-unit>
       <trans-unit id="253603ecc18f">
         <source>Every action by name</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਐਕਸ਼ਨ ਨਾਮ ਨਾਲ</target>
-        <note>accessibility: dt 9</note>
+        <note>accessibility: dt 11</note>
       </trans-unit>
       <trans-unit id="14a8e6381957">
         <source>Find Action runs any of the IDE's actions by its name, and Search Everywhere, Go to File and Go to Symbol find the rest.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਐਕਸ਼ਨ ਲੱਭੋ IDE ਦਾ ਕੋਈ ਵੀ ਐਕਸ਼ਨ ਉਸਦੇ ਨਾਮ ਨਾਲ ਚਲਾਉਂਦਾ ਹੈ, ਅਤੇ ਹਰ ਥਾਂ ਖੋਜੋ, ਫ਼ਾਈਲ 'ਤੇ ਜਾਓ ਅਤੇ ਸਿੰਬਲ 'ਤੇ ਜਾਓ ਬਾਕੀ ਸਭ ਲੱਭ ਲੈਂਦੇ ਹਨ।</target>
-        <note>accessibility: dd 9</note>
+        <note>accessibility: dd 11</note>
       </trans-unit>
       <trans-unit id="1e0b914cf0c4">
         <source>Focus you can see</source>
         <target state="translated" state-qualifier="leveraged-mt">ਦਿਸਣ ਵਾਲਾ ਫੋਕਸ</target>
-        <note>accessibility: dt 10</note>
+        <note>accessibility: dt 12</note>
       </trans-unit>
       <trans-unit id="0995a6f03198">
         <source>A dialog or a popup that takes the keys opens on a control that shows it has them, and drop-downs wear the ring buttons do. Left and Right move along a dialog's buttons, and a question a stray Enter shouldn't agree to opens on Cancel.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੀਬੋਰਡ ਲੈਣ ਵਾਲਾ ਡਾਇਲਾਗ ਜਾਂ ਪੌਪਅੱਪ ਅਜਿਹੇ ਕੰਟਰੋਲ 'ਤੇ ਖੁੱਲ੍ਹਦਾ ਹੈ ਜੋ ਇਹ ਦਿਖਾਉਂਦਾ ਹੈ, ਅਤੇ ਡ੍ਰੌਪ-ਡਾਊਨਾਂ 'ਤੇ ਵੀ ਉਹੀ ਰਿੰਗ ਹੁੰਦੀ ਹੈ ਜੋ ਬਟਨਾਂ 'ਤੇ ਹੁੰਦੀ ਹੈ। ਖੱਬਾ ਅਤੇ ਸੱਜਾ ਤੀਰ ਡਾਇਲਾਗ ਦੇ ਬਟਨਾਂ 'ਤੇ ਚੱਲਦੇ ਹਨ, ਅਤੇ ਜਿਸ ਸਵਾਲ ਨਾਲ ਗਲਤੀ ਨਾਲ ਦੱਬੇ Enter ਨੂੰ ਸਹਿਮਤ ਨਹੀਂ ਹੋਣਾ ਚਾਹੀਦਾ, ਉਹ ਰੱਦ ਕਰੋ 'ਤੇ ਖੁੱਲ੍ਹਦਾ ਹੈ।</target>
-        <note>accessibility: dd 10</note>
+        <note>accessibility: dd 12</note>
       </trans-unit>
       <trans-unit id="308d5a0903f2">
         <source>Lists</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੂਚੀਆਂ</target>
-        <note>accessibility: dt 11</note>
+        <note>accessibility: dt 13</note>
       </trans-unit>
       <trans-unit id="2fe1e835fb57">
         <source>Enter does what a double click does in every list, and Space ticks a row in the Commit window.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਸੂਚੀ ਵਿੱਚ Enter ਉਹੀ ਕਰਦਾ ਹੈ ਜੋ ਡਬਲ ਕਲਿੱਕ ਕਰਦਾ ਹੈ, ਅਤੇ ਕਮਿਟ ਵਿੰਡੋ ਵਿੱਚ Space ਇੱਕ ਕਤਾਰ 'ਤੇ ਟਿੱਕ ਕਰਦਾ ਹੈ।</target>
-        <note>accessibility: dd 11</note>
+        <note>accessibility: dd 13</note>
       </trans-unit>
       <trans-unit id="573c5f800848">
         <source>Shortcuts at your pace</source>
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀ ਰਫ਼ਤਾਰ ਨਾਲ ਸ਼ਾਰਟਕੱਟ</target>
-        <note>accessibility: dt 12</note>
+        <note>accessibility: dt 14</note>
       </trans-unit>
       <trans-unit id="bdd9d1337d9a">
         <source>Settings' Wait for a shortcut's second key gives a two-key shortcut up to a minute between its keys. The keys follow Visual Studio's, VS Code's or IntelliJ IDEA's keymap, and Vim mode is a setting away.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੈਟਿੰਗਾਂ ਦਾ ਸ਼ਾਰਟਕੱਟ ਦੀ ਦੂਜੀ ਕੁੰਜੀ ਦੀ ਉਡੀਕ ਦੋ-ਕੁੰਜੀ ਵਾਲੇ ਸ਼ਾਰਟਕੱਟ ਦੀਆਂ ਕੁੰਜੀਆਂ ਵਿਚਕਾਰ ਇੱਕ ਮਿੰਟ ਤੱਕ ਦਾ ਸਮਾਂ ਦਿੰਦਾ ਹੈ। ਕੁੰਜੀਆਂ Visual Studio, VS Code ਜਾਂ IntelliJ IDEA ਦੇ ਕੀਮੈਪ ਮੁਤਾਬਕ ਹਨ, ਅਤੇ Vim ਮੋਡ ਬੱਸ ਇੱਕ ਸੈਟਿੰਗ ਦੂਰ ਹੈ।</target>
-        <note>accessibility: dd 12</note>
+        <note>accessibility: dd 14</note>
       </trans-unit>
       <trans-unit id="f16690772f4f">
         <source>Easier to see</source>
@@ -2065,62 +2085,62 @@
       <trans-unit id="45a1137a761b">
         <source>Readable contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪੜ੍ਹਨਯੋਗ ਕੰਟ੍ਰਾਸਟ</target>
-        <note>accessibility: dt 13</note>
+        <note>accessibility: dt 15</note>
       </trans-unit>
       <trans-unit id="26b9dd0af1c3">
         <source>Passenger's own theme, dark and light, meets WCAG 2.2 AA wherever it draws: 4.5:1 for words, 3:1 for icons, the caret, focus rings and fields' edges, held by a test.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਦੀ ਆਪਣੀ ਥੀਮ, ਡਾਰਕ ਅਤੇ ਲਾਈਟ, ਜਿੱਥੇ ਵੀ ਕੁਝ ਬਣਾਉਂਦੀ ਹੈ ਉੱਥੇ WCAG 2.2 AA ਪੂਰਾ ਕਰਦੀ ਹੈ: ਸ਼ਬਦਾਂ ਲਈ 4.5:1, ਆਈਕਨਾਂ, ਕਰਸਰ, ਫੋਕਸ ਰਿੰਗਾਂ ਅਤੇ ਫ਼ੀਲਡਾਂ ਦੇ ਕਿਨਾਰਿਆਂ ਲਈ 3:1, ਇੱਕ ਟੈਸਟ ਨਾਲ ਪੱਕਾ ਕੀਤਾ।</target>
-        <note>accessibility: dd 13</note>
+        <note>accessibility: dd 15</note>
       </trans-unit>
       <trans-unit id="faf73cec0083">
         <source>High Contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹਾਈ ਕੰਟ੍ਰਾਸਟ</target>
-        <note>accessibility: dt 14</note>
+        <note>accessibility: dt 16</note>
       </trans-unit>
       <trans-unit id="442adbf817ae">
         <source>A High Contrast theme, dark and light, puts every word at WCAG AAA's 7:1 and every mark and edge at 4.5:1, and takes over while Windows' contrast themes, macOS's Increase contrast or GNOME's High Contrast is on.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹਾਈ ਕੰਟ੍ਰਾਸਟ ਥੀਮ, ਡਾਰਕ ਅਤੇ ਲਾਈਟ, ਹਰ ਸ਼ਬਦ ਨੂੰ WCAG AAA ਦੇ 7:1 'ਤੇ ਅਤੇ ਹਰ ਨਿਸ਼ਾਨ ਅਤੇ ਕਿਨਾਰੇ ਨੂੰ 4.5:1 'ਤੇ ਰੱਖਦੀ ਹੈ, ਅਤੇ ਜਦੋਂ ਤੱਕ Windows ਦੀਆਂ ਕੰਟ੍ਰਾਸਟ ਥੀਮਾਂ, macOS ਦਾ ਕੰਟ੍ਰਾਸਟ ਵਧਾਓ ਜਾਂ GNOME ਦਾ ਹਾਈ ਕੰਟ੍ਰਾਸਟ ਚਾਲੂ ਹੈ, ਤਦ ਤੱਕ ਕਮਾਨ ਸੰਭਾਲਦੀ ਹੈ।</target>
-        <note>accessibility: dd 14</note>
+        <note>accessibility: dd 16</note>
       </trans-unit>
       <trans-unit id="0125fc16b4cf">
         <source>Not by color alone</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਰੰਗ ਨਾਲ ਨਹੀਂ</target>
-        <note>accessibility: dt 15</note>
+        <note>accessibility: dt 17</note>
       </trans-unit>
       <trans-unit id="9dde2acce9b7">
         <source>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its letter. Settings | Accessibility | Colors of states lays a color-blind safe palette over any theme.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਗਲਤੀਆਂ, ਚਿਤਾਵਨੀਆਂ ਅਤੇ ਸੁਝਾਵਾਂ ਹੇਠਾਂ ਵੱਖੋ-ਵੱਖਰੇ ਆਕਾਰਾਂ ਦੀਆਂ ਲਕੀਰਾਂ, ਜੋੜੀਆਂ, ਬਦਲੀਆਂ ਅਤੇ ਕਨਫਲਿਕਟ ਵਾਲੀਆਂ ਲਾਈਨਾਂ ਵੱਖੋ-ਵੱਖਰੇ ਆਕਾਰਾਂ ਨਾਲ ਚਿੰਨ੍ਹਿਤ, ਡਿਫ ਆਪਣੀਆਂ ਲਾਈਨਾਂ 'ਤੇ ਚਿੰਨ੍ਹ ਲਗਾਉਂਦਾ ਹੈ ਅਤੇ ਬਦਲੀ ਫ਼ਾਈਲ ਆਪਣਾ ਅੱਖਰ ਦਿਖਾਉਂਦੀ ਹੈ। ਸੈਟਿੰਗਾਂ | ਪਹੁੰਚਯੋਗਤਾ | ਸਥਿਤੀਆਂ ਦੇ ਰੰਗ ਕਿਸੇ ਵੀ ਥੀਮ 'ਤੇ ਰੰਗ-ਅੰਨ੍ਹੇਪਣ ਲਈ ਸੁਰੱਖਿਅਤ ਪੈਲੇਟ ਰੱਖਦਾ ਹੈ।</target>
-        <note>accessibility: dd 15</note>
+        <note>accessibility: dd 17</note>
       </trans-unit>
       <trans-unit id="54cd982fb2dd">
         <source>Where you are</source>
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਸੀਂ ਕਿੱਥੇ ਹੋ</target>
-        <note>accessibility: dt 16</note>
+        <note>accessibility: dt 18</note>
       </trans-unit>
       <trans-unit id="fe5831e84119">
         <source>The chosen row, the open tab and the open tool window carry an accent mark at 3:1 beside their tinted ground, never the tint alone.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਚੁਣੀ ਕਤਾਰ, ਖੁੱਲ੍ਹੀ ਟੈਬ ਅਤੇ ਖੁੱਲ੍ਹੀ ਟੂਲ ਵਿੰਡੋ ਆਪਣੇ ਰੰਗੇ ਪਿਛੋਕੜ ਦੇ ਨਾਲ 3:1 'ਤੇ ਇੱਕ ਐਕਸੈਂਟ ਨਿਸ਼ਾਨ ਰੱਖਦੀਆਂ ਹਨ, ਸਿਰਫ਼ ਰੰਗਤ ਕਦੇ ਨਹੀਂ।</target>
-        <note>accessibility: dd 16</note>
+        <note>accessibility: dd 18</note>
       </trans-unit>
       <trans-unit id="b05e2520a37f">
         <source>Larger</source>
         <target state="translated" state-qualifier="leveraged-mt">ਵੱਡਾ</target>
-        <note>accessibility: dt 17</note>
+        <note>accessibility: dt 19</note>
       </trans-unit>
       <trans-unit id="bd6d0cce26a8">
         <source>Settings | Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose, completion, cards and Parameter Info showing code at that size too.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੈਟਿੰਗਾਂ | ਦਿੱਖ ਦਾ ਡਿਸਪਲੇ ਸਕੇਲ ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੀ ਸਕੇਲਿੰਗ ਤੋਂ ਉੱਪਰ ਪੂਰਾ ਇੰਟਰਫੇਸ ਵੱਡਾ ਦਿਖਾਉਂਦਾ ਹੈ, ਅਤੇ ਕੋਡ ਦਾ ਆਕਾਰ ਅਤੇ ਫੌਂਟ ਤੁਹਾਡੀ ਪਸੰਦ ਦੇ ਹਨ; ਕੰਪਲੀਸ਼ਨ, ਕਾਰਡ ਅਤੇ ਪੈਰਾਮੀਟਰ ਜਾਣਕਾਰੀ ਵੀ ਕੋਡ ਉਸੇ ਆਕਾਰ ਵਿੱਚ ਦਿਖਾਉਂਦੇ ਹਨ।</target>
-        <note>accessibility: dd 17</note>
+        <note>accessibility: dd 19</note>
       </trans-unit>
       <trans-unit id="b3ee96c93ce5">
         <source>Steady</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਥਿਰ</target>
-        <note>accessibility: dt 18</note>
+        <note>accessibility: dt 20</note>
       </trans-unit>
       <trans-unit id="c50c68ef10ca">
         <source>Passenger follows your system's motion and caret settings on macOS, Windows and GNOME: with less motion asked, flings, the working ring and progress bars hold still, and carets stay steady or blink at your rate. Caret width sets how broad the caret is, the terminal's cursor too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger, macOS, Windows ਅਤੇ GNOME 'ਤੇ ਤੁਹਾਡੇ ਸਿਸਟਮ ਦੀਆਂ ਹਿਲਜੁਲ ਅਤੇ ਕਰਸਰ ਸੈਟਿੰਗਾਂ ਦੀ ਪਾਲਣਾ ਕਰਦਾ ਹੈ: ਘੱਟ ਹਿਲਜੁਲ ਮੰਗਣ 'ਤੇ ਫਲਿੰਗ, ਵਰਕਿੰਗ ਰਿੰਗ ਅਤੇ ਪ੍ਰੋਗਰੈੱਸ ਬਾਰਾਂ ਸਥਿਰ ਰਹਿੰਦੀਆਂ ਹਨ, ਅਤੇ ਕਰਸਰ ਸਥਿਰ ਰਹਿੰਦੇ ਹਨ ਜਾਂ ਤੁਹਾਡੀ ਰਫ਼ਤਾਰ ਨਾਲ ਝਪਕਦੇ ਹਨ। ਕਰਸਰ ਦੀ ਚੌੜਾਈ ਤੈਅ ਕਰਦੀ ਹੈ ਕਿ ਕਰਸਰ ਕਿੰਨਾ ਚੌੜਾ ਹੋਵੇ, ਟਰਮੀਨਲ ਦਾ ਕਰਸਰ ਵੀ।</target>
-        <note>accessibility: dd 18</note>
+        <note>accessibility: dd 20</note>
       </trans-unit>
       <trans-unit id="1c72c41be34d">
         <source>Not there yet</source>
