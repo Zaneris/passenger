@@ -1064,23 +1064,24 @@ public sealed partial class EditorArea : UserControl
 
     /// <summary>Saves every changed file, but those <paramref name="waiting"/> on a question; whether all were written. A
     /// file whose folder another program moved or deleted is left unsaved but for the person's Save All (<paramref
-    /// name="asked"/>), so an autosave never brings that folder back.</summary>
+    /// name="asked"/>), so an autosave never brings that folder back; one the window left that folder with, by that too.</summary>
     public bool SaveAll(IReadOnlySet<OpenDocument>? waiting = null, bool asked = false)
     {
         bool all = true;
         foreach (OpenDocument document in documents.Where(d => d.IsModified && waiting?.Contains(d) != true).ToList())
         {
-            all &= TrySave(document, asked: asked) is null;
+            // The banner over it says so already, but to a Save All.
+            all &= (asked || !IsLeft(document)) && TrySave(document, asked: asked && !IsLeft(document)) is null;
         }
         return all;
     }
 
     /// <summary>Saves every changed file as <see cref="SaveAll"/> does: null once each was written, else why the first that
-    /// could not be was not, naming it.</summary>
+    /// could not be was not, naming it. One left behind by a folder gone is none a build or Git here would read.</summary>
     public Words? SaveAllSaying()
     {
         Words? unsaved = null;
-        foreach (OpenDocument document in documents.Where(d => d.IsModified).ToList())
+        foreach (OpenDocument document in documents.Where(d => d.IsModified && !IsLeft(d)).ToList())
         {
             if (TrySave(document) is { } why)
             {
@@ -1159,6 +1160,14 @@ public sealed partial class EditorArea : UserControl
         }
         return refused;
     }
+
+    /// <summary>The files open as their folder was removed, each with that folder once the window left it, null while it may
+    /// come back. Something of it may be left on disk, as Windows leaves what a program holds: such a file is written there
+    /// only by its own Save, as one whose folder is not there is.</summary>
+    public Dictionary<OpenDocument, string?> LeftBehind { get; } = [];
+
+    /// <summary>Whether a file stays open with its folder gone and left, a banner saying so: no part of what is open now.</summary>
+    private bool IsLeft(OpenDocument document) => LeftBehind.GetValueOrDefault(document) is not null;
 
     /// <summary>What the status bar says while saves of these files are still landing.</summary>
     public static Words Waiting(IReadOnlyCollection<string> paths) => EditorWords.WaitingToBeSaved(string.Join(", ", paths.Select(Path.GetFileName)));
@@ -1250,6 +1259,12 @@ public sealed partial class EditorArea : UserControl
         {
             return null;
         }
+        if (!asked && LeftBehind.ContainsKey(document))
+        {
+            Words gone = new FolderGoneException(Path.GetDirectoryName(document.Path)!).Why;
+            SaveFailed?.Invoke(this, EditorWords.CouldNotBeSaved(document.Name, gone));
+            return gone;
+        }
         // Over what another program holds only as the person asked, or let it (ClearAsync).
         if (!writtenOver.Remove(document.Path) && !asked && HeldElsewhere(document.Path) is { } elsewhere)
         {
@@ -1265,6 +1280,7 @@ public sealed partial class EditorArea : UserControl
             // The carets of the editor showing it, whose lines keep the whitespace a save would trim.
             EditorGroup? showing = activeGroup.Has(document) ? activeGroup : AllGroups.FirstOrDefault(g => g.Has(document));
             document.Save(showing?.SelectionsOf(document), makeFolder: asked, overDisk: overDisk);
+            LeftBehind.Remove(document);
             return null;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -1439,9 +1455,10 @@ public sealed partial class EditorArea : UserControl
     }
 
     /// <summary>Closes every file, those held too, each saved first, and every diff's tab; false when a file could not be
-    /// saved, and stays open. The editor windows go with their last tabs, and the tabs Reopen Closed Tab had, which were
+    /// saved, and stays open, those after it too unless <paramref name="keepUnsaved"/>, their folder gone, when each that
+    /// could be saved closes. The editor windows go with their last tabs, and the tabs Reopen Closed Tab had, which were
     /// the folder's.</summary>
-    public bool CloseAll()
+    public bool CloseAll(bool keepUnsaved = false)
     {
         ClosingAll = true;
         try
@@ -1454,15 +1471,17 @@ public sealed partial class EditorArea : UserControl
             {
                 Close(diff, forGood: true);
             }
+            bool all = true;
             foreach (OpenDocument document in documents.ToList())
             {
-                if (!Close(document, forGood: true))
+                all &= Close(document, forGood: true);
+                if (!all && !keepUnsaved)
                 {
                     return false;
                 }
             }
             closedTabs.Clear();
-            return true;
+            return all;
         }
         finally
         {

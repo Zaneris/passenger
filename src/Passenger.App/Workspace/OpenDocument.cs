@@ -1827,6 +1827,13 @@ public sealed class OpenDocument : Observable
         return false;
     }
 
+    /// <summary>Takes the text as unsaved again: what its last save wrote is gone, or lies where nobody will look.</summary>
+    public void TakeUnsaved()
+    {
+        Text.MarkUnsaved();
+        Raise(nameof(IsModified));
+    }
+
     /// <summary>Takes how the file is stored now, unless that is what it has already in all but name (ASCII reads as
     /// UTF-8 but is the same bytes in Latin-1), so the next save writes it the same way.</summary>
     private void StoreAs(FileText file)

@@ -19,6 +19,10 @@ public partial class MainWindow
     /// <summary>What the Welcome screen says (a recent one gone, a file that would not open), kept while it is not made.</summary>
     private Words? welcomeSays;
 
+    /// <summary>What the Welcome screen says of the window's folder gone, and the worktrees it offers for it, under their
+    /// heading; kept while it is not made.</summary>
+    private (Words? Gone, Words? Heading, IReadOnlyList<Vcs.WorktreeRow> Rows) welcomeLeft = (null, null, []);
+
     /// <summary>Why the Welcome screen's New Solution greys, as the action does; null where it runs. Kept while it is not made.</summary>
     private string? newSolutionWhyNot;
 
@@ -81,8 +85,10 @@ public partial class MainWindow
         made.Chosen += (_, row) => OpenRecent(row.Path);
         made.RemoveRequested += (_, row) => ForgetRecent(row.Path);
         made.RevealRequested += (_, row) => ShowInFileManager(row.Path);
+        made.WorktreeChosen += (_, row) => TakeWorktree(row, newWindow: false);
         made.Show(RecentSolutions);
         made.Say(welcomeSays);
+        made.Offer(welcomeLeft.Gone, welcomeLeft.Heading, welcomeLeft.Rows);
         GreyNewSolution(made);
         return made;
     }
@@ -92,6 +98,14 @@ public partial class MainWindow
     {
         welcomeSays = text;
         welcome?.Say(text);
+    }
+
+    /// <summary>What the Welcome screen says of the window's folder gone and offers for it, now where it is made and as it is
+    /// made next, until another folder opens.</summary>
+    private void LeftOnWelcome(Words? gone, Words? heading, IReadOnlyList<Vcs.WorktreeRow> rows)
+    {
+        welcomeLeft = (gone, heading, rows);
+        welcome?.Offer(gone, heading, rows);
     }
 
     /// <summary>The Welcome screen's New Solution greys as the action does, saying why on its tip.</summary>

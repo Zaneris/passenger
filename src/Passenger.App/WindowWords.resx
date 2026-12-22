@@ -2245,6 +2245,18 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>Hide</value>
     <comment>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</comment>
   </data>
+  <data name="WorktreeGone" xml:space="preserve">
+    <value>The worktree {name} is gone: {path} no longer exists</value>
+    <comment>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</comment>
+  </data>
+  <data name="KeptUnsaved" xml:space="preserve">
+    <value>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</value>
+    <comment>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</comment>
+  </data>
+  <data name="SaveElsewhere" xml:space="preserve">
+    <value>Save Elsewhere…</value>
+    <comment>A link of the banner over files whose folder was removed from disk: asks where to save the file in front, then writes it there. Also, less the "…", the title of the system's panel that asks and the name Undo gives the change.</comment>
+  </data>
   <data name="PartOfSolutionAbove" xml:space="preserve">
     <value>This folder is part of {solution}, in a folder above. Usage counts, Find Usages and builds here see only this folder.</value>
     <comment>A banner over the window's middle where the folder open is part of a solution in a folder above it, which names its projects; {solution} is the solution's file name (Shop.slnx). Only what the folder holds is read, so counts and builds miss the solution's other projects.</comment>

@@ -1749,6 +1749,11 @@
     <Style Selector="ListBox.welcomeList">
         <Setter Property="Padding" Value="0" />
     </Style>
+    <!-- The worktrees offered over them: five rows and half the next, so more are seen to follow. -->
+    <Style Selector="ListBox.welcomeWorktrees">
+        <Setter Property="MaxHeight" Value="242" />
+        <Setter Property="Margin" Value="0,0,0,32" />
+    </Style>
     <Style Selector="app|ShrinkingRow.welcomeRow">
         <Setter Property="Height" Value="44" />
     </Style>

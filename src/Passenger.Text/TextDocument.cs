@@ -413,6 +413,13 @@ public sealed class TextDocument
         savedAt = Place;
     }
 
+    /// <summary>Takes the text as saved nowhere, no undo or redo coming back to where it was.</summary>
+    public void MarkUnsaved()
+    {
+        saved = TextSnapshot.From(saved.ToString());
+        savedAt = Nowhere;
+    }
+
     /// <summary>Where the text was last loaded or saved, which <see cref="MarkSaved(SaveMark)"/> puts back.</summary>
     public SaveMark LastSave => new(saved, savedAt);
 

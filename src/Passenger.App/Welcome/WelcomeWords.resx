@@ -85,6 +85,18 @@ The solutions, projects and folders you open are listed here</value>
     <value>Missing</value>
     <comment>A recent solution's mark where its file or folder is gone.</comment>
   </data>
+  <data name="OtherWorktrees" xml:space="preserve">
+    <value>Other worktrees of {repository}</value>
+    <comment>The Welcome page's heading over a Git repository's worktrees to open, where the worktree the window showed was removed from disk; {repository} is the repository's folder name.</comment>
+  </data>
+  <data name="MainWorktree" xml:space="preserve">
+    <value>Main worktree</value>
+    <comment>At the end of a worktree's row on the Welcome page: the repository's main one, which holds the repository itself.</comment>
+  </data>
+  <data name="Worktree" xml:space="preserve">
+    <value>Worktree</value>
+    <comment>At the end of a worktree's row on the Welcome page: one linked to the repository, in a folder of its own.</comment>
+  </data>
   <data name="SolutionFilter" xml:space="preserve">
     <value>Solution Filter</value>
     <comment>What a recent path opens as.</comment>

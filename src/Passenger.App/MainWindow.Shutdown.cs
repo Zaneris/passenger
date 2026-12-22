@@ -76,11 +76,11 @@ public partial class MainWindow
             ("Discord", EndDiscord()));
     }
 
-    /// <summary>Close Solution: its changed files saved as closing the window saves them (one that cannot be keeps it
-    /// open), its editors and layout kept with it, all it runs ended, and the Welcome screen in the editors' place; a
-    /// program Hot Reload changed that this would stop is asked about first, the solution closed once it has stopped
-    /// (<see cref="StopHeldAskedAsync"/>), as are the containers of runs Detach let go of (<see cref="LetGoAskedAsync"/>).
-    /// Null once it is closed, else why not.</summary>
+    /// <summary>Close Solution: its changed files saved as closing the window saves them (one that cannot be keeps it open;
+    /// its folder gone, stays open alone), its editors and layout kept with it, all it runs ended, the Welcome screen in the
+    /// editors' place; a program Hot Reload changed that this would stop is asked about first, the solution closed once it
+    /// has stopped (<see cref="StopHeldAskedAsync"/>), as are the containers of runs Detach let go of
+    /// (<see cref="LetGoAskedAsync"/>). Null once it is closed, else why not.</summary>
     public Words? CloseSolution()
     {
         UiThread.Check();
@@ -88,7 +88,9 @@ public partial class MainWindow
         {
             return Refusals.NoFolder;
         }
-        if (HeldByLeaving() is { Count: > 0 } held)
+        GoneFolder? left = goneFrom == session ? goneFolder : null;
+        // Nobody is at an agent's own IDE to ask, and its folder's going is no agent's doing to refuse.
+        if ((left is null || !AgentsOwn) && HeldByLeaving() is { Count: > 0 } held)
         {
             IdeErrors.Observe(CloseSolutionAskedAsync(held));
             return HeldWords(held, LeavingSolution);
@@ -103,25 +105,32 @@ public partial class MainWindow
             IdeErrors.Observe(CloseSolutionDatabaseAsync());
             return WindowWords.ClosesOnceDatabaseAnswered;
         }
-        if (!Autosave())
+        if (left is null && !Autosave())
         {
             Words unsaved = WindowWords.SolutionNotClosedUnsaved;
             status.Text = unsaved;
             return unsaved;
         }
-        Remember(AskedAt());
+        if (left is null)
+        {
+            Remember(AskedAt());
+        }
         ForgetOpen();
         if (keepsWorkspace)
         {
             KeepDock();
         }
-        if (!LeaveFolder())
+        if (left is not null)
+        {
+            LeaveBehind(went.Path);
+        }
+        if (!LeaveFolder(gone: left is not null))
         {
             Words open = WindowWords.SolutionNotClosed;
             status.Text = open;
             return open;
         }
-        EndSession();
+        EndSession(gone: left is not null);
         AgentsGoTo(null, null);
         ProjectName[ShownWords.TextProperty] = WindowWords.NoSolution;
         ProjectBadge.IsVisible = false;
@@ -129,7 +138,14 @@ public partial class MainWindow
         Editors.ShowWelcome(Welcome);
         ShowRecent();
         UpdateStatus();
-        Welcome.FocusSearch();
+        if (left is not null)
+        {
+            ShowLeft(left);
+        }
+        if (Editors.Documents.Count == 0 && terminal?.IsKeyboardFocusWithin != true)
+        {
+            Welcome.FocusSearch();
+        }
         return null;
     }
 

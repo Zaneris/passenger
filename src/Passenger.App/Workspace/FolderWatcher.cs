@@ -33,6 +33,10 @@ public sealed record FolderChanges(IReadOnlySet<string> Paths, bool Structure, b
     /// place where nothing else changed: the open files are each looked at, as few as they are.</summary>
     public bool Overflowed { get; init; }
 
+    /// <summary>Whether the folder watched was itself gone as the changes were gathered, or had been, its watch ended with it:
+    /// every file in it went, and what else changed is not known (<see cref="WatchedTree.Returned"/>).</summary>
+    public bool Gone { get; init; }
+
     /// <summary>Whether a project's launch profiles (its <c>launchSettings.json</c>, a file-based program's <c>.run.json</c>)
     /// or the solution's (<c>.slnLaunch</c>, its <c>.user</c>) were among the files: the run configurations are made of them,
     /// and nothing the solution or the Explorer shows is.</summary>
@@ -366,13 +370,14 @@ public sealed class FolderWatcher : WatchedTree
             ComeOrGone = new HashSet<string>(comeOrGone, StringComparer.Ordinal),
             Lost = lost,
             Overflowed = overflowed,
+            Gone = TakeTopWent() | !Directory.Exists(folder),
             LaunchProfiles = launchProfiles,
         };
         paths.Clear();
         restored.Clear();
         comeOrGone.Clear();
         projects = launchProfiles = git = false;
-        return changes.Paths.Count > 0 || changes.Restored.Count > 0 || changes.Git || changes.Overflowed ? changes : null;
+        return changes.Paths.Count > 0 || changes.Restored.Count > 0 || changes.Git || changes.Overflowed || changes.Gone ? changes : null;
     }
 
     /// <summary>On the UI thread below input, as a load's writes into every project's obj make a stream of them, unless the

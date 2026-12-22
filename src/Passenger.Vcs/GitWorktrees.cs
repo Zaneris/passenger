@@ -30,25 +30,34 @@ public sealed partial class Git
 {
     /// <summary>The repository's working trees, the main one first, as git lists them, each linked one with when it was
     /// made (<see cref="Worktrees.Made"/>).</summary>
-    public async Task<IReadOnlyList<WorktreeInfo>> WorktreesAsync()
+    public Task<IReadOnlyList<WorktreeInfo>> WorktreesAsync() => DatedAsync(Root, CommonDir);
+
+    /// <summary>The working trees of the repository kept in <paramref name="common"/> (<see cref="CommonDir"/>), as
+    /// <see cref="WorktreesAsync()"/> lists them from one: asked where the one it was read from is gone. None where git
+    /// cannot say, the repository gone too.</summary>
+    public static Task<IReadOnlyList<WorktreeInfo>> WorktreesAsync(string common) => DatedAsync(common, common);
+
+    private static async Task<IReadOnlyList<WorktreeInfo>> DatedAsync(string from, string common)
     {
-        IReadOnlyList<WorktreeInfo> read = (await WorktreesListedAsync()).Listed;
+        IReadOnlyList<WorktreeInfo> read = (await ListedAsync(from)).Listed;
         if (read.Count == 0)
         {
             return [];
         }
         return await BackgroundWork.Run<IReadOnlyList<WorktreeInfo>>(() =>
         {
-            IReadOnlyDictionary<string, DateTimeOffset> made = Worktrees.Made(CommonDir);
+            IReadOnlyDictionary<string, DateTimeOffset> made = Worktrees.Made(common);
             return [.. read.Select(w => made.TryGetValue(System.IO.Path.GetFullPath(w.Folder), out DateTimeOffset at) ? w with { Made = at } : w)];
         });
     }
 
     /// <summary>The repository's working trees as git lists them, with no dates, and why git listed none where it failed.</summary>
-    public async Task<(IReadOnlyList<WorktreeInfo> Listed, Words? Unread)> WorktreesListedAsync()
+    public Task<(IReadOnlyList<WorktreeInfo> Listed, Words? Unread)> WorktreesListedAsync() => ListedAsync(Root);
+
+    private static async Task<(IReadOnlyList<WorktreeInfo> Listed, Words? Unread)> ListedAsync(string from)
     {
         // Lines, not -z, which git 2.36 brought.
-        GitResult listed = await RunAsync(Root, ["worktree", "list", "--porcelain"]);
+        GitResult listed = await RunAsync(from, ["worktree", "list", "--porcelain"]);
         return listed.Succeeded ? (Worktrees.Read(listed.Output), null) : ([], listed.Said);
     }
 

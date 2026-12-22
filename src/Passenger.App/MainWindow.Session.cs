@@ -254,11 +254,12 @@ public partial class MainWindow
     }
 
     /// <summary>What the open folder had in the window goes, kept with it in the store first: its editors close, each saved
-    /// (false, the rest left open, when one cannot be), and the editors' undo across files with them.</summary>
-    private bool LeaveFolder()
+    /// (false, the rest left open, when one cannot be; with the folder <paramref name="gone"/>, only those left open), and the
+    /// editors' undo across files with them.</summary>
+    private bool LeaveFolder(bool gone = false)
     {
         KeepWorkspace();
-        if (!Editors.CloseAll())
+        if (!Editors.CloseAll(keepUnsaved: gone) && !gone)
         {
             return false;
         }
@@ -268,13 +269,14 @@ public partial class MainWindow
 
     /// <summary>Ends the session left: programs and builds at once, the debugger, the tests and the folder's terminals as
     /// asked, then its language server; a session with no folder takes its place, the window's views of the folder
-    /// emptied and its documents in the store let go, and its end is what the next folder waits for.</summary>
-    private void EndSession()
+    /// emptied and its documents in the store let go, and its end is what the next folder waits for. The terminals stay where
+    /// the folder is <paramref name="gone"/>: what removed it, an agent perhaps, may be running in one.</summary>
+    private void EndSession(bool gone = false)
     {
         ProjectSession leaving = session;
         IdeErrors.Write($"Closed {leaving.Folder}");
         Task terminals = Task.CompletedTask;
-        if (terminal is { Tabs.Count: > 0 })
+        if (!gone && terminal is { Tabs.Count: > 0 })
         {
             Dock.Hide(ToolWindowIds.Terminal);
             terminals = terminal.CloseAllAsync();
@@ -533,6 +535,7 @@ public partial class MainWindow
         BindBuildConfigurations(next);
         BindMobile(next);
         BindSolutionAbove(next);
+        BindFolderGone(next);
     }
 
     /// <summary>A session's debugger in the window: what it asks to run, what it says, where it stops and the toolbar's

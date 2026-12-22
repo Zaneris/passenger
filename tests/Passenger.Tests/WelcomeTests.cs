@@ -166,7 +166,7 @@ public sealed class WelcomeTests : IClassFixture<WelcomeTests.Workspaces>, IDisp
         Ui.Press(window, "DOWN");
         Assert.Equal(Name(alpha), window.Welcome.Selected?.Name);
         // Enter on the row a click gave the keys opens it, as Enter in the search does.
-        ListBox list = window.Welcome.GetVisualDescendants().OfType<ListBox>().Single();
+        ListBox list = window.Welcome.GetVisualDescendants().OfType<ListBox>().Single(l => l.IsVisible);
         Ui.Click(Ui.Row(list, window.Welcome.Selected!));
         Ui.Press(window, "ENTER");
         Assert.True(window.Folder == PathNames.Canonical(alpha), $"Down and Enter on {Name(alpha)}'s row opened {window.Folder ?? "nothing"}");

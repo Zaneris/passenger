@@ -2806,6 +2806,21 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">छिपाएँ</target>
         <note>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</note>
       </trans-unit>
+      <trans-unit id="WorktreeGone">
+        <source>The worktree {name} is gone: {path} no longer exists</source>
+        <target state="translated" state-qualifier="leveraged-mt">worktree {name} अब नहीं है: {path} अब मौजूद नहीं है</target>
+        <note>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</note>
+      </trans-unit>
+      <trans-unit id="KeptUnsaved">
+        <source>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} अब मौजूद नहीं है। यहाँ अभी भी खुली एक फ़ाइल में ऐसे बदलाव हैं जो सहेजे नहीं गए: उन्हें रखने के लिए फ़ाइल को कहीं और सहेजें।} other {{path} अब मौजूद नहीं है। यहाँ अभी भी खुली # फ़ाइलों में ऐसे बदलाव हैं जो सहेजे नहीं गए: उन्हें रखने के लिए फ़ाइलों को कहीं और सहेजें।}}</target>
+        <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
+      </trans-unit>
+      <trans-unit id="SaveElsewhere">
+        <source>Save Elsewhere…</source>
+        <target state="translated" state-qualifier="leveraged-mt">कहीं और सहेजें…</target>
+        <note>A link of the banner over files whose folder was removed from disk: asks where to save the file in front, then writes it there. Also, less the "…", the title of the system's panel that asks and the name Undo gives the change.</note>
+      </trans-unit>
       <trans-unit id="PartOfSolutionAbove">
         <source>This folder is part of {solution}, in a folder above. Usage counts, Find Usages and builds here see only this folder.</source>
         <target state="translated" state-qualifier="leveraged-mt">यह फ़ोल्डर ऊपर के एक फ़ोल्डर में {solution} का हिस्सा है। यहाँ उपयोग की गिनती, उपयोग ढूँढें और बिल्ड केवल इसी फ़ोल्डर को देखते हैं।</target>

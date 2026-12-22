@@ -11,7 +11,7 @@ namespace Passenger.App;
 /// <summary>Changes made outside the IDE, seen at once: the Explorer, Go to File, Git and the open files follow what
 /// another program does in the folder, a solution changed on disk is read again and a project evaluated again, an open
 /// file with unsaved edits that changed on disk asks which to keep (File Cache Conflict), and a project's folder deleted
-/// while the project host builds it ends that host.</summary>
+/// while the project host builds it ends that host. The folder itself gone is <see cref="FolderGoes"/>'s.</summary>
 public partial class MainWindow
 {
     /// <summary>How long an open file found gone has to come back before it is taken for deleted: Git's checkout and
@@ -127,7 +127,7 @@ public partial class MainWindow
     {
         session.Secrets.LookAgain();
         session.StaleAnalyzers.LookAgain();
-        return Task.WhenAll(session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
+        return Task.WhenAll(SeekFolderAsync(), session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
             session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask, conventions.LookAgainAsync());
     }
 
@@ -139,7 +139,7 @@ public partial class MainWindow
 
     private void OnFolderChanged(FolderChanges changes)
     {
-        if (session.Folder is not { } folder)
+        if (session.Folder is not { } folder || FolderGoes(changes))
         {
             return;
         }
@@ -470,7 +470,7 @@ public partial class MainWindow
                 {
                     FollowDisk(document);
                 }
-                else if (!document.IsModified)
+                else if (!document.IsModified && !WentWithSave(document))
                 {
                     Editors.CloseDeleted(document);
                 }

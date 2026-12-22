@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -7,6 +8,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using Passenger.App.ToolWindows;
+using Passenger.App.Vcs;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
@@ -18,13 +20,17 @@ namespace Passenger.App.Welcome;
 /// Solution, Open Solution, Open Folder, Open File and Clone Repository, and the folders, solutions and projects opened
 /// lately (each with what it opens as), newest first and narrowed as a search is typed. Up and Down
 /// choose one from the search box or the list, Enter opens it, and Delete (Backspace on the Mac) or its menu removes it.
-/// One gone from disk is marked, and the window says so when it is opened (<see cref="Say"/>).</summary>
+/// One gone from disk is marked, and the window says so when it is opened (<see cref="Say"/>). Where the window's own
+/// folder went, that is said at the top, over the other worktrees of its repository (<see cref="Offer"/>).</summary>
 public sealed class WelcomeView : UserControl
 {
     private readonly TextBox search;
     private readonly ListBox list;
     private readonly EmptyState empty;
     private readonly TextBlock notice;
+    private readonly TextBlock left;
+    private readonly TextBlock offered;
+    private readonly ListBox worktrees;
     private IReadOnlyList<RecentRow> all = [];
 
     public WelcomeView()
@@ -100,9 +106,24 @@ public sealed class WelcomeView : UserControl
             ListMenus.Remove(WelcomeWords.RemoveFromRecent, () => RemoveRequested?.Invoke(this, chosen)),
         ]);
         empty = new EmptyState();
+        left = new WrappingWords { IsVisible = false, Margin = new Thickness(0, 0, 0, Gaps.Wide) };
+        left.Bind(TextBlock.ForegroundProperty, left.GetResourceObservable(TokenKeys.Warning));
+        offered = new WrappingWords { Classes = { StyleClasses.WelcomeSection }, IsVisible = false, Margin = new Thickness(0, 0, 0, Gaps.Normal) };
+        worktrees = new ListBox { Classes = { StyleClasses.Tree, StyleClasses.WelcomeList, StyleClasses.WelcomeWorktrees }, IsVisible = false };
+        ReusedRows.Use(worktrees, WorktreeRow);
+        ListKeys.Act(worktrees, new ListActs
+        {
+            Open = () =>
+            {
+                if (worktrees.SelectedItem is WorktreeRow chosen)
+                {
+                    WorktreeChosen?.Invoke(this, chosen);
+                }
+            },
+        });
 
         Page page = new() { Classes = { StyleClasses.WelcomePage } };
-        foreach (Control top in (Control[])[hero, actions, bar, notice])
+        foreach (Control top in (Control[])[hero, left, offered, worktrees, actions, bar, notice])
         {
             DockPanel.SetDock(top, Dock.Top);
             page.Children.Add(top);
@@ -198,6 +219,9 @@ public sealed class WelcomeView : UserControl
     /// <summary>A recent folder or solution to show in the file manager.</summary>
     public event EventHandler<RecentRow>? RevealRequested;
 
+    /// <summary>One of the worktrees offered (<see cref="Offer"/>), by Enter or a double-click.</summary>
+    public event EventHandler<WorktreeRow>? WorktreeChosen;
+
     /// <summary>The New Solution button, for a click on it.</summary>
     public Button NewSolutionButton { get; }
 
@@ -212,6 +236,9 @@ public sealed class WelcomeView : UserControl
 
     /// <summary>The row Enter opens.</summary>
     public RecentRow? Selected => list.SelectedItem as RecentRow;
+
+    /// <summary>What the screen says of the window's folder gone.</summary>
+    public string? Left => left.IsVisible ? left.Text : null;
 
     /// <summary>What the screen says of the last one opened, when it could not be.</summary>
     public string? Notice => notice.IsVisible ? notice.Text : null;
@@ -232,6 +259,26 @@ public sealed class WelcomeView : UserControl
     {
         notice[ShownWords.TextProperty] = text;
         notice.IsVisible = text is not null;
+    }
+
+    /// <summary>The worktrees offered, in the order shown.</summary>
+    public IReadOnlyList<WorktreeRow> Offered => worktrees.ItemsSource as IReadOnlyList<WorktreeRow> ?? [];
+
+    /// <summary>Says that the window's folder is <paramref name="gone"/>, and offers the other worktrees of the repository it
+    /// was in under <paramref name="heading"/>, the first chosen and given the keys the empty search had; none hides them.</summary>
+    public void Offer(Words? gone, Words? heading, IReadOnlyList<WorktreeRow> rows)
+    {
+        left[ShownWords.TextProperty] = gone;
+        left.IsVisible = gone is not null;
+        offered[ShownWords.TextProperty] = heading;
+        ShownWords.Set(worktrees, AutomationProperties.NameProperty, heading);
+        offered.IsVisible = worktrees.IsVisible = rows.Count > 0;
+        worktrees.ItemsSource = rows;
+        worktrees.SelectedIndex = rows.Count > 0 ? 0 : -1;
+        if (rows.Count > 0 && search.IsKeyboardFocusWithin && Query.Length == 0)
+        {
+            Dispatcher.UIThread.Post(() => ListKeys.Hold(worktrees), DispatcherPriority.Loaded);
+        }
     }
 
     /// <summary>The keys go to the search, as the screen opens.</summary>
@@ -269,9 +316,18 @@ public sealed class WelcomeView : UserControl
         }
     }
 
-    /// <summary>A recent solution's row: its initials' badge, its name over where it is, its kind, and Missing for one no
-    /// longer on disk, its name and badge muted.</summary>
-    private static Control Row()
+    /// <summary>A recent solution's row, its kind at its end, Missing for one no longer on disk.</summary>
+    private static Control Row() => Row<RecentRow>(row => (row.Name, Words.Verbatim(row.Name), row.Shown, Kind(row.Path), row.Missing));
+
+    /// <summary>A worktree's row: what it has checked out over where it is, its main one or one another window shows said at
+    /// its end.</summary>
+    private static Control WorktreeRow() => Row<WorktreeRow>(row => (row.Worktree.Name, row.Label, RecentRow.Home(row.Worktree.Folder),
+        row.Elsewhere ? VcsWords.OpenInAnotherWindow : row.Worktree.IsMain ? WelcomeWords.MainWorktree : WelcomeWords.Worktree, false));
+
+    /// <summary>A row of the page's lists: the badge of the initials of what it is called, its name over where it is, its
+    /// kind, and Missing for one no longer on disk, its name and badge muted.</summary>
+    private static Control Row<T>(Func<T, (string Called, Words Name, string Where, Words Kind, bool Missing)> read)
+        where T : class
     {
         Border badge = Tags.Initials(out TextBlock letters);
         TextBlock name = new() { Classes = { StyleClasses.WelcomeRowName }, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -287,15 +343,16 @@ public sealed class WelcomeView : UserControl
         ShrinkingRow.SetKeepsWidth(gone, true);
         StackPanel named = new() { VerticalAlignment = VerticalAlignment.Center, Spacing = Gaps.Hair, Children = { name, where } };
         ShrinkingRow line = new() { Classes = { StyleClasses.WelcomeRow }, Children = { badge, named, kind, gone } };
-        return line.Showing<RecentRow>(row =>
+        return line.Showing<T>(shown =>
         {
-            letters.Text = MainWindow.Initials(row.Name);
-            badge.Classes.Set(StyleClasses.Missing, row.Missing);
-            name.Text = row.Name;
-            name.Classes.Set(StyleClasses.Muted, row.Missing);
-            where.Text = row.Shown;
-            gone.IsVisible = row.Missing;
-            ShownWords.Set(Tags.WordsOf(kind), TextBlock.TextProperty, Kind(row.Path));
+            (string called, Words said, string at, Words sort, bool missing) = read(shown);
+            letters.Text = MainWindow.Initials(called);
+            badge.Classes.Set(StyleClasses.Missing, missing);
+            ShownWords.Set(name, TextBlock.TextProperty, said);
+            name.Classes.Set(StyleClasses.Muted, missing);
+            where.Text = at;
+            gone.IsVisible = missing;
+            ShownWords.Set(Tags.WordsOf(kind), TextBlock.TextProperty, sort);
         });
     }
 

@@ -2806,6 +2806,21 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
         <target state="translated" state-qualifier="leveraged-mt">Ausblenden</target>
         <note>A link of a banner over the window's middle (.NET, the mobile projects' needs): hides what it says in every window until it says something else.</note>
       </trans-unit>
+      <trans-unit id="WorktreeGone">
+        <source>The worktree {name} is gone: {path} no longer exists</source>
+        <target state="translated" state-qualifier="leveraged-mt">Der Worktree {name} ist weg: {path} ist nicht mehr vorhanden</target>
+        <note>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</note>
+      </trans-unit>
+      <trans-unit id="KeptUnsaved">
+        <source>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} ist nicht mehr vorhanden. Eine hier noch geöffnete Datei hat nicht gespeicherte Änderungen: Speichern Sie sie an einem anderen Ort, um sie zu behalten.} other {{path} ist nicht mehr vorhanden. # hier noch geöffnete Dateien haben nicht gespeicherte Änderungen: Speichern Sie sie an einem anderen Ort, um sie zu behalten.}}</target>
+        <note>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</note>
+      </trans-unit>
+      <trans-unit id="SaveElsewhere">
+        <source>Save Elsewhere…</source>
+        <target state="translated" state-qualifier="leveraged-mt">An anderem Ort speichern…</target>
+        <note>A link of the banner over files whose folder was removed from disk: asks where to save the file in front, then writes it there. Also, less the "…", the title of the system's panel that asks and the name Undo gives the change.</note>
+      </trans-unit>
       <trans-unit id="PartOfSolutionAbove">
         <source>This folder is part of {solution}, in a folder above. Usage counts, Find Usages and builds here see only this folder.</source>
         <target state="translated" state-qualifier="leveraged-mt">Dieser Ordner gehört zu {solution} in einem übergeordneten Ordner. Verwendungszähler, Verwendungen suchen und Builds sehen hier nur diesen Ordner.</target>

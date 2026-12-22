@@ -52,15 +52,14 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Open Worktree…: the repository's worktrees to choose from, each by what it has checked out with its folder's
-    /// name beside it, this window's first and marked so, then the last used first (opened in Passenger, else made), one
-    /// another window shows saying so and, chosen, bringing that window forward (<see cref="ShownElsewhere"/>); another opens
-    /// through <see cref="OpenWorktree"/>, in a window of its own where asked (<see cref="WorktreesPopup.InNewWindow"/>), and
-    /// Delete removes the one chosen as Remove Worktree… does. Null, said, with no other worktree or the action under way.</summary>
+    /// <summary>Open Worktree…: the repository's worktrees, or those left of the one a folder now gone was in, to choose from,
+    /// each by what it has checked out with its folder's name beside it, in <see cref="WorktreeRow.Ordered"/>'s order; one
+    /// chosen opens (<see cref="TakeWorktree"/>), in a window of its own where asked (<see cref="WorktreesPopup.InNewWindow"/>),
+    /// and Delete removes it as Remove Worktree… does. Null, said, with no other worktree or the action under way.</summary>
     public async Task<WorktreesPopup?> ShowWorktreesAsync()
     {
         VcsController vcs = session.Vcs;
-        if (vcs.WhyNotOpenWorktree is { } refused)
+        if (WhyNotOpenWorktree() is { } refused)
         {
             Refuse(refused);
             return null;
@@ -70,35 +69,50 @@ public partial class MainWindow
         {
             return null;
         }
-        IReadOnlyList<WorktreeInfo> worktrees = await vcs.WorktreesAsync();
+        IReadOnlyList<WorktreeInfo> worktrees = await (LeftTree is { } left ? Git.WorktreesAsync(left.CommonDir) : vcs.WorktreesAsync());
         if (vcs != session.Vcs)
         {
             return null;
         }
-        WorktreesPopup popup = new(TitleOf(AppActions.Worktrees), Listed(worktrees), async chosen =>
-            vcs == session.Vcs && await RemoveWorktreeAsync(chosen.Worktree) ? Listed(await vcs.WorktreesAsync()) : null);
+        WorktreesPopup popup = new(TitleOf(AppActions.Worktrees), WorktreeRows(worktrees), async chosen =>
+            vcs == session.Vcs && await RemoveWorktreeAsync(chosen.Worktree) ? WorktreeRows(await vcs.WorktreesAsync()) : null);
         popups.Show(popup, chosen =>
         {
-            if (chosen is not { Here: false })
+            if (chosen is { Here: false })
             {
-                return;
-            }
-            if (ShownElsewhere(chosen.Worktree) is { } other)
-            {
-                PassengerApp.BringForward(other);
-            }
-            else
-            {
-                OpenWorktree(chosen.Worktree.Folder, popup.InNewWindow);
+                TakeWorktree(chosen, popup.InNewWindow);
             }
         });
         return popup;
+    }
 
-        IReadOnlyList<WorktreeRow> Listed(IReadOnlyList<WorktreeInfo> read)
+    /// <summary>Why Open Worktree… has nothing to offer: the open folder's reason, or, its folder gone, none but for one that
+    /// was in no working tree.</summary>
+    private Words? WhyNotOpenWorktree() => LeftTree is not null ? null : session.Folder is null ? Refusals.NoFolder : session.Vcs.WhyNotOpenWorktree;
+
+    /// <summary>The working tree a folder now gone was in, while the window has no other folder open: its repository is what
+    /// the window opens a worktree of.</summary>
+    private Git? LeftTree => session.Folder is null ? goneFolder?.Tree : null;
+
+    /// <summary>The worktrees git lists that are there to open, as Open Worktree… and the Welcome screen show them.</summary>
+    private IReadOnlyList<WorktreeRow> WorktreeRows(IReadOnlyList<WorktreeInfo> read)
+    {
+        IReadOnlyDictionary<WorktreeInfo, DateTimeOffset> opened = WorktreeRow.LastOpened(read, (RecentKept?.Value ?? new()).Solutions.Select(recent => KeyValuePair.Create(recent.Key, recent.Value.Opened)));
+        return [.. read.Where(w => w.Gone is null && !w.Bare).Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, read), w, session.Vcs.Shows(w),
+            Elsewhere: ShownElsewhere(w) is not null, Used: opened.TryGetValue(w, out DateTimeOffset at) ? at : w.Made))];
+    }
+
+    /// <summary>A worktree chosen of those listed: the window that shows it brought forward, else it opened
+    /// (<see cref="OpenWorktree"/>).</summary>
+    private void TakeWorktree(WorktreeRow chosen, bool newWindow)
+    {
+        if (ShownElsewhere(chosen.Worktree) is { } other)
         {
-            IReadOnlyDictionary<WorktreeInfo, DateTimeOffset> opened = WorktreeRow.LastOpened(read, (RecentKept?.Value ?? new()).Solutions.Select(recent => KeyValuePair.Create(recent.Key, recent.Value.Opened)));
-            return [.. read.Where(w => w.Gone is null && !w.Bare).Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, read), w, vcs.Shows(w),
-                Elsewhere: ShownElsewhere(w) is not null, Used: opened.TryGetValue(w, out DateTimeOffset at) ? at : w.Made))];
+            PassengerApp.BringForward(other);
+        }
+        else
+        {
+            OpenWorktree(chosen.Worktree.Folder, newWindow);
         }
     }
 
@@ -134,13 +148,14 @@ public partial class MainWindow
     /// <see cref="WorktreeLaunch"/>): that window.</summary>
     internal MainWindow OpenWorktreeApart(string worktree) => PassengerApp.OpenProject(TrustedInWorktree(worktree), OpenTarget.NewWindow, this);
 
-    /// <summary>What this window opens of a worktree (<see cref="SameInWorktree"/>), the worktree first trusted as the
-    /// repository is.</summary>
+    /// <summary>What this window opens of a worktree (<see cref="SameInWorktree"/>), as it shows or, its folder gone, showed
+    /// its repository, the worktree first trusted as the repository is.</summary>
     private string TrustedInWorktree(string worktree)
     {
         string folder = PathNames.Canonical(worktree);
-        TrustAsRepository(folder, session.Vcs.Repository?.CommonDir);
-        return SameInWorktree(session.Workspace?.OpenedAs, session.Vcs.Repository?.Root, folder);
+        Git? tree = LeftTree ?? session.Vcs.Repository;
+        TrustAsRepository(folder, tree?.CommonDir);
+        return SameInWorktree(LeftTree is null ? session.Workspace?.OpenedAs : goneFolder?.OpenedAs, tree?.Root, folder);
     }
 
     /// <summary>What a worktree opens on (<see cref="OpenWorktree"/>, <see cref="WorktreeLaunch"/>): the solution, project or
@@ -185,7 +200,7 @@ public partial class MainWindow
 
         bool Refused()
         {
-            if ((work.Of(AppActions.Worktrees) is { } under ? ActionWork.Busy(under) : ToolWindows.BranchesPanel.WhyNotRemove(worktree, vcs, WhyNotRemoveWorktree)) is not { } refused)
+            if ((work.Of(AppActions.Worktrees) is { } under ? ActionWork.Busy(under) : vcs.Repository is null ? vcs.NoRepository : ToolWindows.BranchesPanel.WhyNotRemove(worktree, vcs, WhyNotRemoveWorktree)) is not { } refused)
             {
                 return false;
             }
