@@ -722,6 +722,11 @@ public sealed partial class VimTests
         Pressing(["one two three", "  four five six", "seven eight"], 1, 5, "v$dgg`."),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, "Vkdgg`["),
         Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 1, 5, "Vj>j.gg`["),
+        // . after a visual delete or shift over lines leaves the caret at the column j and k aim at, $'s end too, a J with nothing to join between them moving neither; j and k aim afresh from there.
+        Pressing(["wo", "oo", "oo"], 3, 1, "V}jxJ."),
+        Pressing(["hi", "", "yz", "", "kl"], 1, 2, "vjD."),
+        .. new[] { "Vd.", "Vdj.", "Vjd$.", "Vj$dl.", "V>j.", "Vj>$.", "vjD.", "VU$.j", "V<$.k" }
+            .Select(keys => Pressing(["abcdef", "    ghijkl", "mnopqr", "st", "uvwxyz", "ab  cdef", "ghijkl"], 2, 7, keys)),
         Pressing(["ab", "", "  cd ef", "g"], 1, 1, "vjrxgg`]"),
         Pressing(["one two three", "  four five six"], 1, 5, "vlpgg`]"),
         // Blocks, forced or selected, and their puts: I's, A's and a change's . past the first line, a shift's at its start.

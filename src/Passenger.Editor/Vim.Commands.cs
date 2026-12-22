@@ -26,6 +26,9 @@ public sealed partial class Vim
     /// <summary>The column the caret's j and k aimed at as . was pressed, which the change it makes again aims its j or k at.</summary>
     private int? againAim;
 
+    /// <summary>The column j and k aim at from each caret . takes a visual stretch again from, while it does; else empty.</summary>
+    private int[] againAims = [];
+
     /// <summary>Whether the command began where :&gt; or :&lt; left the carets (<see cref="aimedByShift"/>).</summary>
     private bool afterShift;
 

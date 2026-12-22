@@ -36,8 +36,6 @@ public sealed partial class Vim
         // The line the block's cursor stands on, read before a character its edge cuts is made spaces, which moves offsets.
         int cursorLine = text.GetLineFromOffset(regions[0].Cursor);
         List<Region> taken = regions;
-        // The column each cursor aims at, which a delete over lines, a shift or = keeps.
-        int[] aimed = [.. taken.Select((r, i) => i < visualAims.Length && visualAims[i] >= 0 ? visualAims[i] : AimFrom(text, r.Cursor, tab))];
         Mode = VimMode.Normal;
         shownVisual = null;
         if (op is "x" or VimKeys.Delete)
@@ -49,6 +47,8 @@ public sealed partial class Vim
             op = "c";
         }
         bool lines = mode == VimMode.VisualLine || op is "S" or "R" || (op is "X" or "Y" or "D" or "C" && !block);
+        // The column each cursor aims at, which a delete over lines, a shift or = keeps: the caret's own where . takes lines again.
+        int[] aimed = [.. taken.Select((r, i) => lines && i < againAims.Length ? againAims[i] : i < visualAims.Length && visualAims[i] >= 0 ? visualAims[i] : AimFrom(text, r.Cursor, tab))];
         if (block && op is "D" or "C")
         {
             // A block's D and C take each line from the block's left to its end.

@@ -2287,6 +2287,7 @@ public sealed partial class Vim(VimRegisters registers)
                 regions = [.. from.Select(c => FromExtent(text, c.Caret, extent, view))];
                 visualPrimary = extent.Mode == VimMode.VisualBlock ? 0 : carets.PrimaryIndex;
                 visualAims = [.. regions.Select(_ => -1)];
+                againAims = [.. from.Select(c => AimOf(text, c.Caret, view.Indent.TabWidth))];
                 carets = ShowVisual(text, view).Selections!;
             }
             List<string> typed = times > 0 ? [.. times.ToString(System.Globalization.CultureInfo.InvariantCulture).Select(c => c.ToString())] : [];
@@ -2352,6 +2353,7 @@ public sealed partial class Vim(VimRegisters registers)
             replaying = false;
             replayingCounted = false;
             blockAgain = null;
+            againAims = [];
             pending.Clear();
         }
         if (change.Visual is { Mode: VimMode.VisualLine, Again: InsertAgain.None } && change.Keys.Count > 0 && change.Keys[^1] is "u" or "U" or "~")
@@ -2359,9 +2361,9 @@ public sealed partial class Vim(VimRegisters registers)
             // A change of case over lines made again leaves the carets where it began, as Vim's does.
             carets = selections;
         }
-        if (plans.Count == 0 && asked is null && pressedAfter is null && carets.SameAs(selections))
+        if (plans.Count == 0 && asked is null && pressedAfter is null && carets.SameAs(selections) && change.Visual is null)
         {
-            // A change made again that does nothing (CTRL-A finding no number) leaves j and k's column as it was.
+            // A change made again that does nothing (CTRL-A finding no number) leaves j and k's column as it was, one of visual mode setting it afresh.
             return VimResult.Held;
         }
         if (plans.Count == 0)
