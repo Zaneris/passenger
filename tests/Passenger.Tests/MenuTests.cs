@@ -10,6 +10,8 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Run;
+using Passenger.App.Settings;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.Tests;
@@ -39,13 +41,15 @@ public sealed class MenuTests : IDisposable
         Flow.StepApart<MenuTests>("Settings applied again keep the menu bar macOS was given with each menu once", t => t.Settings_applied_again_keep_the_menu_bar_macOS_was_given_with_each_menu_once());
     }
 
-    /// <summary>Every kind of menu holds to one greatest width, a submenu opens beside its item, and the pointer
+    /// <summary>Every kind of menu is as wide as its own words and keys need, a name in it giving way, a submenu opens beside its item, and the pointer
     /// crossing to it or resting in its shadow keeps it open, as one flow, each step in an instance of its
     /// own.</summary>
     [AvaloniaFact]
     public void Menus_and_submenus_open_within_their_width_and_stay_open_under_the_pointer()
     {
-        Flow.StepApart<MenuTests>("every kind of menu holds to the one greatest width an items words giving way inside it", t => t.Every_kind_of_menu_holds_to_the_one_greatest_width_an_items_words_giving_way_inside_it());
+        Flow.StepApart<MenuTests>("every kind of menu stops at one width for a name its words giving way inside it and stands wider for the menus own words", t => t.Every_kind_of_menu_stops_at_one_width_for_a_name_its_words_giving_way_inside_it_and_stands_wider_for_the_menus_own_words());
+        Flow.StepApart<MenuTests>("no menu of the main menu cuts a title or its keys in any language in the smallest window", t => t.No_menu_of_the_main_menu_cuts_a_title_or_its_keys_in_any_language_in_the_smallest_window());
+        Flow.StepApart<MenuTests>("a menu in less room than its words and keys need ends its keys before a title", t => t.A_menu_in_less_room_than_its_words_and_keys_need_ends_its_keys_before_a_title());
         Flow.StepApart<MenuTests>("a submenu opens beside its item its shadow over none of it whichever side it opens", t => t.A_submenu_opens_beside_its_item_its_shadow_over_none_of_it_whichever_side_it_opens());
         Flow.StepApart<MenuTests>("a pointer in a submenus shadow along its edge keeps it open with no close and open again", t => t.A_pointer_in_a_submenus_shadow_along_its_edge_keeps_it_open_with_no_close_and_open_again());
         Flow.StepApart<MenuTests>("a pointer carried from an item across the gap into its submenu keeps it open and reaches its items", t => t.A_pointer_carried_from_an_item_across_the_gap_into_its_submenu_keeps_it_open_and_reaches_its_items());
@@ -444,50 +448,57 @@ public sealed class MenuTests : IDisposable
         }
     }
 
-    /// <summary>Every kind of menu holds to the one greatest width (Shell.axaml's Passenger.MenuWidth): a context menu (the
-    /// editor's, a list's), a menu flyout (a widget's, a run icon's, the main menu's) and a submenu of each, an item too long
-    /// for it giving way inside its frame (MenuTrimming) with nothing cut at its edge, where a flyout laid its items out past
-    /// its edge, unshortened.</summary>
-    private void Every_kind_of_menu_holds_to_the_one_greatest_width_an_items_words_giving_way_inside_it()
+    /// <summary>Every kind of menu, a context menu (the editor's, a list's), a menu flyout (a widget's, a run icon's, the
+    /// main menu's) and a submenu of each, stops at the one width for an item holding a name (Shell.axaml's
+    /// Passenger.MenuWidth), the name giving way inside its frame (MenuTrimming) with nothing cut at its edge, and stands
+    /// wider where an item's own words and keys need it, both whole.</summary>
+    private void Every_kind_of_menu_stops_at_one_width_for_a_name_its_words_giving_way_inside_it_and_stands_wider_for_the_menus_own_words()
     {
         MainWindow window = OpenOne();
         try
         {
-            double greatest = (double)window.FindResource(TokenKeys.MenuWidth)!;
+            double named = (double)window.FindResource(TokenKeys.MenuWidth)!;
             string words = $"Run '{string.Concat(Enumerable.Repeat("A_long_name_", 12))}' Until Failure";
             CodeEditor editor = window.EditorArea.CodeEditor;
             List<string> wrong = [];
-            ContextMenu context = new() { ItemsSource = new object[] { new MenuItem { Header = words }, Holding(words) } };
-            context.Open(editor);
-            Ui.Settle();
-            Holds("A context menu", context);
-            Holds("A context menu's submenu", Submenu(context.Items.OfType<MenuItem>().Last()));
-            context.Close();
-            Ui.Settle();
-            MenuFlyout flyout = new() { Items = { new MenuItem { Header = words }, Holding(words) } };
-            flyout.ShowAt(editor);
-            Ui.Settle();
-            Holds("A menu flyout", window.GetVisualDescendants().OfType<MenuFlyoutPresenter>().First(p => p.IsEffectivelyVisible));
-            Holds("A menu flyout's submenu", Submenu(flyout.Items.OfType<MenuItem>().Last()));
-            flyout.Hide();
-            Ui.Settle();
+            foreach (bool wide in (bool[])[false, true])
+            {
+                ContextMenu context = new() { ItemsSource = Items(wide).Append(Holding(wide)).ToArray() };
+                context.Open(editor);
+                Ui.Settle();
+                Holds("A context menu", context, wide);
+                Holds("A context menu's submenu", Submenu(context.Items.OfType<MenuItem>().Last()), wide);
+                context.Close();
+                Ui.Settle();
+                MenuFlyout flyout = new() { ItemsSource = Items(wide).Append(Holding(wide)).ToArray() };
+                flyout.ShowAt(editor);
+                Ui.Settle();
+                Holds("A menu flyout", window.GetVisualDescendants().OfType<MenuFlyoutPresenter>().First(p => p.IsEffectivelyVisible), wide);
+                Holds("A menu flyout's submenu", Submenu(flyout.ItemsSource!.OfType<MenuItem>().Last()), wide);
+                flyout.Hide();
+                Ui.Settle();
+            }
             Assert.True(wrong.Count == 0, string.Join("\n", wrong));
 
-            void Holds(string what, Control menu)
+            // An item of a long name, and with it, wide, one of the menu's own words with the longest keys a keymap gives.
+            MenuItem[] Items(bool wide) => wide ? [new MenuItem { Header = words }, OwnItem()] : [new MenuItem { Header = words }];
+
+            MenuItem Holding(bool wide) => new() { Header = "More", ItemsSource = Items(wide) };
+
+            void Holds(string what, Control menu, bool wide)
             {
-                Border frame = menu.GetSelfAndVisualDescendants().OfType<Border>().First(b => b.BoxShadow.Count > 0);
-                double held = frame.GetSelfAndVisualAncestors().TakeWhile(v => v is not (TopLevel or OverlayPopupHost)).OfType<Layoutable>().Min(v => v.MaxWidth);
-                TextBlock item = menu.GetVisualDescendants().OfType<MenuItem>().First(i => i.Header as string == words).GetVisualDescendants()
-                    .OfType<Avalonia.Controls.Presenters.ContentPresenter>().First(p => p.Name == "PART_HeaderPresenter").GetVisualDescendants().OfType<TextBlock>().First();
-                string shown = string.Concat(item.TextLayout.TextLines.SelectMany(l => l.TextRuns).Select(r => r.Text.ToString()));
-                if (held != greatest || frame.Bounds.Width > greatest + 0.5)
+                MenuRows rows = menu.GetVisualDescendants().OfType<MenuRows>().First();
+                MenuItem[] items = [.. rows.Children.OfType<MenuItem>()];
+                string shown = Shown(Title(items[0]));
+                if (wide ? rows.Bounds.Width <= named : Math.Abs(rows.Bounds.Width - named) > 1)
                 {
-                    wrong.Add($"{what} is held to {held:0.#} px and drawn {frame.Bounds.Width:0.#} wide, where every menu is held to {greatest:0.#}");
+                    wrong.Add($"{what} {(wide ? "with an item of its own words and long keys" : "of a long name")} stands {rows.Bounds.Width:0.#} wide, where a name alone takes {named:0.#}");
                 }
                 if (!shown.Contains('…', StringComparison.Ordinal) || !shown.EndsWith("' Until Failure", StringComparison.Ordinal))
                 {
                     wrong.Add($"{what} shows its long item as '{shown}', where its name gives way inside the menu's width and the words after it stand whole");
                 }
+                wrong.AddRange(items.Skip(1).SelectMany(item => new[] { Title(item), Keys(item) }).Where(Cut).Select(text => $"{what} ends its own words '{text!.Text}' as '{Shown(text)}' with the window {window.Width} wide"));
                 wrong.AddRange(LayoutFaults.Of(window, menu, what));
             }
         }
@@ -496,8 +507,6 @@ public sealed class MenuTests : IDisposable
             window.Close();
         }
 
-        static MenuItem Holding(string words) => new() { Header = "More", ItemsSource = new[] { new MenuItem { Header = words } } };
-
         static Control Submenu(MenuItem item)
         {
             item.Open();
@@ -505,6 +514,101 @@ public sealed class MenuTests : IDisposable
             return item.GetVisualDescendants().OfType<Popup>().Single().Child!;
         }
     }
+
+    /// <summary>The menus of the main menu, opened from its button in each carried language and in the pseudo-locale, whose
+    /// words are 40% longer: every title and every shortcut stands whole in the smallest window (#3458).</summary>
+    private void No_menu_of_the_main_menu_cuts_a_title_or_its_keys_in_any_language_in_the_smallest_window()
+    {
+        MainWindow.SystemMenuBar = false;
+        MainWindow window = OpenOne();
+        List<string> wrong = [];
+        int widest = 0;
+        try
+        {
+            window.Width = MainWindow.SmallestWidth;
+            foreach (string tag in LanguageSetting.Carried.Select(c => c.Name).Append(UiLanguage.PseudoTag))
+            {
+                UiLanguage.Put(UiLanguage.Of(tag, LanguageSetting.Carried)!);
+                Ui.Settle();
+                ClickOpen(window, "MenuButton");
+                foreach (MenuItem menu in window.GetVisualDescendants().OfType<MenuFlyoutPresenter>().First(p => p.IsEffectivelyVisible).Items.OfType<MenuItem>().ToList())
+                {
+                    menu.Open();
+                    Ui.Settle();
+                    MenuRows rows = menu.GetVisualDescendants().OfType<Popup>().Single().Child!.GetVisualDescendants().OfType<MenuRows>().First();
+                    widest = Math.Max(widest, (int)rows.Bounds.Width);
+                    wrong.AddRange(rows.Children.OfType<MenuItem>().Where(item => !MenuRows.HoldsName(item) && (Cut(Title(item)) || Cut(Keys(item))))
+                        .Select(item => $"{tag} {menu.Header}, {rows.Bounds.Width:0} wide, shows '{Shown(Title(item))}' with '{(Keys(item) is { } keys ? Shown(keys) : "no keys")}'"));
+                    menu.Close();
+                }
+                CloseMainMenu(window);
+            }
+            double named = (double)window.FindResource(TokenKeys.MenuWidth)!;
+            Assert.True(widest > named, $"The widest menu stands {widest} wide in every language, within what a name alone takes ({named:0}), so none was seen to grow for its own words");
+            Assert.True(wrong.Count == 0, $"{wrong.Count} menu items are cut short with the window {window.Width} wide: {string.Join("; ", wrong.Take(20))}");
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+            Ui.Settle();
+            MainWindow.SystemMenuBar = OperatingSystem.IsMacOS();
+            window.Close();
+        }
+    }
+
+    /// <summary>A menu in a window narrower than its words and keys: the keys end in an ellipsis with every title whole, and
+    /// a title only once the keys have no room left; as the window widens both stand whole again.</summary>
+    private void A_menu_in_less_room_than_its_words_and_keys_need_ends_its_keys_before_a_title()
+    {
+        Border asked = new() { Background = Brushes.Transparent };
+        Window window = new() { Width = 900, Height = 300, Content = asked };
+        window.Show();
+        try
+        {
+            List<string> wrong = [];
+            double whole = 0;
+            foreach ((double less, bool keysCut, bool titleCut) in ((double, bool, bool)[])[(0, false, false), (30, true, false), (400, true, true), (0, false, false)])
+            {
+                window.Width = less == 0 ? 900 : whole - less;
+                Ui.Settle();
+                ContextMenu menu = new() { ItemsSource = new[] { OwnItem(), new MenuItem { Header = "One.cs" } } };
+                menu.Open(asked);
+                Ui.Settle();
+                MenuItem item = menu.Items.OfType<MenuItem>().First();
+                Rect frame = Placed(window, menu.GetVisualDescendants().OfType<Border>().First(b => b.BoxShadow.Count > 0));
+                whole = less == 0 ? frame.Width + menu.Margin.Left + menu.Margin.Right : whole;
+                if (Cut(Keys(item)) != keysCut || Cut(Title(item)) != titleCut || frame.Left < -0.5 || frame.Right > window.Width + 0.5)
+                {
+                    wrong.Add($"in a window {window.Width:0} wide the menu, at {frame}, shows '{Shown(Title(item))}' with '{Shown(Keys(item)!)}'");
+                }
+                menu.Close();
+                Ui.Settle();
+            }
+            Assert.True(wrong.Count == 0, $"Of an item's keys and its title, the keys give way first and only for want of room: {string.Join("; ", wrong)}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>An item of the IDE's own words, a sentence of them, with the longest keys a keymap gives.</summary>
+    private static MenuItem OwnItem() => new()
+    {
+        [ShownWords.HeaderProperty] = Refusals.SolutionAnalysisOff,
+        InputGesture = new KeyGesture(Key.F11, KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift | KeyModifiers.Meta),
+    };
+
+    /// <summary>An item's title, and its keys, as its template draws them.</summary>
+    private static TextBlock Title(MenuItem item) => item.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().First(p => p.Name == "PART_HeaderPresenter")
+        .GetVisualDescendants().OfType<TextBlock>().First();
+
+    private static TextBlock? Keys(MenuItem item) => item.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Name == "PART_InputGestureText" && t.IsEffectivelyVisible);
+
+    /// <summary>Whether words end in an ellipsis, or have no room even for that.</summary>
+    private static bool Cut(TextBlock? words) => words is { Text.Length: > 0 } && (words.TextLayout.TextLines.Any(line => line.HasCollapsed) || string.IsNullOrWhiteSpace(Shown(words)));
+
+    private static string Shown(TextBlock words) => string.Concat(words.TextLayout.TextLines.SelectMany(l => l.TextRuns).Select(r => r.Text.ToString()));
 
     /// <summary>A submenu opens beside its item, never over it, on whichever side it has room, in the editor's menu and the
     /// main menu alike: its frame starts past the item's chevron (or ends before the item, opened to the left), its first

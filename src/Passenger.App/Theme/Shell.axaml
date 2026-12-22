@@ -22,11 +22,11 @@
         <!-- The room round a menu's frame its shadow is drawn in (Passenger.PopupShadow's reach), inside the menu's own popup:
              the margin of what the popup holds, by which the popup places the frame where it would stand without it. -->
         <Thickness x:Key="Passenger.MenuShadowRoom">12,12,12,20</Thickness>
-        <!-- The widest every menu's frame stands: a context menu's, a menu a widget or a run icon opens, the main menu's and
-             a submenu of each, all of which Fluent sizes by FlyoutThemeMaxWidth; an item's words longer than its room there
-             give way in it (MenuTrimming). -->
-        <x:Double x:Key="Passenger.MenuWidth">456</x:Double>
-        <StaticResource x:Key="FlyoutThemeMaxWidth" ResourceKey="Passenger.MenuWidth" />
+        <!-- The widest the items of every menu stand for a name one of them holds, a context menu's, a menu a widget or a run
+             icon opens, the main menu's and a submenu of each: wider only as its other items and their keys need (MenuRows),
+             a longer name giving way in it (MenuTrimming). Fluent's own limit, which knows neither, is none. -->
+        <x:Double x:Key="Passenger.MenuWidth">442</x:Double>
+        <x:Double x:Key="FlyoutThemeMaxWidth">Infinity</x:Double>
         <!-- A submenu opens beside its item, never over it (MenuShadow.Beside), so it is moved across by nothing more. -->
         <x:Double x:Key="MenuFlyoutSubItemPopupHorizontalOffset">0</x:Double>
         <!-- A text box's caret blink until Carets.UseBlink puts the system's in force in the application's resources. -->
@@ -111,10 +111,24 @@
         <Setter Property="MinHeight" Value="{x:Static app:ListRow.Height}" />
         <Setter Property="Padding" Value="12,2,12,4" />
     </Style>
+    <!-- Every menu's items, laid out in the width they need. -->
+    <Style Selector="ContextMenu, MenuFlyoutPresenter, MenuItem">
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <app:MenuRows />
+            </ItemsPanelTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="app|MenuRows">
+        <Setter Property="NamedMost" Value="{DynamicResource Passenger.MenuWidth}" />
+    </Style>
     <!-- Words too long for the menu give way rather than being cut at its edge: a quoted name in its middle, the words
          round it kept whole (Run 'name' Until Failure), others at their end (a branch's). -->
     <Style Selector="MenuItem /template/ ContentPresenter#PART_HeaderPresenter">
         <Setter Property="TextTrimming" Value="{x:Static app:MenuTrimming.InTheName}" />
+    </Style>
+    <Style Selector="MenuItem /template/ TextBlock#PART_InputGestureText">
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <!-- The value in force (MenuChoice) is checked with a tick, a radio item's too, in place of Fluent's dot. -->
     <Style Selector="MenuItem:checked:radio /template/ ContentControl#PART_ToggleIconPresenter">

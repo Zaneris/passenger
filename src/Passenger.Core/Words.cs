@@ -79,6 +79,10 @@ public sealed class Words : IEquatable<Words>
     /// <summary>Whether these are verbatim words rather than a resource's or a language's patterns'.</summary>
     public bool IsVerbatim => resources is null && patterned is null;
 
+    /// <summary>Whether these are a resource's words with nothing put in them, so only ever as long as they are written in
+    /// each language: no name, which may be of any length.</summary>
+    public bool IsFixed => resources is not null && arguments.Length == 0;
+
     /// <summary>Whether these are verbatim words with nothing in them: nothing to say.</summary>
     public bool IsEmpty => IsVerbatim && name.Length == 0;
 
