@@ -2568,7 +2568,7 @@ public sealed partial class DebugController : IDisposable
         }
         Navigate?.Invoke(this, (path, Current(path, top)));
         CodeEditor editor = editors.CodeEditor;
-        List<(StepInTarget Target, TextRange Range)> placed = editors.Active?.Path == path ? Placed(targets, path, editor.Document.Snapshot) : [];
+        List<(StepInTarget Target, TextRange Range)> placed = editors.Active?.FilePath == path ? Placed(targets, path, editor.Document.Snapshot) : [];
         if (placed.Count <= 1)
         {
             // Nothing to choose between: the one call there is, else Step Into.

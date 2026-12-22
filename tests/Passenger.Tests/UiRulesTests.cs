@@ -6261,7 +6261,8 @@ public sealed class UiRulesTestsSource
 
     /// <summary>A tab of no file (a diff's, a tool window's, DB Deck's table or diagram) is told by OpenDocument.OfNoFile, and
     /// the file shown asked of EditorArea.ActiveFile, so every place asking for the file shown passes over the same tabs and
-    /// none takes a made-up path for one: those kinds listed by hand, two together, fail here, naming the line.</summary>
+    /// none takes a made-up path for one: those kinds listed by hand, two together, fail here, naming the line, as does the
+    /// shown tab's Path asked where OpenDocument.FilePath says whether it names a file.</summary>
     [Fact]
     public void Every_tab_of_no_file_is_told_by_OfNoFile()
     {
@@ -6272,6 +6273,11 @@ public sealed class UiRulesTestsSource
             + $"and name its made-up path: ask OfNoFile, or EditorArea.ActiveFile for the file shown:\n{string.Join("\n", found)}");
         Assert.Matches(byHand, "        Editors.Active is { Diff: null, Tool: null } shown");
         Assert.Matches(byHand, "        if (document.Tool is null && document.DatabaseTab is null)");
+        Regex pathOfShown = new(@"\bActive\?\.Path\b");
+        string[] asked = [.. UiFiles().SelectMany(f => pathOfShown.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(asked.Length == 0, $"{asked.Length} places take the path of whatever tab is shown for a file's, a table's made up one too: "
+            + $"ask Active?.FilePath, null where the tab is of no file and no diff, or EditorArea.ActiveFile:\n{string.Join("\n", asked)}");
+        Assert.Matches(pathOfShown, "        string? shown = Editors.Active?.Path;");
     }
 
     /// <summary>A handler of a session's parts acts only while that session is the window's through MainWindow.WhileBound,

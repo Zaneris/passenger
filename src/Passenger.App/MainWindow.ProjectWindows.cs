@@ -52,7 +52,7 @@ public partial class MainWindow
                 OpenFile(file, Navigation.OpenedAs.Whole);
             }
         }
-        if (files.Count > 0 && Editors.Active?.Path is { } shown && PathNames.Same(shown, files[^1]))
+        if (files.Count > 0 && Editors.Active?.FilePath is { } shown && PathNames.Same(shown, files[^1]))
         {
             FocusEditor();
         }

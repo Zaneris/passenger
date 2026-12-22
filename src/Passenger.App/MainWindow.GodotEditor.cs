@@ -89,7 +89,7 @@ public partial class MainWindow
 
     /// <summary>The Godot project a window-wide Godot action acts on: the active file's, else the open folder's first.</summary>
     private string? GodotAtHand() =>
-        Editors.Active?.Path is { } shown && GodotOfFile(shown) is { } game ? game : GodotProjectFolders().FirstOrDefault();
+        Editors.Active?.FilePath is { } shown && GodotOfFile(shown) is { } game ? game : GodotProjectFolders().FirstOrDefault();
 
     /// <summary>Finds the Godot, reads its settings, asks unless <paramref name="asked"/> (its first-time question's Yes), and
     /// writes Passenger's values; says what it came to.</summary>

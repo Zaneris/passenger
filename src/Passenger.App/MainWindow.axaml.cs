@@ -442,7 +442,7 @@ public partial class MainWindow : IdeWindow
     /// while Always Select Opened File is on; a row chosen there meanwhile stays chosen until then.</summary>
     private void FollowInExplorer()
     {
-        string? shown = Editors.Active?.Path;
+        string? shown = Editors.Active?.FilePath;
         if (shown is not null && shown != followed && settings.AlwaysSelectOpenedFile)
         {
             Explorer.Reveal(shown);
@@ -1237,7 +1237,7 @@ public partial class MainWindow : IdeWindow
         Explorer.ShowView(explorerView);
         attachScope = kept.AttachScope ?? Debugging.AttachScope.Anywhere;
         Editors.Restore(kept.Editors, kept.EditorWindows);
-        if (Editors.Active is { } shown)
+        if (Editors.ActiveFile is { } shown)
         {
             session.Opened(shown.Path);
         }

@@ -18,7 +18,9 @@ namespace Passenger.App;
 /// apart. A link in a problem (an advisory) opens in the browser.</summary>
 public partial class MainWindow
 {
+    /// <summary>The file Problems' File tab lists, and the diff's tab shown while one is.</summary>
     private OpenDocument? problemsFile;
+    private OpenDocument? problemsDiff;
 
     private void AddProblems()
     {
@@ -239,14 +241,27 @@ public partial class MainWindow
         };
     }
 
+    /// <summary>Problems' File tab lists the file the tab shown stands for: its own, a diff's the file it is of while that is
+    /// open, in a tab or held by the diff. One standing for no open file (a tool window's, DB Deck's, a commit's diff of a
+    /// file not open) says nothing of a file's problems: the tab keeps the file it listed while that is still open.</summary>
     private void FollowActiveFile()
     {
         if (problemsFile is not null)
         {
             problemsFile.PropertyChanged -= OnProblemsFileChanged;
         }
-        // A tool window's editor tab is no file: the File tab keeps the one it listed while that is still open.
-        problemsFile = Editors.Active is { Tool: not null } ? (problemsFile is { } listed && Editors.TabDocuments.Contains(listed) ? listed : null) : Editors.Active;
+        if (problemsDiff is not null)
+        {
+            problemsDiff.PropertyChanged -= OnProblemsDiffChanged;
+        }
+        OpenDocument? shown = Editors.Active;
+        problemsDiff = shown?.Diff is null ? null : shown;
+        if (problemsDiff is not null)
+        {
+            problemsDiff.PropertyChanged += OnProblemsDiffChanged;
+        }
+        problemsFile = Editors.ActiveFile ?? (shown?.FilePath is { } path ? Editors.Find(path) : null)
+            ?? (shown is not null && problemsFile is { } listed && Editors.Documents.Contains(listed) ? listed : null);
         if (problemsFile is not null)
         {
             problemsFile.PropertyChanged += OnProblemsFileChanged;
@@ -255,6 +270,15 @@ public partial class MainWindow
         ShowFileProblems();
         ShowFileProblemCounts();
         ShowUncheckedProblems();
+    }
+
+    /// <summary>The diff shown took another file's diff in its tab, as the Commit window's choice moves.</summary>
+    private void OnProblemsDiffChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(OpenDocument.Diff))
+        {
+            FollowActiveFile();
+        }
     }
 
     /// <summary>Problems' File and Toolset tabs say why nothing checked what they would list: a C# file shown with no C#
@@ -438,7 +462,7 @@ public partial class MainWindow
     /// why, as Problems' File tab does; nothing with no file of text shown.</summary>
     private void ShowFileProblemCounts()
     {
-        if (problemsFile is not { HoldsText: true } file)
+        if (Editors.ActiveFile is null || problemsFile is not { HoldsText: true } file)
         {
             FileProblemsButton.IsVisible = false;
             ProblemsWidget.IsVisible = AnalysisButton.IsVisible;

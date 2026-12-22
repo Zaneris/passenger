@@ -62,7 +62,7 @@ public partial class MainWindow
                     KeepMatches(popup.Text, popup.Found, withKeys: false);
                 }
                 NavigateTo(match.Path, new TextPosition(match.Line, match.Column));
-                if (Editors.Active?.Path == match.Path)
+                if (Editors.Active?.FilePath == match.Path)
                 {
                     int at = Editors.CodeEditor.Document.Snapshot.GetOffset(new TextPosition(match.Line, match.Column));
                     Editors.CodeEditor.Select(new TextRange(at, match.Length));
@@ -144,7 +144,7 @@ public partial class MainWindow
     /// else the active file's, ready for a switch to them.</summary>
     private SearchScope KeptScope()
     {
-        string? active = Editors.Active?.Path;
+        string? active = Editors.Active?.FilePath;
         FindScopeState last = session.FindScope;
         string? project = last.Scope == SearchScopeKind.Project && SearchedProjects.Any(p => p.Path == last.Project) ? last.Project
             : (active is null ? null : ProjectOf(active)?.Path) ?? last.Project;
@@ -242,7 +242,7 @@ public partial class MainWindow
                 {
                     RecentlyViewedScope => Named([.. session.RecentFiles]),
                     OpenFilesScope => Named([.. Editors.Documents.Select(d => d.Path)]),
-                    CurrentFileScope => Named(Editors.Active is { } shown ? [shown.Path] : []),
+                    CurrentFileScope => Named(Editors.Active?.FilePath is { } shown ? [shown] : []),
                     { } named when session.ChosenScope is { } chosen && chosen.Name == named => new SearchPlace(false, chosen.Folders, true, [], chosen.Files, mask),
                     _ => Named([]),
                 };
@@ -410,7 +410,7 @@ public partial class MainWindow
         bool edited = editedOnly;
         Navigation.SymbolPopup popup = new(ActionTitles.RecentFiles, WindowWords.RecentFilesPlaceholder, (query, _) =>
         {
-            IEnumerable<string> listed = edited ? session.Navigation.EditedFiles.Where(p => p != Editors.Active?.Path) : session.RecentFiles.Skip(Editors.Active is null ? 0 : 1);
+            IEnumerable<string> listed = edited ? session.Navigation.EditedFiles.Where(p => p != Editors.Active?.FilePath) : session.RecentFiles.Skip(Editors.ActiveFile is null ? 0 : 1);
             if (query.Trim().Length > 0)
             {
                 listed = listed.Where(p => FuzzyMatch.Score(query.Trim(), Path.GetFileName(p)) is not null

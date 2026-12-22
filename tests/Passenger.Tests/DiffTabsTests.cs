@@ -96,6 +96,7 @@ public sealed class DiffTabsTests : IClassFixture<DiffTabsTests.Template>, IDisp
         {
             scope.Step("show Diff from the Commit window opens a tab of the editors titled as its window and no window", t => t.Show_Diff_from_the_Commit_window_opens_a_tab_of_the_editors_titled_as_its_window_and_no_window(scope));
             scope.Step("the Commit windows diff tab follows the file chosen there until it is kept", t => t.The_Commit_windows_diff_tab_follows_the_file_chosen_there_until_it_is_kept(scope));
+            scope.Step("Problems lists the problems of a diffs file whether a tab shows the file or none does and follows the file the diffs tab takes", t => t.Problems_lists_the_problems_of_a_diffs_file_whether_a_tab_shows_the_file_or_none_does_and_follows_the_file_the_diffs_tab_takes(scope));
             scope.Step("a step past the Commit windows diffs last change goes on into the next changed file there", t => t.A_step_past_the_Commit_windows_diffs_last_change_goes_on_into_the_next_changed_file_there(scope));
             scope.Step("a diff opens at its first change far down keeps its place as its tab comes back and a step arrives at the other files change", t => t.A_diff_opens_at_its_first_change_far_down_keeps_its_place_as_its_tab_comes_back_and_a_step_arrives_at_the_other_files_change(scope));
             scope.Step("an edit in a diff tab is saved to the file from the tab and closing the files tab closes the diff", t => t.An_edit_in_a_diff_tab_is_saved_to_the_file_from_the_tab_and_closing_the_files_tab_closes_the_diff(scope));
@@ -315,6 +316,37 @@ public sealed class DiffTabsTests : IClassFixture<DiffTabsTests.Template>, IDisp
         static bool InSight(CodeEditor side, int line) => side.HeightOf(line) - side.ScrollOffset.Y is double top && top >= 0 && top + side.LineHeight <= side.Bounds.Height;
 
         static string Top(CodeEditor side) => (DiffLines.Top(side) + 1).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>An .editorconfig with a section no file matches: Problems lists its warning with its tab in front, with its diff
+    /// in front, and with its diff in front and no tab of its own, where the tab named the file and said it had no
+    /// problems; and lists Shop.cs once the diff's tab takes that as the Commit window's choice moves.</summary>
+    private void Problems_lists_the_problems_of_a_diffs_file_whether_a_tab_shows_the_file_or_none_does_and_follows_the_file_the_diffs_tab_takes(SharedScope scope)
+    {
+        string path = Path.Combine(folder, ".editorconfig");
+        File.WriteAllText(path, "root = true\n\n[[z-a]*.txt]\nindent_size = 8\n");
+        MainWindow window = Open(scope);
+        ProblemsModel problems = window.BottomPanel.Problems;
+        string shop = window.EditorArea.Active!.Path;
+        window.OpenFile(path);
+        Lists("its own tab in front");
+
+        Assert.IsType<DiffTab>(DiffFromCommit(window, byEnter: true, ".editorconfig"));
+        Lists("its diff in front");
+        window.EditorArea.Close(window.EditorArea.Find(path)!);
+        Ui.Settle();
+        DiffTab diff = Assert.IsType<DiffTab>(DiffFromCommit(window, byEnter: true, ".editorconfig"));
+        Assert.True(diff.Follows && !window.EditorArea.HasTab(diff.Shown.File!), "The diff's file still has a tab, so it shows nothing of a diff alone");
+        Lists("its diff in front and no tab of its own");
+
+        Ui.Click(CommitRowOf(window, "Shop.cs"));
+        Ui.Landed(() => diff.Shown.Path == shop, "Shop.cs's diff taken as its row is chosen");
+        Ui.Settle();
+        Assert.True(problems.FileProblems.Count == 0 && Ui.ProblemsFileTab(window) == ToolWindowWords.FileTabOf("Shop.cs").Shown,
+            $"With Shop.cs's diff taken in the tab, Problems' File tab is \"{Ui.ProblemsFileTab(window)}\"");
+
+        void Lists(string shown) => Ui.WaitFor(() => window.EditorArea.Active?.Name == ".editorconfig" && problems.FileProblems is [{ Path: { } of }] && PathNames.Same(of, path),
+            () => $"Problems to list .editorconfig's one problem with {shown}, not {problems.FileProblems.Count} under \"{Ui.ProblemsFileTab(window)}\"");
     }
 
     /// <summary>The diff tab the Commit window opens follows the file chosen there: Show Diff on another file's row shows
@@ -799,13 +831,13 @@ public sealed class DiffTabsTests : IClassFixture<DiffTabsTests.Template>, IDisp
         .First(b => b.Classes.Contains(StyleClasses.Tab) && b.DataContext is EditorTab { } tab && tab.Document == diff.Document);
 
     /// <summary>Show Diff on Shop.cs's row of the Commit window, by Enter on it or a double-click.</summary>
-    private static IDiffHost DiffFromCommit(MainWindow window, bool byEnter)
+    private static IDiffHost DiffFromCommit(MainWindow window, bool byEnter, string name = "Shop.cs")
     {
         window.Perform(AppActions.ShowCommit);
         CommitView commit = window.CommitView;
-        Ui.Landed(() => commit.Rows.OfType<CommitRow>().Any(r => r.Change.Name == "Shop.cs"), "Shop.cs listed as changed");
+        Ui.Landed(() => commit.Rows.OfType<CommitRow>().Any(r => r.Change.Name == name), $"{name} listed as changed");
         ListBox changes = commit.GetVisualDescendants().OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, commit.Rows));
-        Control row = Ui.Row(changes, commit.Rows.OfType<CommitRow>().First(r => r.Change.Name == "Shop.cs"));
+        Control row = Ui.Row(changes, commit.Rows.OfType<CommitRow>().First(r => r.Change.Name == name));
         if (byEnter)
         {
             Ui.Click(row);
@@ -815,6 +847,6 @@ public sealed class DiffTabsTests : IClassFixture<DiffTabsTests.Template>, IDisp
         {
             Ui.DoubleClick(row);
         }
-        return OpenDiffs.Landed(window, $"Shop.cs's diff, from {(byEnter ? "Enter on its row" : "a double-click on its row")} in the Commit window");
+        return OpenDiffs.Landed(window, $"{name}'s diff, from {(byEnter ? "Enter on its row" : "a double-click on its row")} in the Commit window");
     }
 }

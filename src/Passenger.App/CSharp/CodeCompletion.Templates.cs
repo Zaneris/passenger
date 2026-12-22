@@ -144,7 +144,7 @@ internal sealed partial class CodeCompletion
             string[] names = [.. (node?.AncestorsAndSelf() ?? []).OfType<BaseNamespaceDeclarationSyntax>().Reverse().Select(n => n.Name.ToString())];
             space = names.Length > 0 ? string.Join('.', names) : null;
         }
-        TemplateSite site = new(type, space, context.Editors.Active?.Path, text.GetLineFromOffset(Math.Min(at, text.Length)) + 1);
+        TemplateSite site = new(type, space, context.Editors.Active?.FilePath, text.GetLineFromOffset(Math.Min(at, text.Length)) + 1);
         return [.. template.VariablesInText().Select(variable =>
             new SnippetVariable(variable.Name, LiveTemplates.Macros.FirstOrDefault(m => m.Name == variable.Macro)?.Value(site, variable.Parameter) ?? string.Empty,
                 variable.Editable))];

@@ -187,7 +187,11 @@ public sealed class OpenDocument : Observable
 
     /// <summary>Its title or its tab's mark changed: a table's connection renamed or marked, a console's connection marked, a
     /// tool window's title.</summary>
-    internal void TitleChanged() => Raise(nameof(Title));
+    internal void TitleChanged()
+    {
+        Raise(nameof(Title));
+        Raise(nameof(Name));
+    }
 
     /// <summary>Whether its tab holds changes not yet written anywhere but in it: a table's not yet submitted.</summary>
     public bool HasPending => DatabaseTable is { Edits.IsEmpty: false };
@@ -947,7 +951,14 @@ public sealed class OpenDocument : Observable
     }
 
     public string Path { get; private set; }
-    public string Name => System.IO.Path.GetFileName(Path);
+
+    /// <summary>The file its tab is of, a diff's the one its right side is of; null where <see cref="Path"/> names none (a
+    /// tool window's id, DB Deck's made up).</summary>
+    public string? FilePath => Tool is null && DatabaseTab is null ? Path : null;
+
+    /// <summary>What it is called wherever it is named: its file's name, and with none its <see cref="Title"/>, never the
+    /// path made up for its tab.</summary>
+    public string Name => System.IO.Path.GetFileName(FilePath) ?? Title;
 
     /// <summary>What its tab is called: its name, a diff's title ("Shop.cs: HEAD and your version"), or for release notes the
     /// app carries what they are ("What's New in 0.2.0").</summary>

@@ -329,7 +329,7 @@ public sealed class Navigator
         {
             return;
         }
-        GoToFilePopup popup = new(session.Index, session.RecentFiles.Skip(Editors.Active is null ? 0 : 1).ToList(), HeldBeside(session));
+        GoToFilePopup popup = new(session.Index, session.RecentFiles.Skip(Editors.ActiveFile is null ? 0 : 1).ToList(), HeldBeside(session));
         parts.Popups.Show(popup, hit =>
         {
             if (hit is not null && popup.At is { } at)
@@ -469,7 +469,7 @@ public sealed class Navigator
         string root = session.Index.Root ?? session.Folder ?? string.Empty;
         if (query.Trim().Length == 0)
         {
-            return [.. session.RecentFiles.Skip(Editors.Active is null ? 0 : 1).Select(path => FileRow(PathNames.Shown(path, root)))];
+            return [.. session.RecentFiles.Skip(Editors.ActiveFile is null ? 0 : 1).Select(path => FileRow(PathNames.Shown(path, root)))];
         }
         (string named, TextPosition? at) = GoToFilePopup.PlaceIn(query);
         IReadOnlyList<(SymbolRow Row, GoToRank? Rank)> symbols = [];

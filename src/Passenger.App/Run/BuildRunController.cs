@@ -981,7 +981,7 @@ public sealed partial class BuildRunController
         try
         {
             return (await LaunchPlan.ResolveAsync(arguments is null ? chosen : chosen with { Arguments = arguments }, session.Projects, configured, parts.StateFolder(), stop,
-                parts.Settings().GodotExecutable, parts.Editors.Active?.Path, session.GodotEnvironment, parts.Unseen, session.Targets.InForce), null);
+                parts.Settings().GodotExecutable, parts.Editors.Active?.FilePath, session.GodotEnvironment, parts.Unseen, session.Targets.InForce), null);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
@@ -994,7 +994,7 @@ public sealed partial class BuildRunController
     }
 
     /// <summary>Why Run Current Scene cannot run now: the file open is in no Godot project of the folder's.</summary>
-    public Words? WhyNotRunScene() => parts.Editors.Active?.Path is { } path && session.RunProjects.Any(p => p.GodotFolder is { } folder && PathNames.IsUnder(path, folder))
+    public Words? WhyNotRunScene() => parts.Editors.Active?.FilePath is { } path && session.RunProjects.Any(p => p.GodotFolder is { } folder && PathNames.IsUnder(path, folder))
         ? null : Refusals.NoGodotScene;
 
     /// <summary>Run Current Scene: the Godot game of the project the open scene (or script) is in, run from that scene (or the
@@ -1003,7 +1003,7 @@ public sealed partial class BuildRunController
     public async Task<Words?> RunCurrentSceneAsync()
     {
         UiThread.Check();
-        string? path = parts.Editors.Active?.Path;
+        string? path = parts.Editors.Active?.FilePath;
         ProjectModel? project = path is null ? null : session.RunProjects.FirstOrDefault(p => p.GodotFolder is { } folder && PathNames.IsUnder(path, folder));
         if (project is null)
         {

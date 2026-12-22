@@ -2931,6 +2931,10 @@ public static class Ui
         Choose(window.ExplorerView.OpenMenu ?? throw new Xunit.Sdk.XunitException($"A right-click on {row.Name} opened no menu"), path);
     }
 
+    /// <summary>What Problems' File tab is called now: the file it lists the problems of, and how many.</summary>
+    public static string? ProblemsFileTab(Passenger.App.MainWindow window) =>
+        ((Passenger.App.ToolWindows.ToolTabs.Strip<Passenger.App.ToolWindows.ProblemsTab>)window.ProblemsWindow.Tabs)[Passenger.App.ToolWindows.ProblemsTab.File].Content as string;
+
     /// <summary>Clicks a row of the Explorer, as a person chooses one before pressing a key or dragging it, failing unless
     /// that row alone is then chosen.</summary>
     public static void ClickRow(Passenger.App.MainWindow window, Passenger.App.Explorer.ExplorerNode row)

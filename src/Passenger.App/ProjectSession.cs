@@ -2130,7 +2130,7 @@ public sealed class ProjectSession : IAsyncDisposable
             }
             return;
         }
-        Models.Follow(following, setup.Editors.Active?.Path);
+        Models.Follow(following, setup.Editors.Active?.FilePath);
     }
 
     /// <summary>Evaluates once the configuration the folder opens on is read, however that read ended.</summary>
@@ -2272,7 +2272,7 @@ public sealed class ProjectSession : IAsyncDisposable
     private IReadOnlyList<string>? ActiveProjects(bool evaluated = false)
     {
         IReadOnlyList<ProjectModel> loaded = Projects;
-        if (setup.Editors.Active?.Path is not { } shown || ProjectModel.Owning(loaded, shown) is not { } owner)
+        if (setup.Editors.Active?.FilePath is not { } shown || ProjectModel.Owning(loaded, shown) is not { } owner)
         {
             return [];
         }

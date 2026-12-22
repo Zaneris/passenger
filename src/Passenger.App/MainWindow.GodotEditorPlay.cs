@@ -44,7 +44,7 @@ public partial class MainWindow
         string? scene;
         if (chosen.GodotScene == RunConfiguration.CurrentScene)
         {
-            string? open = Editors.Active?.Path is { } at ? await BackgroundWork.Run(() => GodotProject.SceneOf(folder, at, GodotProject.Read(folder)?.MainScene)) : null;
+            string? open = Editors.Active?.FilePath is { } at ? await BackgroundWork.Run(() => GodotProject.SceneOf(folder, at, GodotProject.Read(folder)?.MainScene)) : null;
             if (open is null)
             {
                 return LaunchWords.NoSceneOpen(chosen.Name);

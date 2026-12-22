@@ -207,7 +207,7 @@ public partial class MainWindow
         Explorer.NestFiles = next.NestFiles;
         Explorer.OpensOnClick = next.OpenFilesWithSingleClick;
         Explorer.OpensProjectFiles = next.OpenProjectFileOnDoubleClick;
-        if (next.AlwaysSelectOpenedFile && !before.AlwaysSelectOpenedFile && Editors.Active?.Path is { } shown)
+        if (next.AlwaysSelectOpenedFile && !before.AlwaysSelectOpenedFile && Editors.Active?.FilePath is { } shown)
         {
             Explorer.Reveal(shown);
         }
