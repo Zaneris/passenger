@@ -816,7 +816,9 @@ Each names the class that handles it, whose own comments say more.
   HarfBuzzSharp are taken newer than Avalonia names, so a move checks every member Avalonia calls still resolves.
   Avalonia has no text pattern for a screen reader: Passenger bridges each system over Avalonia internals
   (`UiaTextWindow`, `MacTextElements`, held by UiaTextTests and MacTextElementsTests), where an exception out of a peer
-  ends Passenger.
+  ends Passenger. On Windows its peer for a native window takes the window
+  holding its handle (`UiaTextWindow.Inner`), hears no control (`UiaTextElement.Hearing`) and names nothing beside it
+  (`UiaWindowPeer`); UiaTreeTests reads the whole window through UI Automation.
 - **EventPipe.** A session enabling a managed EventSource as a program before .NET 11 RC starts hangs it
   (dotnet/runtime#119014), and .NET 11 answers a session's start before it turns it on: every live session starts
   through `SessionStarts`. .NET 10's LoggingEventSource takes no `:Level` (`LiveRequests.LogsSpec`);
