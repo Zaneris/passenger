@@ -1780,11 +1780,14 @@ public static class Ui
     }
 
     /// <summary>Where each open window's build stands as a wait gives up: the end of its Build window's output, and its dotnet
-    /// command's tree and the compiler servers every build shares, each process with its state, which say where a build
-    /// that never ended stopped (#3420). Read on the window's thread.</summary>
+    /// command's tree and the compiler servers every build shares, each process with its state, and where the managed
+    /// threads of the first few stood, which say where a build that never ended stopped (#3420). Read on the window's
+    /// thread.</summary>
     internal static string BuildsUnderWay()
     {
+        const int read = 6;
         List<string> said = [];
+        List<int> running = [];
         foreach (Passenger.App.MainWindow window in Passenger.App.PassengerApp.Windows.Where(w => w.IsBuilding || w.Builder.IsRunning))
         {
             string[] output = window.BottomPanel.Build.Document.Snapshot.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries);
@@ -1792,17 +1795,20 @@ public static class Ui
             said.AddRange(output.TakeLast(15).Select(line => $"    {Cut(line)}"));
             if (window.Builder.ProcessId is { } build)
             {
+                int[] tree = [build, .. Processes.Descendants(build)];
+                running.AddRange(tree);
                 said.Add("  its processes:");
-                said.AddRange(Processes.States([build, .. Processes.Descendants(build)]).Select(line => $"    {Cut(line)}"));
+                said.AddRange(Processes.States(tree).Select(line => $"    {Cut(line)}"));
             }
         }
         if (said.Count == 0)
         {
             return string.Empty;
         }
+        IReadOnlyList<int> servers = Processes.CompilerServers();
         said.Add("  the compiler servers:");
-        said.AddRange(Processes.States(Processes.CompilerServers()).Select(line => $"    {Cut(line)}"));
-        return $"\nThe builds under way:\n{string.Join('\n', said)}";
+        said.AddRange(Processes.States(servers).Select(line => $"    {Cut(line)}"));
+        return $"\nThe builds under way:\n{string.Join('\n', said)}{string.Concat(running.Concat(servers).Distinct().Take(read).Select(id => ManagedStacks.Describe(Cut(Processes.Describe(id)), id)))}";
 
         static string Cut(string line) => line.Length <= 300 ? line : $"{line[..300]}…";
     }
@@ -4397,16 +4403,16 @@ public static partial class Processes
         }
     }
 
-    /// <summary>Each of these processes as ps lists it, its state (R running, S sleeping, T stopped, Z ended unreaped) and how
-    /// long it has run among the rest, for a failure to say where work stood; on Windows, which has no ps, each as
-    /// <see cref="Describe(int)"/> names it.</summary>
+    /// <summary>Each of these processes as ps lists it, its state (R running, S sleeping, T stopped, Z ended unreaped), how
+    /// long it has run and the processor time it took among the rest, for a failure to say where work stood; on Windows,
+    /// which has no ps, each as <see cref="Describe(int)"/> names it.</summary>
     public static IEnumerable<string> States(IReadOnlyList<int> ids)
     {
         if (OperatingSystem.IsWindows())
         {
             return ids.Select(Describe);
         }
-        Dictionary<int, string> listed = ById(Ps("-A", "-o", "pid=,ppid=,pgid=,stat=,etime=,command="));
+        Dictionary<int, string> listed = ById(Ps("-A", "-o", "pid=,ppid=,pgid=,stat=,etime=,time=,command="));
         return ids.Select(id => listed.GetValueOrDefault(id) ?? $"{id} (gone)");
     }
 
@@ -5096,17 +5102,23 @@ public static partial class NativeStacks
     private static partial System.Text.RegularExpressions.Regex FrameLine();
 }
 
-/// <summary>Where a .NET process's managed threads stand, read through ClrMD with the process held still a moment: each
-/// thread's top frames, those with none of its own left out. On CI, where no one can attach a debugger to a program that
-/// stopped answering, this tells a thread blocked (and where) from one idle while a task waits. Empty on macOS, where
-/// only a debugger the system entitles may read another process.</summary>
+/// <summary>Where a .NET process's managed threads stand: each thread's top frames, those with none of its own left out.
+/// On CI, where no one can attach a debugger to a program that stopped answering, this tells a thread blocked (and where)
+/// from one idle while a task waits. Read through ClrMD with the process held still a moment, but on macOS, where only a
+/// debugger the system entitles may read another process, as its own runtime samples them for one.</summary>
 public static class ManagedStacks
 {
+    /// <summary>The longest a program's runtime on macOS is given to sample its threads: one past it is stopped, or stuck.</summary>
+    private static readonly TimeSpan Sampling = TimeSpan.FromSeconds(15);
+
     public static string Describe(string what, int processId, int frames = 24)
     {
         if (OperatingSystem.IsMacOS())
         {
-            return string.Empty;
+            Task<string> sampled = Waiting.Apart(() => SampledAsync(what, processId, frames));
+            Passenger.App.IdeErrors.Observe(sampled);
+            return Waiting.Until(() => sampled.IsCompleted, Sampling) && sampled.IsCompletedSuccessfully ? sampled.GetAwaiter().GetResult()
+                : $"\n{what}: its runtime did not sample its threads within {Durations.Said(Sampling.Scaled())}";
         }
         try
         {
@@ -5134,6 +5146,42 @@ public static class ManagedStacks
             or UnauthorizedAccessException or ArgumentException or IndexOutOfRangeException or System.ComponentModel.Win32Exception or NotSupportedException)
         {
             return $"\n{what}: its threads could not be read ({failed.GetType().Name}: {failed.Message})";
+        }
+    }
+
+    /// <summary>The stack each thread of a program stood at most while its runtime sampled them, those running nothing but
+    /// the runtime's own (a thread pool's worker, a timer) left out.</summary>
+    private static async Task<string> SampledAsync(string what, int processId, int frames)
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(TestRun.Root, $"stacks-{Guid.NewGuid():N}")).FullName;
+        try
+        {
+            using CancellationTokenSource answering = new(Sampling.Scaled());
+            await using Passenger.Profiler.ProfilingSession session = await Passenger.Profiler.ProfilingSession.AttachAsync(processId, "stacks", folder, answering.Token);
+            await Waiting.ForAsync(TimeSpan.FromMilliseconds(200), "the program's runtime samples its threads meanwhile", answering.Token);
+            Passenger.Profiler.Snapshot taken = await session.StopAsync();
+            List<string> threads = [];
+            foreach (Passenger.Profiler.CallNode thread in taken.Threads)
+            {
+                List<string> stack = [];
+                for (Passenger.Profiler.CallNode? at = thread.Ordered.FirstOrDefault(); at is not null; at = at.Ordered.FirstOrDefault())
+                {
+                    stack.Add(at.NameSaid);
+                }
+                if (stack.Any(f => !f.StartsWith("System.", StringComparison.Ordinal)))
+                {
+                    threads.Add($"  {thread.Name}\n{string.Join('\n', Enumerable.Reverse(stack).Take(frames).Select(f => $"    {f}"))}");
+                }
+            }
+            return threads.Count == 0 ? $"\n{what}: no thread ran anything but the runtime's own" : $"\n{what}:\n{string.Join('\n', threads)}";
+        }
+        catch (Exception failed) when (failed is Passenger.Profiler.ProfilingException or OperationCanceledException or TimeoutException or IOException or InvalidDataException)
+        {
+            return $"\n{what}: its threads could not be sampled ({failed.GetType().Name}: {failed.Message})";
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
         }
     }
 
