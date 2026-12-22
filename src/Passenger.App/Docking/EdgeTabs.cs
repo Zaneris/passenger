@@ -188,22 +188,23 @@ internal sealed class TwoPlaces : Panel
 
     private double Along(Size size) => down ? size.Height : size.Width;
 
-    private Size Room(double along, Size available) => down ? new Size(available.Width, along) : new Size(along, available.Height);
+    private double Across(Size size) => down ? size.Width : size.Height;
 
     /// <summary>The room between the two places' tabs, none where either has none.</summary>
     private double Gap => first.IsVisible && second.IsVisible ? Gaps.Wide : 0;
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        first.Measure(Room(double.PositiveInfinity, availableSize));
-        second.Measure(Room(double.PositiveInfinity, availableSize));
+        Size unbound = down ? availableSize.WithHeight(double.PositiveInfinity) : availableSize.WithWidth(double.PositiveInfinity);
+        first.Measure(unbound);
+        second.Measure(unbound);
         double a = Along(first.DesiredSize);
         double b = Along(second.DesiredSize);
         double room = Math.Max(0, Along(availableSize) - Gap);
         (double toFirst, double toSecond) = a + b <= room ? (a, b) : a <= room / 2 ? (a, room - a) : b <= room / 2 ? (room - b, b) : (room / 2, room / 2);
-        first.Measure(Room(toFirst, availableSize));
-        second.Measure(Room(toSecond, availableSize));
-        double across = Math.Max(down ? first.DesiredSize.Width : first.DesiredSize.Height, down ? second.DesiredSize.Width : second.DesiredSize.Height);
+        RoomGiven.Measure(first, toFirst, Across(availableSize), down);
+        RoomGiven.Measure(second, toSecond, Across(availableSize), down);
+        double across = Math.Max(Across(first.DesiredSize), Across(second.DesiredSize));
         double along = double.IsInfinity(Along(availableSize)) || !first.IsVisible || !second.IsVisible || down || !SecondAtEnd
             ? Along(first.DesiredSize) + Gap + Along(second.DesiredSize) : Along(availableSize);
         return down ? new Size(across, along) : new Size(along, across);

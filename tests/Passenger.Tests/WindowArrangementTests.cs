@@ -537,6 +537,30 @@ public sealed class WindowArrangementTests : IDisposable
             Assert.True(dock.IsShown(ToolWindowIds.Explorer) && FootTab(window, ToolWindowIds.Explorer) is not null && Unnamed(window).Length == 0 && StripeButtons(window).Length == 0,
                 $"The Explorer opened again beside Bookmarks: shown {dock.IsShown(ToolWindowIds.Explorer)}, {string.Join(", ", Unnamed(window))} named by nothing, {StripeButtons(window).Length} stripe icons");
 
+            // Four windows at the foot, then four more opened and closed again in turn: with room for them all, none is hidden.
+            dock.Show(ToolWindowIds.Build);
+            string[] others = [.. dock.Windows.Where(w => w is { Anchor: ToolAnchor.BottomLeft, IsClosed: false, Unserved: null } && w.Id != ToolWindowIds.Build).Select(w => w.Id)];
+            string[] opened = [.. others.Skip(3)];
+            foreach (string id in opened)
+            {
+                dock.Close(id);
+            }
+            Ui.Settle();
+            AllAtFoot(4, "the others closed");
+            for (int i = 0; i < 4; i++)
+            {
+                dock.Show(opened[i]);
+                Ui.Settle();
+                AllAtFoot(5 + i, $"{opened[i]} opened");
+            }
+            dock.Close(opened[3]);
+            Ui.Settle();
+            AllAtFoot(7, $"{opened[3]} closed");
+            foreach (string id in opened)
+            {
+                dock.Show(id);
+            }
+
             // The bottom's many windows: each tab whole or behind the strip's last button, none cut.
             dock.Show(ToolWindowIds.Build);
             window.Width = MainWindow.SmallestWidth;
@@ -563,6 +587,16 @@ public sealed class WindowArrangementTests : IDisposable
         {
             window.ApplySettings(new AppSettings());
             window.Close();
+        }
+
+        void AllAtFoot(int count, string done)
+        {
+            string shown = window.DockHost.Windows.Single(w => w is { IsShown: true, Mode: ToolMode.Docked, Anchor: ToolAnchor.BottomLeft }).Id;
+            Border strip = FootStrip(window, shown);
+            Border[] tabs = [.. strip.GetVisualDescendants().OfType<Border>().Where(t => t.Classes.Contains(StyleClasses.Tab) && t.Tag is string id && window.DockHost[id].Anchor == ToolAnchor.BottomLeft)];
+            double wanted = tabs.Sum(t => t.DesiredSize.Width);
+            Assert.True(tabs.Length == count && wanted < strip.Bounds.Width, $"With {done}, the foot's {tabs.Length} tabs, {count} looked for, want {wanted} of its {strip.Bounds.Width}, so they show nothing of a foot with room to spare");
+            Assert.True(tabs.All(Whole), $"With {done}, the foot hides {string.Join(", ", tabs.Where(t => !Whole(t)).Select(t => t.Tag))}, its {count} tabs wanting {wanted} of its {strip.Bounds.Width}");
         }
     }
 
