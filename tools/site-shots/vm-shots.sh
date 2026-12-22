@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The site's scenes that need a window someone could see on Windows, taken in the Parallels Windows 11 VM, whose desktop
-# is its own: vm-shots.sh IMAGES SCENE in each of SITE_SHOTS_THEMES (shots.sh runs it), html-preview (a page beside its
+# is its own: vm-shots.sh IMAGES SCENE in each of SITE_SHOTS_THEMES (shots.py runs it), html-preview (a page beside its
 # markup) or winforms (a form in Windows Forms' designer). The git HEAD is built in a clone of its own there
 # (passenger-site-shots, as vm-test.sh builds one); vm-scene.ps1, through the Mac's Documents folder the VM shares,
 # prepares the scene's folder and each run's state under %USERPROFILE%\site-shots; Passenger is started from a batch

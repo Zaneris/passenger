@@ -231,12 +231,13 @@ mcp-call folder tool="" arguments="":
 godot-sweep *args:
     @python3 -I tools/godot-sweep.py {{args}}
 
-# Retake the site's pictures after just build (macOS): just site-shots [--language TAG]... [SCENE...], each scene set up
-# once in each theme, a page's main one pictured there in English and every language of the site (site/images/TAG/), or
-# in the languages named alone (en English); it ends saying each scene's time
+# Retake the site's pictures after just build (macOS; tools/site-shots/shots.py), several scenes at once, a page's main one
+# in English and every language of the site (site/images/TAG/), or in the languages named alone; it ends naming those that
+# show another thing than the committed ones, which alone it changes. --compare-starts lists what a window changed to a
+# theme or language draws otherwise: just site-shots [--language TAG]... [--at-once N] [--compare-starts] [SCENE...]
 [unix]
-site-shots *scenes:
-    tools/site-shots/shots.sh {{scenes}}
+site-shots *args:
+    python3 -I tools/site-shots/shots.py {{args}}
 
 # passenger-ide.net built into site/ (tools/site.py) from site-src, in each language from tools/site-words/site.<lang>.xlf,
 # brought in step first, its packages restored locked by npm ci; --check writes nothing and fails naming each file of
@@ -257,4 +258,4 @@ site-words *args:
 # (macOS), as the version moves: just first-start-shots
 [unix]
 first-start-shots:
-    tools/site-shots/shots.sh first-start
+    python3 -I tools/site-shots/shots.py first-start

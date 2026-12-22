@@ -1,8 +1,10 @@
 <Project>
   <!-- At Passenger's own versions (its Directory.Packages.props): Aspire at AspireTemplatesVersion, EF Core at
-       EfCoreVersion, service discovery as Aspire's templates write it. -->
+       EfCoreVersion, service discovery as Aspire's templates write it. YamlDotNet, which Aspire's hosting brings at a
+       version GHSA-r5w3-c3gf-w53h is about, at the first one without it. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
@@ -10,5 +12,6 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.10.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>
