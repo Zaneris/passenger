@@ -12,9 +12,9 @@ namespace Passenger.Tests;
 /// English in one language, a .resx without one language's file, a file of the desktop's words (the Linux desktop entry,
 /// a macOS bundle's language) written before a translation changed, or a unit an agent's commit marked a person's
 /// review, is refused, naming each unit or file and its language; one a person's commit marked passes, one no commit
-/// wrote yet is told. A release's notes are held to every language alike (tools/release-notes.sh, publishing): a version
-/// translated in each from the English as it stands passes, one a language's notes are missing in, still the stand-in
-/// in, translated from an earlier English in, or written unmarked by an agent's commit is refused naming it.</summary>
+/// wrote yet is told. A release's notes are held to every language alike (tools/words.py --notes before any build, then
+/// tools/release-notes.sh, publishing): translated in each from the English as it stands they pass; not written, or in a
+/// language missing, the stand-in, of an earlier English or an agent's unmarked, they are refused by both.</summary>
 [Collection(Beside.Name)]
 public sealed class WordsCheckTests
 {
@@ -154,6 +154,10 @@ public sealed class WordsCheckTests
             ("notes missing in one language are refused, naming it", new() { ["docs/release-notes/fr/0.9.0.md"] = null }, [], null, true, true,
                 ["  fr: docs/release-notes/fr/0.9.0.md is missing", "release-notes: docs/release-notes/0.9.0.md is not translated in each language Passenger carries, each named above"],
                 ["  de:", NotesEnglish]),
+            ("a version whose English notes are not written is refused, its commits never given as its notes", new() { ["docs/release-notes/0.9.0.md"] = null }, [], Commit, true, true,
+                ["docs/release-notes/0.9.0.md is not written"], [Commit]),
+            ("a dry run of a version whose English notes are not written gives its commits, saying that a published release refuses it",
+                new() { ["docs/release-notes/0.9.0.md"] = null }, [], Commit, false, false, ["docs/release-notes/0.9.0.md is not written, which a published release refuses", Commit], []),
             ("a dry run's notes missing in one language are given, the language named as one a published release refuses",
                 new() { ["docs/release-notes/fr/0.9.0.md"] = null }, [], null, false, false,
                 ["  fr: docs/release-notes/fr/0.9.0.md is missing", "which a published release refuses", NotesEnglish], ["  de:"]),
@@ -222,6 +226,11 @@ public sealed class WordsCheckTests
             }
             ChildResult given = await ChildProcesses.RunAsync(start, limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
             string said = given.Output + given.Error;
+            // Before any build the check alone runs, and refuses what the notes' own step would, a dry run's unfinished notes too.
+            ChildResult check = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", Path.Combine(root, "tools", "words.py"), "--notes", "0.9.0"], root),
+                limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            Assert.True(check.Succeeded == (row.Publish && !row.Refused), $"just words --notes 0.9.0 ended with exit {check.ExitCode}, so a release "
+                + $"{(check.Succeeded ? "builds every package before its unfinished notes stop it" : "is held back before its build for notes that are finished")}:\n{check.Output}{check.Error}");
             Assert.True(given.Succeeded != row.Refused, $"The release's notes were {(row.Refused ? "given" : "refused")} with exit {given.ExitCode}, so a release "
                 + $"{(row.Refused ? "ships What's New in English, or as an earlier English said it, where a language Passenger carries reads its own" : "is held back for notes in every language")}:\n{said}");
             string[] unnamed = [.. row.Named.Where(line => !said.Contains(line, StringComparison.Ordinal))];
@@ -474,6 +483,9 @@ public sealed class WordsCheckTests
 
     /// <summary>The English notes of the version a notes' check is asked of, the release's body.</summary>
     private const string NotesEnglish = "Passenger 0.9.0's notes, in English.";
+
+    /// <summary>The message of the commit a version whose notes are not written was made by.</summary>
+    private const string Commit = "Undo keeps its step near a file's end";
 
     /// <summary>The line that marks a language's notes a machine's translation.</summary>
     private const string Mark = "<!-- leveraged-mt: made by machine from the English; a person who speaks the language takes this line out once they have read the notes. -->\n";

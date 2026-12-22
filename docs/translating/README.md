@@ -249,15 +249,15 @@ check names each language whose notes are of the earlier English, and the `git d
 bring each language's notes in step with that change, then stamp it again.
 
 ```sh
-just words --notes 0.5.2                 # each language's notes of 0.5.2: fails naming each missing, still the stand-in,
-                                         # an agent's unmarked, or translated from an English that changed since
+just words --notes 0.5.2                 # 0.5.2's notes, the English and each language's: fails naming each missing, still
+                                         # the stand-in, an agent's unmarked, or translated from an English that changed since
 just words --notes 0.5.2 --stamp de fr   # German's and French's notes of 0.5.2 say what the English now says
 ```
 
-A release is refused while a language Passenger carries lacks the version's notes, or has them still the stand-in,
-translated from an English that changed since, or written by an agent without the machine's line (release.yml, before
-any build, and `tools/release-notes.sh` with `PUBLISH=true`); it tells, never refusing, which languages' notes a machine
-made alone.
+A release is refused while its English notes aren't written, and while a language Passenger carries lacks them, or has
+them still the stand-in, translated from an English that changed since, or written by an agent without the machine's
+line (release.yml, before any build, and `tools/release-notes.sh` with `PUBLISH=true`); it tells, never refusing, which
+languages' notes a machine made alone.
 
 ## Adding a language
 

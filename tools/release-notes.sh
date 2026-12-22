@@ -1,14 +1,14 @@
 #!/bin/sh
 # A release's notes, for `gh release create --notes-file`: `tools/release-notes.sh [vX.Y.Z]` writes to standard output
-# the version's own notes, docs/release-notes/X.Y.Z.md, so the release and the app's What's New say the same; the
-# version is the tag's, else VERSION's (a dry run from a branch). A version with none takes an annotated tag's message
-# when it says more than its name, else the first line of each commit since the previous vX.Y.Z tag (every commit, for
-# the first release), cut to GitHub's 125,000 characters with a link to the rest. Notes still the stand-in (their
-# "<!-- Stand-in" line), or not translated in each language Passenger carries from the English as it stands (What's
-# New's docs/release-notes/<tag>/X.Y.Z.md; tools/words.py --notes names each language), fail a release PUBLISH=true
-# publishes, and only warn otherwise; the body is the English alone. A security release's notes carry the line
-# "<!-- Security release -->" and a Security section ("## Security"), whose first line, what it fixes, every update
-# notice says (ReleaseNotes.SecurityOf, of the English); notes so marked without that line fail.
+# the version's own notes, docs/release-notes/X.Y.Z.md, the English alone, so the release and the app's What's New say
+# the same; the version is the tag's, else VERSION's (a dry run from a branch). Notes not written, still the stand-in
+# (their "<!-- Stand-in" line), or not translated in each language Passenger carries from the English as it stands
+# (docs/release-notes/<tag>/X.Y.Z.md; tools/words.py --notes names each language) fail a release PUBLISH=true publishes,
+# and only warn otherwise. A dry run with none takes an annotated tag's message when it says more than its name, else the
+# first line of each commit since the previous vX.Y.Z tag (every commit, for the first release), cut to GitHub's 125,000
+# characters with a link to the rest. A security release's notes carry the line "<!-- Security release -->" and a
+# Security section ("## Security"), whose first line, what it fixes, every update notice says (ReleaseNotes.SecurityOf,
+# of the English); notes so marked without that line fail.
 set -eu
 . "$(dirname "$0")/release-common.sh"
 tag=${1:-}
@@ -42,6 +42,9 @@ if [ -n "$version" ] && [ -f "$notes" ]; then
     cat "$notes"
     exit 0
 fi
+unwritten="docs/release-notes/${version:-X.Y.Z}.md is not written"
+[ "${PUBLISH:-}" != true ] || fail "$unwritten: write the notes before publishing${version:+ $version}"
+echo "release-notes: $unwritten, which a published release refuses" >&2
 
 if [ "$(git -C "$root" rev-parse --is-shallow-repository)" = true ]; then
     fail "a shallow clone has neither every tag nor every commit since the last; fetch the whole history"

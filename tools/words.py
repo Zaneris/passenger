@@ -630,12 +630,12 @@ def notes_check(version):
     """Fails naming each language Passenger carries whose notes of a version are missing, still the stand-in, name no
     English they were translated from or one the English has changed since, or have no machine's mark though a commit an
     agent made last wrote them, writing nothing; tells first, never failing for them, the languages whose notes a machine
-    made alone and those no commit tells of yet. A version with no English notes has none to translate."""
+    made alone and those no commit tells of yet. A version whose English notes are not written fails too."""
     languages = sorted(carried())
     english = os.path.join(NOTES, f"{version}.md")
     if not os.path.exists(english):
-        print(f"words: {shown(english)} is not written, so {version} has no notes to translate")
-        return 0
+        print(f"words: {shown(english)} is not written, so {version} has no notes, which a release refuses until it has")
+        return 1
     refused, machine, untold = [], [], []
     unhistoried = 0
     stands = english_named(open(english, "rb").read())
@@ -689,11 +689,11 @@ def notes_check(version):
 
 
 def main():
-    """just words: every file brought in step, a .resx under src/ begun in each language carried; --add de: and a file
-    begun for a new language beside every .resx under src/; --check: nothing written, fails naming each unfinished word,
-    file missing or out of step, and review an agent marked; --notes 0.5.2: nothing written, fails naming each language
-    whose notes of 0.5.2 are missing, the stand-in, an agent's unmarked or translated from an earlier English; --notes
-    0.5.2 --stamp de fr: German's and French's notes of 0.5.2 say they are translated from the English as it stands."""
+    """just words: every file brought in step, a .resx under src/ begun in each language carried; --add de: a file begun
+    for a new language beside each too; --check: nothing written, fails naming each unfinished word, file missing or out of
+    step, and review an agent marked; --notes 0.5.2: nothing written, fails naming its notes not written, or each language
+    whose are missing, the stand-in, an agent's unmarked or of an earlier English; --notes 0.5.2 --stamp de fr: German's
+    and French's notes of 0.5.2 say they are translated from the English as it stands."""
     arguments = sys.argv[1:]
     if arguments == ["--check"]:
         sys.exit(check())
