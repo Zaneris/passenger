@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: a whole C# IDE for your AI coding agent";
     export const description = "Your AI coding agent debugs, tests, profiles and tries your C# app through Passenger, free. Connect Claude Code, Codex, GitHub Copilot, Antigravity or any MCP agent.";
-    export const modified = "2026-12-21";
+    export const modified = "2026-12-23";
     export const nav = {
         label: "Pages",
         links: [

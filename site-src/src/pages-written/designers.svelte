@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: Windows Forms designer and XAML previews, free";
     export const description = "A Windows Forms designer, XAML previews for Avalonia, WPF and .NET MAUI, WinUI apps and the running app's live tree, in a free and open-source C# IDE.";
-    export const modified = "2026-12-21";
+    export const modified = "2026-12-23";
     export const nav = {
         label: "Pages",
         links: [
@@ -30,7 +30,7 @@
                 Hot Reload taking each edit. Free and open source, on Windows, macOS and Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/#download">Download Passenger</a>
-                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.6">What's new in 0.5.6</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.9">What's new in 0.5.9</a>
             </div>
         </div>
     </div>
