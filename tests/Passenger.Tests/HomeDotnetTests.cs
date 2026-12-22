@@ -26,7 +26,8 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         await Flow.StepApartAsync("a folder whose global json paths name an installation of its own loads and builds with it", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_an_installation_of_its_own_loads_and_builds_with_it());
         await Flow.StepApartAsync("a folder whose global json paths name an sdk and its runtime with no dotnet beside them loads and builds with them", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_an_sdk_and_its_runtime_with_no_dotnet_beside_them_loads_and_builds_with_them());
         await Flow.StepApartAsync("a folder whose global json paths name a bootstrappers whole installation below it loads with it", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(later: false));
-        await Flow.StepApartAsync("a folder whose global json paths name a bootstrappers installation made after it opened loads with it once made", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(later: true));
+        await Flow.StepApartAsync("a folder whose global json paths name a bootstrappers installation that rests half written ends loaded once it is whole", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(later: true, resting: true));
+        await Flow.StepApartAsync("a folder whose global json paths name a bootstrappers installation unpacked after it opened takes it once at rest", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(later: true));
         await Flow.StepApartAsync("a folder whose global json paths hold no sdk it takes says its error message", () => new HomeDotnetTests(linked), t => t.A_folder_whose_global_json_paths_hold_no_sdk_it_takes_says_its_error_message());
     }
 
@@ -230,7 +231,7 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
     /// installation, dotnet included, below it, while the dotnet found first holds no SDK: an agent's Passenger loads the
     /// project with that SDK, never saying one is missing, opened at its project's folder below the global.json where the
     /// installation stood as it opened, and at the repository where the bootstrapper made it <paramref name="later"/>.</summary>
-    private async Task A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(bool later)
+    private async Task A_folder_whose_global_json_paths_name_a_bootstrappers_whole_installation_below_it_loads_with_it(bool later, bool resting = false)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows lets a user make no link without Developer Mode");
         string installation = Dotnet.Root();
@@ -262,7 +263,7 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
         if (later)
         {
             Assert.True((await Call(client, McpTools.Workspace)).TryGetProperty("sdkMissing", out _), "Before the bootstrapper made its installation, workspace said no SDK was missing");
-            Installed(bootstrapped, installation, sdk, host: true);
+            await UnpackedAsync(bootstrapped, installation, sdk, resting);
         }
         JsonElement workspace = default;
         bool loaded = await Waiting.UntilAsync(async () =>
@@ -271,7 +272,55 @@ public sealed class HomeDotnetTests(LinkedDotnetTests.Linked linked) : McpRig, I
             return !workspace.TryGetProperty("sdkMissing", out _)
                 && workspace.GetProperty("projects").EnumerateArray().Single().GetProperty("targetFrameworks").EnumerateArray().Select(f => f.GetString()).SequenceEqual([framework]);
         }, TimeSpan.FromMinutes(1).Scaled(), Cancel, TimeSpan.FromMilliseconds(500));
-        Assert.True(loaded, $"With the SDK {sdk} in the whole installation global.json's paths name below it{(later ? ", made after the folder opened" : string.Empty)}, workspace answered: {workspace}");
+        Assert.True(loaded, $"With the SDK {sdk} in the whole installation global.json's paths name below it{(later ? ", unpacked after the folder opened" : string.Empty)}, workspace answered: {workspace}");
+        if (later && !resting)
+        {
+            string log = Path.Combine(OwnState, "logs", "passenger.log");
+            int taken = File.ReadLines(log).Count(line => line.Contains(App.MainWindow.SdkSettledLog, StringComparison.Ordinal));
+            Assert.True(taken == 1, $"The folder took the SDK its bootstrapper unpacked {taken} times, each starting its C# server again, where once it had come to rest is right");
+        }
+    }
+
+    /// <summary>A whole installation made at <paramref name="at"/> of links to the one in <paramref name="installation"/>, as
+    /// an archive's unpacking leaves it over some seconds: its SDK's dotnet.dll first, which dotnet takes for an SDK at once,
+    /// then the runtime, then the rest of the SDK but its Sdks, whose MSBuild loads but evaluates no project, then the
+    /// rest, each a while after the last, or the last long after where the unpacking is <paramref name="resting"/>.</summary>
+    private static async Task UnpackedAsync(string at, string installation, string sdk, bool resting)
+    {
+        string from = Path.Combine(installation, "sdk", sdk);
+        string to = Directory.CreateDirectory(Path.Combine(at, "sdk", sdk)).FullName;
+        string[] parts = [.. Directory.EnumerateFileSystemEntries(from).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)];
+        (string From, string To)[][] unpacked =
+        [
+            [.. parts.Where(p => p.StartsWith("dotnet.", StringComparison.Ordinal)).Select(p => (Path.Combine(from, p), Path.Combine(to, p)))],
+            [.. ((string[])["host", "shared"]).Select(p => (Path.Combine(installation, p), Path.Combine(at, p)))],
+            [.. parts.Where(p => !p.StartsWith("dotnet.", StringComparison.Ordinal) && p != "Sdks").Select(p => (Path.Combine(from, p), Path.Combine(to, p)))],
+            [(Path.Combine(from, "Sdks"), Path.Combine(to, "Sdks")), .. Directory.EnumerateFileSystemEntries(installation).Select(Path.GetFileName).OfType<string>()
+                .Where(p => p is not ("host" or "shared" or "sdk")).Select(p => (Path.Combine(installation, p), Path.Combine(at, p)))],
+        ];
+        foreach ((string From, string To)[] batch in unpacked)
+        {
+            if (resting && batch == unpacked[^1])
+            {
+                await Waiting.ForAsync(TimeSpan.FromSeconds(15), "the SDK half written rests long enough for the folder to take it and fail to load");
+            }
+            foreach ((string part, string made) in batch)
+            {
+                if (Path.GetFileName(part) == Dotnet.HostName)
+                {
+                    File.Copy(part, made);
+                }
+                else if (Directory.Exists(part))
+                {
+                    Directory.CreateSymbolicLink(made, part);
+                }
+                else
+                {
+                    File.CreateSymbolicLink(made, part);
+                }
+            }
+            await Waiting.ForAsync(TimeSpan.FromSeconds(1.5), "an archive's next files come a while after the last, each batch heard by the folder's watcher apart");
+        }
     }
 
     /// <summary>An installation at <paramref name="at"/> made of the one in <paramref name="installation"/>: its dotnet copied

@@ -180,16 +180,14 @@ public partial class MainWindow
             // A file come or gone may be one a project's wildcards take in (its folder's stamp says which), or a project's own.
             session.CameOrWent(cameOrWent);
         }
-        else if (changes.Restored.Count > 0 || programsWritten || projectsWritten)
+        else if (changes.Restored.Count > 0 || programsWritten || projectsWritten || session.Models.SdkMayCome(changes.Paths))
         {
-            // A restore writes what a project imports; a project's file or a program's directives make its project.
+            // A restore writes what a project imports; a project's file or a program's directives make its project; a global.json may name an SDK there is.
             session.Evaluate();
         }
-        if (session.Models.SdkMayCome(changes.Paths) || (changes.Lost && session.Models.MissingSdk is not null))
+        if (session.Models.SdkPlaceChanged(changes.Paths) || (changes.Lost && session.Models.MissingSdk is not null))
         {
-            // A global.json may name an SDK there is, or a bootstrapper installed one where its paths look: the folder takes it.
-            DotnetCame();
-            IdeErrors.Observe(ReadDotnetAsync());
+            SdkComing();
         }
         // A Docker Compose project is never evaluated: what it holds and how it runs are read from its text as written.
         IReadOnlyList<ProjectModel> composed = ComposeProjectsWritten(changes.Paths);

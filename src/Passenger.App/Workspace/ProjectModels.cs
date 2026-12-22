@@ -84,6 +84,10 @@ public sealed class ProjectModels
     /// <summary>What the global.json that chose that SDK asks of it, read as the host was found; null with none.</summary>
     public GlobalJsonSdk? SdkAsked { get; private set; }
 
+    /// <summary>The global.json over the folder as the last round began, whose sdk paths a bootstrapper may install the SDK
+    /// in, read whether a host was found or not; null with none.</summary>
+    private GlobalJsonSdk? globalJson;
+
     /// <summary>The folder came to have no .NET SDK to load, build and run its projects, or has one again
     /// (<see cref="MissingSdk"/>).</summary>
     public event EventHandler? SdkChanged;
@@ -221,6 +225,7 @@ public sealed class ProjectModels
         kept = null;
         unkept = false;
         sdk = null;
+        globalJson = null;
         asked = new(StringComparer.Ordinal);
         known.Clear();
         under.Clear();
@@ -351,29 +356,26 @@ public sealed class ProjectModels
         return known.Values.Any(e => e.Inputs.Any(i => asked.Contains(i.Path)));
     }
 
-    /// <summary>Whether one of these files may bring the folder another SDK: a global.json, which may now ask for one
-    /// installed, while the folder has none; or one in a folder its global.json's sdk paths name before the running
-    /// dotnet's own, as last read, but the one whose SDK it took, where a build's bootstrapper installs the SDK it asks, or
-    /// a folder below the global.json's holding one, which a watcher may name for what came in it.</summary>
-    public bool SdkMayCome(IEnumerable<string> paths)
+    /// <summary>Whether, while the folder has no SDK, one of these files is a global.json, which may now ask for one installed.</summary>
+    public bool SdkMayCome(IEnumerable<string> paths) =>
+        MissingSdk is not null && paths.Any(p => Path.GetFileName(p).Equals("global.json", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether one of these files lies where a build's bootstrapper installs the SDK the folder's global.json asks
+    /// for: a folder its sdk paths name before the running dotnet's own, as last read, or a folder below the global.json's
+    /// holding one, which a watcher may name for what came in it; but the one whose SDK the folder took, once every
+    /// project loaded with it, so one taken half written is heard until whole.</summary>
+    public bool SdkPlaceChanged(IEnumerable<string> paths)
     {
-        (string Place, string Above)[] places = [.. SdkPlaces().Where(p => sdk is null || !PathNames.Within(PathNames.Canonical(sdk), p.Place))];
-        return paths.Any(p => (MissingSdk is not null && Path.GetFileName(p).Equals("global.json", StringComparison.OrdinalIgnoreCase))
-            || places.Any(place => PathNames.Within(p, place.Place) || (PathNames.Within(place.Place, p) && PathNames.IsUnder(p, place.Above))));
+        bool loaded = MissingSdk is null && Problem is null && !known.Values.Any(e => e.Problem is not null);
+        (string Place, string Above)[] places = [.. SdkPlaces().Where(p => !loaded || sdk is null || !PathNames.Within(PathNames.Canonical(sdk), p.Place))];
+        return paths.Any(p => places.Any(place => PathNames.Within(p, place.Place) || (PathNames.Within(place.Place, p) && PathNames.IsUnder(p, place.Above))));
     }
 
-    /// <summary>The folders the folder's global.json's sdk paths name besides the running dotnet's own, as the host found
-    /// it, else as dotnet's words of the SDK it found none of list them, each with the global.json's folder; canonical.</summary>
-    private IEnumerable<(string Place, string Above)> SdkPlaces()
-    {
-        if (SdkAsked is { Paths: { } named } asked)
-        {
-            return named.Where(p => p != GlobalJsonSdk.HostPath).Select(p => (PathNames.Canonical(asked.Place(p)), PathNames.Canonical(Path.GetDirectoryName(asked.Path)!)));
-        }
-        return MissingSdk is { GlobalJson: { } file } missing
-            ? missing.SearchedPlaces.Select(p => (PathNames.Canonical(p), PathNames.Canonical(Path.GetDirectoryName(file)!)))
-            : [];
-    }
+    /// <summary>The folders the folder's global.json's sdk paths name besides the running dotnet's own, as the last round
+    /// read them, each with the global.json's folder; canonical.</summary>
+    private IEnumerable<(string Place, string Above)> SdkPlaces() => globalJson is { Paths: { } named } asked
+        ? named.Where(p => p != GlobalJsonSdk.HostPath).Select(p => (PathNames.Canonical(asked.Place(p)), PathNames.Canonical(Path.GetDirectoryName(asked.Path)!)))
+        : [];
 
     /// <summary>Checks each project of a workspace against what its evaluation read, off the UI thread, and has those that
     /// changed or were never evaluated evaluated, the one holding <paramref name="active"/> first; the host is asked its SDK
@@ -556,13 +558,12 @@ public sealed class ProjectModels
         HashSet<string> evaluated = new(StringComparer.Ordinal);
         try
         {
-            List<string> stale = await BackgroundWork.Run(() =>
+            (List<string> stale, globalJson) = await BackgroundWork.Run(() =>
             {
                 using ProjectChecks.Pass pass = Checks.Begin();
                 Func<Stamp, bool> holds = pass.Holds;
-                return projects
-                    .Where(p => !before.TryGetValue(p, out EvaluatedProject? e) || !Holds(e, holds))
-                    .ToList();
+                return (projects.Where(p => !before.TryGetValue(p, out EvaluatedProject? e) || !Holds(e, holds)).ToList(),
+                    GlobalJsonSdk.Read(Dotnet.GlobalJsonIn(following)?.FullName));
             });
             (ProjectHost host, GlobalJsonSdk? asked) = await BackgroundWork.Run(async () =>
             {

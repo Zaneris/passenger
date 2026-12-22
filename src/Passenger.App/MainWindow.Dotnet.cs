@@ -26,6 +26,20 @@ public partial class MainWindow
     private Button? hideLink;
     private Button? logLink;
 
+    /// <summary>What the log says as the folder takes an SDK that came to rest where its global.json's paths look.</summary>
+    public const string SdkSettledLog = "The folder's projects take the .NET SDK that came to rest where its global.json's paths look";
+
+    /// <summary>How long the files where a global.json's paths look stay as they are before the folder takes what they hold:
+    /// an unpacking writes its archive's files with no pause as long, and a half-written SDK loads no project.</summary>
+    private static readonly TimeSpan SdkSettles = TimeSpan.FromSeconds(3);
+
+    /// <summary>The longest an unpacking that never pauses puts that off; what it writes later is heard again while a project
+    /// fails to load with what was taken (<see cref="Passenger.App.Workspace.ProjectModels.SdkPlaceChanged"/>).</summary>
+    private static readonly TimeSpan SdkSettlesLongest = TimeSpan.FromMinutes(1);
+
+    /// <summary>The folder taking an SDK once what came where its global.json's paths look has come to rest.</summary>
+    private Debounce? sdkSettling;
+
     /// <summary>What .NET the machine or the folder open lacks, as the banner says it.</summary>
     public DotnetWant DotnetWant { get; private set; } = DotnetWant.Nothing;
 
@@ -43,6 +57,7 @@ public partial class MainWindow
 
     private void AddDotnet()
     {
+        sdkSettling = new Debounce(SdkSettles, TakeSettledSdkAsync, longest: SdkSettlesLongest);
         actions!.Add(new IdeAction(AppActions.AddDotnetToPath, ActionTitles.AddDotnetToPath, ActionGroups.Ide, _ => IdeErrors.Observe(AddDotnetToPathAsync()))
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.AgentChangesPath
@@ -92,10 +107,11 @@ public partial class MainWindow
     }
 
     /// <summary>A read begun now, whose answer passes over any begun before it: whether an SDK came where there was none,
-    /// which it has taken up (<see cref="DotnetCame"/>).</summary>
-    private Task<bool> ReadDotnetAsync() => readingDotnet = ReadingDotnetAsync(++dotnetReads);
+    /// which it has taken up (<see cref="DotnetCame"/>); one the folder's own taking of an SDK begins (<paramref name="taking"/>)
+    /// takes it up no more.</summary>
+    private Task<bool> ReadDotnetAsync(bool taking = false) => readingDotnet = ReadingDotnetAsync(++dotnetReads, taking);
 
-    private async Task<bool> ReadingDotnetAsync(int mine)
+    private async Task<bool> ReadingDotnetAsync(int mine, bool taking)
     {
         string? folder = Folder;
         (DotnetMachine read, ShellPath? change) = await BackgroundWork.Run(() =>
@@ -115,9 +131,9 @@ public partial class MainWindow
             // A read begun since saw the disk later: its answer is the one that stands.
             return await readingDotnet!;
         }
-        // An x64 SDK beside the system's own is an SDK come too, as is another installation a folder lacking one now takes.
-        bool came = (machine is { NewestSdk: null } or { SystemsOwn: not null } && read is { NewestSdk: not null, SystemsOwn: null })
-            || (session.Models.MissingSdk is not null && machine?.Found is { } before && read.Found is { } after && !PathNames.Same(before.Root, after.Root));
+        // An x64 SDK installed beside the system's own one is an SDK come too.
+        bool came = machine is { NewestSdk: null } or { SystemsOwn: not null } && read is { NewestSdk: not null, SystemsOwn: null };
+        bool moved = session.Models.MissingSdk is not null && machine?.Found is { } before && read.Found is { } after && !PathNames.Same(before.Root, after.Root);
         machine = read;
         shellPath = change;
         ShowDotnet();
@@ -125,7 +141,33 @@ public partial class MainWindow
         {
             DotnetCame();
         }
+        else if (moved && !taking)
+        {
+            // Another installation a folder lacking an SDK now takes may still be being written: it is taken once at rest.
+            SdkComing();
+        }
         return came;
+    }
+
+    /// <summary>Something came where the folder's global.json's paths look: the folder takes an SDK again once it is at rest.</summary>
+    private void SdkComing() => sdkSettling?.Restart();
+
+    /// <summary>The folder takes the SDK that came to rest where its global.json's paths look, as one come where there was
+    /// none, the hosts on its installation ended first: one may have loaded the SDK half written.</summary>
+    private async Task TakeSettledSdkAsync()
+    {
+        ProjectSession bound = session;
+        IdeErrors.Write(SdkSettledLog);
+        Dotnet.ForgetSdks();
+        if (Folder is { } folder && await BackgroundWork.Run(() => Dotnet.Find(folder)?.Root) is { } taken)
+        {
+            await BackgroundWork.Run(() => Passenger.Workspace.ProjectHosts.EndUnderAsync(taken));
+        }
+        if (session == bound)
+        {
+            DotnetCame();
+            await ReadDotnetAsync(taking: true);
+        }
     }
 
     /// <summary>An SDK came where there was none: the folder's projects are evaluated with it, and the C# language server,
