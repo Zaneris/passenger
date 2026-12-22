@@ -55,6 +55,7 @@ public partial class App : Application
         AgentAsks.Install();
         DropDownSearch.Install();
         DropDown.Install();
+        ChosenInSight.Install();
         TrimmedTip.Install();
         PointerTips.Install();
         // In-window menus write keys as the keymap does (⇧⌘R), not as Fluent writes a KeyGesture (Shift+Cmd+R).

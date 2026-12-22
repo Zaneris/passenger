@@ -665,6 +665,7 @@ public sealed partial class CodeEditor
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
+        bool seen = SawCaret(e.PreviousSize.Height);
         if (softWrap && wraps is { } map && map.Width != WrapWidth)
         {
             // The text wraps at the new width, on screen at once; the line at the top stays at the top.
@@ -674,7 +675,28 @@ public sealed partial class CodeEditor
         rowsStale = true;
         // The bars measured at arrange took the size before it: Bounds is set only once arranged.
         UpdateScrollBars();
+        if (seen && Bounds.Height > 0)
+        {
+            int caret = selections.Primary.Caret;
+            double top = RowOfOffset(document.Snapshot, caret, LeansBack(caret)).Row * metrics.LineHeight;
+            ScrollTo(new Vector(scroll.X, HeldInSight.Follow(scroll.Y, top, metrics.LineHeight, Bounds.Height - horizontal.DesiredSize.Height)));
+        }
         PrepareFrame();
+    }
+
+    /// <summary>Whether the caret's row stood whole in a view so high, clear of the sideways bar over its foot, in the rows as
+    /// they were last made: those of the width before too, which asking for the rows now would wrap again.</summary>
+    private bool SawCaret(double height)
+    {
+        TextSnapshot text = document.Snapshot;
+        if (rowMap is not { } rows || !ReferenceEquals(rows.Folds.Text, text))
+        {
+            return false;
+        }
+        int caret = selections.Primary.Caret;
+        int line = text.GetLineFromOffset(caret);
+        int sub = rows.Folds.IsHidden(line) ? 0 : SubRowOf(rows.Wraps?[line], Math.Min(caret, text.GetLine(line).End) - text.GetLineStart(line), LeansBack(caret));
+        return HeldInSight.Sees(scroll.Y, (rows.RowOf(line) + sub) * metrics.LineHeight, metrics.LineHeight, height - horizontal.DesiredSize.Height);
     }
 
     /// <summary>Ahead of everyone who hears of an edit (<see cref="TextDocument.ChangedFirst"/>): the decorations' hints and

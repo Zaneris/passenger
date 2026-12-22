@@ -916,6 +916,12 @@ public sealed partial class CellGrid : Control, IOwnKeys
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
+        double top = caret.Row * RowHeight;
+        if (table is { RowCount: > 0 } && (rowChosen || !Lists) && Body.Height is > 0 and double room
+            && HeldInSight.Sees(scroll.Y, top, RowHeight, room + e.PreviousSize.Height - e.NewSize.Height))
+        {
+            ScrollTo(new Vector(scroll.X, HeldInSight.Follow(scroll.Y, top, RowHeight, room)));
+        }
         ReaderFollows();
     }
 
