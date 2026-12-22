@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Passenger.App.Welcome;
 using Passenger.Core;
+using Passenger.Editor;
 using Passenger.Workspace;
 
 namespace Passenger.App;
@@ -45,6 +46,8 @@ public partial class MainWindow
 
     private void AddWelcome()
     {
+        NotReopenedBanner.Link(WindowWords.HideBanner, () => NotReopenedBanner.Say(null));
+        Activated += (_, _) => IdeErrors.Observe(LookAtRecentAsync());
         Editors.ShowWelcome(Welcome);
         AddNewProjectActions();
         // The system's panels ask the person, never an agent.
@@ -84,6 +87,7 @@ public partial class MainWindow
         made.CloneRequested += (_, _) => Request(AppActions.CloneRepository);
         made.Chosen += (_, row) => OpenRecent(row.Path);
         made.RemoveRequested += (_, row) => ForgetRecent(row.Path);
+        made.RemoveMissingRequested += (_, _) => ForgetRecent(RecentSolutions.Where(row => row.Missing).Select(row => row.Path));
         made.RevealRequested += (_, row) => ShowInFileManager(row.Path);
         made.WorktreeChosen += (_, row) => TakeWorktree(row, newWindow: false);
         made.Show(RecentSolutions);
@@ -210,7 +214,8 @@ public partial class MainWindow
             items.Add(ToolWindows.ListMenus.Heading(WindowWords.OpenSolutions));
             items.AddRange(windows.Select(FlyoutListed));
         }
-        IReadOnlyList<(string Title, Action Open)> recent = RecentMenu();
+        IReadOnlyList<RecentRow> recent = RecentMenu();
+        List<(string Path, MenuItem Item)> listed = [];
         if (recent.Count > 0)
         {
             items.Add(new Separator());
@@ -218,39 +223,103 @@ public partial class MainWindow
             {
                 items.Add(ToolWindows.ListMenus.Heading(MainMenu.RecentSolutions));
             }
-            items.AddRange(recent.Select(r => ToolWindows.ListMenus.Item(r.Title, r.Open)));
+            foreach (RecentRow row in recent)
+            {
+                MenuItem item = ToolWindows.ListMenus.Item(row.Line, () => OpenRecent(row.Path));
+                listed.Add((row.Path, item));
+                items.Add(item);
+            }
+            IdeErrors.Observe(MarkListedAsync());
         }
         ContextMenu menu = new() { ItemsSource = items };
         Open(menu, ProjectButton);
         return menu;
+
+        // What the look finds shows in the menu open, where a drive went since the last.
+        async Task MarkListedAsync()
+        {
+            await LookAtRecentAsync();
+            foreach (RecentRow row in RecentSolutions)
+            {
+                if (listed.Find(each => each.Path == row.Path).Item is { } item)
+                {
+                    item[ShownWords.HeaderProperty] = row.Line;
+                }
+            }
+        }
     }
 
-    /// <summary>The recent folders, solutions and projects, the newest first, each marked when it is gone from disk; none in
-    /// a window that keeps no state.</summary>
+    /// <summary>The recent folders, solutions and projects, the newest first, each marked where the last look found it gone
+    /// from disk (<see cref="LookAtRecentAsync"/>); none in a window that keeps no state.</summary>
     public IReadOnlyList<RecentRow> RecentSolutions =>
         keepsWorkspace ? [.. state!.Recent.Value.Newest().Select(recent => RecentRow.Of(recent.Path, recent.Entry))] : [];
 
-    /// <summary>Opens a recent folder, solution or project, as the Welcome screen and File, Recent Solutions do: null once it
-    /// is open, else why not (it is gone), which the status bar and the Welcome screen say.</summary>
-    public string? OpenRecent(string path)
+    /// <summary>Looks at each recent one on disk off the window's thread (<see cref="RecentPlaces"/>), as the list changes, the
+    /// window comes in front, the project menu opens and Git's worktrees change: each marked where it is gone, in every
+    /// window's lists, and one whose worktree Git no longer lists forgotten. Done once every place answered.</summary>
+    public Task LookAtRecentAsync() =>
+        keepsWorkspace ? Task.WhenAll(RecentPlaces.Look(state!.Recent.Value.Newest()).Select(TakePlacesAsync)) : Task.CompletedTask;
+
+    private async Task TakePlacesAsync(Task<IReadOnlyDictionary<string, RecentPlace>> look)
     {
-        if (!Directory.Exists(path) && !File.Exists(path))
+        IReadOnlyDictionary<string, RecentPlace> places = await look;
+        if (Ended is not null)
         {
-            Words gone = WindowWords.RecentGone(RecentRow.Home(path));
-            status.Text = gone;
-            SayOnWelcome(gone);
-            ShowRecent();
-            return gone.English;
+            return;
         }
-        return Open(path);
+        RecentSolutionsState kept = state!.Recent.Value;
+        RecentSolutionsState found = kept.Found(places);
+        if (found != kept)
+        {
+            state.Recent.Set(found);
+        }
+        IReadOnlyList<RecentRow> rows = RecentSolutions;
+        if (recentShown.SequenceEqual(rows))
+        {
+            return;
+        }
+        recentShown = rows;
+        foreach (WelcomeView shown in PassengerApp.Windows.Append(this).Distinct().Where(window => window.keepsWorkspace).Select(window => window.welcome).OfType<WelcomeView>())
+        {
+            shown.Show(rows);
+        }
+        RecentShortcuts.Follow(this);
     }
 
-    /// <summary>Takes a folder, solution or project off the recent ones for good.</summary>
-    public void ForgetRecent(string path)
+    /// <summary>The recent ones as this window's lists last showed them.</summary>
+    private IReadOnlyList<RecentRow> recentShown = [];
+
+    /// <summary>Opens a recent folder, solution or project, as the Welcome screen and File, Recent Solutions do, once its
+    /// place was looked at off the window's thread; one gone is said on the status bar and the Welcome screen.</summary>
+    public void OpenRecent(string path) => IdeErrors.Observe(OpenRecentAsync(path));
+
+    /// <summary>How long a recent one's drive or share may take to answer before the status bar says it is being opened.</summary>
+    private static readonly TimeSpan SaysOpening = TimeSpan.FromSeconds(0.5);
+
+    private async Task OpenRecentAsync(string path)
+    {
+        Task<bool> there = BackgroundWork.Run(() => Directory.Exists(path) || File.Exists(path));
+        if (await Task.WhenAny(there, Task.Delay(SaysOpening)) != there)
+        {
+            status.Text = WindowWords.OpeningFolder(Path.GetFileName(path));
+        }
+        if (await there)
+        {
+            Open(path);
+            return;
+        }
+        Words gone = WindowWords.RecentGone(RecentRow.Home(path));
+        status.Text = gone;
+        SayOnWelcome(gone);
+        await LookAtRecentAsync();
+    }
+
+    /// <summary>Takes folders, solutions and projects off the recent ones for good: one, or Remove Missing's.</summary>
+    public void ForgetRecent(params IEnumerable<string> paths)
     {
         if (keepsWorkspace)
         {
-            state!.Recent.Set(state.Recent.Value.Without(path));
+            state!.Recent.Set(state.Recent.Value.Without(paths));
             SayOnWelcome(null);
             ShowRecent();
         }
@@ -282,10 +351,12 @@ public partial class MainWindow
     /// (<see cref="RecentShortcuts"/>), which only a Passenger a person sees sets.</summary>
     private void ShowRecent()
     {
-        welcome?.Show(RecentSolutions);
+        recentShown = RecentSolutions;
+        welcome?.Show(recentShown);
         if (keepsWorkspace)
         {
             RecentShortcuts.Follow(this);
+            IdeErrors.Observe(LookAtRecentAsync());
         }
     }
 
@@ -293,11 +364,9 @@ public partial class MainWindow
     internal State.StateDocument<RecentSolutionsState>? RecentKept => keepsWorkspace ? state!.Recent : null;
 
     /// <summary>The recent folders, solutions and projects as the system's lists outside the window give them, the newest
-    /// first, those gone from disk left out, each with its path; none in a window that keeps no state.</summary>
+    /// first, those the last look found gone left out, each with its path; none in a window that keeps no state.</summary>
     public IEnumerable<(string Path, RecentShortcut Shortcut)> Shortcuts =>
-        keepsWorkspace
-            ? RecentShortcut.Recent(state!.Recent.Value.Newest().Select(r => (r.Path, r.Entry.Name)), path => Directory.Exists(path) || File.Exists(path))
-            : [];
+        RecentShortcut.Recent(RecentSolutions.Select(row => (row.Path, row.Name)), path => !RecentPlaces.IsMissing(path));
 
     /// <summary>Forgets the recent ones the person took off the taskbar's jump list, as Forget on the Welcome screen does,
     /// leaving that list to the change under way.</summary>
@@ -307,34 +376,77 @@ public partial class MainWindow
         {
             return;
         }
-        state!.Recent.Set(paths.Aggregate(state.Recent.Value, (kept, path) => kept.Without(path)));
+        state!.Recent.Set(state.Recent.Value.Without(paths));
         welcome?.Show(RecentSolutions);
     }
 
+    /// <summary>How long a start waits for a drive or a share to say whether what was open there is there, before it opens
+    /// the rest: those that answer later open then.</summary>
+    private static readonly TimeSpan ReopensWithin = TimeSpan.FromSeconds(2);
+
     /// <summary>Started with nothing named, the window that keeps state reopens what was open as Passenger last quit,
     /// unless Reopen projects on startup is off: the oldest here and each other in a window of its own, the newest last
-    /// and so in front. One gone from disk is left on the Welcome screen, marked, with why.</summary>
-    private void ReopenLast()
+    /// and so in front, each once its place was looked at off the window's thread, the Welcome screen shown only where none
+    /// opens here. Those gone are said until read (<see cref="SayNotReopened"/>).</summary>
+    private async Task ReopenLastAsync()
     {
-        if (!settings.ReopenProjectsOnStartup || !keepsWorkspace)
+        if (!settings.ReopenProjectsOnStartup || !keepsWorkspace || state!.Recent.Value.StillOpen() is not { Count: > 0 } open)
         {
             return;
         }
-        bool here = true;
-        foreach ((string path, RecentSolution entry) in state!.Recent.Value.StillOpen())
+        (RecentRow Row, Task<bool> There)[] looked = [.. open.Select(one => (RecentRow.Of(one.Path, one.Entry), BackgroundWork.Run(() => Directory.Exists(one.Path) || File.Exists(one.Path))))];
+        // Shown now, it would flash by before the first project.
+        Welcome.IsVisible = false;
+        await BackgroundWork.Run(() => Task.WhenAny(Task.WhenAll(looked.Select(one => one.There)), Task.Delay(ReopensWithin)));
+        List<RecentRow> gone = [];
+        (RecentRow Row, Task<bool> There)[] late = [.. looked.Where(one => !one.There.IsCompleted)];
+        foreach ((RecentRow Row, Task<bool> There) one in looked.Except(late))
         {
-            RecentRow row = RecentRow.Of(path, entry);
-            if (row.Missing)
+            await TakeAsync(one);
+        }
+        if (FolderHeld is null && Ended is null)
+        {
+            Welcome.IsVisible = true;
+            Welcome.FocusSearch();
+        }
+        // Said once the rest opened, as beside them no Welcome screen says it.
+        SayNotReopened(gone);
+        foreach ((RecentRow Row, Task<bool> There) one in late)
+        {
+            await TakeAsync(one);
+            SayNotReopened(gone);
+        }
+
+        async Task TakeAsync((RecentRow Row, Task<bool> There) one)
+        {
+            if (!await one.There)
             {
-                Words gone = WindowWords.NotReopened(row.Name, row.Shown);
-                status.Text = gone;
-                SayOnWelcome(gone);
-                continue;
+                gone.Add(one.Row);
             }
-            PassengerApp.OpenProject(path, here ? OpenTarget.ThisWindow : OpenTarget.NewWindow, this);
-            here = false;
+            else if (Ended is null)
+            {
+                PassengerApp.OpenProject(one.Row.Path, FolderHeld is null ? OpenTarget.ThisWindow : OpenTarget.NewWindow, this);
+            }
         }
     }
+
+    /// <summary>What the start could not reopen, in a banner over the window's middle until the person hides it, where
+    /// another project opened here; else on the Welcome screen, which stands until one does.</summary>
+    private void SayNotReopened(IReadOnlyList<RecentRow> gone)
+    {
+        if (gone.Count == 0)
+        {
+            return;
+        }
+        Words said = gone.Select(row => WindowWords.NotReopened(row.Name, row.Shown)).Aggregate(Clauses.Below);
+        bool opened = FolderHeld is not null;
+        NotReopenedBanner.Say(opened ? said : null);
+        SayOnWelcome(opened ? null : said);
+        status.Text = said;
+    }
+
+    /// <summary>What the banner of what a start could not reopen says, null while it says nothing.</summary>
+    public string? NotReopenedSaid => NotReopenedBanner.Said;
 
     /// <summary>Clone Repository: the dialog over this window, and the clone opened once it is made.</summary>
     public Vcs.CloneDialog ShowCloneRepository()
@@ -360,14 +472,13 @@ public partial class MainWindow
     /// where Open Folder's panel starts, and a file panel with no folder open.</summary>
     private string BesideLast()
     {
-        string? last = RecentSolutions.FirstOrDefault()?.Path;
-        string? lastFolder = last is null ? null : File.Exists(last) ? Path.GetDirectoryName(Path.GetDirectoryName(last)) : Path.GetDirectoryName(last);
+        string? last = RecentSolutions.FirstOrDefault(row => !row.Missing)?.Path;
+        string? lastFolder = last is null ? null : WorkspaceModel.Opens(last) ? Path.GetDirectoryName(Path.GetDirectoryName(last)) : Path.GetDirectoryName(last);
         return lastFolder is not null && Directory.Exists(lastFolder) ? lastFolder : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     }
 
     /// <summary>File, Recent Solutions: each but those open in a window, newest first, by name and where it is.</summary>
-    private IReadOnlyList<(string Title, Action Open)> RecentMenu() =>
+    private IReadOnlyList<RecentRow> RecentMenu() =>
         [.. RecentSolutions.Where(r => !PassengerApp.Windows.Append(this).Distinct().Any(w => w.Folder is { } open
-                && (PathNames.Same(r.Path, open) || PathNames.Same(r.Path, w.WorkspaceModel?.OpenedAs ?? string.Empty))))
-            .Select(r => ($"{r.Name} – {r.Shown}", (Action)(() => OpenRecent(r.Path))))];
+                && (PathNames.Same(r.Path, open) || PathNames.Same(r.Path, w.WorkspaceModel?.OpenedAs ?? string.Empty))))];
 }

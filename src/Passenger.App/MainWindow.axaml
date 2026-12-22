@@ -157,6 +157,8 @@
             <app:Banner Name="MobileBanner" Wraps="True" />
             <!-- The solution above the open folder that names its projects, with Open Solution (MainWindow.SolutionAbove.cs). -->
             <app:Banner Name="SolutionBanner" Wraps="True" />
+            <!-- What a start could not reopen, until the person hides it (MainWindow.Welcome.cs). -->
+            <app:Banner Name="NotReopenedBanner" Wraps="True" />
             <!-- The files left open with their changes as their folder went, with Save Elsewhere (MainWindow.FolderGone.cs). -->
             <app:Banner Name="GoneBanner" Wraps="True" />
             <!-- Tool windows round the editor: stripes of their buttons down both edges. -->

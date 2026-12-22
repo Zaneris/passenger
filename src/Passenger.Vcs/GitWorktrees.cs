@@ -197,6 +197,29 @@ public static class Worktrees
         }
     }
 
+    /// <summary>Whether git still lists a folder among the linked working trees of the repository kept in
+    /// <paramref name="common"/>, there or not: false once `git worktree remove` or `prune` forgot it. Null where that cannot
+    /// be told, the repository itself not there (its drive away) or a file of it unread. Off the window's thread.</summary>
+    public static bool? Lists(string common, string folder)
+    {
+        try
+        {
+            if (!File.Exists(Path.Combine(common, "HEAD")))
+            {
+                return null;
+            }
+            string kept = Path.Combine(common, "worktrees");
+            // Git takes the folder itself away with the last of them.
+            return Directory.Exists(kept) && Directory.GetDirectories(kept).Select(one => Path.Combine(one, "gitdir")).Where(File.Exists)
+                .Select(file => Path.GetDirectoryName(Path.GetFullPath(File.ReadAllText(file).Trim(), Path.GetDirectoryName(file)!)))
+                .Any(listed => listed is not null && PathNames.Same(PathNames.Canonical(listed), folder));
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>When each linked working tree was made, by its folder: git keeps no date, but writes the gitdir file it keeps
     /// for one (worktrees/NAME/gitdir in its common folder, naming the working tree's .git) as it adds it, and again only as
     /// it moves or repairs it, never for a commit, a status or a checkout there. None for one whose file cannot be read or

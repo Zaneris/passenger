@@ -2511,6 +2511,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">{path} はもう存在しません: 移動または削除されたか、ドライブが接続されていません</target>
         <note>The status bar and the Welcome screen as a recent folder, solution or project chosen is no longer there.</note>
       </trans-unit>
+      <trans-unit id="RecentMissing">
+        <source>{name} (missing) – {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} (見つかりません) – {path}</target>
+        <note>A recent solution's line in a menu where its file or folder is no longer there: its name and where it was, marked as the Welcome screen's rows are (Missing).</note>
+      </trans-unit>
       <trans-unit id="NotReopened">
         <source>{name} was not reopened: {path} no longer exists</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} は再度開かれませんでした: {path} はもう存在しません</target>

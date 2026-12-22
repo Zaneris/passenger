@@ -2511,6 +2511,11 @@ La codifica «{encoding}» non supporta alcuni caratteri del testo, il primo dei
         <target state="translated" state-qualifier="leveraged-mt">{path} non esiste più: è stato spostato o eliminato, oppure la sua unità non è collegata</target>
         <note>The status bar and the Welcome screen as a recent folder, solution or project chosen is no longer there.</note>
       </trans-unit>
+      <trans-unit id="RecentMissing">
+        <source>{name} (missing) – {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} (mancante) – {path}</target>
+        <note>A recent solution's line in a menu where its file or folder is no longer there: its name and where it was, marked as the Welcome screen's rows are (Missing).</note>
+      </trans-unit>
       <trans-unit id="NotReopened">
         <source>{name} was not reopened: {path} no longer exists</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} non è stato riaperto: {path} non esiste più</target>

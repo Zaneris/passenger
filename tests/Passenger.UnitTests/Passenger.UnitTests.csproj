@@ -53,6 +53,8 @@
     <Compile Include="../../src/Passenger.App/Unity/UnityValues.cs" Link="App/UnityValues.cs" />
     <!-- Open Worktree's rows, their order and each worktree's last opening, compiled in since their project is the app's. -->
     <Compile Include="../../src/Passenger.App/Vcs/WorktreeRow.cs" Link="App/WorktreeRow.cs" />
+    <!-- Where a recent solution stands on disk, its worktree let go of by Git or its drive away, compiled in as those are. -->
+    <Compile Include="../../src/Passenger.App/Welcome/RecentPlaces.cs" Link="App/RecentPlaces.cs" />
     <!-- The suppressors Passenger's extension gives a Unity project, held to what they suppress in code compiled in memory. -->
     <ProjectReference Include="../../src/Passenger.Unity.Analyzers/Passenger.Unity.Analyzers.csproj" />
     <!-- Where completion offers Unity's messages in a script and how it writes one, from the extension's own reading. -->

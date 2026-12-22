@@ -2009,6 +2009,10 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>{path} no longer exists: it was moved or deleted, or its drive is not connected</value>
     <comment>The status bar and the Welcome screen as a recent folder, solution or project chosen is no longer there.</comment>
   </data>
+  <data name="RecentMissing" xml:space="preserve">
+    <value>{name} (missing) – {path}</value>
+    <comment>A recent solution's line in a menu where its file or folder is no longer there: its name and where it was, marked as the Welcome screen's rows are (Missing).</comment>
+  </data>
   <data name="NotReopened" xml:space="preserve">
     <value>{name} was not reopened: {path} no longer exists</value>
     <comment>The status bar and the Welcome screen as a folder or solution open when Passenger last ended is no longer there to reopen: its name and where it was.</comment>

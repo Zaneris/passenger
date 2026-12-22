@@ -94,6 +94,11 @@ Les solutions, projets et dossiers que vous ouvrez sont listés ici</target>
         <target state="translated" state-qualifier="leveraged-mt">Introuvable</target>
         <note>A recent solution's mark where its file or folder is gone.</note>
       </trans-unit>
+      <trans-unit id="RemoveMissing">
+        <source>Remove Missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Retirer les introuvables</target>
+        <note>A link beside the Welcome page's Recent solutions heading, there while any of them is marked Missing: takes all of those marked off the list.</note>
+      </trans-unit>
       <trans-unit id="OtherWorktrees">
         <source>Other worktrees of {repository}</source>
         <target state="translated" state-qualifier="leveraged-mt">Autres worktrees de {repository}</target>

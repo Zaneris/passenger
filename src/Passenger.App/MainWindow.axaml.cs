@@ -412,7 +412,7 @@ public partial class MainWindow : IdeWindow
         }
         else if (options.Files.Count == 0 && !options.NewWindow)
         {
-            ReopenLast();
+            IdeErrors.Observe(ReopenLastAsync());
         }
         if (options.Files.Count > 0)
         {

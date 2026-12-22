@@ -74,9 +74,19 @@ public sealed class WelcomeView : UserControl
         TextBlock recent = new() { Classes = { StyleClasses.WelcomeSection }, [ShownWords.TextProperty] = WelcomeWords.RecentSolutions, VerticalAlignment = VerticalAlignment.Center };
         search = SearchBox.Of(WelcomeWords.SearchRecent);
         search.Classes.Add(StyleClasses.WelcomeSearch);
-        Grid.SetColumn(search, 1);
+        RemoveMissingButton = new Button
+        {
+            Classes = { StyleClasses.Link },
+            [ShownWords.ContentProperty] = WelcomeWords.RemoveMissing,
+            IsVisible = false,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(Gaps.Wide, 0, 0, 0),
+        };
+        RemoveMissingButton.Click += (_, _) => RemoveMissingRequested?.Invoke(this, EventArgs.Empty);
+        Grid.SetColumn(RemoveMissingButton, 1);
+        Grid.SetColumn(search, 2);
         TypedText.Hear(search, Filter);
-        Grid bar = new() { Classes = { StyleClasses.WelcomeRecentBar }, ColumnDefinitions = new ColumnDefinitions("Auto,*"), Children = { recent, search } };
+        Grid bar = new() { Classes = { StyleClasses.WelcomeRecentBar }, ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*"), Children = { recent, RemoveMissingButton, search } };
 
         notice = new WrappingWords { IsVisible = false, Margin = new Thickness(Gaps.Tight, 0, Gaps.Tight, Gaps.Wide) };
         notice.Bind(TextBlock.ForegroundProperty, notice.GetResourceObservable(TokenKeys.Warning));
@@ -213,6 +223,9 @@ public sealed class WelcomeView : UserControl
     /// <summary>A recent folder or solution to open, by Enter, a double-click or its menu.</summary>
     public event EventHandler<RecentRow>? Chosen;
 
+    /// <summary>Remove Missing: all marked gone to take off the list.</summary>
+    public event EventHandler? RemoveMissingRequested;
+
     /// <summary>One to take off the list, by its key or its menu.</summary>
     public event EventHandler<RecentRow>? RemoveRequested;
 
@@ -224,6 +237,9 @@ public sealed class WelcomeView : UserControl
 
     /// <summary>The New Solution button, for a click on it.</summary>
     public Button NewSolutionButton { get; }
+
+    /// <summary>Remove Missing beside the list's heading, there while any is marked.</summary>
+    public Button RemoveMissingButton { get; }
 
     public string Query
     {
@@ -251,6 +267,7 @@ public sealed class WelcomeView : UserControl
     public void Show(IReadOnlyList<RecentRow> rows)
     {
         all = rows;
+        RemoveMissingButton.IsVisible = rows.Any(row => row.Missing);
         Filter();
     }
 

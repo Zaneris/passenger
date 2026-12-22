@@ -85,6 +85,10 @@ The solutions, projects and folders you open are listed here</value>
     <value>Missing</value>
     <comment>A recent solution's mark where its file or folder is gone.</comment>
   </data>
+  <data name="RemoveMissing" xml:space="preserve">
+    <value>Remove Missing</value>
+    <comment>A link beside the Welcome page's Recent solutions heading, there while any of them is marked Missing: takes all of those marked off the list.</comment>
+  </data>
   <data name="OtherWorktrees" xml:space="preserve">
     <value>Other worktrees of {repository}</value>
     <comment>The Welcome page's heading over a Git repository's worktrees to open, where the worktree the window showed was removed from disk; {repository} is the repository's folder name.</comment>

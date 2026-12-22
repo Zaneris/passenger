@@ -50,13 +50,16 @@ public static class RecentShortcuts
             LinuxRecentlyUsed.Begin(kept);
         }
         from = window;
-        following ??= new Debounce(Settle, () =>
+        following ??= new Debounce(Settle, async () =>
         {
-            if (from is { } asked && PassengerApp.Windows.Contains(asked))
+            if (from is { } asked)
             {
-                Set(asked);
+                await asked.LookAtRecentAsync();
+                if (PassengerApp.Windows.Contains(asked))
+                {
+                    Set(asked);
+                }
             }
-            return Task.CompletedTask;
         });
         following.Restart();
     }

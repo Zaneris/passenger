@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Passenger.App.State;
+using Passenger.Core;
 
 namespace Passenger.App.Welcome;
 
@@ -30,7 +31,7 @@ public sealed record RecentSolutionsState : IStateDocument<RecentSolutionsState>
     {
         Dictionary<string, RecentSolution> next = new(Solutions)
         {
-            [path] = new RecentSolution { Name = name, Opened = at, Open = true },
+            [path] = (Solutions.GetValueOrDefault(path) ?? new()) with { Name = name, Opened = at, Open = true },
         };
         return this with { Solutions = Kept(next) };
     }
@@ -78,11 +79,29 @@ public sealed record RecentSolutionsState : IStateDocument<RecentSolutionsState>
         }
     }
 
-    public RecentSolutionsState Without(string path)
+    public RecentSolutionsState Without(params IEnumerable<string> paths)
     {
         Dictionary<string, RecentSolution> next = new(Solutions);
-        next.Remove(path);
+        foreach (string path in paths)
+        {
+            next.Remove(path);
+        }
         return this with { Solutions = next };
+    }
+
+    /// <summary>With what a look at the disk found (<see cref="RecentPlaces"/>): each there kept with the repository and
+    /// worktree it is in, and those whose worktree Git no longer lists forgotten. Itself where nothing is new.</summary>
+    public RecentSolutionsState Found(IReadOnlyDictionary<string, RecentPlace> places)
+    {
+        RecentSolutionsState next = Without(places.Where(place => place.Value.Removed).Select(place => place.Key));
+        foreach ((string path, RecentPlace place) in places)
+        {
+            if (next.Solutions.TryGetValue(path, out RecentSolution? entry))
+            {
+                next.Solutions[path] = entry with { Repository = place.Repository, Worktree = place.Worktree };
+            }
+        }
+        return next.Solutions.Count == Solutions.Count && next.Solutions.All(one => Solutions[one.Key] == one.Value) ? this : next;
     }
 
     /// <summary>An entry without a path is left out, a name missing is the path's own, and only the newest are kept.</summary>
@@ -96,24 +115,15 @@ public sealed record RecentSolutionsState : IStateDocument<RecentSolutionsState>
         all.Count <= Limit ? all : all.OrderByDescending(s => s.Value.Opened).Take(Limit).ToDictionary(s => s.Key, s => s.Value);
 }
 
-/// <summary>One recent folder or solution: its name as the window showed it, when it was last opened, and whether a
-/// window still had it open as Passenger last quit.</summary>
-public sealed record RecentSolution
-{
-    public string Name { get; init; } = string.Empty;
-
-    public DateTimeOffset Opened { get; init; }
-
-    public bool Open { get; init; }
-}
-
 /// <summary>A recent folder or solution as a list shows it: where it is, its name, its path with the home folder as ~,
-/// and whether it is gone from disk.</summary>
+/// and whether the last look at the disk found it gone (<see cref="RecentPlaces"/>).</summary>
 public sealed record RecentRow(string Path, string Name, string Shown, bool Missing)
 {
-    public static RecentRow Of(string path, RecentSolution entry) =>
-        new(path, entry.Name, Home(path), !Directory.Exists(path) && !File.Exists(path));
+    public static RecentRow Of(string path, RecentSolution entry) => new(path, entry.Name, Home(path), RecentPlaces.IsMissing(path));
+
+    /// <summary>Its line in a menu: its name and where it is, one gone from disk marked as the Welcome screen marks it.</summary>
+    public Words Line => Missing ? WindowWords.RecentMissing(Name, Shown) : Words.Verbatim($"{Name} – {Shown}");
 
     /// <summary>A path under the home folder, shown from ~.</summary>
-    public static string Home(string path) => Core.PathNames.FromHome(path, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+    public static string Home(string path) => PathNames.FromHome(path, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 }

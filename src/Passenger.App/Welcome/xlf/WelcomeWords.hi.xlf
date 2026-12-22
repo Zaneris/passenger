@@ -94,6 +94,11 @@ The solutions, projects and folders you open are listed here</source>
         <target state="translated" state-qualifier="leveraged-mt">अनुपलब्ध</target>
         <note>A recent solution's mark where its file or folder is gone.</note>
       </trans-unit>
+      <trans-unit id="RemoveMissing">
+        <source>Remove Missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">अनुपलब्ध निकालें</target>
+        <note>A link beside the Welcome page's Recent solutions heading, there while any of them is marked Missing: takes all of those marked off the list.</note>
+      </trans-unit>
       <trans-unit id="OtherWorktrees">
         <source>Other worktrees of {repository}</source>
         <target state="translated" state-qualifier="leveraged-mt">{repository} के अन्य worktree</target>
