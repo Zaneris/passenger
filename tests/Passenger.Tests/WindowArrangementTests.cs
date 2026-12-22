@@ -1062,10 +1062,33 @@ public sealed class WindowArrangementTests : IDisposable
         }
     }
 
+    /// <summary>What stands as the Explorer is dragged: where from and to, the places showing a window of their own, those
+    /// naming one hidden (by an edge tab under titled tabs, else by its stripe icon), whether the one dragged leaves a
+    /// window beside it that opens among the editors, and whether the layout is the wide one.</summary>
+    private readonly record struct Landing(ToolAnchor From, ToolAnchor To, ToolAnchor[] Open, ToolAnchor[] Named, bool Leaves = false, bool Wide = false);
+
     /// <summary>A window held over a place is outlined where it stands once let go there, the areas open or closed, whole or
-    /// split, under titled tabs with room between the panels and under stripe icons with none.</summary>
+    /// split, the sides the frame's whole height or over the bottom, under titled tabs with room between the panels and under
+    /// stripe icons with none, the stripes and the edges' tabs standing before it lands, after, both or neither.</summary>
     private void A_window_dragged_to_a_place_is_outlined_where_it_lands_with_room_between_the_panels_or_none()
     {
+        ToolAnchor[] none = [];
+        List<Landing> landings =
+        [
+            new(ToolAnchor.RightTop, ToolAnchor.BottomLeft, [ToolAnchor.BottomLeft], none), new(ToolAnchor.RightTop, ToolAnchor.BottomRight, [ToolAnchor.BottomLeft, ToolAnchor.BottomRight], none),
+            new(ToolAnchor.RightTop, ToolAnchor.LeftTop, [ToolAnchor.BottomLeft], none), new(ToolAnchor.LeftTop, ToolAnchor.RightBottom, [ToolAnchor.RightTop, ToolAnchor.BottomLeft], none),
+            new(ToolAnchor.LeftTop, ToolAnchor.RightTop, [ToolAnchor.RightTop, ToolAnchor.RightBottom, ToolAnchor.BottomLeft], none),
+            // The strip of the place's other half stays, but the foot's, whose tabs the place opened names; it stands once that one closes.
+            new(ToolAnchor.RightTop, ToolAnchor.LeftTop, none, [ToolAnchor.LeftBottom]), new(ToolAnchor.LeftTop, ToolAnchor.BottomRight, none, [ToolAnchor.BottomLeft]),
+            new(ToolAnchor.BottomLeft, ToolAnchor.RightBottom, none, [ToolAnchor.BottomRight]),
+            new(ToolAnchor.RightTop, ToolAnchor.BottomLeft, none, [ToolAnchor.BottomLeft], Wide: true), new(ToolAnchor.LeftTop, ToolAnchor.BottomRight, none, none, Leaves: true, Wide: true),
+        ];
+        foreach (ToolAnchor to in Enum.GetValues<ToolAnchor>())
+        {
+            ToolAnchor from = to is ToolAnchor.RightTop or ToolAnchor.RightBottom or ToolAnchor.BottomRight ? ToolAnchor.LeftTop : ToolAnchor.RightTop;
+            // A strip that closes as its place opens, and one that opens as the place left closes.
+            landings.AddRange([new(from, to, none, [to]), new(from, to, none, none, Leaves: true)]);
+        }
         MainWindow window = Open();
         try
         {
@@ -1075,74 +1098,74 @@ public sealed class WindowArrangementTests : IDisposable
                 window.ApplySettings(window.Settings with { Look = look is null ? null : SourcedTheme.BuiltIn(look) });
                 Ui.Settle();
                 Assert.True(Panels.GetGap(window.DockHost) > 0 == look is not null, $"{look ?? "Passenger's own theme"} gives {Panels.GetGap(window.DockHost)} between its panels");
-                // What is dragged, where from and to, and what else stands open.
-                foreach ((ToolAnchor from, ToolAnchor to, ToolAnchor[] open) in ((ToolAnchor, ToolAnchor, ToolAnchor[])[])
-                [
-                    (ToolAnchor.RightTop, ToolAnchor.BottomLeft, [ToolAnchor.BottomLeft]), (ToolAnchor.RightTop, ToolAnchor.BottomRight, [ToolAnchor.BottomLeft, ToolAnchor.BottomRight]),
-                    (ToolAnchor.RightTop, ToolAnchor.BottomRight, []), (ToolAnchor.RightTop, ToolAnchor.LeftTop, [ToolAnchor.BottomLeft]),
-                    (ToolAnchor.RightTop, ToolAnchor.LeftBottom, []), (ToolAnchor.LeftTop, ToolAnchor.RightBottom, [ToolAnchor.RightTop, ToolAnchor.BottomLeft]),
-                    (ToolAnchor.LeftTop, ToolAnchor.RightTop, [ToolAnchor.RightTop, ToolAnchor.RightBottom, ToolAnchor.BottomLeft]), (ToolAnchor.BottomLeft, ToolAnchor.RightBottom, []),
-                ])
+                foreach (Landing landing in landings)
                 {
-                    if (Outlined(window, from, to, open) is { } wrong)
+                    if (Outlined(window, landing) is { } wrong)
                     {
-                        astray.Add($"under {look ?? "Passenger's own theme"} with {(open.Length == 0 ? "no other place" : string.Join(" and ", open))} open, {wrong}");
+                        astray.Add($"under {look ?? "Passenger's own theme"}{(window.DockHost.IsWide ? " in the wide layout" : string.Empty)} with {Listed(landing.Open)} open "
+                            + $"and {Listed(landing.Named)} naming a hidden window, {wrong}");
                     }
                 }
             }
-            Assert.True(astray.Count == 0, $"A window dragged is outlined where it does not land: {string.Join("; ", astray)}");
+            Assert.True(astray.Count == 0, $"A window dragged is outlined where it does not land:\n{string.Join('\n', astray)}");
         }
         finally
         {
             window.ApplySettings(new AppSettings());
             window.Close();
         }
+
+        static string Listed(ToolAnchor[] places) => places.Length == 0 ? "no other place" : string.Join(" and ", places);
     }
 
-    /// <summary>What is wrong with the outline of the Explorer dragged from one place to another by its header, the places in
-    /// <paramref name="open"/> showing a window of their own; null where it is the place it lands in.</summary>
-    private static string? Outlined(MainWindow window, ToolAnchor from, ToolAnchor to, ToolAnchor[] open)
+    /// <summary>What is wrong with the outline of the Explorer dragged from one place to another by its header; null where it
+    /// is the place it lands in.</summary>
+    private static string? Outlined(MainWindow window, Landing landing)
     {
+        (ToolAnchor from, ToolAnchor to, ToolAnchor[] open, ToolAnchor[] named, bool leaves, bool wide) = landing;
         DockHost dock = window.DockHost;
-        foreach (ToolWindow shown in dock.Windows.Where(w => dock.IsShown(w.Id)).ToList())
-        {
-            dock.Hide(shown.Id);
-        }
+        dock.Wide = wide ? WideLayout.Always : WideLayout.Never;
+        // Every other window is closed, at the far side from where the Explorer starts, so its stripe folds as it leaves.
+        ToolAnchor rest = from == ToolAnchor.LeftTop ? ToolAnchor.RightTop : ToolAnchor.LeftTop;
+        Dictionary<string, DockedWindow> placed = dock.Windows.Select((shut, order) => (shut.Id, order)).ToDictionary(shut => shut.Id, shut => new DockedWindow(rest, shut.order, false) { Closed = true });
         foreach ((ToolAnchor place, string id) in open.Zip((string[])[ToolWindowIds.Problems, ToolWindowIds.Build, ToolWindowIds.Bookmarks]))
         {
-            dock.Move(dock[id], place);
-            dock.Show(id);
+            placed[id] = new DockedWindow(place, 0, true);
         }
-        dock.Move(dock[ToolWindowIds.Explorer], from);
-        dock.Show(ToolWindowIds.Explorer);
+        foreach (ToolAnchor place in named)
+        {
+            placed[ToolWindowIds.Structure] = new DockedWindow(place, 1, false);
+        }
+        if (leaves)
+        {
+            placed[ToolWindowIds.Structure] = new DockedWindow(from, 1, false) { Mode = ToolMode.Editor };
+        }
+        placed[ToolWindowIds.Explorer] = new DockedWindow(from, 0, true);
+        dock.Apply(dock.Capture() with { Windows = placed });
         Ui.Settle();
         Rect frame = Placed(window, dock);
         Rect editors = Placed(window, window.EditorArea);
+        Rect across = wide ? editors : frame;
         Point at = to switch
         {
-            ToolAnchor.BottomLeft => new Point(frame.X + frame.Width * 0.3, frame.Y + frame.Height * 0.85),
-            ToolAnchor.BottomRight => new Point(frame.X + frame.Width * 0.7, frame.Y + frame.Height * 0.85),
-            ToolAnchor.LeftTop or ToolAnchor.LeftBottom => new Point(editors.X + 40, frame.Y + frame.Height * (to == ToolAnchor.LeftTop ? 0.2 : 0.5)),
-            _ => new Point((open.Contains(ToolAnchor.RightTop) ? editors.Right + frame.Right : 2 * editors.Right - 80) / 2, frame.Y + frame.Height * (to == ToolAnchor.RightTop ? 0.2 : 0.5)),
+            ToolAnchor.BottomLeft => new Point(across.X + across.Width * 0.3, frame.Y + frame.Height * 0.85),
+            ToolAnchor.BottomRight => new Point(across.X + across.Width * 0.7, frame.Y + frame.Height * 0.85),
+            ToolAnchor.LeftTop or ToolAnchor.LeftBottom => new Point(editors.X + 40, frame.Y + frame.Height * (to == ToolAnchor.LeftTop ? 0.2 : 0.6)),
+            _ => new Point((open.Contains(ToolAnchor.RightTop) ? editors.Right + frame.Right : 2 * editors.Right - 80) / 2, frame.Y + frame.Height * (to == ToolAnchor.RightTop ? 0.2 : 0.6)),
         };
-        (double Left, double Top, double Right, double Bottom, Size Size) outline = default;
+        Rect outline = default;
         Ui.DragHeld(window, Ui.Centre(Header(window, dock[ToolWindowIds.Explorer].Title.English)!, window), at, () =>
         {
             if (dock.GetVisualDescendants().OfType<DropOverlay>().SingleOrDefault(lit => lit.IsVisible) is { } lit)
             {
-                outline = Between(Placed(window, lit.Children.OfType<Border>().Single()).Inflate(2));
+                outline = Placed(window, lit.Children.OfType<Border>().Single()).Inflate(2);
             }
         });
-        (double Left, double Top, double Right, double Bottom, Size Size) landed = Between(Placed(window, BottomOf(window, ToolWindowIds.Explorer)));
-        bool side = to is not (ToolAnchor.BottomLeft or ToolAnchor.BottomRight);
-        bool fits = Math.Abs(outline.Size.Width - landed.Size.Width) <= 1 && Math.Abs(outline.Size.Height - landed.Size.Height) <= 1
-            && (to is ToolAnchor.RightTop or ToolAnchor.RightBottom ? Math.Abs(outline.Right - landed.Right) <= 1 : Math.Abs(outline.Left - landed.Left) <= 1)
-            && (side ? Math.Abs(outline.Top - landed.Top) <= 1 : Math.Abs(outline.Bottom - landed.Bottom) <= 1);
-        return fits && dock[ToolWindowIds.Explorer].Anchor == to ? null : $"the Explorer dragged from {from} to {to} was outlined at {outline} and landed in {dock[ToolWindowIds.Explorer].Anchor} at {landed}";
-
-        // How far a place stands in from the stripes and edges round the frame, one of which may come or go as the window lands.
-        (double, double, double, double, Size) Between(Rect place) => (place.Left - frame.Left - dock.ColumnDefinitions[0].ActualWidth, place.Top - frame.Top,
-            frame.Right - dock.ColumnDefinitions[6].ActualWidth - place.Right, frame.Bottom - dock.RowDefinitions[3].ActualHeight - place.Bottom, place.Size);
+        Rect landed = Placed(window, BottomOf(window, ToolWindowIds.Explorer));
+        bool fits = Math.Abs(outline.Left - landed.Left) <= 1 && Math.Abs(outline.Top - landed.Top) <= 1
+            && Math.Abs(outline.Right - landed.Right) <= 1 && Math.Abs(outline.Bottom - landed.Bottom) <= 1;
+        return fits && dock[ToolWindowIds.Explorer].Anchor == to ? null
+            : $"the Explorer dragged from {from}{(leaves ? ", which names a window of the editors' then," : string.Empty)} to {to} was outlined at {outline} and landed in {dock[ToolWindowIds.Explorer].Anchor} at {landed}";
     }
 
     /// <summary>The place a docked window shows in, a pane of its side's area.</summary>

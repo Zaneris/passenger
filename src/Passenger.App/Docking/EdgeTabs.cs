@@ -61,8 +61,8 @@ internal sealed class EdgeTabs : Border
     /// <summary>Gives the keys, as by Tab, to the edge's first tab in sight; false with none.</summary>
     public bool TakeKeys() => first.TakeKeys() || second.TakeKeys();
 
-    /// <summary>Whether any window has a tab here.</summary>
-    public bool HasTabs => first.HasTabs || second.HasTabs;
+    /// <summary>Whether the windows of a place are named here while it shows none.</summary>
+    public bool Lists(ToolAnchor place) => place == first.Place || place == second.Place;
 
     /// <summary>A tab for each of these windows docked at its places, in their order, those in sight as each place keeps
     /// them, the one open over the editors marked chosen.</summary>

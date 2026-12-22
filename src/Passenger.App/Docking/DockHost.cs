@@ -1534,14 +1534,20 @@ public sealed class DockHost : Grid
     /// among the editors or floating too, as its foot does, the rest behind its Hidden Tool Windows.</summary>
     private void FillEdges()
     {
-        List<ToolWindow> edged = titledTabs
-            ? [.. OnStripes.Where(w => panes[w.Anchor].Window is null && !(Across(w.Anchor) is { } other && NamedBeside(other) == w.Anchor))]
-            : [];
+        List<ToolWindow> edged = [.. OnStripes.Where(w => AtEdge(w.Anchor, ShownIn))];
         foreach (EdgeTabs edge in (EdgeTabs[])[leftEdge, rightEdge, bottomEdge])
         {
             edge.Fill(edged, peeked, sights);
         }
     }
+
+    /// <summary>Whether a place's windows are named along the frame's edge, each place showing the pane <paramref name="shown"/>
+    /// gives, or none.</summary>
+    private bool AtEdge(ToolAnchor anchor, Func<ToolAnchor, ToolPane?> shown) =>
+        titledTabs && shown(anchor) is null && (Across(anchor) is not { } other || shown(other) is null);
+
+    /// <summary>The pane of a place that shows a window; null while it shows none.</summary>
+    private ToolPane? ShownIn(ToolAnchor place) => panes[place] is { Window: not null } pane ? pane : null;
 
     /// <summary>A place's windows on the stripes, in their order, as its tabs name them.</summary>
     private List<ToolWindow> TabbedAt(ToolAnchor anchor) => [.. OnStripes.Where(w => w.Anchor == anchor).OrderBy(w => w.Order)];
@@ -1673,22 +1679,38 @@ public sealed class DockHost : Grid
         menu.Open(at);
     }
 
-    /// <summary>Under stripe icons, a stripe with no icon (none docked at its places) folds away, leaving its width to the
-    /// areas and the editors, and shows again while a window is dragged, as a place to drop it; one of whose windows the
-    /// person took off it stays shown, icon or none, so its checklist can put it back. Under titled tabs no stripe stands,
-    /// and each edge shows while it has tabs.</summary>
+    /// <summary>Shows the stripes and the edges' tabs that stand (<see cref="Standing"/>), every stripe while a window is
+    /// dragged, as a place to drop it; each folded away leaves its room to the areas and the editors.</summary>
     private void FoldStripes()
     {
-        foreach ((Stripe stripe, EdgeTabs edge, int column) in ((Stripe, EdgeTabs, int)[])[(leftStripe, leftEdge, 0), (rightStripe, rightEdge, 6)])
+        (bool left, bool right, bool foot) = Standing(w => w.Anchor, ShownIn);
+        foreach ((Stripe stripe, EdgeTabs edge, bool stands, int column) in ((Stripe, EdgeTabs, bool, int)[])[(leftStripe, leftEdge, left, 0), (rightStripe, rightEdge, right, 6)])
         {
-            bool shown = !titledTabs && (dragged || stripe.HasIcons || Served.Any(w => w.IsClosed && stripe.Lists(w.Anchor)));
-            stripe.IsVisible = shown;
-            edge.IsVisible = titledTabs && edge.HasTabs;
-            ColumnDefinitions[column].Width = new GridLength(shown ? StripeWidth : edge.IsVisible ? EdgeTabs.Breadth : Around);
+            stripe.IsVisible = !titledTabs && (dragged || stands);
+            edge.IsVisible = titledTabs && stands;
+            ColumnDefinitions[column].Width = new GridLength(SideBreadth(stripe.IsVisible || edge.IsVisible));
         }
-        bottomEdge.IsVisible = titledTabs && bottomEdge.HasTabs;
-        RowDefinitions[3].Height = new GridLength(bottomEdge.IsVisible ? EdgeTabs.Breadth : Around);
+        bottomEdge.IsVisible = foot;
+        RowDefinitions[3].Height = new GridLength(FootBreadth(foot));
     }
+
+    /// <summary>Which of the frame's sides, and whether its foot, have their stripe or edge tabs standing, each window at the
+    /// place <paramref name="placeOf"/> gives and each place showing the pane <paramref name="shown"/> gives, or none: under
+    /// stripe icons a stripe any window's place is on, one the person took off it too, so its checklist can put it back;
+    /// under titled tabs an edge that names a window (<see cref="AtEdge"/>).</summary>
+    private (bool Left, bool Right, bool Foot) Standing(Func<ToolWindow, ToolAnchor> placeOf, Func<ToolAnchor, ToolPane?> shown)
+    {
+        HashSet<ToolAnchor> edged = [.. OnStripes.Select(placeOf).Where(place => AtEdge(place, shown))];
+        bool Stands(Stripe stripe, EdgeTabs edge) => titledTabs ? edged.Any(edge.Lists) : Served.Any(w => stripe.Lists(placeOf(w)));
+        return (Stands(leftStripe, leftEdge), Stands(rightStripe, rightEdge), edged.Any(bottomEdge.Lists));
+    }
+
+    /// <summary>How broad a side of the frame is beside its area: its stripe or its edge tabs where they stand, else the
+    /// theme's room.</summary>
+    private double SideBreadth(bool stands) => !stands ? Around : titledTabs ? EdgeTabs.Breadth : StripeWidth;
+
+    /// <summary>How high the frame's foot is: its edge tabs where they stand, else the theme's room.</summary>
+    private double FootBreadth(bool stands) => stands ? EdgeTabs.Breadth : Around;
 
     /// <summary>The stripes' or edges' widths, as they are to be laid out.</summary>
     private double Stripes => ColumnDefinitions[0].Width.Value + ColumnDefinitions[6].Width.Value;
@@ -1849,7 +1871,7 @@ public sealed class DockHost : Grid
     private void Fit()
     {
         (double left, double right, double bottom, double leastLeft, double leastRight, double between, double across, double down) =
-            Fitted(place => panes[place] is { Window: not null } pane ? pane : null, Stripes, RowDefinitions[3].Height.Value);
+            Fitted(ShownIn, Stripes, RowDefinitions[3].Height.Value);
         double apart = Between;
         double share = maximized is null ? EditorShare : 0;
         bool leftOpen = panes[ToolAnchor.LeftTop].Window is not null || panes[ToolAnchor.LeftBottom].Window is not null;
@@ -1878,23 +1900,24 @@ public sealed class DockHost : Grid
         PlacePeek(across, down);
     }
 
-    /// <summary>Where a window let go over a place will stand, between the stripes and edges as they stand now: the place it
-    /// leaves goes to the tab beside it or closes, an area it opens takes its size, and it has the whole of its area where
-    /// the area's other half shows nothing, else its half as they stand split.</summary>
+    /// <summary>Where a window let go over a place will stand, between the stripes and edges that stand then
+    /// (<see cref="Standing"/>): the place it leaves goes to the tab beside it or closes, an area it opens takes its size, and
+    /// it has the whole of its area where the area's other half shows nothing, else its half as they stand split.</summary>
     internal Rect LandingOf(ToolWindow window, ToolAnchor to)
     {
         // The pane of what a place shows then, the window's own known by the one it stands in now.
         ToolPane? Shown(ToolAnchor place) => place == to ? panes[panes[window.Anchor].Window == window ? window.Anchor : to]
             : panes[place] is { Window: { } shown } pane && (shown != window || TabLeftShown(window) is not null) ? pane : null;
         double With(double size) => size > 0 ? size + Between : 0;
-        double foot = RowDefinitions[3].ActualHeight;
+        (bool leftStands, bool rightStands, bool footStands) = Standing(w => w == window ? to : w.Anchor, Shown);
+        (double start, double foot) = (SideBreadth(leftStands), FootBreadth(footStands));
         double floor = Bounds.Height - foot;
-        double end = Bounds.Width - RightStripeWidth;
-        Areas sizes = Fitted(Shown, LeftStripeWidth + RightStripeWidth, foot);
-        double from = LeftStripeWidth + (wide ? With(sizes.Left) : 0);
+        double end = Bounds.Width - SideBreadth(rightStands);
+        Areas sizes = Fitted(Shown, start + SideBreadth(rightStands), foot);
+        double from = start + (wide ? With(sizes.Left) : 0);
         double height = wide ? floor : floor - With(sizes.Bottom);
         (Grid holder, int slot) = Area(to);
-        Rect area = holder == leftArea ? new Rect(LeftStripeWidth, 0, sizes.Left, height)
+        Rect area = holder == leftArea ? new Rect(start, 0, sizes.Left, height)
             : holder == rightArea ? new Rect(end - sizes.Right, 0, sizes.Right, height)
             : new Rect(from, floor - sizes.Bottom, Math.Max(0, end - (wide ? With(sizes.Right) : 0) - from), sizes.Bottom);
         ToolAnchor other = panes.Keys.Single(place => place != to && Area(place).Area == holder);

@@ -108,9 +108,6 @@ internal sealed class Stripe : Border
         FitButtons();
     }
 
-    /// <summary>Whether any window's icon stands on the stripe, shown or behind More.</summary>
-    public bool HasIcons => groups.Values.Any(group => group.Children.Count > 0);
-
     /// <summary>Whether the windows of a place have their icons on this stripe and their checklist on its right click.</summary>
     public bool Lists(ToolAnchor place) => groups.ContainsKey(place);
 
