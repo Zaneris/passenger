@@ -7,7 +7,7 @@
   "license": "MIT",
   "dependencies": {
     "@astrojs/svelte": "9.1.7",
-    "astro": "7.5.2",
+    "astro": "7.5.3",
     "svelte": "5.63.0",
     "sharp": "file:stubs/sharp"
   },
