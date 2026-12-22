@@ -618,11 +618,7 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
                 told.Ended("answered an error");
                 return Refused(misgiven);
             }
-            CallToolResult answer = await ServeAsync(request, shown, told, call.Token);
-            if (told.LeftOut is { } without && answer.IsError != true)
-            {
-                answer.Content = [.. answer.Content, new TextContentBlock { Text = without }];
-            }
+            CallToolResult answer = Whole(await ServeAsync(request, shown, told, call.Token), told);
             told.Ended(answer.IsError == true ? "answered an error" : "answered");
             return answer;
         }
@@ -636,7 +632,7 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
             // Every tool's refusal in Passenger's words alone, where the SDK would wrap them, or hide an argument's; the log has it whole.
             told.Ended("answered an error");
             IdeErrors.Write($"An agent's {shown.Name} failed: {refused}");
-            return Refused(PassengerTools.RefusalWords(refused));
+            return Whole(Refused(PassengerTools.RefusalWords(refused)), told);
         }
         catch (Exception error)
         {
@@ -645,6 +641,16 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
             IdeErrors.Write($"An agent's {shown.Name} failed: {error}");
             throw;
         }
+    }
+
+    /// <summary>An answer, a refusal's too, with what it is not of said after it (<see cref="AgentCall.LeftOut"/>).</summary>
+    private static CallToolResult Whole(CallToolResult answer, AgentCall told)
+    {
+        if (told.LeftOut is { } without)
+        {
+            answer.Content = [.. answer.Content, new TextContentBlock { Text = without }];
+        }
+        return answer;
     }
 
     private async Task<CallToolResult> ServeAsync(RequestContext<CallToolRequestParams> request, Tool shown, AgentCall told, CancellationToken cancel)

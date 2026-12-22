@@ -63,7 +63,7 @@ public static partial class McpHost
     private const string ByTask = $"""
         Passenger is an IDE for C# and .NET, and these tools act on the workspace it has open. For C# it answers from the compiler: ask it who calls, uses, overrides or declares something, and have it change code across the solution, rather than searching and editing text. It also knows XAML, project files, GDScript and the web languages.
 
-        Begin with {McpTools.Workspace}: the open folder, its projects, run configurations and open files. {McpTools.Open} opens another folder, solution or file. In another Git worktree of its repository, give full paths instead (path, or within with symbol) to be answered about that worktree.
+        Begin with {McpTools.Workspace}: the open folder, its projects, run configurations and open files. {McpTools.Open} opens another folder, solution or file. In another Git worktree of its repository, give full paths (path, or within with symbol) to be answered about it. A call that names none, {McpTools.Build} and {McpTools.TestsRun} too, is about the open folder.
 
         Find code
         - {McpTools.Hierarchy}: who calls a method, what it calls, and what implements, overrides or derives from a symbol.
@@ -71,7 +71,7 @@ public static partial class McpHost
         - {McpTools.FindSymbol}: a type or member by name. {McpTools.Outline}: a file's types and members. {McpTools.Clones}: duplicated code. {McpTools.Dependencies}: what each project, namespace and type uses. {McpTools.FindInFiles}: text.
 
         Change code
-        - {McpTools.Edit} changes a file, and {McpTools.EditorText} reads one. Files you write on disk are taken in too, with no wait.
+        - {McpTools.Edit} changes a file, and {McpTools.EditorText} reads one. Files you write on disk are taken in too.
         - {McpTools.Rename}: a symbol, everywhere it is used.
         - {McpTools.Refactor}: change a signature and its calls, move, delete safely, extract an interface, pull members up or push them down, clean up code and more. With describe true it answers the options to send.
         - {McpTools.CodeActions}: the fixes and refactorings offered at a place. {McpTools.ApplyCodeAction} applies one.
@@ -97,7 +97,6 @@ public static partial class McpHost
         - Your first call joins the person's window on your folder, or opens one. They may be asked to let you in.
         - They may be asked before each call that changes something ({McpTools.Edit}, {McpTools.Build}, {McpTools.Run}, {McpTools.VcsCommit}, {McpTools.AppClick} and the like) or opens another folder. The call waits up to 2 minutes; if refused, a later one asks again. Reading, stepping, {McpTools.Stop} and {McpTools.SaveAll} never ask.
         - Before several changes, {McpTools.RequestFullAccess} asks once for them all.
-        - Files you open or edit come behind theirs.
         - Until they trust the folder, none of its code runs: questions about C# are refused, as are {Plural.Listed([.. McpTools.Untrusted.Keys])}.
         """;
 

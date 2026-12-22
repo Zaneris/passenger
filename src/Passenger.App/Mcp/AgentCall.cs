@@ -92,7 +92,8 @@ public sealed class AgentCall : IAsyncDisposable
     /// folder (<see cref="Elsewhere"/>), whose relative paths are not this folder's.</summary>
     public bool NamesInFull { get; set; }
 
-    /// <summary>What of a place it names its answer leaves out, said after the answer; null for one that leaves out nothing.</summary>
+    /// <summary>What its answer is not of, said after it, an error's too: the rest of a place it names, or the worktree its
+    /// agent works in, where it names none; null for one that leaves out nothing.</summary>
     public string? LeftOut { get; set; }
 
     /// <summary>What the call does now, as the agent is told it: what it waits on, else what the window serving it said,

@@ -11,13 +11,15 @@ namespace Passenger.App.Mcp;
 /// <summary>The Passengers that answer an agent's calls about other worktrees of its open folder's repository
 /// (<see cref="Elsewhere"/>), one each: with no window (<c>--mcp</c>, this process's child), started when a worktree is
 /// first asked about, trusting that alone; or the person's window there, joined by its socket. Each goes after
-/// <see cref="WorktreeRoom.Idle"/> with no call, as its worktree goes from the disk or another repository takes its place, or
-/// with this (<see cref="EndAsync()"/>): beside a person, as the agent loses the window that let it in. As many run on the
-/// machine as <see cref="WorktreeRoom.Most"/> says, the one unused longest here making room. Any thread.</summary>
+/// <see cref="WorktreeRoom.Idle"/> with no call, as its worktree goes from the disk, is made again under its name or gives its
+/// place to another repository, or with this (<see cref="EndAsync()"/>): beside a person, as the agent loses the window that
+/// let it in. As many run on the machine as <see cref="WorktreeRoom.Most"/> says, the one at rest longest making room,
+/// whichever agent's it is. Any thread.</summary>
 /// <param name="beside">Whether a person is there, whose settings say what one reaches on the network.</param>
 internal sealed class WorktreePassengers(bool beside)
 {
-    /// <summary>How often each is looked at: whether it is used, and whether its worktree is there still.</summary>
+    /// <summary>How often each is looked at: whether it is used, and whether its worktree is there still; what is put in a
+    /// worktree's place may be read, and built, by the one that runs there until then, or until the next call.</summary>
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(1);
 
     /// <summary>How long one's start may take, until it answers.</summary>
@@ -25,6 +27,10 @@ internal sealed class WorktreePassengers(bool beside)
 
     /// <summary>How long those ended together have to end by themselves: they keep nothing, and an update waits for them.</summary>
     private static readonly TimeSpan EndLimit = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long another agent's Passenger or relay has to let one go as it is asked to: its next look
+    /// (<see cref="Every"/>), and the end of it (<see cref="EndLimit"/>).</summary>
+    private static TimeSpan RoomLimit => Waits.Of(TimeSpan.FromSeconds(5));
 
     private readonly Lock gate = new();
 
@@ -69,7 +75,8 @@ internal sealed class WorktreePassengers(bool beside)
     }
 
     /// <summary>A call answered by the person's window on its worktree, reached at <paramref name="socket"/>, by that
-    /// window's rules; null where the window has gone.</summary>
+    /// window's rules, and refused where the window is there but does not answer, as one that would answer in its place asks
+    /// the person nothing; null where the window has gone.</summary>
     public async Task<CallToolResult?> CallAsync(Elsewhere there, string socket, CallToolRequestParams call, McpServer agent, AgentCall telling, CancellationToken cancel)
     {
         try
@@ -81,9 +88,14 @@ internal sealed class WorktreePassengers(bool beside)
             }, telling, cancel);
             return await AnswerAsync(one, there, call, telling, cancel) ?? ConnectedTool.Refused($"The connection to the Passenger window on {there.Worktree} ended before it answered {call.Name}; a later call joins one again.");
         }
-        catch (NotAnswered)
+        catch (WindowGone)
         {
             return null;
+        }
+        catch (NotAnswered why)
+        {
+            telling.Logged($"the window on {there.Worktree} answers nothing: {why.Message}");
+            return ConnectedTool.Refused(why.Message);
         }
     }
 
@@ -126,14 +138,17 @@ internal sealed class WorktreePassengers(bool beside)
     }
 
     /// <summary>The one that answers under <paramref name="key"/>, started by <paramref name="start"/> where none does, and
-    /// answering: taken for a call, which lets it go when answered (<see cref="Answering.Left"/>). One of its own takes a
-    /// call only while its <paramref name="leave"/> stands, looked at again after every wait; null for a person's window.</summary>
+    /// answering: taken for a call, which lets it go when answered (<see cref="Answering.Left"/>), every call that comes as it
+    /// starts sharing that start and what came of it. One of its own takes a call only while its worktree is the one it was
+    /// started on and its <paramref name="leave"/> stands, looked at again after every wait; null for a person's window.</summary>
     private async Task<Answering> TakeAsync(string key, Elsewhere there, int? leave, Func<Answering, Task<PassengerPeer>> start, AgentCall telling, CancellationToken cancel)
     {
         while (true)
         {
             Answering? one;
             Task? going = null;
+            // Read off the gate, as it asks the disk.
+            FileStamp? made = leave is null ? null : MadeAt(there.Worktree);
             lock (gate)
             {
                 Leave(there, leave);
@@ -142,6 +157,10 @@ internal sealed class WorktreePassengers(bool beside)
                     if (!one.Answers)
                     {
                         going = EndAsync(one, "it ended by itself");
+                    }
+                    else if (one.Made != made)
+                    {
+                        going = Gone(one);
                     }
                     else if (leave is not null && !PathNames.Same(one.Opens!, there.Opens!))
                     {
@@ -154,7 +173,7 @@ internal sealed class WorktreePassengers(bool beside)
                 }
                 else
                 {
-                    one = answering[key] = new Answering(there, ownProcess: leave is not null);
+                    one = answering[key] = new Answering(there, made, ownProcess: leave is not null);
                     one.Taken();
                     Answering begun = one;
                     // Not held, and no one call's: it goes on where the call that began it gives up.
@@ -187,10 +206,6 @@ internal sealed class WorktreePassengers(bool beside)
                 answers = true;
                 return one;
             }
-            catch (NoRoom full)
-            {
-                going = MadeRoom(one!, full);
-            }
             catch (NotAnswered)
             {
                 await EndAsync(one!, "it did not start").WaitAsync(cancel);
@@ -204,7 +219,6 @@ internal sealed class WorktreePassengers(bool beside)
                     one!.Left();
                 }
             }
-            await going.WaitAsync(cancel);
         }
     }
 
@@ -221,20 +235,91 @@ internal sealed class WorktreePassengers(bool beside)
         }
     }
 
-    /// <summary>The end of one that found no room, and of the one here unused longest, which makes it; where each here is in
-    /// use, the call is refused, naming those that run.</summary>
-    private Task MadeRoom(Answering one, NoRoom full)
+    /// <summary>The claim one starts under, once the machine has room for it: where it has none, the one at rest longest makes
+    /// it, whichever agent's it is (<see cref="WorktreeRoom.MakingRoom"/>), and where none does, each being in use, the calls
+    /// it starts for are refused.</summary>
+    private async Task<WorktreeClaims> ClaimAsync(Answering one)
     {
+        int most = WorktreeRoom.Most(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
+        HashSet<string> kept = new(PathNames.Comparer);
+        while (true)
+        {
+            (WorktreeClaims? claim, IReadOnlyList<WorktreeClaims.Claimed> running) = WorktreeClaims.Take(one.Worktree, most);
+            if (claim is not null)
+            {
+                return claim;
+            }
+            WorktreeClaims.Claimed[] left = [.. running.Where(each => !kept.Contains(each.File))];
+            int least = WorktreeRoom.MakingRoom([.. left.Select(each => each.Unused)]);
+            if (least < 0)
+            {
+                throw new NotAnswered($"Passenger answers agents about {Plural.Of(most, "other worktree")} at once on this machine, and all are in use. Try again shortly.");
+            }
+            if (!await GaveRoomAsync(left[least], one))
+            {
+                kept.Add(left[least].File);
+            }
+        }
+    }
+
+    /// <summary>Whether a claimed one, at rest as its claim says, made room for <paramref name="one"/>: ended here where it is
+    /// this agent's, else asked of the Passenger or relay that claimed it, which looks at it itself, so none ends in use.</summary>
+    private async Task<bool> GaveRoomAsync(WorktreeClaims.Claimed resting, Answering one)
+    {
+        Answering? own;
+        Task? going = null;
         lock (gate)
         {
-            Answering[] running = [.. answering.Values.Where(each => each != one && each.OwnProcess && each.Ending is null)];
-            int least = WorktreeRoom.MakingRoom([.. running.Select(each => (each.Calls > 0, each.Unused))]);
-            Task gone = EndAsync(one, "there was no room for it");
-            IdeErrors.Observe(gone);
-            return least >= 0 ? Task.WhenAll(gone, EndAsync(running[least], "it made room for another"))
-                : throw new NotAnswered($"Passenger answers agents about {Plural.Of(full.Running.Count, "other worktree")} at once on this machine, and each is in use: "
-                    + $"{string.Join(", ", full.Running.Order(StringComparer.Ordinal))}. Try again in a few minutes, "
-                    + (running.Length > 0 ? $"as one this agent asked about makes room once it has rested for {Durations.Said(WorktreeRoom.Resting)}." : "once the agents that asked about them are done."));
+            own = answering.Values.FirstOrDefault(each => each.Claim is { } claim && PathNames.Same(claim.FilePath, resting.File));
+            if (own is not null)
+            {
+                going = own.Ending ?? (Rests(own) ? EndAsync(own, "it made room for another") : null);
+            }
+        }
+        if (own is not null)
+        {
+            await (going ?? Task.CompletedTask);
+            return going is not null;
+        }
+        WorktreeClaims.Ask(resting);
+        long asked = Stopwatch.GetTimestamp();
+        try
+        {
+            while (File.Exists(resting.File))
+            {
+                if (!WorktreeClaims.IsAsked(resting) || Stopwatch.GetElapsedTime(asked) > RoomLimit)
+                {
+                    return false;
+                }
+                // Not longer than the calls it is for last, nor than its worktree does.
+                Stays(one);
+                await Task.Delay(TimeSpan.FromMilliseconds(100));
+            }
+            return true;
+        }
+        finally
+        {
+            WorktreeClaims.Keep(resting.File);
+        }
+    }
+
+    /// <summary>Whether one makes room for another: with no call under way, nor one a moment ago. Under the gate.</summary>
+    private static bool Rests(Answering one) => one is { Calls: 0, Ending: null } && one.Unused >= WorktreeRoom.Resting;
+
+    /// <summary>One's claim told how it is used, and, where its room was <paramref name="asked"/> for, that it is kept.</summary>
+    private static void SaysUse(WorktreeClaims claim, Answering one, bool asked)
+    {
+        try
+        {
+            claim.Used(one.Calls == 0 ? one.UsedAt : 0);
+            if (asked)
+            {
+                WorktreeClaims.Keep(claim.FilePath);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // The next look says it.
         }
     }
 
@@ -263,17 +348,13 @@ internal sealed class WorktreePassengers(bool beside)
         Process child;
         try
         {
-            (one.Claim, IReadOnlyList<string> running) = WorktreeClaims.Take(one.Worktree, WorktreeRoom.Most(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes));
-            if (one.Claim is null)
-            {
-                throw new NoRoom(running);
-            }
+            one.Claim = await ClaimAsync(one);
             // Looked at as it starts, whatever was found as the call was let go.
             Stays(one);
             child = ChildProcesses.Start(start);
             ChildProcesses.HoldFamily(child);
             one.Child = child;
-            one.Claim.Started(child.Id);
+            one.Claim.Started(child);
             Stays(one);
         }
         catch (Exception error) when (ChildFailures.Of(error) || error is IOException or UnauthorizedAccessException)
@@ -307,7 +388,7 @@ internal sealed class WorktreePassengers(bool beside)
         {
             going = one.Ending is not null;
         }
-        if (going || WorktreeClaims.IsRemoving(one.Worktree) || !Elsewhere.IsThere(one.Worktree, one.Repository) || WorktreeRouter.WhyNotOpened(one.Opens!, one.Worktree) is not null)
+        if (going || WorktreeClaims.IsRemoving(one.Worktree) || !IsAsItWas(one) || WorktreeRouter.WhyNotOpened(one.Opens!, one.Worktree) is not null)
         {
             throw new NotAnswered($"{one.Worktree} is no longer as it was when it was asked about, so nothing answers about it; a later call looks again.");
         }
@@ -320,16 +401,17 @@ internal sealed class WorktreePassengers(bool beside)
         {
             return await McpProxy.ConnectAsync([socket], limit.Token) is ({ } stream, _)
                 ? await PassengerPeer.ConnectAsync(new StreamClientTransport(stream, stream), agent, protocol, limit.Token)
-                : throw new NotAnswered($"The Passenger window on {there.Worktree} has gone");
+                : throw new WindowGone($"The Passenger window on {there.Worktree} has gone");
         }
         catch (Exception error) when (error is IOException or ModelContextProtocol.McpException or InvalidOperationException or OperationCanceledException)
         {
-            throw new NotAnswered($"The Passenger window on {there.Worktree} did not answer: {error.Message}");
+            throw new NotAnswered($"The person's Passenger window on {there.Worktree} did not answer, so nothing answers about it for them ({error.Message}). Try again shortly.");
         }
     }
 
-    /// <summary>Looks at each, <see cref="Every"/>, until none is left: one that ended by itself is let go of, and one whose
-    /// worktree has gone, or that nobody called for <see cref="WorktreeRoom.Idle"/>, ends.</summary>
+    /// <summary>Looks at each, <see cref="Every"/>, until none is left: one that ended by itself is let go of; one whose
+    /// worktree has gone, that nobody called for <see cref="WorktreeRoom.Idle"/>, or that is at rest as another agent asks for
+    /// its room (<see cref="WorktreeClaims.Ask"/>) ends; and its claim says how it is used.</summary>
     private async Task LookAsync()
     {
         TimeSpan idle = WorktreeRoom.Idle;
@@ -352,44 +434,63 @@ internal sealed class WorktreePassengers(bool beside)
                 {
                     continue;
                 }
+                bool asked = one.Claim is { Asked: true };
+                string? why;
                 // Taken for a call and ended under one gate, so none is ended as a call takes it.
                 lock (gate)
                 {
-                    string? why = !one.Answers ? "it ended by itself"
+                    why = !one.Answers ? "it ended by itself"
                         : one.Calls == 0 && one.Unused >= idle ? $"nobody asked about it for {Durations.Said(idle)}"
+                        : asked && Rests(one) ? "it made room for another agent's"
                         : null;
                     if (why is not null)
                     {
                         IdeErrors.Observe(EndAsync(one, why));
                     }
                 }
+                if (why is null && one.Claim is { } claim)
+                {
+                    SaysUse(claim, one, asked);
+                }
             }
         }
     }
 
-    /// <summary>Ends one whose worktree goes from the disk, as its <c>.git</c> is among the first of it git deletes, or whose
-    /// place another repository takes: at once and with all it started, since what works in the folder keeps Windows from
-    /// deleting it, and what writes there would leave a part of it behind. Whether it goes.</summary>
+    /// <summary>Ends one whose worktree is not the one it was started on (<see cref="IsAsItWas"/>). Whether it goes.</summary>
     private bool EndedAsGone(Answering one)
     {
-        if (Elsewhere.IsThere(one.Worktree, one.Repository))
+        if (IsAsItWas(one))
         {
             return false;
         }
-        lock (gate)
-        {
-            if (one.Ending is null)
-            {
-                if (one.Child is { } child)
-                {
-                    ChildProcesses.Ending(child);
-                    ChildProcesses.KillLeft(child.Id);
-                }
-                IdeErrors.Observe(EndAsync(one, "its worktree has gone"));
-            }
-        }
+        IdeErrors.Observe(Gone(one));
         return true;
     }
+
+    /// <summary>The end of one whose worktree has gone from the disk, as its <c>.git</c> is among the first of it git deletes,
+    /// was made again under its name, or gave its place to another repository: at once and with all it started, since what
+    /// works in the folder keeps Windows from deleting it, and what writes there would leave a part of it behind.</summary>
+    private Task Gone(Answering one)
+    {
+        lock (gate)
+        {
+            if (one is { Ending: null, Child: { } child })
+            {
+                ChildProcesses.Ending(child);
+                ChildProcesses.KillLeft(child.Id);
+            }
+            return EndAsync(one, "its worktree has gone, or another was made in its place");
+        }
+    }
+
+    /// <summary>Whether what lies at one's worktree is what it was started on: a worktree of its repository still, and not made
+    /// again since, as git writes its <c>.git</c> file once. A window of the person's follows its folder itself.</summary>
+    private static bool IsAsItWas(Answering one) =>
+        Elsewhere.IsThere(one.Worktree, one.Repository) && (!one.OwnProcess || MadeAt(one.Worktree) == one.Made);
+
+    /// <summary>When a worktree was made, as its <c>.git</c> file's stamp says; null for the main worktree, whose is a folder,
+    /// and for one that is gone.</summary>
+    private static FileStamp? MadeAt(string worktree) => FileStamp.Of(Path.Combine(worktree, ".git"));
 
     /// <summary>One ended, once: its process through its input, then with all it started where it still runs, its connection
     /// closed, and let go of.</summary>
@@ -426,17 +527,14 @@ internal sealed class WorktreePassengers(bool beside)
     }
 
     /// <summary>Why no Passenger answers about a worktree, in the agent's words.</summary>
-    private sealed class NotAnswered(string message) : Exception(message);
+    private class NotAnswered(string message) : Exception(message);
 
-    /// <summary>As many run on the machine as it has room for, on these worktrees.</summary>
-    private sealed class NoRoom(IReadOnlyList<string> running) : Exception("No room for another Passenger that answers about a worktree")
-    {
-        public IReadOnlyList<string> Running { get; } = running;
-    }
+    /// <summary>The person's window that was to answer has closed, so another may.</summary>
+    private sealed class WindowGone(string message) : NotAnswered(message);
 
     /// <summary>A Passenger that answers for a worktree or is starting to, and how it is used. Its counts are read and changed
     /// from any thread.</summary>
-    private sealed class Answering(Elsewhere there, bool ownProcess)
+    private sealed class Answering(Elsewhere there, FileStamp? made, bool ownProcess)
     {
         private int calls;
         private long used = Stopwatch.GetTimestamp();
@@ -448,6 +546,9 @@ internal sealed class WorktreePassengers(bool beside)
 
         /// <summary>What it was started on; null for a person's window.</summary>
         public string? Opens { get; } = there.Opens;
+
+        /// <summary>The stamp of its worktree's <c>.git</c> as it was started (<see cref="MadeAt"/>); null for a person's window.</summary>
+        public FileStamp? Made { get; } = made;
 
         /// <summary>Whether it is a Passenger of its own, which takes room, not a window of the person's.</summary>
         public bool OwnProcess { get; } = ownProcess;
@@ -480,8 +581,11 @@ internal sealed class WorktreePassengers(bool beside)
 
         public int Calls => Volatile.Read(ref calls);
 
-        /// <summary>How long ago the last call of it was taken or answered.</summary>
-        public TimeSpan Unused => Stopwatch.GetElapsedTime(Interlocked.Read(ref used));
+        /// <summary>When the last call of it was taken or answered (a <see cref="Stopwatch"/>'s moment).</summary>
+        public long UsedAt => Interlocked.Read(ref used);
+
+        /// <summary>How long ago that was.</summary>
+        public TimeSpan Unused => Stopwatch.GetElapsedTime(UsedAt);
 
         public void Taken()
         {

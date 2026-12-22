@@ -101,6 +101,15 @@ public static class McpTools
     public static IReadOnlySet<string> OfTheOpenFolder { get; } =
         new HashSet<string>(StringComparer.Ordinal) { Open, BreakpointSet, DebugContinue, DebugSetNextStatement, LocalHistory, LocalHistoryRevert };
 
+    /// <summary>The tools whose answer is of no folder's code: a program's that runs, an app's shown, a database's, a feed's, or
+    /// Passenger's own.</summary>
+    public static IReadOnlySet<string> OfNoFolder { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Open, RequestFullAccess, SaveAll, Settings, SettingsSet, IdeActions, Output, Stop, Telemetry, Database, NugetSearch, Containers, ContainerExec, ContainerAction,
+        AppScreenshot, AppTree, AppDetails, AppClick, AppType, AppKey, AppScroll, AppBindingErrors,
+        DebugAttach, DebugState, DebugContinue, DebugStep, DebugPause, DebugSetNextStatement, DebugInput, DebugEvaluate,
+    };
+
     /// <summary>The IDE's actions a tool does for an agent, each with that tool, so an agent has one way to do each thing:
     /// ide_action refuses them naming the tool, and ide_actions leaves them out. The tool takes a path, a name or a place
     /// where the action takes the person's caret, tab or chosen row, and answers what it came to.</summary>

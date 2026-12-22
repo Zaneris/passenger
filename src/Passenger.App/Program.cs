@@ -114,6 +114,7 @@ internal static class Program
             _ = Editors.TypingPauses.Diagnostics;
             _ = Mcp.AgentCall.Every;
             _ = Mcp.WorktreeRoom.Idle;
+            _ = Mcp.WorktreeRoom.Resting;
             _ = Mcp.PassengerTools.ServerLimit;
             _ = Run.Devices.DeviceLaunches.EndHold;
             _ = Dap.AdapterEnvironment.EvaluationTimeout;

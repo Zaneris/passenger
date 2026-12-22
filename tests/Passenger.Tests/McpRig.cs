@@ -433,7 +433,7 @@ public abstract class McpRig : IDisposable
         Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(dialog).OfType<Avalonia.Controls.Button>().First(b => (string?)b.Content == button));
     }
 
-    /// <summary>A tool's answer, read as the JSON it is (a list's, before the words saying what it left out); a tool's
+    /// <summary>A tool's answer, read as the JSON it is, before the words saying what it left out or is not of; a tool's
     /// error fails the test with its words and what Passenger said meanwhile.</summary>
     protected async Task<JsonElement> Call(McpClient client, [IdentifierOf(typeof(McpTools))] string tool, Dictionary<string, object?>? arguments = null)
     {
@@ -443,16 +443,16 @@ public abstract class McpRig : IDisposable
         {
             Assert.Fail($"{tool} failed: {text}{Said()}");
         }
-        if (result.Content is [TextContentBlock { Text: ['[', ..] list }, TextContentBlock, ..])
+        if (result.Content is [TextContentBlock { Text: ['[' or '{', ..] json }, TextContentBlock, ..])
         {
-            text = list;
+            text = json;
         }
         if (text.StartsWith('[') || text.StartsWith('{'))
         {
             try
             {
-                using JsonDocument json = JsonDocument.Parse(text);
-                return json.RootElement.Clone();
+                using JsonDocument read = JsonDocument.Parse(text);
+                return read.RootElement.Clone();
             }
             catch (JsonException)
             {

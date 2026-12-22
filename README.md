@@ -396,7 +396,8 @@ There are two ways in, each a flag on Passenger's own executable:
 Helpers of one agent that share its connection can each work in a Git worktree of its own: a question that names a file
 or folder in another worktree of the repository is answered about that worktree's code, by a Passenger with no window
 that ends once nobody asks it for a while, or by your own window if you have one there. Beside you, it reads only: a
-change there needs a window of yours on that worktree to ask you in.
+change there needs a window of yours on that worktree to ask you in. A build or a test run is always of the folder that
+is open, and says so.
 
 Passenger finds the AI agents installed on your computer and offers once to connect them in one click, for this project
 or everywhere; Settings | Agents lists each with Connect and Disconnect, and shows exactly what it changes first. To set

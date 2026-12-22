@@ -136,6 +136,23 @@ internal sealed class WorktreeRouter
     public static bool Asks(CallToolRequestParams call) =>
         Elsewhere.MarkOf(call) is not null || call.Arguments is { } arguments && arguments.Keys.Any(McpTools.Places.ContainsKey);
 
+    /// <summary>Whether calls of this connection were sent to a worktree: its agent, or one that shares it, works in one.</summary>
+    public bool Sends
+    {
+        get
+        {
+            lock (sent)
+            {
+                return sent.Count > 0;
+            }
+        }
+    }
+
+    /// <summary>Whether a call the open folder answers names no place while an agent on this connection works in a worktree,
+    /// which it may be taken to be of: a build or a test run that passes there says nothing of the worktree's code.</summary>
+    public bool OpenFolderAlone(Tool tool, CallToolRequestParams call, string folder) =>
+        Sends && Elsewhere.MarkOf(call) is null && !McpTools.OfNoFolder.Contains(tool.Name) && PlacesOf(call.Arguments, folder).Count == 0;
+
     /// <summary>Whether a worktree calls were sent to is trusted no longer, those then forgotten: what answers there ends.</summary>
     public bool TrustTakenBack()
     {

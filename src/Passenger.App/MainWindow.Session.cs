@@ -522,6 +522,7 @@ public partial class MainWindow
             ListenForUnityEditors();
         }
         agentSocket?.Describe(next.Folder);
+        shut?.Describe(next.Folder);
         OnCSharpChanged(next.CSharp);
         BindPreviews(next);
         BindDesigns(next);

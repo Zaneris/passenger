@@ -3841,18 +3841,27 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// (<see cref="WorktreeRouter.RouteAsync"/>); null where it is this window's to answer.</summary>
     internal async Task<WorktreeRouter.Routed?> RouteAsync(WorktreeRouter router, Tool tool, CallToolRequestParams call, CancellationToken cancel)
     {
-        if (!WorktreeRouter.Asks(call))
+        if (!WorktreeRouter.Asks(call) && !router.Sends)
         {
             return null;
         }
         (string? folder, bool asks) = await UiThread.InvokeAsync(() => (window.FolderHeld, Beside && !window.AgentsUnattended));
-        return await router.RouteAsync(tool, call, folder, worktree => UiThread.InvokeAsync(async () =>
+        WorktreeRouter.Routed? routed = await router.RouteAsync(tool, call, folder, async worktree =>
         {
-            await Session.WorkspaceRead.WaitAsync(cancel);
-            // A window of the person's that lets no agent in says no for its worktree, whoever would answer.
-            bool shut = Beside && PassengerApp.Windows.Any(other => other != window && other.AgentSocket is null && MainWindow.IsOn(other, worktree));
-            return new WorktreeRouter.Asked(Session.Workspace?.OpenedAs, shut ? $"The person's Passenger window on {worktree} lets no agent in." : null);
-        }), asks, cancel);
+            // A window of the person's that lets no agent in, whichever Passenger's, says no for its worktree, whoever would answer.
+            bool shut = Beside && await BackgroundWork.Run(() => ShutWindow.IsOn(worktree));
+            string? opened = await UiThread.InvokeAsync(async () =>
+            {
+                await Session.WorkspaceRead.WaitAsync(cancel);
+                return Session.Workspace?.OpenedAs;
+            });
+            return new WorktreeRouter.Asked(opened, shut ? $"The person's Passenger window on {worktree} lets no agent in." : null);
+        }, asks, cancel);
+        if (routed is null && folder is not null && AgentCall.Current is { } told && router.OpenFolderAlone(tool, call, folder))
+        {
+            told.LeftOut = $"This is of {folder}, the folder open here, not of another worktree of its repository.";
+        }
+        return routed;
     }
 
     /// <summary>Whether the folder open now is not trusted.</summary>

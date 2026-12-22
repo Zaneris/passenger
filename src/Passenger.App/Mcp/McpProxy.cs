@@ -50,8 +50,8 @@ public sealed partial class McpProxy
     public static bool BesidePerson { get; private set; }
 
     /// <summary>The variable by which an agent's Passenger or relay gives one it starts to answer about another worktree
-    /// (<see cref="WorktreePassengers"/>) that worktree's top, a full path: it trusts that folder and nothing else, and opens
-    /// nothing outside it. Taken out of its environment as it starts.</summary>
+    /// (<see cref="WorktreePassengers"/>) that worktree's top, a full path: it trusts that folder alone, and opens no solution
+    /// outside it (<see cref="WorktreeRouter.WhyNotOpened"/>). Taken out of its environment as it starts.</summary>
     [IdentifierHome]
     public const string WorktreeVariable = "PASSENGER_WORKTREE";
 

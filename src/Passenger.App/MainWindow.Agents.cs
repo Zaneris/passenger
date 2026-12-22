@@ -28,6 +28,9 @@ public partial class MainWindow
     private readonly HashSet<Window> leftBehind = [];
 
     private Mcp.AgentSocket? agentSocket;
+
+    /// <summary>What says to every Passenger that this window lets no agent in, while it is a person's with no socket.</summary>
+    private Mcp.ShutWindow? shut;
     private int agents;
 
     /// <summary>Whether Enable MCP Server was on when last followed, so turning it off shuts the agents out.</summary>
@@ -90,6 +93,8 @@ public partial class MainWindow
             AgentsUnattended = false;
             agentSocket?.Dispose();
             agentSocket = null;
+            shut?.Dispose();
+            shut = null;
             if (!PassengerApp.Windows.Any(w => w != this && (w.AgentSocket is not null || w.TakesLaunches)))
             {
                 Mcp.AppSocket.Close();
@@ -140,6 +145,17 @@ public partial class MainWindow
                 // Logged too: an agent waiting for the window learns why only from the log (a socket folder another user made first).
                 IdeErrors.Write($"Agents: the window on {Folder ?? "no folder"} cannot listen for agents: {error.Message}");
             }
+        }
+        // An agent's own window and a screenshot's, which take no launch either, are nobody's to keep agents from.
+        if (agentSocket is null && IsVisible && TakesLaunches)
+        {
+            shut ??= new Mcp.ShutWindow();
+            shut.Describe(Folder);
+        }
+        else
+        {
+            shut?.Dispose();
+            shut = null;
         }
         if (wasOn && !serverOn && !AgentsUnattended)
         {

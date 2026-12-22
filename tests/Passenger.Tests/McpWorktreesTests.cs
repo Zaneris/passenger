@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Avalonia.Headless.XUnit;
@@ -7,6 +8,7 @@ using ModelContextProtocol.Protocol;
 using Passenger.App;
 using Passenger.App.Mcp;
 using Passenger.App.Settings;
+using Passenger.App.State;
 using Passenger.Core;
 using Passenger.Vcs;
 
@@ -67,12 +69,16 @@ public sealed class McpWorktreesTests : McpRig
     {
         await MadeAsync();
         await using McpClient client = await Start(["--mcp", Path.Combine(main, "Sum.slnx")]);
+        Assert.Single((await Result(client, McpTools.Workspace)).Content);
 
         Task<JsonElement> first = Call(client, McpTools.Usages, new() { ["path"] = Path.Combine(inside, "Helper.cs"), ["line"] = 4, ["column"] = 23 });
         Task<JsonElement> second = Call(client, McpTools.Usages, new() { ["symbol"] = "Helper.Thrice", ["within"] = beside });
         AssertFiles(await first, (Path.Combine(inside, "Helper.cs"), 1), (Path.Combine(inside, "Program.cs"), 2));
         AssertFiles(await second, (Path.Combine(beside, "Helper.cs"), 1), (Path.Combine(beside, "Program.cs"), 1));
         AssertFiles(await Call(client, McpTools.Usages, new() { ["symbol"] = "Helper.Twice" }), ("Helper.cs", 1), ("Program.cs", 1));
+        // A build that passes here is not a worktree's, and says so to the agents working in theirs.
+        CallToolResult built = await Result(client, McpTools.Build);
+        Assert.True(built.Content.Count == 2 && Text(built).Contains(main, StringComparison.Ordinal), $"A build does not say which folder it was of, though agents work in worktrees: {Text(built)}");
 
         JsonElement found = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Thrice", ["within"] = beside })).EnumerateArray());
         Assert.Equal(Path.Combine(beside, "Helper.cs"), found.GetProperty("path").GetString());
@@ -117,7 +123,8 @@ public sealed class McpWorktreesTests : McpRig
         File.WriteAllText(Path.Combine(planted, "gitdir"), Path.Combine(other, ".git") + "\n");
         File.WriteAllText(Path.Combine(planted, "HEAD"), "ref: refs/heads/main\n");
         File.WriteAllText(Path.Combine(planted, "commondir"), "../..\n");
-        await using McpClient client = await Start(["--mcp", main], environment: new() { [WorktreeRoom.IdleVariable] = "8000" }, languageServer: false);
+        TimeSpan idle = TimeSpan.FromSeconds(8);
+        await using McpClient client = await Start(["--mcp", main], environment: new() { [WorktreeRoom.IdleVariable] = $"{idle.TotalMilliseconds}" }, languageServer: false);
 
         foreach (string outside in (string[])[saysSo, other])
         {
@@ -142,9 +149,13 @@ public sealed class McpWorktreesTests : McpRig
         Assert.True(both.IsError == true && Text(both).Contains(inA, StringComparison.Ordinal) && Text(both).Contains(beside, StringComparison.Ordinal), $"A call about two worktrees was answered: {Text(both)}");
 
         // Refused by the tool in the worktree, so a Passenger there answered.
-        Assert.Contains("The first agent's", (await Call(client, McpTools.EditorText, new() { ["path"] = inA })).GetString(), StringComparison.Ordinal);
-        int used = Assert.Single(Started(LastPassenger()));
+        Task<JsonElement> asked = Call(client, McpTools.EditorText, new() { ["path"] = inA });
+        int used = 0;
+        await Until(() => Started(LastPassenger()) is [int one] && (used = one) > 0, "a Passenger on the worktree asked about to start");
+        Assert.Contains("The first agent's", (await asked).GetString(), StringComparison.Ordinal);
+        long answered = Stopwatch.GetTimestamp();
         await Until(() => !Processes.IsRunning(used), "the Passenger on a worktree nobody asks about to end");
+        Assert.True(Stopwatch.GetElapsedTime(answered) > idle - TimeSpan.FromSeconds(1), $"The Passenger on a worktree ended {Stopwatch.GetElapsedTime(answered).TotalSeconds:0.0} s after it answered, not after {idle.TotalSeconds} s unasked");
         Assert.Contains("The first agent's", (await Call(client, McpTools.EditorText, new() { ["path"] = inA })).GetString(), StringComparison.Ordinal);
     }
 
@@ -193,6 +204,16 @@ public sealed class McpWorktreesTests : McpRig
             Directory.Move(beside + "-moved", beside);
             Assert.Single(Started(agents));
 
+            // Removed and made again under its name in a moment, on another branch: another Passenger answers about it.
+            await Call(client, McpTools.EditorText, new() { ["path"] = Path.Combine(beside, "Helper.cs") });
+            int[] before = Started(agents);
+            await TestGit.RunAsync(main, "worktree", "remove", "--force", beside);
+            await TestGit.RunAsync(main, "worktree", "add", "-q", "-b", "again", beside);
+            await Call(client, McpTools.EditorText, new() { ["path"] = Path.Combine(beside, "Helper.cs") });
+            int[] after = Started(agents);
+            Assert.True(before.Length == 2 && after.Length == 2 && before.Intersect(after).Count() == 1,
+                $"A worktree removed and made again under its name is answered about by the Passenger that read the one before: {string.Join(", ", before)}, then {string.Join(", ", after)}");
+
             string config = Path.Combine(main, ".git", "config");
             string kept = File.ReadAllText(config);
             await TestGit.RunAsync(main, "worktree", "add", "-q", "-b", "c", beside + "-c");
@@ -203,10 +224,11 @@ public sealed class McpWorktreesTests : McpRig
 
             if (!OperatingSystem.IsWindows())
             {
+                int[] standing = Started(agents);
                 File.Delete(Path.Combine(beside, "Two.slnx"));
                 File.CreateSymbolicLink(Path.Combine(beside, "Two.slnx"), Path.Combine(other, "Sum.slnx"));
                 Unanswered(await Result(client, McpTools.EditorText, new() { ["path"] = Path.Combine(beside, "Helper.cs") }), "a worktree whose solution is a link out of it");
-                Assert.Single(Started(agents));
+                Assert.Equal(standing, Started(agents));
             }
         }
 
@@ -216,6 +238,8 @@ public sealed class McpWorktreesTests : McpRig
         CallToolResult found = await Result(below, McpTools.FindInFiles, new() { ["text"] = "above", ["directory"] = inside });
         Assert.True(found.IsError != true && !Text(found).Contains("Notes.txt", StringComparison.Ordinal) && Text(found).Contains(Path.Combine(inside, "sub"), StringComparison.Ordinal),
             $"The folder open alone was looked in, and the answer does not say so: {Text(found)}");
+        CallToolResult unread = await Result(below, McpTools.EditorText, new() { ["path"] = inside });
+        Assert.True(unread is { IsError: true, Content: [_, TextContentBlock { Text: string said }] } && said.Contains(Path.Combine(inside, "sub"), StringComparison.Ordinal), $"An error about the folder open alone does not say so: {Text(unread)}");
         Unanswered(await Result(below, McpTools.FindInFiles, new() { ["text"] = "needle", ["directory"] = beside }), "a worktree whose branch lacks the folder open here");
     }
 
@@ -260,21 +284,33 @@ public sealed class McpWorktreesTests : McpRig
             // The person's no for one worktree stands, though they trust its repository.
             using (WorkspaceTrust.Ask(beside))
             {
-                MainWindow declined = Ui.OpenFolder(beside, languageServer: false);
+                // Said of a folder in it, the question naming the worktree, as opening its solution there would.
+                MainWindow declined = Ui.OpenFolder(Path.Combine(beside, "sub"), languageServer: false);
                 WaitFor(() => declined.AskingTrust is { IsVisible: true }, "the question whether to trust the worktree");
+                Assert.Equal(beside, declined.AskingTrust!.Trusting);
                 Ui.ClickButton(declined.AskingTrust!, WorkspaceTrustDialog.Untrusted);
                 declined.Close();
                 Ui.Settle();
                 Unanswered(UnaskedResult(window, client, McpTools.EditorText, new() { ["path"] = inB }), "a worktree the person said not to trust");
+                window.OpenWorktree(beside, newWindow: true);
+                Ui.Settle();
+                MainWindow opened = PassengerApp.Windows.Single(each => each != window);
+                Assert.False(opened.Session.Trusted, "Open Worktree… trusted a worktree the person said not to trust");
+                opened.Close();
+                Ui.Settle();
+                Unanswered(UnaskedResult(window, client, McpTools.EditorText, new() { ["path"] = inB }), "a worktree the person said not to trust, opened since as a worktree");
                 WorkspaceTrust.Forget(beside);
             }
-            MainWindow shut = new() { Width = 1200, Height = 800, StartsLanguageServer = false, AgentsAllowed = false };
-            shut.Show();
-            shut.OpenFolder(beside);
-            Ui.Settle();
+            // Started with --no-mcp, a window is a process of its own, which its folder's worktree is kept from agents by all the same.
+            Process shut = StartPassenger(["--no-mcp", Path.Combine(beside, "sub")], environment: new() { [McpProxy.StartVariable] = "headless", [StateStore.Variable] = TestRun.Settings });
+            WaitFor(() => Directory.GetFiles(McpHost.SocketFolder, $"{shut.Id}-*").Any(file => Ui.Shared(file) == Path.Combine(beside, "sub")), "the window that lets no agent in to say its folder");
             Unanswered(UnaskedResult(window, client, McpTools.EditorText, new() { ["path"] = inB }), "a worktree whose window lets no agent in");
-            shut.Close();
-            Ui.Settle();
+            ChildProcesses.CloseInput(shut);
+            WaitFor(() => !Processes.IsRunning(shut.Id), "the window that lets no agent in to end");
+            using (new SilentWindow(beside))
+            {
+                Unanswered(UnaskedResult(window, client, McpTools.EditorText, new() { ["path"] = inB }), "a worktree whose window did not finish connecting");
+            }
             Assert.Equal([answering], Started(relay));
 
             theirs = Ui.OpenFolder(beside, languageServer: false);
@@ -349,11 +385,18 @@ public sealed class McpWorktreesTests : McpRig
             int answering = Assert.Single(Started(LastPassenger()));
             WorktreeInfo made = Await(window.Vcs.WorktreesAsync(), "the worktrees").Single(w => PathNames.Same(PathNames.Canonical(w.Folder), beside));
 
+            // Another program given the id one had: it is named by a claim's file, but began at another time.
+            Process stranger = StartPassenger(["--headless"]);
+            string claim = Path.Combine(McpHost.SocketFolder, $"{ProcessId}-stranger.worktree");
+            File.WriteAllText(claim, $"1\n{stranger.Id}\n{stranger.StartTime.ToUniversalTime().AddMinutes(-1).Ticks}\n0\n{beside}");
+
             Trash.Folder = trash;
             window.Confirm = (_, _, _) => Task.FromResult(true);
             Assert.True(Await(window.RemoveWorktreeAsync(made), "the worktree's removal"), "The worktree was not removed");
             Assert.False(Path.Exists(beside), $"The worktree removed left {string.Join(", ", Left(beside))}: {window.Status}");
             Assert.False(Processes.IsRunning(answering), "What answered about the worktree removed runs on");
+            Assert.True(Processes.IsRunning(stranger.Id), "Removing a worktree ended a program that took the id of one that answered about it");
+            File.Delete(claim);
             Unanswered(UnaskedResult(window, client, McpTools.EditorText, new() { ["path"] = Path.Combine(beside, "Helper.cs") }), "a worktree removed");
         }
         finally
@@ -362,6 +405,57 @@ public sealed class McpWorktreesTests : McpRig
             Gone(client);
             window.Close();
         }
+    }
+
+    /// <summary>As many answer at once on the machine as it has room for, whichever agents' they are: another agent's first
+    /// call is refused while each is in use, naming no folder of theirs, and once they rest the one at rest longest makes room,
+    /// one alone though two calls come at once for the same worktree, both answered.</summary>
+    [Fact]
+    public async Task Another_agents_call_is_refused_while_each_is_in_use_and_takes_the_room_of_the_one_at_rest_longest()
+    {
+        await MadeAsync();
+        int most = WorktreeRoom.Most(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes);
+        string[] trees = [inside, beside, .. Enumerable.Range(2, most - 1).Select(i => $"{beside}-{i}")];
+        foreach (string tree in trees.Skip(2))
+        {
+            await TestGit.RunAsync(main, "worktree", "add", "-q", "-b", Path.GetFileName(tree), tree);
+        }
+        string Helper(string tree) => Path.Combine(tree, "Helper.cs");
+        Dictionary<string, string?> soon = new() { [WorktreeRoom.RestingVariable] = "1" };
+        string another = trees[most];
+
+        await using (McpClient busy = await Start(["--mcp", main], languageServer: false))
+        {
+            Process its = LastPassenger();
+            foreach (string tree in trees.Take(most))
+            {
+                await Call(busy, McpTools.EditorText, new() { ["path"] = Helper(tree) });
+            }
+            int[] running = Started(its);
+            await Until(() => Claimed().Count(each => each.Rests) == most, "each to be said at rest");
+            await using McpClient waiting = await Start(["--mcp", main], environment: soon, languageServer: false);
+            CallToolResult refused = await Result(waiting, McpTools.EditorText, new() { ["path"] = Helper(another) });
+            Unanswered(refused, "a worktree there is no room for");
+            Assert.DoesNotContain(trees.Take(most), tree => Text(refused).Contains(tree, StringComparison.Ordinal));
+            Assert.Equal(running.Order(), Started(its).Order());
+        }
+
+        await using McpClient first = await Start(["--mcp", main], environment: soon, languageServer: false);
+        Process agent = LastPassenger();
+        foreach (string tree in trees.Take(most))
+        {
+            await Call(first, McpTools.EditorText, new() { ["path"] = Helper(tree) });
+        }
+        int[] rested = Started(agent);
+        await Until(() => Claimed().Count(each => each.Rests) == most, "each to rest");
+        await using McpClient second = await Start(["--mcp", main], environment: soon, languageServer: false);
+        Process other = LastPassenger();
+        CallToolResult[] both = await Task.WhenAll(Result(second, McpTools.EditorText, new() { ["path"] = Helper(another) }), Result(second, McpTools.EditorText, new() { ["path"] = Path.Combine(another, "Program.cs") }));
+        Assert.True(both.All(answer => answer.IsError != true), $"Two first calls at once about one worktree were not both answered: {string.Join(" | ", both.Select(Text))}");
+        Assert.Single(Started(other));
+        int[] left = Started(agent);
+        Assert.True(left.Length == most - 1 && left.All(rested.Contains), $"{rested.Length - left.Length} made room for one");
+        Assert.DoesNotContain(Claimed(), each => each.Worktree == trees[0]);
     }
 
     /// <summary>A repository of someone else's, with a solution, a project and a Helper.cs of its own; its folder.</summary>
@@ -376,7 +470,14 @@ public sealed class McpWorktreesTests : McpRig
     }
 
     /// <summary>The Passengers claimed to answer about worktrees now, in the run's sockets' folder.</summary>
-    private static string[] Claims() => Directory.Exists(McpHost.SocketFolder) ? Directory.GetFiles(McpHost.SocketFolder, "*.worktree") : [];
+    private static string[] Claims() => ClaimsIn(McpHost.SocketFolder);
+
+    private static string[] ClaimsIn(string sockets) => Directory.Exists(sockets) ? Directory.GetFiles(sockets, "*.worktree") : [];
+
+    /// <summary>The worktrees claimed in the folder the agents' own Passengers of this test share, each with whether it says it
+    /// is at rest: a claim's fourth line is since when it has gone with no call, 0 while one is under way, its fifth the worktree.</summary>
+    private (string Worktree, bool Rests)[] Claimed() =>
+        [.. ClaimsIn(SocketFolders.For(OwnState)).Select(claim => Ui.Shared(claim).Split('\n')).Where(said => said.Length == 5).Select(said => (said[4], said[3] != "0"))];
 
     /// <summary>A call answered with no code: refused, whose words never carry any.</summary>
     private static void Unanswered(CallToolResult answer, string what) =>
@@ -392,4 +493,40 @@ public sealed class McpWorktreesTests : McpRig
     }
 
     private static string[] Left(string folder) => Directory.Exists(folder) ? Directory.GetFileSystemEntries(folder, "*", SearchOption.AllDirectories) : [];
+
+    /// <summary>A window's socket and folder file, as a person's on a worktree has them, that lets go of whoever connects
+    /// before a word is said.</summary>
+    private sealed class SilentWindow : IDisposable
+    {
+        private readonly string path = Path.Combine(McpHost.SocketFolder, $"{ProcessId}-silent.sock");
+        private readonly Socket listener = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+
+        public SilentWindow(string folder)
+        {
+            listener.Bind(new UnixDomainSocketEndPoint(path));
+            listener.Listen(1);
+            File.WriteAllText(Path.ChangeExtension(path, ".folder"), folder);
+            IdeErrors.Observe(Waiting.Apart(async () =>
+            {
+                while (true)
+                {
+                    try
+                    {
+                        (await listener.AcceptAsync()).Dispose();
+                    }
+                    catch (Exception closed) when (closed is SocketException or ObjectDisposedException)
+                    {
+                        return true;
+                    }
+                }
+            }));
+        }
+
+        public void Dispose()
+        {
+            listener.Dispose();
+            File.Delete(path);
+            File.Delete(Path.ChangeExtension(path, ".folder"));
+        }
+    }
 }
