@@ -65,19 +65,26 @@ public static partial class WorkspaceTrust
     public static bool TrustsWorktree(string worktree, string repository) =>
         !Volatile.Read(ref folders).Declines(worktree) && (Trusts(worktree) || Trusts(repository) && TrustsAlone(worktree));
 
-    /// <summary>Folders the person said not to trust, with every folder under each: their answer, and those their state keeps.
-    /// It stands until they trust it (<see cref="Trust"/>) or take the answer back (<see cref="Forget"/>). Canonical paths.</summary>
+    /// <summary>Folders the person said not to trust, each by the folder the question named (<see cref="FolderToTrust"/>), with
+    /// every folder under it: their answer, and those their state keeps. It stands, against a trust given around it before
+    /// and one lent, until they trust that folder or one around it (<see cref="Trust"/>), or take the answer back
+    /// (<see cref="Forget"/>). Canonical paths.</summary>
     public static void Decline(params IEnumerable<string> declined)
     {
-        string[] given = [.. declined];
+        string[] given = [.. declined.Select(FolderToTrust)];
         Change(now => now.Declining(given));
     }
 
-    /// <summary>What the person answered for a folder they did not trust, taken back. A canonical path.</summary>
-    public static void Forget(string folder) => Change(now => now with { Declined = [.. now.Declined.Where(f => !PathNames.Same(f, folder))] });
+    /// <summary>What the person answered for a folder they did not trust (<see cref="Decline"/>), taken back. A canonical path.</summary>
+    public static void Forget(string folder)
+    {
+        string named = FolderToTrust(folder);
+        Change(now => now with { Declined = [.. now.Declined.Where(f => !PathNames.Same(f, named))] });
+    }
 
-    /// <summary>This process trusts one folder and nothing else from now on, not the repository that holds it, nor what its
-    /// solution reaches outside it (<see cref="Lend"/>): a Passenger that answers about one worktree. A canonical path.</summary>
+    /// <summary>This process trusts one folder alone from now on, not the repository that holds it, nor what its solution
+    /// reaches outside it (<see cref="Lend"/>), though a build of that solution takes such a project in, as any trusted
+    /// solution's does: a Passenger that answers about one worktree. A canonical path.</summary>
     public static void TrustOnly(string folder) => Change(_ => TrustedFolders.None.With([folder]) with { Only = true });
 
     /// <summary>The top of the Git work tree holding a folder, the outermost where one holds another (a submodule in its
@@ -289,20 +296,23 @@ public sealed record TrustedFolders
         return canonical != path && TrustsAsGiven(canonical);
     }
 
-    /// <summary>These with more folders trusted, those trusted already (or under one) passed over.</summary>
+    /// <summary>These with more folders trusted, those trusted already (or under one, and not declined) passed over. A folder
+    /// the person said not to trust before is declined no longer where it is one of them or under one, as this is what they
+    /// said last; one around them stays declined but for them.</summary>
     public TrustedFolders With(IReadOnlyCollection<string> trusted)
     {
         List<string> roots = [.. Roots];
+        string[] declined = [.. Declined.Where(f => !trusted.Any(t => Path.IsPathFullyQualified(t) && PathNames.Within(f, t)))];
+        TrustedFolders next = this with { Roots = roots, Declined = declined };
         foreach (string folder in trusted)
         {
-            if (folder.Length > 0 && Path.IsPathFullyQualified(folder) && !roots.Any(r => PathNames.Within(folder, r)))
+            if (folder.Length > 0 && Path.IsPathFullyQualified(folder) && (!roots.Any(r => PathNames.Within(folder, r)) || next.Declines(folder)))
             {
                 roots.RemoveAll(r => PathNames.IsUnder(r, folder));
                 roots.Add(Path.TrimEndingDirectorySeparator(folder));
             }
         }
-        string[] declined = [.. Declined.Where(f => !trusted.Any(t => Path.IsPathFullyQualified(t) && PathNames.Within(f, t)))];
-        return roots.SequenceEqual(Roots) && declined.Length == Declined.Count ? this : this with { Roots = roots, Declined = declined };
+        return roots.SequenceEqual(Roots) && declined.Length == Declined.Count ? this : next;
     }
 
     /// <summary>These with more folders the person said not to trust.</summary>
@@ -320,7 +330,8 @@ public sealed record TrustedFolders
         return roots.Count == Roots.Count ? this : this with { Roots = roots };
     }
 
-    private bool TrustsAsGiven(string path) => Roots.Any(r => PathNames.Within(path, r)) || Lent.Any(l => PathNames.Within(path, l.Folder))
+    /// <summary>Whether a path as given is trusted: by the person's nearest answer, a no among them, whatever a workspace lends.</summary>
+    private bool TrustsAsGiven(string path) => (Roots.Any(r => PathNames.Within(path, r)) || Lent.Any(l => PathNames.Within(path, l.Folder))) && !Declines(path)
         || Everything && !Asked.Any(a => PathNames.Within(path, a));
 
     public bool Equals(TrustedFolders? other) => other is not null && Everything == other.Everything && Only == other.Only && Declined.SequenceEqual(other.Declined)

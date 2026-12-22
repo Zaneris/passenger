@@ -36,7 +36,8 @@ public partial class MainWindow
     /// <summary>The folders the person trusted as their state keeps them, read off the window's thread and taken in, before
     /// a folder opens; at once in a window keeping no state. One kept below the top of its Git repository was trusted
     /// before trusting it named the repository (<see cref="WorkspaceTrust.FolderToTrust"/>): it is forgotten instead, so
-    /// the folder asks again, naming the repository, as it opens.</summary>
+    /// the folder asks again, naming the repository, as it opens. One not trusted kept so is kept by the repository the
+    /// question named.</summary>
     private async Task TakeKeptTrustAsync()
     {
         if (!keepsWorkspace)
@@ -45,23 +46,29 @@ public partial class MainWindow
         }
         State.TrustState answers = await Store().Trust.ValueAsync();
         string[] taking = [.. answers.Trusted.Where(f => !WorkspaceTrust.Trusts(f))];
-        if (taking.Length == 0)
+        if (taking.Length == 0 && answers.Untrusted.Count == 0)
         {
-            WorkspaceTrust.Decline(answers.Untrusted);
             return;
         }
-        string[] below = await BackgroundWork.Run(() =>
+        (string[] below, (string Folder, string Named)[] declined) = await BackgroundWork.Run(() =>
         {
             string[] widened = [.. taking.Where(f => !PathNames.Same(WorkspaceTrust.FolderToTrust(f), f))];
             WorkspaceTrust.Trust(taking.Except(widened, PathNames.Comparer));
-            // Once those are in, as trusting a folder takes back a no given inside it before.
-            WorkspaceTrust.Decline(answers.Untrusted);
-            return widened;
+            (string Folder, string Named)[] named = [.. answers.Untrusted.Select(f => (f, WorkspaceTrust.FolderToTrust(f)))];
+            // None of a folder they said yes to itself, which was the last they said of it.
+            WorkspaceTrust.Decline(named.Select(no => no.Named).Except(answers.Trusted, PathNames.Comparer));
+            // Those trusted in a folder said no to, which the trust around that folder held until now.
+            WorkspaceTrust.Trust(taking.Except(widened, PathNames.Comparer).Where(f => !WorkspaceTrust.Trusts(f)));
+            return (widened, named.Where(no => !PathNames.Same(no.Folder, no.Named)).ToArray());
         });
         if (below.Length > 0)
         {
             IdeErrors.Write($"Trust kept of {Plural.Listed(below)}, below the top of a Git repository, forgotten: each asks again, naming its repository");
-            state!.Trust.Set(below.Aggregate(state.Trust.Value, (kept, folder) => kept.Forgotten(folder)));
+        }
+        if (below.Length > 0 || declined.Length > 0)
+        {
+            State.TrustState kept = below.Aggregate(state!.Trust.Value, (now, folder) => now.Forgotten(folder));
+            state.Trust.Set(declined.Aggregate(kept, (now, no) => now.Trusted.Contains(no.Named, PathNames.Comparer) ? now.Forgotten(no.Folder) : now.Forgotten(no.Folder).Declined(no.Named)));
         }
     }
 
@@ -191,10 +198,10 @@ public partial class MainWindow
                     TrustFolder(dialog.Above ?? dialog.Trusting);
                     break;
                 case TrustAnswer.Untrusted:
-                    WorkspaceTrust.Decline(folder);
+                    WorkspaceTrust.Decline(dialog.Trusting);
                     if (keepsWorkspace)
                     {
-                        state!.Trust.Set(state.Trust.Value.Declined(folder));
+                        state!.Trust.Set(state.Trust.Value.Declined(dialog.Trusting));
                     }
                     break;
             }

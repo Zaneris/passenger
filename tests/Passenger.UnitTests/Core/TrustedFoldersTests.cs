@@ -58,6 +58,13 @@ public sealed class TrustedFoldersTests
         Assert.False(inside.Declines(At("work", "app", "src")), "A folder trusted inside one declined was declined");
         Assert.True(inside.Declines(At("work", "lib")), "A folder trusted inside one declined took the no back for the rest");
         Assert.False(declined.With([At("work", "app")]).Declines(At("work", "app")), "A folder trusted since stayed declined");
+        Assert.False(declined.Trusts(At("work", "app", "src")), "A folder the person said not to trust, their last word on it, was trusted with its parent");
+        Assert.True(declined.Trusts(At("work", "lib")), "A no to one folder took back the trust of another beside it");
+        TrustedFolders within = declined.With([At("work", "app", "vendor")]);
+        Assert.True(within.Trusts(At("work", "app", "vendor", "src")), "A folder trusted in one declined, itself in one trusted, stayed untrusted");
+        Assert.False(within.Trusts(At("work", "app", "src")), "A folder trusted in one declined took the no back for the rest");
+        Assert.False(declined.Lending(new object(), [At("work", "app")]).Trusts(At("work", "app")), "A folder the person said not to trust was trusted as a workspace lent it");
+        Assert.True(declined.With([At("work")]).Trusts(At("work", "app")), "A parent trusted since, the person's last word on all in it, left a folder in it declined");
         Assert.Same(declined, declined.With([At("work", "lib")]));
     }
 
