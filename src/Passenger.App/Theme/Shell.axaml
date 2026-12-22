@@ -252,9 +252,12 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="{DynamicResource Passenger.DialogFooterPadding}" />
     </Style>
-    <!-- Popups follow their target's display scale, including nested menus and overlay popups. -->
+    <!-- Popups follow their target's display scale, including nested menus and overlay popups, and show the arrow: what a
+         popup holds (a menu, a flyout, a drop-down's list, a tip) inherits its pointer through the popup from what it was
+         opened over, the I-beam of an editor's text or a tab's hand. A field or a link in one still sets its own. -->
     <Style Selector="Popup">
         <Setter Property="InheritsTransform" Value="True" />
+        <Setter Property="Cursor" Value="Arrow" />
     </Style>
     <!-- Every window's ground is a tool window's: a dialog is its page, never an editor's background. A window that shows
          an editor (a diff, a merge) says so itself. A greyed control still shows its tooltip, which says what it is or why

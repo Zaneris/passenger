@@ -56,6 +56,7 @@ public sealed class MenuTests : IDisposable
         Flow.StepApart<MenuTests>("a pointer in a submenus shadow along its edge keeps it open with no close and open again", t => t.A_pointer_in_a_submenus_shadow_along_its_edge_keeps_it_open_with_no_close_and_open_again());
         Flow.StepApart<MenuTests>("a pointer carried from an item across the gap into its submenu keeps it open and reaches its items", t => t.A_pointer_carried_from_an_item_across_the_gap_into_its_submenu_keeps_it_open_and_reaches_its_items());
         Flow.StepApart<MenuTests>("a menus room and shadow stand only in a window the desktop draws see through", t => t.A_menus_room_and_shadow_stand_only_in_a_window_the_desktop_draws_see_through());
+        Flow.StepApart<MenuTests>("the pointer over a menu a submenu or a flyout is the arrow whatever it was opened over", t => t.The_pointer_over_a_menu_a_submenu_or_a_flyout_is_the_arrow_whatever_it_was_opened_over());
     }
 
     private void Settings_applied_again_keep_the_menu_bar_macOS_was_given_with_each_menu_once()
@@ -832,6 +833,63 @@ public sealed class MenuTests : IDisposable
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>What opens over the editor's text (its I-beam) or a tab (its hand) shows the arrow, a menu, its submenu and a
+    /// flyout alike, while a field and a link in it show their own; and the layers the window's own popups, lists and cards
+    /// stand on take no pointer from what is beneath.</summary>
+    private void The_pointer_over_a_menu_a_submenu_or_a_flyout_is_the_arrow_whatever_it_was_opened_over()
+    {
+        MainWindow window = OpenOne();
+        try
+        {
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Point text = new(editor.Bounds.Width / 2, 10);
+            Shows(editor, StandardCursorType.Ibeam, "the editor's text", text);
+            Ui.RightClick(editor, text);
+            Ui.WaitFor(() => window.OpenContextMenu is not null, "the editor's menu");
+            Ui.Settle();
+            MenuItem folding = window.OpenContextMenu!.Items.OfType<MenuItem>().First(i => i.Header as string == "Folding");
+            Popup submenu = OpenSubmenu(folding);
+            Shows(folding, StandardCursorType.Arrow, "an item of the menu opened over the editor's text");
+            Shows(submenu.Child!.GetVisualDescendants().OfType<MenuItem>().First(i => i.IsEffectivelyEnabled), StandardCursorType.Arrow, "an item of its submenu");
+            window.OpenContextMenu!.Close();
+            Ui.Settle();
+
+            Control tab = window.EditorArea.ActiveGroup.GetVisualDescendants().OfType<TextBlock>()
+                .First(t => t.Text == "One.cs" && t.Classes.Contains(StyleClasses.TabName)).FindAncestorOfType<Border>()!;
+            Shows(tab, StandardCursorType.Hand, "a tab");
+            Border words = new() { Background = Brushes.Transparent, Child = new TextBlock { Text = "Words" } };
+            TextBox field = new();
+            Button link = new() { Classes = { StyleClasses.Link }, Content = "Link" };
+            Flyout flyout = new() { Content = new StackPanel { Width = 200, Children = { words, field, link } } };
+            flyout.ShowAt(tab);
+            Ui.Settle();
+            Shows(words, StandardCursorType.Arrow, "the words of a flyout opened over a tab");
+            Shows(field, StandardCursorType.Ibeam, "a field in it");
+            Shows(link, StandardCursorType.Hand, "a link in it");
+            flyout.Hide();
+            Ui.Settle();
+
+            foreach (Control layer in (Control[])[window.EditorArea.AssistLayer, window.FindControl<Panel>("Overlay")!])
+            {
+                Assert.True(layer.Cursor is null, $"The layer {layer.Name ?? layer.GetType().Name} takes the pointer {layer.Cursor}, which every popup, list and card on it shows");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        // The pointer the window gives the system: that of what lies topmost under it.
+        void Shows(Control over, StandardCursorType pointer, string what, Point? at = null)
+        {
+            Ui.Hover(over, at);
+            InputElement? hit = window.InputHitTest(over.TranslatePoint(at ?? over.Bounds.WithX(0).WithY(0).Center, window)!.Value) as InputElement;
+            string shown = (hit?.Cursor ?? Cursor.Default).ToString();
+            Assert.True(hit is not null && (hit == over || over.IsVisualAncestorOf(hit)) && shown == pointer.ToString(),
+                $"The pointer over {what} is {shown}, not {pointer} (on {hit})");
         }
     }
 
