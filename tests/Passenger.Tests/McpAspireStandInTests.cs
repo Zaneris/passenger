@@ -578,6 +578,10 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
             JsonElement duration = heard.GetProperty("metrics").EnumerateArray().Single(m => m.GetProperty("instrument").GetString() == "http.server.request.duration");
             Assert.Equal(("Microsoft.AspNetCore.Hosting", "s"), (duration.GetProperty("meter").GetString(), duration.GetProperty("unit").GetString()));
             Assert.Matches(@"^[0-9.,]+/s, median ", duration.GetProperty("value").GetString()!);
+            // The requests under way as the agent asked are in no count its runtime tells, so it hears how many more or fewer there are.
+            string active = heard.GetProperty("metrics").EnumerateArray().Single(m => m.GetProperty("instrument").GetString() == "http.server.active_requests").GetProperty("value").GetString()!;
+            Assert.Contains(active, Enumerable.Range(-20, 41).Select(since => new Passenger.App.Telemetry.MetricValue(string.Empty, string.Empty, "{request}",
+                Passenger.Profiler.MetricKind.Change, since, null, null, Idle: false).Said.English));
             if (held is not null)
             {
                 Assert.True(waited.Any(said => said.Contains("Asked web's runtime again: it took no session for reading its metrics in ", StringComparison.Ordinal)),

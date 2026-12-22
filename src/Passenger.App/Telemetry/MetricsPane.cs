@@ -17,8 +17,8 @@ namespace Passenger.App.Telemetry;
 /// read only while its host shows it (<see cref="Show"/>): the meters .NET and ASP.NET Core ship, and each meter of the
 /// program's own as it is published; or what another source feeds it (<see cref="ShowFed"/>, a Godot game's monitors). An
 /// instrument is a row under its meter, its latest value beside a line of its last minutes, a histogram's median with its
-/// 95th percentile and how many it measured a second; an interval's series of one instrument are one value, a counter's
-/// rates and a gauge's values summed, a histogram's quantiles its highest series'. A program with none to read says why, and
+/// 95th percentile and how many it measured a second, a count there before the pane read it how far it went since; an
+/// interval's series of one instrument are one value (<see cref="Combined"/>). A program with none to read says why, and
 /// one the debugger holds paused, which answers no session's start, is read once it runs (<see cref="Paused"/>).</summary>
 public sealed class MetricsPane : DockPanel
 {
@@ -110,7 +110,7 @@ public sealed class MetricsPane : DockPanel
         }
         process = id;
         place = where;
-        meters.UnionWith(LiveMetrics.Shipped);
+        meters.UnionWith([.. LiveMetrics.Shipped, LiveMetrics.Every]);
         if (Paused?.Invoke(id, where) == true)
         {
             held = true;
@@ -206,6 +206,11 @@ public sealed class MetricsPane : DockPanel
             {
                 live = null;
                 await before.DisposeAsync();
+                // Counted anew from the next session's start, no line of the last one's.
+                foreach (Chart counted in charts.Values.Where(chart => chart.Kind == MetricKind.Change))
+                {
+                    counted.Line.Clear();
+                }
             }
             long first = Stopwatch.GetTimestamp();
             bool waited = false;
@@ -365,8 +370,9 @@ public sealed class MetricsPane : DockPanel
     }
 
     /// <summary>An interval's readings as one value an instrument: a counter's rates and a gauge's values summed across its
-    /// series, a histogram's highest series' quantiles with how many all measured; a histogram that measured nothing has
-    /// none (<see cref="MetricValue.Idle"/>). The Stats tab's lines and an agent's telemetry read the same.</summary>
+    /// series (a change where one of them is), a histogram's highest series' quantiles with how many all measured; a
+    /// histogram that measured nothing has none (<see cref="MetricValue.Idle"/>). The Stats tab's lines and an agent's
+    /// telemetry read the same.</summary>
     public static IReadOnlyList<MetricValue> Combined(IReadOnlyList<MetricReading> readings) =>
     [
         .. readings.GroupBy(reading => (reading.Meter, reading.Instrument)).Select(instrument =>
@@ -380,7 +386,8 @@ public sealed class MetricsPane : DockPanel
             }
             double value = one.Kind == MetricKind.Histogram ? measured.Max(reading => reading.Value) : measured.Sum(reading => reading.Value);
             double? upper = one.Kind == MetricKind.Histogram ? measured.Max(reading => reading.Upper ?? reading.Value) : null;
-            return new MetricValue(one.Meter, one.Instrument, one.Unit, one.Kind, value, upper, counted, Idle: false);
+            MetricKind kind = measured.Any(reading => reading.Kind == MetricKind.Change) ? MetricKind.Change : one.Kind;
+            return new MetricValue(one.Meter, one.Instrument, one.Unit, kind, value, upper, counted, Idle: false);
         }),
     ];
 
@@ -401,7 +408,7 @@ public sealed class MetricsPane : DockPanel
                 }
                 continue;
             }
-            if (!charts.TryGetValue(named, out Chart? chart))
+            if (!charts.TryGetValue(named, out Chart? chart) || chart.Kind != instrument.Kind)
             {
                 charts[named] = chart = new Chart(instrument.Meter, instrument.Instrument, instrument.Unit, instrument.Kind, axis);
                 came = true;
@@ -452,7 +459,8 @@ public sealed class MetricsPane : DockPanel
         }
     }
 
-    /// <summary>An instrument's value as a person reads it: a rate a second, a histogram's count a second, median and 95th percentile.</summary>
+    /// <summary>An instrument's value as a person reads it: a rate a second, a histogram's count a second, median and 95th
+    /// percentile, how far a count went up or down.</summary>
     internal static Words Shown(MetricKind kind, string unit, double value, double? upper, double? counted = null) => (kind, counted, upper) switch
     {
         (MetricKind.Histogram, double count, double high) => TelemetryWords.CountedMedianUnder(Number(count), Amount(value, unit), Amount(high, unit)),
@@ -460,6 +468,7 @@ public sealed class MetricsPane : DockPanel
         (MetricKind.Histogram, null, double high) => TelemetryWords.MedianUnder(Amount(value, unit), Amount(high, unit)),
         (MetricKind.Histogram, null, null) => TelemetryWords.Median(Amount(value, unit)),
         (MetricKind.Rate, _, _) => TelemetryWords.PerSecond(Amount(value, unit)),
+        (MetricKind.Change, _, _) => TelemetryWords.SinceReading(value > 0 ? "up" : value < 0 ? "down" : "same", Amount(Math.Abs(value), unit)),
         _ => Amount(value, unit),
     };
 
@@ -480,6 +489,7 @@ public sealed class MetricsPane : DockPanel
     {
         public Chart(string meter, string instrument, string unit, MetricKind kind, AxisColumn axis)
         {
+            Kind = kind;
             MetricReading first = new(meter, instrument, unit, kind, string.Empty, 0, null);
             Func<double, Words> amount = first.Kind == MetricKind.Rate ? value => TelemetryWords.PerSecond(Amount(value, unit)) : value => Amount(value, unit);
             Func<double[], Words> reading = values => Shown(kind, unit, values[0], values.Length > 1 ? values[1] : null);
@@ -491,6 +501,10 @@ public sealed class MetricsPane : DockPanel
             ShownWords.Set(title, ToolTip.TipProperty, first.Unit.Length > 0 ? TelemetryWords.MetricInUnitTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument), Words.Verbatim(first.Unit))
                 : TelemetryWords.MetricTip(Words.Verbatim(first.Meter), Words.Verbatim(first.Instrument)));
             Value = MutedText.Caption(string.Empty);
+            if (kind == MetricKind.Change)
+            {
+                ShownWords.Set(Value, ToolTip.TipProperty, TelemetryWords.SinceReadingTip);
+            }
             StackPanel words = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0), Children = { title, Value } };
             Border frame = new() { Classes = { StyleClasses.Framed }, Child = Line, [Grid.ColumnProperty] = 1 };
             // The words a third of a narrow pane's width (a tool window's), at most 280 of a wide one's, the line the rest.
@@ -503,6 +517,7 @@ public sealed class MetricsPane : DockPanel
             };
         }
 
+        public MetricKind Kind { get; }
         public Sparkline Line { get; }
         public TextBlock Value { get; }
         public Grid Row { get; }

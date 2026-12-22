@@ -247,6 +247,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{amount}/s</target>
         <note>A rate in the Stats tab: {amount} how many a second, in the instrument's unit; s the symbol for a second.</note>
       </trans-unit>
+      <trans-unit id="SinceReading">
+        <source>{direction, select, up {up {amount}} down {down {amount}} other {unchanged}} since Passenger began reading</source>
+        <target state="translated" state-qualifier="leveraged-mt">{direction, select, up {{amount} de plus} down {{amount} de moins} other {inchangé}} depuis que Passenger a commencé à lire</target>
+        <note>A count's value in the Stats tab where only its change is known (requests under way, connections open): {direction} is up or down, {amount} by how many, in the instrument's unit; unchanged where it stands as it did.</note>
+      </trans-unit>
+      <trans-unit id="SinceReadingTip">
+        <source>The program's runtime counts it from when Passenger began reading, and doesn't say how many there were then.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le runtime du programme compte depuis que Passenger a commencé à lire et ne dit pas combien il y en avait alors.</target>
+        <note>The tip of a count's change in the Stats tab (up 2 since Passenger began reading), saying why it is no total.</note>
+      </trans-unit>
       <trans-unit id="InUnit">
         <source>{amount} {unit}</source>
         <target state="translated" state-qualifier="leveraged-mt">{amount} {unit}</target>
