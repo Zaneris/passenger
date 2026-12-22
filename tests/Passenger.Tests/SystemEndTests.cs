@@ -9,7 +9,6 @@ namespace Passenger.Tests;
 /// <summary>A Passenger of its own process the system asks to end (SIGTERM, as a session ending or a plain kill sends it)
 /// a moment after its person or its agent worked in it: it ends by itself, exit code 0, never at the limit that spares it
 /// the system's kill, what it ran ended with it and what was typed on disk. Windows sends no such signal.</summary>
-[AboutMacOS]
 public sealed class SystemEndTests(RestoredFolders folders) : McpRig(folders), IClassFixture<RestoredFolders>
 {
     [Fact]
