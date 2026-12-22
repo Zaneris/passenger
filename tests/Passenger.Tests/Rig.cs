@@ -2513,7 +2513,15 @@ public static class Ui
         Dragged(window, from, to, MouseButton.Left, RawInputModifiers.None, drawn: true);
     }
 
-    private static void Dragged(TopLevel window, Point from, Point to, MouseButton button, RawInputModifiers modifiers, bool drawn = false)
+    /// <summary>A drag with the left button as <see cref="Drag(TopLevel, Point, Point)"/> makes one, <paramref name="held"/>
+    /// run once the hand holds what it carries over the place, before it lets go there.</summary>
+    public static void DragHeld(TopLevel window, Point from, Point to, Action held)
+    {
+        Apart(window, from);
+        Dragged(window, from, to, MouseButton.Left, RawInputModifiers.None, over: held);
+    }
+
+    private static void Dragged(TopLevel window, Point from, Point to, MouseButton button, RawInputModifiers modifiers, bool drawn = false, Action? over = null)
     {
         RawInputModifiers held = modifiers | button switch
         {
@@ -2535,6 +2543,11 @@ public static class Ui
         if (drawn)
         {
             Draw();
+        }
+        if (over is not null)
+        {
+            Settle();
+            over();
         }
         RawMouseUp(window, to, button, modifiers);
         Clicked(window, from);

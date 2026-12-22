@@ -76,6 +76,7 @@ public sealed class WindowArrangementTests : IDisposable
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a places foot fills its width keeps its tabs in place as one is chosen and Auto Hide names along the edge what it named", t => t.Under_Cubicle_a_places_foot_fills_its_width_keeps_its_tabs_in_place_as_one_is_chosen_and_Auto_Hide_names_along_the_edge_what_it_named());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a bottom place showing none is named at the other bottom places foot never in a row of the edge", t => t.Under_Cubicle_a_bottom_place_showing_none_is_named_at_the_other_bottom_places_foot_never_in_a_row_of_the_edge());
         Flow.StepApart<WindowArrangementTests>("Under Cubicle a layout kept with Problems beside Build stands so and Restore Default Layout lays the bottom as one place", t => t.Under_Cubicle_a_layout_kept_with_Problems_beside_Build_stands_so_and_Restore_Default_Layout_lays_the_bottom_as_one_place());
+        Flow.StepApart<WindowArrangementTests>("a window dragged to a place is outlined where it lands with room between the panels or none", t => t.A_window_dragged_to_a_place_is_outlined_where_it_lands_with_room_between_the_panels_or_none());
     }
 
     private void Editor_tabs_set_down_a_side_stand_in_a_column_there_where_a_click_a_drag_and_the_next_tabs_keys_go_between_them()
@@ -1059,6 +1060,89 @@ public sealed class WindowArrangementTests : IDisposable
             Themes.Apply(Application.Current!, null, null);
             TestFolders.Delete(state);
         }
+    }
+
+    /// <summary>A window held over a place is outlined where it stands once let go there, the areas open or closed, whole or
+    /// split, under titled tabs with room between the panels and under stripe icons with none.</summary>
+    private void A_window_dragged_to_a_place_is_outlined_where_it_lands_with_room_between_the_panels_or_none()
+    {
+        MainWindow window = Open();
+        try
+        {
+            List<string> astray = [];
+            foreach (string? look in (string?[])["Cubicle", null])
+            {
+                window.ApplySettings(window.Settings with { Look = look is null ? null : SourcedTheme.BuiltIn(look) });
+                Ui.Settle();
+                Assert.True(Panels.GetGap(window.DockHost) > 0 == look is not null, $"{look ?? "Passenger's own theme"} gives {Panels.GetGap(window.DockHost)} between its panels");
+                // What is dragged, where from and to, and what else stands open.
+                foreach ((ToolAnchor from, ToolAnchor to, ToolAnchor[] open) in ((ToolAnchor, ToolAnchor, ToolAnchor[])[])
+                [
+                    (ToolAnchor.RightTop, ToolAnchor.BottomLeft, [ToolAnchor.BottomLeft]), (ToolAnchor.RightTop, ToolAnchor.BottomRight, [ToolAnchor.BottomLeft, ToolAnchor.BottomRight]),
+                    (ToolAnchor.RightTop, ToolAnchor.BottomRight, []), (ToolAnchor.RightTop, ToolAnchor.LeftTop, [ToolAnchor.BottomLeft]),
+                    (ToolAnchor.RightTop, ToolAnchor.LeftBottom, []), (ToolAnchor.LeftTop, ToolAnchor.RightBottom, [ToolAnchor.RightTop, ToolAnchor.BottomLeft]),
+                    (ToolAnchor.LeftTop, ToolAnchor.RightTop, [ToolAnchor.RightTop, ToolAnchor.RightBottom, ToolAnchor.BottomLeft]), (ToolAnchor.BottomLeft, ToolAnchor.RightBottom, []),
+                ])
+                {
+                    if (Outlined(window, from, to, open) is { } wrong)
+                    {
+                        astray.Add($"under {look ?? "Passenger's own theme"} with {(open.Length == 0 ? "no other place" : string.Join(" and ", open))} open, {wrong}");
+                    }
+                }
+            }
+            Assert.True(astray.Count == 0, $"A window dragged is outlined where it does not land: {string.Join("; ", astray)}");
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
+    /// <summary>What is wrong with the outline of the Explorer dragged from one place to another by its header, the places in
+    /// <paramref name="open"/> showing a window of their own; null where it is the place it lands in.</summary>
+    private static string? Outlined(MainWindow window, ToolAnchor from, ToolAnchor to, ToolAnchor[] open)
+    {
+        DockHost dock = window.DockHost;
+        foreach (ToolWindow shown in dock.Windows.Where(w => dock.IsShown(w.Id)).ToList())
+        {
+            dock.Hide(shown.Id);
+        }
+        foreach ((ToolAnchor place, string id) in open.Zip((string[])[ToolWindowIds.Problems, ToolWindowIds.Build, ToolWindowIds.Bookmarks]))
+        {
+            dock.Move(dock[id], place);
+            dock.Show(id);
+        }
+        dock.Move(dock[ToolWindowIds.Explorer], from);
+        dock.Show(ToolWindowIds.Explorer);
+        Ui.Settle();
+        Rect frame = Placed(window, dock);
+        Rect editors = Placed(window, window.EditorArea);
+        Point at = to switch
+        {
+            ToolAnchor.BottomLeft => new Point(frame.X + frame.Width * 0.3, frame.Y + frame.Height * 0.85),
+            ToolAnchor.BottomRight => new Point(frame.X + frame.Width * 0.7, frame.Y + frame.Height * 0.85),
+            ToolAnchor.LeftTop or ToolAnchor.LeftBottom => new Point(editors.X + 40, frame.Y + frame.Height * (to == ToolAnchor.LeftTop ? 0.2 : 0.5)),
+            _ => new Point((open.Contains(ToolAnchor.RightTop) ? editors.Right + frame.Right : 2 * editors.Right - 80) / 2, frame.Y + frame.Height * (to == ToolAnchor.RightTop ? 0.2 : 0.5)),
+        };
+        (double Left, double Top, double Right, double Bottom, Size Size) outline = default;
+        Ui.DragHeld(window, Ui.Centre(Header(window, dock[ToolWindowIds.Explorer].Title.English)!, window), at, () =>
+        {
+            if (dock.GetVisualDescendants().OfType<DropOverlay>().SingleOrDefault(lit => lit.IsVisible) is { } lit)
+            {
+                outline = Between(Placed(window, lit.Children.OfType<Border>().Single()).Inflate(2));
+            }
+        });
+        (double Left, double Top, double Right, double Bottom, Size Size) landed = Between(Placed(window, BottomOf(window, ToolWindowIds.Explorer)));
+        bool side = to is not (ToolAnchor.BottomLeft or ToolAnchor.BottomRight);
+        bool fits = Math.Abs(outline.Size.Width - landed.Size.Width) <= 1 && Math.Abs(outline.Size.Height - landed.Size.Height) <= 1
+            && (to is ToolAnchor.RightTop or ToolAnchor.RightBottom ? Math.Abs(outline.Right - landed.Right) <= 1 : Math.Abs(outline.Left - landed.Left) <= 1)
+            && (side ? Math.Abs(outline.Top - landed.Top) <= 1 : Math.Abs(outline.Bottom - landed.Bottom) <= 1);
+        return fits && dock[ToolWindowIds.Explorer].Anchor == to ? null : $"the Explorer dragged from {from} to {to} was outlined at {outline} and landed in {dock[ToolWindowIds.Explorer].Anchor} at {landed}";
+
+        // How far a place stands in from the stripes and edges round the frame, one of which may come or go as the window lands.
+        (double, double, double, double, Size) Between(Rect place) => (place.Left - frame.Left - dock.ColumnDefinitions[0].ActualWidth, place.Top - frame.Top,
+            frame.Right - dock.ColumnDefinitions[6].ActualWidth - place.Right, frame.Bottom - dock.RowDefinitions[3].ActualHeight - place.Bottom, place.Size);
     }
 
     /// <summary>The place a docked window shows in, a pane of its side's area.</summary>
