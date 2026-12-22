@@ -87,7 +87,7 @@ public partial class MainWindow : IdeWindow
             LineEndingText, EncodingButton, EncodingText, TargetFrameworkButton, TargetFrameworkText, announcer);
         // A search popup (Go to File, Find Action) stands just under the toolbar and the editor tabs, as tall as the theme draws them.
         popups = new PopupHost(Overlay, OverlayHost, Editors, () => session.Debug.Breakpoints,
-            () => Toolbar.Height + (OverlayHost.TryFindResource(TokenKeys.TabStripHeight, ActualThemeVariant, out object? tabs) && tabs is double strip ? strip : 0) + Gaps.Small);
+            () => Toolbar.Height + (ToolRow.IsVisible ? ToolRow.Bounds.Height : 0) + (OverlayHost.TryFindResource(TokenKeys.TabStripHeight, ActualThemeVariant, out object? tabs) && tabs is double strip ? strip : 0) + Gaps.Small);
         navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, (path, opened) => OpenFile(path, opened), Editors.TextOf)
         {
             Declare = () => Request(AppActions.GoToDeclaration),

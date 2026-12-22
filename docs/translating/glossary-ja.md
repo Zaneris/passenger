@@ -253,6 +253,7 @@ but keep each exact case the English has (`=0 {ファイルが見つかりませ
 | layout | レイアウト |  |  |
 | dock, float, pin | ドッキング, フローティング, ピン留め |  |  |
 | toolbar | ツール バー |  |  |
+| title bar | タイトル バー |  |  |
 | status bar | ステータス バー |  |  |
 | menu | メニュー |  |  |
 | context menu | コンテキスト メニュー |  |  |

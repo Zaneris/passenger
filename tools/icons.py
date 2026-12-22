@@ -37,6 +37,12 @@ ICONS = [
     # Back and Forward through the places left, on the title bar.
     ("Back", "Arrow Left", "20_regular"),
     ("Forward", "Arrow Right", "20_regular"),
+    # The toolbar row's New Item, Save, Save All, Undo and Redo (its Open is FolderOpen).
+    ("NewItem", "Document Add", "20_regular"),
+    ("Save", "Save", "20_regular"),
+    ("SaveAll", "Save Multiple", "20_regular"),
+    ("Undo", "Arrow Undo", "20_regular"),
+    ("Redo", "Arrow Redo", "20_regular"),
     ("Terminal", "Window Console", "20_regular"),
     ("Problems", "Warning", "20_regular"),
     ("Notifications", "Alert", "20_regular"),

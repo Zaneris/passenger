@@ -240,6 +240,7 @@ that needs none (`सहेजा नहीं जा सका: {file}`).
 | layout | लेआउट | translit |  |
 | dock, float, pin | डॉक करें, फ़्लोट करें, पिन करें | translit |  |
 | toolbar | टूलबार | translit |  |
+| title bar | शीर्षक पट्टी |  |  |
 | status bar | स्थिति पट्टी |  |  |
 | menu | मेनू | translit |  |
 | context menu | प्रसंग मेनू |  |  |

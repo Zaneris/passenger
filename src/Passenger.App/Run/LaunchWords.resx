@@ -1140,6 +1140,10 @@
     <value>Run configuration</value>
     <comment>The tip of the toolbar's run configuration widget.</comment>
   </data>
+  <data name="RunConfigurationNamed" xml:space="preserve">
+    <value>Run configuration: {configuration}</value>
+    <comment>The toolbar's run configuration widget's name for a screen reader: the configuration chosen, and whether it runs (Shop (running)).</comment>
+  </data>
   <data name="NoExecutableProjects" xml:space="preserve">
     <value>No executable projects</value>
     <comment>The run configuration widget's menu with nothing to run.</comment>

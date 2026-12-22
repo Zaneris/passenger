@@ -3233,7 +3233,6 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         try
         {
             Assert.False(stop.IsEnabled, "Stop can run with nothing running");
-            settings.IsEnabled = false;
             List<string> unlike = [];
             foreach (string look in (string[])[CarriedThemes.Own, .. CarriedThemes.BuiltInNames, .. CarriedThemes.ThemeNames])
             {
@@ -3241,6 +3240,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 foreach (ThemeVariant variant in (ThemeVariant[])[ThemeVariant.Dark, ThemeVariant.Light])
                 {
                     window.RequestedThemeVariant = variant;
+                    Ui.Settle();
+                    // Greyed anew, as a look that moves the toolbar has each button stand as its action does.
+                    settings.IsEnabled = false;
                     Ui.Settle();
                     (Color, double) drawn = Drawn(stop);
                     if (drawn != Drawn(settings))

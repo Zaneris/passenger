@@ -26,9 +26,9 @@
         </ControlTheme>
     </Window.Resources>
     <Panel Name="Root" Background="{DynamicResource Passenger.Editor.Background}">
-    <!-- The title bar, the tool windows round the editors, and the status bar; the first start's question lies over the
-         last two (MainWindow.FirstStart.cs). -->
-    <Grid Name="Rows" RowDefinitions="Auto,*,Auto">
+    <!-- The title bar, the toolbar's row where it stands under it, the tool windows round the editors, and the status bar;
+         the first start's question lies over the last three (MainWindow.FirstStart.cs). -->
+    <Grid Name="Rows" RowDefinitions="Auto,Auto,*,Auto">
 
         <!-- The toolbar, which is the window's title bar too (MainWindow.TitleBar.cs): its empty space moves the window and
              a double click on it maximizes, while what is on it takes its own clicks (the role User, where Windows asks). -->
@@ -57,7 +57,8 @@
                                        MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
-                    <Button Name="BranchButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static vcs:VcsWords.VersionControl}" Click="OnBranchClicked">
+                    <Button Name="BranchButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static vcs:VcsWords.VersionControl}" editor:ShownWords.Name="{x:Static vcs:VcsWords.VersionControl}"
+                            Click="OnBranchClicked">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Left" Classes="lead" Data="{DynamicResource Icon.Branch}" />
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
@@ -105,7 +106,8 @@
                                        MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
-                    <Button Name="RunConfigButton" Classes="widget" app:ShrinkingRow.Least="52" editor:ShownWords.Tip="{x:Static run:LaunchWords.RunConfigurationTip}" Click="OnRunConfigClicked">
+                    <Button Name="RunConfigButton" Classes="widget" app:ShrinkingRow.Least="52" editor:ShownWords.Tip="{x:Static run:LaunchWords.RunConfigurationTip}" editor:ShownWords.Name="{x:Static run:LaunchWords.NoConfigurations}"
+                            Click="OnRunConfigClicked">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
                             <TextBlock Name="RunConfigName" editor:ShownWords.Text="{x:Static run:LaunchWords.NoConfigurations}" VerticalAlignment="Center"
@@ -136,7 +138,14 @@
             </Panel>
         </Border>
 
-        <DockPanel Grid.Row="1">
+        <!-- The toolbar in a row of its own, starting at the left (MainWindow.Toolbar.cs), on the title bar's ground. -->
+        <Border Name="ToolRow" Classes="titleBar toolRow" Grid.Row="1" IsVisible="False">
+            <Panel Name="ToolRowHost">
+                <app:ThemeBackdrop Place="Frame" />
+            </Panel>
+        </Border>
+
+        <DockPanel Grid.Row="2">
             <!-- The banners over the window's middle, their words wrapping to be read whole, a Hide kept for every window
                  where one may be hidden (MainWindow.Banners.cs). The open folder is not trusted, so none of its code runs,
                  with Trust Folder (MainWindow.Trust.cs). -->
@@ -156,7 +165,7 @@
         </DockPanel>
 
         <!-- The status bar: where the caret is and how the file is stored. -->
-        <Border Name="StatusBarFrame" Classes="statusBar" Grid.Row="2">
+        <Border Name="StatusBarFrame" Classes="statusBar" Grid.Row="3">
             <Panel>
             <!-- The line keeps a sentence's room before the widgets are laid (StatusLine.LeastWidth), so the branch's name
                  gives way to it, then goes whole, its menu still the toolbar's Git widget's; then a long context's, the
@@ -297,7 +306,7 @@
             </Panel>
         </Border>
         <!-- A popup placed at a line that the editor's rows cannot hold whole, over the tool windows (PopupPlacement.Place). -->
-        <Canvas Name="LineOverflow" x:FieldModifier="internal" Grid.Row="1" />
+        <Canvas Name="LineOverflow" x:FieldModifier="internal" Grid.Row="2" />
     </Grid>
 
     <!-- Popups (Go to File, Go to Line) over everything; a click outside one dismisses it. -->

@@ -240,6 +240,7 @@ them with the Git word after it in a title: *Enviar (push)*, *Extraer (pull)*, *
 | layout | diseño |  |  |
 | dock, float, pin | acoplar, hacer flotante, anclar |  |  |
 | toolbar | barra de herramientas |  |  |
+| title bar | barra de título |  |  |
 | status bar | barra de estado |  |  |
 | menu | menú |  |  |
 | context menu | menú contextual |  |  |

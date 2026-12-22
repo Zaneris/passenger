@@ -65,6 +65,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// null where they set none: the theme's, else behind its button (<see cref="MainMenuAs"/>).</summary>
     public MainMenuLook? MainMenuLook { get; init; }
 
+    /// <summary>Where the toolbar's buttons stand as the person set it, or null where they set none: the theme's, else at the
+    /// title bar's ends (<see cref="ToolbarAt"/>).</summary>
+    public ToolbarPlace? Toolbar { get; init; }
+
     /// <summary>The window's typeface by its family's name, <see cref="WindowFontNames.SystemUi"/> for the system's own UI
     /// font, or null for the Inter Passenger carries.</summary>
     public string? WindowFontFamily { get; init; }
@@ -846,6 +850,9 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>How the main menu stands on the toolbar: the person's choice, else the theme's, else behind its button.</summary>
     public MainMenuLook MainMenuAs() => MainMenuLook ?? Themes.Layout?.MainMenu ?? Passenger.App.MainMenuLook.Button;
+
+    /// <summary>Where the toolbar's buttons stand: the person's choice, else the theme's, else at the title bar's ends.</summary>
+    public ToolbarPlace ToolbarAt() => Toolbar ?? Themes.Layout?.Toolbar ?? ToolbarPlace.TitleBar;
 
     /// <summary>Where the editor's tabs stand: the person's place, else the theme's, else across the top.</summary>
     public EditorTabsPlace TabsPlace() => EditorTabs ?? Themes.Layout?.EditorTabs ?? EditorTabsPlace.Top;

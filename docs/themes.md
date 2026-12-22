@@ -267,6 +267,7 @@ language this Passenger does not know is passed over and named.
   "open": ["explorer", "build", "problems"],
   "sizes": { "left": 260, "right": 320, "bottom": 220 },
   "mainMenu": "bar",
+  "toolbar": "row",
   "editorTabs": "left",
   "toolWindows": "tabs",
   "closedWindows": "leave",
@@ -293,6 +294,9 @@ resized the new theme's size. What you moved, floated, put among the editors, op
 - `mainMenu` stands the main menu on the toolbar behind its `button`, or as a `bar` of its menus side by side, those the
   toolbar has no room for behind the button after them; left out, behind its button. On macOS, whose own menu bar holds it,
   it says nothing.
+- `toolbar` stands the toolbar's buttons at the two ends of the `titleBar`, or in a `row` starting at the left, with New
+  Item, Open, Save, Undo and Redo among them: a row of its own under the title bar, which keeps the menus, the search and
+  the solution's name, or on macOS, where the system has the menus, the title bar itself; left out, at the title bar's ends.
 - `editorTabs` stands each editor's tabs in a row across its `top`, or in a column down its `left` or `right` side; left
   out, across the top.
 - `toolWindows` names and switches the tool windows by their `icons` on the stripes alone, or by `tabs`, no stripe
@@ -305,7 +309,7 @@ resized the new theme's size. What you moved, floated, put among the editors, op
   a tab to go back to, where the places Go to Declaration and the like find to choose from are listed too; left out, the
   popup.
 
-What the layout arranges beyond where the windows dock (`mainMenu`, `editorTabs`, `toolWindows`, `closedWindows`, `findResults`) is each a setting of Settings | Appearance | Layout: the
+What the layout arranges beyond where the windows dock (`mainMenu`, `toolbar`, `editorTabs`, `toolWindows`, `closedWindows`, `findResults`) is each a setting of Settings | Appearance | Layout: the
 theme's is the default there, and the place you choose wins over it whatever theme you choose, until you choose Theme
 default again.
 

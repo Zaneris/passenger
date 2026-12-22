@@ -101,7 +101,7 @@ public sealed class ToolColumn : Panel
             string? action = ActionTips.ActionOf(button);
             MenuItem item = button is ToggleButton toggle ? ListMenus.Toggle(name, toggle.IsChecked == true, _ => Press(), whyNot, action: action)
                 : action is not null ? ListMenus.Keyed(name, action, Press, whyNot) : ListMenus.Item(name, Press, whyNot);
-            item.Icon = new PathIcon { Data = Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(button).OfType<PathIcon>().FirstOrDefault()?.Data };
+            item.Icon = new PathIcon { Data = Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(button).OfType<PathIcon>().FirstOrDefault(icon => !icon.Classes.Contains(StyleClasses.Chevron))?.Data };
             menu.Items.Add(item);
         }
         menu.Open(more);

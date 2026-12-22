@@ -37,7 +37,7 @@
     "StatusBarFaint": 0.85
   },
   "fonts": {"code": {"size": 12}},
-  "layout": {"places": {"rightTop": ["explorer", "commit"], "rightBottom": ["structure", "bookmarks"], "bottomLeft": ["problems", "build", "run", "debug", "tests", "terminal", "find", "requests"]}, "open": ["explorer", "problems"], "sizes": {"left": 260, "right": 350}, "mainMenu": "bar", "editorTabs": "top", "toolWindows": "tabs", "closedWindows": "leave", "findResults": "window"},
+  "layout": {"places": {"rightTop": ["explorer", "commit"], "rightBottom": ["structure", "bookmarks"], "bottomLeft": ["problems", "build", "run", "debug", "tests", "terminal", "find", "requests"]}, "open": ["explorer", "problems"], "sizes": {"left": 260, "right": 350}, "mainMenu": "bar", "toolbar": "row", "editorTabs": "top", "toolWindows": "tabs", "closedWindows": "leave", "findResults": "window"},
   "dark": {
     "Frame": "#1D2E4E",
     "Panel": "#26272D",

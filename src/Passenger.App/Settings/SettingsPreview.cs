@@ -68,6 +68,7 @@ public sealed class SettingsPreview : IDisposable
         EditorTabs = Shown(from.EditorTabs, to.EditorTabs, saved.EditorTabs),
         ToolWindowLook = Shown(from.ToolWindowLook, to.ToolWindowLook, saved.ToolWindowLook),
         WideLayout = Shown(from.WideLayout, to.WideLayout, saved.WideLayout),
+        Toolbar = Shown(from.Toolbar, to.Toolbar, saved.Toolbar),
         MainMenuLook = Shown(from.MainMenuLook, to.MainMenuLook, saved.MainMenuLook),
         MergeMainMenuWithWindowTitle = Shown(from.MergeMainMenuWithWindowTitle, to.MergeMainMenuWithWindowTitle, saved.MergeMainMenuWithWindowTitle),
         ColourScheme = Shown(from.ColourScheme, to.ColourScheme, saved.ColourScheme),

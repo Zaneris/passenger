@@ -117,6 +117,21 @@
         <target state="translated" state-qualifier="leveraged-mt">ファイル、編集、表示などを、ツール バーの 1 つのボタンの奥に入れるか、メニュー バーとして並べて表示します。バーに入りきらないものは、その後ろのボタンの奥に入ります。</target>
         <note>Settings row note: MainMenuLook.</note>
       </trans-unit>
+      <trans-unit id="ToolbarLabel">
+        <source>Toolbar</source>
+        <target state="translated" state-qualifier="leveraged-mt">ツール バー</target>
+        <note>Settings row label: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNote">
+        <source>At the title bar's two ends, or in a row of its own under it that starts at the left: New Item, Open, Save, Undo, Redo, the run buttons and the branch.</source>
+        <target state="translated" state-qualifier="leveraged-mt">タイトル バーの両端、またはその下の、左から始まる独立した行に置きます: 新しい項目、開く、保存、元に戻す、やり直し、実行のボタン、ブランチ。</target>
+        <note>Settings row note on Windows and Linux: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNoteInTitleBar">
+        <source>At the title bar's two ends, or in a row that starts at its left: New Item, Open, Save, Undo, Redo, the run buttons and the branch, the search at its right.</source>
+        <target state="translated" state-qualifier="leveraged-mt">タイトル バーの両端、またはその左から始まる行に置きます: 新しい項目、開く、保存、元に戻す、やり直し、実行のボタン、ブランチ。検索は右に置きます。</target>
+        <note>Settings row note on macOS, whose title bar holds the row: Toolbar.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsLabel">
         <source>Editor tabs</source>
         <target state="translated" state-qualifier="leveraged-mt">エディター タブ</target>
@@ -1522,6 +1537,11 @@
         <target state="translated" state-qualifier="leveraged-mt">メイン メニュー バー メニュー ボタン ハンバーガー ツール バー 表示 レイアウト 配置</target>
         <note>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="ToolbarWords">
+        <source>toolbar row title bar buttons new open save undo redo run debug search standard layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">ツール バー 行 タイトル バー ボタン 新規 開く 保存 元に戻す やり直し 実行 デバッグ 検索 標準 レイアウト 配置</target>
+        <note>Settings' search: the words that find the row “Toolbar”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsWords">
         <source>editor tabs tab well strip placement position vertical side left right top layout arrangement</source>
         <target state="translated" state-qualifier="leveraged-mt">エディター タブ 配置 位置 縦 左 右 上 レイアウト</target>
@@ -2271,6 +2291,16 @@
         <source>Menu bar</source>
         <target state="translated" state-qualifier="leveraged-mt">メニュー バー</target>
         <note>Settings | Main menu: the name of the choice MenuBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarTitleBarChoice">
+        <source>At the title bar's ends</source>
+        <target state="translated" state-qualifier="leveraged-mt">タイトル バーの両端</target>
+        <note>Settings | Toolbar: the name of the choice TitleBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarRowChoice">
+        <source>In a row</source>
+        <target state="translated" state-qualifier="leveraged-mt">1 行に並べる</target>
+        <note>Settings | Toolbar: the name of the choice Row.</note>
       </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>

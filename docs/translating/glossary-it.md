@@ -258,6 +258,7 @@ uses for branch.
 | layout | layout |  | the English word, as Italian developers and Microsoft Learn's Italian write it |
 | dock, float, pin | ancora, rendi mobile, blocca |  | Visual Studio's Italian window menu (Ancora, Mobile) |
 | toolbar | barra degli strumenti |  | Microsoft's Italian, as Windows and Office write it |
+| title bar | barra del titolo |  |  |
 | status bar | barra di stato |  | Microsoft's Italian, as Windows and Office write it |
 | menu | menu |  | Microsoft's Italian, as Windows and Office write it |
 | context menu | menu di scelta rapida |  | Microsoft's Italian, in every Learn page that names one |

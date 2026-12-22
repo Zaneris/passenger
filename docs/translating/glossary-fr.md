@@ -246,6 +246,7 @@ where the word alone could leave it in doubt.
 | layout | disposition |  |  |
 | dock, float, pin | ancrer, rendre flottant, épingler |  |  |
 | toolbar | barre d’outils |  |  |
+| title bar | barre de titre |  |  |
 | status bar | barre d’état |  |  |
 | menu | menu |  |  |
 | context menu | menu contextuel |  |  |

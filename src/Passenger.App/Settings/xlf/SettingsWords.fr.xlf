@@ -117,6 +117,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Fichier, Édition, Affichage et les autres menus derrière un seul bouton de la barre d’outils, ou côte à côte en barre de menus. Ceux pour lesquels la barre manque de place passent derrière le bouton qui les suit.</target>
         <note>Settings row note: MainMenuLook.</note>
       </trans-unit>
+      <trans-unit id="ToolbarLabel">
+        <source>Toolbar</source>
+        <target state="translated" state-qualifier="leveraged-mt">Barre d’outils</target>
+        <note>Settings row label: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNote">
+        <source>At the title bar's two ends, or in a row of its own under it that starts at the left: New Item, Open, Save, Undo, Redo, the run buttons and the branch.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aux deux extrémités de la barre de titre, ou sur une ligne à part au-dessous qui commence à gauche : Nouvel élément, Ouvrir, Enregistrer, Annuler, Rétablir, les boutons d’exécution et la branche.</target>
+        <note>Settings row note on Windows and Linux: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNoteInTitleBar">
+        <source>At the title bar's two ends, or in a row that starts at its left: New Item, Open, Save, Undo, Redo, the run buttons and the branch, the search at its right.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aux deux extrémités de la barre de titre, ou sur une ligne qui commence à sa gauche : Nouvel élément, Ouvrir, Enregistrer, Annuler, Rétablir, les boutons d’exécution et la branche, la recherche à droite.</target>
+        <note>Settings row note on macOS, whose title bar holds the row: Toolbar.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsLabel">
         <source>Editor tabs</source>
         <target state="translated" state-qualifier="leveraged-mt">Onglets de l’éditeur</target>
@@ -1522,6 +1537,11 @@
         <target state="translated" state-qualifier="leveraged-mt">afficher menu principal en barre de menus hamburger bouton fichier édition affichage outils ruban disposition agencement</target>
         <note>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="ToolbarWords">
+        <source>toolbar row title bar buttons new open save undo redo run debug search standard layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">barre d’outils ligne barre de titre boutons nouveau ouvrir enregistrer annuler rétablir exécuter déboguer recherche standard disposition agencement</target>
+        <note>Settings' search: the words that find the row “Toolbar”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsWords">
         <source>editor tabs tab well strip placement position vertical side left right top layout arrangement</source>
         <target state="translated" state-qualifier="leveraged-mt">éditeur onglets onglet bande emplacement position vertical côté gauche droite haut disposition agencement</target>
@@ -2271,6 +2291,16 @@
         <source>Menu bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Barre de menus</target>
         <note>Settings | Main menu: the name of the choice MenuBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarTitleBarChoice">
+        <source>At the title bar's ends</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aux extrémités de la barre de titre</target>
+        <note>Settings | Toolbar: the name of the choice TitleBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarRowChoice">
+        <source>In a row</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sur une ligne</target>
+        <note>Settings | Toolbar: the name of the choice Row.</note>
       </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>

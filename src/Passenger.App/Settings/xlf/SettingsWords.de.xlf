@@ -117,6 +117,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Datei, Bearbeiten, Ansicht und die übrigen Menüs hinter einer Schaltfläche auf der Symbolleiste oder nebeneinander als Menüleiste. Menüs, für die auf der Leiste kein Platz ist, stehen hinter der Schaltfläche nach ihnen.</target>
         <note>Settings row note: MainMenuLook.</note>
       </trans-unit>
+      <trans-unit id="ToolbarLabel">
+        <source>Toolbar</source>
+        <target state="translated" state-qualifier="leveraged-mt">Symbolleiste</target>
+        <note>Settings row label: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNote">
+        <source>At the title bar's two ends, or in a row of its own under it that starts at the left: New Item, Open, Save, Undo, Redo, the run buttons and the branch.</source>
+        <target state="translated" state-qualifier="leveraged-mt">An den beiden Enden der Titelleiste oder in einer eigenen Zeile darunter, die links beginnt: Neues Element, Öffnen, Speichern, Rückgängig, Wiederholen, die Schaltflächen zum Ausführen und der Branch.</target>
+        <note>Settings row note on Windows and Linux: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNoteInTitleBar">
+        <source>At the title bar's two ends, or in a row that starts at its left: New Item, Open, Save, Undo, Redo, the run buttons and the branch, the search at its right.</source>
+        <target state="translated" state-qualifier="leveraged-mt">An den beiden Enden der Titelleiste oder in einer Zeile, die an ihrem linken Ende beginnt: Neues Element, Öffnen, Speichern, Rückgängig, Wiederholen, die Schaltflächen zum Ausführen und der Branch, die Suche rechts.</target>
+        <note>Settings row note on macOS, whose title bar holds the row: Toolbar.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsLabel">
         <source>Editor tabs</source>
         <target state="translated" state-qualifier="leveraged-mt">Editor-Registerkarten</target>
@@ -1522,6 +1537,11 @@
         <target state="translated" state-qualifier="leveraged-mt">hauptmenü als menüleiste anzeigen menü hamburger schaltfläche datei bearbeiten ansicht symbolleiste menüband menüs layout anordnung</target>
         <note>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="ToolbarWords">
+        <source>toolbar row title bar buttons new open save undo redo run debug search standard layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">symbolleiste zeile titelleiste schaltflächen neu öffnen speichern rückgängig wiederholen ausführen debuggen suche standard layout anordnung</target>
+        <note>Settings' search: the words that find the row “Toolbar”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsWords">
         <source>editor tabs tab well strip placement position vertical side left right top layout arrangement</source>
         <target state="translated" state-qualifier="leveraged-mt">editor registerkarten registerkarte reiter leiste platzierung position vertikal seitlich links rechts oben layout anordnung</target>
@@ -2271,6 +2291,16 @@
         <source>Menu bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Menüleiste</target>
         <note>Settings | Main menu: the name of the choice MenuBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarTitleBarChoice">
+        <source>At the title bar's ends</source>
+        <target state="translated" state-qualifier="leveraged-mt">An den Enden der Titelleiste</target>
+        <note>Settings | Toolbar: the name of the choice TitleBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarRowChoice">
+        <source>In a row</source>
+        <target state="translated" state-qualifier="leveraged-mt">In einer Zeile</target>
+        <note>Settings | Toolbar: the name of the choice Row.</note>
       </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>

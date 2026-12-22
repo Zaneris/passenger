@@ -81,7 +81,10 @@ public partial class MainWindow
     {
         bool fullScreen = WindowState == WindowState.FullScreen;
         WindowButtons.IsVisible = TitleBarMerged && !OperatingSystem.IsMacOS() && !fullScreen;
-        ToolbarContent.Margin = new Thickness(ShowsTrafficLights ? TrafficLightsRoom : Gaps.Normal, 0, WindowButtons.IsVisible ? 0 : Gaps.Normal, 0);
+        // With the row on it Settings stands over the tabs along the window's right edge, what is before it ending where the panels do.
+        bool rowInBar = ToolbarInRow && SystemMenuBar;
+        ToolbarContent.Margin = new Thickness(ShowsTrafficLights ? TrafficLightsRoom + (rowInBar ? Gaps.Small : 0) : Gaps.Normal, 0,
+            WindowButtons.IsVisible ? 0 : rowInBar ? Gaps.Hair : Gaps.Normal, 0);
         bool maximized = WindowState == WindowState.Maximized;
         MaximizeGlyph.Data = Geometry.Parse(maximized ? "M0.5,2.5 H7.5 V9.5 H0.5 Z M2.5,2.5 V0.5 H9.5 V7.5 H7.5" : "M0.5,0.5 H9.5 V9.5 H0.5 Z");
         MaximizeButton[ShownWords.NameProperty] = maximized ? WindowWords.Restore : WindowWords.Maximize;

@@ -212,6 +212,7 @@ public partial class MainWindow
         VcsController vcs = session.Vcs;
         BranchName[ShownWords.TextProperty] = vcs.Repository is null ? VcsWords.VersionControl : BranchWords;
         BranchButton[ShownWords.TipProperty] = vcs.Repository is null ? vcs.Refused ?? VcsWords.VersionControl : VcsWords.ToolbarBranchTip(BranchWords);
+        BranchButton[ShownWords.NameProperty] = vcs.Repository is null ? VcsWords.VersionControl : VcsWords.ToolbarBranchTip(BranchWords);
         // Every repository's files take their colours, each file's from the innermost holding it.
         Dictionary<string, ChangeKind> changed = new(PathNames.Comparer);
         foreach (VcsController each in (VcsController[])[vcs, .. session.Others])
@@ -255,7 +256,7 @@ public partial class MainWindow
     /// <summary>The branch popup: new branch, commit, push, then the local branches (the current, favourites and last
     /// committed to, at most <see cref="BranchesListed"/>), each with its own menu and what it tracks, More Branches… for the
     /// rest, and each remote's branches in a menu of its own; letters typed search the locals and the remotes' together.</summary>
-    private void OnBranchClicked(object? sender, RoutedEventArgs e) => ShowBranches(BranchButton);
+    private void OnBranchClicked(object? sender, RoutedEventArgs e) => ShowBranches(Standing(BranchButton, BranchButton));
 
     /// <summary>The branch popup from the status bar's branch, as from the toolbar's Git widget.</summary>
     private void OnGitBranchClicked(object? sender, RoutedEventArgs e) => ShowBranches(GitBranchButton);
@@ -1040,7 +1041,7 @@ public partial class MainWindow
                 ShowNewBranch();
             }
         }, new("Git", 0, 8));
-        Add(AppActions.Branches, ActionTitles.Branches, _ => ShowBranches(BranchButton), new("Git", 0, 9));
+        Add(AppActions.Branches, ActionTitles.Branches, _ => ShowBranches(Standing(BranchButton, BranchButton)), new("Git", 0, 9));
         actions!.Add(new IdeAction(AppActions.VcsOperations, ActionTitles.VcsOperations, ActionGroups.Git, context => ShowVcsOperations(context))
         {
             WhyNot = NeedsFolder,

@@ -117,6 +117,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Archivo, Editar, Ver y los demás detrás de un botón en la barra de herramientas, o uno junto a otro como barra de menús. Los que no caben en la barra van detrás del botón que los sigue.</target>
         <note>Settings row note: MainMenuLook.</note>
       </trans-unit>
+      <trans-unit id="ToolbarLabel">
+        <source>Toolbar</source>
+        <target state="translated" state-qualifier="leveraged-mt">Barra de herramientas</target>
+        <note>Settings row label: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNote">
+        <source>At the title bar's two ends, or in a row of its own under it that starts at the left: New Item, Open, Save, Undo, Redo, the run buttons and the branch.</source>
+        <target state="translated" state-qualifier="leveraged-mt">En los dos extremos de la barra de título, o en una fila propia debajo que empieza por la izquierda: Nuevo elemento, Abrir, Guardar, Deshacer, Rehacer, los botones de ejecución y la rama.</target>
+        <note>Settings row note on Windows and Linux: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNoteInTitleBar">
+        <source>At the title bar's two ends, or in a row that starts at its left: New Item, Open, Save, Undo, Redo, the run buttons and the branch, the search at its right.</source>
+        <target state="translated" state-qualifier="leveraged-mt">En los dos extremos de la barra de título, o en una fila que empieza por su izquierda: Nuevo elemento, Abrir, Guardar, Deshacer, Rehacer, los botones de ejecución y la rama, con la búsqueda a la derecha.</target>
+        <note>Settings row note on macOS, whose title bar holds the row: Toolbar.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsLabel">
         <source>Editor tabs</source>
         <target state="translated" state-qualifier="leveraged-mt">Pestañas del editor</target>
@@ -1522,6 +1537,11 @@
         <target state="translated" state-qualifier="leveraged-mt">mostrar menú principal como barra de menús botón hamburguesa archivo editar ver barra de herramientas menús diseño disposición</target>
         <note>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="ToolbarWords">
+        <source>toolbar row title bar buttons new open save undo redo run debug search standard layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">barra de herramientas fila barra de título botones nuevo abrir guardar deshacer rehacer ejecutar depurar buscar estándar diseño disposición</target>
+        <note>Settings' search: the words that find the row “Toolbar”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsWords">
         <source>editor tabs tab well strip placement position vertical side left right top layout arrangement</source>
         <target state="translated" state-qualifier="leveraged-mt">editor pestañas ubicación posición vertical lateral izquierda derecha arriba diseño disposición</target>
@@ -2271,6 +2291,16 @@
         <source>Menu bar</source>
         <target state="translated" state-qualifier="leveraged-mt">Barra de menús</target>
         <note>Settings | Main menu: the name of the choice MenuBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarTitleBarChoice">
+        <source>At the title bar's ends</source>
+        <target state="translated" state-qualifier="leveraged-mt">En los extremos de la barra de título</target>
+        <note>Settings | Toolbar: the name of the choice TitleBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarRowChoice">
+        <source>In a row</source>
+        <target state="translated" state-qualifier="leveraged-mt">En una fila</target>
+        <note>Settings | Toolbar: the name of the choice Row.</note>
       </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>

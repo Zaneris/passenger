@@ -239,6 +239,7 @@ takes it off by that character); never …… or ...
 | layout | 布局 |  |  |
 | dock, float, pin | 停靠, 浮动, 固定 |  |  |
 | toolbar | 工具栏 |  |  |
+| title bar | 标题栏 |  |  |
 | status bar | 状态栏 |  |  |
 | menu | 菜单 |  |  |
 | context menu | 上下文菜单 |  |  |

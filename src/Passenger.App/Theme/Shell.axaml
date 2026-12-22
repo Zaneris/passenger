@@ -275,6 +275,17 @@
         <Setter Property="Background" Value="{DynamicResource Passenger.TitleBar}" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
+    <!-- Passenger's mark before the title bar's menus, where they stand on it over the toolbar's row. -->
+    <Style Selector="Image.titleMark">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="Margin" Value="6,0" />
+    </Style>
+    <!-- The toolbar's row under the title bar, on its ground, its buttons as far in as the bar's. -->
+    <Style Selector="Border.titleBar.toolRow">
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
     <!-- The line between a bar's groups (ToolBars.Rule; the title bar's between its run and its search): the divider's
          colour, the title bar's own on it. -->
     <Style Selector="Border.toolbarRule">
@@ -907,6 +918,13 @@
     <Style Selector="Button.tool:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
     </Style>
+    <!-- An icon button with a word after its icon (ToolButtons.Word): as wide as both, a widget's height and corners. -->
+    <Style Selector="Button.tool.worded">
+        <Setter Property="Width" Value="NaN" />
+        <Setter Property="Padding" Value="6,0,8,0" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
     <!-- The window's buttons at the merged title bar's right: the bar's height, square corners, thin glyphs, and red under
          Close. -->
     <!-- The window's buttons a step clear of the toolbar's icons. -->
@@ -982,6 +1000,42 @@
     </Style>
     <Style Selector="Border.titleBar Button.tool:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Passenger.TitleBar.Pressed}" />
+    </Style>
+    <Style Selector="Border.titleBar Button.tool.worded">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TitleBar.Text}" />
+    </Style>
+    <!-- With the toolbar in a row (MainWindow.Toolbar.cs): the solution, what is run and how, each a choice in a
+         drop-down's box, and the search, a field's. The boxes are fields, so their words and icons are
+         the window's on a field, whatever the title bar's ground. -->
+    <Style Selector="Border.titleBar Button.widget.boxed, Border.titleBar Button.tool.searchField">
+        <Setter Property="Height" Value="26" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Passenger.Field}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.FieldBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ControlRadius}" />
+    </Style>
+    <Style Selector="Border.titleBar Button.widget.boxed">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
+    </Style>
+    <Style Selector="Border.titleBar Button.tool.searchField">
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Border.titleBar Button.widget.boxed:pointerover /template/ ContentPresenter#PART_ContentPresenter, Border.titleBar Button.tool.searchField:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Passenger.ButtonHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Text}" />
+    </Style>
+    <Style Selector="Border.titleBar Button.widget.boxed:pressed /template/ ContentPresenter#PART_ContentPresenter, Border.titleBar Button.tool.searchField:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Passenger.ButtonPressed}" />
+    </Style>
+    <Style Selector="Border.titleBar Button.tool.searchField:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource Passenger.TitleBar.Rule}" />
+    </Style>
+    <Style Selector="Border.titleBar Button.boxed PathIcon, Border.titleBar Button.searchField PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource Passenger.Icon}" />
     </Style>
     <!-- The main menu bar's title whose menu is open, held pressed under the pointer or not. -->
     <Style Selector="Border.titleBar Button.menuBarItem.open /template/ ContentPresenter#PART_ContentPresenter">

@@ -28,6 +28,10 @@
     <value>{file}, editor</value>
     <comment>What a screen reader is told as Next Region enters the editors; {file} is the file shown.</comment>
   </data>
+  <data name="TitleBarRegion" xml:space="preserve">
+    <value>Title bar</value>
+    <comment>What a screen reader is told as Next Region enters the title bar, where the toolbar stands in a row of its own under it.</comment>
+  </data>
   <data name="ToolbarRegion" xml:space="preserve">
     <value>Toolbar</value>
     <comment>What a screen reader is told as Next Region enters the toolbar.</comment>
@@ -595,6 +599,10 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
   <data name="CopyAndClose" xml:space="preserve">
     <value>Copy and Close</value>
     <comment>About's button that copies its facts for a bug report and closes it.</comment>
+  </data>
+  <data name="SearchField" xml:space="preserve">
+    <value>Search</value>
+    <comment>The title bar's search field's words, a click on it opening Search Everywhere, which its tip names with its keys. A verb, as in every other search field.</comment>
   </data>
   <data name="BuildConfigurationTip" xml:space="preserve">
     <value>Build configuration: {configuration}</value>

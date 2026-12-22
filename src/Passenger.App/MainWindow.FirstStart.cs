@@ -58,16 +58,15 @@ public partial class MainWindow
         FirstStartView page = new(() => settingsStore.Effective, change => settingsStore.Update(change), id => actions![id]?.Title ?? Words.Verbatim(id));
         page.Ended += (_, _) => EndFirstStart();
         Grid.SetRow(page, 1);
-        Grid.SetRowSpan(page, 2);
+        Grid.SetRowSpan(page, 3);
         // What lies under the page takes no focus, so the Welcome screen's search or a restored editor never takes its keys.
         foreach (Control under in Rows.Children.OfType<Control>().Where(c => Grid.GetRow(c) > 0))
         {
             under.IsEnabled = false;
         }
-        ToolbarStart.IsVisible = false;
-        ToolbarEnd.IsVisible = false;
-        Rows.Children.Add(page);
         firstStart = page;
+        ShowToolbar(false);
+        Rows.Children.Add(page);
         IdeErrors.Write("First start: the theme, dark or light and the keymap asked");
         return page;
     }
@@ -86,8 +85,7 @@ public partial class MainWindow
         {
             under.IsEnabled = true;
         }
-        ToolbarStart.IsVisible = true;
-        ToolbarEnd.IsVisible = true;
+        ShowToolbar(true);
         IdeErrors.Write($"First start: {settings.Look?.Shown.English ?? ThemeSource.Own}, {settings.Theme}, {DefaultKeymaps.NameOf(settings.Keymap)}{(settings.VimMode ? " with Vim mode" : "")}");
         if (Editors.Active is not null)
         {

@@ -20,6 +20,9 @@ public sealed record ThemeLayout(IReadOnlyList<PlacedWindow> Places, IReadOnlyLi
     /// <summary>How the main menu stands on the toolbar, where the system has no menu bar of its own.</summary>
     public MainMenuLook? MainMenu { get; init; }
 
+    /// <summary>Where the toolbar's buttons stand.</summary>
+    public ToolbarPlace? Toolbar { get; init; }
+
     /// <summary>Where the editor's tabs stand.</summary>
     public EditorTabsPlace? EditorTabs { get; init; }
 
@@ -59,7 +62,7 @@ public static partial class ThemeFiles
             throw new ThemeRefusedException(ThemeWords.LayoutNoObject(ThemeJson.Shown(layout.Value)));
         }
         // A format 1 file may still give stripeIcons, which arranges nothing now and so is passed over unsaid.
-        PassOver(file, layout.Value, ["places", "open", "sizes", "mainMenu", "editorTabs", "toolWindows", "stripeIcons", "closedWindows", "findResults"], Words.Verbatim("layout"), problems);
+        PassOver(file, layout.Value, ["places", "open", "sizes", "mainMenu", "toolbar", "editorTabs", "toolWindows", "stripeIcons", "closedWindows", "findResults"], Words.Verbatim("layout"), problems);
         List<PlacedWindow> places = [];
         List<string> inEditor = [];
         if (Part(layout.Value, "places") is { } placed)
@@ -98,6 +101,7 @@ public static partial class ThemeFiles
         {
             InEditor = [.. inEditor.Distinct(StringComparer.Ordinal)],
             MainMenu = Word(layout.Value, "mainMenu", [("button", MainMenuLook.Button), ("bar", MainMenuLook.MenuBar)]),
+            Toolbar = Word(layout.Value, "toolbar", [("titleBar", ToolbarPlace.TitleBar), ("row", ToolbarPlace.Row)]),
             EditorTabs = Word(layout.Value, "editorTabs", [("top", EditorTabsPlace.Top), ("left", EditorTabsPlace.Left), ("right", EditorTabsPlace.Right)]),
             ToolWindows = Word(layout.Value, "toolWindows", [("icons", ToolWindowLook.StripeIcons), ("tabs", ToolWindowLook.TitledTabs)]),
             ClosedWindows = Word(layout.Value, "closedWindows", [("keep", ClosedToolWindows.KeepIcons), ("leave", ClosedToolWindows.LeaveStripe)]),

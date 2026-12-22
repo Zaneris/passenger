@@ -854,7 +854,7 @@ public partial class MainWindow
         ProjectName[ShownWords.TextProperty] = Words.Verbatim(shown);
         Editors.NameFolder(shown);
         ProjectBadgeText.Text = Initials(shown);
-        ProjectBadge.IsVisible = true;
+        ShowProjectBadge();
         UpdateStatus();
     }
 }

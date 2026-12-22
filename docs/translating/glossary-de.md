@@ -253,6 +253,7 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | layout | Layout |  | as German developers and Windows' German write it |
 | dock, float, pin | andocken, abdocken, anheften |  |  |
 | toolbar | Symbolleiste |  |  |
+| title bar | Titelleiste |  |  |
 | status bar | Statusleiste |  |  |
 | menu | Menü |  |  |
 | context menu | Kontextmenü |  |  |

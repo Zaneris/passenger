@@ -1412,6 +1412,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Ausführungskonfiguration</target>
         <note>The tip of the toolbar's run configuration widget.</note>
       </trans-unit>
+      <trans-unit id="RunConfigurationNamed">
+        <source>Run configuration: {configuration}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ausführungskonfiguration: {configuration}</target>
+        <note>The toolbar's run configuration widget's name for a screen reader: the configuration chosen, and whether it runs (Shop (running)).</note>
+      </trans-unit>
       <trans-unit id="NoExecutableProjects">
         <source>No executable projects</source>
         <target state="translated" state-qualifier="leveraged-mt">Keine ausführbaren Projekte</target>

@@ -22,6 +22,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file}, ਐਡੀਟਰ</target>
         <note>What a screen reader is told as Next Region enters the editors; {file} is the file shown.</note>
       </trans-unit>
+      <trans-unit id="TitleBarRegion">
+        <source>Title bar</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਲੇਖ ਬਾਰ</target>
+        <note>What a screen reader is told as Next Region enters the title bar, where the toolbar stands in a row of its own under it.</note>
+      </trans-unit>
       <trans-unit id="ToolbarRegion">
         <source>Toolbar</source>
         <target state="translated" state-qualifier="leveraged-mt">ਟੂਲਬਾਰ</target>
@@ -737,6 +742,11 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <source>Copy and Close</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕਾਪੀ ਕਰੋ ਅਤੇ ਬੰਦ ਕਰੋ</target>
         <note>About's button that copies its facts for a bug report and closes it.</note>
+      </trans-unit>
+      <trans-unit id="SearchField">
+        <source>Search</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੋਜੋ</target>
+        <note>The title bar's search field's words, a click on it opening Search Everywhere, which its tip names with its keys. A verb, as in every other search field.</note>
       </trans-unit>
       <trans-unit id="BuildConfigurationTip">
         <source>Build configuration: {configuration}</source>

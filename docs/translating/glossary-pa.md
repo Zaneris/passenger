@@ -241,6 +241,7 @@ postposition after it. Where an argument's gender would change a verb, prefer a 
 | layout | ਲੇਆਉਟ | translit |  |
 | dock, float, pin | ਡੌਕ ਕਰੋ, ਫਲੋਟ ਕਰੋ, ਪਿੰਨ ਕਰੋ | translit |  |
 | toolbar | ਟੂਲਬਾਰ | translit |  |
+| title bar | ਸਿਰਲੇਖ ਬਾਰ |  |  |
 | status bar | ਸਥਿਤੀ ਪੱਟੀ |  |  |
 | menu | ਮੀਨੂ | translit |  |
 | context menu | ਪ੍ਰਸੰਗਿਕ ਮੀਨੂ |  |  |

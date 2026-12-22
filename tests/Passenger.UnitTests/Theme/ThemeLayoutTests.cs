@@ -25,7 +25,7 @@ public class ThemeLayoutTests
         ("what a layout leaves out is Passengers own and a theme with none has no layout", What_a_layout_leaves_out_is_Passengers_own_and_a_theme_with_none_has_no_layout),
         ("a layout places tool windows among the editors each in one place", A_layout_places_tool_windows_among_the_editors_each_in_one_place),
         ("a layout gives where the editors tabs stand and one that gives none keeps Passengers own", A_layout_gives_where_the_editors_tabs_stand_and_one_that_gives_none_keeps_Passengers_own),
-        ("a layout gives the main menu as a button or a bar and one that gives none keeps Passengers own", A_layout_gives_the_main_menu_as_a_button_or_a_bar_and_one_that_gives_none_keeps_Passengers_own),
+        ("a layout gives the main menu as a button or a bar and the toolbars place and one that gives none keeps Passengers own", A_layout_gives_the_main_menu_as_a_button_or_a_bar_and_the_toolbars_place_and_one_that_gives_none_keeps_Passengers_own),
         ("a code colour scheme has no layout and passes one over", A_code_colour_scheme_has_no_layout_and_passes_one_over));
 
     private void A_layout_places_its_windows_in_its_order_at_each_place_opens_those_it_names_and_sizes_the_areas()
@@ -89,8 +89,10 @@ public class ThemeLayoutTests
         Assert.Null(Read("""{"sizes": {"bottom": 180}}""").EditorTabs);
     }
 
-    private void A_layout_gives_the_main_menu_as_a_button_or_a_bar_and_one_that_gives_none_keeps_Passengers_own()
+    private void A_layout_gives_the_main_menu_as_a_button_or_a_bar_and_the_toolbars_place_and_one_that_gives_none_keeps_Passengers_own()
     {
+        Assert.Equal([ToolbarPlace.TitleBar, ToolbarPlace.Row], ((string[])["titleBar", "row"]).Select(word => Read($$$"""{"toolbar": "{{{word}}}"}""").Toolbar));
+        Assert.Null(Read("""{"sizes": {"bottom": 180}}""").Toolbar);
         Assert.Equal([MainMenuLook.Button, MainMenuLook.MenuBar], ((string[])["button", "bar"]).Select(word => Read($$$"""{"mainMenu": "{{{word}}}"}""").MainMenu));
         Assert.Null(Read("""{"sizes": {"bottom": 180}}""").MainMenu);
     }

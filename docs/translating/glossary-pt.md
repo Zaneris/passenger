@@ -239,6 +239,7 @@ Push*, *Efetuar Pull*, *Efetuar Fetch*, *Efetuar Rebase*; *Mesclar* for merge.
 | layout | layout |  |  |
 | dock, float, pin | Encaixar, Flutuar, Fixar |  |  |
 | toolbar | barra de ferramentas |  |  |
+| title bar | barra de título |  |  |
 | status bar | barra de status |  |  |
 | menu | menu |  |  |
 | context menu | menu de contexto |  |  |

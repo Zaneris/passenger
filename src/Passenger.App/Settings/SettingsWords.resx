@@ -104,6 +104,18 @@
     <value>File, Edit, View and the rest behind one button on the toolbar, or side by side as a menu bar. Those the bar has no room for go behind the button after them.</value>
     <comment>Settings row note: MainMenuLook.</comment>
   </data>
+  <data name="ToolbarLabel" xml:space="preserve">
+    <value>Toolbar</value>
+    <comment>Settings row label: Toolbar.</comment>
+  </data>
+  <data name="ToolbarNote" xml:space="preserve">
+    <value>At the title bar's two ends, or in a row of its own under it that starts at the left: New Item, Open, Save, Undo, Redo, the run buttons and the branch.</value>
+    <comment>Settings row note on Windows and Linux: Toolbar.</comment>
+  </data>
+  <data name="ToolbarNoteInTitleBar" xml:space="preserve">
+    <value>At the title bar's two ends, or in a row that starts at its left: New Item, Open, Save, Undo, Redo, the run buttons and the branch, the search at its right.</value>
+    <comment>Settings row note on macOS, whose title bar holds the row: Toolbar.</comment>
+  </data>
   <data name="EditorTabsLabel" xml:space="preserve">
     <value>Editor tabs</value>
     <comment>Settings row label: EditorTabs.</comment>
@@ -1228,6 +1240,10 @@
     <value>show main menu as a menu bar hamburger button file edit view toolbar ribbon menus layout arrangement</value>
     <comment>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</comment>
   </data>
+  <data name="ToolbarWords" xml:space="preserve">
+    <value>toolbar row title bar buttons new open save undo redo run debug search standard layout arrangement</value>
+    <comment>Settings' search: the words that find the row “Toolbar”, apart by spaces; add your language's own words for it.</comment>
+  </data>
   <data name="EditorTabsWords" xml:space="preserve">
     <value>editor tabs tab well strip placement position vertical side left right top layout arrangement</value>
     <comment>Settings' search: the words that find the row “Editor tabs”, apart by spaces; add your language's own words for it.</comment>
@@ -1827,6 +1843,14 @@
   <data name="MainMenuLookMenuBarChoice" xml:space="preserve">
     <value>Menu bar</value>
     <comment>Settings | Main menu: the name of the choice MenuBar.</comment>
+  </data>
+  <data name="ToolbarTitleBarChoice" xml:space="preserve">
+    <value>At the title bar's ends</value>
+    <comment>Settings | Toolbar: the name of the choice TitleBar.</comment>
+  </data>
+  <data name="ToolbarRowChoice" xml:space="preserve">
+    <value>In a row</value>
+    <comment>Settings | Toolbar: the name of the choice Row.</comment>
   </data>
   <data name="EditorTabsTopChoice" xml:space="preserve">
     <value>Top</value>

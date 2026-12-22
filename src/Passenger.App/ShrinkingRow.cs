@@ -52,8 +52,8 @@ public sealed class ShrinkingRow : Panel
     /// <summary>The least the row gives way to, its children each at its least, known once it has been measured.</summary>
     public double LeastWidth { get; private set; }
 
-    /// <summary>The width it takes with its children held elsewhere (<see cref="HeldElsewhereProperty"/>) gone and the rest
-    /// whole, known once it has been measured: all it keeps at a <see cref="ToolbarRow"/>'s end while its start wants
+    /// <summary>The width it takes with its children held elsewhere (<see cref="HeldElsewhereProperty"/>) gone, those that give
+    /// way first at their least and the rest whole, known once it has been measured: all it keeps at a <see cref="ToolbarRow"/>'s end while its start wants
     /// room.</summary>
     public double KeptWidth { get; private set; }
 
@@ -141,7 +141,7 @@ public sealed class ShrinkingRow : Panel
             total += widths[i];
             if (child.IsVisible && !GetHeldElsewhere(child))
             {
-                kept += widths[i];
+                kept += child is IGivesWayFirst first ? Math.Min(widths[i], LeastOf(first, child)) : widths[i];
                 keeping++;
             }
         }
@@ -490,6 +490,9 @@ public sealed class ShrinkingRow : Panel
 
     /// <summary>Whether a child has gone whole as its row was last measured, so what it shows is shown elsewhere.</summary>
     public static bool HasGone(Control child) => child.GetVisualParent() is ShrinkingRow row && row.Gone(row.Children.IndexOf(child));
+
+    /// <summary>A child leaving its row stands as it did before the row had it, one gone whole in sight again.</summary>
+    public static void Bring(Control child) => Show(child, true);
 
     private bool Gone(int i) => i is >= 0 and < 64 && (gone & (1UL << i)) != 0;
 

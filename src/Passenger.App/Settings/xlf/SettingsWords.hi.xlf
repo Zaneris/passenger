@@ -117,6 +117,21 @@
         <target state="translated" state-qualifier="leveraged-mt">फ़ाइल, संपादन, देखें और बाकी टूलबार पर एक बटन के पीछे, या मेनू बार के रूप में साथ-साथ। जिनके लिए बार पर जगह नहीं है, वे उनके बाद बटन के पीछे जाते हैं।</target>
         <note>Settings row note: MainMenuLook.</note>
       </trans-unit>
+      <trans-unit id="ToolbarLabel">
+        <source>Toolbar</source>
+        <target state="translated" state-qualifier="leveraged-mt">टूलबार</target>
+        <note>Settings row label: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNote">
+        <source>At the title bar's two ends, or in a row of its own under it that starts at the left: New Item, Open, Save, Undo, Redo, the run buttons and the branch.</source>
+        <target state="translated" state-qualifier="leveraged-mt">शीर्षक पट्टी के दोनों सिरों पर, या उसके नीचे अपनी अलग पंक्ति में जो बाईं ओर से शुरू होती है: नया आइटम, खोलें, सहेजें, पूर्ववत करें, फिर से करें, चलाने के बटन और ब्रांच।</target>
+        <note>Settings row note on Windows and Linux: Toolbar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarNoteInTitleBar">
+        <source>At the title bar's two ends, or in a row that starts at its left: New Item, Open, Save, Undo, Redo, the run buttons and the branch, the search at its right.</source>
+        <target state="translated" state-qualifier="leveraged-mt">शीर्षक पट्टी के दोनों सिरों पर, या उसके बाईं ओर से शुरू होने वाली पंक्ति में: नया आइटम, खोलें, सहेजें, पूर्ववत करें, फिर से करें, चलाने के बटन और ब्रांच, खोज दाईं ओर।</target>
+        <note>Settings row note on macOS, whose title bar holds the row: Toolbar.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsLabel">
         <source>Editor tabs</source>
         <target state="translated" state-qualifier="leveraged-mt">एडिटर टैब</target>
@@ -1522,6 +1537,11 @@
         <target state="translated" state-qualifier="leveraged-mt">मुख्य मेनू बार बटन फ़ाइल संपादन देखें टूलबार मेनू लेआउट</target>
         <note>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="ToolbarWords">
+        <source>toolbar row title bar buttons new open save undo redo run debug search standard layout arrangement</source>
+        <target state="translated" state-qualifier="leveraged-mt">टूलबार पंक्ति शीर्षक पट्टी बटन नया खोलें सहेजें पूर्ववत फिर से चलाएँ डीबग खोज लेआउट</target>
+        <note>Settings' search: the words that find the row “Toolbar”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="EditorTabsWords">
         <source>editor tabs tab well strip placement position vertical side left right top layout arrangement</source>
         <target state="translated" state-qualifier="leveraged-mt">एडिटर टैब पट्टी स्थान लंबवत किनारा बाएँ दाएँ ऊपर लेआउट</target>
@@ -2271,6 +2291,16 @@
         <source>Menu bar</source>
         <target state="translated" state-qualifier="leveraged-mt">मेनू बार</target>
         <note>Settings | Main menu: the name of the choice MenuBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarTitleBarChoice">
+        <source>At the title bar's ends</source>
+        <target state="translated" state-qualifier="leveraged-mt">शीर्षक पट्टी के सिरों पर</target>
+        <note>Settings | Toolbar: the name of the choice TitleBar.</note>
+      </trans-unit>
+      <trans-unit id="ToolbarRowChoice">
+        <source>In a row</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक पंक्ति में</target>
+        <note>Settings | Toolbar: the name of the choice Row.</note>
       </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>

@@ -287,6 +287,7 @@ Microsoft's Turkish would not write.
 | layout | düzen |  |  |
 | dock, float, pin | yerleştir, serbest bırak, sabitle |  |  |
 | toolbar | araç çubuğu |  |  |
+| title bar | başlık çubuğu |  |  |
 | status bar | durum çubuğu |  |  |
 | menu | menü |  |  |
 | context menu | bağlam menüsü |  |  |

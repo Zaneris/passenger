@@ -8,6 +8,14 @@ public enum MainMenuLook
     MenuBar,
 }
 
+/// <summary>Where the toolbar's buttons stand: at the title bar's two ends, or in a row starting at the left, of its own under
+/// the title bar, or in it where the system has the menus in a bar of its own (macOS) and leaves it the room.</summary>
+public enum ToolbarPlace
+{
+    TitleBar,
+    Row,
+}
+
 /// <summary>Where each editor group's tabs stand: a row across its top, or a column down its left or right side, which
 /// fits more of them.</summary>
 public enum EditorTabsPlace

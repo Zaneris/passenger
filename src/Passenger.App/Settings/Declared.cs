@@ -63,6 +63,11 @@ public static class Declared
         new(D.LayoutPage, SettingsWords.MainMenuLookLabel, SettingsWords.MainMenuLookWords,
             SettingsWords.MainMenuLookNote));
 
+    public static readonly ThemedChoiceSetting<ToolbarPlace> Toolbar = new(s => s.Toolbar, s => s.ToolbarAt(), (s, v) => s with { Toolbar = v },
+        [(ToolbarPlace.TitleBar, SettingsWords.ToolbarTitleBarChoice), (ToolbarPlace.Row, SettingsWords.ToolbarRowChoice)],
+        new(D.LayoutPage, SettingsWords.ToolbarLabel, SettingsWords.ToolbarWords,
+            OperatingSystem.IsMacOS() ? SettingsWords.ToolbarNoteInTitleBar : SettingsWords.ToolbarNote));
+
     public static readonly ThemedChoiceSetting<EditorTabsPlace> EditorTabs = new(s => s.EditorTabs, s => s.TabsPlace(), (s, v) => s with { EditorTabs = v },
         [(EditorTabsPlace.Top, SettingsWords.EditorTabsTopChoice), (EditorTabsPlace.Left, SettingsWords.EditorTabsLeftChoice), (EditorTabsPlace.Right, SettingsWords.EditorTabsRightChoice)],
         new(D.LayoutPage, SettingsWords.EditorTabsLabel, SettingsWords.EditorTabsWords,
