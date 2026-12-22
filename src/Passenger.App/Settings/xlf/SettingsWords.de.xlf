@@ -179,22 +179,22 @@
       </trans-unit>
       <trans-unit id="PlainFolderIconsLabel">
         <source>Show icons on plain folders</source>
-        <target state="translated" state-qualifier="leveraged-mt">Symbole bei einfachen Ordnern anzeigen</target>
+        <target state="translated">Symbole bei einfachen Ordnern anzeigen</target>
         <note>Settings row label: PlainFolderIcons.</note>
       </trans-unit>
       <trans-unit id="PlainFolderIconsNote">
         <source>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer, the Commit window and a container's files. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Ordner, den Passenger nicht besonders darstellt, zeigt im Explorer, im Fenster „Commit“ und in den Dateien eines Containers neben seinem Pfeil ein Ordnersymbol. Ausgeschaltet zeigt er nur seinen Pfeil, sein Name bündig mit denen seiner Dateien; ein besonders dargestellter Ordner (.git, .github, node_modules, Properties, wwwroot, ein Projektmappenordner) behält sein eigenes.</target>
+        <target state="translated">Ein Ordner, für den Passenger keine besondere Darstellung hat, zeigt im Explorer, im Fenster „Commit“ und in den Dateien eines Containers neben seinem Pfeil ein Ordnersymbol. Ist die Einstellung ausgeschaltet, zeigt er nur den Pfeil, und sein Name steht bündig mit denen seiner Dateien. Ordner mit besonderer Darstellung (.git, .github, node_modules, Properties, wwwroot, Projektmappenordner) behalten ihr eigenes Symbol.</target>
         <note>Settings row note: PlainFolderIcons.</note>
       </trans-unit>
       <trans-unit id="FilledFolderIconsLabel">
         <source>Fill icons on plain folders</source>
-        <target state="translated" state-qualifier="leveraged-mt">Symbole bei einfachen Ordnern füllen</target>
+        <target state="translated">Symbole bei einfachen Ordnern füllen</target>
         <note>Settings row label: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="FilledFolderIconsNote">
         <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's is then drawn outlined, so the two never look alike. A theme's file icon theme still draws its own folders.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Symbol eines einfachen Ordners wird im Explorer, im Fenster „Commit“ und in den Dateien eines Containers gefüllt statt als Umriss gezeichnet, das eines Projektmappenordners dann als Umriss, sodass beide nie gleich aussehen. Das Dateisymboldesign eines Designs zeichnet weiterhin seine eigenen Ordner.</target>
+        <target state="translated">Zeichnet das Symbol eines einfachen Ordners im Explorer, im Fenster „Commit“ und in den Dateien eines Containers gefüllt statt als Umriss. Das eines Projektmappenordners wird dann als Umriss gezeichnet, sodass beide nie gleich aussehen. Bringt ein Design eigene Dateisymbole mit, zeichnet es seine Ordner weiterhin selbst.</target>
         <note>Settings row note: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
@@ -254,32 +254,32 @@
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileLabel">
         <source>Always select opened file</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geöffnete Datei immer auswählen</target>
+        <target state="translated">Geöffnete Datei immer auswählen</target>
         <note>Settings row label: AlwaysSelectOpenedFile.</note>
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileNote">
         <source>The Explorer chooses the file shown as a tab is switched to or a file opened. Off, it keeps the row chosen until Select Opened File asks for the file shown. Its options menu turns this on and off too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Explorer wählt die angezeigte Datei aus, wenn zu einer Registerkarte gewechselt oder eine Datei geöffnet wird. Ausgeschaltet behält er die ausgewählte Zeile, bis „Geöffnete Datei auswählen“ nach der angezeigten Datei fragt. Sein Optionsmenü schaltet dies ebenfalls ein und aus.</target>
+        <target state="translated">Der Explorer wählt die angezeigte Datei aus, wenn du die Registerkarte wechselst oder eine Datei öffnest. Ist die Einstellung ausgeschaltet, bleibt die ausgewählte Zeile, bis du „Geöffnete Datei auswählen“ aufrufst. Das Optionsmenü des Explorers schaltet dies ebenfalls ein und aus.</target>
         <note>Settings row note: AlwaysSelectOpenedFile.</note>
       </trans-unit>
       <trans-unit id="OpenFilesWithSingleClickLabel">
         <source>Open files with single click</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateien mit einfachem Klick öffnen</target>
+        <target state="translated">Dateien mit einfachem Klick öffnen</target>
         <note>Settings row label: OpenFilesWithSingleClick.</note>
       </trans-unit>
       <trans-unit id="OpenProjectFileOnDoubleClickLabel">
         <source>Open a project's file on double-click</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektdatei per Doppelklick öffnen</target>
+        <target state="translated">Projektdatei per Doppelklick öffnen</target>
         <note>Settings row label: OpenProjectFileOnDoubleClick.</note>
       </trans-unit>
       <trans-unit id="NestFilesLabel">
         <source>Show files with the same names as nested</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateien mit gleichem Namen geschachtelt anzeigen</target>
+        <target state="translated">Dateien mit gleichem Namen geschachtelt anzeigen</target>
         <note>Settings row label: NestFiles.</note>
       </trans-unit>
       <trans-unit id="NestFilesNote">
         <source>A file whose name carries another's, as Counter.razor.cs carries Counter.razor, shows under it in the Solution view. File Nesting… in the Explorer's options lists the rules.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine Datei, deren Name den einer anderen enthält, wie Counter.razor.cs den von Counter.razor, wird in der Ansicht „Projektmappe“ unter ihr angezeigt. „Dateischachtelung…“ in den Optionen des Explorers listet die Regeln auf.</target>
+        <target state="translated">Eine Datei, deren Name den einer anderen enthält, wie Counter.razor.cs den von Counter.razor, wird in der Ansicht „Projekte“ unter ihr angezeigt. „Dateischachtelung…“ in den Optionen des Explorers listet die Regeln auf.</target>
         <note>Settings row note: NestFiles.</note>
       </trans-unit>
       <trans-unit id="ColourSchemeLabel">
@@ -814,157 +814,157 @@
       </trans-unit>
       <trans-unit id="ShowBuildResultsLabel">
         <source>Bring the Build window forward as a build ends</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fenster „Build“ am Ende eines Builds nach vorn bringen</target>
+        <target state="translated">Fenster „Build“ am Ende eines Builds in den Vordergrund bringen</target>
         <note>Settings row label: ShowBuildResults.</note>
       </trans-unit>
       <trans-unit id="ContinuousTestingLabel">
         <source>Test continuously as files are saved, in this repository</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beim Speichern von Dateien kontinuierlich testen, in diesem Repository</target>
+        <target state="translated">In diesem Repository beim Speichern kontinuierlich testen</target>
         <note>Settings row label: ContinuousTesting.</note>
       </trans-unit>
       <trans-unit id="ContinuousTestingNote">
         <source>Passenger builds the test projects in a folder of its own and runs again, one at a time, the tests that ran the lines a save changed, each line then showing whether its tests pass. It counts each line a test runs, which adds a little to the memory the tests take: Passenger's own 606 unit tests peaked at 1.9 GB in their test host, about 0.1 GB above the same tests run one at a time uncounted. Tests that write to a database, files or containers do so at each save. What it builds is kept in Passenger's own cache, removed as it is turned off for a repository and for folders not opened for 30 days.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger erstellt die Testprojekte in einem eigenen Ordner und führt nacheinander erneut die Tests aus, die die beim Speichern geänderten Zeilen ausgeführt haben; jede Zeile zeigt dann, ob ihre Tests bestehen. Es zählt jede Zeile, die ein Test ausführt, was den Arbeitsspeicher der Tests etwas erhöht: Die 606 Komponententests von Passenger selbst erreichten in ihrem Testhost höchstens 1,9 GB, etwa 0,1 GB mehr als dieselben Tests einzeln ohne Zählung. Tests, die in eine Datenbank, Dateien oder Container schreiben, tun dies bei jedem Speichern. Was es erstellt, wird im eigenen Cache von Passenger aufbewahrt und entfernt, sobald dies für ein Repository ausgeschaltet wird, sowie für Ordner, die 30 Tage lang nicht geöffnet wurden.</target>
+        <target state="translated">Passenger erstellt die Testprojekte in einem eigenen Ordner und führt die Tests, die eine beim Speichern geänderte Zeile durchlaufen, nacheinander erneut aus. Jede Zeile zeigt dann, ob ihre Tests bestehen. Dafür wird jede Zeile gezählt, die ein Test ausführt, was etwas mehr Arbeitsspeicher kostet: Die 606 Komponententests von Passenger selbst belegten in ihrem Testhost höchstens 1,9 GB, etwa 0,1 GB mehr als dieselben Tests einzeln ohne Zählung. Tests, die in eine Datenbank, Dateien oder Container schreiben, tun dies bei jedem Speichern. Was Passenger dabei erstellt, liegt in seinem eigenen Cache. Es wird entfernt, wenn du die Einstellung für ein Repository ausschaltest, und bei Ordnern, die 30 Tage lang nicht geöffnet wurden.</target>
         <note>Settings row note: ContinuousTesting.</note>
       </trans-unit>
       <trans-unit id="HotReloadWhileDebuggingLabel">
         <source>Hot Reload when debugging (Edit and Continue)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hot Reload beim Debuggen (Bearbeiten und Fortfahren)</target>
+        <target state="translated">Hot Reload beim Debuggen (Bearbeiten und Fortfahren)</target>
         <note>Settings row label: HotReloadWhileDebugging.</note>
       </trans-unit>
       <trans-unit id="HotReloadLabel">
         <source>Hot Reload when running (dotnet watch)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hot Reload beim Ausführen (dotnet watch)</target>
+        <target state="translated">Hot Reload beim Ausführen (dotnet watch)</target>
         <note>Settings row label: HotReload.</note>
       </trans-unit>
       <trans-unit id="HotReloadOnSaveLabel">
         <source>Apply changes when a file is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen beim Speichern einer Datei anwenden</target>
+        <target state="translated">Änderungen beim Speichern einer Datei anwenden</target>
         <note>Settings row label: HotReloadOnSave.</note>
       </trans-unit>
       <trans-unit id="XamlHotReloadOnSaveLabel">
         <source>Apply XAML and form design changes to the running app when their file is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen an XAML und Formularentwürfen beim Speichern ihrer Datei auf die laufende App anwenden</target>
+        <target state="translated">Änderungen an XAML und Formularentwürfen beim Speichern ihrer Datei auf die laufende App anwenden</target>
         <note>Settings row label: XamlHotReloadOnSave.</note>
       </trans-unit>
       <trans-unit id="RestartOnRudeEditLabel">
         <source>Always restart for a change it cannot apply</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bei einer nicht anwendbaren Änderung immer neu starten</target>
+        <target state="translated">Bei einer nicht anwendbaren Änderung immer neu starten</target>
         <note>Settings row label: RestartOnRudeEdit.</note>
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsLabel">
         <source>When the debugger stops</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wenn der Debugger anhält</target>
+        <target state="translated">Wenn der Debugger anhält</target>
         <note>Settings row label: WhenDebuggerStops.</note>
       </trans-unit>
       <trans-unit id="ShowElapsedAtStopsLabel">
         <source>Show how long the program ran at each stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bei jedem Halt anzeigen, wie lange das Programm lief</target>
+        <target state="translated">Bei jedem Halt anzeigen, wie lange das Programm lief</target>
         <note>Settings row label: ShowElapsedAtStops.</note>
       </trans-unit>
       <trans-unit id="ShowElapsedAtStopsNote">
         <source>A chip after the line the program stopped at says how long it ran since its last continue, step or start, as Passenger timed it, the debugger's own few milliseconds in it. On at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Hinweis hinter der Zeile, an der das Programm angehalten hat, zeigt, wie lange es seit dem letzten Fortsetzen, Schritt oder Start lief, wie Passenger es gemessen hat, einschließlich der wenigen Millisekunden des Debuggers selbst. Anfangs eingeschaltet.</target>
+        <target state="translated">Ein Hinweis hinter der Zeile, an der das Programm angehalten hat, zeigt, wie lange es seit dem letzten Fortsetzen, Schritt oder Start gelaufen ist. Passenger misst diese Zeit selbst, einschließlich der wenigen Millisekunden für den Debugger. Standardmäßig eingeschaltet.</target>
         <note>Settings row note: ShowElapsedAtStops.</note>
       </trans-unit>
       <trans-unit id="GreyCodeAheadLabel">
         <source>Gray the code a stop won't run</source>
-        <target state="translated" state-qualifier="leveraged-mt">Code ausgrauen, den ein Halt nicht ausführen wird</target>
+        <target state="translated">Code ausgrauen, der nach einem Halt nicht ausgeführt wird</target>
         <note>Settings row label: GreyCodeAhead.</note>
       </trans-unit>
       <trans-unit id="GreyCodeAheadNote">
         <source>At a stop, the code ahead in its method that the values it stands with say won't run is faded (an if's other branch, a switch's other sections, a loop that won't turn, what an early return skips), and the values its locals will take are shown after the lines ahead. Nothing of the program runs for it: a condition only a call could answer leaves the rest as it is. On at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bei einem Halt wird der nachfolgende Code seiner Methode, den die aktuellen Werte nicht ausführen werden, abgeblendet (der andere Zweig eines if, die anderen Abschnitte eines switch, eine Schleife, die nicht durchlaufen wird, was ein frühes return überspringt), und die Werte, die seine lokalen Variablen annehmen werden, werden hinter den folgenden Zeilen angezeigt. Dafür wird nichts vom Programm ausgeführt: Eine Bedingung, die nur ein Aufruf beantworten könnte, lässt den Rest, wie er ist. Anfangs eingeschaltet.</target>
+        <target state="translated">Bei einem Halt wird in der Methode der folgende Code abgeblendet, der mit den aktuellen Werten nicht ausgeführt wird (der andere Zweig eines if, die anderen Abschnitte eines switch, eine Schleife, die nicht durchlaufen wird, was ein frühes return überspringt). Hinter den folgenden Zeilen stehen die Werte, die lokale Variablen dort annehmen werden. Dafür wird nichts vom Programm ausgeführt: Hängt eine Bedingung von einem Aufruf ab, bleibt der Rest, wie er ist. Standardmäßig eingeschaltet.</target>
         <note>Settings row note: GreyCodeAhead.</note>
       </trans-unit>
       <trans-unit id="JustMyCodeLabel">
         <source>Just My Code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur eigenen Code</target>
+        <target state="translated">Nur eigenen Code</target>
         <note>Settings row label: JustMyCode, the feature's name.</note>
       </trans-unit>
       <trans-unit id="JustMyCodeNote">
         <source>Steps and stops keep to your own code, passing over libraries and .NET's own. Off, Step Into goes into a library's code and a stop there shows it: its source where its symbols carry it or its Source Link points to it, else decompiled, which for a large assembly takes a while the first time. The Debug window's Just My Code turns it on and off while a program runs. On at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritte und Halte bleiben in deinem eigenen Code und übergehen Bibliotheken und den Code von .NET selbst. Ausgeschaltet geht „Einzelschritt“ in den Code einer Bibliothek, und ein Halt dort zeigt ihn: seine Quelle, wo seine Symbole sie enthalten oder sein Source Link auf sie verweist, sonst dekompiliert, was bei einer großen Assembly beim ersten Mal eine Weile dauert. „Nur eigenen Code“ im Fenster „Debuggen“ schaltet dies ein und aus, während ein Programm läuft. Anfangs eingeschaltet.</target>
+        <target state="translated">Schritte und Halte bleiben in deinem eigenen Code und übergehen Bibliotheken und den Code von .NET selbst. Ist die Einstellung ausgeschaltet, geht „Einzelschritt“ auch in den Code einer Bibliothek, und ein Halt dort zeigt ihn: als Quellcode, wenn ihre Symbole ihn enthalten oder ihr Source Link darauf verweist, sonst dekompiliert, was bei einer großen Assembly beim ersten Mal eine Weile dauert. „Nur eigenen Code“ im Fenster „Debuggen“ schaltet dies ein und aus, während ein Programm läuft. Standardmäßig eingeschaltet.</target>
         <note>Settings row note: JustMyCode.</note>
       </trans-unit>
       <trans-unit id="RecordCallsLabel">
         <source>Record calls</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufrufe aufzeichnen</target>
+        <target state="translated">Aufrufe aufzeichnen</target>
         <note>Settings row label: RecordCalls, whether programs debugged record their calls for stepping back (the Debug window's Timeline).</note>
       </trans-unit>
       <trans-unit id="RecordCallsNote">
         <source>Each program you debug records the calls of your own code from its start, with their arguments, returns and exceptions, so that at any stop, an unhandled exception's included, Step Back goes back through what led there. It costs your code about a quarter of a microsecond a recorded call, and a tenth of that for a call past the limit below; turn it off where that counts. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. A program started with it off records nothing until Restart to Record starts it again. On at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jedes Programm, das du debuggst, zeichnet ab seinem Start die Aufrufe deines eigenen Codes auf, mit Argumenten, Rückgaben und Ausnahmen, sodass „Schritt zurück“ bei jedem Halt, auch bei einer nicht behandelten Ausnahme, durch das geht, was dorthin führte. Das kostet deinen Code etwa eine Viertelmikrosekunde je aufgezeichnetem Aufruf und ein Zehntel davon je Aufruf über dem Limit unten; schalte es ab, wo das zählt. Nur ein Programm, das Passenger hier startet, zeichnet auf: keines, an das angehängt wurde, keines auf einem Gerät oder in einem Container und keines, das einen eigenen Profiler lädt. Ein Programm, das ohne Aufzeichnung gestartet wurde, zeichnet nichts auf, bis „Zum Aufzeichnen neu starten“ es erneut startet. Anfangs eingeschaltet.</target>
+        <target state="translated">Jedes Programm, das du debuggst, zeichnet ab seinem Start die Aufrufe deines eigenen Codes auf, mit Argumenten, Rückgaben und Ausnahmen. So kannst du bei jedem Halt, auch bei einer nicht behandelten Ausnahme, mit „Schritt zurück“ nachverfolgen, was dorthin geführt hat. Das kostet deinen Code etwa eine Viertelmikrosekunde je aufgezeichnetem Aufruf und ein Zehntel davon je Aufruf über dem Limit unten. Schalte es aus, wenn das ins Gewicht fällt. Aufgezeichnet wird nur bei Programmen, die Passenger hier startet, nicht bei solchen, an die der Debugger angehängt wurde, die auf einem Gerät oder in einem Container laufen oder einen eigenen Profiler laden. Ein ohne Aufzeichnung gestartetes Programm zeichnet erst auf, wenn „Zum Aufzeichnen neu starten“ es neu startet. Standardmäßig eingeschaltet.</target>
         <note>Settings row note: RecordCalls. Step Back and Restart to Record are actions' titles; the limit is the Calls recorded per method row below it.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondLabel">
         <source>Calls recorded per method</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufgezeichnete Aufrufe je Methode</target>
+        <target state="translated">Aufgezeichnete Aufrufe je Methode</target>
         <note>Settings row label: RecordedCallsASecond, the most calls a second each method records (step back debugging), followed by a number box and UnitASecond.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondNote">
         <source>Past this many calls in a second, a method records no more until the next, so a busy loop leaves room for the rest; the Timeline says how many calls it left out. 0 records every call. 10,000 at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach so vielen Aufrufen in einer Sekunde zeichnet eine Methode bis zur nächsten nichts mehr auf, damit eine viel durchlaufene Schleife Platz für den Rest lässt; die Zeitachse sagt, wie viele Aufrufe ausgelassen wurden. 0 zeichnet jeden Aufruf auf. Anfangs 10.000.</target>
+        <target state="translated">Hat eine Methode in einer Sekunde so viele Aufrufe aufgezeichnet, zeichnet sie bis zur nächsten Sekunde nichts mehr auf. So lässt eine viel durchlaufene Schleife Platz für den Rest. Die Zeitachse zeigt, wie viele Aufrufe ausgelassen wurden. Bei 0 wird jeder Aufruf aufgezeichnet. Standardmäßig 10.000.</target>
         <note>Settings row note: RecordedCallsASecond.</note>
       </trans-unit>
       <trans-unit id="SymbolServersLabel">
         <source>Download symbols from symbol servers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Symbole von Symbolservern herunterladen</target>
+        <target state="translated">Symbole von Symbolservern herunterladen</target>
         <note>Settings row label: SymbolServers, a check box.</note>
       </trans-unit>
       <trans-unit id="SymbolServersNote">
         <source>A library that ships no symbols has them downloaded from the symbol servers below, so its own source is shown through its Source Link: a stop in its code while debugging, before it is decompiled, and a theme's XAML Go to Declaration opens. While debugging, a server that says it has none for a library is asked again only a week later, or once the list changes. Asking a server tells it the library's name. On at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für eine Bibliothek ohne mitgelieferte Symbole werden sie von den Symbolservern unten heruntergeladen, sodass ihre eigene Quelle über ihren Source Link angezeigt wird: bei einem Halt in ihrem Code beim Debuggen, bevor sie dekompiliert wird, und wenn „Gehe zu Deklaration“ das XAML eines Designs öffnet. Beim Debuggen wird ein Server, der für eine Bibliothek keine hat, erst eine Woche später erneut gefragt oder sobald sich die Liste ändert. Eine Anfrage an einen Server teilt ihm den Namen der Bibliothek mit. Anfangs eingeschaltet.</target>
+        <target state="translated">Für eine Bibliothek ohne mitgelieferte Symbole werden diese von den Symbolservern unten heruntergeladen. Über den Source Link wird dann ihr eigener Quellcode angezeigt: beim Debuggen bei einem Halt in ihrem Code, statt ihn zu dekompilieren, und wenn „Gehe zu Deklaration“ das XAML eines Designs öffnet. Hat ein Server beim Debuggen keine Symbole für eine Bibliothek, wird er erst nach einer Woche erneut gefragt oder sobald sich die Liste ändert. Jeder gefragte Server erfährt den Namen der Bibliothek. Standardmäßig eingeschaltet.</target>
         <note>Settings row note: SymbolServers.</note>
       </trans-unit>
       <trans-unit id="SymbolServerAddressesLabel">
         <source>Symbol servers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Symbolserver</target>
+        <target state="translated">Symbolserver</target>
         <note>Settings row label: SymbolServerAddresses, a list of addresses, one to a line.</note>
       </trans-unit>
       <trans-unit id="SymbolServersOff">
         <source>Downloading symbols is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Herunterladen von Symbolen ist ausgeschaltet</target>
+        <target state="translated">Das Herunterladen von Symbolen ist ausgeschaltet</target>
         <note>Why the Symbol servers row is greyed.</note>
       </trans-unit>
       <trans-unit id="RecordCallsOff">
         <source>Recording calls is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Aufzeichnen von Aufrufen ist ausgeschaltet</target>
+        <target state="translated">Das Aufzeichnen von Aufrufen ist ausgeschaltet</target>
         <note>Why the Calls recorded per method row is greyed.</note>
       </trans-unit>
       <trans-unit id="AskBeforeRerunLabel">
         <source>Ask before stopping a running configuration to start it again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vor dem Beenden einer laufenden Konfiguration zum Neustart fragen</target>
+        <target state="translated">Vor dem Neustart einer laufenden Konfiguration nachfragen</target>
         <note>Settings row label: AskBeforeRerun.</note>
       </trans-unit>
       <trans-unit id="ProfileAsyncOperationsLabel">
         <source>Profile async operations</source>
-        <target state="translated" state-qualifier="leveraged-mt">Profil asynchroner Vorgänge erstellen</target>
+        <target state="translated">Profil asynchroner Vorgänge erstellen</target>
         <note>Settings row label: ProfileAsyncOperations, whether Profile and Attach Profiler take in the runtime's task events, which the Performance Profiler's Async page shows.</note>
       </trans-unit>
       <trans-unit id="ProfileAsyncOperationsNote">
         <source>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that makes the program several times slower, and the other pages show that writing too (its time among the hot spots, its wrappers among the allocations), which is why it is off at first. A run started with it off has no Async page; the page offers to turn it on for the next.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Profil erstellen“ und „Profiler an laufendes Programm anhängen“ messen jeden asynchronen Vorgang vom ersten await bis zu seinem Ende, mit seinen awaits und dem, worauf er gewartet hat; die Seite „Async“ des Leistungs-Profilers zeigt sie. Die Runtime schreibt dann bei jedem await und jeder Fortsetzung ein Ereignis samt Aufrufliste: Auf einem ausgelasteten Server macht das das Programm um ein Mehrfaches langsamer, und die anderen Seiten zeigen dieses Schreiben mit (seine Zeit unter den Hotspots, seine Wrapper unter den Zuordnungen), weshalb es anfangs ausgeschaltet ist. Eine Ausführung, die mit ausgeschalteter Einstellung begann, hat keine Seite „Async“; die Seite bietet an, es für die nächste einzuschalten.</target>
+        <target state="translated">„Profil erstellen“ und „Profiler an laufendes Programm anhängen“ messen jeden asynchronen Vorgang vom ersten await bis zu seinem Ende, mit seinen awaits und dem, worauf er gewartet hat. Die Seite „Async“ des Leistungs-Profilers zeigt sie. Die Runtime schreibt dafür bei jedem await und jeder Fortsetzung ein Ereignis samt Aufrufliste. Auf einem ausgelasteten Server wird das Programm dadurch um ein Mehrfaches langsamer, und auch die anderen Seiten zeigen diesen Aufwand (seine Zeit unter den Hotspots, seine Wrapper unter den Zuordnungen). Deshalb ist es standardmäßig ausgeschaltet. Bei einer Ausführung, die ohne diese Einstellung gestartet wurde, bietet die Seite „Async“ an, sie für die nächste einzuschalten.</target>
         <note>Settings row note: ProfileAsyncOperations. Profile and Attach Profiler are actions' titles; Async is the Performance Profiler window's tab.</note>
       </trans-unit>
       <trans-unit id="AskBeforeRerunNote">
         <source>Run, Debug or Profile of a configuration that runs stops what runs of it, then starts it again. On, you are asked first: Stop and Rerun, Stop alone, or Cancel, which leaves it running. The question's Don't ask again turns this off; off, it starts again at once. An agent's start never asks.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Ausführen“, „Debuggen“ oder „Profil erstellen“ einer laufenden Konfiguration beendet, was davon läuft, und startet sie dann erneut. Eingeschaltet wirst du zuerst gefragt: „Neu starten“, nur „Beenden“ oder „Abbrechen“, was sie weiterlaufen lässt. „Nicht mehr fragen“ in der Frage schaltet dies aus; ausgeschaltet startet sie sofort erneut. Der Start durch einen Agenten fragt nie.</target>
+        <target state="translated">„Ausführen“, „Debuggen“ oder „Profil erstellen“ beendet eine Konfiguration, die bereits läuft, und startet sie neu. Ist die Einstellung eingeschaltet, wirst du zuerst gefragt: „Neu starten“, nur „Beenden“ oder „Abbrechen“, dann läuft sie weiter. „Nicht mehr fragen“ in der Rückfrage schaltet die Einstellung aus; danach wird sofort neu gestartet. Startet ein Agent, wird nie gefragt.</target>
         <note>Settings row note: AskBeforeRerun.</note>
       </trans-unit>
       <trans-unit id="ConsoleBufferKbLabel">
         <source>Console buffer size</source>
-        <target state="translated" state-qualifier="leveraged-mt">Größe des Konsolenpuffers</target>
+        <target state="translated">Größe des Konsolenpuffers</target>
         <note>Settings row label: ConsoleBufferKb.</note>
       </trans-unit>
       <trans-unit id="ConsoleFontSizeLabel">
         <source>Console font size</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schriftgrad der Konsole</target>
+        <target state="translated">Schriftgrad der Konsole</target>
         <note>Settings row label: ConsoleFontSize.</note>
       </trans-unit>
       <trans-unit id="ConsoleFontSizeNote">
         <source>The size in points of the text in the Run, Build and Debug consoles, a test's output and every other program's output or log a tool window shows. Same as the editor, it follows the editor's font size; the terminal has its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Größe in Punkt des Texts in den Konsolen der Fenster „Ausführen“, „Build“ und „Debuggen“, der Ausgabe eines Tests und jeder anderen Programmausgabe oder jedes Protokolls, das ein Toolfenster zeigt. Auf „Wie im Editor“ gesetzt, folgt er dem Schriftgrad des Editors; das Terminal hat einen eigenen.</target>
+        <target state="translated">Die Größe in Punkt des Texts in den Konsolen der Fenster „Ausführen“, „Build“ und „Debuggen“, in der Ausgabe eines Tests und in jeder anderen Programmausgabe und jedem Protokoll in einem Toolfenster. Bei „Wie im Editor“ gilt der Schriftgrad des Editors; das Terminal hat einen eigenen.</target>
         <note>Settings row note: ConsoleFontSize.</note>
       </trans-unit>
       <trans-unit id="EslintFixOnSaveLabel">
@@ -1054,22 +1054,22 @@
       </trans-unit>
       <trans-unit id="TerminalFontSizeLabel">
         <source>Font size</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schriftgrad</target>
+        <target state="translated">Schriftgrad</target>
         <note>Settings row label: TerminalFontSize.</note>
       </trans-unit>
       <trans-unit id="TerminalFontFamilyLabel">
         <source>Font family</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schriftart</target>
+        <target state="translated">Schriftart</target>
         <note>Settings row label: TerminalFontFamily.</note>
       </trans-unit>
       <trans-unit id="TerminalShellLabel">
         <source>Shell path</source>
-        <target state="translated" state-qualifier="leveraged-mt">Shell-Pfad</target>
+        <target state="translated">Shell-Pfad</target>
         <note>Settings row label: TerminalShell.</note>
       </trans-unit>
       <trans-unit id="BrowserNote">
         <source>The browser a web app's page opens in once it listens, as its launch profile's launchBrowser asks: a program (on macOS an app bundle too) with any arguments to give it before the page's address; a run configuration may name its own. Debug drives it, on a profile of Passenger's own, to debug a Blazor app's WebAssembly components, which takes a Chromium browser. Empty, pages open in the system's default browser, and Debug drives the first of Chrome, Edge, Chromium and Brave found where they install, else on the PATH.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Browser, in dem sich die Seite einer Web-App öffnet, sobald die App lauscht, wie es launchBrowser ihres Startprofils verlangt: ein Programm (unter macOS auch ein App-Bundle) mit allen Argumenten, die ihm vor der Adresse der Seite übergeben werden; eine Ausführungskonfiguration kann einen eigenen nennen. „Debuggen“ steuert ihn mit einem eigenen Profil von Passenger, um die WebAssembly-Komponenten einer Blazor-App zu debuggen, wofür ein Chromium-Browser nötig ist. Leer öffnen sich Seiten im Standardbrowser des Systems, und „Debuggen“ steuert den ersten von Chrome, Edge, Chromium und Brave, der an seinem Installationsort gefunden wird, sonst im PATH.</target>
+        <target state="translated">Der Browser, in dem sich die Seite einer Web-App öffnet, sobald die App Anforderungen annimmt, wenn launchBrowser in ihrem Startprofil das verlangt: ein Programm (unter macOS auch ein App-Bundle), auf Wunsch mit Argumenten, die vor der Adresse der Seite stehen. Eine Ausführungskonfiguration kann einen eigenen Browser angeben. „Debuggen“ steuert ihn mit einem eigenen Profil von Passenger, um die WebAssembly-Komponenten einer Blazor-App zu debuggen; dafür ist ein Chromium-Browser nötig. Ist das Feld leer, öffnen sich Seiten im Standardbrowser des Systems, und „Debuggen“ steuert den ersten von Chrome, Edge, Chromium und Brave, der an seinem Installationsort oder sonst im PATH gefunden wird.</target>
         <note>Settings row note: Browser.</note>
       </trans-unit>
       <trans-unit id="GodotExecutableLabel">
@@ -1119,27 +1119,27 @@
       </trans-unit>
       <trans-unit id="TerminalCopyOnSelectionLabel">
         <source>Copy on selection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beim Auswählen kopieren</target>
+        <target state="translated">Beim Auswählen kopieren</target>
         <note>Settings row label: TerminalCopyOnSelection.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorBlinkingLabel">
         <source>Cursor blinking</source>
-        <target state="translated" state-qualifier="leveraged-mt">Blinkender Cursor</target>
+        <target state="translated">Blinkender Cursor</target>
         <note>Settings row label: TerminalCursorBlinking.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorBlinkingNote">
         <source>Programs can override this setting until the terminal is reset.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Programme können diese Einstellung überschreiben, bis das Terminal zurückgesetzt wird.</target>
+        <target state="translated">Programme können diese Einstellung überschreiben, bis das Terminal zurückgesetzt wird.</target>
         <note>Settings row note: TerminalCursorBlinking.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorStyleLabel">
         <source>Cursor style</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cursorform</target>
+        <target state="translated">Cursorform</target>
         <note>Settings row label: TerminalCursorStyle.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorStyleNote">
         <source>Programs can override this setting until the terminal is reset.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Programme können diese Einstellung überschreiben, bis das Terminal zurückgesetzt wird.</target>
+        <target state="translated">Programme können diese Einstellung überschreiben, bis das Terminal zurückgesetzt wird.</target>
         <note>Settings row note: TerminalCursorStyle.</note>
       </trans-unit>
       <trans-unit id="McpServerLabel">
@@ -1174,42 +1174,42 @@
       </trans-unit>
       <trans-unit id="OpenDiffsInLabel">
         <source>Open diffs in</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diffs öffnen in</target>
+        <target state="translated">Diffs öffnen</target>
         <note>Settings row label: OpenDiffsIn.</note>
       </trans-unit>
       <trans-unit id="OpenDiffsInNote">
         <source>Where Show Diff, Compare With, a commit's file in the Git log and Compare Files show the two versions. Changed, the diffs open now move there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wo „Diff anzeigen“, „Vergleichen mit“, die Datei eines Commits im Git-Verlauf und „Dateien vergleichen“ die beiden Versionen zeigen. Bei einer Änderung wechseln die jetzt geöffneten Diffs dorthin.</target>
+        <target state="translated">Wo „Diff anzeigen“, „Vergleichen mit“, die Datei eines Commits im Git-Verlauf und „Dateien vergleichen“ die beiden Versionen zeigen. Änderst du die Einstellung, wechseln bereits geöffnete Diffs dorthin.</target>
         <note>Settings row note: OpenDiffsIn.</note>
       </trans-unit>
       <trans-unit id="DiffHighlightingLabel">
         <source>Highlighting differences</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unterschiede hervorheben</target>
+        <target state="translated">Unterschiede hervorheben</target>
         <note>Settings row label: DiffHighlighting.</note>
       </trans-unit>
       <trans-unit id="DiffHighlightingNote">
         <source>What a diff marks inside the lines that changed. A diff's own Settings changes it too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was ein Diff innerhalb der geänderten Zeilen markiert. Die „Diff-Einstellungen“ eines Diffs ändern dies ebenfalls.</target>
+        <target state="translated">Was ein Diff innerhalb der geänderten Zeilen markiert. Die „Diff-Einstellungen“ eines Diffs ändern dies ebenfalls.</target>
         <note>Settings row note: DiffHighlighting.</note>
       </trans-unit>
       <trans-unit id="DiffSoftWrapLabel">
         <source>Soft-wrap diffs and merges</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diffs und Merges automatisch umbrechen</target>
+        <target state="translated">Diffs und Merges automatisch umbrechen</target>
         <note>Settings row label: DiffSoftWrap.</note>
       </trans-unit>
       <trans-unit id="DiffSoftWrapNote">
         <source>Whether a new diff or merge wraps the lines wider than its panes. A diff's or a merge's own Settings changes it for that one alone.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ob ein neuer Diff oder Merge die Zeilen umbricht, die breiter als seine Bereiche sind. Die „Diff-Einstellungen“ eines Diffs oder Merges ändern dies nur für diesen.</target>
+        <target state="translated">Ob ein neuer Diff oder Merge die Zeilen umbricht, die breiter als seine Bereiche sind. Die „Diff-Einstellungen“ eines Diffs oder Merges ändern dies nur für diesen.</target>
         <note>Settings row note: DiffSoftWrap.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutLabel">
         <source>Uncommitted changes at a checkout</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht committete Änderungen beim Auschecken</target>
+        <target state="translated">Nicht committete Änderungen beim Auschecken</target>
         <note>Settings row label: ChangesAtCheckout.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutNote">
         <source>What checking out a branch or a commit does with changes not yet committed: you are asked, or they are brought along, or stashed, then unstashed as the branch they were left on is checked out again, or left in the stash list. Where the branch checked out changes a file they change too, git cannot bring them, and you are asked. The question's Don't ask again sets this. An agent's checkout brings them unless it asks for a stash.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was das Auschecken eines Branches oder Commits mit noch nicht committeten Änderungen tut: Du wirst gefragt, oder sie werden mitgenommen, oder gestasht und wieder angewendet, wenn der Branch, auf dem sie zurückgelassen wurden, erneut ausgecheckt wird, oder in der Stash-Liste belassen. Wo der ausgecheckte Branch eine Datei ändert, die sie ebenfalls ändern, kann git sie nicht mitnehmen, und du wirst gefragt. „Nicht mehr fragen“ in der Frage legt dies fest. Das Auschecken durch einen Agenten nimmt sie mit, sofern er nicht um einen Stash bittet.</target>
+        <target state="translated">Was beim Auschecken eines Branches oder Commits mit noch nicht committeten Änderungen geschieht: Du wirst gefragt, sie werden mitgenommen, oder sie werden gestasht. Der Stash wird dann wieder angewendet, wenn du den Branch erneut auscheckst, auf dem sie entstanden sind, oder er bleibt in der Stash-Liste. Ändert der ausgecheckte Branch eine Datei, die auch du geändert hast, kann Git die Änderungen nicht mitnehmen, und du wirst gefragt. „Nicht mehr fragen“ in der Rückfrage legt diese Einstellung fest. Checkt ein Agent aus, werden sie mitgenommen, sofern er keinen Stash verlangt.</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNever">
@@ -1224,7 +1224,7 @@
       </trans-unit>
       <trans-unit id="PlainFolderIconsOff">
         <source>Show icons on plain folders is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Symbole bei einfachen Ordnern anzeigen“ ist ausgeschaltet</target>
+        <target state="translated">„Symbole bei einfachen Ordnern anzeigen“ ist ausgeschaltet</target>
         <note>Why the row Fill icons on plain folders is greyed: plain folders show their chevrons alone.</note>
       </trans-unit>
       <trans-unit id="SignpostsOff">
@@ -1254,7 +1254,7 @@
       </trans-unit>
       <trans-unit id="BuildWindowOnBuildOff">
         <source>Open the Build window as a build starts is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Öffnen des Fensters „Build“ beim Start eines Builds ist ausgeschaltet</target>
+        <target state="translated">Das Öffnen des Fensters „Build“ beim Start eines Builds ist ausgeschaltet</target>
         <note>Why the row for builds another action asks for is greyed: the Build window opens on no build at all.</note>
       </trans-unit>
       <trans-unit id="PostfixOff">
@@ -1314,12 +1314,12 @@
       </trans-unit>
       <trans-unit id="OpenFilesWithSingleClickNote">
         <source>A plain click on a file's row opens it, the keys staying in the Explorer. Off, a double-click or {key} opens it. Its options menu turns this on and off too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein einfacher Klick auf die Zeile einer Datei öffnet sie, wobei der Tastaturfokus im Explorer bleibt. Ausgeschaltet öffnet sie ein Doppelklick oder {key}. Das Optionsmenü des Explorers schaltet dies ebenfalls ein und aus.</target>
+        <target state="translated">Ein einfacher Klick auf die Zeile einer Datei öffnet sie, wobei der Tastaturfokus im Explorer bleibt. Ist die Einstellung ausgeschaltet, öffnet sie ein Doppelklick oder die Taste {key}. Das Optionsmenü des Explorers schaltet dies ebenfalls ein und aus.</target>
         <note>Settings row note: OpenFilesWithSingleClick; {key} opens a row.</note>
       </trans-unit>
       <trans-unit id="OpenProjectFileOnDoubleClickNote">
         <source>A double-click or {key} on a project's row opens its project file, its arrow expanding it. Off, either expands or collapses the row.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Doppelklick oder {key} auf die Zeile eines Projekts öffnet seine Projektdatei, sein Pfeil klappt es aus. Ausgeschaltet klappt beides die Zeile aus oder ein.</target>
+        <target state="translated">Ein Doppelklick auf die Zeile eines Projekts oder die Taste {key} öffnet seine Projektdatei; ausklappen lässt es sich über seinen Pfeil. Ist die Einstellung ausgeschaltet, klappt beides die Zeile aus oder ein.</target>
         <note>Settings row note: OpenProjectFileOnDoubleClick; {key} opens a row.</note>
       </trans-unit>
       <trans-unit id="CompletionParenthesesNote">
@@ -1379,7 +1379,7 @@
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsNote">
         <source>What a breakpoint, an exception or a step's end does while you are in another program, such as the app you debug: Passenger's window comes to the front, or, where the system keeps that program in front, asks for your attention ({os, select, mac {its Dock icon bounces} other {its taskbar button flashes}}), as Ask for attention always does. An agent's debugging never brings the window forward.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was ein Haltepunkt, eine Ausnahme oder das Ende eines Schritts tut, während du in einem anderen Programm bist, etwa der App, die du debuggst: Das Fenster von Passenger kommt in den Vordergrund, oder, wo das System dieses Programm im Vordergrund hält, es fordert deine Aufmerksamkeit an ({os, select, mac {sein Dock-Symbol hüpft} other {seine Taskleistenschaltfläche blinkt}}), wie es „Aufmerksamkeit anfordern“ immer tut. Das Debuggen durch einen Agenten bringt das Fenster nie in den Vordergrund.</target>
+        <target state="translated">Was bei einem Haltepunkt, einer Ausnahme oder am Ende eines Schritts geschieht, während du in einem anderen Programm bist, etwa in der App, die du debuggst: Das Fenster von Passenger kommt in den Vordergrund. Lässt das System dies nicht zu, fordert es deine Aufmerksamkeit an ({os, select, mac {sein Dock-Symbol hüpft} other {seine Taskleistenschaltfläche blinkt}}), wie es „Aufmerksamkeit anfordern“ immer tut. Debuggt ein Agent, kommt das Fenster nie in den Vordergrund.</target>
         <note>Settings row note: WhenDebuggerStops.</note>
       </trans-unit>
       <trans-unit id="GodotExecutableNote">
@@ -1569,12 +1569,12 @@
       </trans-unit>
       <trans-unit id="PlainFolderIconsWords">
         <source>folder folders icon icons plain generic chevron explorer tree commit quiet minimal</source>
-        <target state="translated" state-qualifier="leveraged-mt">ordner symbol symbole einfach generisch schlicht pfeil explorer baum commit ruhig minimal</target>
+        <target state="translated">ordner symbol symbole einfach generisch schlicht pfeil explorer baum commit ruhig minimal</target>
         <note>Settings' search: the words that find the row “Show icons on plain folders”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FilledFolderIconsWords">
         <source>folder folders icon icons filled fill solid outline outlined plain solution explorer tree commit container</source>
-        <target state="translated" state-qualifier="leveraged-mt">ordner symbol symbole gefüllt füllen ausgefüllt umriss kontur einfach projektmappe explorer baum commit container</target>
+        <target state="translated">ordner symbol symbole gefüllt füllen ausgefüllt umriss kontur einfach projektmappe explorer baum commit container</target>
         <note>Settings' search: the words that find the row “Fill icons on plain folders”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="StatePaletteWords">
@@ -1664,22 +1664,22 @@
       </trans-unit>
       <trans-unit id="AlwaysSelectOpenedFileWords">
         <source>explorer solution view tree follow track sync locate active file tab autoscroll from source</source>
-        <target state="translated" state-qualifier="leveraged-mt">explorer projektmappe ansicht baum folgen verfolgen synchronisieren finden aktive datei registerkarte automatisch scrollen quelle</target>
+        <target state="translated">explorer projektmappe ansicht baum folgen verfolgen synchronisieren finden aktive datei registerkarte automatisch scrollen quelle</target>
         <note>Settings' search: the words that find the row “Always select opened file”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenFilesWithSingleClickWords">
         <source>explorer solution view tree one click preview</source>
-        <target state="translated" state-qualifier="leveraged-mt">explorer projektmappe ansicht baum einfachklick einzelklick klick vorschau</target>
+        <target state="translated">explorer projektmappe ansicht baum einfachklick einzelklick klick vorschau</target>
         <note>Settings' search: the words that find the row “Open files with single click”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenProjectFileOnDoubleClickWords">
         <source>explorer solution view project csproj fsproj vbproj double click enter expand collapse open project file</source>
-        <target state="translated" state-qualifier="leveraged-mt">explorer projektmappe ansicht projekt doppelklick eingabe ausklappen einklappen öffnen projektdatei</target>
+        <target state="translated">explorer projektmappe ansicht projekt doppelklick eingabe ausklappen einklappen öffnen projektdatei</target>
         <note>Settings' search: the words that find the row “Open a project's file on double-click”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="NestFilesWords">
         <source>explorer solution view file nesting nested dependent code-behind group appsettings razor</source>
-        <target state="translated" state-qualifier="leveraged-mt">explorer projektmappe ansicht datei schachtelung verschachtelt geschachtelt abhängig gruppieren gleicher name</target>
+        <target state="translated">explorer projektmappe ansicht datei schachtelung verschachtelt geschachtelt abhängig gruppieren gleicher name</target>
         <note>Settings' search: the words that find the row “Show files with the same names as nested”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorFontFamilyWords">
@@ -1884,97 +1884,97 @@
       </trans-unit>
       <trans-unit id="ShowBuildResultsWords">
         <source>build tool window results after completed finished failed errors warnings always never toolset presentation</source>
-        <target state="translated" state-qualifier="leveraged-mt">build toolfenster ergebnisse nach abgeschlossen beendet fehlgeschlagen fehler warnungen immer nie vordergrund anzeigen</target>
+        <target state="translated">build toolfenster ergebnisse nach abgeschlossen beendet fehlgeschlagen fehler warnungen immer nie vordergrund anzeigen</target>
         <note>Settings' search: the words that find the row “Bring the Build window forward as a build ends”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ContinuousTestingWords">
         <source>continuous testing tests rerun run again save background build affected covered coverage unit</source>
-        <target state="translated" state-qualifier="leveraged-mt">kontinuierliches testen kontinuierlich tests erneut ausführen wiederholen speichern hintergrund build betroffen abgedeckt abdeckung komponententests</target>
+        <target state="translated">kontinuierliches testen kontinuierlich tests erneut ausführen wiederholen speichern hintergrund build betroffen abgedeckt abdeckung komponententests</target>
         <note>Settings' search: the words that find the row “Test continuously as files are saved, in this repository”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="HotReloadWhileDebuggingWords">
         <source>hot reload edit and continue enc debug apply changes paused running alt f10</source>
-        <target state="translated" state-qualifier="leveraged-mt">bearbeiten und fortfahren debuggen änderungen übernehmen anwenden angehalten laufend</target>
+        <target state="translated">bearbeiten und fortfahren debuggen änderungen übernehmen anwenden angehalten laufend</target>
         <note>Settings' search: the words that find the row “Hot Reload when debugging (Edit and Continue)”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="HotReloadWords">
         <source>hot reload dotnet watch run apply changes on save running without debugging</source>
-        <target state="translated" state-qualifier="leveraged-mt">ausführen änderungen anwenden übernehmen beim speichern laufend ohne debuggen dotnet</target>
+        <target state="translated">ausführen änderungen anwenden übernehmen beim speichern laufend ohne debuggen dotnet</target>
         <note>Settings' search: the words that find the row “Hot Reload when running (dotnet watch)”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="HotReloadOnSaveWords">
         <source>hot reload save apply changes debug edit and continue</source>
-        <target state="translated" state-qualifier="leveraged-mt">speichern änderungen anwenden übernehmen debuggen bearbeiten und fortfahren</target>
+        <target state="translated">speichern änderungen anwenden übernehmen debuggen bearbeiten und fortfahren</target>
         <note>Settings' search: the words that find the row “Apply changes when a file is saved”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="XamlHotReloadOnSaveWords">
         <source>hot reload xaml axaml save apply changes running app avalonia wpf windows forms winforms designer design run debug</source>
-        <target state="translated" state-qualifier="leveraged-mt">speichern änderungen anwenden übernehmen laufende app formular designer entwurf ausführen debuggen</target>
+        <target state="translated">speichern änderungen anwenden übernehmen laufende app formular designer entwurf ausführen debuggen</target>
         <note>Settings' search: the words that find the row “Apply XAML and form design changes to the running app when their file is saved”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RestartOnRudeEditWords">
         <source>hot reload rude edit restart ask always never dotnet watch</source>
-        <target state="translated" state-qualifier="leveraged-mt">nicht unterstützte änderung neu starten neustart fragen immer nie dotnet</target>
+        <target state="translated">nicht unterstützte änderung neu starten neustart fragen immer nie dotnet</target>
         <note>Settings' search: the words that find the row “Always restart for a change it cannot apply”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsWords">
         <source>debugger debug stop stopped breakpoint hit exception step paused front foreground activate focus raise bring window attention bounce dock taskbar flash</source>
-        <target state="translated" state-qualifier="leveraged-mt">debugger debuggen anhalten angehalten haltepunkt erreicht ausnahme schritt pausiert vordergrund aktivieren fokus fenster aufmerksamkeit hüpfen dock taskleiste blinken</target>
+        <target state="translated">debugger debuggen anhalten angehalten haltepunkt erreicht ausnahme schritt pausiert vordergrund aktivieren fokus fenster aufmerksamkeit hüpfen dock taskleiste blinken</target>
         <note>Settings' search: the words that find the row “When the debugger stops”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowElapsedAtStopsWords">
         <source>perftips perf tips elapsed time timing duration milliseconds ms since last stop step breakpoint debugger performance</source>
-        <target state="translated" state-qualifier="leveraged-mt">leistungstipps verstrichene zeit zeitmessung dauer millisekunden seit letzter halt schritt haltepunkt debugger leistung</target>
+        <target state="translated">leistungstipps verstrichene zeit zeitmessung dauer millisekunden seit letzter halt schritt haltepunkt debugger leistung</target>
         <note>Settings' search: the words that find the row “Show how long the program ran at each stop”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GreyCodeAheadWords">
         <source>debugger stop branch branches ahead predict prediction dead unreachable grey gray fade faded if else switch condition values ahead inline</source>
-        <target state="translated" state-qualifier="leveraged-mt">debugger halt zweig zweige verzweigung voraus vorhersage vorhersagen toter code unerreichbar grau ausgegraut abgeblendet bedingung werte</target>
+        <target state="translated">debugger halt zweig zweige verzweigung voraus vorhersage vorhersagen toter code unerreichbar grau ausgegraut abgeblendet bedingung werte</target>
         <note>Settings' search: the words that find the row “Grey the code a stop won't run”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SymbolServersWords">
         <source>debugger symbols pdb symbol server download library libraries package nuget microsoft source link decompile</source>
-        <target state="translated" state-qualifier="leveraged-mt">debugger symbole symbolserver herunterladen bibliothek bibliotheken paket quelllink dekompilieren</target>
+        <target state="translated">debugger symbole symbolserver herunterladen bibliothek bibliotheken paket quelllink dekompilieren</target>
         <note>Settings' search: the words that find the row “Download symbols from symbol servers”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SymbolServerAddressesWords">
         <source>debugger symbols pdb symbol server servers address url msdl nuget</source>
-        <target state="translated" state-qualifier="leveraged-mt">debugger symbole symbolserver server adresse adressen</target>
+        <target state="translated">debugger symbole symbolserver server adresse adressen</target>
         <note>Settings' search: the words that find the row “Symbol servers”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="JustMyCodeWords">
         <source>debugger step into library libraries framework external code user code decompile decompiled source link symbols jmc</source>
-        <target state="translated" state-qualifier="leveraged-mt">nur eigenen code debugger einzelschritt bibliothek bibliotheken framework externer code benutzercode dekompilieren dekompiliert symbole</target>
+        <target state="translated">nur eigenen code debugger einzelschritt bibliothek bibliotheken framework externer code benutzercode dekompilieren dekompiliert symbole</target>
         <note>Settings' search: the words that find the row “Just My Code”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ProfileAsyncOperationsWords">
         <source>profiler profile async await task tasks operations awaits continuation</source>
-        <target state="translated" state-qualifier="leveraged-mt">profiler profile async await task tasks operations awaits continuation profil erstellen asynchron asynchrone vorgang vorgänge messen warten fortsetzung</target>
+        <target state="translated">profiler profile async await task tasks operations awaits continuation profil erstellen asynchron asynchrone vorgang vorgänge messen warten fortsetzung</target>
         <note>Settings' search: the words that find the row “Profile async operations”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RecordCallsWords">
         <source>debugger step back debugging timeline record recording calls moments history past</source>
-        <target state="translated" state-qualifier="leveraged-mt">debugger step back debugging timeline record recording calls moments history past schritt zurück zeitachse aufzeichnen aufzeichnung aufrufe verlauf</target>
+        <target state="translated">debugger step back debugging timeline record recording calls moments history past schritt zurück zeitachse aufzeichnen aufzeichnung aufrufe verlauf</target>
         <note>Settings' search: the words that find the row “Record calls”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondWords">
         <source>debugger step back recording limit calls per second busy loop left out method</source>
-        <target state="translated" state-qualifier="leveraged-mt">debugger step back recording limit calls per second busy loop left out method grenze aufrufe pro sekunde schleife ausgelassen methode</target>
+        <target state="translated">debugger step back recording limit calls per second busy loop left out method grenze aufrufe pro sekunde schleife ausgelassen methode</target>
         <note>Settings' search: the words that find the row “Calls recorded per method”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AskBeforeRerunWords">
         <source>run debug profile again rerun restart running already stop confirm ask prompt question one copy instance accidental</source>
-        <target state="translated" state-qualifier="leveraged-mt">ausführen debuggen profil erstellen erneut wieder neu starten läuft bereits beenden bestätigen fragen nachfragen rückfrage instanz versehentlich</target>
+        <target state="translated">ausführen debuggen profil erstellen erneut wieder neu starten läuft bereits beenden bestätigen fragen nachfragen rückfrage instanz versehentlich</target>
         <note>Settings' search: the words that find the row “Ask before stopping a running configuration to start it again”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ConsoleBufferKbWords">
         <source>console cycle buffer size output limit lines run debug build kb</source>
-        <target state="translated" state-qualifier="leveraged-mt">konsole ringpuffer puffer größe ausgabe grenze zeilen ausführen debuggen build</target>
+        <target state="translated">konsole ringpuffer puffer größe ausgabe grenze zeilen ausführen debuggen build</target>
         <note>Settings' search: the words that find the row “Console buffer size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ConsoleFontSizeWords">
         <source>console output font size text zoom larger smaller run build debug tests logs aspire containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">konsole ausgabe schriftgrad schriftgröße text zoom größer kleiner ausführen build debuggen tests protokolle container</target>
+        <target state="translated">konsole ausgabe schriftgrad schriftgröße text zoom größer kleiner ausführen build debuggen tests protokolle container</target>
         <note>Settings' search: the words that find the row “Console font size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DownloadJsonSchemasWords">
@@ -2009,17 +2009,17 @@
       </trans-unit>
       <trans-unit id="TerminalFontSizeWords">
         <source>font size shell</source>
-        <target state="translated" state-qualifier="leveraged-mt">schriftgrad schriftgröße schrift größe shell terminal</target>
+        <target state="translated">schriftgrad schriftgröße schrift größe shell terminal</target>
         <note>Settings' search: the words that find the row “Font size”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TerminalFontFamilyWords">
         <source>font family typeface monospace monospaced shell</source>
-        <target state="translated" state-qualifier="leveraged-mt">schriftart schriftfamilie schrift nichtproportional festbreite shell terminal</target>
+        <target state="translated">schriftart schriftfamilie schrift nichtproportional festbreite shell terminal</target>
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TerminalShellWords">
         <source>shell zsh bash powershell program</source>
-        <target state="translated" state-qualifier="leveraged-mt">shell-pfad shell pfad programm</target>
+        <target state="translated">shell-pfad shell pfad programm</target>
         <note>Settings' search: the words that find the row “Shell path”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GodotExecutableWords">
@@ -2049,17 +2049,17 @@
       </trans-unit>
       <trans-unit id="TerminalCopyOnSelectionWords">
         <source>copy selection clipboard mouse drag word</source>
-        <target state="translated" state-qualifier="leveraged-mt">kopieren auswahl markieren zwischenablage maus ziehen wort</target>
+        <target state="translated">kopieren auswahl markieren zwischenablage maus ziehen wort</target>
         <note>Settings' search: the words that find the row “Copy on selection”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorBlinkingWords">
         <source>cursor caret blink blinking</source>
-        <target state="translated" state-qualifier="leveraged-mt">cursor blinken blinkend</target>
+        <target state="translated">cursor blinken blinkend</target>
         <note>Settings' search: the words that find the row “Cursor blinking”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorStyleWords">
         <source>cursor caret type style shape block line bar underline</source>
-        <target state="translated" state-qualifier="leveraged-mt">cursor art stil form block balken strich linie unterstrich</target>
+        <target state="translated">cursor art stil form block balken strich linie unterstrich</target>
         <note>Settings' search: the words that find the row “Cursor style”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsWords">
@@ -2074,22 +2074,22 @@
       </trans-unit>
       <trans-unit id="OpenDiffsInWords">
         <source>diff diffs show diff compare with revision branch commit log files window tab editor separate git vcs</source>
-        <target state="translated" state-qualifier="leveraged-mt">diff diffs diff anzeigen vergleichen revision branch commit verlauf dateien fenster registerkarte editor separat getrennt versionskontrolle</target>
+        <target state="translated">diff diffs diff anzeigen vergleichen revision branch commit verlauf dateien fenster registerkarte editor separat getrennt versionskontrolle</target>
         <note>Settings' search: the words that find the row “Open diffs in”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DiffHighlightingWords">
         <source>diff highlight highlighting differences words characters lines inline changed git vcs</source>
-        <target state="translated" state-qualifier="leveraged-mt">diff hervorheben hervorhebung unterschiede wörter zeichen zeilen inline geändert versionskontrolle</target>
+        <target state="translated">diff hervorheben hervorhebung unterschiede wörter zeichen zeilen inline geändert versionskontrolle</target>
         <note>Settings' search: the words that find the row “Highlighting differences”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DiffSoftWrapWords">
         <source>diff merge soft wrap wrapping wrapped long lines conflicts git vcs</source>
-        <target state="translated" state-qualifier="leveraged-mt">diff merge automatischer zeilenumbruch umbrechen umbruch umgebrochen lange zeilen konflikte zusammenführen versionskontrolle</target>
+        <target state="translated">diff merge automatischer zeilenumbruch umbrechen umbruch umgebrochen lange zeilen konflikte zusammenführen versionskontrolle</target>
         <note>Settings' search: the words that find the row “Soft-wrap diffs and merges”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutWords">
         <source>checkout check out switch branch revision uncommitted changes local modifications stash shelve discard bring carry keep smart git vcs</source>
-        <target state="translated" state-qualifier="leveraged-mt">auschecken wechseln branch revision nicht committete änderungen lokale änderungen stash stashen verwerfen mitnehmen behalten versionskontrolle</target>
+        <target state="translated">auschecken wechseln branch revision nicht committete änderungen lokale änderungen stash stashen verwerfen mitnehmen behalten versionskontrolle</target>
         <note>Settings' search: the words that find the row “Uncommitted changes at a checkout”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldFileHeaderWords">
@@ -2439,17 +2439,17 @@
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsComeForwardChoice">
         <source>Bring Passenger to the front</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger in den Vordergrund bringen</target>
+        <target state="translated">Passenger in den Vordergrund bringen</target>
         <note>Settings | When the debugger stops: the name of the choice ComeForward.</note>
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsAskForAttentionChoice">
         <source>Ask for attention</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufmerksamkeit anfordern</target>
+        <target state="translated">Aufmerksamkeit anfordern</target>
         <note>Settings | When the debugger stops: the name of the choice AskForAttention.</note>
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsNothingChoice">
         <source>Nothing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts</target>
+        <target state="translated">Nichts</target>
         <note>Settings | When the debugger stops: the name of the choice Nothing.</note>
       </trans-unit>
       <trans-unit id="WebRuntimeFromLockfileChoice">
@@ -2489,47 +2489,47 @@
       </trans-unit>
       <trans-unit id="TerminalCursorStyleBlockChoice">
         <source>Block</source>
-        <target state="translated" state-qualifier="leveraged-mt">Block</target>
+        <target state="translated">Block</target>
         <note>Settings | Cursor style: the name of the choice Block.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorStyleBarChoice">
         <source>Line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linie</target>
+        <target state="translated">Linie</target>
         <note>Settings | Cursor style: the name of the choice Bar.</note>
       </trans-unit>
       <trans-unit id="TerminalCursorStyleUnderlineChoice">
         <source>Underline</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unterstrich</target>
+        <target state="translated">Unterstrich</target>
         <note>Settings | Cursor style: the name of the choice Underline.</note>
       </trans-unit>
       <trans-unit id="OpenDiffsInTabChoice">
         <source>An editor tab</source>
-        <target state="translated" state-qualifier="leveraged-mt">Editor-Registerkarte</target>
+        <target state="translated">In einer Editor-Registerkarte</target>
         <note>Settings | Open diffs in: the name of the choice Tab.</note>
       </trans-unit>
       <trans-unit id="OpenDiffsInWindowChoice">
         <source>A separate window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Separates Fenster</target>
+        <target state="translated">In einem separaten Fenster</target>
         <note>Settings | Open diffs in: the name of the choice Window.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutAskChoice">
         <source>Ask</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fragen</target>
+        <target state="translated">Fragen</target>
         <note>Settings | Uncommitted changes at a checkout: the name of the choice Ask.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutBringChoice">
         <source>Bring them along</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mitnehmen</target>
+        <target state="translated">Mitnehmen</target>
         <note>Settings | Uncommitted changes at a checkout: the name of the choice Bring.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutStashAndReturnChoice">
         <source>Stash them, unstashed on return</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stashen, bei Rückkehr wieder anwenden</target>
+        <target state="translated">Stashen, bei Rückkehr wieder anwenden</target>
         <note>Settings | Uncommitted changes at a checkout: the name of the choice StashAndReturn.</note>
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutStashChoice">
         <source>Stash them</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stashen</target>
+        <target state="translated">Stashen</target>
         <note>Settings | Uncommitted changes at a checkout: the name of the choice Stash.</note>
       </trans-unit>
       <trans-unit id="UnitSeconds">
@@ -2549,17 +2549,17 @@
       </trans-unit>
       <trans-unit id="UnitKilobytes">
         <source>KB</source>
-        <target state="translated" state-qualifier="leveraged-mt">KB</target>
+        <target state="translated">KB</target>
         <note>Settings: the unit after a number of kilobytes (Console buffer).</note>
       </trans-unit>
       <trans-unit id="UnitASecond">
         <source>a second</source>
-        <target state="translated" state-qualifier="leveraged-mt">pro Sekunde</target>
+        <target state="translated">pro Sekunde</target>
         <note>Settings: the unit after a number of calls each method records a second (Calls recorded per method).</note>
       </trans-unit>
       <trans-unit id="SameAsEditor">
         <source>Same as the editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie im Editor</target>
+        <target state="translated">Wie im Editor</target>
         <note>Settings: the choice of a font or size that follows the editor's (the terminal's font, the consoles' size).</note>
       </trans-unit>
       <trans-unit id="LookWords">
@@ -2609,32 +2609,32 @@
       </trans-unit>
       <trans-unit id="BrowserLabel">
         <source>Browser</source>
-        <target state="translated" state-qualifier="leveraged-mt">Browser</target>
+        <target state="translated">Browser</target>
         <note>Settings row label: Browser (Settings | Build, Run and Debug | Run, and Edit Configurations' row of the same).</note>
       </trans-unit>
       <trans-unit id="BrowserWords">
         <source>browser browsers chrome edge firefox safari chromium brave open page url launch web app blazor webassembly wasm debug debugger</source>
-        <target state="translated" state-qualifier="leveraged-mt">browser webbrowser öffnen seite adresse starten web app debuggen debugger</target>
+        <target state="translated">browser webbrowser öffnen seite adresse starten web app debuggen debugger</target>
         <note>Settings' search: the words that find the row “Browser”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TurnOn">
         <source>Turn On</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einschalten</target>
+        <target state="translated">Einschalten</target>
         <note>A first-time question's answer that turns what it asks about on (Test Continuously?, Tidy C# Files as You Save?).</note>
       </trans-unit>
       <trans-unit id="NotNow">
         <source>Not Now</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht jetzt</target>
+        <target state="translated">Nicht jetzt</target>
         <note>A first-time question's answer that leaves what it asks about off for now.</note>
       </trans-unit>
       <trans-unit id="ContinuousTestingTitle">
         <source>Test Continuously?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kontinuierlich testen?</target>
+        <target state="translated">Kontinuierlich testen?</target>
         <note>The first-time question asked as tests first run in a repository: its title.</note>
       </trans-unit>
       <trans-unit id="ContinuousTestingAsked">
         <source>Passenger can build this repository's tests in a folder of its own as you save, and run again only the tests that run what changed, each line showing whether its tests pass. It takes a little more memory than the tests take, and tests that write to a database, files or containers do so at each save. {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger kann die Tests dieses Repositorys beim Speichern in einem eigenen Ordner erstellen und nur die Tests erneut ausführen, die das Geänderte ausführen; jede Zeile zeigt dabei, ob ihre Tests bestehen. Das braucht etwas mehr Arbeitsspeicher als die Tests selbst, und Tests, die in eine Datenbank, in Dateien oder in Container schreiben, tun das bei jedem Speichern. Unter {place} kannst du dies später ändern.</target>
+        <target state="translated">Passenger kann die Tests dieses Repositorys beim Speichern in einem eigenen Ordner erstellen und nur die Tests erneut ausführen, die den geänderten Code durchlaufen. Jede Zeile zeigt dabei, ob ihre Tests bestehen. Das braucht etwas mehr Arbeitsspeicher als die Tests selbst, und Tests, die in eine Datenbank, in Dateien oder in Container schreiben, tun das bei jedem Speichern. Unter {place} kannst du dies später ändern.</target>
         <note>The first-time question Test Continuously?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Unit Tests).</note>
       </trans-unit>
       <trans-unit id="SaveFormattingTitle">
@@ -2649,32 +2649,32 @@
       </trans-unit>
       <trans-unit id="RunWithHotReloadTitle">
         <source>Run with Hot Reload?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit Hot Reload ausführen?</target>
+        <target state="translated">Mit Hot Reload ausführen?</target>
         <note>The first-time question asked at the first Run or Debug in a repository of a program Hot Reload reaches: its title.</note>
       </trans-unit>
       <trans-unit id="RunWithHotReloadAsked">
         <source>Passenger can run your programs with Hot Reload: a save applies your changes to the program as it runs, without starting it again, and a change it cannot apply starts it again. Debugging applies them as it always does. It applies to Run in every folder, and {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger kann deine Programme mit Hot Reload ausführen: Beim Speichern werden deine Änderungen auf das laufende Programm angewendet, ohne es neu zu starten, und eine Änderung, die nicht angewendet werden kann, startet es neu. Beim Debuggen werden sie wie immer angewendet. Dies gilt für „Ausführen“ in jedem Ordner, und unter {place} kannst du es später ändern.</target>
+        <target state="translated">Passenger kann deine Programme mit Hot Reload ausführen: Beim Speichern werden deine Änderungen auf das laufende Programm angewendet, ohne es neu zu starten, und eine Änderung, die nicht angewendet werden kann, startet es neu. Beim Debuggen werden sie wie immer angewendet. Dies gilt für „Ausführen“ in jedem Ordner, und unter {place} kannst du es später ändern.</target>
         <note>The first-time question Run with Hot Reload?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Hot Reload).</note>
       </trans-unit>
       <trans-unit id="RunWithHotReloadYes">
         <source>Run with Hot Reload</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit Hot Reload ausführen</target>
+        <target state="translated">Mit Hot Reload ausführen</target>
         <note>The first-time question Run with Hot Reload?: its answer that turns it on and runs.</note>
       </trans-unit>
       <trans-unit id="CommitSigningTitle">
         <source>Sign Your Commits?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Deine Commits signieren?</target>
+        <target state="translated">Deine Commits signieren?</target>
         <note>The first-time question asked at the first commit git's configuration signs nothing of: its title.</note>
       </trans-unit>
       <trans-unit id="CommitSigningAsked">
         <source>Git signs none of your commits, and a signature shows a commit is yours.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt.</target>
+        <target state="translated">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt.</target>
         <note>The first-time question Sign Your Commits?: its words where no key was found.</note>
       </trans-unit>
       <trans-unit id="CommitSigningYes">
         <source>Set Up…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einrichten…</target>
+        <target state="translated">Einrichten…</target>
         <note>The first-time question Sign Your Commits?: its answer that opens Commit Signing…</note>
       </trans-unit>
       <trans-unit id="GodotScriptEditorTitle">
@@ -2694,27 +2694,27 @@
       </trans-unit>
       <trans-unit id="DecidedByEditorConfig">
         <source>{label}: this file's .editorconfig sets {set}, which every save follows.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{label}: Die .editorconfig dieser Datei legt {set} fest, woran sich jedes Speichern hält.</target>
+        <target state="translated">{label}: Die .editorconfig dieser Datei legt {set} fest, woran sich jedes Speichern hält.</target>
         <note>A first-time question (Tidy C# Files as You Save?): under it, in place of a setting's box, why the setting is not its to choose; {label} the setting's row, {set} the .editorconfig line as key = value.</note>
       </trans-unit>
       <trans-unit id="OpenFolderToChoose">
         <source>Open a folder to choose this for its repository</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffne einen Ordner, um dies für sein Repository festzulegen</target>
+        <target state="translated">Öffne einen Ordner, um dies für sein Repository festzulegen</target>
         <note>Settings: why a first-time question's row (Test continuously) is greyed while the window has no folder open.</note>
       </trans-unit>
       <trans-unit id="CommitSigningWhere">
         <source>your global git config ({file}) or this repository's own (.git/config)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Deiner globalen Git-Konfiguration ({file}) oder der dieses Repositorys (.git/config)</target>
+        <target state="translated">deiner globalen Git-Konfiguration ({file}) oder der dieses Repositorys (.git/config)</target>
         <note>The first-time question Sign Your Commits?: where Set Up… may set signing, {file} the global git config's path.</note>
       </trans-unit>
       <trans-unit id="CommitSigningNoKey">
         <source>Git signs none of your commits, and a signature shows a commit is yours. Passenger found no SSH or GPG key of yours: make one with ssh-keygen -t ed25519, then Set Up… signs your commits with it, set in {where}, as you choose there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt. Passenger hat keinen SSH- oder GPG-Schlüssel von dir gefunden: Erstelle einen mit ssh-keygen -t ed25519; „Einrichten…“ signiert deine Commits dann damit und legt dies in {where} fest, wie du es dort wählst.</target>
+        <target state="translated">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt. Passenger hat keinen SSH- oder GPG-Schlüssel von dir gefunden: Erstelle einen mit ssh-keygen -t ed25519; „Einrichten…“ signiert deine Commits dann damit und legt dies in {where} fest, wie du es dort wählst.</target>
         <note>The first-time question Sign Your Commits?: its words where no key of the person's was found; {where} is CommitSigningWhere.</note>
       </trans-unit>
       <trans-unit id="CommitSigningKey">
         <source>Git signs none of your commits, and a signature shows a commit is yours. Passenger found your {kind, select, ssh {SSH} other {GPG}} key {key}: Set Up… signs your commits with it, set in {where}, as you choose there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt. Passenger hat deinen {kind, select, ssh {SSH-Schlüssel} other {GPG-Schlüssel}} {key} gefunden: „Einrichten…“ signiert deine Commits damit und legt dies in {where} fest, wie du es dort wählst.</target>
+        <target state="translated">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt. Passenger hat deinen {kind, select, ssh {SSH-Schlüssel} other {GPG-Schlüssel}} {key} gefunden: „Einrichten…“ signiert deine Commits damit und legt dies in {where} fest, wie du es dort wählst.</target>
         <note>The first-time question Sign Your Commits?: its words naming the key found, {kind} ssh or gpg, {key} the key as shown; {where} is CommitSigningWhere.</note>
       </trans-unit>
       <trans-unit id="SettingsTitle">
@@ -2894,22 +2894,22 @@
       </trans-unit>
       <trans-unit id="OpenBuildWindowOnBuildLabel">
         <source>Open the Build window as a build starts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fenster „Build“ beim Start eines Builds öffnen</target>
+        <target state="translated">Fenster „Build“ beim Start eines Builds öffnen</target>
         <note>Settings row label: Open the Build window as a build starts (Build, Run and Debug | Build).</note>
       </trans-unit>
       <trans-unit id="OpenBuildWindowOnBuildWords">
         <source>build tool window open progress view start explicitly invoked solution rebuild clean toolset presentation</source>
-        <target state="translated" state-qualifier="leveraged-mt">build erstellen toolfenster fenster öffnen fortschritt ansicht start starten ausdrücklich projektmappe neu erstellen bereinigen anzeigen</target>
+        <target state="translated">build erstellen toolfenster fenster öffnen fortschritt ansicht start starten ausdrücklich projektmappe neu erstellen bereinigen anzeigen</target>
         <note>Settings' search: the words that find the row “Open the Build window as a build starts”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenBuildWindowOnImplicitBuildLabel">
         <source>Open it too for the build before Run, Debug or Profile</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auch für den Build vor „Ausführen“, „Debuggen“ oder „Profil erstellen“ öffnen</target>
+        <target state="translated">Auch für den Build vor „Ausführen“, „Debuggen“ oder „Profil erstellen“ öffnen</target>
         <note>Settings row label: Open it too for the build before Run, Debug or Profile (Build, Run and Debug | Build).</note>
       </trans-unit>
       <trans-unit id="OpenBuildWindowOnImplicitBuildWords">
         <source>build tool window open progress view start implicitly run debug profile before launch toolset presentation</source>
-        <target state="translated" state-qualifier="leveraged-mt">build erstellen toolfenster fenster öffnen fortschritt ansicht implizit automatisch ausführen debuggen profil erstellen profiler vor dem start starten</target>
+        <target state="translated">build erstellen toolfenster fenster öffnen fortschritt ansicht implizit automatisch ausführen debuggen profil erstellen profiler vor dem start starten</target>
         <note>Settings' search: the words that find the row “Open it too for the build before Run, Debug or Profile”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="NodeInterpreterLabel">
@@ -2934,22 +2934,22 @@
       </trans-unit>
       <trans-unit id="ShowBuildResultsAlwaysChoice">
         <source>Always</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immer</target>
+        <target state="translated">Immer</target>
         <note>Settings | Show the Build window's results: the name of the choice Always.</note>
       </trans-unit>
       <trans-unit id="ShowBuildResultsForWarningsOrErrorsChoice">
         <source>Only with errors or warnings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur bei Fehlern oder Warnungen</target>
+        <target state="translated">Nur bei Fehlern oder Warnungen</target>
         <note>Settings | Show the Build window's results: the name of the choice ForWarningsOrErrors.</note>
       </trans-unit>
       <trans-unit id="ShowBuildResultsForErrorsChoice">
         <source>Only with errors</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur bei Fehlern</target>
+        <target state="translated">Nur bei Fehlern</target>
         <note>Settings | Show the Build window's results: the name of the choice ForErrors.</note>
       </trans-unit>
       <trans-unit id="ShowBuildResultsNeverChoice">
         <source>Never</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nie</target>
+        <target state="translated">Nie</target>
         <note>Settings | Show the Build window's results: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsUpperChoice">
