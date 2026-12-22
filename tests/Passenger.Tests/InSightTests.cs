@@ -113,6 +113,39 @@ public sealed class InSightTests : IDisposable
             Ui.Settle();
         }
 
+        Flow.Step("rows come or gone above a tree's view leave it on the rows it shows, a view at the top staying there", () =>
+        {
+            // As a solution's projects are read again: rows taken out and put in as one change each.
+            TreeRows<Row> rows = [];
+            rows.InsertRange(0, Enumerable.Range(0, 60).Select(at => new Row(at)));
+            TreeList tree = new() { ItemsSource = rows };
+            Window own = new() { Width = 300, Height = 200, Content = tree };
+            own.Show();
+            Ui.Settle();
+            tree.SelectedIndex = 30;
+            Ui.Settle();
+            double stood = PlaceOf(30);
+            foreach ((string change, Action make) in ((string, Action)[])[("four rows gone", () => rows.RemoveRange(7, 4)), ("two rows come", () => rows.InsertRange(7, [new Row(100), new Row(101)])),
+                ("both at once", () => { rows.RemoveRange(2, 3); rows.InsertRange(2, [new Row(102)]); }), ("rows come below", () => rows.InsertRange(rows.Count, [new Row(103)]))])
+            {
+                make();
+                Ui.Settle();
+                Assert.True(Math.Abs(PlaceOf(30) - stood) < 1, $"With {change} the row chosen stands at {PlaceOf(30):0.#}, where it stood at {stood:0.#}: the view shows other rows");
+            }
+            // None chosen, which a list scrolls to as its place among the rows changes.
+            tree.SelectedIndex = -1;
+            tree.Scroll!.Offset = default;
+            Ui.Settle();
+            rows.InsertRange(0, [new Row(104)]);
+            Ui.Settle();
+            Assert.True(tree.Scroll.Offset.Y == 0, $"A row come first in a tree at its top left it scrolled to {tree.Scroll.Offset.Y:0.#}, the row out of sight");
+            own.Close();
+            Ui.Settle();
+
+            double PlaceOf(int number) => rows.FirstOrDefault(r => r.Number == number) is { } row && tree.ContainerFromItem(row) is { } shown
+                ? shown.TranslatePoint(default, tree)!.Value.Y : double.NaN;
+        });
+
         Flow.Step("a table's chosen row stays in sight as the table's room shrinks", () =>
         {
             TableColumn<int>[] columns = [new(ContainerWords.StatsContainer, day => $"day {day}")];
@@ -131,6 +164,20 @@ public sealed class InSightTests : IDisposable
             own.Close();
             Ui.Settle();
         });
+    }
+
+    /// <summary>A tree's row of its number alone.</summary>
+    private sealed class Row(int number) : ITreeRow
+    {
+        public int Number => number;
+
+        public int Depth => 0;
+
+        public bool Expands => false;
+
+        public bool IsExpanded => false;
+
+        public override string ToString() => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"row {number}");
     }
 
     /// <summary>Puts the caret on a line near the editor's foot, the view at the text's start.</summary>
