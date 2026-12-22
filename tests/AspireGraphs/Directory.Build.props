@@ -6,7 +6,12 @@
        the packages its frameworks bring (Microsoft.Extensions.*), which a net10.0 AppHost asks at versions above its
        framework's. An AppHost's project references take no part in its restore, so an AppHost's graph is its package's
        alone, and the starter's web frontend's is ServiceDefaults'. Built as empty libraries, never run, under none of the
-       repo's rules, which are for Passenger's code. -->
+       repo's rules, which are for Passenger's code.
+
+       A restore warns here that YamlDotNet 18.1.0 is vulnerable (NU1903, GHSA-r5w3-c3gf-w53h), as Aspire.Hosting names it.
+       No other version is pinned: the cache would then hold that one alone, and the AppHosts the tests write, which take
+       what Aspire names, would restore no longer (NU1101). The warning goes with an Aspire that names 18.1.2 or later;
+       Passenger carries no YamlDotNet. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <OutputType>Library</OutputType>
