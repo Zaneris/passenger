@@ -552,12 +552,8 @@ public sealed class TestRun : IAsyncDisposable
     /// names the language servers' folders whether or not it was ever made.</summary>
     private static string[] StatesUnder(string root)
     {
-        if (!Directory.Exists(root))
-        {
-            return [];
-        }
         EnumerationOptions deep = new() { RecurseSubdirectories = true, MaxRecursionDepth = 2, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
-        string[] folders = [root, .. Directory.EnumerateDirectories(root, "*", deep)];
+        string[] folders = [root, .. TestFolders.WhileThere(() => Directory.EnumerateDirectories(root, "*", deep))];
         return [.. folders, .. folders.Select(folder => Path.Combine(folder, "cache"))];
     }
 }
@@ -1055,7 +1051,7 @@ public static class RunFiles
         }
         // Links passed over: one to a folder above (a test of a walk going round the tree) has the walk go round for good.
         EnumerationOptions under = new() { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint };
-        foreach (string program in Directory.EnumerateFiles(folder, "*.cs", under))
+        foreach (string program in TestFolders.WhileThere(() => Directory.EnumerateFiles(folder, "*.cs", under)))
         {
             string name = $"{Path.GetFileNameWithoutExtension(program)}-{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(program.ToUpperInvariant())))}";
             if (made.Contains(name))
@@ -1258,6 +1254,22 @@ public static class TestFolders
         {
             throw new IOException($"The test's folders could not all be removed, so the next run finds them: {string.Join("; ", held.Select(e => e.Message))}", held[0]);
         }
+    }
+
+    /// <summary>What a walk of a folder reads while it is there, none of a folder that is not: test processes starting at one
+    /// moment each take an ended run's folder, so one goes under another's walk of it.</summary>
+    internal static List<string> WhileThere(Func<IEnumerable<string>> walk)
+    {
+        List<string> read = [];
+        try
+        {
+            read.AddRange(walk());
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // Gone: what was read of it stands.
+        }
+        return read;
     }
 
     /// <summary>A folder removed, waiting up to 30 s for what holds it to let go; one still held is named on Windows with
