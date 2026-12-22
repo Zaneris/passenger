@@ -401,7 +401,7 @@ pointer's "never" is a rule.
   `ListHearing`, a list's choice moved from its field `ListKeys.ChosenSaid`; a dialog has its own), what takes the keys, a
   press or a choice has a name (`HeardFaults`), a field's its `FormRows.Label`, a row's box is said by `RowPeer.Ticks`, a control drawing its own text through `AccessibleTextPeer`, a
   peer's change through `PeerChanges.Tell`; every tree is a `TreeList` taken by `TreeKeys.Attach`; a row that matters stays in sight as its view shrinks by
-  `HeldInSight` (a list's by `ChosenInSight`); what says a theme's default follows `Themes.FollowDefaults`; motion, contrast and
+  `HeldInSight` (a list's by `ChosenInSight`), and a tree on the rows it shows as others come or go above (`TreeList`); what says a theme's default follows `Themes.FollowDefaults`; motion, contrast and
   screen readers are read only through `SystemMotion`, `SystemContrast` and `ScreenReaders`; the person is called only
   through `MainWindow.CallPerson`.
 - **Editors.** `EditorArea`: a file in two windows is one `OpenDocument`; a file opens through
