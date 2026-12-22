@@ -439,7 +439,7 @@
       </trans-unit>
       <trans-unit id="FormatOnTypeLabel">
         <source>Format a statement on ';' and a block on '''}'''</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anweisung bei ';' und Block bei '''}''' formatieren</target>
+        <target state="translated">Anweisung bei ';' und Block bei '''}''' formatieren</target>
         <note>Settings row label: FormatOnType.</note>
       </trans-unit>
       <trans-unit id="XamlWorkspaceLabel">
@@ -464,102 +464,102 @@
       </trans-unit>
       <trans-unit id="SolutionWideAnalysisLabel">
         <source>Solution-wide analysis</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenweite Analyse</target>
+        <target state="translated">Projektmappenweite Analyse</target>
         <note>Settings row label: SolutionWideAnalysis.</note>
       </trans-unit>
       <trans-unit id="SolutionWideAnalysisNote">
         <source>Every C# file's errors and warnings, open or not, are listed in Problems' Solution tab as the code changes, without a build. The language server analyzes the whole solution for it, which in a large solution takes more processor time and memory; off, it analyzes the open files alone. The status bar's analysis icon turns it on and off too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Fehler und Warnungen jeder C#-Datei, ob geöffnet oder nicht, werden bei jeder Codeänderung ohne Build auf der Registerkarte „Projektmappe“ von „Probleme“ aufgeführt. Der Sprachserver analysiert dafür die ganze Projektmappe, was in einer großen Projektmappe mehr Prozessorzeit und Arbeitsspeicher kostet; ausgeschaltet analysiert er nur die geöffneten Dateien. Das Analysesymbol der Statusleiste schaltet dies ebenfalls ein und aus.</target>
+        <target state="translated">Im Fenster „Probleme“ zeigt die Registerkarte „Projektmappe“ die Fehler und Warnungen aller C#-Dateien, ob geöffnet oder nicht. Die Liste wird bei jeder Codeänderung aktualisiert, ohne Build. Der Sprachserver analysiert dafür die ganze Projektmappe, was in einer großen Projektmappe mehr Prozessorzeit und Arbeitsspeicher kostet. Ist die Einstellung ausgeschaltet, analysiert er nur die geöffneten Dateien. Das Analysesymbol der Statusleiste schaltet sie ebenfalls ein und aus.</target>
         <note>Settings row note: SolutionWideAnalysis.</note>
       </trans-unit>
       <trans-unit id="MarkFixesLabel">
         <source>Show a light bulb beside the caret's line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine Glühbirne neben der Zeile des Cursors anzeigen</target>
+        <target state="translated">Glühbirne neben der Zeile des Cursors anzeigen</target>
         <note>Settings row label: MarkFixes; the bulb shows in the editor's gutter, left of the line numbers. Its choices say which lines it shows at.</note>
       </trans-unit>
       <trans-unit id="MarkFixesNote">
         <source>Once the caret rests, at its line: lit where something fixes a problem there, unlit where there are only refactorings. A click opens Show Fixes and Refactorings.</source>
-        <target state="translated" state-qualifier="leveraged-mt">An der Zeile des Cursors, sobald er ruht: leuchtend, wo etwas ein Problem der Zeile behebt, unbeleuchtet, wo es nur Refactorings gibt. Ein Klick öffnet „Korrekturen und Refactorings anzeigen“.</target>
+        <target state="translated">Erscheint neben der Zeile des Cursors, sobald er ruht: leuchtend, wenn sich dort ein Problem beheben lässt, unbeleuchtet, wenn es nur Refactorings gibt. Ein Klick öffnet „Korrekturen und Refactorings anzeigen“.</target>
         <note>Settings row note: MarkFixes, the light bulb; Show Fixes and Refactorings is an action's title, as ActionTitles' QuickFix says it.</note>
       </trans-unit>
       <trans-unit id="ParameterHintsLabel">
         <source>Show parameter name hints</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hinweise zu Parameternamen anzeigen</target>
+        <target state="translated">Hinweise zu Parameternamen anzeigen</target>
         <note>Settings row label: ParameterHints.</note>
       </trans-unit>
       <trans-unit id="FullDocumentationOnHoverLabel">
         <source>Show full C# documentation on hover</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vollständige C#-Dokumentation beim Überfahren anzeigen</target>
+        <target state="translated">Vollständige C#-Dokumentation beim Überfahren mit der Maus anzeigen</target>
         <note>Settings row label: FullDocumentationOnHover.</note>
       </trans-unit>
       <trans-unit id="TypeHintsLabel">
         <source>Show type name hints</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hinweise zu Typnamen anzeigen</target>
+        <target state="translated">Hinweise zu Typnamen anzeigen</target>
         <note>Settings row label: TypeHints.</note>
       </trans-unit>
       <trans-unit id="SignpostsLabel">
         <source>Show signposts above types and members</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wegweiser über Typen und Membern anzeigen</target>
+        <target state="translated">Wegweiser über Typen und Membern anzeigen</target>
         <note>Settings row label: Signposts.</note>
       </trans-unit>
       <trans-unit id="SignpostsNote">
         <source>A row above each C# type and member says how many places use it, what implements or overrides it, and who changed it most; a press shows them. The language server searches the solution for those on screen as typing and scrolling pause, which in a large solution takes processor time, and Git blames each open file once, again as it is saved.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine Zeile über jedem C#-Typ und -Member nennt, wie viele Stellen ihn verwenden, was ihn implementiert oder überschreibt und wer ihn am meisten geändert hat; ein Klick zeigt sie an. Der Sprachserver durchsucht die Projektmappe nach denen auf dem Bildschirm, sobald Eingabe und Bildlauf pausieren, was in einer großen Projektmappe Prozessorzeit kostet, und Git führt für jede geöffnete Datei einmal Blame aus, erneut bei jedem Speichern.</target>
+        <target state="translated">Eine Zeile über jedem C#-Typ und -Member nennt, wie viele Stellen ihn verwenden, was ihn implementiert oder überschreibt und wer ihn am meisten geändert hat. Ein Klick darauf zeigt die Einzelheiten. Sobald du nicht mehr tippst oder scrollst, durchsucht der Sprachserver die Projektmappe für die sichtbaren Typen und Member, was in einer großen Projektmappe Prozessorzeit kostet. Git führt für jede geöffnete Datei einmal Blame aus und bei jedem Speichern erneut.</target>
         <note>Settings row note: Signposts.</note>
       </trans-unit>
       <trans-unit id="SignpostUsagesLabel">
         <source>Signposts: usages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wegweiser: Verwendungen</target>
+        <target state="translated">Wegweiser: Verwendungen</target>
         <note>Settings row label: SignpostUsages.</note>
       </trans-unit>
       <trans-unit id="SignpostInheritingLabel">
         <source>Signposts: implementations and overrides</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wegweiser: Implementierungen und Überschreibungen</target>
+        <target state="translated">Wegweiser: Implementierungen und Überschreibungen</target>
         <note>Settings row label: SignpostInheriting.</note>
       </trans-unit>
       <trans-unit id="SignpostAuthorsLabel">
         <source>Signposts: authors</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wegweiser: Autoren</target>
+        <target state="translated">Wegweiser: Autoren</target>
         <note>Settings row label: SignpostAuthors.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityLabel">
         <source>Signposts: cognitive complexity</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wegweiser: kognitive Komplexität</target>
+        <target state="translated">Wegweiser: kognitive Komplexität</target>
         <note>Settings row label: SignpostComplexity.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityNote">
         <source>How hard each C# function's control flow is to follow, its branches and loops counting more the deeper they nest, beside a dot of its color; a press shows what each of its lines adds, at the line's end.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie schwer der Kontrollfluss jeder C#-Funktion zu verfolgen ist, wobei Verzweigungen und Schleifen umso mehr zählen, je tiefer sie verschachtelt sind, neben einem Punkt in ihrer Farbe; ein Klick zeigt am Zeilenende, was jede ihrer Zeilen beiträgt.</target>
+        <target state="translated">Wie schwer dem Kontrollfluss jeder C#-Funktion zu folgen ist, neben einem Punkt in der passenden Farbe. Verzweigungen und Schleifen zählen umso mehr, je tiefer sie verschachtelt sind. Ein Klick zeigt am Ende jeder Zeile, was sie beiträgt.</target>
         <note>Settings row note: SignpostComplexity.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityMinimumLabel">
         <source>Cognitive complexity: shown from</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kognitive Komplexität: angezeigt ab</target>
+        <target state="translated">Kognitive Komplexität: angezeigt ab</target>
         <note>Settings row label: SignpostComplexityMinimum.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityMinimumNote">
         <source>A function of a lower score shows none; 0 shows every function's.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine Funktion mit einem niedrigeren Wert zeigt keinen an; bei 0 zeigt ihn jede Funktion.</target>
+        <target state="translated">Bei Funktionen mit einem niedrigeren Wert wird nichts angezeigt, bei 0 der Wert jeder Funktion.</target>
         <note>Settings row note: SignpostComplexityMinimum.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityYellowFromLabel">
         <source>Cognitive complexity: yellow from</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kognitive Komplexität: gelb ab</target>
+        <target state="translated">Kognitive Komplexität: gelb ab</target>
         <note>Settings row label: SignpostComplexityYellowFrom.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityYellowFromNote">
         <source>A score from it up to red's is yellow, a lower one green.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Wert ab diesem bis zu dem für Rot ist gelb, ein niedrigerer grün.</target>
+        <target state="translated">Ab diesem Wert ist der Punkt gelb, bis der Wert für Rot erreicht ist, darunter grün.</target>
         <note>Settings row note: SignpostComplexityYellowFrom.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityRedFromLabel">
         <source>Cognitive complexity: red from</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kognitive Komplexität: rot ab</target>
+        <target state="translated">Kognitive Komplexität: rot ab</target>
         <note>Settings row label: SignpostComplexityRedFrom.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityRedFromNote">
         <source>A score from it up is red.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Wert ab diesem ist rot.</target>
+        <target state="translated">Ab diesem Wert ist der Punkt rot.</target>
         <note>Settings row note: SignpostComplexityRedFrom.</note>
       </trans-unit>
       <trans-unit id="SoftWrapIndentLabel">
@@ -589,12 +589,12 @@
       </trans-unit>
       <trans-unit id="CSharpFormatterLabel">
         <source>C# formatter</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#-Formatierer</target>
+        <target state="translated">C#-Formatierer</target>
         <note>Settings row label: CSharpFormatter.</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterNote">
         <source>What lays C# out for Reformat Code, Code Cleanup and Reformat on save, in the editor and over what the Explorer has chosen. Passenger's own: the C# language server, at once, a selection alone where one is chosen. dotnet format: the folder's .NET SDK runs dotnet format on the file's project or the solution, reading each .editorconfig as the build does, and the editor takes what it wrote, in the file's own line breaks, as one undoable step; Reformat Code fixes whitespace, Code Cleanup also the code style and analyzer findings set to warning or above. It saves the file first, lays out the whole file, and runs only in a trusted folder.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was C# für „Code neu formatieren“, „Codebereinigung“ und „Beim Speichern neu formatieren“ formatiert, im Editor und für die Auswahl im Explorer. „Von Passenger“: der C#-Sprachserver, sofort, nur die Auswahl, wo eine besteht. „dotnet format“: Das .NET SDK des Ordners führt dotnet format für das Projekt der Datei oder die Projektmappe aus und liest dabei jede .editorconfig wie der Build; der Editor übernimmt, was es geschrieben hat, in den Zeilenumbrüchen der Datei, als einen Schritt, der sich rückgängig machen lässt; „Code neu formatieren“ korrigiert Leerraum, „Codebereinigung“ zusätzlich den Codestil und Analysetool-Befunde ab dem Schweregrad Warnung. Es speichert die Datei zuerst, formatiert die ganze Datei und läuft nur in einem vertrauenswürdigen Ordner.</target>
+        <target state="translated">Womit „Code neu formatieren“, „Codebereinigung“ und „Beim Speichern neu formatieren“ C# formatieren, im Editor und für die Auswahl im Explorer. „Von Passenger“: der C#-Sprachserver, sofort, und nur die Auswahl, wenn es eine gibt. „dotnet format“: Das .NET SDK des Ordners führt dotnet format für das Projekt der Datei oder die Projektmappe aus und liest dabei jede .editorconfig wie der Build. Der Editor übernimmt das Ergebnis mit den Zeilenumbrüchen der Datei in einem Schritt, der sich rückgängig machen lässt. „Code neu formatieren“ korrigiert dabei Leerraum, „Codebereinigung“ zusätzlich den Codestil und die Befunde der Analysetools ab dem Schweregrad „Warnung“. dotnet format speichert die Datei zuerst, formatiert immer die ganze Datei und läuft nur in einem vertrauenswürdigen Ordner.</target>
         <note>Settings row note: CSharpFormatter.</note>
       </trans-unit>
       <trans-unit id="EnsureFinalLineBreakLabel">
@@ -649,167 +649,167 @@
       </trans-unit>
       <trans-unit id="AttributeStyleLabel">
         <source>Attributes format</source>
-        <target state="translated" state-qualifier="leveraged-mt">Attributformat</target>
+        <target state="translated">Attributformat</target>
         <note>Settings row label: AttributeStyle.</note>
       </trans-unit>
       <trans-unit id="AttributeStyleNote">
         <source>Reformat Code and Code Cleanup lay out .axaml and .xaml by these.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Code neu formatieren“ und „Codebereinigung“ formatieren .axaml und .xaml danach.</target>
+        <target state="translated">„Code neu formatieren“ und „Codebereinigung“ formatieren .axaml- und .xaml-Dateien nach diesen Einstellungen.</target>
         <note>Settings row note: AttributeStyle.</note>
       </trans-unit>
       <trans-unit id="AttributeIndentLabel">
         <source>Attributes indenting</source>
-        <target state="translated" state-qualifier="leveraged-mt">Attributeinzug</target>
+        <target state="translated">Attributeinzug</target>
         <note>Settings row label: AttributeIndent.</note>
       </trans-unit>
       <trans-unit id="SpacesAroundEqualsLabel">
         <source>Spaces around '=' in attribute</source>
-        <target state="translated" state-qualifier="leveraged-mt">Leerzeichen um '=' im Attribut</target>
+        <target state="translated">Leerzeichen um '=' im Attribut</target>
         <note>Settings row label: SpacesAroundEquals.</note>
       </trans-unit>
       <trans-unit id="SpaceAfterLastAttributeLabel">
         <source>Space after last attribute</source>
-        <target state="translated" state-qualifier="leveraged-mt">Leerzeichen nach dem letzten Attribut</target>
+        <target state="translated">Leerzeichen nach dem letzten Attribut</target>
         <note>Settings row label: SpaceAfterLastAttribute.</note>
       </trans-unit>
       <trans-unit id="SpaceBeforeSelfClosingLabel">
         <source>Space before '/&gt;'</source>
-        <target state="translated" state-qualifier="leveraged-mt">Leerzeichen vor '/&gt;'</target>
+        <target state="translated">Leerzeichen vor '/&gt;'</target>
         <note>Settings row label: SpaceBeforeSelfClosing.</note>
       </trans-unit>
       <trans-unit id="KeepLineBreaksLabel">
         <source>Keep existing line breaks</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorhandene Zeilenumbrüche beibehalten</target>
+        <target state="translated">Vorhandene Zeilenumbrüche beibehalten</target>
         <note>Settings row label: KeepLineBreaks.</note>
       </trans-unit>
       <trans-unit id="MaxBlankLinesLabel">
         <source>Maximum blank lines between tags</source>
-        <target state="translated" state-qualifier="leveraged-mt">Maximale Leerzeilen zwischen Tags</target>
+        <target state="translated">Höchstzahl an Leerzeilen zwischen Tags</target>
         <note>Settings row label: MaxBlankLines.</note>
       </trans-unit>
       <trans-unit id="MultilineElementsOnNewLineLabel">
         <source>Place multiline elements on a new line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mehrzeilige Elemente in eine neue Zeile setzen</target>
+        <target state="translated">Mehrzeilige Elemente in eine neue Zeile setzen</target>
         <note>Settings row label: MultilineElementsOnNewLine.</note>
       </trans-unit>
       <trans-unit id="SinglelineElementsOnNewLineLabel">
         <source>Place single-line elements on a new line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzeilige Elemente in eine neue Zeile setzen</target>
+        <target state="translated">Einzeilige Elemente in eine neue Zeile setzen</target>
         <note>Settings row label: SinglelineElementsOnNewLine.</note>
       </trans-unit>
       <trans-unit id="BreaksInsideElementsWithChildrenLabel">
         <source>Line breaks after start-tag and before end-tag in elements that contain other elements and no text</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilenumbrüche nach Start-Tag und vor End-Tag in Elementen, die andere Elemente und keinen Text enthalten</target>
+        <target state="translated">Zeilenumbrüche nach Start-Tag und vor End-Tag in Elementen, die andere Elemente und keinen Text enthalten</target>
         <note>Settings row label: BreaksInsideElementsWithChildren.</note>
       </trans-unit>
       <trans-unit id="BreaksInsideMultilineElementsLabel">
         <source>Line breaks after start-tag and before end-tag in multiline elements</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilenumbrüche nach Start-Tag und vor End-Tag in mehrzeiligen Elementen</target>
+        <target state="translated">Zeilenumbrüche nach Start-Tag und vor End-Tag in mehrzeiligen Elementen</target>
         <note>Settings row label: BreaksInsideMultilineElements.</note>
       </trans-unit>
       <trans-unit id="ChildIndentLabel">
         <source>Indent inside element that does not contain text</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzug in Elementen ohne Text</target>
+        <target state="translated">Einzug in Elementen ohne Text</target>
         <note>Settings row label: ChildIndent.</note>
       </trans-unit>
       <trans-unit id="TextIndentLabel">
         <source>Indent inside element that contains text</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzug in Elementen mit Text</target>
+        <target state="translated">Einzug in Elementen mit Text</target>
         <note>Settings row label: TextIndent.</note>
       </trans-unit>
       <trans-unit id="BlankLineAfterProcessingInstructionsLabel">
         <source>Blank line after processing instructions</source>
-        <target state="translated" state-qualifier="leveraged-mt">Leerzeile nach Verarbeitungsanweisungen</target>
+        <target state="translated">Leerzeile nach Verarbeitungsanweisungen</target>
         <note>Settings row label: BlankLineAfterProcessingInstructions.</note>
       </trans-unit>
       <trans-unit id="WrapTagsLabel">
         <source>Wrap tags and processing instructions</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tags und Verarbeitungsanweisungen umbrechen</target>
+        <target state="translated">Tags und Verarbeitungsanweisungen umbrechen</target>
         <note>Settings row label: WrapTags.</note>
       </trans-unit>
       <trans-unit id="WrapAroundElementsLabel">
         <source>Wrap before and after elements</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vor und nach Elementen umbrechen</target>
+        <target state="translated">Vor und nach Elementen umbrechen</target>
         <note>Settings row label: WrapAroundElements.</note>
       </trans-unit>
       <trans-unit id="RightMarginLabel">
         <source>Right margin (columns)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rechter Rand (Spalten)</target>
+        <target state="translated">Rechter Rand (Spalten)</target>
         <note>Settings row label: RightMargin.</note>
       </trans-unit>
       <trans-unit id="ReorderAttributesLabel">
         <source>Reorder attributes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Attribute neu anordnen</target>
+        <target state="translated">Attribute neu anordnen</target>
         <note>Settings row label: ReorderAttributes.</note>
       </trans-unit>
       <trans-unit id="ReorderAttributesNote">
         <source>XAML Styler's Enable attribute reordering: each attribute in the group below that names it most nearly, a group to a line.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Enable attribute reordering“ von XAML Styler: jedes Attribut in die Gruppe unten, die es am genauesten benennt, eine Gruppe pro Zeile.</target>
+        <target state="translated">Wie „Enable attribute reordering“ von XAML Styler: Jedes Attribut kommt in die Gruppe unten, die es am genauesten beschreibt, und jede Gruppe in eine eigene Zeile.</target>
         <note>Settings row note: ReorderAttributes.</note>
       </trans-unit>
       <trans-unit id="CollapseEmptyElementsLabel">
         <source>Remove ending tag of empty element</source>
-        <target state="translated" state-qualifier="leveraged-mt">End-Tag leerer Elemente entfernen</target>
+        <target state="translated">End-Tag leerer Elemente entfernen</target>
         <note>Settings row label: CollapseEmptyElements.</note>
       </trans-unit>
       <trans-unit id="GDScriptWrapLongLinesLabel">
         <source>Wrap long lines inside brackets</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lange Zeilen innerhalb von Klammern umbrechen</target>
+        <target state="translated">Lange Zeilen innerhalb von Klammern umbrechen</target>
         <note>Settings row label: GDScriptWrapLongLines.</note>
       </trans-unit>
       <trans-unit id="GDScriptWrapLongLinesNote">
         <source>Reformat Code lays a .gd script out by Godot's GDScript style guide, indented by its .editorconfig, else with Godot's tabs. A line past the line length breaks inside its brackets in the guide's multiline forms; a max_line_length of off leaves long lines as they are.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Code neu formatieren“ formatiert ein .gd-Skript nach dem GDScript-Styleguide von Godot, eingerückt nach seiner .editorconfig, sonst mit den Tabulatoren von Godot. Eine Zeile über der Zeilenlänge wird innerhalb ihrer Klammern in den mehrzeiligen Formen des Styleguides umbrochen; ein max_line_length von off lässt lange Zeilen, wie sie sind.</target>
+        <target state="translated">„Code neu formatieren“ formatiert ein .gd-Skript nach dem GDScript-Styleguide von Godot, eingerückt nach seiner .editorconfig, sonst mit Tabulatoren wie Godot. Ist eine Zeile länger als die Zeilenlänge, wird sie innerhalb ihrer Klammern umbrochen, in den mehrzeiligen Formen des Styleguides. Steht max_line_length auf off, bleiben lange Zeilen, wie sie sind.</target>
         <note>Settings row note: GDScriptWrapLongLines.</note>
       </trans-unit>
       <trans-unit id="GDScriptLineLengthLabel">
         <source>Line length (columns)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilenlänge (Spalten)</target>
+        <target state="translated">Zeilenlänge (Spalten)</target>
         <note>Settings row label: GDScriptLineLength.</note>
       </trans-unit>
       <trans-unit id="GDScriptLineLengthNote">
         <source>The style guide's is 100.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Styleguide gibt 100 vor.</target>
+        <target state="translated">Der Styleguide gibt 100 vor.</target>
         <note>Settings row note: GDScriptLineLength.</note>
       </trans-unit>
       <trans-unit id="GDScriptBlankLinesLabel">
         <source>Blank lines around functions and classes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Leerzeilen um Funktionen und Klassen</target>
+        <target state="translated">Leerzeilen um Funktionen und Klassen</target>
         <note>Settings row label: GDScriptBlankLines.</note>
       </trans-unit>
       <trans-unit id="GDScriptBlankLinesNote">
         <source>The style guide's is 2.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Styleguide gibt 2 vor.</target>
+        <target state="translated">Der Styleguide gibt 2 vor.</target>
         <note>Settings row note: GDScriptBlankLines.</note>
       </trans-unit>
       <trans-unit id="GDScriptTrailingCommasLabel">
         <source>Trailing comma in multi-line arrays, dictionaries and enums</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abschließendes Komma in mehrzeiligen Arrays, Dictionarys und Enumerationen</target>
+        <target state="translated">Abschließendes Komma in mehrzeiligen Arrays, Dictionarys und Enumerationen</target>
         <note>Settings row label: GDScriptTrailingCommas.</note>
       </trans-unit>
       <trans-unit id="GDScriptTrailingCommasNote">
         <source>A comma already written stays.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein bereits geschriebenes Komma bleibt.</target>
+        <target state="translated">Ein bereits geschriebenes Komma bleibt.</target>
         <note>Settings row note: GDScriptTrailingCommas.</note>
       </trans-unit>
       <trans-unit id="GDScriptFormatOnSaveLabel">
         <source>Reformat on save</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beim Speichern neu formatieren</target>
+        <target state="translated">Beim Speichern neu formatieren</target>
         <note>Settings row label: GDScriptFormatOnSave.</note>
       </trans-unit>
       <trans-unit id="GDScriptFormatOnSaveNote">
         <source>{save} and {saveAll} reformat each changed script first, as Reformat Code does, as one undoable edit. Autosave never does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{save} und {saveAll} formatieren zuerst jedes geänderte Skript neu, wie „Code neu formatieren“, als eine Bearbeitung, die sich rückgängig machen lässt. Automatisches Speichern tut das nie.</target>
+        <target state="translated">{save} und {saveAll} formatieren zuerst jedes geänderte Skript neu, wie „Code neu formatieren“, als eine Bearbeitung, die sich rückgängig machen lässt. Automatisches Speichern tut das nie.</target>
         <note>Settings row note: GDScriptFormatOnSave; {save} and {saveAll} are where Save and Save All are in the menus (File | Save, File | Save All).</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsLabel">
         <source>Keyword case</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schreibweise der Schlüsselwörter</target>
+        <target state="translated">Schreibweise der Schlüsselwörter</target>
         <note>Settings row label: SqlKeywords.</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsNote">
         <source>Reformat Code lays a .sql file out by its console's database, indented by its .editorconfig, else as its own lines are (four spaces where neither says), its line breaks kept. Keywords are upper-case unless chosen otherwise.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Code neu formatieren“ formatiert eine .sql-Datei nach der Datenbank ihrer Konsole, eingerückt nach ihrer .editorconfig, sonst wie ihre eigenen Zeilen (vier Leerzeichen, wo keines davon etwas angibt), und behält ihre Zeilenumbrüche bei. Schlüsselwörter werden großgeschrieben, sofern nicht anders gewählt.</target>
+        <target state="translated">„Code neu formatieren“ formatiert eine .sql-Datei nach der Datenbank ihrer Konsole und behält ihre Zeilenumbrüche bei. Der Einzug richtet sich nach ihrer .editorconfig, sonst nach ihren eigenen Zeilen (vier Leerzeichen, wenn beide nichts vorgeben). Schlüsselwörter werden in Großbuchstaben geschrieben, sofern du nichts anderes wählst.</target>
         <note>Settings row note: SqlKeywords.</note>
       </trans-unit>
       <trans-unit id="ShowBuildResultsLabel">
@@ -1229,7 +1229,7 @@
       </trans-unit>
       <trans-unit id="SignpostsOff">
         <source>Signposts are off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wegweiser sind ausgeschaltet</target>
+        <target state="translated">Wegweiser sind ausgeschaltet</target>
         <note>Why a signpost's row is greyed.</note>
       </trans-unit>
       <trans-unit id="ShowInDiscordOff">
@@ -1284,12 +1284,12 @@
       </trans-unit>
       <trans-unit id="ReorderAttributesOff">
         <source>Reorder attributes is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Attribute neu anordnen“ ist ausgeschaltet</target>
+        <target state="translated">„Attribute neu anordnen“ ist ausgeschaltet</target>
         <note>Why XAML's attribute ordering row is greyed.</note>
       </trans-unit>
       <trans-unit id="WrapLongLinesOff">
         <source>Wrap long lines inside brackets is off, so no line is wrapped</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Lange Zeilen innerhalb von Klammern umbrechen“ ist ausgeschaltet, daher wird keine Zeile umbrochen</target>
+        <target state="translated">„Lange Zeilen innerhalb von Klammern umbrechen“ ist ausgeschaltet, daher wird keine Zeile umbrochen</target>
         <note>Why GDScript's wrapping row is greyed.</note>
       </trans-unit>
       <trans-unit id="HighContrastInstead">
@@ -1329,7 +1329,7 @@
       </trans-unit>
       <trans-unit id="FormatOnTypeNote">
         <source>In C#, the ';' that ends a statement lays the statement out, the '''}''' that closes a block lays out the block, and {enter} between a '''{''' and its '''}''' puts the '''{''' where the block's layout has it, as Reformat Code does; one Undo takes the key and its layout back together. A ';' in a for loop's header, a string or a comment stays as typed.</source>
-        <target state="translated" state-qualifier="leveraged-mt">In C# formatiert das ';', das eine Anweisung beendet, die Anweisung, die '''}''', die einen Block schließt, formatiert den Block, und {enter} zwischen einer '''{''' und ihrer '''}''' setzt die '''{''' dorthin, wo das Layout des Blocks sie vorsieht, wie „Code neu formatieren“; ein einziges „Rückgängig“ nimmt die Taste und ihre Formatierung zusammen zurück. Ein ';' im Kopf einer for-Schleife, in einer Zeichenfolge oder einem Kommentar bleibt wie eingegeben.</target>
+        <target state="translated">In C# formatiert das ';' am Ende einer Anweisung die Anweisung und die '''}''' am Ende eines Blocks den Block. Drückst du {enter} zwischen einer '''{''' und ihrer '''}''', kommt die '''{''' dorthin, wo „Code neu formatieren“ sie hinsetzt. Einmal „Rückgängig“ nimmt den Tastendruck und die Formatierung zusammen zurück. Ein ';' im Kopf einer for-Schleife, in einer Zeichenfolge oder einem Kommentar bleibt wie eingegeben.</target>
         <note>Settings row note: FormatOnType; {enter} is the key; a brace is quoted as '''{''' to stand for itself between quotes.</note>
       </trans-unit>
       <trans-unit id="WheelLinesLabel">
@@ -1374,7 +1374,7 @@
       </trans-unit>
       <trans-unit id="AttributeOrderLabel">
         <source>Attribute ordering rule groups</source>
-        <target state="translated" state-qualifier="leveraged-mt">Regelgruppen für die Attributreihenfolge</target>
+        <target state="translated">Regelgruppen für die Attributreihenfolge</target>
         <note>Settings row label: AttributeOrder.</note>
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsNote">
@@ -1389,12 +1389,12 @@
       </trans-unit>
       <trans-unit id="ComplexityOff">
         <source>Signposts' cognitive complexity is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die kognitive Komplexität der Wegweiser ist ausgeschaltet</target>
+        <target state="translated">Die kognitive Komplexität der Wegweiser ist ausgeschaltet</target>
         <note>Why a complexity signpost's row is greyed.</note>
       </trans-unit>
       <trans-unit id="WrapTagsOff">
         <source>Wrap tags and processing instructions and Wrap before and after elements are both off</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Tags und Verarbeitungsanweisungen umbrechen“ und „Vor und nach Elementen umbrechen“ sind beide ausgeschaltet</target>
+        <target state="translated">„Tags und Verarbeitungsanweisungen umbrechen“ und „Vor und nach Elementen umbrechen“ sind beide ausgeschaltet</target>
         <note>Why XAML's wrapping rows are greyed.</note>
       </trans-unit>
       <trans-unit id="SoundOnErrorLineLabel">
@@ -1754,7 +1754,7 @@
       </trans-unit>
       <trans-unit id="FormatOnTypeWords">
         <source>format on type as you type typing semicolon brace statement block reformat layout auto c#</source>
-        <target state="translated" state-qualifier="leveraged-mt">formatieren formatierung beim tippen eingabe semikolon klammer anweisung block neu formatieren layout automatisch</target>
+        <target state="translated">formatieren formatierung beim tippen eingabe semikolon klammer anweisung block neu formatieren layout automatisch</target>
         <note>Settings' search: the words that find the row “Format a statement on ';' and a block on '''}'''”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="XamlWorkspaceWords">
@@ -1769,67 +1769,67 @@
       </trans-unit>
       <trans-unit id="SolutionWideAnalysisWords">
         <source>errors problems whole solution analysis inspections without build cost memory processor slow large</source>
-        <target state="translated" state-qualifier="leveraged-mt">fehler probleme ganze projektmappe projektmappenweit analyse prüfungen ohne build kosten speicher prozessor langsam groß</target>
+        <target state="translated">fehler probleme ganze projektmappe projektmappenweit analyse prüfungen ohne build kosten speicher prozessor langsam groß</target>
         <note>Settings' search: the words that find the row “Solution-wide analysis”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MarkFixesWords">
         <source>light bulb lightbulb fixes quick fix quick actions code actions context actions refactorings gutter mark</source>
-        <target state="translated" state-qualifier="leveraged-mt">Glühbirne Korrekturen Schnellkorrektur Schnellaktionen Codeaktionen Kontextaktionen Refactorings Indikatorrand light bulb quick fix</target>
+        <target state="translated">Glühbirne Korrekturen Schnellkorrektur Schnellaktionen Codeaktionen Kontextaktionen Refactorings Indikatorrand light bulb quick fix</target>
         <note>Settings' search: the words that find the row “Show a light bulb beside the caret's line”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ParameterHintsWords">
         <source>inlay hints parameter names arguments</source>
-        <target state="translated" state-qualifier="leveraged-mt">inlinehinweise hinweise parameternamen parameter namen argumente</target>
+        <target state="translated">inlinehinweise hinweise parameternamen parameter namen argumente</target>
         <note>Settings' search: the words that find the row “Show parameter name hints”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FullDocumentationOnHoverWords">
         <source>hover tooltip quick documentation XML comments examples</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mauszeiger Schnelldokumentation Kurzdoku XML Kommentare Beispiele</target>
+        <target state="translated">Mauszeiger Schnelldokumentation Kurzdoku XML Kommentare Beispiele</target>
         <note>Settings' search: the words that find the row “Show full C# documentation on hover”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TypeHintsWords">
         <source>inlay hints type names var lambda parameters new inferred</source>
-        <target state="translated" state-qualifier="leveraged-mt">inlinehinweise hinweise typnamen typen namen lambda parameter abgeleitet</target>
+        <target state="translated">inlinehinweise hinweise typnamen typen namen lambda parameter abgeleitet</target>
         <note>Settings' search: the words that find the row “Show type name hints”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SignpostsWords">
         <source>signposts code vision lens usages references implementations overrides inheritors authors git blame hints above declarations</source>
-        <target state="translated" state-qualifier="leveraged-mt">wegweiser codelens verwendungen verweise implementierungen überschreibungen erben ableitungen autoren hinweise oberhalb über deklarationen</target>
+        <target state="translated">wegweiser codelens verwendungen verweise implementierungen überschreibungen erben ableitungen autoren hinweise oberhalb über deklarationen</target>
         <note>Settings' search: the words that find the row “Show signposts above types and members”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SignpostUsagesWords">
         <source>signposts usages references count</source>
-        <target state="translated" state-qualifier="leveraged-mt">wegweiser verwendungen verweise anzahl</target>
+        <target state="translated">wegweiser verwendungen verweise anzahl</target>
         <note>Settings' search: the words that find the row “Signposts: usages”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SignpostInheritingWords">
         <source>signposts implementations overrides inheritors interface abstract virtual</source>
-        <target state="translated" state-qualifier="leveraged-mt">wegweiser implementierungen überschreibungen erben ableitungen schnittstelle abstrakt virtuell</target>
+        <target state="translated">wegweiser implementierungen überschreibungen erben ableitungen schnittstelle abstrakt virtuell</target>
         <note>Settings' search: the words that find the row “Signposts: implementations and overrides”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SignpostAuthorsWords">
         <source>signposts authors git blame last changed who</source>
-        <target state="translated" state-qualifier="leveraged-mt">wegweiser autoren zuletzt geändert wer</target>
+        <target state="translated">wegweiser autoren zuletzt geändert wer</target>
         <note>Settings' search: the words that find the row “Signposts: authors”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityWords">
         <source>signposts cognitive complexity score control flow nesting</source>
-        <target state="translated" state-qualifier="leveraged-mt">wegweiser kognitive komplexität bewertung punktzahl kontrollfluss verschachtelung</target>
+        <target state="translated">wegweiser kognitive komplexität bewertung punktzahl kontrollfluss verschachtelung</target>
         <note>Settings' search: the words that find the row “Signposts: cognitive complexity”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityMinimumWords">
         <source>signposts cognitive complexity minimum least score shown hidden</source>
-        <target state="translated" state-qualifier="leveraged-mt">wegweiser kognitive komplexität minimum mindestens punktzahl angezeigt ausgeblendet</target>
+        <target state="translated">wegweiser kognitive komplexität minimum mindestens punktzahl angezeigt ausgeblendet</target>
         <note>Settings' search: the words that find the row “Cognitive complexity: shown from”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityYellowFromWords">
         <source>signposts cognitive complexity green yellow threshold score</source>
-        <target state="translated" state-qualifier="leveraged-mt">wegweiser kognitive komplexität grün gelb schwelle schwellenwert punktzahl</target>
+        <target state="translated">wegweiser kognitive komplexität grün gelb schwelle schwellenwert punktzahl</target>
         <note>Settings' search: the words that find the row “Cognitive complexity: yellow from”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SignpostComplexityRedFromWords">
         <source>signposts cognitive complexity yellow red threshold score</source>
-        <target state="translated" state-qualifier="leveraged-mt">wegweiser kognitive komplexität gelb rot schwelle schwellenwert punktzahl</target>
+        <target state="translated">wegweiser kognitive komplexität gelb rot schwelle schwellenwert punktzahl</target>
         <note>Settings' search: the words that find the row “Cognitive complexity: red from”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoftWrapIndentWords">
@@ -1869,7 +1869,7 @@
       </trans-unit>
       <trans-unit id="CSharpFormatterWords">
         <source>c# formatter dotnet format reformat code cleanup on save layout whitespace style analyzers sdk editorconfig</source>
-        <target state="translated" state-qualifier="leveraged-mt">formatierer formatierung neu formatieren codebereinigung beim speichern layout leerraum stil analysetools dotnet</target>
+        <target state="translated">formatierer formatierung neu formatieren codebereinigung beim speichern layout leerraum stil analysetools dotnet</target>
         <note>Settings' search: the words that find the row “C# formatter”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EnsureFinalLineBreakWords">
@@ -1879,7 +1879,7 @@
       </trans-unit>
       <trans-unit id="SqlKeywordsWords">
         <source>sql keywords case upper lower as written select from where reformat code style console</source>
-        <target state="translated" state-qualifier="leveraged-mt">schlüsselwörter groß kleinschreibung großbuchstaben kleinbuchstaben wie geschrieben neu formatieren codestil konsole</target>
+        <target state="translated">schlüsselwörter groß kleinschreibung großbuchstaben kleinbuchstaben wie geschrieben neu formatieren codestil konsole</target>
         <note>Settings' search: the words that find the row “Keyword case”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ShowBuildResultsWords">
@@ -2129,127 +2129,127 @@
       </trans-unit>
       <trans-unit id="AttributeStyleWords">
         <source>{pageWords} attributes format separate lines single line first attribute do not touch</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} attribute format formatierung separate zeilen einzelne zeile eine zeile erstes attribut nicht ändern</target>
+        <target state="translated">{pageWords} attribute format formatierung separate zeilen einzelne zeile eine zeile erstes attribut nicht ändern</target>
         <note>Settings' search: the words that find the row “Attributes format”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AttributeIndentWords">
         <source>{pageWords} attributes indenting indent align first attribute single double</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} attribute einrückung einzug ausrichten erstes attribut einfach doppelt</target>
+        <target state="translated">{pageWords} attribute einrückung einzug ausrichten erstes attribut einfach doppelt</target>
         <note>Settings' search: the words that find the row “Attributes indenting”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SpacesAroundEqualsWords">
         <source>{pageWords} spaces equals</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} leerzeichen gleichheitszeichen</target>
+        <target state="translated">{pageWords} leerzeichen gleichheitszeichen</target>
         <note>Settings' search: the words that find the row “Spaces around '=' in attribute”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SpaceAfterLastAttributeWords">
         <source>{pageWords} space tag header</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} leerzeichen tag kopf letztes attribut</target>
+        <target state="translated">{pageWords} leerzeichen tag kopf letztes attribut</target>
         <note>Settings' search: the words that find the row “Space after last attribute”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SpaceBeforeSelfClosingWords">
         <source>{pageWords} space self closing empty</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} leerzeichen selbstschließend leer</target>
+        <target state="translated">{pageWords} leerzeichen selbstschließend leer</target>
         <note>Settings' search: the words that find the row “Space before '/&gt;'”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="KeepLineBreaksWords">
         <source>{pageWords} line breaks keep user</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} zeilenumbrüche beibehalten behalten vorhandene benutzer</target>
+        <target state="translated">{pageWords} zeilenumbrüche beibehalten behalten vorhandene benutzer</target>
         <note>Settings' search: the words that find the row “Keep existing line breaks”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MaxBlankLinesWords">
         <source>{pageWords} blank lines empty</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} leerzeilen leere zeilen maximum höchstens</target>
+        <target state="translated">{pageWords} leerzeilen leere zeilen maximum höchstens</target>
         <note>Settings' search: the words that find the row “Maximum blank lines between tags”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MultilineElementsOnNewLineWords">
         <source>{pageWords} tags line breaks multiline</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} tags zeilenumbrüche mehrzeilig neue zeile</target>
+        <target state="translated">{pageWords} tags zeilenumbrüche mehrzeilig neue zeile</target>
         <note>Settings' search: the words that find the row “Place multiline elements on a new line”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SinglelineElementsOnNewLineWords">
         <source>{pageWords} tags line breaks single line</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} tags zeilenumbrüche einzeilig neue zeile</target>
+        <target state="translated">{pageWords} tags zeilenumbrüche einzeilig neue zeile</target>
         <note>Settings' search: the words that find the row “Place single-line elements on a new line”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="BreaksInsideElementsWithChildrenWords">
         <source>{pageWords} tag content line breaks children</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} tag inhalt zeilenumbrüche untergeordnete kinder starttag endtag</target>
+        <target state="translated">{pageWords} tag inhalt zeilenumbrüche untergeordnete kinder starttag endtag</target>
         <note>Settings' search: the words that find the row “Line breaks after start-tag and before end-tag in elements that contain other elements and no text”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="BreaksInsideMultilineElementsWords">
         <source>{pageWords} tag content line breaks multiline</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} tag inhalt zeilenumbrüche mehrzeilig starttag endtag</target>
+        <target state="translated">{pageWords} tag inhalt zeilenumbrüche mehrzeilig starttag endtag</target>
         <note>Settings' search: the words that find the row “Line breaks after start-tag and before end-tag in multiline elements”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ChildIndentWords">
         <source>{pageWords} indent children elements tag content</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} einzug einrückung untergeordnete elemente kinder tag inhalt</target>
+        <target state="translated">{pageWords} einzug einrückung untergeordnete elemente kinder tag inhalt</target>
         <note>Settings' search: the words that find the row “Indent inside element that does not contain text”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="TextIndentWords">
         <source>{pageWords} indent text tag content</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} einzug einrückung text tag inhalt</target>
+        <target state="translated">{pageWords} einzug einrückung text tag inhalt</target>
         <note>Settings' search: the words that find the row “Indent inside element that contains text”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="BlankLineAfterProcessingInstructionsWords">
         <source>{pageWords} processing instructions xml declaration blank line</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} verarbeitungsanweisungen xml-deklaration deklaration leerzeile</target>
+        <target state="translated">{pageWords} verarbeitungsanweisungen xml-deklaration deklaration leerzeile</target>
         <note>Settings' search: the words that find the row “Blank line after processing instructions”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WrapTagsWords">
         <source>{pageWords} wrap long lines tags margin</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} umbrechen umbruch lange zeilen tags rand</target>
+        <target state="translated">{pageWords} umbrechen umbruch lange zeilen tags rand</target>
         <note>Settings' search: the words that find the row “Wrap tags and processing instructions”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WrapAroundElementsWords">
         <source>{pageWords} wrap long lines elements margin</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} umbrechen umbruch lange zeilen elemente rand</target>
+        <target state="translated">{pageWords} umbrechen umbruch lange zeilen elemente rand</target>
         <note>Settings' search: the words that find the row “Wrap before and after elements”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RightMarginWords">
         <source>{pageWords} right margin columns wrap hard max line length</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} rechter rand spalten umbruch fest maximale zeilenlänge</target>
+        <target state="translated">{pageWords} rechter rand spalten umbruch fest maximale zeilenlänge</target>
         <note>Settings' search: the words that find the row “Right margin (columns)”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ReorderAttributesWords">
         <source>{pageWords} attributes order ordering sort reorder xaml styler x:name grid</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} attribute reihenfolge anordnung sortieren neu anordnen</target>
+        <target state="translated">{pageWords} attribute reihenfolge anordnung sortieren neu anordnen</target>
         <note>Settings' search: the words that find the row “Reorder attributes”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AttributeOrderWords">
         <source>{pageWords} attributes order ordering rule groups xaml styler</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} attribute reihenfolge anordnung regeln regelgruppen gruppen</target>
+        <target state="translated">{pageWords} attribute reihenfolge anordnung regeln regelgruppen gruppen</target>
         <note>Settings' search: the words that find the row “Attribute ordering rule groups”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CollapseEmptyElementsWords">
         <source>{pageWords} empty element end tag self closing collapse xaml styler</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} leeres element endtag end-tag selbstschließend entfernen zusammenfassen</target>
+        <target state="translated">{pageWords} leeres element endtag end-tag selbstschließend entfernen zusammenfassen</target>
         <note>Settings' search: the words that find the row “Remove ending tag of empty element”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GDScriptWrapLongLinesWords">
         <source>{pageWords} wrap long lines line length brackets arguments arrays multiline</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} umbrechen umbruch lange zeilen zeilenlänge klammern argumente arrays mehrzeilig</target>
+        <target state="translated">{pageWords} umbrechen umbruch lange zeilen zeilenlänge klammern argumente arrays mehrzeilig</target>
         <note>Settings' search: the words that find the row “Wrap long lines inside brackets”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GDScriptLineLengthWords">
         <source>{pageWords} line length columns max right margin hard wrap 100 80</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} zeilenlänge spalten maximal rechter rand umbruch</target>
+        <target state="translated">{pageWords} zeilenlänge spalten maximal rechter rand umbruch</target>
         <note>Settings' search: the words that find the row “Line length (columns)”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GDScriptBlankLinesWords">
         <source>{pageWords} blank lines empty functions classes methods</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} leerzeilen leere zeilen funktionen klassen methoden</target>
+        <target state="translated">{pageWords} leerzeilen leere zeilen funktionen klassen methoden</target>
         <note>Settings' search: the words that find the row “Blank lines around functions and classes”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GDScriptTrailingCommasWords">
         <source>{pageWords} trailing comma arrays dictionaries enums</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} nachgestelltes abschließendes komma arrays wörterbücher enumerationen</target>
+        <target state="translated">{pageWords} nachgestelltes abschließendes komma arrays wörterbücher enumerationen</target>
         <note>Settings' search: the words that find the row “Trailing comma in multi-line arrays, dictionaries and enums”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GDScriptFormatOnSaveWords">
         <source>{pageWords} save actions on save format on save</source>
-        <target state="translated" state-qualifier="leveraged-mt">{pageWords} speicheraktionen beim speichern formatieren neu formatieren</target>
+        <target state="translated">{pageWords} speicheraktionen beim speichern formatieren neu formatieren</target>
         <note>Settings' search: the words that find the row “Reformat on save”, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EslintFixOnSaveWords">
@@ -2389,17 +2389,17 @@
       </trans-unit>
       <trans-unit id="MarkFixesAllChoice">
         <source>For fixes and refactorings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für Korrekturen und Refactorings</target>
+        <target state="translated">Für Korrekturen und Refactorings</target>
         <note>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it wherever Show Fixes and Refactorings lists something.</note>
       </trans-unit>
       <trans-unit id="MarkFixesFixesChoice">
         <source>For fixes only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur für Korrekturen</target>
+        <target state="translated">Nur für Korrekturen</target>
         <note>Settings | Show a light bulb beside the caret's line: the name of the choice of showing it only where a problem of the line has a fix.</note>
       </trans-unit>
       <trans-unit id="MarkFixesNeverChoice">
         <source>Never</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nie</target>
+        <target state="translated">Nie</target>
         <note>Settings | Show a light bulb beside the caret's line: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNeverChoice">
@@ -2429,12 +2429,12 @@
       </trans-unit>
       <trans-unit id="CSharpFormatterPassengerChoice">
         <source>Passenger's own</source>
-        <target state="translated" state-qualifier="leveraged-mt">Von Passenger</target>
+        <target state="translated">Von Passenger</target>
         <note>Settings | C# formatter: the name of the choice Passenger.</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterDotnetFormatChoice">
         <source>dotnet format</source>
-        <target state="translated" state-qualifier="leveraged-mt">dotnet format</target>
+        <target state="translated">dotnet format</target>
         <note>Settings | C# formatter: the name of the choice DotnetFormat.</note>
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsComeForwardChoice">
@@ -2584,12 +2584,12 @@
       </trans-unit>
       <trans-unit id="XamlWords">
         <source>xaml axaml xml code style formatting reformat format layout wpf avalonia</source>
-        <target state="translated" state-qualifier="leveraged-mt">codestil stil formatierung formatieren neu formatieren layout</target>
+        <target state="translated">codestil stil formatierung formatieren neu formatieren layout</target>
         <note>Settings' search: the words that find every row of Settings | Editor | Code Style | XAML, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GDScriptWords">
         <source>gdscript gd godot code style formatting reformat format layout style guide</source>
-        <target state="translated" state-qualifier="leveraged-mt">codestil stil formatierung formatieren neu formatieren layout styleguide stilrichtlinie</target>
+        <target state="translated">codestil stil formatierung formatieren neu formatieren layout styleguide stilrichtlinie</target>
         <note>Settings' search: the words that find every row of Settings | Editor | Code Style | GDScript, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EslintWords">
@@ -2954,72 +2954,72 @@
       </trans-unit>
       <trans-unit id="SqlKeywordsUpperChoice">
         <source>Upper case</source>
-        <target state="translated" state-qualifier="leveraged-mt">Großbuchstaben</target>
+        <target state="translated">Großbuchstaben</target>
         <note>Settings | SQL's keywords: the name of the choice Upper.</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsLowerChoice">
         <source>Lower case</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kleinbuchstaben</target>
+        <target state="translated">Kleinbuchstaben</target>
         <note>Settings | SQL's keywords: the name of the choice Lower.</note>
       </trans-unit>
       <trans-unit id="SqlKeywordsAsWrittenChoice">
         <source>As written</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie geschrieben</target>
+        <target state="translated">Wie geschrieben</target>
         <note>Settings | SQL's keywords: the name of the choice AsWritten.</note>
       </trans-unit>
       <trans-unit id="AttributeStyleOnSingleLineChoice">
         <source>On single line</source>
-        <target state="translated" state-qualifier="leveraged-mt">In einer Zeile</target>
+        <target state="translated">In einer Zeile</target>
         <note>Settings | XAML | Attributes format: the name of the choice OnSingleLine.</note>
       </trans-unit>
       <trans-unit id="AttributeStyleFirstAttributeOnSingleLineChoice">
         <source>First attribute on single line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Erstes Attribut in der Zeile des Tags</target>
+        <target state="translated">Erstes Attribut in der Zeile des Tags</target>
         <note>Settings | XAML | Attributes format: the name of the choice FirstAttributeOnSingleLine.</note>
       </trans-unit>
       <trans-unit id="AttributeStyleOnDifferentLinesChoice">
         <source>Each attribute on separate lines</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jedes Attribut in einer eigenen Zeile</target>
+        <target state="translated">Jedes Attribut in einer eigenen Zeile</target>
         <note>Settings | XAML | Attributes format: the name of the choice OnDifferentLines.</note>
       </trans-unit>
       <trans-unit id="AttributeStyleDoNotTouchChoice">
         <source>Do not touch</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht ändern</target>
+        <target state="translated">Nicht ändern</target>
         <note>Settings | XAML | Attributes format: the name of the choice DoNotTouch.</note>
       </trans-unit>
       <trans-unit id="AttributeIndentSingleIndentChoice">
         <source>Single indent</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einfacher Einzug</target>
+        <target state="translated">Einfacher Einzug</target>
         <note>Settings | XAML | Attributes indenting: the name of the choice SingleIndent.</note>
       </trans-unit>
       <trans-unit id="AttributeIndentDoubleIndentChoice">
         <source>Double indent</source>
-        <target state="translated" state-qualifier="leveraged-mt">Doppelter Einzug</target>
+        <target state="translated">Doppelter Einzug</target>
         <note>Settings | XAML | Attributes indenting: the name of the choice DoubleIndent.</note>
       </trans-unit>
       <trans-unit id="AttributeIndentAlignByFirstAttributeChoice">
         <source>Align by first attribute</source>
-        <target state="translated" state-qualifier="leveraged-mt">Am ersten Attribut ausrichten</target>
+        <target state="translated">Am ersten Attribut ausrichten</target>
         <note>Settings | XAML | Attributes indenting: the name of the choice AlignByFirstAttribute.</note>
       </trans-unit>
       <trans-unit id="ContentIndentDoNotTouchChoice">
         <source>Do not change indenting</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzug nicht ändern</target>
+        <target state="translated">Einzug nicht ändern</target>
         <note>Settings | XAML | Indent inside element: the name of the choice DoNotTouch.</note>
       </trans-unit>
       <trans-unit id="ContentIndentOneIndentChoice">
         <source>One indent from parent element</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Einzug gegenüber dem übergeordneten Element</target>
+        <target state="translated">Ein Einzug zum Elternelement</target>
         <note>Settings | XAML | Indent inside element: the name of the choice OneIndent.</note>
       </trans-unit>
       <trans-unit id="ContentIndentZeroIndentChoice">
         <source>No indent from parent element</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Einzug gegenüber dem übergeordneten Element</target>
+        <target state="translated">Kein Einzug zum Elternelement</target>
         <note>Settings | XAML | Indent inside element: the name of the choice ZeroIndent.</note>
       </trans-unit>
       <trans-unit id="ContentIndentRemoveIndentChoice">
         <source>No indent at all</source>
-        <target state="translated" state-qualifier="leveraged-mt">Überhaupt kein Einzug</target>
+        <target state="translated">Überhaupt kein Einzug</target>
         <note>Settings | XAML | Indent inside element: the name of the choice RemoveIndent.</note>
       </trans-unit>
       <trans-unit id="AppearancePage">
