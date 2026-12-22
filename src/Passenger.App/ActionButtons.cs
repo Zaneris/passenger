@@ -50,11 +50,19 @@ public static class ActionButtons
     }
 
     /// <summary>Has a button that asks for its action its own way (a tool window's, made by ToolButtons.Of over the action,
-    /// its tip naming the action's keys already) grey as the action does and show its work, as a bound one does.</summary>
+    /// its tip naming the action's keys already) grey as the action does and show its work, as a bound one does: as it
+    /// comes into the window too, since a view first shown may come after the window's buttons were last greyed.</summary>
     public static void Greys(Button button, string id, ActionRegistry actions)
     {
         Show(button, id, actions);
         Bound.GetOrCreateValue(actions).Add((button, id));
+        button.AttachedToVisualTree += (_, _) =>
+        {
+            if (!IsWorking(button))
+            {
+                Grey(button, id, actions, actions.Context());
+            }
+        };
     }
 
     /// <summary>Each button bound to the window's actions greyed as its action is now, in the window's context, its tip
