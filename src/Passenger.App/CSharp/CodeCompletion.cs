@@ -65,21 +65,7 @@ internal sealed partial class CodeCompletion
         // Once its rows took the language or the look: their words are as wide as they are, and the item's card a string of its own.
         ShownWords.Follow(completion, () => UiThread.Post(PlaceAgain));
         Tokens.Follow(completion, () => UiThread.Post(PlaceAgain));
-        // The editor moves under an open list as a bar over it comes or goes (a file's found to have no outline), or by a look.
-        completion.LayoutUpdated += (_, _) =>
-        {
-            if (completion.IsVisible && filtered is not null && EditorsPlace != placedBy)
-            {
-                PlaceAgain();
-            }
-        };
     }
-
-    /// <summary>Where the editor stood as the open list was last placed.</summary>
-    private Point? placedBy;
-
-    /// <summary>Where the editor stands in what the list is placed in.</summary>
-    private Point? EditorsPlace => completion.Parent is Visual layer ? Editor.TranslatePoint(default, layer) : null;
 
     /// <summary>The open list placed again by its rows' size and its line's in the language and look put in force, its chosen
     /// item described again.</summary>
@@ -87,7 +73,6 @@ internal sealed partial class CodeCompletion
     {
         if (completion.IsVisible && filtered is { } shown)
         {
-            placedBy = EditorsPlace;
             completion.Within(popups.Widest);
             popups.Place(completion, shown.List.Start, above: false);
             IdeErrors.Observe(DescribeSelected());
@@ -900,7 +885,6 @@ internal sealed partial class CodeCompletion
         {
             Opened?.Invoke(this, EventArgs.Empty);
         }
-        placedBy = EditorsPlace;
         completion.Within(popups.Widest);
         popups.Place(completion, narrowing.List.Start, above: false);
         if (opening)
