@@ -61,7 +61,7 @@ public sealed class DialogButtonsTests : IDisposable
             Check(settings);
             settings.Page = SettingsDialog.KeymapPage;
             Ui.Settle();
-            Ui.ChooseFromMenu(settings.KeymapRow(AppActions.SplitRight), "Add Keyboard Shortcut");
+            Ui.ChooseFromRowMenu(settings.KeymapList, settings.KeymapRow(AppActions.SplitRight), "Add Keyboard Shortcut");
             Ui.WaitFor(() => settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Any(w => w.IsVisible), "the Keyboard Shortcut dialog");
             Stepped(Check(Keyed(settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Single(w => w.IsVisible)))).Close();
             Ui.Settle();

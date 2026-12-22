@@ -368,7 +368,7 @@ public sealed partial class SettingsDialog : IdeWindow
     public IReadOnlyList<string> Shown => [.. options.Where(o => o.Page == Page && o.Kept).Select(o => o.Label)];
 
     /// <summary>How many options' rows are made: those of the pages shown so far that a search kept.</summary>
-    public int RowsMade => options.Count(o => o.Made is not null);
+    public int RowsMade => options.Count(o => o.Made is not null) + keymapRowsMade;
 
     /// <summary>Why the options as they stand cannot be put in force, naming the setting whose value Settings refuses;
     /// null when they can.</summary>
@@ -454,13 +454,11 @@ public sealed partial class SettingsDialog : IdeWindow
         body.Children.Clear();
         ShownWords.Set(heading, TextBlock.TextProperty, Page is { } shown ? NameOf(shown) : null);
         pageTop.Child = Page == KeymapPage ? keymapHeader : null;
+        SaySearch();
         // Only the rows the search keeps, each made as it is first shown, a list's items (the keymap's actions) under its titles after the options.
-        keymapList.Children.Clear();
-        foreach (Option option in options.Where(o => o.Page == Page && o.Kept))
-        {
-            (option.Action is null ? body.Children : keymapList.Children).Add(option.Row);
-        }
-        if (keymapList.Children.Count > 0)
+        Option[] keeps = [.. options.Where(o => o.Page == Page && o.Kept)];
+        body.Children.AddRange(keeps.Where(o => o.Action is null).Select(o => o.Row));
+        if (ListActions([.. keeps.Select(o => o.Action).OfType<string>()]))
         {
             body.Children.Add(keymapTable);
         }
@@ -865,11 +863,10 @@ public sealed partial class SettingsDialog : IdeWindow
         return option;
     }
 
-    /// <summary>An action's row in the Keymap page's list, under its titles after the page's options: found by a search from
-    /// its title and words as an option is, and made as the page is first shown.</summary>
-    private Option AddListed(Words label, Func<Control> row, Words keywords, string action)
+    /// <summary>An action of the Keymap page's list, found by a search from its title and words as an option is.</summary>
+    private Option AddListed(Words label, Words keywords, string action)
     {
-        Option option = new(KeymapPage, label, row, [keywords], action);
+        Option option = new(KeymapPage, label, null, [keywords], action);
         options.Add(option);
         return option;
     }
@@ -918,7 +915,7 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>An option as a search finds it, by its page, label and words, in English and in the person's language, and
     /// by the .editorconfig keys that say over it, its row made as its page is first shown (<see cref="Row"/>); whether the
     /// search keeps it.</summary>
-    private sealed class Option(string page, Words label, Func<Control> make, IReadOnlyList<Words> words, string? action = null, string keys = "")
+    private sealed class Option(string page, Words label, Func<Control>? make, IReadOnlyList<Words> words, string? action = null, string keys = "")
     {
         public string Page { get; } = page;
 
@@ -972,9 +969,9 @@ public sealed partial class SettingsDialog : IdeWindow
 
         public bool Kept { get; set; } = true;
 
-        /// <summary>The row, once made.</summary>
+        /// <summary>The row, once made; an action's is its list's.</summary>
         public Control? Made { get; private set; }
 
-        public Control Row => Made ??= make();
+        public Control Row => Made ??= make?.Invoke() ?? throw new InvalidOperationException(Label);
     }
 }

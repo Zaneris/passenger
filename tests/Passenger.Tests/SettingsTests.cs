@@ -1331,7 +1331,7 @@ public sealed class SettingsTests : IDisposable
             Ui.Settle();
             dialog.Page = SettingsDialog.KeymapPage;
             Ui.Settle();
-            Ui.ChooseFromMenu(dialog.KeymapRow(AppActions.ServiceDebug), "Reset Shortcuts");
+            Ui.ChooseFromRowMenu(dialog.KeymapList, dialog.KeymapRow(AppActions.ServiceDebug), "Reset Shortcuts");
             dialog.Ok();
             Ui.Settle();
             Assert.False(Binds(window, keys), "Reset Shortcuts left Debug Service the shortcut kept under app.aspire.debug");

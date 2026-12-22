@@ -2973,6 +2973,15 @@ public static class Ui
         Choose(window.ExplorerView.OpenMenu ?? throw new Xunit.Sdk.XunitException($"A right-click on {row.Name} opened no menu"), path);
     }
 
+    /// <summary>Right-clicks a row of a list and chooses an item of the list's menu, which is its chosen row's, as
+    /// <see cref="Choose"/> does.</summary>
+    public static void ChooseFromRowMenu(ListBox list, Control row, params string[] path)
+    {
+        RightClick(row);
+        Assert.True(list.ContextMenu is { IsOpen: true }, $"A right-click on a row of {Named(list)} opened no menu");
+        Choose(list.ContextMenu, path);
+    }
+
     /// <summary>What Problems' File tab is called now: the file it lists the problems of, and how many.</summary>
     public static string? ProblemsFileTab(Passenger.App.MainWindow window) =>
         ((Passenger.App.ToolWindows.ToolTabs.Strip<Passenger.App.ToolWindows.ProblemsTab>)window.ProblemsWindow.Tabs)[Passenger.App.ToolWindows.ProblemsTab.File].Content as string;

@@ -8430,6 +8430,7 @@ public sealed class UiRulesTestsSource
         [("/ToolWindows/DebugView.Calls.cs", "calls")] = "its titles plot a column as they are pressed, and its first and last rows stand for the calls read before and after, read as they are chosen",
         [("/Debugging/AttachToProcessDialog.cs", "rows")] = "its processes stand under headings, those attached to before and each container's",
         [("/Vcs/ConflictsDialog.cs", "list")] = "its files are chosen apart, any of them, where the grid chooses a run of rows",
+        [("/Settings/SettingsDialog.Keymap.cs", "keymapList")] = "its rows hold each shortcut in a box of its own, wrapping onto more lines, and a button, where the grid's cells are one line of words",
         [("/Profiling/MemoryView.cs", "snapshotList")] = "the kept snapshots stand under no titles",
     };
 

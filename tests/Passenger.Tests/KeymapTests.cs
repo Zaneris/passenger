@@ -278,8 +278,9 @@ public sealed class KeymapTests : IDisposable
             Assert.Equal(["Comment"], dialog.Shown);
             Assert.Equal(Shortcut.Parse($"{Cmd} K , {Cmd} C"), dialog.ShortcutFilter);
 
-            Control comment = dialog.KeymapRow(EditorActions.Comment);
-            Ui.Click(comment, Ui.Centre(((Panel)comment).Children[0], comment));
+            ListBoxItem comment = dialog.KeymapRow(EditorActions.Comment);
+            // On its name, clear of the popup over the row's middle.
+            Ui.Click(comment, Ui.Centre(((Panel)comment.Presenter!.Child!).Children[0], comment));
             Assert.True(TopLevel.GetTopLevel(dialog.FindShortcut) is null, "A click outside left Find Shortcut open");
             Assert.Equal(["Comment"], dialog.Shown);
             Ui.Click(dialog.ClearFiltering);
@@ -328,7 +329,7 @@ public sealed class KeymapTests : IDisposable
 
             SettingsDialog dialog = Settings(again, "comment");
             Assert.True(dialog.ShowsChanged(EditorActions.Comment), "Comment, which lost a shortcut, is not shown as changed");
-            Ui.ChooseFromMenu(dialog.KeymapRow(EditorActions.Comment), "Reset Shortcuts");
+            Ui.ChooseFromRowMenu(dialog.KeymapList, dialog.KeymapRow(EditorActions.Comment), "Reset Shortcuts");
             Assert.Equal([Shortcut.Parse($"{Cmd} K , C").Display().Shown, chord], dialog.ShortcutsShown(EditorActions.Comment));
             Assert.False(dialog.ShowsChanged(EditorActions.Comment), "Comment, reset, is still shown as changed");
             Assert.DoesNotContain("Reset Shortcuts", EditShortcuts(dialog, EditorActions.Comment));
@@ -469,13 +470,13 @@ public sealed class KeymapTests : IDisposable
             Control row = settings.KeymapRow(action);
             Button edit = row.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) as string == "Edit Shortcuts");
             Ui.Click(edit);
-            ContextMenu menu = row.ContextMenu!;
+            ContextMenu menu = settings.KeymapList.ContextMenu!;
             Assert.True(menu.IsOpen, "The ⋮ beside an action's shortcuts opened no Edit Shortcuts menu");
             Ui.Choose(menu, "Add Keyboard Shortcut");
         }
         else
         {
-            Ui.ChooseFromMenu(settings.KeymapRow(action), "Add Keyboard Shortcut");
+            Ui.ChooseFromRowMenu(settings.KeymapList, settings.KeymapRow(action), "Add Keyboard Shortcut");
         }
         Ui.WaitFor(() => settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Any(w => w.IsVisible), "the Keyboard Shortcut dialog");
         KeyboardShortcutDialog dialog = settings.OwnedWindows.OfType<KeyboardShortcutDialog>().Single(w => w.IsVisible);
@@ -504,10 +505,8 @@ public sealed class KeymapTests : IDisposable
     /// <summary>An action's Edit Shortcuts menu, by its items' headers, as a right-click opens it.</summary>
     private static string[] EditShortcuts(SettingsDialog settings, string action)
     {
-        Control row = settings.KeymapRow(action);
-        row.RaiseEvent(new ContextRequestedEventArgs());
-        Ui.Settle();
-        ContextMenu menu = row.ContextMenu!;
+        Ui.RightClick(settings.KeymapRow(action));
+        ContextMenu menu = settings.KeymapList.ContextMenu!;
         string[] items = [.. menu.Items.OfType<MenuItem>().Select(i => i.Header as string ?? string.Empty)];
         menu.Close();
         Ui.Settle();
