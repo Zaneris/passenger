@@ -96,13 +96,13 @@ SCENES = {
                       "'\"rounded: 4.5\"'", moving="600,348,560,36 1056,588,104,60"),
     # The Commit window, then the Git window's log widened past its dates, a commit on the merged branch chosen.
     "git": Scene("--file src/Greenhouse.Core/WateringPlan.cs --caret 26:9 --click 20,95 --key meta+9 --drag 808,600,975,600 "
-                 "--click 414,602 --hover 900,200 --wait-for still",
+                 "--click 414,602 --hover 600,700 --wait-for still",
                  "'CommitView/\"dashboard.css\"' 'GitLogView/\"Rosa Field\"'"),
     # The popup's matches across the solution and the first one's preview.
     "find-in-files": Scene("--file src/Greenhouse.Cli/Program.cs --key meta+shift+F --type Litres --wait-for FindInFilesPopup/ListBoxItem[5] --wait-for still",
                            "FindInFilesPopup/ListBoxItem[5]"),
     # The command-line program profiled to its end (about 2 s): its timeline and call tree.
-    "profiler": Scene("--file src/Greenhouse.Core/Forecast.cs --click-name ProfileButton --wait-for ProfilerView/ListBoxItem[5] --wait-for still",
+    "profiler": Scene("--file src/Greenhouse.Core/Forecast.cs --click-name app.showProfiler --drag 700,444,700,400 --click-name ProfileButton --wait-for ProfilerView/ListBoxItem[5] --wait-for still",
                       "ProfilerView/ListBoxItem[5]", seconds=25),
     # XAML Preview, then completion from its x:DataType, with nothing typed so the preview stays live.
     "xaml": Scene("--file src/Greenhouse.App/MainWindow.axaml --caret 16:40 --key meta+shift+F12 --click-name app.editor.xamlPreview "
@@ -133,9 +133,9 @@ SCENES = {
     "requests": services("--file src/Greenhouse.Api/Program.cs --caret 31:9 --click 16,50 --click-name RunButton --wait-for AspireView/ListBoxItem[2] "
                          "--click-name app.showRequests --click 578,463 --drag 700,444,700,290 --wait-for RequestsView/ListBoxItem[12] --hover 900,120",
                          "'RequestsView/\"N+1\"'", after="", seconds=60, port=10),
-    # The game's C# beside its scene, whose tree Structure shows with each node's script.
+    # The game's C# beside its scene alone, whose tree Structure shows with each node's script.
     "godot-scene": game("--file Greenhouse.cs --caret 25:5 --click-name app.editor.splitRight --click-name app.goToFile --type main.tscn --wait-for still "
-                        "--key enter --click-name app.showStructure --wait-for StructureView/ListBoxItem[5] --drag 751,400,880,400 --wait-for still",
+                        "--key enter --click-name app.showStructure --wait-for StructureView/ListBoxItem[5] --middle-click 830,59 --drag 751,400,880,400 --wait-for still",
                         "StructureView/ListBoxItem[5] '\"[gd_scene\"'"),
     # The game run: its scripts' values at their lines as it plays, from its fifth day on.
     "godot-values": game("--file Greenhouse.cs --caret 8:5 --click-name RunButton --wait-for '\"TankLitres: \"' --key meta+shift+F12 --wait-for '\"Day: 5\"' --hover 1000,560",
