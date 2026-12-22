@@ -2314,627 +2314,627 @@
       </trans-unit>
       <trans-unit id="SplitRight">
         <source>Split Right</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rechts teilen</target>
+        <target state="translated">Rechts teilen</target>
         <note>The title of the action app.editor.splitRight, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SplitDown">
         <source>Split Down</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unten teilen</target>
+        <target state="translated">Unten teilen</target>
         <note>The title of the action app.editor.splitDown, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MoveToOppositeGroup">
         <source>Move to Opposite Group</source>
-        <target state="translated" state-qualifier="leveraged-mt">In gegenüberliegende Gruppe verschieben</target>
+        <target state="translated">In andere Gruppe verschieben</target>
         <note>The title of the action app.editor.moveToOppositeGroup, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="OpenInNewWindow">
         <source>Open Tab in New Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Registerkarte in neuem Fenster öffnen</target>
+        <target state="translated">Registerkarte in neuem Fenster öffnen</target>
         <note>The title of the action app.editor.openInNewWindow, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ReopenClosedTab">
         <source>Reopen Closed Tab</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geschlossene Registerkarte erneut öffnen</target>
+        <target state="translated">Geschlossene Registerkarte erneut öffnen</target>
         <note>The title of the action app.editor.reopenClosedTab, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PinTab">
         <source>Pin Tab</source>
-        <target state="translated" state-qualifier="leveraged-mt">Registerkarte anheften</target>
+        <target state="translated">Registerkarte anheften</target>
         <note>The title of the action app.editor.pinTab, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnpinTab">
         <source>Unpin Tab</source>
-        <target state="translated" state-qualifier="leveraged-mt">Registerkarte lösen</target>
+        <target state="translated">Registerkarte lösen</target>
         <note>Pin Tab's title on a pinned tab.</note>
       </trans-unit>
       <trans-unit id="CloseOtherTabs">
         <source>Close Other Tabs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Andere Registerkarten schließen</target>
+        <target state="translated">Andere Registerkarten schließen</target>
         <note>The title of the action app.editor.closeOthers, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CloseAllTabs">
         <source>Close All Tabs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Registerkarten schließen</target>
+        <target state="translated">Alle Registerkarten schließen</target>
         <note>The title of the action app.editor.closeAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CloseUnpinned">
         <source>Close All but Pinned</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle außer angehefteten schließen</target>
+        <target state="translated">Alle außer angehefteten schließen</target>
         <note>The title of the action app.editor.closeUnpinned, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CloseTabsLeft">
         <source>Close Tabs to the Left</source>
-        <target state="translated" state-qualifier="leveraged-mt">Registerkarten links schließen</target>
+        <target state="translated">Registerkarten links schließen</target>
         <note>The title of the action app.editor.closeLeft, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CloseTabsRight">
         <source>Close Tabs to the Right</source>
-        <target state="translated" state-qualifier="leveraged-mt">Registerkarten rechts schließen</target>
+        <target state="translated">Registerkarten rechts schließen</target>
         <note>The title of the action app.editor.closeRight, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Unsplit">
         <source>Unsplit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Teilung aufheben</target>
+        <target state="translated">Teilung aufheben</target>
         <note>The title of the action app.editor.unsplit, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnsplitAll">
         <source>Unsplit All</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Teilungen aufheben</target>
+        <target state="translated">Alle Teilungen aufheben</target>
         <note>The title of the action app.editor.unsplitAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SoftWrap">
         <source>Soft-Wrap</source>
-        <target state="translated" state-qualifier="leveraged-mt">Automatischer Zeilenumbruch</target>
+        <target state="translated">Automatischer Zeilenumbruch</target>
         <note>The title of the action app.editor.softWrap, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowWhitespaces">
         <source>Show Whitespaces</source>
-        <target state="translated" state-qualifier="leveraged-mt">Leerraum anzeigen</target>
+        <target state="translated">Leerraum anzeigen</target>
         <note>The title of the action app.editor.showWhitespaces, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="IncreaseFontSize">
         <source>Increase Font Size</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schriftgrad vergrößern</target>
+        <target state="translated">Schriftgrad vergrößern</target>
         <note>The title of the action app.editor.increaseFontSize, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DecreaseFontSize">
         <source>Decrease Font Size</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schriftgrad verkleinern</target>
+        <target state="translated">Schriftgrad verkleinern</target>
         <note>The title of the action app.editor.decreaseFontSize, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ResetFontSize">
         <source>Reset Font Size</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schriftgrad zurücksetzen</target>
+        <target state="translated">Schriftgrad zurücksetzen</target>
         <note>The title of the action app.editor.resetFontSize, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="XamlPreview">
         <source>XAML Preview</source>
-        <target state="translated" state-qualifier="leveraged-mt">XAML-Vorschau</target>
+        <target state="translated">XAML-Vorschau</target>
         <note>The title of the action app.editor.xamlPreview, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="BuildForPreview">
         <source>Build for XAML Preview</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für XAML-Vorschau erstellen</target>
+        <target state="translated">Für XAML-Vorschau erstellen</target>
         <note>The title of the action app.xaml.buildForPreview, which the XAML preview's link shows too.</note>
       </trans-unit>
       <trans-unit id="MarkdownPreview">
         <source>Markdown Preview</source>
-        <target state="translated" state-qualifier="leveraged-mt">Markdown-Vorschau</target>
+        <target state="translated">Markdown-Vorschau</target>
         <note>The title of the action app.editor.markdownPreview, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="EditorOnly">
         <source>Editor Only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur Editor</target>
+        <target state="translated">Nur Editor</target>
         <note>The title of the action app.editor.editorOnly, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="EditorAndPreview">
         <source>Editor and Preview</source>
-        <target state="translated" state-qualifier="leveraged-mt">Editor und Vorschau</target>
+        <target state="translated">Editor und Vorschau</target>
         <note>The title of the action app.editor.editorAndPreview, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviewOnly">
         <source>Preview Only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur Vorschau</target>
+        <target state="translated">Nur Vorschau</target>
         <note>The title of the action app.editor.previewOnly, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FormCodeOnly">
         <source>View Code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Code anzeigen</target>
+        <target state="translated">Code anzeigen</target>
         <note>The title of the action app.editor.formCodeOnly, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FormCodeAndDesign">
         <source>Code and Design</source>
-        <target state="translated" state-qualifier="leveraged-mt">Code und Entwurf</target>
+        <target state="translated">Code und Entwurf</target>
         <note>The title of the action app.editor.formCodeAndDesign, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FormDesignOnly">
         <source>View Designer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Designer anzeigen</target>
+        <target state="translated">Designer anzeigen</target>
         <note>The title of the action app.editor.formDesignOnly, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FormDelete">
         <source>Delete</source>
-        <target state="translated" state-qualifier="leveraged-mt">Löschen</target>
+        <target state="translated">Löschen</target>
         <note>The title of the action app.design.delete, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FormBringToFront">
         <source>Bring to Front</source>
-        <target state="translated" state-qualifier="leveraged-mt">In den Vordergrund</target>
+        <target state="translated">In den Vordergrund</target>
         <note>The title of the action app.design.bringToFront, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FormSendToBack">
         <source>Send to Back</source>
-        <target state="translated" state-qualifier="leveraged-mt">In den Hintergrund</target>
+        <target state="translated">In den Hintergrund</target>
         <note>The title of the action app.design.sendToBack, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FormMoveUp">
         <source>Move Up</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach oben</target>
+        <target state="translated">Nach oben</target>
         <note>The title of the action app.design.moveUp, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FormMoveDown">
         <source>Move Down</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach unten</target>
+        <target state="translated">Nach unten</target>
         <note>The title of the action app.design.moveDown, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SvgPreview">
         <source>SVG Preview</source>
-        <target state="translated" state-qualifier="leveraged-mt">SVG-Vorschau</target>
+        <target state="translated">SVG-Vorschau</target>
         <note>The title of the action app.editor.svgPreview, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="HtmlPreview">
         <source>HTML Preview</source>
-        <target state="translated" state-qualifier="leveraged-mt">HTML-Vorschau</target>
+        <target state="translated">HTML-Vorschau</target>
         <note>The title of the action app.editor.htmlPreview, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CloseSolution">
         <source>Close Solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappe schließen</target>
+        <target state="translated">Projektmappe schließen</target>
         <note>The title of the action app.closeSolution, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RestoreDefaultLayout">
         <source>Restore Default Layout</source>
-        <target state="translated" state-qualifier="leveraged-mt">Standardlayout wiederherstellen</target>
+        <target state="translated">Standardlayout wiederherstellen</target>
         <note>The title of the action app.window.restoreDefaultLayout, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NewTerminalSession">
         <source>New Terminal Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neue Terminalsitzung</target>
+        <target state="translated">Neue Terminalsitzung</target>
         <note>The title of the action app.terminal.newSession, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MaximizeToolWindow">
         <source>Maximize Tool Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Toolfenster maximieren</target>
+        <target state="translated">Toolfenster maximieren</target>
         <note>The title of the action app.window.maximize, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="HideAllToolWindows">
         <source>Hide All Tool Windows</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Toolfenster ausblenden</target>
+        <target state="translated">Alle Toolfenster ausblenden</target>
         <note>The title of the action app.window.hideAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="HideSideWindows">
         <source>Hide Side Windows</source>
-        <target state="translated" state-qualifier="leveraged-mt">Seitenfenster ausblenden</target>
+        <target state="translated">Seitliche Fenster ausblenden</target>
         <note>The title of the action app.window.hideSides, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="LastToolWindow">
         <source>Jump to Last Tool Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zum letzten Toolfenster springen</target>
+        <target state="translated">Zum letzten Toolfenster springen</target>
         <note>The title of the action app.window.last, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CloseToolTab">
         <source>Close Tool Window Tab</source>
-        <target state="translated" state-qualifier="leveraged-mt">Registerkarte des Toolfensters schließen</target>
+        <target state="translated">Registerkarte des Toolfensters schließen</target>
         <note>The title of the action app.window.closeTab, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ZoomIn">
         <source>Zoom In</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vergrößern</target>
+        <target state="translated">Vergrößern</target>
         <note>The title of the action app.window.zoomIn, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ZoomOut">
         <source>Zoom Out</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verkleinern</target>
+        <target state="translated">Verkleinern</target>
         <note>The title of the action app.window.zoomOut, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ResetZoom">
         <source>Reset Zoom</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zoom zurücksetzen</target>
+        <target state="translated">Zoom zurücksetzen</target>
         <note>The title of the action app.window.resetZoom, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FullScreen">
         <source>Full Screen</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vollbild</target>
+        <target state="translated">Vollbild</target>
         <note>The title of the action app.window.fullScreen, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NextSplit">
         <source>Next Split</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächste Teilung</target>
+        <target state="translated">Nächste Teilung</target>
         <note>The title of the action app.editor.nextSplit, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviousSplit">
         <source>Previous Split</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorherige Teilung</target>
+        <target state="translated">Vorherige Teilung</target>
         <note>The title of the action app.editor.previousSplit, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ExpandAll">
         <source>Expand All</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle ausklappen</target>
+        <target state="translated">Alle ausklappen</target>
         <note>The title of the action app.window.expandAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CollapseAll">
         <source>Collapse All</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle einklappen</target>
+        <target state="translated">Alle einklappen</target>
         <note>The title of the action app.window.collapseAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="EndpointsRefresh">
         <source>Refresh Endpoints</source>
-        <target state="translated" state-qualifier="leveraged-mt">Endpunkte aktualisieren</target>
+        <target state="translated">Endpunkte aktualisieren</target>
         <note>The title of the action app.endpoints.refresh, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GitLogRefresh">
         <source>Refresh Git Log</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git-Verlauf aktualisieren</target>
+        <target state="translated">Git-Verlauf aktualisieren</target>
         <note>The title of the action app.vcs.refreshLog, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GitLogOtherEnd">
         <source>Go to the Line's Other End</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zum anderen Ende der Linie</target>
+        <target state="translated">Gehe zum anderen Ende der Linie</target>
         <note>The title of the action app.vcs.logOtherEnd, as the menus, Find Action and its tips show it: in the Git log, where the graph cuts a line too long to follow into two arrows, the commit at the line's other end chosen.</note>
       </trans-unit>
       <trans-unit id="StashesRefresh">
         <source>Refresh Stashes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stashes aktualisieren</target>
+        <target state="translated">Stashes aktualisieren</target>
         <note>The title of the action app.vcs.refreshStashes, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="IlViewerRefresh">
         <source>Refresh Compiled Code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kompilierten Code aktualisieren</target>
+        <target state="translated">Kompilierten Code aktualisieren</target>
         <note>The title of the action app.ilViewer.refresh, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CommitSigning">
         <source>Commit Signing…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commit-Signierung…</target>
+        <target state="translated">Commit-Signierung…</target>
         <note>The title of the action app.vcs.commitSigning, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CommitRefresh">
         <source>Refresh Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen aktualisieren</target>
+        <target state="translated">Änderungen aktualisieren</target>
         <note>The title of the action app.vcs.refreshChanges, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GroupByDirectory">
         <source>Group by Directory</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Verzeichnis gruppieren</target>
+        <target state="translated">Nach Verzeichnis gruppieren</target>
         <note>The title of the action app.vcs.groupByDirectory, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CommitMessageHistory">
         <source>Commit Message History</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verlauf der Commit-Nachrichten</target>
+        <target state="translated">Verlauf der Commit-Nachrichten</target>
         <note>The title of the action app.vcs.commitMessageHistory, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RefreshProblems">
         <source>Refresh Problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">Probleme aktualisieren</target>
+        <target state="translated">Probleme aktualisieren</target>
         <note>The title of the action app.problems.refresh, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NuGetRefresh">
         <source>Refresh NuGet</source>
-        <target state="translated" state-qualifier="leveraged-mt">NuGet aktualisieren</target>
+        <target state="translated">NuGet aktualisieren</target>
         <note>The title of the action app.nuget.refresh, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NuGetUpdateAll">
         <source>Update All NuGet Packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle NuGet-Pakete aktualisieren</target>
+        <target state="translated">Alle NuGet-Pakete aktualisieren</target>
         <note>The title of the action app.nuget.updateAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NuGetUpdateEverywhere">
         <source>Update NuGet Package in All Projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">NuGet-Paket in allen Projekten aktualisieren</target>
+        <target state="translated">NuGet-Paket in allen Projekten aktualisieren</target>
         <note>The title of the action app.nuget.updateEverywhere, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NuGetUpdateSelected">
         <source>Update Selected NuGet Packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausgewählte NuGet-Pakete aktualisieren</target>
+        <target state="translated">Ausgewählte NuGet-Pakete aktualisieren</target>
         <note>The title of the action app.nuget.updateSelected, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="LiveTreeRefresh">
         <source>Refresh Live Visual Tree</source>
-        <target state="translated" state-qualifier="leveraged-mt">Visuelle Livestruktur aktualisieren</target>
+        <target state="translated">Visuelle Livestruktur aktualisieren</target>
         <note>The title of the action app.liveTree.refresh, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="EditBreakpoint">
         <source>Edit Breakpoint…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Haltepunkt bearbeiten…</target>
+        <target state="translated">Haltepunkt bearbeiten…</target>
         <note>The title of the action app.breakpoints.edit, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ViewBreakpoints">
         <source>View Breakpoints and Exceptions…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Haltepunkte und Ausnahmen anzeigen…</target>
+        <target state="translated">Haltepunkte und Ausnahmen anzeigen…</target>
         <note>The title of the action app.breakpoints.view, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ExportBreakpoints">
         <source>Export Breakpoints…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Haltepunkte exportieren…</target>
+        <target state="translated">Haltepunkte exportieren…</target>
         <note>The title of the action app.breakpoints.export, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ImportBreakpoints">
         <source>Import Breakpoints…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Haltepunkte importieren…</target>
+        <target state="translated">Haltepunkte importieren…</target>
         <note>The title of the action app.breakpoints.import, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowCommit">
         <source>Commit Tool Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Toolfenster „Commit“</target>
+        <target state="translated">Toolfenster „Commit“</target>
         <note>The title of the action showing the Commit tool window, where Commit alone is the commit's own.</note>
       </trans-unit>
       <trans-unit id="Commit">
         <source>Commit…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Committen…</target>
+        <target state="translated">Committen…</target>
         <note>The title of the action app.vcs.commit, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Push">
         <source>Push…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pushen…</target>
+        <target state="translated">Pushen…</target>
         <note>The title of the action app.vcs.push, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Branches">
         <source>Branches…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Branches…</target>
+        <target state="translated">Branches…</target>
         <note>The title of the action app.vcs.branches, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NextChange">
         <source>Next Change</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächste Änderung</target>
+        <target state="translated">Nächste Änderung</target>
         <note>The title of the action app.vcs.nextChange, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviousChange">
         <source>Previous Change</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorherige Änderung</target>
+        <target state="translated">Vorherige Änderung</target>
         <note>The title of the action app.vcs.previousChange, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RollbackLines">
         <source>Rollback Lines</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilen zurücksetzen</target>
+        <target state="translated">Zeilen zurücksetzen</target>
         <note>The title of the action app.vcs.rollbackLines, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Stage">
         <source>Stage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stagen</target>
+        <target state="translated">Stagen</target>
         <note>The title of the action app.vcs.stage, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Unstage">
         <source>Unstage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stagen aufheben</target>
+        <target state="translated">Stagen aufheben</target>
         <note>The title of the action app.vcs.unstage, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowDiff">
         <source>Show Diff</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diff anzeigen</target>
+        <target state="translated">Diff anzeigen</target>
         <note>The title of the action app.vcs.showDiff, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DiffSettings">
         <source>Diff Settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diff-Einstellungen</target>
+        <target state="translated">Diff-Einstellungen</target>
         <note>The title of the action app.vcs.diffSettings, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DiffJumpToSource">
         <source>Jump to Source</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zur Quelle springen</target>
+        <target state="translated">Zur Quelle springen</target>
         <note>The title of the action app.vcs.diffJumpToSource, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Annotate">
         <source>Annotate with Git Blame</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit Git Blame annotieren</target>
+        <target state="translated">Mit Git Blame annotieren</target>
         <note>The title of the action app.vcs.annotate, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UpdateProject">
         <source>Update Project…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projekt aktualisieren…</target>
+        <target state="translated">Projekt aktualisieren…</target>
         <note>The title of the action app.vcs.update, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Fetch">
         <source>Fetch</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abrufen</target>
+        <target state="translated">Abrufen</target>
         <note>The title of the action app.vcs.fetch, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UpdateSubmodules">
         <source>Update Submodules</source>
-        <target state="translated" state-qualifier="leveraged-mt">Submodule aktualisieren</target>
+        <target state="translated">Submodule aktualisieren</target>
         <note>The title of the action app.vcs.updateSubmodules, as the menus, Find Action and its tips show it: each Git submodule checked out at the commit its repository records, set up first where it is not yet.</note>
       </trans-unit>
       <trans-unit id="Stash">
         <source>Stash Changes…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen stashen…</target>
+        <target state="translated">Änderungen stashen…</target>
         <note>The title of the action app.vcs.stash, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Unstash">
         <source>Unstash Changes…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stash anwenden…</target>
+        <target state="translated">Stash anwenden…</target>
         <note>The title of the action app.vcs.unstash, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CloneRepository">
         <source>Clone Repository…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Repository klonen…</target>
+        <target state="translated">Repository klonen…</target>
         <note>The title of the action app.vcs.clone, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CreateRepository">
         <source>Create Git Repository</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git-Repository erstellen</target>
+        <target state="translated">Git-Repository erstellen</target>
         <note>The title of the action app.vcs.createRepository, which the Commit and Git windows offer where the folder is in no repository.</note>
       </trans-unit>
       <trans-unit id="ResolveConflicts">
         <source>Resolve Conflicts…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Konflikte auflösen…</target>
+        <target state="translated">Konflikte auflösen…</target>
         <note>The title of the action app.vcs.resolveConflicts, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContinueRebase">
         <source>Continue Rebase</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rebase fortsetzen</target>
+        <target state="translated">Rebase fortsetzen</target>
         <note>The title of the action app.vcs.continueRebase, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SkipRebase">
         <source>Skip Commit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commit überspringen</target>
+        <target state="translated">Commit überspringen</target>
         <note>The title of the action app.vcs.skipRebase, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AbortRebase">
         <source>Abort Rebase</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rebase abbrechen</target>
+        <target state="translated">Rebase abbrechen</target>
         <note>The title of the action app.vcs.abortRebase, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AbortMerge">
         <source>Abort Merge</source>
-        <target state="translated" state-qualifier="leveraged-mt">Merge abbrechen</target>
+        <target state="translated">Merge abbrechen</target>
         <note>The title of the action app.vcs.abortMerge, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AbortCherryPick">
         <source>Abort Cherry-Pick</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cherry-Pick abbrechen</target>
+        <target state="translated">Cherry-Pick abbrechen</target>
         <note>The title of the action app.vcs.abortCherryPick, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AbortRevert">
         <source>Abort Revert</source>
-        <target state="translated" state-qualifier="leveraged-mt">Revert abbrechen</target>
+        <target state="translated">Revert abbrechen</target>
         <note>The title of the action app.vcs.abortRevert, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="InteractiveRebase">
         <source>Interactively Rebase from Here…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Interaktiver Rebase ab hier…</target>
+        <target state="translated">Interaktiv ab hier rebasen…</target>
         <note>The title of the action app.vcs.interactiveRebase, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NewTag">
         <source>New Tag…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neues Tag…</target>
+        <target state="translated">Neues Tag…</target>
         <note>The title of the action app.vcs.newTag, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NewWorktree">
         <source>New Worktree…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neuer Worktree…</target>
+        <target state="translated">Neuer Worktree…</target>
         <note>The title of the action app.vcs.newWorktree, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Worktrees">
         <source>Open Worktree…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Worktree öffnen…</target>
+        <target state="translated">Worktree öffnen…</target>
         <note>The title of the action app.vcs.worktrees, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ManageRemotes">
         <source>Manage Remotes…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Remotes verwalten…</target>
+        <target state="translated">Remotes verwalten…</target>
         <note>The title of the action app.vcs.manageRemotes, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PushTo">
         <source>Push to…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pushen nach…</target>
+        <target state="translated">Pushen nach…</target>
         <note>The title of the action app.vcs.pushTo, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowHistory">
         <source>Show History</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verlauf anzeigen</target>
+        <target state="translated">Verlauf anzeigen</target>
         <note>The title of the action app.vcs.showHistory, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowHistoryForSelection">
         <source>Show History for Selection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verlauf der Auswahl anzeigen…</target>
+        <target state="translated">Verlauf der Auswahl anzeigen…</target>
         <note>The title of the action app.vcs.showHistoryForSelection, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CompareWithBranch">
         <source>Compare with Branch or Tag…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit Branch oder Tag vergleichen…</target>
+        <target state="translated">Mit Branch oder Tag vergleichen…</target>
         <note>The title of the action app.vcs.compareWithBranch, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CompareWithRevision">
         <source>Compare with Revision…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit Revision vergleichen…</target>
+        <target state="translated">Mit Revision vergleichen…</target>
         <note>The title of the action app.vcs.compareWithRevision, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GetFromBranch">
         <source>Get from Branch or Tag…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus Branch oder Tag übernehmen…</target>
+        <target state="translated">Aus Branch oder Tag übernehmen…</target>
         <note>The title of the action app.vcs.getFromBranch, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AddToGitIgnore">
         <source>Add to .gitignore</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zu .gitignore hinzufügen</target>
+        <target state="translated">Zu .gitignore hinzufügen</target>
         <note>The title of the action app.vcs.addToGitIgnore, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToIgnoringLine">
         <source>Go to Ignoring Line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu ignorierender Zeile</target>
+        <target state="translated">Gehe zur ignorierenden Zeile</target>
         <note>The title of the action app.vcs.goToIgnoringLine, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowLocalHistory">
         <source>Show Local History</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lokalen Verlauf anzeigen</target>
+        <target state="translated">Lokalen Verlauf anzeigen</target>
         <note>The title of the action app.localHistory.show, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowLocalHistoryInMenu">
         <source>Show History</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verlauf anzeigen</target>
+        <target state="translated">Verlauf anzeigen</target>
         <note>Show Local History's title in the Local History menus.</note>
       </trans-unit>
       <trans-unit id="ShowProjectHistory">
         <source>Show Local History for Project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lokalen Verlauf des Projekts anzeigen</target>
+        <target state="translated">Lokalen Verlauf des Projekts anzeigen</target>
         <note>The title of the action app.localHistory.showProject, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowProjectHistoryInMenu">
         <source>Show Project History</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektverlauf anzeigen</target>
+        <target state="translated">Projektverlauf anzeigen</target>
         <note>Show Project History's title in the Local History menus.</note>
       </trans-unit>
       <trans-unit id="RecentChanges">
         <source>Recent Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Letzte Änderungen</target>
+        <target state="translated">Letzte Änderungen</target>
         <note>The title of the action app.localHistory.recentChanges, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PutLabel">
         <source>Put Label…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bezeichnung setzen…</target>
+        <target state="translated">Bezeichnung setzen…</target>
         <note>The title of the action app.localHistory.putLabel, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityConsole">
         <source>Show Unity Editor Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity-Editor-Konsole anzeigen</target>
+        <target state="translated">Unity-Editor-Konsole anzeigen</target>
         <note>The title of the action app.unity.console, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowInClassDiagram">
         <source>Show in Class Diagram</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Klassendiagramm anzeigen</target>
+        <target state="translated">Im Klassendiagramm anzeigen</target>
         <note>The title of the action app.showInClassDiagram, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DiagramAddBases">
         <source>Add Base Types to Diagram</source>
-        <target state="translated" state-qualifier="leveraged-mt">Basistypen zum Diagramm hinzufügen</target>
+        <target state="translated">Basistypen zum Diagramm hinzufügen</target>
         <note>The title of the action app.dependencyMap.diagramAddBases, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DiagramAddDerived">
         <source>Add Derived Types to Diagram</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abgeleitete Typen zum Diagramm hinzufügen</target>
+        <target state="translated">Abgeleitete Typen zum Diagramm hinzufügen</target>
         <note>The title of the action app.dependencyMap.diagramAddDerived, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DiagramAddHeld">
         <source>Add Held Types to Diagram</source>
-        <target state="translated" state-qualifier="leveraged-mt">Enthaltene Typen zum Diagramm hinzufügen</target>
+        <target state="translated">Typen der Member zum Diagramm hinzufügen</target>
         <note>The title of the action app.dependencyMap.diagramAddHeld: the types the chosen type's fields and properties hold.</note>
       </trans-unit>
       <trans-unit id="DiagramRemove">
         <source>Remove from Diagram</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus dem Diagramm entfernen</target>
+        <target state="translated">Aus dem Diagramm entfernen</target>
         <note>The title of the action app.dependencyMap.diagramRemove, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DiagramSaveAs">
         <source>Save Diagram As…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diagramm speichern unter…</target>
+        <target state="translated">Diagramm speichern unter…</target>
         <note>The title of the action app.dependencyMap.diagramSaveAs, which asks where to write a .cd file.</note>
       </trans-unit>
       <trans-unit id="DiagramClose">
         <source>Close Diagram</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diagramm schließen</target>
+        <target state="translated">Diagramm schließen</target>
         <note>The title of the action app.dependencyMap.diagramClose: the Dependency Map shows the whole map again.</note>
       </trans-unit>
       <trans-unit id="DiagramText">
         <source>Open Diagram as Text</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diagramm als Text öffnen</target>
+        <target state="translated">Diagramm als Text öffnen</target>
         <note>The title of the action app.dependencyMap.diagramText: the class diagram's .cd file opened in the editor as its XML.</note>
       </trans-unit>
     </body>
