@@ -365,7 +365,7 @@
 
                 <div class="card">
     <h3>Visualizado antes de rodar</h3>
-                    <p>Uma página, exibição ou shell do MAUI 11 aparece em visualização ao lado do seu XAML no Windows, macOS e Linux, como celular, tablet ou desktop, claro ou escuro, e um clique em um elemento encontra sua tag. O Avalonia também é visualizado no tamanho de um celular ou tablet.</p>
+                    <p>Uma página, exibição ou shell do MAUI 11 aparece em visualização ao lado do seu XAML no Windows, macOS e Linux, como celular, tablet ou desktop, claro ou escuro, e é redesenhado enquanto você edita uma exibição que ele inclui. Um clique em um elemento encontra sua tag. O Avalonia também é visualizado no tamanho de um celular ou tablet.</p>
                 
 </div>
 
@@ -423,7 +423,7 @@
 
                 <div class="card">
     <h3>O SDK de que precisa, pelo nome</h3>
-                    <p>Abra um projeto .NET 11 em uma máquina sem o SDK dele e o Passenger diz qual é preciso e passa a usá-lo assim que você o instala, no Passenger, no terminal dele e no que ele iniciar.</p>
+                    <p>Abra um projeto .NET 11 em uma máquina sem o SDK dele e o Passenger diz qual é preciso. Depois de instalado, por você ou pelo build do seu repositório onde o <code>global.json</code> o procura, o Passenger, o terminal dele e o que ele iniciar passam a usá-lo, sem reiniciar.</p>
                 
 </div>
 
@@ -559,7 +559,7 @@
         <div class="wrap">
             <p class="kicker">Agentes de IA</p>
             <h2>Peça ao seu agente de IA, e ele usa o IDE inteiro</h2>
-            <p class="intro">Conecte o Claude Code, o Codex, o GitHub Copilot, o Antigravity ou outro agente de programação com IA ao Passenger, e ele depura, testa e experimenta seu aplicativo como você faria, em vez de adivinhar pelo texto. Ele pergunta a você antes de mudar qualquer coisa na sua janela.</p>
+            <p class="intro">Conecte o Claude Code, o Codex, o GitHub Copilot, o Antigravity ou outro agente de programação com IA ao Passenger, e ele depura, testa e experimenta seu aplicativo como você faria, em vez de adivinhar pelo texto. Ele pergunta a você antes de mudar qualquer coisa na sua janela, e você pode permitir uma ferramenta uma vez, até fechar a janela ou sempre naquela pasta.</p>
 
             <ul class="asks">
     <li><p class="ask">O aplicativo trava quando salvo um pedido vazio. Descubra por quê.</p><p>Ele executa o aplicativo no depurador, para onde a exceção é lançada, lê os valores ali, volta pelas chamadas que levaram a ela e corrige a causa.</p></li>
@@ -739,7 +739,7 @@
                 <div class="text">
                     <h3>O editor e o C#</h3>
                     <p>Um controle de texto próprio sobre uma rope imutável: vários cursores, dobragem, quebra automática de linha, modelos dinâmicos, pós-fixados e de envolvimento, dicas embutidas, e divisões e guias em janelas próprias. Uma tecla custa o que ela muda, não o tamanho do arquivo.</p>
-                    <p>O C# vem do Roslyn: diagnósticos, preenchimento automático, ajuda de assinatura, correções rápidas indicadas por uma lâmpada, refatorações como Alterar Assinatura, Extrair Interface, Mover e Exclusão Segura, Ir para Declaração, Implementação e Símbolos Base, Localizar Usos, hierarquias e fontes de bibliotecas descompiladas. Problemas lista os da solução inteira sem compilar, e arquivos Razor e Blazor recebem ajuda de C# e HTML juntas. Uma regex, um JSON ou um SQL dentro de uma string é colorido como a própria linguagem.</p>
+                    <p>O C# vem do Roslyn: diagnósticos, preenchimento automático, ajuda de assinatura, correções rápidas indicadas por uma lâmpada, refatorações como Alterar Assinatura, Extrair Interface, Mover e Exclusão Segura, Ir para Declaração, Implementação e Símbolos Base, Localizar Usos, hierarquias e fontes de bibliotecas descompiladas. Problemas lista os da solução inteira sem compilar, e arquivos Razor e Blazor recebem ajuda de C# e HTML juntas. Uma regex, um JSON ou um SQL dentro de uma string é colorido como a própria linguagem, e um clique na amostra antes de uma cor em C#, XAML ou CSS escolhe outra.</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -753,7 +753,7 @@
             <div class="feature flip" id="git">
                 <div class="text">
                     <h3>Git</h3>
-                    <p>A janela de Commit com suas alterações, onde marcar alterações no diff de um arquivo faz commit só delas, o log com o grafo de branches e os branches, diffs lado a lado com as palavras alteradas marcadas, blame, barras de alteração na margem que revertem uma alteração, o histórico de um arquivo, de uma pasta ou de uma seleção, stashes, push, pull e fetch com os commits a receber e a enviar na barra de status, conflitos resolvidos em uma mesclagem de três vias, e commits assinados com SSH, GPG ou X.509. Um rebase interativo mostra o histórico que vai gerar antes de rodar, e worktrees, tags, remotos e submódulos têm cada um o seu lugar, vários repositórios em uma única janela de Commit.</p>
+                    <p>A janela de Commit com suas alterações, onde marcar alterações no diff de um arquivo faz commit só delas e o que você desmarca fica retido até você marcar de novo, o log com o grafo de branches e os branches, diffs lado a lado com as palavras alteradas marcadas, blame, barras de alteração na margem que revertem uma alteração, o histórico de um arquivo, de uma pasta ou de uma seleção, stashes, push, pull e fetch com os commits a receber e a enviar na barra de status, conflitos resolvidos em uma mesclagem de três vias, e commits assinados com SSH, GPG ou X.509. Um rebase interativo mostra o histórico que vai gerar antes de rodar, e worktrees, tags, remotos e submódulos têm cada um o seu lugar, vários repositórios em uma única janela de Commit.</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -857,7 +857,7 @@
 
                 <div class="card" id="vim">
     <h3>Modo Vim</h3>
-                    <p>Ativado nas Configurações, ao vivo, em cada editor: modos normal, inserção, substituição e visual (por caracteres, linhas ou bloco), contagens, movimentos, marcas e pesquisa, os operadores <code>d c y &lt; &gt; = gq gu gU g~</code> com objetos de texto, registros com a área de transferência como <code>+</code> e <code>*</code>, <code>.</code>, macros e comandos ex de <code>:s</code> e <code>:g</code> até <code>:normal</code>. <code>=</code> formata o código como Reformatar Código, <code>:action</code> executa qualquer ação do IDE, e um <code>vimrc</code> ao lado das configurações guarda seus mapeamentos e seu leader. Preenchimento, refatorações e vários cursores continuam funcionando, e cada tecla Ctrl que o Vim e o seu mapa de teclado querem vai para quem você escolher.</p>
+                    <p>Ativado nas Configurações, ao vivo, em cada editor: modos normal, inserção, substituição e visual (por caracteres, linhas ou bloco), contagens, movimentos, marcas e pesquisa, os operadores <code>d c y &lt; &gt; = gq gu gU g~</code> com objetos de texto, registros com a área de transferência como <code>+</code> e <code>*</code>, <code>.</code>, macros e comandos ex de <code>:s</code> e <code>:g</code> até <code>:normal</code>. <code>=</code> formata o código como Reformatar Código, <code>:action</code> executa qualquer ação do IDE, e um <code>vimrc</code> ao lado das configurações guarda seus mapeamentos e seu leader. Preenchimento, refatorações, vários cursores e números de linha relativos funcionam com ele, cada tecla Ctrl que o Vim e o seu mapa de teclado querem vai para quem você escolher, e onde os padrões do Vim e do Neovim diferem, ele segue os do Neovim.</p>
                 
 </div>
 
@@ -869,7 +869,7 @@
 
                 <div class="card" id="tests">
     <h3>Testes de unidade</h3>
-                    <p>xUnit, NUnit, MSTest e TUnit, pelo VSTest ou pelo Microsoft.Testing.Platform: encontrados no código antes de qualquer build, marcas de execução na margem, qualquer teste depurado e resultados mantidos entre reinicializações. A cobertura marca as linhas e os branches que uma execução alcançou, o teste contínuo roda de novo ao salvar o que sua edição afeta, as sessões guardam conjuntos de testes, e Criar Fake escreve um dublê de teste. Um teste headless do Avalonia com falha (xUnit v3) traz uma imagem de cada janela como estava.</p>
+                    <p>xUnit, NUnit, MSTest e TUnit, pelo VSTest ou pelo Microsoft.Testing.Platform: encontrados no código antes de qualquer build, inclusive os do bUnit em arquivos <code>.razor</code>, marcas de execução na margem, qualquer teste depurado e resultados mantidos entre reinicializações. A cobertura marca as linhas e os branches que uma execução alcançou, o teste contínuo roda de novo ao salvar o que sua edição afeta, as sessões guardam conjuntos de testes, e Criar Fake escreve um dublê de teste. Um teste headless do Avalonia com falha (xUnit v3) traz uma imagem de cada janela como estava.</p>
                 
 </div>
 
@@ -910,8 +910,8 @@
 </div>
 
                 <div class="card">
-    <h3>Novos projetos</h3>
-                    <p>Nova Solução e Novo Projeto oferecem todos os modelos do <code>dotnet&nbsp;new</code> com suas opções, os móveis com a carga de trabalho de que precisam, e um jogo Godot 4 do próprio Passenger.</p>
+    <h3>Novos projetos e arquivos</h3>
+                    <p>Nova Solução e Novo Projeto oferecem todos os modelos do <code>dotnet&nbsp;new</code> com suas opções, os móveis com a carga de trabalho de que precisam, e um jogo Godot 4 do próprio Passenger. Novo Item agrupa por tipo o que um projeto pode receber e diz o que vai criar antes de criar.</p>
                 
 </div>
 

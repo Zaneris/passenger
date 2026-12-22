@@ -87,6 +87,7 @@
                 <a href="/fr/">Accueil</a>
                 <a href="#examples">Exemples</a>
                 <a href="#setup">Configuration</a>
+                <a href="#asks">Autorisations</a>
                 <a href="/fr/containers">Conteneurs</a>
             </div>
             <a href="/fr/agents" aria-current="page">Agents IA</a>
@@ -375,18 +376,51 @@ tool_timeout_sec = 1800</pre>
             <div class="pair">
                 <div>
                     <h3><code>--mcp-attach</code> : votre fenêtre</h3>
-                    <p>L’agent rejoint la fenêtre Passenger que vous avez ouverte sur le dossier où il travaille. Ses points d’arrêt et ses arrêts apparaissent dans votre éditeur, ses exécutions dans votre fenêtre Exécution, et la barre d’état indique ce qu’il fait. Configurez-le avant même que Passenger ne tourne : l’agent a ses outils dès le départ, et son premier appel ouvre le dossier dans Passenger, en le démarrant si besoin. Il ne rejoint jamais une fenêtre ouverte sur un autre dossier, et ses outils n’atteignent que le dossier que vous avez ouvert et, une fois approuvé, les projets que sa solution nomme à côté.</p>
-                    <p>La fenêtre demande avant de laisser entrer un agent, via un socket dans le dossier de votre propre utilisateur : Autoriser, Ne pas autoriser, ou Toujours pour ce dossier (ou activez Paramètres | Agents | Activer le serveur MCP). Dans tous les cas, Passenger vous demande avant chaque appel d’un outil qui modifie quelque chose, exécute du code dans un programme en pause ou ouvre un autre dossier dans votre fenêtre, en montrant ce que l’agent lui a transmis : Autoriser une fois pour cet appel, ou Autoriser pour cette session pour chaque appel de cet outil jusqu’à la déconnexion de l’agent. Un agent sur le point de faire plusieurs modifications peut demander une seule fois pour tous les outils, qu’Autoriser pour cette session lui laisse utiliser sans demander jusqu’à sa déconnexion ; Refuser fait que chaque outil continue de demander. Une question sans réponse se ferme au bout de deux minutes, et l’agent en est informé.</p>
+                    <p>L’agent travaille dans la fenêtre Passenger que vous avez ouverte sur son dossier, ou sur un dossier à l’intérieur, au lieu d’en ouvrir une autre. Ses points d’arrêt et ses arrêts apparaissent dans votre éditeur, ses exécutions dans votre fenêtre Exécution, et la barre d’état indique ce qu’il fait. Il n’amène jamais de fenêtre au premier plan et ne prend jamais votre clavier, et les fichiers qu’il ouvre arrivent dans des onglets derrière les vôtres.</p>
+                    <p>Configurez-le avant même que Passenger ne tourne : l’agent a ses outils dès le départ, et son premier appel ouvre le dossier dans Passenger, en le démarrant si besoin. Il ne rejoint jamais une fenêtre ouverte sur un dossier sans rapport, et ses outils n’atteignent que le dossier que vous avez ouvert et, une fois approuvé, les projets que sa solution nomme à côté.</p>
                 </div>
                 <div>
                     <h3><code>--mcp DOSSIER</code> : la sienne</h3>
                     <p>L’agent démarre son propre Passenger, sans fenêtre, sur un dossier ou une solution, pour un travail qu’il fait seul. Il ne demande rien, ce qui convient à un agent que vous laissez travailler en votre absence.</p>
+                    <h3>Il sait quel outil utiliser</h3>
+                    <p>À la connexion, Passenger dit à l’agent quel outil fait quoi : trouver du code, le modifier dans toute la solution, tester, déboguer et essayer votre application, et ce que votre fenêtre vous demandera. C’est assez court pour que Claude Code le lise en entier, vous n’avez donc rien à expliquer.</p>
                     <h3>Appels longs</h3>
                     <p>Un appel qui prend du temps (une génération, une série de tests, une session de débogage qui attend un arrêt) indique à l’agent ce qu’il fait toutes les 10 secondes quand l’agent demande la progression, si bien qu’un agent qui abandonnerait un appel silencieux continue d’attendre.</p>
                     <h3>Pour toute l’équipe</h3>
                     <p>Un <code>.mcp.json</code> commité dans votre dépôt donne les outils de Passenger à tous ceux qui y travaillent avec Claude Code ou GitHub Copilot.</p>
                 </div>
             </div>
+        </section>
+
+        <section id="asks">
+            <h2>Vous décidez de ce qu’il peut faire</h2>
+            <p class="intro">Votre fenêtre demande avant de laisser entrer un agent : Autoriser, Ne pas autoriser, ou Toujours pour ce dossier (Paramètres | Agents | Activer le serveur MCP laisse entrer les agents sans demander). Elle demande ensuite avant chaque appel d’un outil qui modifie quelque chose, exécute du code dans un programme en pause ou y ouvre un autre dossier, en disant dans votre langue ce que l’agent veut faire et ce qu’il a transmis à l’outil.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Autoriser une fois</dt>
+                    <dd>Cet appel se poursuit, et le suivant demande à nouveau.</dd>
+                </div>
+                <div>
+                    <dt>Autoriser jusqu’à la fermeture</dt>
+                    <dd>Tout agent peut utiliser cet outil dans cette fenêtre jusqu’à ce que vous la fermiez ou y ouvriez un autre dossier.</dd>
+                </div>
+                <div>
+                    <dt>Toujours autoriser</dt>
+                    <dd>Tout agent peut désormais utiliser cet outil dans ce dossier. Paramètres | Agents liste les outils ainsi autorisés, et vous pouvez revenir sur chacun.</dd>
+                </div>
+                <div>
+                    <dt>Tous les outils à la fois</dt>
+                    <dd>Un agent sur le point de faire plusieurs modifications peut demander une seule fois pour toutes. Autoriser une fois vaut alors jusqu’à sa déconnexion, et Refuser fait que chaque outil continue de demander.</dd>
+                </div>
+                <div>
+                    <dt>Si personne ne répond</dt>
+                    <dd>La question se ferme au bout de deux minutes, et l’agent en est informé.</dd>
+                </div>
+                <div>
+                    <dt>Vous seul répondez</dt>
+                    <dd>Un agent ne peut ni répondre à votre place ni approuver un dossier, quoi qu’il clique ou saisisse. Tant que vous n’approuvez pas le dossier, rien de son code ne s’exécute.</dd>
+                </div>
+            </dl>
         </section>
     </div>
 </main>

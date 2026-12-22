@@ -1,7 +1,7 @@
 <script module>
     export const title = "DB Deck: free database tools in Passenger, the C# IDE";
     export const description = "Browse, query and edit SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB and more, Azure's and AWS's included, in a free and open-source .NET IDE.";
-    export const modified = "2026-12-16";
+    export const modified = "2026-12-21";
     export const nav = {
         label: "Pages",
         links: [
@@ -44,7 +44,8 @@
             <div class="grid">
                 <Card title="Relational">
                     <p>SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, each with its own dialect's colors, completion
-                        and checks.</p>
+                        and checks. A partitioned PostgreSQL table stands once, its partitions under it, and SQL Server's
+                        <code>geography</code>, <code>geometry</code> and <code>hierarchyid</code> read as text.</p>
                 </Card>
                 <Card title="Analytics">
                     <p>DuckDB, which opens a database file or the Parquet and CSV files in your folder, ClickHouse,
@@ -73,12 +74,14 @@
             <h2>SQL and data, done properly</h2>
             <div class="grid two">
                 <Card title="A console that knows the schema">
-                    <p>A console per connection, completed and checked against the live schema as you type, formatted by
-                        your <code>.editorconfig</code>, parameters asked for, several result sets, and a history to search.
+                    <p>As many consoles on a connection as you want, completed and checked against the live schema as you
+                        type, formatted by your <code>.editorconfig</code>, parameters asked for, several result sets, and a
+                        history to search.
                         A <code>.sql</code> file runs from the Explorer.</p>
                 </Card>
                 <Card title="Edits you submit">
-                    <p>A table's rows open among your files, sorted, filtered and paged. Edits, added and deleted rows wait
+                    <p>A table's rows open among your files, sorted, filtered and in pages of the size you choose, with a
+                        jump to any page and a count of the matching rows when you ask. Edits, added and deleted rows wait
                         until you submit them in one transaction, and a console commits by hand or by itself.</p>
                 </Card>
                 <Card title="Plans and schemas">

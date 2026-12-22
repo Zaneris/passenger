@@ -597,9 +597,9 @@
         <target state="translated" state-qualifier="leveraged-mt">実行前にプレビュー</target>
         <note>index: h3 15</note>
       </trans-unit>
-      <trans-unit id="97d85d1553c6">
-        <source>A MAUI 11 page, view or shell previews beside its XAML on Windows, macOS and Linux, as a phone, tablet or desktop, light or dark, and a click on an element finds its tag. Avalonia previews at a phone's or a tablet's size too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">MAUI 11 のページ、ビュー、シェルを、Windows、macOS、Linux で XAML の横に、携帯電話、タブレット、デスクトップとして、ライトでもダークでもプレビューでき、要素をクリックするとそのタグが見つかります。Avalonia も携帯電話やタブレットのサイズでプレビューできます。</target>
+      <trans-unit id="bc7b4ca0c690">
+        <source>A MAUI 11 page, view or shell previews beside its XAML on Windows, macOS and Linux, as a phone, tablet or desktop, light or dark, and draws again as you edit a view it includes. A click on an element finds its tag. Avalonia previews at a phone's or a tablet's size too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">MAUI 11 のページ、ビュー、シェルを、Windows、macOS、Linux で XAML の横に、携帯電話、タブレット、デスクトップとして、ライトでもダークでもプレビューでき、含まれるビューを編集すると描き直されます。要素をクリックするとそのタグが見つかります。Avalonia も携帯電話やタブレットのサイズでプレビューできます。</target>
         <note>index: p 24</note>
       </trans-unit>
       <trans-unit id="f28e43844c89">
@@ -687,9 +687,9 @@
         <target state="translated" state-qualifier="leveraged-mt">必要な SDK を名前で</target>
         <note>index: h3 23</note>
       </trans-unit>
-      <trans-unit id="e252b7b1cd30">
-        <source>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs, then takes it up as soon as you install it, in Passenger, its terminal and what it starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">SDK のないマシンで .NET 11 のプロジェクトを開くと、Passenger は必要な SDK を示し、インストールされればすぐに、Passenger、そのターミナル、そこから開始されるもので使います。</target>
+      <trans-unit id="4c52d1d0f398">
+        <source>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs. Once it's installed, by you or by your repository's own build where &lt;code&gt;global.json&lt;/code&gt; looks for it, Passenger, its terminal and what it starts take it up, with no restart.</source>
+        <target state="translated" state-qualifier="leveraged-mt">SDK のないマシンで .NET 11 のプロジェクトを開くと、Passenger は必要な SDK を示します。ユーザーが、または &lt;code&gt;global.json&lt;/code&gt; が探す場所にリポジトリ自身のビルドがインストールすれば、再起動なしで、Passenger、そのターミナル、そこから開始されるもので使います。</target>
         <note>index: p 33</note>
       </trans-unit>
       <trans-unit id="51996fb9ea6b">
@@ -872,9 +872,9 @@
         <target state="translated" state-qualifier="leveraged-mt">AI エージェントに頼めば、IDE 全体を使って作業します</target>
         <note>index: h2 8</note>
       </trans-unit>
-      <trans-unit id="6ff52d8329f4">
-        <source>Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and it debugs, tests and tries your app as you would, instead of guessing from the text. It asks you before it changes anything in your window.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Claude Code、Codex、GitHub Copilot、Antigravity などの AI コーディング エージェントを Passenger に接続すると、テキストから推測するのではなく、人と同じようにアプリをデバッグし、テストし、試します。ウィンドウ内の何かを変更する前には確認を求めます。</target>
+      <trans-unit id="07f38058c74f">
+        <source>Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and it debugs, tests and tries your app as you would, instead of guessing from the text. It asks you before it changes anything in your window, and you can allow a tool once, until you close the window, or always in that folder.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Claude Code、Codex、GitHub Copilot、Antigravity などの AI コーディング エージェントを Passenger に接続すると、テキストから推測するのではなく、人と同じようにアプリをデバッグし、テストし、試します。ウィンドウ内の何かを変更する前には確認を求め、ツールを 1 回だけ、ウィンドウを閉じるまで、またはそのフォルダーで常に許可できます。</target>
         <note>index: p 54</note>
       </trans-unit>
       <trans-unit id="82e309572e64">
@@ -1197,9 +1197,9 @@
         <target state="translated" state-qualifier="leveraged-mt">不変のロープ上に構築された独自のテキスト コントロール: 複数のキャレット、折りたたみ、ソフト ラップ、ライブ テンプレート、後置テンプレート、囲みテンプレート、インレイ ヒント、分割と専用ウィンドウでのタブ。キー操作のコストはファイルのサイズではなく、変更したものの分だけです。</target>
         <note>index: p 91</note>
       </trans-unit>
-      <trans-unit id="76aeb02c2f23">
-        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes a light bulb points to, refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# は Roslyn から: 診断、補完、シグネチャ ヘルプ、電球が知らせるクイック修正と、シグネチャの変更、インターフェイスの抽出、移動、安全な削除などのリファクタリング、宣言・実装・基本シンボルへの移動、使用箇所の検索、階層、ライブラリの逆コンパイルされたソース。問題ウィンドウはビルドなしでソリューション全体の問題を一覧表示し、Razor と Blazor のファイルでは C# と HTML の支援を同時に受けられます。文字列内の正規表現、JSON、SQL はそれぞれの言語として色分けされます。</target>
+      <trans-unit id="4e2ed3194913">
+        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes a light bulb points to, refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language, and a click on the swatch before a color in C#, XAML or CSS picks another.</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# は Roslyn から: 診断、補完、シグネチャ ヘルプ、電球が知らせるクイック修正と、シグネチャの変更、インターフェイスの抽出、移動、安全な削除などのリファクタリング、宣言・実装・基本シンボルへの移動、使用箇所の検索、階層、ライブラリの逆コンパイルされたソース。問題ウィンドウはビルドなしでソリューション全体の問題を一覧表示し、Razor と Blazor のファイルでは C# と HTML の支援を同時に受けられます。文字列内の正規表現、JSON、SQL はそれぞれの言語として色分けされ、C#、XAML、CSS の色の前にある色見本をクリックすると別の色を選べます。</target>
         <note>index: p 92</note>
       </trans-unit>
       <trans-unit id="f848ce9867a9">
@@ -1207,9 +1207,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger の C# エディター。ドットの後に開いた補完、インレイ ヒント、コミットされていない行の変更バー</target>
         <note>index: img alt 11</note>
       </trans-unit>
-      <trans-unit id="f5692c7f467d">
-        <source>The Commit window with its changes, where ticking changes in a file's diff commits only those, the log with its branch graph and branches, side-by-side diffs with the changed words marked, blame, change bars in the gutter that roll a change back, the history of a file, a folder or a selection, stashes, push, pull and fetch with the commits to pull and push in the status bar, conflicts resolved in a three-way merge, and commits signed with SSH, GPG or X.509. An interactive rebase shows the history it will make before it runs, and worktrees, tags, remotes and submodules each have a place, several repositories in one Commit window.</source>
-        <target state="translated" state-qualifier="leveraged-mt">変更が表示されたコミット ウィンドウ (ファイルの差分で変更にチェックを付けるとその変更だけをコミット)、ブランチ グラフとブランチ付きのログ、変更された語が示される左右の差分、blame、変更を元に戻せるガターの変更バー、ファイル、フォルダー、選択範囲の履歴、スタッシュ、プッシュ、プル、フェッチ (プルとプッシュするコミットはステータス バーに表示)、3 方向マージでの競合の解決、SSH、GPG、X.509 で署名されたコミット。対話型リベースは実行前に作成される履歴を表示し、ワークツリー、タグ、リモート、サブモジュールにはそれぞれ専用の場所があり、1 つのコミット ウィンドウで複数のリポジトリを扱えます。</target>
+      <trans-unit id="a66f5ddd3397">
+        <source>The Commit window with its changes, where ticking changes in a file's diff commits only those and what you untick stays held back until you tick it again, the log with its branch graph and branches, side-by-side diffs with the changed words marked, blame, change bars in the gutter that roll a change back, the history of a file, a folder or a selection, stashes, push, pull and fetch with the commits to pull and push in the status bar, conflicts resolved in a three-way merge, and commits signed with SSH, GPG or X.509. An interactive rebase shows the history it will make before it runs, and worktrees, tags, remotes and submodules each have a place, several repositories in one Commit window.</source>
+        <target state="translated" state-qualifier="leveraged-mt">変更が表示されたコミット ウィンドウ (ファイルの差分で変更にチェックを付けるとその変更だけをコミットし、チェックを外したものは再び付けるまで保留)、ブランチ グラフとブランチ付きのログ、変更された語が示される左右の差分、blame、変更を元に戻せるガターの変更バー、ファイル、フォルダー、選択範囲の履歴、スタッシュ、プッシュ、プル、フェッチ (プルとプッシュするコミットはステータス バーに表示)、3 方向マージでの競合の解決、SSH、GPG、X.509 で署名されたコミット。対話型リベースは実行前に作成される履歴を表示し、ワークツリー、タグ、リモート、サブモジュールにはそれぞれ専用の場所があり、1 つのコミット ウィンドウで複数のリポジトリを扱えます。</target>
         <note>index: p 93</note>
       </trans-unit>
       <trans-unit id="1d277a85acf6">
@@ -1312,9 +1312,9 @@
         <target state="translated" state-qualifier="leveraged-mt">各型とメンバーの上の道しるべはその使用箇所、実装、作成者を数え、依存関係マップはプロジェクト間の依存関係を示して入力に合わせてレイヤー ルールをチェックし、コード クローンの検索はソリューションが繰り返しているものを見つけ、コード メトリックはそれを測定し、コンパイル済みコードと構文ツリーのウィンドウはコンパイラーがそれから作るものを示します。</target>
         <note>index: p 100</note>
       </trans-unit>
-      <trans-unit id="c67a784ee20f">
-        <source>Turned on in Settings, live, in every editor: normal, insert, replace and visual modes (by characters, lines or a block), counts, motions, marks and search, the operators &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt; with text objects, registers with the clipboard as &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macros, and ex commands from &lt;code&gt;:s&lt;/code&gt; and &lt;code&gt;:g&lt;/code&gt; to &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; lays code out as Reformat Code does, &lt;code&gt;:action&lt;/code&gt; runs any action of the IDE, and a &lt;code&gt;vimrc&lt;/code&gt; beside the settings keeps your mappings and leader. Completion, refactorings and multiple carets keep working, and each Ctrl key Vim and your keymap both want goes to the one you choose.</source>
-        <target state="translated" state-qualifier="leveraged-mt">設定でオンにすると、すべてのエディターでライブに使えます: ノーマル、挿入、置換、ビジュアルの各モード (文字、行、ブロック単位)、カウント、モーション、マーク、検索、テキスト オブジェクト付きの演算子 &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt;、クリップボードを &lt;code&gt;+&lt;/code&gt; と &lt;code&gt;*&lt;/code&gt; とするレジスタ、&lt;code&gt;.&lt;/code&gt;、マクロ、&lt;code&gt;:s&lt;/code&gt; や &lt;code&gt;:g&lt;/code&gt; から &lt;code&gt;:normal&lt;/code&gt; までの ex コマンド。&lt;code&gt;=&lt;/code&gt; はコードの再フォーマットと同じようにコードをレイアウトし、&lt;code&gt;:action&lt;/code&gt; は IDE の任意のアクションを実行し、設定の横の &lt;code&gt;vimrc&lt;/code&gt; がマッピングとリーダーを保持します。補完、リファクタリング、複数のキャレットはそのまま使え、Vim とキーマップの両方が使う各 Ctrl キーは選択した方に割り当てられます。</target>
+      <trans-unit id="2e100ec7bbca">
+        <source>Turned on in Settings, live, in every editor: normal, insert, replace and visual modes (by characters, lines or a block), counts, motions, marks and search, the operators &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt; with text objects, registers with the clipboard as &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macros, and ex commands from &lt;code&gt;:s&lt;/code&gt; and &lt;code&gt;:g&lt;/code&gt; to &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; lays code out as Reformat Code does, &lt;code&gt;:action&lt;/code&gt; runs any action of the IDE, and a &lt;code&gt;vimrc&lt;/code&gt; beside the settings keeps your mappings and leader. Completion, refactorings, multiple carets and relative line numbers work with it, each Ctrl key Vim and your keymap both want goes to the one you choose, and where Vim's and Neovim's defaults differ it takes Neovim's.</source>
+        <target state="translated" state-qualifier="leveraged-mt">設定でオンにすると、すべてのエディターでライブに使えます: ノーマル、挿入、置換、ビジュアルの各モード (文字、行、ブロック単位)、カウント、モーション、マーク、検索、テキスト オブジェクト付きの演算子 &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt;、クリップボードを &lt;code&gt;+&lt;/code&gt; と &lt;code&gt;*&lt;/code&gt; とするレジスタ、&lt;code&gt;.&lt;/code&gt;、マクロ、&lt;code&gt;:s&lt;/code&gt; や &lt;code&gt;:g&lt;/code&gt; から &lt;code&gt;:normal&lt;/code&gt; までの ex コマンド。&lt;code&gt;=&lt;/code&gt; はコードの再フォーマットと同じようにコードをレイアウトし、&lt;code&gt;:action&lt;/code&gt; は IDE の任意のアクションを実行し、設定の横の &lt;code&gt;vimrc&lt;/code&gt; がマッピングとリーダーを保持します。補完、リファクタリング、複数のキャレット、相対行番号も一緒に使え、Vim とキーマップの両方が使う各 Ctrl キーは選択した方に割り当てられ、Vim と Neovim の既定値が異なるところでは Neovim のものに従います。</target>
         <note>index: p 101</note>
       </trans-unit>
       <trans-unit id="84256c6a3d67">
@@ -1332,9 +1332,9 @@
         <target state="translated" state-qualifier="leveraged-mt">単体テスト</target>
         <note>index: h3 61</note>
       </trans-unit>
-      <trans-unit id="45f9101b9e77">
-        <source>xUnit, NUnit, MSTest and TUnit, through VSTest or Microsoft.Testing.Platform: found from the code before any build, run marks in the gutter, any test debugged, and results kept across restarts. Coverage marks the lines and branches a run reached, continuous testing reruns what your edit reaches as you save, sessions keep sets of tests, and Create Fake writes a test double. A failed Avalonia headless test (xUnit v3) carries a picture of each window as it was.</source>
-        <target state="translated" state-qualifier="leveraged-mt">VSTest または Microsoft.Testing.Platform による xUnit、NUnit、MSTest、TUnit。ビルド前にコードから検出し、ガターに実行マークを表示し、どのテストもデバッグでき、結果は再起動後も保持されます。カバレッジは実行が到達した行と分岐を示し、継続的テストは保存時に編集が及ぶものを再実行し、セッションはテストのセットを保持し、[フェイクの作成] はテスト ダブルを書き込みます。失敗した Avalonia のヘッドレス テスト (xUnit v3) には、各ウィンドウのそのときの画像が付きます。</target>
+      <trans-unit id="6c7f041934e1">
+        <source>xUnit, NUnit, MSTest and TUnit, through VSTest or Microsoft.Testing.Platform: found from the code before any build, bUnit's tests in &lt;code&gt;.razor&lt;/code&gt; files among them, run marks in the gutter, any test debugged, and results kept across restarts. Coverage marks the lines and branches a run reached, continuous testing reruns what your edit reaches as you save, sessions keep sets of tests, and Create Fake writes a test double. A failed Avalonia headless test (xUnit v3) carries a picture of each window as it was.</source>
+        <target state="translated" state-qualifier="leveraged-mt">VSTest または Microsoft.Testing.Platform による xUnit、NUnit、MSTest、TUnit。ビルド前に、&lt;code&gt;.razor&lt;/code&gt; ファイル内の bUnit のテストも含めてコードから検出し、ガターに実行マークを表示し、どのテストもデバッグでき、結果は再起動後も保持されます。カバレッジは実行が到達した行と分岐を示し、継続的テストは保存時に編集が及ぶものを再実行し、セッションはテストのセットを保持し、[フェイクの作成] はテスト ダブルを書き込みます。失敗した Avalonia のヘッドレス テスト (xUnit v3) には、各ウィンドウのそのときの画像が付きます。</target>
         <note>index: p 103</note>
       </trans-unit>
       <trans-unit id="7df626ab2702">
@@ -1387,14 +1387,14 @@
         <target state="translated" state-qualifier="leveraged-mt">ドッキング、フローティング、ファイルの間のタブとして配置できるツール ウィンドウ、タイトル付きのタブ、分割、横並び、専用ウィンドウでのエディター タブ、ファイルの横の差分、ウルトラワイド画面用のレイアウト、インターフェイス全体の拡大表示。</target>
         <note>index: p 109</note>
       </trans-unit>
-      <trans-unit id="d4b91d59c393">
-        <source>New projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">新しいプロジェクト</target>
+      <trans-unit id="ed2301482f76">
+        <source>New projects and files</source>
+        <target state="translated" state-qualifier="leveraged-mt">新しいプロジェクトとファイル</target>
         <note>index: h3 67</note>
       </trans-unit>
-      <trans-unit id="af1173b52c8f">
-        <source>New Solution and New Project offer every template &lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; has, with their options, the mobile ones with the workload they need, and a Godot 4 game of Passenger's own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">[新しいソリューション] と [新しいプロジェクト] は、&lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; のすべてのテンプレートをそのオプションとともに提供し、モバイルのものには必要なワークロードを、さらに Passenger 独自の Godot 4 ゲームを提供します。</target>
+      <trans-unit id="7663ca16ddd2">
+        <source>New Solution and New Project offer every template &lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; has, with their options, the mobile ones with the workload they need, and a Godot 4 game of Passenger's own. New Item groups what a project can take by kind, and says what it will make before it does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">[新しいソリューション] と [新しいプロジェクト] は、&lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; のすべてのテンプレートをそのオプションとともに提供し、モバイルのものには必要なワークロードを、さらに Passenger 独自の Godot 4 ゲームを提供します。[新しい項目] は、プロジェクトに追加できるものを種類ごとにまとめ、作成されるものを事前に示します。</target>
         <note>index: p 110</note>
       </trans-unit>
       <trans-unit id="22e2bada8f1c">
@@ -1917,9 +1917,9 @@
         <target state="translated" state-qualifier="leveraged-mt">作業中に読み上げ</target>
         <note>accessibility: h2 2</note>
       </trans-unit>
-      <trans-unit id="bf1fb5454094">
-        <source>What changes on the screen as you work is told to your screen reader, while the keys stay where you are.</source>
-        <target state="translated" state-qualifier="leveraged-mt">作業中に画面上で変わることはスクリーン リーダーに伝えられ、キー入力の位置はそのまま保たれます。</target>
+      <trans-unit id="026e793f75aa">
+        <source>What changes on the screen as you work is told to your screen reader, in the language you read Passenger in, while the keys stay where you are.</source>
+        <target state="translated" state-qualifier="leveraged-mt">作業中に画面上で変わることはPassenger の表示言語でスクリーン リーダーに伝えられ、キー入力の位置はそのまま保たれます。</target>
         <note>accessibility: p 10</note>
       </trans-unit>
       <trans-unit id="62677c857a6c">
@@ -1957,9 +1957,9 @@
         <target state="translated" state-qualifier="leveraged-mt">カードと修正</target>
         <note>accessibility: dt 4</note>
       </trans-unit>
-      <trans-unit id="938bf6115691">
-        <source>A card a key opens, Quick Documentation or Quick Evaluate Expression, is read as it shows, and the list of fixes and refactorings speaks as you move through it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">キーで開くカード (クイック ドキュメントやクイック式評価) は表示時に読み上げられ、修正とリファクタリングのリストは移動するたびに読み上げられます。</target>
+      <trans-unit id="988c76abd10d">
+        <source>A card a key opens, Quick Documentation or Quick Evaluate Expression, is read as it shows. The list of fixes and refactorings is told once as it opens, then only its new count as more arrive, and speaks as you move through it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">キーで開くカード (クイック ドキュメントやクイック式評価) は表示時に読み上げられます。修正とリファクタリングのリストは、開いたときに一度だけ伝えられ、その後は項目が増えるたびに新しい数だけが伝えられ、移動するたびに読み上げられます。</target>
         <note>accessibility: dd 4</note>
       </trans-unit>
       <trans-unit id="109d6f455ed8">
@@ -2022,25 +2022,35 @@
         <target state="translated" state-qualifier="leveraged-mt">アクションの検索で IDE の任意のアクションを名前で実行でき、どこでも検索、ファイルへ移動、シンボルへ移動でそれ以外のものを見つけられます。</target>
         <note>accessibility: dd 9</note>
       </trans-unit>
+      <trans-unit id="1e0b914cf0c4">
+        <source>Focus you can see</source>
+        <target state="translated" state-qualifier="leveraged-mt">目に見えるフォーカス</target>
+        <note>accessibility: dt 10</note>
+      </trans-unit>
+      <trans-unit id="0995a6f03198">
+        <source>A dialog or a popup that takes the keys opens on a control that shows it has them, and drop-downs wear the ring buttons do. Left and Right move along a dialog's buttons, and a question a stray Enter shouldn't agree to opens on Cancel.</source>
+        <target state="translated" state-qualifier="leveraged-mt">キー入力を受け取るダイアログやポップアップは、そのことが見て分かるコントロールにフォーカスを置いて開き、ドロップダウンにもボタンと同じリングが付きます。左右の方向キーでダイアログのボタンを移動でき、誤って押した Enter で同意してはならない質問は [キャンセル] にフォーカスを置いて開きます。</target>
+        <note>accessibility: dd 10</note>
+      </trans-unit>
       <trans-unit id="308d5a0903f2">
         <source>Lists</source>
         <target state="translated" state-qualifier="leveraged-mt">リスト</target>
-        <note>accessibility: dt 10</note>
+        <note>accessibility: dt 11</note>
       </trans-unit>
       <trans-unit id="2fe1e835fb57">
         <source>Enter does what a double click does in every list, and Space ticks a row in the Commit window.</source>
         <target state="translated" state-qualifier="leveraged-mt">すべてのリストで Enter はダブルクリックと同じ動作をし、コミット ウィンドウでは Space で行にチェックを付けます。</target>
-        <note>accessibility: dd 10</note>
+        <note>accessibility: dd 11</note>
       </trans-unit>
       <trans-unit id="573c5f800848">
         <source>Shortcuts at your pace</source>
         <target state="translated" state-qualifier="leveraged-mt">自分のペースでショートカット</target>
-        <note>accessibility: dt 11</note>
+        <note>accessibility: dt 12</note>
       </trans-unit>
       <trans-unit id="bdd9d1337d9a">
         <source>Settings' Wait for a shortcut's second key gives a two-key shortcut up to a minute between its keys. The keys follow Visual Studio's, VS Code's or IntelliJ IDEA's keymap, and Vim mode is a setting away.</source>
         <target state="translated" state-qualifier="leveraged-mt">設定の [ショートカットの 2 番目のキーを待つ] で、2 キーのショートカットのキーの間を最大 1 分まで空けられます。キーは Visual Studio、VS Code、IntelliJ IDEA のキーマップに従い、Vim モードも設定ですぐに使えます。</target>
-        <note>accessibility: dd 11</note>
+        <note>accessibility: dd 12</note>
       </trans-unit>
       <trans-unit id="f16690772f4f">
         <source>Easier to see</source>
@@ -2055,62 +2065,62 @@
       <trans-unit id="45a1137a761b">
         <source>Readable contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">読みやすいコントラスト</target>
-        <note>accessibility: dt 12</note>
+        <note>accessibility: dt 13</note>
       </trans-unit>
       <trans-unit id="26b9dd0af1c3">
         <source>Passenger's own theme, dark and light, meets WCAG 2.2 AA wherever it draws: 4.5:1 for words, 3:1 for icons, the caret, focus rings and fields' edges, held by a test.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger 独自のテーマはダークでもライトでも、描画するすべての場所で WCAG 2.2 AA を満たします: 文字は 4.5:1、アイコン、キャレット、フォーカス リング、フィールドの縁は 3:1。テストで保証されています。</target>
-        <note>accessibility: dd 12</note>
+        <note>accessibility: dd 13</note>
       </trans-unit>
       <trans-unit id="faf73cec0083">
         <source>High Contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">ハイ コントラスト</target>
-        <note>accessibility: dt 13</note>
+        <note>accessibility: dt 14</note>
       </trans-unit>
       <trans-unit id="442adbf817ae">
         <source>A High Contrast theme, dark and light, puts every word at WCAG AAA's 7:1 and every mark and edge at 4.5:1, and takes over while Windows' contrast themes, macOS's Increase contrast or GNOME's High Contrast is on.</source>
         <target state="translated" state-qualifier="leveraged-mt">ハイ コントラスト テーマはダークでもライトでも、すべての文字を WCAG AAA の 7:1 に、すべてのマークと縁を 4.5:1 にし、Windows のコントラスト テーマ、macOS の [コントラストを上げる]、GNOME のハイ コントラストがオンの間は自動で切り替わります。</target>
-        <note>accessibility: dd 13</note>
+        <note>accessibility: dd 14</note>
       </trans-unit>
       <trans-unit id="0125fc16b4cf">
         <source>Not by color alone</source>
         <target state="translated" state-qualifier="leveraged-mt">色だけに頼らない</target>
-        <note>accessibility: dt 14</note>
+        <note>accessibility: dt 15</note>
       </trans-unit>
       <trans-unit id="9dde2acce9b7">
         <source>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its letter. Settings | Accessibility | Colors of states lays a color-blind safe palette over any theme.</source>
         <target state="translated" state-qualifier="leveraged-mt">エラー、警告、提案はそれぞれ専用の形の下線で示され、追加、変更、競合した行は異なる形で示され、差分は行に記号を付け、変更されたファイルはその文字を表示します。[設定] の [アクセシビリティ] の [状態の色] で、どのテーマにも色覚に配慮した配色を重ねられます。</target>
-        <note>accessibility: dd 14</note>
+        <note>accessibility: dd 15</note>
       </trans-unit>
       <trans-unit id="54cd982fb2dd">
         <source>Where you are</source>
         <target state="translated" state-qualifier="leveraged-mt">現在の位置</target>
-        <note>accessibility: dt 15</note>
+        <note>accessibility: dt 16</note>
       </trans-unit>
       <trans-unit id="fe5831e84119">
         <source>The chosen row, the open tab and the open tool window carry an accent mark at 3:1 beside their tinted ground, never the tint alone.</source>
         <target state="translated" state-qualifier="leveraged-mt">選択された行、開いているタブ、開いているツール ウィンドウには、色付きの背景の横に 3:1 のアクセント マークが付き、色だけで示すことはありません。</target>
-        <note>accessibility: dd 15</note>
+        <note>accessibility: dd 16</note>
       </trans-unit>
       <trans-unit id="b05e2520a37f">
         <source>Larger</source>
         <target state="translated" state-qualifier="leveraged-mt">大きく</target>
-        <note>accessibility: dt 16</note>
+        <note>accessibility: dt 17</note>
       </trans-unit>
-      <trans-unit id="f01cd1c7436f">
-        <source>Settings | Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose.</source>
-        <target state="translated" state-qualifier="leveraged-mt">[設定] の [外観] の表示倍率で、システムの拡大率に加えてインターフェイス全体を大きく描画でき、コードのサイズとフォントも自由に選べます。</target>
-        <note>accessibility: dd 16</note>
+      <trans-unit id="bd6d0cce26a8">
+        <source>Settings | Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose, completion, cards and Parameter Info showing code at that size too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">[設定] の [外観] の表示倍率で、システムの拡大率に加えてインターフェイス全体を大きく描画でき、コードのサイズとフォントも自由に選べます。補完、カード、パラメーター ヒントのコードもそのサイズで表示されます。</target>
+        <note>accessibility: dd 17</note>
       </trans-unit>
       <trans-unit id="b3ee96c93ce5">
         <source>Steady</source>
         <target state="translated" state-qualifier="leveraged-mt">落ち着いた表示</target>
-        <note>accessibility: dt 17</note>
+        <note>accessibility: dt 18</note>
       </trans-unit>
       <trans-unit id="c50c68ef10ca">
         <source>Passenger follows your system's motion and caret settings on macOS, Windows and GNOME: with less motion asked, flings, the working ring and progress bars hold still, and carets stay steady or blink at your rate. Caret width sets how broad the caret is, the terminal's cursor too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger は macOS、Windows、GNOME でシステムの動きとキャレットの設定に従います: 動きを減らすよう設定されている場合、フリック、処理中のリング、進行状況バーは静止し、キャレットは点滅しないか、設定した速さで点滅します。キャレットの幅で、キャレット (ターミナルのカーソルも) の太さを設定できます。</target>
-        <note>accessibility: dd 17</note>
+        <note>accessibility: dd 18</note>
       </trans-unit>
       <trans-unit id="1c72c41be34d">
         <source>Not there yet</source>
@@ -2151,6 +2161,11 @@
         <source>Setup</source>
         <target state="translated" state-qualifier="leveraged-mt">設定</target>
         <note>agents: a 4</note>
+      </trans-unit>
+      <trans-unit id="abccc78cc93c">
+        <source>Permissions</source>
+        <target state="translated" state-qualifier="leveraged-mt">許可</target>
+        <note>agents: a 5</note>
       </trans-unit>
       <trans-unit id="449630030429">
         <source>For AI coding agents</source>
@@ -2472,14 +2487,14 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;--mcp-attach&lt;/code&gt;: ユーザーのウィンドウ</target>
         <note>agents: h3 4</note>
       </trans-unit>
-      <trans-unit id="8d1a17ff2c50">
-        <source>The agent joins the Passenger window you have open over the folder it works in. Its breakpoints and stops show in your editor, its runs in your Run window, and the status bar names what it is doing. Set it up before Passenger is even running: the agent has its tools from the start, and its first call opens the folder in Passenger, starting it if need be. It never joins a window on another folder, and its tools reach only the folder you have open and, once you trust it, the projects its solution names beside it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">エージェントは、作業するフォルダーで開いている Passenger のウィンドウに参加します。そのブレークポイントと停止はエディターに、実行は実行ウィンドウに表示され、ステータス バーはエージェントが何をしているかを示します。Passenger の起動前から設定できます: エージェントは最初からツールを使え、最初の呼び出しで Passenger でフォルダーを開き、必要なら Passenger を開始します。別のフォルダーのウィンドウに参加することはなく、そのツールが届くのは開いているフォルダーと、信頼した後はそのソリューションが横に指定するプロジェクトのみです。</target>
+      <trans-unit id="d0c237beb94b">
+        <source>The agent works in the Passenger window you have open over its folder, or on a folder inside it, rather than opening another. Its breakpoints and stops show in your editor, its runs in your Run window, and the status bar names what it is doing. It never brings a window forward or takes your keys, and the files it opens come in tabs behind yours.</source>
+        <target state="translated" state-qualifier="leveraged-mt">エージェントは、別のウィンドウを開かずに、そのフォルダーまたはその中のフォルダーで開いている Passenger のウィンドウで作業します。そのブレークポイントと停止はエディターに、実行は実行ウィンドウに表示され、ステータス バーはエージェントが何をしているかを示します。ウィンドウを前面に出したり、キー入力を奪ったりすることはなく、開いたファイルは開いているタブの後ろのタブに入ります。</target>
         <note>agents: p 45</note>
       </trans-unit>
-      <trans-unit id="e112d95c1647">
-        <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings | Agents | Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ウィンドウは、ユーザー自身のフォルダー内のソケットを通じて、エージェントを受け入れる前に確認します: [許可]、[許可しない]、または [このフォルダーでは常に許可] (または [設定] の [エージェント] の [MCP サーバーを有効にする] をオン)。いずれの場合も、Passenger は何かを変更するツール、一時停止中のプログラムでコードを実行するツール、ウィンドウで別のフォルダーを開くツールの各呼び出しの前に、エージェントが渡したものを表示して確認します: その呼び出しには [今回のみ許可]、エージェントが切断するまでそのツールのすべての呼び出しには [このセッションでは許可]。複数の変更を行おうとするエージェントは、すべてのツールについて一度に確認でき、[このセッションでは許可] にすると切断するまで確認なしで使えます。[拒否] では各ツールの確認が続きます。誰も答えない質問は 2 分後に閉じ、エージェントにそのことが伝えられます。</target>
+      <trans-unit id="ff7999a2ece0">
+        <source>Set it up before Passenger is even running: the agent has its tools from the start, and its first call opens the folder in Passenger, starting it if need be. It never joins a window on an unrelated folder, and its tools reach only the folder you have open and, once you trust it, the projects its solution names beside it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger の起動前から設定できます: エージェントは最初からツールを使え、最初の呼び出しで Passenger でフォルダーを開き、必要なら Passenger を開始します。無関係なフォルダーのウィンドウに参加することはなく、そのツールが届くのは開いているフォルダーと、信頼した後はそのソリューションが横に指定するプロジェクトのみです。</target>
         <note>agents: p 46</note>
       </trans-unit>
       <trans-unit id="d9f8f88ac2b2">
@@ -2492,25 +2507,105 @@
         <target state="translated" state-qualifier="leveraged-mt">エージェントは、単独で行う作業のために、フォルダーやソリューションでウィンドウのない専用の Passenger を開始します。何も確認しないので、留守中に作業を任せるエージェントに適しています。</target>
         <note>agents: p 47</note>
       </trans-unit>
+      <trans-unit id="06b07c5207f8">
+        <source>It knows which tool to use</source>
+        <target state="translated" state-qualifier="leveraged-mt">どのツールを使うかを知っています</target>
+        <note>agents: h3 6</note>
+      </trans-unit>
+      <trans-unit id="aba6b913b959">
+        <source>As it connects, Passenger tells the agent which tool does what: finding code, changing it across the solution, testing, debugging and trying your app, and what your window will ask you. It's short enough for Claude Code to read whole, so you have nothing to explain.</source>
+        <target state="translated" state-qualifier="leveraged-mt">接続すると、Passenger はどのツールが何をするかをエージェントに伝えます: コードを見つける、ソリューション全体で変更する、テストする、デバッグする、アプリを試す、そしてウィンドウが確認を求めること。Claude Code が全部読める短さなので、説明することは何もありません。</target>
+        <note>agents: p 48</note>
+      </trans-unit>
       <trans-unit id="2ffe32962f8a">
         <source>Long calls</source>
         <target state="translated" state-qualifier="leveraged-mt">時間のかかる呼び出し</target>
-        <note>agents: h3 6</note>
+        <note>agents: h3 7</note>
       </trans-unit>
       <trans-unit id="ce31b474c342">
         <source>A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress, so an agent that gives up on a silent call waits on.</source>
         <target state="translated" state-qualifier="leveraged-mt">時間のかかる呼び出し (ビルド、テストの実行、停止を待つデバッグ セッション) では、エージェントが進行状況を求めると、10 秒ごとに何をしているかを伝えるため、応答のない呼び出しをあきらめてしまうエージェントも待ち続けます。</target>
-        <note>agents: p 48</note>
+        <note>agents: p 49</note>
       </trans-unit>
       <trans-unit id="fd3877468d88">
         <source>For the whole team</source>
         <target state="translated" state-qualifier="leveraged-mt">チーム全体で</target>
-        <note>agents: h3 7</note>
+        <note>agents: h3 8</note>
       </trans-unit>
       <trans-unit id="9ec8d356aaec">
         <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to your repository gives everyone who works there with Claude Code or GitHub Copilot Passenger's tools.</source>
         <target state="translated" state-qualifier="leveraged-mt">リポジトリにコミットした &lt;code&gt;.mcp.json&lt;/code&gt; で、そこで Claude Code や GitHub Copilot を使って作業する全員が Passenger のツールを使えます。</target>
-        <note>agents: p 49</note>
+        <note>agents: p 50</note>
+      </trans-unit>
+      <trans-unit id="1c41f94efec5">
+        <source>You decide what it may do</source>
+        <target state="translated" state-qualifier="leveraged-mt">何をしてよいかはユーザーが決めます</target>
+        <note>agents: h2 5</note>
+      </trans-unit>
+      <trans-unit id="d1716d80e339">
+        <source>Your window asks before it lets an agent in: Allow, Don't allow, or Always for this folder (Settings | Agents | Enable MCP Server lets agents in unasked). Then it asks before each call of a tool that changes anything, runs code in a paused program or opens another folder there, saying in your language what the agent wants to do and what it gave the tool.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ウィンドウは、エージェントを受け入れる前に確認します: [許可]、[許可しない]、または [このフォルダーでは常に許可] ([設定] の [エージェント] の [MCP サーバーを有効にする] をオンにすると、確認なしで受け入れます)。その後は、何かを変更するツール、一時停止中のプログラムでコードを実行するツール、そこで別のフォルダーを開くツールの各呼び出しの前に確認し、エージェントがしようとしていることとツールに渡したものをユーザーの言語で示します。</target>
+        <note>agents: p 51</note>
+      </trans-unit>
+      <trans-unit id="18e34d7ead18">
+        <source>Allow Once</source>
+        <target state="translated" state-qualifier="leveraged-mt">1 回だけ許可</target>
+        <note>agents: dt 9</note>
+      </trans-unit>
+      <trans-unit id="9bca3d36d854">
+        <source>That call goes on, and the next one asks again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">その呼び出しは続行し、次の呼び出しではまた確認します。</target>
+        <note>agents: dd 10</note>
+      </trans-unit>
+      <trans-unit id="9b54e3e80aeb">
+        <source>Allow until Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">閉じるまで許可</target>
+        <note>agents: dt 10</note>
+      </trans-unit>
+      <trans-unit id="733607638db8">
+        <source>Any agent may use that tool in this window until you close it or open another folder in it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">このウィンドウを閉じるか、ここで別のフォルダーを開くまで、どのエージェントもそのツールをこのウィンドウで使えます。</target>
+        <note>agents: dd 11</note>
+      </trans-unit>
+      <trans-unit id="4d419bb3db38">
+        <source>Allow Always</source>
+        <target state="translated" state-qualifier="leveraged-mt">常に許可</target>
+        <note>agents: dt 11</note>
+      </trans-unit>
+      <trans-unit id="8d1cfa2f16ac">
+        <source>Any agent may use that tool in this folder from now on. Settings | Agents lists the tools you allowed so, each to take back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">以後、どのエージェントもそのツールをこのフォルダーで使えます。[設定] の [エージェント] にこうして許可したツールが一覧表示され、1 つずつ取り消せます。</target>
+        <note>agents: dd 12</note>
+      </trans-unit>
+      <trans-unit id="707c40c2059f">
+        <source>Every tool at once</source>
+        <target state="translated" state-qualifier="leveraged-mt">すべてのツールを一度に</target>
+        <note>agents: dt 12</note>
+      </trans-unit>
+      <trans-unit id="3f94650698ef">
+        <source>An agent about to make several changes can ask once for all of them. Allow Once then lasts until it disconnects, and Deny keeps each tool asking.</source>
+        <target state="translated" state-qualifier="leveraged-mt">複数の変更を行おうとするエージェントは、すべてについて一度に確認できます。その場合の [1 回だけ許可] は切断するまで有効で、[拒否] では各ツールの確認が続きます。</target>
+        <note>agents: dd 13</note>
+      </trans-unit>
+      <trans-unit id="beb384d978fe">
+        <source>If nobody answers</source>
+        <target state="translated" state-qualifier="leveraged-mt">誰も答えないとき</target>
+        <note>agents: dt 13</note>
+      </trans-unit>
+      <trans-unit id="1afa3dd77a5a">
+        <source>The question closes after two minutes, and the agent is told so.</source>
+        <target state="translated" state-qualifier="leveraged-mt">質問は 2 分後に閉じ、エージェントにそのことが伝えられます。</target>
+        <note>agents: dd 14</note>
+      </trans-unit>
+      <trans-unit id="00c6e6cf2097">
+        <source>Only you answer</source>
+        <target state="translated" state-qualifier="leveraged-mt">答えるのはユーザーだけ</target>
+        <note>agents: dt 14</note>
+      </trans-unit>
+      <trans-unit id="dde4f1a71d44">
+        <source>An agent can't answer for you or trust a folder, whatever it clicks or types. Until you trust the folder, none of its code runs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">エージェントは、何をクリックしても何を入力しても、代わりに答えたりフォルダーを信頼したりすることはできません。フォルダーを信頼するまで、そのコードは一切実行されません。</target>
+        <note>agents: dd 15</note>
       </trans-unit>
       <trans-unit id="d3f71737c447">
         <source>Passenger: debug .NET in Docker Compose and Aspire, free</source>
@@ -2867,9 +2962,9 @@
         <target state="translated" state-qualifier="leveraged-mt">リレーショナル</target>
         <note>databases: h3 1</note>
       </trans-unit>
-      <trans-unit id="39c08d0409f8">
-        <source>SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, each with its own dialect's colors, completion and checks.</source>
-        <target state="translated" state-qualifier="leveraged-mt">SQLite、PostgreSQL、SQL Server、MySQL、MariaDB。それぞれの方言に応じた色分け、補完、チェック。</target>
+      <trans-unit id="db93eeb13187">
+        <source>SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, each with its own dialect's colors, completion and checks. A partitioned PostgreSQL table stands once, its partitions under it, and SQL Server's &lt;code&gt;geography&lt;/code&gt;, &lt;code&gt;geometry&lt;/code&gt; and &lt;code&gt;hierarchyid&lt;/code&gt; read as text.</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQLite、PostgreSQL、SQL Server、MySQL、MariaDB。それぞれの方言に応じた色分け、補完、チェック。PostgreSQL のパーティション テーブルは 1 つのテーブルとして表示され、パーティションはその下に並びます。SQL Server の &lt;code&gt;geography&lt;/code&gt;、&lt;code&gt;geometry&lt;/code&gt;、&lt;code&gt;hierarchyid&lt;/code&gt; はテキストとして読めます。</target>
         <note>databases: p 4</note>
       </trans-unit>
       <trans-unit id="94c116ee118a">
@@ -2932,9 +3027,9 @@
         <target state="translated" state-qualifier="leveraged-mt">スキーマを知っているコンソール</target>
         <note>databases: h3 7</note>
       </trans-unit>
-      <trans-unit id="8e1ea352ce13">
-        <source>A console per connection, completed and checked against the live schema as you type, formatted by your &lt;code&gt;.editorconfig&lt;/code&gt;, parameters asked for, several result sets, and a history to search. A &lt;code&gt;.sql&lt;/code&gt; file runs from the Explorer.</source>
-        <target state="translated" state-qualifier="leveraged-mt">接続ごとのコンソール。入力に合わせてライブのスキーマに照らして補完とチェックを行い、&lt;code&gt;.editorconfig&lt;/code&gt; でフォーマットし、パラメーターを尋ね、複数の結果セットを表示し、検索できる履歴を持ちます。&lt;code&gt;.sql&lt;/code&gt; ファイルはエクスプローラーから実行できます。</target>
+      <trans-unit id="63bdc4b0b6ca">
+        <source>As many consoles on a connection as you want, completed and checked against the live schema as you type, formatted by your &lt;code&gt;.editorconfig&lt;/code&gt;, parameters asked for, several result sets, and a history to search. A &lt;code&gt;.sql&lt;/code&gt; file runs from the Explorer.</source>
+        <target state="translated" state-qualifier="leveraged-mt">1 つの接続に好きなだけ開けるコンソール。入力に合わせてライブのスキーマに照らして補完とチェックを行い、&lt;code&gt;.editorconfig&lt;/code&gt; でフォーマットし、パラメーターを尋ね、複数の結果セットを表示し、検索できる履歴を持ちます。&lt;code&gt;.sql&lt;/code&gt; ファイルはエクスプローラーから実行できます。</target>
         <note>databases: p 10</note>
       </trans-unit>
       <trans-unit id="c4b051f4c9c1">
@@ -2942,9 +3037,9 @@
         <target state="translated" state-qualifier="leveraged-mt">送信して反映する編集</target>
         <note>databases: h3 8</note>
       </trans-unit>
-      <trans-unit id="40eeb9b8c802">
-        <source>A table's rows open among your files, sorted, filtered and paged. Edits, added and deleted rows wait until you submit them in one transaction, and a console commits by hand or by itself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">テーブルの行はファイルの間に開き、並べ替え、フィルター、ページ送りができます。編集、追加、削除した行は、1 つのトランザクションで送信するまで保留され、コンソールは手動または自動でコミットします。</target>
+      <trans-unit id="2500481a57e8">
+        <source>A table's rows open among your files, sorted, filtered and in pages of the size you choose, with a jump to any page and a count of the matching rows when you ask. Edits, added and deleted rows wait until you submit them in one transaction, and a console commits by hand or by itself.</source>
+        <target state="translated" state-qualifier="leveraged-mt">テーブルの行はファイルの間に開き、並べ替えやフィルターができ、選んだサイズのページで表示されます。どのページにも移動でき、必要なときに一致する行数を数えられます。編集、追加、削除した行は、1 つのトランザクションで送信するまで保留され、コンソールは手動または自動でコミットします。</target>
         <note>databases: p 11</note>
       </trans-unit>
       <trans-unit id="f3b9fe4b6381">
@@ -3462,9 +3557,9 @@
         <target state="translated" state-qualifier="leveraged-mt">入力しながらプレビュー</target>
         <note>designers: h3 7</note>
       </trans-unit>
-      <trans-unit id="cd1eebf9da23">
-        <source>XAML Preview draws an Avalonia or .NET MAUI file beside it on Windows, macOS and Linux, and a WPF file on Windows. A MAUI page shows as a phone, tablet or desktop, light or dark, and an Avalonia view in a shared library previews in the app that runs it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">XAML プレビューは、Avalonia と .NET MAUI のファイルを Windows、macOS、Linux で、WPF のファイルを Windows で横に描画します。MAUI のページは携帯電話、タブレット、デスクトップとして、ライトでもダークでも表示され、共有ライブラリ内の Avalonia のビューはそれを実行するアプリでプレビューされます。</target>
+      <trans-unit id="a8287883498c">
+        <source>XAML Preview draws an Avalonia or .NET MAUI file beside it on Windows, macOS and Linux, and a WPF file on Windows. A MAUI page shows as a phone, tablet or desktop, light or dark, and draws again as you edit a view it includes. An Avalonia view in a shared library previews in the app that runs it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">XAML プレビューは、Avalonia と .NET MAUI のファイルを Windows、macOS、Linux で、WPF のファイルを Windows で横に描画します。MAUI のページは携帯電話、タブレット、デスクトップとして、ライトでもダークでも表示され、含まれるビューを編集すると描き直されます。共有ライブラリ内の Avalonia のビューはそれを実行するアプリでプレビューされます。</target>
         <note>designers: p 11</note>
       </trans-unit>
       <trans-unit id="3e5c5c74db7e">
@@ -3472,9 +3567,9 @@
         <target state="translated" state-qualifier="leveraged-mt">補完とチェック</target>
         <note>designers: h3 8</note>
       </trans-unit>
-      <trans-unit id="c05cf706f20c">
-        <source>Controls, properties, resources, selectors and binding paths complete and are checked against &lt;code&gt;x:DataType&lt;/code&gt;, and types a source generator makes resolve as they change. A rename reaches across XAML and C#, either way.</source>
-        <target state="translated" state-qualifier="leveraged-mt">コントロール、プロパティ、リソース、セレクター、バインド パスを補完し、&lt;code&gt;x:DataType&lt;/code&gt; に照らしてチェックします。ソース ジェネレーターが作成する型も、変わるたびに解決されます。名前の変更は XAML と C# の間でどちらの方向にも及びます。</target>
+      <trans-unit id="66f613f6b969">
+        <source>Controls, properties, resources, selectors and binding paths complete and are checked against &lt;code&gt;x:DataType&lt;/code&gt;, and types a source generator makes resolve as they change. A value its type can't read is marked as you type, saying what to write, and a click on the swatch before a color picks another. A rename reaches across XAML and C#, either way.</source>
+        <target state="translated" state-qualifier="leveraged-mt">コントロール、プロパティ、リソース、セレクター、バインド パスを補完し、&lt;code&gt;x:DataType&lt;/code&gt; に照らしてチェックします。ソース ジェネレーターが作成する型も、変わるたびに解決されます。型が読み取れない値は入力中に示され、何を書けばよいかも分かります。色の前にある色見本をクリックすると別の色を選べます。名前の変更は XAML と C# の間でどちらの方向にも及びます。</target>
         <note>designers: p 12</note>
       </trans-unit>
       <trans-unit id="996754a4bfea">
@@ -3922,9 +4017,9 @@
         <target state="translated" state-qualifier="leveraged-mt">11 言語、すべての言葉を</target>
         <note>languages: h2 1</note>
       </trans-unit>
-      <trans-unit id="41561d67d345">
-        <source>Each carries all of Passenger's words, nearly 12,000 of them, and a release never ships with one left untranslated.</source>
-        <target state="translated" state-qualifier="leveraged-mt">どの言語にも Passenger の言葉が約 12,000 個すべて含まれ、未翻訳のものを残したままリリースされることはありません。</target>
+      <trans-unit id="5c12dcbedba4">
+        <source>Each carries all of Passenger's words, nearly 13,000 of them, and a release never ships with one left untranslated.</source>
+        <target state="translated" state-qualifier="leveraged-mt">どの言語にも Passenger の言葉が約 13,000 個すべて含まれ、未翻訳のものを残したままリリースされることはありません。</target>
         <note>languages: p 3</note>
       </trans-unit>
       <trans-unit id="42390944702a">
@@ -4032,9 +4127,9 @@
         <target state="translated" state-qualifier="leveraged-mt">エージェントは英語のまま</target>
         <note>languages: h3 5</note>
       </trans-unit>
-      <trans-unit id="3ff8aa84a8d6">
-        <source>Your coding agent reads Passenger's answers in English, and logs stay in English, so a log you share reads the same to everyone. The consoles show Passenger's own lines in your language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">コーディング エージェントは Passenger の応答を英語で読み、ログも英語のままなので、共有したログは誰にとっても同じように読めます。コンソールには Passenger 自身の行がユーザーの言語で表示されます。</target>
+      <trans-unit id="0a21e5bc10dc">
+        <source>Your coding agent reads Passenger's answers in English, and logs stay in English, so a log you share reads the same to everyone. What an agent asks of you, and Passenger's own lines in the consoles, are in your language.</source>
+        <target state="translated" state-qualifier="leveraged-mt">コーディング エージェントは Passenger の応答を英語で読み、ログも英語のままなので、共有したログは誰にとっても同じように読めます。エージェントからの確認と、コンソールの Passenger 自身の行は、ユーザーの言語で表示されます。</target>
         <note>languages: p 8</note>
       </trans-unit>
       <trans-unit id="081a79b0f853">
@@ -4042,9 +4137,9 @@
         <target state="translated" state-qualifier="leveraged-mt">コードはユーザーのもの</target>
         <note>languages: h3 6</note>
       </trans-unit>
-      <trans-unit id="c2bdafe3d881">
-        <source>Only Passenger's own words change: your code and your programs' output stay as they are written.</source>
-        <target state="translated" state-qualifier="leveraged-mt">変わるのは Passenger 自身の言葉だけです: コードとプログラムの出力は書かれたままです。</target>
+      <trans-unit id="496b82097f2c">
+        <source>Only Passenger's own words change: your code and your programs' output stay as they are written, and on a Windows in Chinese, Japanese or Korean, output and files in the system's code page show correctly.</source>
+        <target state="translated" state-qualifier="leveraged-mt">変わるのは Passenger 自身の言葉だけです: コードとプログラムの出力は書かれたままです。日本語、中国語、韓国語の Windows では、システムのコード ページの出力とファイルも正しく表示されます。</target>
         <note>languages: p 9</note>
       </trans-unit>
       <trans-unit id="db67241e8894">
@@ -4102,9 +4197,9 @@
         <target state="translated" state-qualifier="leveraged-mt">協力でより良く</target>
         <note>languages: h2 4</note>
       </trans-unit>
-      <trans-unit id="5c23b3f8586a">
-        <source>The translations were made by machine, and each stays marked so until someone who speaks its language reads it. Each is an XLIFF file beside its English, which any translation tool opens, and the translators' guide gives the choices every language shares and a glossary for each. A pull request that improves one is welcome.</source>
-        <target state="translated" state-qualifier="leveraged-mt">翻訳は機械で作成されており、その言語を話す人が読むまで、それぞれそのことが示されたままになります。どれも英語の横にある XLIFF ファイルで、どの翻訳ツールでも開け、翻訳者向けガイドにはすべての言語に共通する選択と各言語の用語集があります。改善するプル リクエストを歓迎します。</target>
+      <trans-unit id="215dedfe8a22">
+        <source>The translations were made by machine, and each stays marked so until someone who speaks its language reads it, as is happening for German now, an area at a time. Each is an XLIFF file beside its English, which any translation tool opens, and the translators' guide gives the choices every language shares and a glossary for each. A pull request that improves one is welcome.</source>
+        <target state="translated" state-qualifier="leveraged-mt">翻訳は機械で作成されており、その言語を話す人が読むまで、それぞれそのことが示されたままになります (ドイツ語では今、分野ごとに読み進められています)。どれも英語の横にある XLIFF ファイルで、どの翻訳ツールでも開け、翻訳者向けガイドにはすべての言語に共通する選択と各言語の用語集があります。改善するプル リクエストを歓迎します。</target>
         <note>languages: p 15</note>
       </trans-unit>
       <trans-unit id="b481daf00dee">
@@ -4142,9 +4237,9 @@
         <target state="translated" state-qualifier="leveraged-mt">デスクトップのある 64 ビットの Intel または Arm のマシンと、次のもの:</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="eb4fdedc8d30">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later&lt;/strong&gt;, from your distribution's packages, Microsoft's or its install script. Passenger finds it where they put it, or where your PATH or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; names it. Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;開くプロジェクト用の .NET SDK (.NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; 以降)&lt;/strong&gt;。ディストリビューションのパッケージ、Microsoft のパッケージ、またはそのインストール スクリプトから入手します。Passenger はそれらが置いた場所、または PATH や &lt;code&gt;DOTNET_ROOT&lt;/code&gt; が示す場所で見つけます。Passenger はそれでプロジェクトをビルドして実行し、ない場合は不足している SDK を示します。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは同梱の .NET で実行されます。</target>
+      <trans-unit id="beddaca7913a">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later&lt;/strong&gt;, from your distribution's packages, Microsoft's or its install script. Passenger finds it where they put it, or where your PATH or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; names it, and with .NET in two places, a folder takes the one whose SDK builds it. Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;開くプロジェクト用の .NET SDK (.NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; 以降)&lt;/strong&gt;。ディストリビューションのパッケージ、Microsoft のパッケージ、またはそのインストール スクリプトから入手します。Passenger はそれらが置いた場所、または PATH や &lt;code&gt;DOTNET_ROOT&lt;/code&gt; が示す場所で見つけます。.NET が 2 か所にある場合、フォルダーは自身をビルドできる SDK のある方を使います。Passenger はそれでプロジェクトをビルドして実行し、ない場合は不足している SDK を示します。Passenger 自身の言語サーバー、プロジェクト ホスト、デバッガーは同梱の .NET で実行されます。</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">

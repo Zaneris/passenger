@@ -365,7 +365,7 @@
 
                 <div class="card">
     <h3>运行之前先预览</h3>
-                    <p>MAUI 11 的页面、视图或 Shell 可在 Windows、macOS 和 Linux 上于其 XAML 旁预览，可选手机、平板或桌面外观，浅色或深色，点击某个元素即可找到它的标记。Avalonia 也能按手机或平板尺寸预览。</p>
+                    <p>MAUI 11 的页面、视图或 Shell 可在 Windows、macOS 和 Linux 上于其 XAML 旁预览，可选手机、平板或桌面外观，浅色或深色，并会在你编辑它所包含的视图时重新绘制。点击某个元素即可找到它的标记。Avalonia 也能按手机或平板尺寸预览。</p>
                 
 </div>
 
@@ -423,7 +423,7 @@
 
                 <div class="card">
     <h3>指明所需的 SDK</h3>
-                    <p>在没有对应 SDK 的电脑上打开 .NET 11 项目时，Passenger 会指明所需的 SDK；你一安装好，Passenger、它的终端和它启动的程序就会立即使用。</p>
+                    <p>在没有对应 SDK 的电脑上打开 .NET 11 项目时，Passenger 会指明所需的 SDK。无论是你安装的，还是你的存储库自己的生成装到 <code>global.json</code> 会查找的位置，装好之后，Passenger、它的终端和它启动的程序就会使用它，无需重启。</p>
                 
 </div>
 
@@ -559,7 +559,7 @@
         <div class="wrap">
             <p class="kicker">AI 智能体</p>
             <h2>向你的 AI 智能体提出要求，它会用上整个 IDE</h2>
-            <p class="intro">把 Claude Code、Codex、GitHub Copilot、Antigravity 或其他 AI 编码智能体连接到 Passenger，它就会像你一样调试、测试并试用你的应用，而不是根据文本猜测。在更改你窗口中的任何内容之前，它都会先问你。</p>
+            <p class="intro">把 Claude Code、Codex、GitHub Copilot、Antigravity 或其他 AI 编码智能体连接到 Passenger，它就会像你一样调试、测试并试用你的应用，而不是根据文本猜测。在更改你窗口中的任何内容之前，它都会先问你；你可以只允许某个工具一次、允许到窗口关闭，或在该文件夹中始终允许。</p>
 
             <ul class="asks">
     <li><p class="ask">保存空订单时应用会崩溃。找出原因。</p><p>它在调试器下运行应用，在引发异常的位置中断，读取那里的值，沿着导致异常的调用一路后退，然后修复原因。</p></li>
@@ -739,7 +739,7 @@
                 <div class="text">
                     <h3>编辑器与 C#</h3>
                     <p>自研文本控件，构建在不可变 rope 之上：多光标、折叠、自动换行、实时模板、后缀模板和包围模板、内嵌提示，以及在独立窗口中的拆分和选项卡。每次按键的开销只取决于它改动了什么，而与文件大小无关。</p>
-                    <p>C# 由 Roslyn 提供：诊断、补全、签名帮助、由灯泡提示的快速修复，以及“更改签名”“提取接口”“移动”和“安全删除”等重构，转到声明、实现和基符号，查找用法、层次结构和反编译的库源代码。“问题”无需生成即可列出整个解决方案的问题，Razor 和 Blazor 文件同时获得 C# 和 HTML 帮助。字符串中的正则表达式、JSON 或 SQL 会按其自身语言着色。</p>
+                    <p>C# 由 Roslyn 提供：诊断、补全、签名帮助、由灯泡提示的快速修复，以及“更改签名”“提取接口”“移动”和“安全删除”等重构，转到声明、实现和基符号，查找用法、层次结构和反编译的库源代码。“问题”无需生成即可列出整个解决方案的问题，Razor 和 Blazor 文件同时获得 C# 和 HTML 帮助。字符串中的正则表达式、JSON 或 SQL 会按其自身语言着色；点击 C#、XAML 或 CSS 中颜色前的色块，即可另选颜色。</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -753,7 +753,7 @@
             <div class="feature flip" id="git">
                 <div class="text">
                     <h3>Git</h3>
-                    <p>提交窗口列出更改，在文件的差异中勾选更改即可只提交这些更改；日志带有分支图和分支；并排差异会标出改动的词；还有追溯、可回滚更改的边距更改条，文件、文件夹或选择内容的历史记录，储藏，推送、拉取和获取（状态栏显示待拉取和待推送的提交），三方合并解决冲突，以及用 SSH、GPG 或 X.509 签名的提交。交互式变基会在运行前显示将生成的历史，工作树、标记、远程库和子模块各有其位，一个提交窗口管理多个存储库。</p>
+                    <p>提交窗口列出更改，在文件的差异中勾选更改即可只提交这些更改，取消勾选的内容则会一直保留不提交，直到你重新勾选；日志带有分支图和分支；并排差异会标出改动的词；还有追溯、可回滚更改的边距更改条，文件、文件夹或选择内容的历史记录，储藏，推送、拉取和获取（状态栏显示待拉取和待推送的提交），三方合并解决冲突，以及用 SSH、GPG 或 X.509 签名的提交。交互式变基会在运行前显示将生成的历史，工作树、标记、远程库和子模块各有其位，一个提交窗口管理多个存储库。</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -857,7 +857,7 @@
 
                 <div class="card" id="vim">
     <h3>Vim 模式</h3>
-                    <p>在设置中打开，实时生效，适用于每个编辑器：普通、插入、替换和可视模式（按字符、按行或按块）、计数、移动、标记和搜索，带文本对象的操作符 <code>d c y &lt; &gt; = gq gu gU g~</code>，以剪贴板作为 <code>+</code> 和 <code>*</code> 的寄存器，<code>.</code>、宏，以及从 <code>:s</code>、<code>:g</code> 到 <code>:normal</code> 的 ex 命令。<code>=</code> 像“重新格式化代码”一样排版代码，<code>:action</code> 可运行 IDE 的任意操作，设置旁的 <code>vimrc</code> 会保存你的映射和 leader。补全、重构和多光标照常工作，Vim 和键盘映射都想要的每个 Ctrl 键，都交给你选择的那一方。</p>
+                    <p>在设置中打开，实时生效，适用于每个编辑器：普通、插入、替换和可视模式（按字符、按行或按块）、计数、移动、标记和搜索，带文本对象的操作符 <code>d c y &lt; &gt; = gq gu gU g~</code>，以剪贴板作为 <code>+</code> 和 <code>*</code> 的寄存器，<code>.</code>、宏，以及从 <code>:s</code>、<code>:g</code> 到 <code>:normal</code> 的 ex 命令。<code>=</code> 像“重新格式化代码”一样排版代码，<code>:action</code> 可运行 IDE 的任意操作，设置旁的 <code>vimrc</code> 会保存你的映射和 leader。补全、重构、多光标和相对行号都能与它一起使用，Vim 和键盘映射都想要的每个 Ctrl 键，都交给你选择的那一方；Vim 与 Neovim 的默认值不同时，以 Neovim 为准。</p>
                 
 </div>
 
@@ -869,7 +869,7 @@
 
                 <div class="card" id="tests">
     <h3>单元测试</h3>
-                    <p>通过 VSTest 或 Microsoft.Testing.Platform 支持 xUnit、NUnit、MSTest 和 TUnit：无需生成即可从代码中找到测试，边距中有运行标记，任何测试都可调试，结果在重启后依然保留。覆盖率会标出一次运行到达的行和分支，连续测试会在保存时重新运行受编辑影响的内容，会话可保存测试集合，“创建 Fake…”可编写测试替身。失败的 Avalonia headless 测试（xUnit v3）会附带每个窗口当时的画面。</p>
+                    <p>通过 VSTest 或 Microsoft.Testing.Platform 支持 xUnit、NUnit、MSTest 和 TUnit：无需生成即可从代码中找到测试，包括 <code>.razor</code> 文件中的 bUnit 测试，边距中有运行标记，任何测试都可调试，结果在重启后依然保留。覆盖率会标出一次运行到达的行和分支，连续测试会在保存时重新运行受编辑影响的内容，会话可保存测试集合，“创建 Fake…”可编写测试替身。失败的 Avalonia headless 测试（xUnit v3）会附带每个窗口当时的画面。</p>
                 
 </div>
 
@@ -910,8 +910,8 @@
 </div>
 
                 <div class="card">
-    <h3>新项目</h3>
-                    <p>“新建解决方案”和“新建项目”提供 <code>dotnet&nbsp;new</code> 的每个模板及其选项，移动模板会附带所需的工作负载，另有 Passenger 自己的 Godot 4 游戏模板。</p>
+    <h3>新项目和文件</h3>
+                    <p>“新建解决方案”和“新建项目”提供 <code>dotnet&nbsp;new</code> 的每个模板及其选项，移动模板会附带所需的工作负载，另有 Passenger 自己的 Godot 4 游戏模板。“新建项”按类别列出项目可以添加的内容，并在创建之前说明将生成什么。</p>
                 
 </div>
 

@@ -87,6 +87,7 @@
                 <a href="/it/">Home</a>
                 <a href="#examples">Esempi</a>
                 <a href="#setup">Configurazione</a>
+                <a href="#asks">Autorizzazioni</a>
                 <a href="/it/containers">Container</a>
             </div>
             <a href="/it/agents" aria-current="page">Agenti IA</a>
@@ -375,18 +376,51 @@ tool_timeout_sec = 1800</pre>
             <div class="pair">
                 <div>
                     <h3><code>--mcp-attach</code>: la tua finestra</h3>
-                    <p>L’agente si unisce alla finestra di Passenger che hai aperto sulla cartella in cui lavora. I suoi punti di interruzione e i suoi arresti compaiono nel tuo editor, le sue esecuzioni nella tua finestra Esecuzione, e la barra di stato dice cosa sta facendo. Configuralo ancora prima che Passenger sia avviato: l’agente ha i suoi strumenti fin dall’inizio, e la sua prima chiamata apre la cartella in Passenger, avviandolo se serve. Non si unisce mai a una finestra su un’altra cartella, e i suoi strumenti raggiungono solo la cartella che hai aperto e, una volta che la consideri attendibile, i progetti che la sua soluzione indica accanto.</p>
-                    <p>La finestra chiede prima di far entrare un agente, tramite un socket nella cartella del tuo utente: Consenti, Non consentire o Sempre per questa cartella (oppure attiva Impostazioni | Agenti | Abilita server MCP). In ogni caso, Passenger ti chiede prima di ogni chiamata a uno strumento che modifica qualcosa, esegue codice in un programma in pausa o apre un’altra cartella nella tua finestra, mostrando ciò che l’agente gli ha passato: Consenti una volta per quella chiamata, o Consenti per questa sessione per ogni chiamata a quello strumento finché l’agente non si disconnette. Un agente che sta per fare diverse modifiche può chiedere una sola volta per tutti gli strumenti, che Consenti per questa sessione gli lascia usare senza chiedere finché non si disconnette; Nega fa sì che ogni strumento continui a chiedere. Una domanda senza risposta si chiude dopo due minuti, e l’agente ne viene informato.</p>
+                    <p>L’agente lavora nella finestra di Passenger che hai aperto sulla sua cartella, o su una cartella al suo interno, invece di aprirne un’altra. I suoi punti di interruzione e i suoi arresti compaiono nel tuo editor, le sue esecuzioni nella tua finestra Esecuzione, e la barra di stato dice cosa sta facendo. Non porta mai una finestra in primo piano né ti toglie la tastiera, e i file che apre arrivano in schede dietro le tue.</p>
+                    <p>Configuralo ancora prima che Passenger sia avviato: l’agente ha i suoi strumenti fin dall’inizio, e la sua prima chiamata apre la cartella in Passenger, avviandolo se serve. Non si unisce mai a una finestra su una cartella estranea, e i suoi strumenti raggiungono solo la cartella che hai aperto e, una volta che la consideri attendibile, i progetti che la sua soluzione indica accanto.</p>
                 </div>
                 <div>
                     <h3><code>--mcp CARTELLA</code>: una sua</h3>
                     <p>L’agente avvia un proprio Passenger senza finestra, su una cartella o una soluzione, per un lavoro che svolge da solo. Non chiede nulla, quindi è adatto a un agente che lasci al lavoro mentre sei via.</p>
+                    <h3>Sa quale strumento usare</h3>
+                    <p>Quando si connette, Passenger dice all’agente quale strumento fa cosa: trovare codice, cambiarlo in tutta la soluzione, eseguire test, fare il debug e provare la tua app, e cosa ti chiederà la tua finestra. È abbastanza breve perché Claude Code lo legga per intero, quindi non devi spiegare nulla.</p>
                     <h3>Chiamate lunghe</h3>
                     <p>Una chiamata che richiede tempo (una build, un’esecuzione di test, una sessione di debug in attesa di un arresto) dice all’agente cosa sta facendo ogni 10 secondi quando l’agente chiede l’avanzamento, così un agente che abbandonerebbe una chiamata silenziosa continua ad attendere.</p>
                     <h3>Per tutto il team</h3>
                     <p>Un <code>.mcp.json</code> nel tuo repository dà gli strumenti di Passenger a tutti quelli che ci lavorano con Claude Code o GitHub Copilot.</p>
                 </div>
             </div>
+        </section>
+
+        <section id="asks">
+            <h2>Decidi tu cosa può fare</h2>
+            <p class="intro">La tua finestra chiede prima di far entrare un agente: Consenti, Non consentire o Sempre per questa cartella (Impostazioni | Agenti | Abilita server MCP fa entrare gli agenti senza chiedere). Poi chiede prima di ogni chiamata a uno strumento che modifica qualcosa, esegue codice in un programma in pausa o vi apre un’altra cartella, dicendo nella tua lingua cosa vuole fare l’agente e cosa ha passato allo strumento.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Consenti una volta</dt>
+                    <dd>Quella chiamata prosegue, e la successiva chiede di nuovo.</dd>
+                </div>
+                <div>
+                    <dt>Consenti fino alla chiusura</dt>
+                    <dd>Qualsiasi agente può usare quello strumento in questa finestra finché non la chiudi o non vi apri un’altra cartella.</dd>
+                </div>
+                <div>
+                    <dt>Consenti sempre</dt>
+                    <dd>Qualsiasi agente può usare quello strumento in questa cartella da ora in poi. Impostazioni | Agenti elenca gli strumenti consentiti così, e puoi revocarli uno per uno.</dd>
+                </div>
+                <div>
+                    <dt>Tutti gli strumenti insieme</dt>
+                    <dd>Un agente che sta per fare diverse modifiche può chiedere una sola volta per tutti. Consenti una volta vale allora finché non si disconnette, e Nega fa sì che ogni strumento continui a chiedere.</dd>
+                </div>
+                <div>
+                    <dt>Se nessuno risponde</dt>
+                    <dd>La domanda si chiude dopo due minuti, e l’agente ne viene informato.</dd>
+                </div>
+                <div>
+                    <dt>Rispondi solo tu</dt>
+                    <dd>Un agente non può rispondere al posto tuo né considerare attendibile una cartella, qualunque cosa clicchi o digiti. Finché non consideri attendibile la cartella, niente del suo codice viene eseguito.</dd>
+                </div>
+            </dl>
         </section>
     </div>
 </main>

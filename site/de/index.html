@@ -365,7 +365,7 @@
 
                 <div class="card">
     <h3>Vorschau, bevor es läuft</h3>
-                    <p>Eine MAUI 11-Seite, -Ansicht oder -Shell erscheint als Vorschau neben ihrem XAML, unter Windows, macOS und Linux, als Smartphone, Tablet oder Desktop, hell oder dunkel, und ein Klick auf ein Element findet sein Tag. Auch Avalonia zeigt Vorschauen in Smartphone- oder Tabletgröße.</p>
+                    <p>Eine MAUI 11-Seite, -Ansicht oder -Shell erscheint als Vorschau neben ihrem XAML, unter Windows, macOS und Linux, als Smartphone, Tablet oder Desktop, hell oder dunkel, und wird neu gezeichnet, während du eine Ansicht bearbeitest, die sie einbindet. Ein Klick auf ein Element findet sein Tag. Auch Avalonia zeigt Vorschauen in Smartphone- oder Tabletgröße.</p>
                 
 </div>
 
@@ -423,7 +423,7 @@
 
                 <div class="card">
     <h3>Das nötige SDK, beim Namen genannt</h3>
-                    <p>Fehlt auf deinem Rechner das SDK für ein .NET 11-Projekt, nennt Passenger beim Öffnen das, das es braucht, und nutzt es, sobald du es installierst: in Passenger, seinem Terminal und allem, was es startet.</p>
+                    <p>Fehlt auf deinem Rechner das SDK für ein .NET 11-Projekt, nennt Passenger beim Öffnen das, das es braucht. Ist es installiert, von dir oder vom Build deines Repositorys dort, wo <code>global.json</code> danach sucht, nutzen es Passenger, sein Terminal und alles, was es startet, ohne Neustart.</p>
                 
 </div>
 
@@ -559,7 +559,7 @@
         <div class="wrap">
             <p class="kicker">KI-Agenten</p>
             <h2>Frag deinen KI-Agenten, und er nutzt die ganze IDE</h2>
-            <p class="intro">Verbinde Claude Code, Codex, GitHub Copilot, Antigravity oder einen anderen KI-Coding-Agenten mit Passenger, und er debuggt, testet und probiert deine App aus, wie du es tun würdest, statt aus dem Text zu raten. Er fragt dich, bevor er in deinem Fenster etwas ändert.</p>
+            <p class="intro">Verbinde Claude Code, Codex, GitHub Copilot, Antigravity oder einen anderen KI-Coding-Agenten mit Passenger, und er debuggt, testet und probiert deine App aus, wie du es tun würdest, statt aus dem Text zu raten. Er fragt dich, bevor er in deinem Fenster etwas ändert, und du kannst ein Tool einmal, bis zum Schließen des Fensters oder immer in diesem Ordner zulassen.</p>
 
             <ul class="asks">
     <li><p class="ask">Die App stürzt ab, wenn ich eine leere Bestellung speichere. Finde heraus, warum.</p><p>Er führt die App im Debugger aus, hält dort an, wo die Ausnahme ausgelöst wird, liest die Werte dort, geht durch die Aufrufe zurück, die dazu geführt haben, und behebt die Ursache.</p></li>
@@ -739,7 +739,7 @@
                 <div class="text">
                     <h3>Der Editor und C#</h3>
                     <p>Ein eigenes Textsteuerelement über einem unveränderlichen Rope: mehrere Cursor, Gliederung, automatischer Zeilenumbruch, Live-, Postfix- und Umschließungsvorlagen, Inlay-Hinweise sowie geteilte Ansichten und Registerkarten in eigenen Fenstern. Ein Tastendruck kostet, was er ändert, nicht die Größe der Datei.</p>
-                    <p>C# kommt von Roslyn: Diagnosen, Vervollständigung, Signaturhilfe, Schnellkorrekturen, auf die eine Glühbirne hinweist, Refactorings wie „Signatur ändern“, „Schnittstelle extrahieren“, „Verschieben“ und „Sicheres Löschen“, „Gehe zu Deklaration“, „Implementierung“ und „Basissymbole“, „Verwendungen suchen“, Hierarchien und dekompilierte Bibliotheksquellen. „Probleme“ listet die Diagnosen der ganzen Projektmappe ohne Build, und Razor- und Blazor-Dateien bekommen C#- und HTML-Hilfe zugleich. Ein Regex, JSON oder SQL in einer Zeichenfolge wird in seiner eigenen Sprache eingefärbt.</p>
+                    <p>C# kommt von Roslyn: Diagnosen, Vervollständigung, Signaturhilfe, Schnellkorrekturen, auf die eine Glühbirne hinweist, Refactorings wie „Signatur ändern“, „Schnittstelle extrahieren“, „Verschieben“ und „Sicheres Löschen“, „Gehe zu Deklaration“, „Implementierung“ und „Basissymbole“, „Verwendungen suchen“, Hierarchien und dekompilierte Bibliotheksquellen. „Probleme“ listet die Diagnosen der ganzen Projektmappe ohne Build, und Razor- und Blazor-Dateien bekommen C#- und HTML-Hilfe zugleich. Ein Regex, JSON oder SQL in einer Zeichenfolge wird in seiner eigenen Sprache eingefärbt, und ein Klick auf das Farbfeld vor einer Farbe in C#, XAML oder CSS wählt eine andere.</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -753,7 +753,7 @@
             <div class="feature flip" id="git">
                 <div class="text">
                     <h3>Git</h3>
-                    <p>Das Commit-Fenster mit seinen Änderungen, in dem das Ankreuzen von Änderungen im Diff einer Datei nur diese committet, das Log mit Branch-Graph und Branches, nebeneinanderliegende Diffs mit markierten geänderten Wörtern, Blame, Änderungsbalken im Indikatorrand, die eine Änderung zurücksetzen, der Verlauf einer Datei, eines Ordners oder einer Auswahl, Stashes, Push, Pull und Fetch mit den zu holenden und zu pushenden Commits in der Statusleiste, Konflikte gelöst im Drei-Wege-Merge und Commits signiert mit SSH, GPG oder X.509. Ein interaktiver Rebase zeigt den entstehenden Verlauf, bevor er läuft, und Worktrees, Tags, Remotes und Submodule haben jeweils ihren Platz, mehrere Repositorys in einem Commit-Fenster.</p>
+                    <p>Das Commit-Fenster mit seinen Änderungen, in dem das Ankreuzen von Änderungen im Diff einer Datei nur diese committet und alles, was du abwählst, zurückgehalten bleibt, bis du es wieder ankreuzt, das Log mit Branch-Graph und Branches, nebeneinanderliegende Diffs mit markierten geänderten Wörtern, Blame, Änderungsbalken im Indikatorrand, die eine Änderung zurücksetzen, der Verlauf einer Datei, eines Ordners oder einer Auswahl, Stashes, Push, Pull und Fetch mit den zu holenden und zu pushenden Commits in der Statusleiste, Konflikte gelöst im Drei-Wege-Merge und Commits signiert mit SSH, GPG oder X.509. Ein interaktiver Rebase zeigt den entstehenden Verlauf, bevor er läuft, und Worktrees, Tags, Remotes und Submodule haben jeweils ihren Platz, mehrere Repositorys in einem Commit-Fenster.</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -857,7 +857,7 @@
 
                 <div class="card" id="vim">
     <h3>Vim-Modus</h3>
-                    <p>In den Einstellungen eingeschaltet, live, in jedem Editor: Normal-, Einfüge-, Ersetzen- und visueller Modus (zeichen-, zeilen- oder blockweise), Zähler, Bewegungen, Marken und Suche, die Operatoren <code>d c y &lt; &gt; = gq gu gU g~</code> mit Textobjekten, Register mit der Zwischenablage als <code>+</code> und <code>*</code>, <code>.</code>, Makros und Ex-Befehle von <code>:s</code> und <code>:g</code> bis <code>:normal</code>. <code>=</code> formatiert Code wie „Code neu formatieren“, <code>:action</code> führt jede Aktion der IDE aus, und eine <code>vimrc</code> neben den Einstellungen bewahrt deine Zuordnungen und deinen Leader. Vervollständigung, Refactorings und mehrere Cursor funktionieren weiter, und jede Ctrl-Taste, die Vim und deine Tastenzuordnung beide wollen, geht an die, die du wählst.</p>
+                    <p>In den Einstellungen eingeschaltet, live, in jedem Editor: Normal-, Einfüge-, Ersetzen- und visueller Modus (zeichen-, zeilen- oder blockweise), Zähler, Bewegungen, Marken und Suche, die Operatoren <code>d c y &lt; &gt; = gq gu gU g~</code> mit Textobjekten, Register mit der Zwischenablage als <code>+</code> und <code>*</code>, <code>.</code>, Makros und Ex-Befehle von <code>:s</code> und <code>:g</code> bis <code>:normal</code>. <code>=</code> formatiert Code wie „Code neu formatieren“, <code>:action</code> führt jede Aktion der IDE aus, und eine <code>vimrc</code> neben den Einstellungen bewahrt deine Zuordnungen und deinen Leader. Vervollständigung, Refactorings, mehrere Cursor und relative Zeilennummern funktionieren damit, jede Ctrl-Taste, die Vim und deine Tastenzuordnung beide wollen, geht an die, die du wählst, und wo sich die Standardwerte von Vim und Neovim unterscheiden, gelten die von Neovim.</p>
                 
 </div>
 
@@ -869,7 +869,7 @@
 
                 <div class="card" id="tests">
     <h3>Komponententests</h3>
-                    <p>xUnit, NUnit, MSTest und TUnit, über VSTest oder Microsoft.Testing.Platform: aus dem Code gefunden, noch vor jedem Build, Ausführen-Markierungen im Indikatorrand, jeder Test debuggbar und Ergebnisse über Neustarts hinweg gespeichert. Abdeckung markiert die Zeilen und Verzweigungen, die ein Lauf erreicht hat, kontinuierliches Testen führt beim Speichern erneut aus, was deine Änderung betrifft, Sitzungen speichern Testgruppen, und „Fake erstellen“ schreibt ein Test-Double. Ein fehlgeschlagener Avalonia-Headless-Test (xUnit v3) bringt ein Bild jedes Fensters mit, wie es war.</p>
+                    <p>xUnit, NUnit, MSTest und TUnit, über VSTest oder Microsoft.Testing.Platform: aus dem Code gefunden, noch vor jedem Build, auch bUnit-Tests in <code>.razor</code>-Dateien, Ausführen-Markierungen im Indikatorrand, jeder Test debuggbar und Ergebnisse über Neustarts hinweg gespeichert. Abdeckung markiert die Zeilen und Verzweigungen, die ein Lauf erreicht hat, kontinuierliches Testen führt beim Speichern erneut aus, was deine Änderung betrifft, Sitzungen speichern Testgruppen, und „Fake erstellen“ schreibt ein Test-Double. Ein fehlgeschlagener Avalonia-Headless-Test (xUnit v3) bringt ein Bild jedes Fensters mit, wie es war.</p>
                 
 </div>
 
@@ -910,8 +910,8 @@
 </div>
 
                 <div class="card">
-    <h3>Neue Projekte</h3>
-                    <p>„Neue Projektmappe“ und „Neues Projekt“ bieten jede Vorlage von <code>dotnet&nbsp;new</code> mit ihren Optionen an, die mobilen mit dem Workload, den sie brauchen, und ein eigenes Godot 4-Spiel von Passenger.</p>
+    <h3>Neue Projekte und Dateien</h3>
+                    <p>„Neue Projektmappe“ und „Neues Projekt“ bieten jede Vorlage von <code>dotnet&nbsp;new</code> mit ihren Optionen an, die mobilen mit dem Workload, den sie brauchen, und ein eigenes Godot 4-Spiel von Passenger. „Neues Element“ gruppiert nach Art, was in ein Projekt passt, und sagt vorher, was es erstellen wird.</p>
                 
 </div>
 

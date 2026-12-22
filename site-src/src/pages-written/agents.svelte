@@ -1,13 +1,14 @@
 <script module>
     export const title = "Passenger: a whole C# IDE for your AI coding agent";
     export const description = "Your AI coding agent debugs, tests, profiles and tries your C# app through Passenger, free. Connect Claude Code, Codex, GitHub Copilot, Antigravity or any MCP agent.";
-    export const modified = "2026-12-11";
+    export const modified = "2026-12-21";
     export const nav = {
         label: "Pages",
         links: [
             ["/", "Home"],
             ["#examples", "Examples"],
             ["#setup", "Setup"],
+            ["#asks", "Permissions"],
             ["/containers", "Containers"],
         ],
     };
@@ -314,25 +315,23 @@ tool_timeout_sec = 1800</pre>
             <div class="pair">
                 <div>
                     <h3><code>--mcp-attach</code>: your window</h3>
-                    <p>The agent joins the Passenger window you have open over the folder it works in. Its breakpoints and
-                        stops show in your editor, its runs in your Run window, and the status bar names what it is doing. Set
-                        it up before Passenger is even running: the agent has its tools from the start, and its first call
-                        opens the folder in Passenger, starting it if need be. It never joins a window on another folder,
-                        and its tools reach only the folder you have open and, once you trust it, the projects its solution
-                        names beside it.</p>
-                    <p>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't
-                        allow, or Always for this folder (or turn on Settings | Agents | Enable MCP
-                        Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code
-                        in a paused program or opens another folder in your window, showing what the agent gave it: Allow
-                        Once for that call, or Allow for This Session for every call of that tool until the agent
-                        disconnects. An agent about to make several changes can ask once for every tool, which Allow for
-                        This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question
-                        nobody answers closes after two minutes, and the agent is told so.</p>
+                    <p>The agent works in the Passenger window you have open over its folder, or on a folder inside it,
+                        rather than opening another. Its breakpoints and stops show in your editor, its runs in your Run
+                        window, and the status bar names what it is doing. It never brings a window forward or takes your
+                        keys, and the files it opens come in tabs behind yours.</p>
+                    <p>Set it up before Passenger is even running: the agent has its tools from the start, and its first
+                        call opens the folder in Passenger, starting it if need be. It never joins a window on an unrelated
+                        folder, and its tools reach only the folder you have open and, once you trust it, the projects its
+                        solution names beside it.</p>
                 </div>
                 <div>
                     <h3><code>--mcp FOLDER</code>: one of its own</h3>
                     <p>The agent starts a Passenger of its own with no window, over a folder or solution, for work it does
                         alone. It asks nothing, so it suits an agent you leave to work while you're away.</p>
+                    <h3>It knows which tool to use</h3>
+                    <p>As it connects, Passenger tells the agent which tool does what: finding code, changing it across the
+                        solution, testing, debugging and trying your app, and what your window will ask you. It's short
+                        enough for Claude Code to read whole, so you have nothing to explain.</p>
                     <h3>Long calls</h3>
                     <p>A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what
                         it is doing every 10 seconds when the agent asks for progress, so an agent that gives up on a silent
@@ -342,6 +341,43 @@ tool_timeout_sec = 1800</pre>
                         Code or GitHub Copilot Passenger's tools.</p>
                 </div>
             </div>
+        </section>
+
+        <section id="asks">
+            <h2>You decide what it may do</h2>
+            <p class="intro">Your window asks before it lets an agent in: Allow, Don't allow, or Always for this folder
+                (Settings | Agents | Enable MCP Server lets agents in unasked). Then it asks before each call of a tool
+                that changes anything, runs code in a paused program or opens another folder there, saying in your
+                language what the agent wants to do and what it gave the tool.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Allow Once</dt>
+                    <dd>That call goes on, and the next one asks again.</dd>
+                </div>
+                <div>
+                    <dt>Allow until Close</dt>
+                    <dd>Any agent may use that tool in this window until you close it or open another folder in it.</dd>
+                </div>
+                <div>
+                    <dt>Allow Always</dt>
+                    <dd>Any agent may use that tool in this folder from now on. Settings | Agents lists the tools you
+                        allowed so, each to take back.</dd>
+                </div>
+                <div>
+                    <dt>Every tool at once</dt>
+                    <dd>An agent about to make several changes can ask once for all of them. Allow Once then lasts until it
+                        disconnects, and Deny keeps each tool asking.</dd>
+                </div>
+                <div>
+                    <dt>If nobody answers</dt>
+                    <dd>The question closes after two minutes, and the agent is told so.</dd>
+                </div>
+                <div>
+                    <dt>Only you answer</dt>
+                    <dd>An agent can't answer for you or trust a folder, whatever it clicks or types. Until you trust the
+                        folder, none of its code runs.</dd>
+                </div>
+            </dl>
         </section>
     </div>
 </main>

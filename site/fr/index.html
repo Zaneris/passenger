@@ -365,7 +365,7 @@
 
                 <div class="card">
     <h3>L’aperçu avant l’exécution</h3>
-                    <p>Une page, une vue ou un shell MAUI 11 s’affiche en aperçu à côté de son XAML sous Windows, macOS et Linux, en téléphone, tablette ou bureau, clair ou sombre, et un clic sur un élément retrouve sa balise. Avalonia s’affiche aussi en aperçu au format téléphone ou tablette.</p>
+                    <p>Une page, une vue ou un shell MAUI 11 s’affiche en aperçu à côté de son XAML sous Windows, macOS et Linux, en téléphone, tablette ou bureau, clair ou sombre, et se redessine quand vous modifiez une vue qu’elle inclut. Un clic sur un élément retrouve sa balise. Avalonia s’affiche aussi en aperçu au format téléphone ou tablette.</p>
                 
 </div>
 
@@ -423,7 +423,7 @@
 
                 <div class="card">
     <h3>Le SDK qu’il lui faut, nommé</h3>
-                    <p>Ouvrez un projet .NET 11 sur une machine sans son SDK : Passenger nomme celui qu’il lui faut, puis l’utilise dès que vous l’installez, dans Passenger, son terminal et ce qu’il démarre.</p>
+                    <p>Ouvrez un projet .NET 11 sur une machine sans son SDK : Passenger nomme celui qu’il lui faut. Une fois installé, par vous ou par la génération de votre dépôt là où <code>global.json</code> le cherche, Passenger, son terminal et ce qu’il démarre l’utilisent, sans redémarrage.</p>
                 
 </div>
 
@@ -559,7 +559,7 @@
         <div class="wrap">
             <p class="kicker">Agents IA</p>
             <h2>Demandez à votre agent IA, et il utilise tout l’IDE</h2>
-            <p class="intro">Connectez Claude Code, Codex, GitHub Copilot, Antigravity ou un autre agent de codage IA à Passenger, et il débogue, teste et essaie votre application comme vous le feriez, au lieu de deviner d’après le texte. Il vous demande avant de modifier quoi que ce soit dans votre fenêtre.</p>
+            <p class="intro">Connectez Claude Code, Codex, GitHub Copilot, Antigravity ou un autre agent de codage IA à Passenger, et il débogue, teste et essaie votre application comme vous le feriez, au lieu de deviner d’après le texte. Il vous demande avant de modifier quoi que ce soit dans votre fenêtre, et vous pouvez autoriser un outil une fois, jusqu’à la fermeture de la fenêtre ou toujours dans ce dossier.</p>
 
             <ul class="asks">
     <li><p class="ask">L’application plante quand j’enregistre une commande vide. Trouve pourquoi.</p><p>Il exécute l’application sous le débogueur, s’arrête là où l’exception est levée, y lit les valeurs, recule à travers les appels qui y ont mené et corrige la cause.</p></li>
@@ -739,7 +739,7 @@
                 <div class="text">
                     <h3>L’éditeur et C#</h3>
                     <p>Un contrôle de texte bien à lui sur une rope immuable : curseurs multiples, mode plan, retour automatique à la ligne, modèles live, postfixes et d’entourage, indicateurs inline, fractionnements et onglets dans des fenêtres séparées. Une touche coûte ce qu’elle change, pas la taille du fichier.</p>
-                    <p>Le C# vient de Roslyn : diagnostics, complétion, aide à la signature, correctifs rapides signalés par une ampoule, refactorisations comme Modifier la signature, Extraire l’interface, Déplacer et Suppression sécurisée, Atteindre la déclaration, l’implémentation et les symboles de base, Rechercher les utilisations, hiérarchies et sources de bibliothèques décompilées. Problèmes liste ceux de toute la solution sans génération, et les fichiers Razor et Blazor reçoivent l’aide C# et HTML ensemble. Une regex, du JSON ou du SQL dans une chaîne est coloré dans son propre langage.</p>
+                    <p>Le C# vient de Roslyn : diagnostics, complétion, aide à la signature, correctifs rapides signalés par une ampoule, refactorisations comme Modifier la signature, Extraire l’interface, Déplacer et Suppression sécurisée, Atteindre la déclaration, l’implémentation et les symboles de base, Rechercher les utilisations, hiérarchies et sources de bibliothèques décompilées. Problèmes liste ceux de toute la solution sans génération, et les fichiers Razor et Blazor reçoivent l’aide C# et HTML ensemble. Une regex, du JSON ou du SQL dans une chaîne est coloré dans son propre langage, et un clic sur la pastille devant une couleur en C#, XAML ou CSS en choisit une autre.</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -753,7 +753,7 @@
             <div class="feature flip" id="git">
                 <div class="text">
                     <h3>Git</h3>
-                    <p>La fenêtre Commit avec ses modifications, où cocher des modifications dans le diff d’un fichier ne commite qu’elles, le journal avec son graphe et ses branches, des diffs côte à côte avec les mots modifiés signalés, le blame, des barres de modification dans la marge qui annulent une modification, l’historique d’un fichier, d’un dossier ou d’une sélection, les remises, push, pull et fetch avec les commits du prochain pull et du prochain push dans la barre d’état, des conflits résolus par une fusion à trois voies, et des commits signés avec SSH, GPG ou X.509. Un rebase interactif montre l’historique qu’il produira avant de s’exécuter, et worktrees, étiquettes, dépôts distants et sous-modules ont chacun leur place, plusieurs dépôts dans une seule fenêtre Commit.</p>
+                    <p>La fenêtre Commit avec ses modifications, où cocher des modifications dans le diff d’un fichier ne commite qu’elles et où ce que vous décochez reste de côté jusqu’à ce que vous le recochiez, le journal avec son graphe et ses branches, des diffs côte à côte avec les mots modifiés signalés, le blame, des barres de modification dans la marge qui annulent une modification, l’historique d’un fichier, d’un dossier ou d’une sélection, les remises, push, pull et fetch avec les commits du prochain pull et du prochain push dans la barre d’état, des conflits résolus par une fusion à trois voies, et des commits signés avec SSH, GPG ou X.509. Un rebase interactif montre l’historique qu’il produira avant de s’exécuter, et worktrees, étiquettes, dépôts distants et sous-modules ont chacun leur place, plusieurs dépôts dans une seule fenêtre Commit.</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -857,7 +857,7 @@
 
                 <div class="card" id="vim">
     <h3>Mode Vim</h3>
-                    <p>Activé dans les Paramètres, en direct, dans chaque éditeur : modes normal, insertion, remplacement et visuel (par caractères, lignes ou bloc), compteurs, mouvements, marques et recherche, les opérateurs <code>d c y &lt; &gt; = gq gu gU g~</code> avec les objets texte, les registres avec le presse-papiers en <code>+</code> et <code>*</code>, <code>.</code>, les macros et les commandes ex, de <code>:s</code> et <code>:g</code> à <code>:normal</code>. <code>=</code> met le code en forme comme Reformater le code, <code>:action</code> exécute n’importe quelle action de l’IDE, et un <code>vimrc</code> à côté des paramètres garde vos mappages et votre leader. La complétion, les refactorisations et les curseurs multiples continuent de fonctionner, et chaque touche Ctrl que Vim et votre configuration du clavier veulent tous deux va à celui que vous choisissez.</p>
+                    <p>Activé dans les Paramètres, en direct, dans chaque éditeur : modes normal, insertion, remplacement et visuel (par caractères, lignes ou bloc), compteurs, mouvements, marques et recherche, les opérateurs <code>d c y &lt; &gt; = gq gu gU g~</code> avec les objets texte, les registres avec le presse-papiers en <code>+</code> et <code>*</code>, <code>.</code>, les macros et les commandes ex, de <code>:s</code> et <code>:g</code> à <code>:normal</code>. <code>=</code> met le code en forme comme Reformater le code, <code>:action</code> exécute n’importe quelle action de l’IDE, et un <code>vimrc</code> à côté des paramètres garde vos mappages et votre leader. La complétion, les refactorisations, les curseurs multiples et les numéros de ligne relatifs fonctionnent avec lui, chaque touche Ctrl que Vim et votre configuration du clavier veulent tous deux va à celui que vous choisissez, et là où les valeurs par défaut de Vim et de Neovim diffèrent, il prend celles de Neovim.</p>
                 
 </div>
 
@@ -869,7 +869,7 @@
 
                 <div class="card" id="tests">
     <h3>Tests unitaires</h3>
-                    <p>xUnit, NUnit, MSTest et TUnit, via VSTest ou Microsoft.Testing.Platform : trouvés dans le code avant toute génération, marqueurs d’exécution dans la marge, n’importe quel test débogué, et résultats conservés d’un redémarrage à l’autre. La couverture marque les lignes et branches qu’une exécution a atteintes, les tests continus relancent à l’enregistrement ce que touche votre modification, les sessions gardent des ensembles de tests, et Créer un fake écrit une doublure de test. Un test Avalonia headless échoué (xUnit v3) emporte une image de chaque fenêtre telle qu’elle était.</p>
+                    <p>xUnit, NUnit, MSTest et TUnit, via VSTest ou Microsoft.Testing.Platform : trouvés dans le code avant toute génération, y compris les tests bUnit des fichiers <code>.razor</code>, marqueurs d’exécution dans la marge, n’importe quel test débogué, et résultats conservés d’un redémarrage à l’autre. La couverture marque les lignes et branches qu’une exécution a atteintes, les tests continus relancent à l’enregistrement ce que touche votre modification, les sessions gardent des ensembles de tests, et Créer un fake écrit une doublure de test. Un test Avalonia headless échoué (xUnit v3) emporte une image de chaque fenêtre telle qu’elle était.</p>
                 
 </div>
 
@@ -910,8 +910,8 @@
 </div>
 
                 <div class="card">
-    <h3>Nouveaux projets</h3>
-                    <p>Nouvelle solution et Nouveau projet proposent tous les modèles de <code>dotnet&nbsp;new</code> avec leurs options, les modèles mobiles avec la charge de travail qu’il leur faut, et un jeu Godot 4 propre à Passenger.</p>
+    <h3>Nouveaux projets et fichiers</h3>
+                    <p>Nouvelle solution et Nouveau projet proposent tous les modèles de <code>dotnet&nbsp;new</code> avec leurs options, les modèles mobiles avec la charge de travail qu’il leur faut, et un jeu Godot 4 propre à Passenger. Nouvel élément regroupe par type ce qu’un projet peut accueillir, et dit ce qu’il va créer avant de le faire.</p>
                 
 </div>
 

@@ -597,9 +597,9 @@
         <target state="translated" state-qualifier="leveraged-mt">运行之前先预览</target>
         <note>index: h3 15</note>
       </trans-unit>
-      <trans-unit id="97d85d1553c6">
-        <source>A MAUI 11 page, view or shell previews beside its XAML on Windows, macOS and Linux, as a phone, tablet or desktop, light or dark, and a click on an element finds its tag. Avalonia previews at a phone's or a tablet's size too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">MAUI 11 的页面、视图或 Shell 可在 Windows、macOS 和 Linux 上于其 XAML 旁预览，可选手机、平板或桌面外观，浅色或深色，点击某个元素即可找到它的标记。Avalonia 也能按手机或平板尺寸预览。</target>
+      <trans-unit id="bc7b4ca0c690">
+        <source>A MAUI 11 page, view or shell previews beside its XAML on Windows, macOS and Linux, as a phone, tablet or desktop, light or dark, and draws again as you edit a view it includes. A click on an element finds its tag. Avalonia previews at a phone's or a tablet's size too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">MAUI 11 的页面、视图或 Shell 可在 Windows、macOS 和 Linux 上于其 XAML 旁预览，可选手机、平板或桌面外观，浅色或深色，并会在你编辑它所包含的视图时重新绘制。点击某个元素即可找到它的标记。Avalonia 也能按手机或平板尺寸预览。</target>
         <note>index: p 24</note>
       </trans-unit>
       <trans-unit id="f28e43844c89">
@@ -687,9 +687,9 @@
         <target state="translated" state-qualifier="leveraged-mt">指明所需的 SDK</target>
         <note>index: h3 23</note>
       </trans-unit>
-      <trans-unit id="e252b7b1cd30">
-        <source>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs, then takes it up as soon as you install it, in Passenger, its terminal and what it starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在没有对应 SDK 的电脑上打开 .NET 11 项目时，Passenger 会指明所需的 SDK；你一安装好，Passenger、它的终端和它启动的程序就会立即使用。</target>
+      <trans-unit id="4c52d1d0f398">
+        <source>Open a .NET 11 project on a machine without its SDK and Passenger names the one it needs. Once it's installed, by you or by your repository's own build where &lt;code&gt;global.json&lt;/code&gt; looks for it, Passenger, its terminal and what it starts take it up, with no restart.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在没有对应 SDK 的电脑上打开 .NET 11 项目时，Passenger 会指明所需的 SDK。无论是你安装的，还是你的存储库自己的生成装到 &lt;code&gt;global.json&lt;/code&gt; 会查找的位置，装好之后，Passenger、它的终端和它启动的程序就会使用它，无需重启。</target>
         <note>index: p 33</note>
       </trans-unit>
       <trans-unit id="51996fb9ea6b">
@@ -872,9 +872,9 @@
         <target state="translated" state-qualifier="leveraged-mt">向你的 AI 智能体提出要求，它会用上整个 IDE</target>
         <note>index: h2 8</note>
       </trans-unit>
-      <trans-unit id="6ff52d8329f4">
-        <source>Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and it debugs, tests and tries your app as you would, instead of guessing from the text. It asks you before it changes anything in your window.</source>
-        <target state="translated" state-qualifier="leveraged-mt">把 Claude Code、Codex、GitHub Copilot、Antigravity 或其他 AI 编码智能体连接到 Passenger，它就会像你一样调试、测试并试用你的应用，而不是根据文本猜测。在更改你窗口中的任何内容之前，它都会先问你。</target>
+      <trans-unit id="07f38058c74f">
+        <source>Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and it debugs, tests and tries your app as you would, instead of guessing from the text. It asks you before it changes anything in your window, and you can allow a tool once, until you close the window, or always in that folder.</source>
+        <target state="translated" state-qualifier="leveraged-mt">把 Claude Code、Codex、GitHub Copilot、Antigravity 或其他 AI 编码智能体连接到 Passenger，它就会像你一样调试、测试并试用你的应用，而不是根据文本猜测。在更改你窗口中的任何内容之前，它都会先问你；你可以只允许某个工具一次、允许到窗口关闭，或在该文件夹中始终允许。</target>
         <note>index: p 54</note>
       </trans-unit>
       <trans-unit id="82e309572e64">
@@ -1197,9 +1197,9 @@
         <target state="translated" state-qualifier="leveraged-mt">自研文本控件，构建在不可变 rope 之上：多光标、折叠、自动换行、实时模板、后缀模板和包围模板、内嵌提示，以及在独立窗口中的拆分和选项卡。每次按键的开销只取决于它改动了什么，而与文件大小无关。</target>
         <note>index: p 91</note>
       </trans-unit>
-      <trans-unit id="76aeb02c2f23">
-        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes a light bulb points to, refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# 由 Roslyn 提供：诊断、补全、签名帮助、由灯泡提示的快速修复，以及“更改签名”“提取接口”“移动”和“安全删除”等重构，转到声明、实现和基符号，查找用法、层次结构和反编译的库源代码。“问题”无需生成即可列出整个解决方案的问题，Razor 和 Blazor 文件同时获得 C# 和 HTML 帮助。字符串中的正则表达式、JSON 或 SQL 会按其自身语言着色。</target>
+      <trans-unit id="4e2ed3194913">
+        <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes a light bulb points to, refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language, and a click on the swatch before a color in C#, XAML or CSS picks another.</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# 由 Roslyn 提供：诊断、补全、签名帮助、由灯泡提示的快速修复，以及“更改签名”“提取接口”“移动”和“安全删除”等重构，转到声明、实现和基符号，查找用法、层次结构和反编译的库源代码。“问题”无需生成即可列出整个解决方案的问题，Razor 和 Blazor 文件同时获得 C# 和 HTML 帮助。字符串中的正则表达式、JSON 或 SQL 会按其自身语言着色；点击 C#、XAML 或 CSS 中颜色前的色块，即可另选颜色。</target>
         <note>index: p 92</note>
       </trans-unit>
       <trans-unit id="f848ce9867a9">
@@ -1207,9 +1207,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger 的 C# 编辑器：在点号后打开的补全、内嵌提示，以及未提交行的更改条</target>
         <note>index: img alt 11</note>
       </trans-unit>
-      <trans-unit id="f5692c7f467d">
-        <source>The Commit window with its changes, where ticking changes in a file's diff commits only those, the log with its branch graph and branches, side-by-side diffs with the changed words marked, blame, change bars in the gutter that roll a change back, the history of a file, a folder or a selection, stashes, push, pull and fetch with the commits to pull and push in the status bar, conflicts resolved in a three-way merge, and commits signed with SSH, GPG or X.509. An interactive rebase shows the history it will make before it runs, and worktrees, tags, remotes and submodules each have a place, several repositories in one Commit window.</source>
-        <target state="translated" state-qualifier="leveraged-mt">提交窗口列出更改，在文件的差异中勾选更改即可只提交这些更改；日志带有分支图和分支；并排差异会标出改动的词；还有追溯、可回滚更改的边距更改条，文件、文件夹或选择内容的历史记录，储藏，推送、拉取和获取（状态栏显示待拉取和待推送的提交），三方合并解决冲突，以及用 SSH、GPG 或 X.509 签名的提交。交互式变基会在运行前显示将生成的历史，工作树、标记、远程库和子模块各有其位，一个提交窗口管理多个存储库。</target>
+      <trans-unit id="a66f5ddd3397">
+        <source>The Commit window with its changes, where ticking changes in a file's diff commits only those and what you untick stays held back until you tick it again, the log with its branch graph and branches, side-by-side diffs with the changed words marked, blame, change bars in the gutter that roll a change back, the history of a file, a folder or a selection, stashes, push, pull and fetch with the commits to pull and push in the status bar, conflicts resolved in a three-way merge, and commits signed with SSH, GPG or X.509. An interactive rebase shows the history it will make before it runs, and worktrees, tags, remotes and submodules each have a place, several repositories in one Commit window.</source>
+        <target state="translated" state-qualifier="leveraged-mt">提交窗口列出更改，在文件的差异中勾选更改即可只提交这些更改，取消勾选的内容则会一直保留不提交，直到你重新勾选；日志带有分支图和分支；并排差异会标出改动的词；还有追溯、可回滚更改的边距更改条，文件、文件夹或选择内容的历史记录，储藏，推送、拉取和获取（状态栏显示待拉取和待推送的提交），三方合并解决冲突，以及用 SSH、GPG 或 X.509 签名的提交。交互式变基会在运行前显示将生成的历史，工作树、标记、远程库和子模块各有其位，一个提交窗口管理多个存储库。</target>
         <note>index: p 93</note>
       </trans-unit>
       <trans-unit id="1d277a85acf6">
@@ -1312,9 +1312,9 @@
         <target state="translated" state-qualifier="leveraged-mt">每个类型和成员上方的路标会统计其用法、实现和作者，依赖关系图显示项目之间的依赖，并在你输入时检查层规则；“查找代码克隆”找出解决方案中的重复，“代码度量值”加以衡量；“已编译的代码”和“语法树”窗口展示编译器如何处理它。</target>
         <note>index: p 100</note>
       </trans-unit>
-      <trans-unit id="c67a784ee20f">
-        <source>Turned on in Settings, live, in every editor: normal, insert, replace and visual modes (by characters, lines or a block), counts, motions, marks and search, the operators &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt; with text objects, registers with the clipboard as &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macros, and ex commands from &lt;code&gt;:s&lt;/code&gt; and &lt;code&gt;:g&lt;/code&gt; to &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; lays code out as Reformat Code does, &lt;code&gt;:action&lt;/code&gt; runs any action of the IDE, and a &lt;code&gt;vimrc&lt;/code&gt; beside the settings keeps your mappings and leader. Completion, refactorings and multiple carets keep working, and each Ctrl key Vim and your keymap both want goes to the one you choose.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在设置中打开，实时生效，适用于每个编辑器：普通、插入、替换和可视模式（按字符、按行或按块）、计数、移动、标记和搜索，带文本对象的操作符 &lt;code&gt;d c y &amp;lt; &amp;gt; = gq gu gU g~&lt;/code&gt;，以剪贴板作为 &lt;code&gt;+&lt;/code&gt; 和 &lt;code&gt;*&lt;/code&gt; 的寄存器，&lt;code&gt;.&lt;/code&gt;、宏，以及从 &lt;code&gt;:s&lt;/code&gt;、&lt;code&gt;:g&lt;/code&gt; 到 &lt;code&gt;:normal&lt;/code&gt; 的 ex 命令。&lt;code&gt;=&lt;/code&gt; 像“重新格式化代码”一样排版代码，&lt;code&gt;:action&lt;/code&gt; 可运行 IDE 的任意操作，设置旁的 &lt;code&gt;vimrc&lt;/code&gt; 会保存你的映射和 leader。补全、重构和多光标照常工作，Vim 和键盘映射都想要的每个 Ctrl 键，都交给你选择的那一方。</target>
+      <trans-unit id="2e100ec7bbca">
+        <source>Turned on in Settings, live, in every editor: normal, insert, replace and visual modes (by characters, lines or a block), counts, motions, marks and search, the operators &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt; with text objects, registers with the clipboard as &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macros, and ex commands from &lt;code&gt;:s&lt;/code&gt; and &lt;code&gt;:g&lt;/code&gt; to &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; lays code out as Reformat Code does, &lt;code&gt;:action&lt;/code&gt; runs any action of the IDE, and a &lt;code&gt;vimrc&lt;/code&gt; beside the settings keeps your mappings and leader. Completion, refactorings, multiple carets and relative line numbers work with it, each Ctrl key Vim and your keymap both want goes to the one you choose, and where Vim's and Neovim's defaults differ it takes Neovim's.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在设置中打开，实时生效，适用于每个编辑器：普通、插入、替换和可视模式（按字符、按行或按块）、计数、移动、标记和搜索，带文本对象的操作符 &lt;code&gt;d c y &amp;lt; &amp;gt; = gq gu gU g~&lt;/code&gt;，以剪贴板作为 &lt;code&gt;+&lt;/code&gt; 和 &lt;code&gt;*&lt;/code&gt; 的寄存器，&lt;code&gt;.&lt;/code&gt;、宏，以及从 &lt;code&gt;:s&lt;/code&gt;、&lt;code&gt;:g&lt;/code&gt; 到 &lt;code&gt;:normal&lt;/code&gt; 的 ex 命令。&lt;code&gt;=&lt;/code&gt; 像“重新格式化代码”一样排版代码，&lt;code&gt;:action&lt;/code&gt; 可运行 IDE 的任意操作，设置旁的 &lt;code&gt;vimrc&lt;/code&gt; 会保存你的映射和 leader。补全、重构、多光标和相对行号都能与它一起使用，Vim 和键盘映射都想要的每个 Ctrl 键，都交给你选择的那一方；Vim 与 Neovim 的默认值不同时，以 Neovim 为准。</target>
         <note>index: p 101</note>
       </trans-unit>
       <trans-unit id="84256c6a3d67">
@@ -1332,9 +1332,9 @@
         <target state="translated" state-qualifier="leveraged-mt">单元测试</target>
         <note>index: h3 61</note>
       </trans-unit>
-      <trans-unit id="45f9101b9e77">
-        <source>xUnit, NUnit, MSTest and TUnit, through VSTest or Microsoft.Testing.Platform: found from the code before any build, run marks in the gutter, any test debugged, and results kept across restarts. Coverage marks the lines and branches a run reached, continuous testing reruns what your edit reaches as you save, sessions keep sets of tests, and Create Fake writes a test double. A failed Avalonia headless test (xUnit v3) carries a picture of each window as it was.</source>
-        <target state="translated" state-qualifier="leveraged-mt">通过 VSTest 或 Microsoft.Testing.Platform 支持 xUnit、NUnit、MSTest 和 TUnit：无需生成即可从代码中找到测试，边距中有运行标记，任何测试都可调试，结果在重启后依然保留。覆盖率会标出一次运行到达的行和分支，连续测试会在保存时重新运行受编辑影响的内容，会话可保存测试集合，“创建 Fake…”可编写测试替身。失败的 Avalonia headless 测试（xUnit v3）会附带每个窗口当时的画面。</target>
+      <trans-unit id="6c7f041934e1">
+        <source>xUnit, NUnit, MSTest and TUnit, through VSTest or Microsoft.Testing.Platform: found from the code before any build, bUnit's tests in &lt;code&gt;.razor&lt;/code&gt; files among them, run marks in the gutter, any test debugged, and results kept across restarts. Coverage marks the lines and branches a run reached, continuous testing reruns what your edit reaches as you save, sessions keep sets of tests, and Create Fake writes a test double. A failed Avalonia headless test (xUnit v3) carries a picture of each window as it was.</source>
+        <target state="translated" state-qualifier="leveraged-mt">通过 VSTest 或 Microsoft.Testing.Platform 支持 xUnit、NUnit、MSTest 和 TUnit：无需生成即可从代码中找到测试，包括 &lt;code&gt;.razor&lt;/code&gt; 文件中的 bUnit 测试，边距中有运行标记，任何测试都可调试，结果在重启后依然保留。覆盖率会标出一次运行到达的行和分支，连续测试会在保存时重新运行受编辑影响的内容，会话可保存测试集合，“创建 Fake…”可编写测试替身。失败的 Avalonia headless 测试（xUnit v3）会附带每个窗口当时的画面。</target>
         <note>index: p 103</note>
       </trans-unit>
       <trans-unit id="7df626ab2702">
@@ -1387,14 +1387,14 @@
         <target state="translated" state-qualifier="leveraged-mt">工具窗口可停靠、浮动，或作为选项卡与文件并列；带标题的选项卡；编辑器选项卡可拆分，放在一侧或独立窗口中；差异显示在文件旁；有专为超宽屏设计的布局，整个界面也能放大。</target>
         <note>index: p 109</note>
       </trans-unit>
-      <trans-unit id="d4b91d59c393">
-        <source>New projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">新项目</target>
+      <trans-unit id="ed2301482f76">
+        <source>New projects and files</source>
+        <target state="translated" state-qualifier="leveraged-mt">新项目和文件</target>
         <note>index: h3 67</note>
       </trans-unit>
-      <trans-unit id="af1173b52c8f">
-        <source>New Solution and New Project offer every template &lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; has, with their options, the mobile ones with the workload they need, and a Godot 4 game of Passenger's own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“新建解决方案”和“新建项目”提供 &lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; 的每个模板及其选项，移动模板会附带所需的工作负载，另有 Passenger 自己的 Godot 4 游戏模板。</target>
+      <trans-unit id="7663ca16ddd2">
+        <source>New Solution and New Project offer every template &lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; has, with their options, the mobile ones with the workload they need, and a Godot 4 game of Passenger's own. New Item groups what a project can take by kind, and says what it will make before it does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“新建解决方案”和“新建项目”提供 &lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; 的每个模板及其选项，移动模板会附带所需的工作负载，另有 Passenger 自己的 Godot 4 游戏模板。“新建项”按类别列出项目可以添加的内容，并在创建之前说明将生成什么。</target>
         <note>index: p 110</note>
       </trans-unit>
       <trans-unit id="22e2bada8f1c">
@@ -1917,9 +1917,9 @@
         <target state="translated" state-qualifier="leveraged-mt">工作时随时播报</target>
         <note>accessibility: h2 2</note>
       </trans-unit>
-      <trans-unit id="bf1fb5454094">
-        <source>What changes on the screen as you work is told to your screen reader, while the keys stay where you are.</source>
-        <target state="translated" state-qualifier="leveraged-mt">你工作时屏幕上的变化会告诉你的屏幕阅读器，而按键焦点仍停留在你所在的位置。</target>
+      <trans-unit id="026e793f75aa">
+        <source>What changes on the screen as you work is told to your screen reader, in the language you read Passenger in, while the keys stay where you are.</source>
+        <target state="translated" state-qualifier="leveraged-mt">你工作时屏幕上的变化会用你使用 Passenger 的语言告诉你的屏幕阅读器，而按键焦点仍停留在你所在的位置。</target>
         <note>accessibility: p 10</note>
       </trans-unit>
       <trans-unit id="62677c857a6c">
@@ -1957,9 +1957,9 @@
         <target state="translated" state-qualifier="leveraged-mt">卡片与修复</target>
         <note>accessibility: dt 4</note>
       </trans-unit>
-      <trans-unit id="938bf6115691">
-        <source>A card a key opens, Quick Documentation or Quick Evaluate Expression, is read as it shows, and the list of fixes and refactorings speaks as you move through it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">由按键打开的卡片（“快速文档”或“快速计算表达式”）会在出现时朗读，修复和重构列表会在你浏览时朗读。</target>
+      <trans-unit id="988c76abd10d">
+        <source>A card a key opens, Quick Documentation or Quick Evaluate Expression, is read as it shows. The list of fixes and refactorings is told once as it opens, then only its new count as more arrive, and speaks as you move through it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">由按键打开的卡片（“快速文档”或“快速计算表达式”）会在出现时朗读。修复和重构列表会在打开时播报一次，之后有更多条目加入时只播报新的数量，并会在你浏览时朗读。</target>
         <note>accessibility: dd 4</note>
       </trans-unit>
       <trans-unit id="109d6f455ed8">
@@ -2022,25 +2022,35 @@
         <target state="translated" state-qualifier="leveraged-mt">“查找操作”可以按名称运行 IDE 的任何操作，“全局搜索”“转到文件”和“转到符号”可以找到其余一切。</target>
         <note>accessibility: dd 9</note>
       </trans-unit>
+      <trans-unit id="1e0b914cf0c4">
+        <source>Focus you can see</source>
+        <target state="translated" state-qualifier="leveraged-mt">看得见的焦点</target>
+        <note>accessibility: dt 10</note>
+      </trans-unit>
+      <trans-unit id="0995a6f03198">
+        <source>A dialog or a popup that takes the keys opens on a control that shows it has them, and drop-downs wear the ring buttons do. Left and Right move along a dialog's buttons, and a question a stray Enter shouldn't agree to opens on Cancel.</source>
+        <target state="translated" state-qualifier="leveraged-mt">接管键盘的对话框或弹出窗口，打开时焦点会落在能显示焦点的控件上，下拉列表也有与按钮相同的焦点环。左右方向键可在对话框的按钮之间移动；不应被误按 Enter 同意的问题，打开时焦点在“取消”上。</target>
+        <note>accessibility: dd 10</note>
+      </trans-unit>
       <trans-unit id="308d5a0903f2">
         <source>Lists</source>
         <target state="translated" state-qualifier="leveraged-mt">列表</target>
-        <note>accessibility: dt 10</note>
+        <note>accessibility: dt 11</note>
       </trans-unit>
       <trans-unit id="2fe1e835fb57">
         <source>Enter does what a double click does in every list, and Space ticks a row in the Commit window.</source>
         <target state="translated" state-qualifier="leveraged-mt">在任何列表中，Enter 的作用与双击相同；在提交窗口中，空格键可勾选一行。</target>
-        <note>accessibility: dd 10</note>
+        <note>accessibility: dd 11</note>
       </trans-unit>
       <trans-unit id="573c5f800848">
         <source>Shortcuts at your pace</source>
         <target state="translated" state-qualifier="leveraged-mt">按你的节奏使用快捷键</target>
-        <note>accessibility: dt 11</note>
+        <note>accessibility: dt 12</note>
       </trans-unit>
       <trans-unit id="bdd9d1337d9a">
         <source>Settings' Wait for a shortcut's second key gives a two-key shortcut up to a minute between its keys. The keys follow Visual Studio's, VS Code's or IntelliJ IDEA's keymap, and Vim mode is a setting away.</source>
         <target state="translated" state-qualifier="leveraged-mt">设置中的“等待快捷键的第二个键”让双键快捷键的两次按键之间最多可间隔一分钟。按键遵循 Visual Studio、VS Code 或 IntelliJ IDEA 的键盘映射，Vim 模式也只需一项设置即可开启。</target>
-        <note>accessibility: dd 11</note>
+        <note>accessibility: dd 12</note>
       </trans-unit>
       <trans-unit id="f16690772f4f">
         <source>Easier to see</source>
@@ -2055,62 +2065,62 @@
       <trans-unit id="45a1137a761b">
         <source>Readable contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">清晰的对比度</target>
-        <note>accessibility: dt 12</note>
+        <note>accessibility: dt 13</note>
       </trans-unit>
       <trans-unit id="26b9dd0af1c3">
         <source>Passenger's own theme, dark and light, meets WCAG 2.2 AA wherever it draws: 4.5:1 for words, 3:1 for icons, the caret, focus rings and fields' edges, held by a test.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger 自带的主题（深色和浅色）在所绘制的任何地方都符合 WCAG 2.2 AA：文字 4.5:1，图标、光标、焦点框和输入框边缘 3:1，并有测试保证。</target>
-        <note>accessibility: dd 12</note>
+        <note>accessibility: dd 13</note>
       </trans-unit>
       <trans-unit id="faf73cec0083">
         <source>High Contrast</source>
         <target state="translated" state-qualifier="leveraged-mt">高对比度</target>
-        <note>accessibility: dt 13</note>
+        <note>accessibility: dt 14</note>
       </trans-unit>
       <trans-unit id="442adbf817ae">
         <source>A High Contrast theme, dark and light, puts every word at WCAG AAA's 7:1 and every mark and edge at 4.5:1, and takes over while Windows' contrast themes, macOS's Increase contrast or GNOME's High Contrast is on.</source>
         <target state="translated" state-qualifier="leveraged-mt">高对比度主题（深色和浅色）让每个文字达到 WCAG AAA 的 7:1，每个标记和边缘达到 4.5:1，并在 Windows 的对比度主题、macOS 的“增强对比度”或 GNOME 的高对比度开启时自动接管。</target>
-        <note>accessibility: dd 13</note>
+        <note>accessibility: dd 14</note>
       </trans-unit>
       <trans-unit id="0125fc16b4cf">
         <source>Not by color alone</source>
         <target state="translated" state-qualifier="leveraged-mt">不只靠颜色</target>
-        <note>accessibility: dt 14</note>
+        <note>accessibility: dt 15</note>
       </trans-unit>
       <trans-unit id="9dde2acce9b7">
         <source>Errors, warnings and suggestions are underlined in shapes of their own, added, changed and conflicted lines are marked in different shapes, a diff signs its lines and a changed file shows its letter. Settings | Accessibility | Colors of states lays a color-blind safe palette over any theme.</source>
         <target state="translated" state-qualifier="leveraged-mt">错误、警告和建议用各自不同形状的下划线标出，新增、修改和冲突的行用不同形状标记，差异会为各行加上符号，修改过的文件会显示其字母。“设置” | “辅助功能” | “状态颜色”可在任何主题上叠加一套色盲友好的调色板。</target>
-        <note>accessibility: dd 14</note>
+        <note>accessibility: dd 15</note>
       </trans-unit>
       <trans-unit id="54cd982fb2dd">
         <source>Where you are</source>
         <target state="translated" state-qualifier="leveraged-mt">你在哪里</target>
-        <note>accessibility: dt 15</note>
+        <note>accessibility: dt 16</note>
       </trans-unit>
       <trans-unit id="fe5831e84119">
         <source>The chosen row, the open tab and the open tool window carry an accent mark at 3:1 beside their tinted ground, never the tint alone.</source>
         <target state="translated" state-qualifier="leveraged-mt">选中的行、打开的选项卡和打开的工具窗口，在着色背景旁都带有 3:1 的强调标记，从不只靠着色区分。</target>
-        <note>accessibility: dd 15</note>
+        <note>accessibility: dd 16</note>
       </trans-unit>
       <trans-unit id="b05e2520a37f">
         <source>Larger</source>
         <target state="translated" state-qualifier="leveraged-mt">更大</target>
-        <note>accessibility: dt 16</note>
+        <note>accessibility: dt 17</note>
       </trans-unit>
-      <trans-unit id="f01cd1c7436f">
-        <source>Settings | Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“设置” | “外观”中的显示缩放会在系统缩放的基础上把整个界面放大，代码的字号和字体也由你选择。</target>
-        <note>accessibility: dd 16</note>
+      <trans-unit id="bd6d0cce26a8">
+        <source>Settings | Appearance's display scale draws the whole interface larger on top of your system's scaling, and the code's size and font are yours to choose, completion, cards and Parameter Info showing code at that size too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“设置” | “外观”中的显示缩放会在系统缩放的基础上把整个界面放大，代码的字号和字体也由你选择，补全、卡片和参数信息中的代码也按该字号显示。</target>
+        <note>accessibility: dd 17</note>
       </trans-unit>
       <trans-unit id="b3ee96c93ce5">
         <source>Steady</source>
         <target state="translated" state-qualifier="leveraged-mt">平稳</target>
-        <note>accessibility: dt 17</note>
+        <note>accessibility: dt 18</note>
       </trans-unit>
       <trans-unit id="c50c68ef10ca">
         <source>Passenger follows your system's motion and caret settings on macOS, Windows and GNOME: with less motion asked, flings, the working ring and progress bars hold still, and carets stay steady or blink at your rate. Caret width sets how broad the caret is, the terminal's cursor too.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger 在 macOS、Windows 和 GNOME 上遵循系统的动画和光标设置：要求减少动画时，惯性滚动、工作指示环和进度条都会保持静止，光标保持不闪或按你设定的频率闪烁。“光标宽度”设置光标的粗细，终端的光标也一样。</target>
-        <note>accessibility: dd 17</note>
+        <note>accessibility: dd 18</note>
       </trans-unit>
       <trans-unit id="1c72c41be34d">
         <source>Not there yet</source>
@@ -2151,6 +2161,11 @@
         <source>Setup</source>
         <target state="translated" state-qualifier="leveraged-mt">设置</target>
         <note>agents: a 4</note>
+      </trans-unit>
+      <trans-unit id="abccc78cc93c">
+        <source>Permissions</source>
+        <target state="translated" state-qualifier="leveraged-mt">权限</target>
+        <note>agents: a 5</note>
       </trans-unit>
       <trans-unit id="449630030429">
         <source>For AI coding agents</source>
@@ -2472,14 +2487,14 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;--mcp-attach&lt;/code&gt;：你的窗口</target>
         <note>agents: h3 4</note>
       </trans-unit>
-      <trans-unit id="8d1a17ff2c50">
-        <source>The agent joins the Passenger window you have open over the folder it works in. Its breakpoints and stops show in your editor, its runs in your Run window, and the status bar names what it is doing. Set it up before Passenger is even running: the agent has its tools from the start, and its first call opens the folder in Passenger, starting it if need be. It never joins a window on another folder, and its tools reach only the folder you have open and, once you trust it, the projects its solution names beside it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">智能体会加入你在它工作的文件夹上打开的那个 Passenger 窗口。它设置的断点和中断会显示在你的编辑器中，它的运行显示在你的“运行”窗口中，状态栏会显示它正在做什么。甚至在 Passenger 启动之前就可以完成设置：智能体一开始就拥有工具，它的第一次调用会在 Passenger 中打开该文件夹，必要时启动 Passenger。它绝不会加入打开着其他文件夹的窗口，其工具只能访问你打开的文件夹，以及在你信任该文件夹后，其解决方案在旁边列出的项目。</target>
+      <trans-unit id="d0c237beb94b">
+        <source>The agent works in the Passenger window you have open over its folder, or on a folder inside it, rather than opening another. Its breakpoints and stops show in your editor, its runs in your Run window, and the status bar names what it is doing. It never brings a window forward or takes your keys, and the files it opens come in tabs behind yours.</source>
+        <target state="translated" state-qualifier="leveraged-mt">智能体会在你于它的文件夹（或其中某个文件夹）上打开的 Passenger 窗口中工作，而不会另开一个窗口。它设置的断点和中断会显示在你的编辑器中，它的运行显示在你的“运行”窗口中，状态栏会显示它正在做什么。它绝不会把窗口提到前面，也不会抢走你的键盘输入；它打开的文件会放在你的选项卡之后的选项卡中。</target>
         <note>agents: p 45</note>
       </trans-unit>
-      <trans-unit id="e112d95c1647">
-        <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings | Agents | Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
-        <target state="translated" state-qualifier="leveraged-mt">窗口在让智能体进入之前会先询问，通过你本人用户文件夹中的套接字进行：允许、不允许，或始终针对此文件夹（也可以打开“设置” | “AI 智能体” | “启用 MCP 服务器”）。无论哪种方式，在每次调用会修改内容、在暂停的程序中运行代码或在你的窗口中打开其他文件夹的工具之前，Passenger 都会先问你，并显示智能体传入的内容：“允许一次”只针对这次调用，“在此会话中允许”针对该工具此后的每次调用，直到智能体断开。打算进行多项修改的智能体可以一次性请求所有工具，“在此会话中允许”会让它在断开前无需再询问即可使用；“拒绝”则让每个工具继续询问。无人回答的问题会在两分钟后关闭，并告知智能体。</target>
+      <trans-unit id="ff7999a2ece0">
+        <source>Set it up before Passenger is even running: the agent has its tools from the start, and its first call opens the folder in Passenger, starting it if need be. It never joins a window on an unrelated folder, and its tools reach only the folder you have open and, once you trust it, the projects its solution names beside it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">甚至在 Passenger 启动之前就可以完成设置：智能体一开始就拥有工具，它的第一次调用会在 Passenger 中打开该文件夹，必要时启动 Passenger。它绝不会加入打开着无关文件夹的窗口，其工具只能访问你打开的文件夹，以及在你信任该文件夹后，其解决方案在旁边列出的项目。</target>
         <note>agents: p 46</note>
       </trans-unit>
       <trans-unit id="d9f8f88ac2b2">
@@ -2492,25 +2507,105 @@
         <target state="translated" state-qualifier="leveraged-mt">智能体会在某个文件夹或解决方案上启动一个没有窗口、属于它自己的 Passenger，用于独立完成的工作。它不会询问任何事情，适合你不在时让智能体自行工作。</target>
         <note>agents: p 47</note>
       </trans-unit>
+      <trans-unit id="06b07c5207f8">
+        <source>It knows which tool to use</source>
+        <target state="translated" state-qualifier="leveraged-mt">它知道该用哪个工具</target>
+        <note>agents: h3 6</note>
+      </trans-unit>
+      <trans-unit id="aba6b913b959">
+        <source>As it connects, Passenger tells the agent which tool does what: finding code, changing it across the solution, testing, debugging and trying your app, and what your window will ask you. It's short enough for Claude Code to read whole, so you have nothing to explain.</source>
+        <target state="translated" state-qualifier="leveraged-mt">智能体一连接，Passenger 就会告诉它每个工具的用途：查找代码、在整个解决方案中修改代码、测试、调试和试用你的应用，以及你的窗口会问你什么。内容足够短，Claude Code 能完整读完，所以你什么都不用解释。</target>
+        <note>agents: p 48</note>
+      </trans-unit>
       <trans-unit id="2ffe32962f8a">
         <source>Long calls</source>
         <target state="translated" state-qualifier="leveraged-mt">耗时较长的调用</target>
-        <note>agents: h3 6</note>
+        <note>agents: h3 7</note>
       </trans-unit>
       <trans-unit id="ce31b474c342">
         <source>A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress, so an agent that gives up on a silent call waits on.</source>
         <target state="translated" state-qualifier="leveraged-mt">耗时的调用（生成、测试运行、等待中断的调试会话）在智能体请求进度时，会每 10 秒告诉它正在做什么，这样遇到无声调用就会放弃的智能体也会继续等待。</target>
-        <note>agents: p 48</note>
+        <note>agents: p 49</note>
       </trans-unit>
       <trans-unit id="fd3877468d88">
         <source>For the whole team</source>
         <target state="translated" state-qualifier="leveraged-mt">面向整个团队</target>
-        <note>agents: h3 7</note>
+        <note>agents: h3 8</note>
       </trans-unit>
       <trans-unit id="9ec8d356aaec">
         <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to your repository gives everyone who works there with Claude Code or GitHub Copilot Passenger's tools.</source>
         <target state="translated" state-qualifier="leveraged-mt">提交到你的存储库中的 &lt;code&gt;.mcp.json&lt;/code&gt; 会让在那里使用 Claude Code 或 GitHub Copilot 工作的每个人都能使用 Passenger 的工具。</target>
-        <note>agents: p 49</note>
+        <note>agents: p 50</note>
+      </trans-unit>
+      <trans-unit id="1c41f94efec5">
+        <source>You decide what it may do</source>
+        <target state="translated" state-qualifier="leveraged-mt">它能做什么，由你决定</target>
+        <note>agents: h2 5</note>
+      </trans-unit>
+      <trans-unit id="d1716d80e339">
+        <source>Your window asks before it lets an agent in: Allow, Don't allow, or Always for this folder (Settings | Agents | Enable MCP Server lets agents in unasked). Then it asks before each call of a tool that changes anything, runs code in a paused program or opens another folder there, saying in your language what the agent wants to do and what it gave the tool.</source>
+        <target state="translated" state-qualifier="leveraged-mt">窗口在让智能体进入之前会先询问：允许、不允许，或始终针对此文件夹（打开“设置” | “AI 智能体” | “启用 MCP 服务器”则不询问就让智能体进入）。之后，在每次调用会修改内容、在暂停的程序中运行代码或在其中打开其他文件夹的工具之前，窗口都会询问，并用你的语言说明智能体想做什么、向工具传入了什么。</target>
+        <note>agents: p 51</note>
+      </trans-unit>
+      <trans-unit id="18e34d7ead18">
+        <source>Allow Once</source>
+        <target state="translated" state-qualifier="leveraged-mt">允许一次</target>
+        <note>agents: dt 9</note>
+      </trans-unit>
+      <trans-unit id="9bca3d36d854">
+        <source>That call goes on, and the next one asks again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">这次调用会继续，下一次会再次询问。</target>
+        <note>agents: dd 10</note>
+      </trans-unit>
+      <trans-unit id="9b54e3e80aeb">
+        <source>Allow until Close</source>
+        <target state="translated" state-qualifier="leveraged-mt">窗口关闭前允许</target>
+        <note>agents: dt 10</note>
+      </trans-unit>
+      <trans-unit id="733607638db8">
+        <source>Any agent may use that tool in this window until you close it or open another folder in it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在你关闭此窗口或在其中打开其他文件夹之前，任何智能体都可以在此窗口中使用该工具。</target>
+        <note>agents: dd 11</note>
+      </trans-unit>
+      <trans-unit id="4d419bb3db38">
+        <source>Allow Always</source>
+        <target state="translated" state-qualifier="leveraged-mt">始终允许</target>
+        <note>agents: dt 11</note>
+      </trans-unit>
+      <trans-unit id="8d1cfa2f16ac">
+        <source>Any agent may use that tool in this folder from now on. Settings | Agents lists the tools you allowed so, each to take back.</source>
+        <target state="translated" state-qualifier="leveraged-mt">从现在起，任何智能体都可以在此文件夹中使用该工具。“设置” | “AI 智能体”会列出你这样允许的工具，每一项都可以收回。</target>
+        <note>agents: dd 12</note>
+      </trans-unit>
+      <trans-unit id="707c40c2059f">
+        <source>Every tool at once</source>
+        <target state="translated" state-qualifier="leveraged-mt">一次允许所有工具</target>
+        <note>agents: dt 12</note>
+      </trans-unit>
+      <trans-unit id="3f94650698ef">
+        <source>An agent about to make several changes can ask once for all of them. Allow Once then lasts until it disconnects, and Deny keeps each tool asking.</source>
+        <target state="translated" state-qualifier="leveraged-mt">打算进行多项修改的智能体可以一次性请求所有工具。此时“允许一次”在它断开之前一直有效，“拒绝”则让每个工具继续询问。</target>
+        <note>agents: dd 13</note>
+      </trans-unit>
+      <trans-unit id="beb384d978fe">
+        <source>If nobody answers</source>
+        <target state="translated" state-qualifier="leveraged-mt">如果无人回答</target>
+        <note>agents: dt 13</note>
+      </trans-unit>
+      <trans-unit id="1afa3dd77a5a">
+        <source>The question closes after two minutes, and the agent is told so.</source>
+        <target state="translated" state-qualifier="leveraged-mt">问题会在两分钟后关闭，并告知智能体。</target>
+        <note>agents: dd 14</note>
+      </trans-unit>
+      <trans-unit id="00c6e6cf2097">
+        <source>Only you answer</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有你能回答</target>
+        <note>agents: dt 14</note>
+      </trans-unit>
+      <trans-unit id="dde4f1a71d44">
+        <source>An agent can't answer for you or trust a folder, whatever it clicks or types. Until you trust the folder, none of its code runs.</source>
+        <target state="translated" state-qualifier="leveraged-mt">无论点击什么、输入什么，智能体都不能替你回答，也不能替你信任文件夹。在你信任该文件夹之前，其中的代码一概不会运行。</target>
+        <note>agents: dd 15</note>
       </trans-unit>
       <trans-unit id="d3f71737c447">
         <source>Passenger: debug .NET in Docker Compose and Aspire, free</source>
@@ -2867,9 +2962,9 @@
         <target state="translated" state-qualifier="leveraged-mt">关系型</target>
         <note>databases: h3 1</note>
       </trans-unit>
-      <trans-unit id="39c08d0409f8">
-        <source>SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, each with its own dialect's colors, completion and checks.</source>
-        <target state="translated" state-qualifier="leveraged-mt">SQLite、PostgreSQL、SQL Server、MySQL 和 MariaDB，各自拥有其方言的着色、补全和检查。</target>
+      <trans-unit id="db93eeb13187">
+        <source>SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, each with its own dialect's colors, completion and checks. A partitioned PostgreSQL table stands once, its partitions under it, and SQL Server's &lt;code&gt;geography&lt;/code&gt;, &lt;code&gt;geometry&lt;/code&gt; and &lt;code&gt;hierarchyid&lt;/code&gt; read as text.</source>
+        <target state="translated" state-qualifier="leveraged-mt">SQLite、PostgreSQL、SQL Server、MySQL 和 MariaDB，各自拥有其方言的着色、补全和检查。PostgreSQL 的分区表只显示一次，分区列在其下；SQL Server 的 &lt;code&gt;geography&lt;/code&gt;、&lt;code&gt;geometry&lt;/code&gt; 和 &lt;code&gt;hierarchyid&lt;/code&gt; 会以文本显示。</target>
         <note>databases: p 4</note>
       </trans-unit>
       <trans-unit id="94c116ee118a">
@@ -2932,9 +3027,9 @@
         <target state="translated" state-qualifier="leveraged-mt">了解架构的控制台</target>
         <note>databases: h3 7</note>
       </trans-unit>
-      <trans-unit id="8e1ea352ce13">
-        <source>A console per connection, completed and checked against the live schema as you type, formatted by your &lt;code&gt;.editorconfig&lt;/code&gt;, parameters asked for, several result sets, and a history to search. A &lt;code&gt;.sql&lt;/code&gt; file runs from the Explorer.</source>
-        <target state="translated" state-qualifier="leveraged-mt">每个连接一个控制台，在你输入时对照实时架构补全和检查，按你的 &lt;code&gt;.editorconfig&lt;/code&gt; 格式化，会提示输入参数，支持多个结果集，还有可搜索的历史记录。&lt;code&gt;.sql&lt;/code&gt; 文件可直接从资源管理器运行。</target>
+      <trans-unit id="63bdc4b0b6ca">
+        <source>As many consoles on a connection as you want, completed and checked against the live schema as you type, formatted by your &lt;code&gt;.editorconfig&lt;/code&gt;, parameters asked for, several result sets, and a history to search. A &lt;code&gt;.sql&lt;/code&gt; file runs from the Explorer.</source>
+        <target state="translated" state-qualifier="leveraged-mt">一个连接可以打开任意多个控制台，在你输入时对照实时架构补全和检查，按你的 &lt;code&gt;.editorconfig&lt;/code&gt; 格式化，会提示输入参数，支持多个结果集，还有可搜索的历史记录。&lt;code&gt;.sql&lt;/code&gt; 文件可直接从资源管理器运行。</target>
         <note>databases: p 10</note>
       </trans-unit>
       <trans-unit id="c4b051f4c9c1">
@@ -2942,9 +3037,9 @@
         <target state="translated" state-qualifier="leveraged-mt">由你提交的编辑</target>
         <note>databases: h3 8</note>
       </trans-unit>
-      <trans-unit id="40eeb9b8c802">
-        <source>A table's rows open among your files, sorted, filtered and paged. Edits, added and deleted rows wait until you submit them in one transaction, and a console commits by hand or by itself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">表的行会在你的文件之间打开，可排序、筛选和分页。编辑、新增和删除的行会等你在一个事务中提交，控制台可手动提交，也可自动提交。</target>
+      <trans-unit id="2500481a57e8">
+        <source>A table's rows open among your files, sorted, filtered and in pages of the size you choose, with a jump to any page and a count of the matching rows when you ask. Edits, added and deleted rows wait until you submit them in one transaction, and a console commits by hand or by itself.</source>
+        <target state="translated" state-qualifier="leveraged-mt">表的行会在你的文件之间打开，可排序、筛选，并按你选择的页大小分页，可跳转到任意页，也可在需要时统计匹配的行数。编辑、新增和删除的行会等你在一个事务中提交，控制台可手动提交，也可自动提交。</target>
         <note>databases: p 11</note>
       </trans-unit>
       <trans-unit id="f3b9fe4b6381">
@@ -3462,9 +3557,9 @@
         <target state="translated" state-qualifier="leveraged-mt">边输入边预览</target>
         <note>designers: h3 7</note>
       </trans-unit>
-      <trans-unit id="cd1eebf9da23">
-        <source>XAML Preview draws an Avalonia or .NET MAUI file beside it on Windows, macOS and Linux, and a WPF file on Windows. A MAUI page shows as a phone, tablet or desktop, light or dark, and an Avalonia view in a shared library previews in the app that runs it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">XAML 预览会在 Windows、macOS 和 Linux 上于旁边绘制 Avalonia 或 .NET MAUI 文件，在 Windows 上绘制 WPF 文件。MAUI 页面可显示为手机、平板或桌面外观，浅色或深色；共享库中的 Avalonia 视图会在运行它的应用中预览。</target>
+      <trans-unit id="a8287883498c">
+        <source>XAML Preview draws an Avalonia or .NET MAUI file beside it on Windows, macOS and Linux, and a WPF file on Windows. A MAUI page shows as a phone, tablet or desktop, light or dark, and draws again as you edit a view it includes. An Avalonia view in a shared library previews in the app that runs it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">XAML 预览会在 Windows、macOS 和 Linux 上于旁边绘制 Avalonia 或 .NET MAUI 文件，在 Windows 上绘制 WPF 文件。MAUI 页面可显示为手机、平板或桌面外观，浅色或深色，并会在你编辑它所包含的视图时重新绘制；共享库中的 Avalonia 视图会在运行它的应用中预览。</target>
         <note>designers: p 11</note>
       </trans-unit>
       <trans-unit id="3e5c5c74db7e">
@@ -3472,9 +3567,9 @@
         <target state="translated" state-qualifier="leveraged-mt">补全和检查</target>
         <note>designers: h3 8</note>
       </trans-unit>
-      <trans-unit id="c05cf706f20c">
-        <source>Controls, properties, resources, selectors and binding paths complete and are checked against &lt;code&gt;x:DataType&lt;/code&gt;, and types a source generator makes resolve as they change. A rename reaches across XAML and C#, either way.</source>
-        <target state="translated" state-qualifier="leveraged-mt">控件、属性、资源、选择器和绑定路径都能补全，并对照 &lt;code&gt;x:DataType&lt;/code&gt; 进行检查，源生成器创建的类型会随其变化而解析。重命名可以在 XAML 和 C# 之间双向生效。</target>
+      <trans-unit id="66f613f6b969">
+        <source>Controls, properties, resources, selectors and binding paths complete and are checked against &lt;code&gt;x:DataType&lt;/code&gt;, and types a source generator makes resolve as they change. A value its type can't read is marked as you type, saying what to write, and a click on the swatch before a color picks another. A rename reaches across XAML and C#, either way.</source>
+        <target state="translated" state-qualifier="leveraged-mt">控件、属性、资源、选择器和绑定路径都能补全，并对照 &lt;code&gt;x:DataType&lt;/code&gt; 进行检查，源生成器创建的类型会随其变化而解析。类型无法读取的值会在你输入时标出，并说明应该写什么；点击颜色前的色块即可另选颜色。重命名可以在 XAML 和 C# 之间双向生效。</target>
         <note>designers: p 12</note>
       </trans-unit>
       <trans-unit id="996754a4bfea">
@@ -3922,9 +4017,9 @@
         <target state="translated" state-qualifier="leveraged-mt">十一种语言，完整覆盖</target>
         <note>languages: h2 1</note>
       </trans-unit>
-      <trans-unit id="41561d67d345">
-        <source>Each carries all of Passenger's words, nearly 12,000 of them, and a release never ships with one left untranslated.</source>
-        <target state="translated" state-qualifier="leveraged-mt">每种语言都包含 Passenger 的全部文字，近 12,000 条，任何版本发布时都不会留下一条未翻译。</target>
+      <trans-unit id="5c12dcbedba4">
+        <source>Each carries all of Passenger's words, nearly 13,000 of them, and a release never ships with one left untranslated.</source>
+        <target state="translated" state-qualifier="leveraged-mt">每种语言都包含 Passenger 的全部文字，近 13,000 条，任何版本发布时都不会留下一条未翻译。</target>
         <note>languages: p 3</note>
       </trans-unit>
       <trans-unit id="42390944702a">
@@ -4032,9 +4127,9 @@
         <target state="translated" state-qualifier="leveraged-mt">AI 智能体仍用英语</target>
         <note>languages: h3 5</note>
       </trans-unit>
-      <trans-unit id="3ff8aa84a8d6">
-        <source>Your coding agent reads Passenger's answers in English, and logs stay in English, so a log you share reads the same to everyone. The consoles show Passenger's own lines in your language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">你的编码智能体以英语读取 Passenger 的回答，日志也保持英语，这样你分享的日志对每个人来说都一样。控制台会以你的语言显示 Passenger 自己的输出行。</target>
+      <trans-unit id="0a21e5bc10dc">
+        <source>Your coding agent reads Passenger's answers in English, and logs stay in English, so a log you share reads the same to everyone. What an agent asks of you, and Passenger's own lines in the consoles, are in your language.</source>
+        <target state="translated" state-qualifier="leveraged-mt">你的编码智能体以英语读取 Passenger 的回答，日志也保持英语，这样你分享的日志对每个人来说都一样。智能体向你提出的问题，以及控制台中 Passenger 自己的输出行，都会以你的语言显示。</target>
         <note>languages: p 8</note>
       </trans-unit>
       <trans-unit id="081a79b0f853">
@@ -4042,9 +4137,9 @@
         <target state="translated" state-qualifier="leveraged-mt">你的代码还是你的</target>
         <note>languages: h3 6</note>
       </trans-unit>
-      <trans-unit id="c2bdafe3d881">
-        <source>Only Passenger's own words change: your code and your programs' output stay as they are written.</source>
-        <target state="translated" state-qualifier="leveraged-mt">只有 Passenger 自己的文字会改变：你的代码和程序的输出都保持原样。</target>
+      <trans-unit id="496b82097f2c">
+        <source>Only Passenger's own words change: your code and your programs' output stay as they are written, and on a Windows in Chinese, Japanese or Korean, output and files in the system's code page show correctly.</source>
+        <target state="translated" state-qualifier="leveraged-mt">只有 Passenger 自己的文字会改变：你的代码和程序的输出都保持原样；在中文、日文或韩文 Windows 上，使用系统代码页的输出和文件也能正确显示。</target>
         <note>languages: p 9</note>
       </trans-unit>
       <trans-unit id="db67241e8894">
@@ -4102,9 +4197,9 @@
         <target state="translated" state-qualifier="leveraged-mt">有你的帮助，会更好</target>
         <note>languages: h2 4</note>
       </trans-unit>
-      <trans-unit id="5c23b3f8586a">
-        <source>The translations were made by machine, and each stays marked so until someone who speaks its language reads it. Each is an XLIFF file beside its English, which any translation tool opens, and the translators' guide gives the choices every language shares and a glossary for each. A pull request that improves one is welcome.</source>
-        <target state="translated" state-qualifier="leveraged-mt">这些翻译由机器完成，每一条都会保持这样的标记，直到懂这门语言的人读过它。每种翻译都是英语原文旁的一个 XLIFF 文件，任何翻译工具都能打开；译者指南给出所有语言共同遵循的决定，并为每种语言提供一份术语表。欢迎提交改进翻译的拉取请求。</target>
+      <trans-unit id="215dedfe8a22">
+        <source>The translations were made by machine, and each stays marked so until someone who speaks its language reads it, as is happening for German now, an area at a time. Each is an XLIFF file beside its English, which any translation tool opens, and the translators' guide gives the choices every language shares and a glossary for each. A pull request that improves one is welcome.</source>
+        <target state="translated" state-qualifier="leveraged-mt">这些翻译由机器完成，每一条都会保持这样的标记，直到懂这门语言的人读过它，德语目前就在这样逐个部分地审阅。每种翻译都是英语原文旁的一个 XLIFF 文件，任何翻译工具都能打开；译者指南给出所有语言共同遵循的决定，并为每种语言提供一份术语表。欢迎提交改进翻译的拉取请求。</target>
         <note>languages: p 15</note>
       </trans-unit>
       <trans-unit id="b481daf00dee">
@@ -4142,9 +4237,9 @@
         <target state="translated" state-qualifier="leveraged-mt">一台带桌面环境的 64 位 Intel 或 Arm 电脑，以及：</target>
         <note>linux: p 2</note>
       </trans-unit>
-      <trans-unit id="eb4fdedc8d30">
-        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later&lt;/strong&gt;, from your distribution's packages, Microsoft's or its install script. Passenger finds it where they put it, or where your PATH or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; names it. Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;一个适用于你所打开项目的 .NET SDK，.NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; 或更高版本&lt;/strong&gt;，可来自你的发行版的软件包、Microsoft 的软件包或其安装脚本。Passenger 会在它们放置它的位置找到它，或在你的 PATH 或 &lt;code&gt;DOTNET_ROOT&lt;/code&gt; 指明的位置找到它。Passenger 用它生成和运行你的项目；如果没有，它会指明缺少的那个。它自己的语言服务器、项目宿主和调试器运行在它自带的 .NET 上。</target>
+      <trans-unit id="beddaca7913a">
+        <source>&lt;strong&gt;A .NET SDK for the projects you open, .NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; or later&lt;/strong&gt;, from your distribution's packages, Microsoft's or its install script. Passenger finds it where they put it, or where your PATH or &lt;code&gt;DOTNET_ROOT&lt;/code&gt; names it, and with .NET in two places, a folder takes the one whose SDK builds it. Passenger builds and runs your projects with it, and without one names the one that is missing. Its own language server, project host and debugger run on the .NET it carries.</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;一个适用于你所打开项目的 .NET SDK，.NET &lt;data value="dotnet.least"&gt;&lt;/data&gt; 或更高版本&lt;/strong&gt;，可来自你的发行版的软件包、Microsoft 的软件包或其安装脚本。Passenger 会在它们放置它的位置找到它，或在你的 PATH 或 &lt;code&gt;DOTNET_ROOT&lt;/code&gt; 指明的位置找到它；如果 .NET 装在两个位置，文件夹会使用其 SDK 能生成它的那一个。Passenger 用它生成和运行你的项目；如果没有，它会指明缺少的那个。它自己的语言服务器、项目宿主和调试器运行在它自带的 .NET 上。</target>
         <note>linux: li 1</note>
       </trans-unit>
       <trans-unit id="a719c6853982">
