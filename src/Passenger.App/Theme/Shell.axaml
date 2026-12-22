@@ -1343,7 +1343,7 @@
     <Style Selector="Border.tab.modified Ellipse.modified">
         <Setter Property="IsVisible" Value="True" />
     </Style>
-    <Style Selector="Border.tab:pointerover Ellipse.modified">
+    <Style Selector="Border.tab:pointerover Ellipse.modified, Border.tab Panel:focus-within > Ellipse.modified">
         <Setter Property="Opacity" Value="0" />
     </Style>
     <!-- The same dot at an icon button's top corner while work waits for its action (ToolButtons.Waiting: edits Hot Reload
@@ -1360,7 +1360,7 @@
     <Style Selector="Border.titleBar Button.tool Ellipse.modified">
         <Setter Property="Fill" Value="{DynamicResource Passenger.TitleBar.Focus}" />
     </Style>
-    <!-- A tab's × (a small button, ToolButtons.Small): shown on the tab under the pointer. -->
+    <!-- A tab's × (a small button, ToolButtons.Small): shown on the tab under the pointer, and while it has the keys. -->
     <Style Selector="Button.tabClose">
         <Setter Property="Opacity" Value="0" />
     </Style>
@@ -1376,6 +1376,9 @@
         <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="ToggleButton.panelTab:checked Button.tabClose">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Button.tabClose:focus">
         <Setter Property="Opacity" Value="1" />
     </Style>
     <!-- A glyph's button inside what it acts on (ToolButtons.Small: a tab's × and pin, a chip's ×, a field's +): the

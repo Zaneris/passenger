@@ -6,7 +6,6 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using Passenger.App;
 
 namespace Passenger.Tests;
 
@@ -61,14 +60,26 @@ internal static class HeardFaults
         || peer.GetProvider<ISelectionItemProvider>() is not null || peer.GetProvider<IRangeValueProvider>() is not null || peer.GetProvider<IExpandCollapseProvider>() is not null;
 
     /// <summary>Whether a control stands where nobody sees it: drawn clear, laid out to nothing, or past what clips it, but
-    /// not one out of a scroller's sight, which the keys or a reader bring into it, nor a tab's ×, which shows on the open
-    /// tab and the one under the pointer.</summary>
+    /// not one out of a scroller's sight, which the keys or a reader bring into it, nor one that shows once it has the keys
+    /// (a tab's ×, else shown under the pointer).</summary>
     private static bool Unseen(Control control)
     {
-        if (control.Classes.Contains(StyleClasses.TabClose))
+        if (!Hidden(control))
         {
             return false;
         }
+        IFocusManager? keys = TopLevel.GetTopLevel(control)?.FocusManager;
+        IInputElement? had = keys?.GetFocusedElement();
+        control.Focus(NavigationMethod.Tab);
+        Ui.Settle();
+        bool hidden = !control.IsFocused || Hidden(control);
+        keys?.Focus(had);
+        Ui.Settle();
+        return hidden;
+    }
+
+    private static bool Hidden(Control control)
+    {
         Rect? left = new(control.Bounds.Size);
         for (Visual at = control; at.GetVisualParent() is { } holder; at = holder)
         {

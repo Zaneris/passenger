@@ -685,6 +685,24 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Assert.True(close.Opacity == (open ? 1 : 0),
                 $"The {(open ? "open" : "other")} tab's × has an opacity of {close.Opacity}, where Rider shows it on the open tab alone until the pointer is over another");
         }
+        // Come to by Tab it shows too, in place of the dot of a file with unsaved changes.
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Type(window, "X", "x");
+        window.OpenFile(project.PathOf("Program.cs"));
+        Ui.Settle();
+        Border changed = tabs.Single(tab => !tab.Classes.Contains(StyleClasses.Active));
+        Button keyed = changed.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains(StyleClasses.TabClose));
+        Avalonia.Controls.Shapes.Ellipse dot = changed.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Single(e => e.Classes.Contains(StyleClasses.Modified));
+        foreach (bool keys in (bool[])[true, false])
+        {
+            (keys ? keyed : (Control)window.EditorArea.CodeEditor).Focus(NavigationMethod.Tab);
+            Ui.Settle();
+            Assert.True(keyed.Opacity == (keys ? 1 : 0) && dot is { IsVisible: true } && dot.Opacity == (keys ? 0 : 1),
+                $"With the keys {(keys ? "on it" : "in the editor")} the × of a changed file's tab has an opacity of {keyed.Opacity} and its dot of {dot.Opacity}");
+        }
+        window.OpenFile(project.PathOf("Notes.txt"));
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
     }
 
     private static void ToolWindowTabs(MainWindow window)
