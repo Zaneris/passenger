@@ -874,6 +874,10 @@ internal sealed class PopupPlacement
         // Its choice is said as completion's is: by its title as it opens, and at once as the keys move it.
         ListHearing own = hearing = new ListHearing(this, popup, () => modal == popup ? popup.Titles.Count : 0);
         TellTitled(popup);
+        if (popup.Note is { } note)
+        {
+            Tell(note, Urgency.Polite, note);
+        }
         popup.Moved += (_, _) =>
         {
             if (popup.ChosenAt >= 0)

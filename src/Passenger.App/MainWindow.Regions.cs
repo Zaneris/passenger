@@ -8,11 +8,12 @@ using Passenger.Core;
 namespace Passenger.App;
 
 /// <summary>The window's regions, which Next Region and Previous Region take the keys round in one order, as they stand on
-/// the screen: the toolbar, the left edge's tabs of hidden tool windows, the tool windows docked on the left (the upper
-/// first), the active editor's navigation bar, the editors, those on the right, the right edge's tabs, those along the
-/// bottom (the left first), the bottom edge's tabs, the status bar, and round to the toolbar again. A region where nothing
-/// can take the keys (no file open, a status bar with nothing to press) is passed over. Each takes them as by Tab, so what has them
-/// draws the ring round it, and is told as it is entered, through the window's announcer ("Explorer, tool window").</summary>
+/// the screen: the toolbar, each banner over the window's middle, the left edge's tabs of hidden tool windows, the tool
+/// windows docked on the left (the upper first), the active editor's navigation bar, the editors, those on the right, the
+/// right edge's tabs, those along the bottom (the left first), the bottom edge's tabs, the status bar, and round to the
+/// toolbar again. A region where nothing can take the keys (no file open, a status bar with nothing to press) is passed
+/// over. Each takes them as by Tab, so what has them draws the ring round it, and is told as it is entered, through the
+/// window's announcer ("Explorer, tool window", a banner's own words).</summary>
 public partial class MainWindow
 {
     private static readonly ToolAnchor[] LeftPlaces = [ToolAnchor.LeftTop, ToolAnchor.LeftBottom];
@@ -50,6 +51,8 @@ public partial class MainWindow
     private List<Region> Regions()
     {
         List<Region> regions = [new(WindowWords.ToolbarRegion, Toolbar, () => FirstTaking(Toolbar))];
+        regions.AddRange(((Banner[])[TrustBanner, DotnetBanner, MobileBanner, SolutionBanner])
+            .Where(banner => banner.Said is not null).Select(banner => new Region(Words.Verbatim(banner.Said!), banner, () => FirstTaking(banner))));
         regions.AddRange(Edge(ToolAnchor.LeftTop));
         regions.AddRange(Dock.ShownAt(LeftPlaces).Where(shown => Laid(shown.Place)).Select(ToolRegion));
         if (Editors.Active is { } file && Laid(Editors))

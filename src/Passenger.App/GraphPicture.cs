@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives.PopupPositioning;
@@ -27,7 +26,6 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
     private TNode? pressedNode;
     private TNode? tipped;
     private TNode? chosen;
-    private GraphPeer? peer;
 
     protected GraphPicture()
     {
@@ -36,6 +34,7 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
         LogicalChildren.Add(Layer);
         ClipToBounds = true;
         Focusable = true;
+        ShownWords.SetName(this, ToolWindows.ToolWindowWords.GraphTab);
         ToolTip.SetPlacement(this, PlacementMode.Custom);
         ToolTip.SetCustomPopupPlacementCallback(this, Beside);
         // After a node's own part (Aspire's button) takes the press or its release, so a drag from it pans too and ends.
@@ -71,7 +70,8 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
     /// <summary>The zoom changed.</summary>
     public event EventHandler? Zoomed;
 
-    /// <summary>The node chosen, by a click or the arrow keys, which a screen reader hears the picture by.</summary>
+    /// <summary>The node chosen, by a click or the arrow keys, which a screen reader hears the picture by, told as its tip
+    /// says it while the picture has the keys.</summary>
     public TNode? Chosen
     {
         get => chosen;
@@ -81,12 +81,11 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
             {
                 return;
             }
-            string? was = peer?.Said;
             chosen = value;
             OnChosen();
-            if (peer is { } heard)
+            if (IsFocused && value is { } node)
             {
-                PeerChanges.Tell(heard, AutomationElementIdentifiers.NameProperty, was, heard.Said);
+                Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(TipOf(node) ?? NameOf(node), Urgency.Polite, this);
             }
         }
     }
@@ -444,14 +443,15 @@ public abstract class GraphPicture<TNode> : Control, IZoomed, IOwnKeys
         placement.Offset = default;
     }
 
-    protected override AutomationPeer OnCreateAutomationPeer() => peer = new GraphPeer(this);
+    protected override AutomationPeer OnCreateAutomationPeer() => new GraphPeer(this);
 
-    /// <summary>The picture as a screen reader hears it: a group named by the node chosen, else by its own name.</summary>
+    /// <summary>The picture as a screen reader meets it: a group named by the node chosen, else by its own name, its help what
+    /// the chosen node's tip says.</summary>
     private sealed class GraphPeer(GraphPicture<TNode> owner) : ControlAutomationPeer(owner)
     {
-        public string? Said => owner.chosen is { } node ? owner.NameOf(node).Shown : base.GetNameCore();
+        protected override string? GetNameCore() => owner.chosen is { } node ? owner.NameOf(node).Shown : base.GetNameCore();
 
-        protected override string? GetNameCore() => Said;
+        protected override string? GetHelpTextCore() => owner.chosen is { } node && owner.TipOf(node) is { } tip ? tip.Shown : base.GetHelpTextCore();
 
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
     }

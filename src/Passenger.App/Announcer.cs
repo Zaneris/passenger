@@ -68,15 +68,15 @@ public sealed class Announcer
     private readonly List<(Words Words, Urgency Urgency, object? About)> told = [];
     private readonly Debounce later;
 
-    /// <summary>What changed by itself and has yet to stand, and what asks its words once it has.</summary>
-    private (Func<Words?> Words, object About)? changed;
+    /// <summary>What changed by itself and has yet to stand, each with what asks its words once it has.</summary>
+    private readonly List<(Func<Words?> Words, object About)> changed = [];
     private readonly Debounce stood;
 
     /// <summary>The last stage heard with its numbers left out, which a tick of it is not heard against.</summary>
     private string? stageHeard;
 
-    /// <summary>Puts the window's announcing region at the end of <paramref name="root"/>, the window's top panel, where a
-    /// reader that reached the window has reached it.</summary>
+    /// <summary>Puts the window's announcing region in <paramref name="root"/>, the window's top panel, where a reader that
+    /// reached the window has reached it, taking no room there.</summary>
     public Announcer(TopLevel window, Panel root)
     {
         UiThread.Check();
@@ -84,7 +84,17 @@ public sealed class Announcer
         // What was told in one language is never heard in another: a change of language takes it away.
         region.AttachedToVisualTree += (_, _) => Passenger.Core.UiLanguage.Changed += Forget;
         region.DetachedFromVisualTree += (_, _) => Passenger.Core.UiLanguage.Changed -= Forget;
-        root.Children.Add(region);
+        if (root is DockPanel)
+        {
+            // Along the foot of a dialog's page, whose last child takes the room left.
+            DockPanel.SetDock(region, Dock.Bottom);
+            region.Margin = new Avalonia.Thickness(0, -region.Height, 0, 0);
+            root.Children.Insert(0, region);
+        }
+        else
+        {
+            root.Children.Add(region);
+        }
         windows.AddOrUpdate(window, this);
         later = new Debounce(Gathering, () =>
         {
@@ -93,14 +103,20 @@ public sealed class Announcer
         }, unheld: "what a screen reader is told draws nothing");
         stood = new Debounce(Standing, () =>
         {
-            (Func<Words?> Words, object About)? now = changed;
-            changed = null;
-            Tell(now?.Words(), Urgency.Polite, now?.About);
+            (Func<Words?> Words, object About)[] now = [.. changed];
+            changed.Clear();
+            // What went from its window meanwhile (a popup answered) is told no more.
+            foreach ((Func<Words?> words, object about) in now.Where(each => each.About is not Avalonia.Visual shown || TopLevel.GetTopLevel(shown) is not null))
+            {
+                Tell(words(), Urgency.Polite, about);
+            }
             return Task.CompletedTask;
         }, unheld: "what a screen reader is told draws nothing");
     }
 
-    /// <summary>The announcer of a window or of the window that owns it, through its owners; null where none has one.</summary>
+    /// <summary>The announcer of a window or of the window that owns it, through its owners; null where none has one. A dialog
+    /// is given its own as it first tells something, since a reader passes over what a window behind the one with the keys
+    /// tells.</summary>
     public static Announcer? Of(TopLevel? window)
     {
         for (TopLevel? at = window; at is not null; at = (at as Window)?.Owner as TopLevel)
@@ -108,6 +124,10 @@ public sealed class Announcer
             if (windows.TryGetValue(at, out Announcer? announcer))
             {
                 return announcer;
+            }
+            if (at is IdeWindow { IsVisible: true, Content: DockPanel page })
+            {
+                return new Announcer(at, page);
             }
         }
         return null;
@@ -137,9 +157,8 @@ public sealed class Announcer
         {
             return;
         }
-        if (about is not null && ReferenceEquals(changed?.About, about))
+        if (about is not null && changed.RemoveAll(c => ReferenceEquals(c.About, about)) > 0 && changed.Count == 0)
         {
-            changed = null;
             stood.Stop();
         }
         for (int i = told.Count - 1; about is not null && i >= 0; i--)
@@ -162,7 +181,8 @@ public sealed class Announcer
     public void TellOnceStood(Func<Words?> words, object about)
     {
         UiThread.Check();
-        changed = (words, about);
+        changed.RemoveAll(c => ReferenceEquals(c.About, about));
+        changed.Add((words, about));
         stood.Restart();
     }
 
@@ -189,7 +209,7 @@ public sealed class Announcer
     private void Forget(object? sender, EventArgs e)
     {
         told.Clear();
-        changed = null;
+        changed.Clear();
         stood.Stop();
         region.Text = null;
     }

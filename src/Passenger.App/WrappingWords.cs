@@ -1,8 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Avalonia.VisualTree;
+using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -10,7 +14,8 @@ namespace Passenger.App;
 /// way: they break only between words, and a word wider than the room (a long compound, a name of no spaces) ends in an
 /// ellipsis, whole in its tip (<see cref="TrimmedTip"/>), never broken inside. Their layout is made from their text whole,
 /// as TextBlock's own, through its text source, breaks a paragraph's last word wider than its line inside it even where
-/// words are to overflow their line; words given as runs keep TextBlock's own.</summary>
+/// words are to overflow their line; words given as runs keep TextBlock's own. Those in the error's colour say why something
+/// was refused or failed, so a screen reader is told them as they come.</summary>
 public sealed class WrappingWords : TextBlock
 {
     public WrappingWords()
@@ -24,6 +29,23 @@ public sealed class WrappingWords : TextBlock
     public static IValueConverter OfContent { get; } = new FuncValueConverter<object?, object?>(content => content is string words ? new WrappingWords { Text = words } : content);
 
     protected override Type StyleKeyOverride => typeof(TextBlock);
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if ((change.Property == TextProperty || change.Property == IsVisibleProperty) && IsVisible && Text is { Length: > 0 } && Classes.Contains(StyleClasses.Error)
+            && this.IsAttachedToVisualTree() && this.FindLogicalAncestorOfType<ListBoxItem>() is null)
+        {
+            // Once what shows them is done: they may be put in place before the part holding them shows.
+            UiThread.Post(() =>
+            {
+                if (IsEffectivelyVisible && Text is { } said)
+                {
+                    Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(ShownWords.Of(this, TextProperty) is { } given && given.Shown == said ? given : Words.Verbatim(said), Urgency.Assertive, this);
+                }
+            });
+        }
+    }
 
     protected override TextLayout CreateTextLayout(string? text)
     {

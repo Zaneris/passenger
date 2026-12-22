@@ -50,7 +50,7 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
         called = title;
         query = SearchBox.InPopup(title, placeholder);
         query.Text = initialQuery ?? string.Empty;
-        results = new ListBox
+        results = new RowList
         {
             Classes = { StyleClasses.Tree },
             MaxHeight = listHeight,
@@ -222,6 +222,16 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
         }
         ShownWords.Set(empty, TextBlock.TextProperty, none);
         empty.IsVisible = found.Count == 0;
+        TellFound();
+    }
+
+    /// <summary>Tells a screen reader what the query found once it has stood: what it says over the list, and the row chosen
+    /// with how many there are, which the keys, left in the field, never reach.</summary>
+    private void TellFound()
+    {
+        Announcer? announcer = Announcer.Of(TopLevel.GetTopLevel(this));
+        announcer?.TellOnceStood(() => empty.IsVisible ? ShownWords.Of(empty, TextBlock.TextProperty) : null, empty);
+        announcer?.TellOnceStood(() => ListKeys.ChosenSaid(results), results);
     }
 
     /// <summary>What it says in place of rows (nothing found, or why nothing could be listed), or null while it lists some.</summary>
@@ -232,6 +242,7 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>, IOwnKeys
     {
         ShownWords.Set(empty, TextBlock.TextProperty, why);
         empty.IsVisible = true;
+        TellFound();
     }
 
     /// <summary>A place in the list, kept from query to query, and the row found that stands there now, said as that row is.</summary>

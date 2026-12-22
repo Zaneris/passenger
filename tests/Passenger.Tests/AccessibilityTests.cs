@@ -41,14 +41,16 @@ public sealed class AccessibilityTests : IDisposable
 
     public void Dispose() => TestFolders.Delete(folder);
 
-    /// <summary>A question, what the window tells, the colour picker, the toolbar's icons and the regions the keys go
-    /// round are each named and heard as a screen reader asks, as one flow, each step the check one test made in an
-    /// instance of its own.</summary>
+    /// <summary>A question, what the window tells, what comes by itself (a banner, a search's answers, why a dialog refused),
+    /// the colour picker, the toolbar's icons and the regions the keys go round are each named and heard as a screen reader
+    /// asks, as one flow, each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public void What_the_window_tells_and_asks_reaches_a_screen_reader_by_name()
     {
         Flow.StepApart<AccessibilityTests>("a question is a window by its title saying its words and pressing Cancel by name answers it", t => t.A_question_is_a_window_by_its_title_saying_its_words_and_pressing_Cancel_by_name_answers_it());
         Flow.StepApart<AccessibilityTests>("what the window tells is heard once a refusal at once and a progress tick never", t => t.What_the_window_tells_is_heard_once_a_refusal_at_once_and_a_progress_tick_never());
+        Flow.StepApart<AccessibilityTests>("a banner is heard once it has stood and Next Region takes the keys to its links in the order they read", t => t.A_banner_is_heard_once_it_has_stood_and_Next_Region_takes_the_keys_to_its_links_in_the_order_they_read());
+        Flow.StepApart<AccessibilityTests>("a searchs answers are heard while the keys stay in its field and why a dialog refused is heard in the dialog", t => t.A_searchs_answers_are_heard_while_the_keys_stay_in_its_field_and_why_a_dialog_refused_is_heard_in_the_dialog());
         Flow.StepApart<AccessibilityTests>("the colour picker a swatch opens is a group called colour its hex a named field", t => t.The_colour_picker_a_swatch_opens_is_a_group_called_colour_its_hex_a_named_field());
         Flow.StepApart<AccessibilityTests>("the toolbar and stripes icons are named by what they do their keys left in the tip", t => t.The_toolbar_and_stripes_icons_are_named_by_what_they_do_their_keys_left_in_the_tip());
         Flow.StepApart<AccessibilityTests>("Next and Previous Region take the keys round the window saying each region in every keymap", t => t.Next_and_Previous_Region_take_the_keys_round_the_window_saying_each_region_in_every_keymap());
@@ -187,6 +189,84 @@ public sealed class AccessibilityTests : IDisposable
 
     internal static string Said(IEnumerable<(string Words, AutomationLiveSetting Live)> heard) =>
         heard.Any() ? string.Join(", ", heard.Select(h => $"\"{h.Words}\" ({h.Live})")) : "nothing";
+
+    /// <summary>A banner that comes by itself (the solution above the folder open) is heard once it has stood, though nothing
+    /// takes the keys to it; Next Region from the toolbar does, saying its words, onto the first of its links as they read
+    /// from the left, each of which says the banner's words as its help, and Tab goes on to the next.</summary>
+    private void A_banner_is_heard_once_it_has_stood_and_Next_Region_takes_the_keys_to_its_links_in_the_order_they_read()
+    {
+        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
+        TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+        List<(string Words, AutomationLiveSetting Live)> heard = [];
+        MainWindow window = Ui.OpenFolder(Path.Combine(folder, "Lib"), languageServer: false, shown: opened => heard = Listen(opened));
+        try
+        {
+            string said = WindowWords.PartOfSolutionAbove("Shop.slnx").Shown;
+            Ui.WaitFor(() => window.SolutionAboveSaid == said, () => $"the banner naming Shop.slnx, not '{window.SolutionAboveSaid}'");
+            Ui.Settle();
+            Assert.True(heard.Count(h => h == (said, AutomationLiveSetting.Polite)) == 1, $"The banner that came by itself was heard as {Said(heard)}, not once as \"{said}\"");
+
+            Assert.True(window.FindControl<Button>("ProjectButton")!.Focus(NavigationMethod.Tab), "The toolbar's project button takes no keys");
+            heard.Clear();
+            Ui.Run(window, AppActions.NextRegion);
+            Banner banner = window.FindControl<Banner>("SolutionBanner")!;
+            Button first = window.FocusManager?.GetFocusedElement() as Button ?? throw new Xunit.Sdk.XunitException($"Next Region from the toolbar gave the keys to {window.FocusManager?.GetFocusedElement()}, not to the banner's link");
+            Assert.True(banner.IsVisualAncestorOf(first) && Ringed(first) && heard is [(var words, _)] && words == said,
+                $"Next Region from the toolbar came to {Ui.WordsOf(first)}, ringed {Ringed(first)}, heard as {Said(heard)}, not to the banner's links by its words");
+            Assert.Equal(said, ControlAutomationPeer.CreatePeerForElement(first).GetHelpText());
+            Ui.Press(window, "TAB");
+            Button second = window.FocusManager?.GetFocusedElement() as Button ?? first;
+            Assert.True(banner.IsVisualAncestorOf(second) && second.TranslatePoint(default, banner)!.Value.X > first.TranslatePoint(default, banner)!.Value.X,
+                $"Tab from the banner's {Ui.WordsOf(first)} went to {Ui.WordsOf(second)}, not to the link after it as they read");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>What a search found is heard once it has stood and each choice its arrows make at once, by its row's words
+    /// and which row it is, as the keys never leave the search's field; and why a dialog refused what was asked of it is
+    /// heard at once in the dialog itself, the window with the keys.</summary>
+    private void A_searchs_answers_are_heard_while_the_keys_stay_in_its_field_and_why_a_dialog_refused_is_heard_in_the_dialog()
+    {
+        foreach (string name in (string[])["Order.cs", "OrderLine.cs"])
+        {
+            File.WriteAllText(Path.Combine(folder, name), $"// {name}\n");
+        }
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            List<(string Words, AutomationLiveSetting Live)> heard = Listen(window);
+            Ui.Run(window, AppActions.GoToFile);
+            window.KeyTextInput("order");
+            Ui.Settle();
+            string First(int at) => AssistWords.ChosenItem(Words.Verbatim(((string[])["Order.cs", "OrderLine.cs"])[at]), at + 1, 2).Shown;
+            Assert.True(heard.Count > 0 && heard[^1] == (First(0), AutomationLiveSetting.Polite), $"Go to File's answers to \"order\" were heard as {Said(heard)}, not by the first of them, \"{First(0)}\"");
+            heard.Clear();
+            Ui.Press(window, "DOWN");
+            Ui.Settle();
+            Assert.True(heard is [(var chosen, AutomationLiveSetting.Assertive)] && chosen == First(1), $"Down in Go to File was heard as {Said(heard)}, not at once as \"{First(1)}\"");
+            Ui.Press(window, "ESCAPE");
+
+            CloneDialog clone = window.ShowCloneRepository();
+            Ui.Settle();
+            heard = Listen(clone);
+            Assert.NotSame(Announcer.Of(window), Announcer.Of(clone));
+            TextBlock problem = clone.GetVisualDescendants().OfType<WrappingWords>().Single(words => words.Classes.Contains(StyleClasses.Error));
+            ShownWords.Set(problem, TextBlock.TextProperty, Refusals.Untrusted);
+            problem.IsVisible = true;
+            Ui.Settle();
+            Assert.True(heard is [(var refused, AutomationLiveSetting.Assertive)] && refused == Refusals.Untrusted.Shown,
+                $"Why a dialog refused was heard in it as {Said(heard)}, not at once as \"{Refusals.Untrusted.Shown}\"");
+            clone.Close();
+            Ui.Settle();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 
     /// <summary>The colour picker a swatch opens is met as a group called Colour, placed at its line as every popup there
     /// is, its hex a field named so.</summary>

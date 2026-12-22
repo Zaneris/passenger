@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -106,12 +107,23 @@ public sealed class Banner : Border
     /// <summary>What it says, null while it says nothing.</summary>
     public string? Said => IsVisible ? words.Text : null;
 
-    /// <summary>Shows the banner saying <paramref name="said"/>, or hides it for null.</summary>
+    /// <summary>Shows the banner saying <paramref name="said"/>, or hides it for null. It comes by itself, so a screen reader
+    /// is told new words once they have stood where the person can see them, and each link says them as its help.</summary>
     public void Say(Words? said)
     {
+        string? before = Said;
         ShownWords.Set(words, TextBlock.TextProperty, said);
         ShownWords.Set(words, ToolTip.TipProperty, words is WrappingWords ? null : said);
+        foreach (Control link in line.Children.OfType<Button>())
+        {
+            ShownWords.Set(link, AutomationProperties.HelpTextProperty, said);
+        }
         IsVisible = said is not null;
+        // A failure's words are told at once as every error's are (WrappingWords).
+        if (Said is { } now && now != before && !words.Classes.Contains(StyleClasses.Error))
+        {
+            Announcer.Of(TopLevel.GetTopLevel(this))?.TellOnceStood(() => IsEffectivelyVisible ? ShownWords.Of(words, TextBlock.TextProperty) : null, this);
+        }
     }
 
     /// <summary>A link at the banner's right, left of those before it, running <paramref name="run"/> when clicked.</summary>
@@ -137,7 +149,8 @@ public sealed class Banner : Border
         link.Classes.Add(StyleClasses.Caption);
         link.VerticalAlignment = VerticalAlignment.Center;
         link.Margin = new Thickness(0, 0, Gaps.Wide, 0);
-        line.Children.Insert(line.Children.Count - 1, link);
+        // After the words and before the links made earlier, so Tab and a screen reader go as they read.
+        line.Children.Insert(1, link);
         return link;
     }
 
@@ -194,7 +207,7 @@ public sealed class Banner : Border
         }
 
         /// <summary>The links shown, as they read from the left.</summary>
-        private IEnumerable<Control> Links() => Children.Where(c => c != words && c != mark && c.IsVisible).Reverse();
+        private IEnumerable<Control> Links() => Children.Where(c => c != words && c != mark && c.IsVisible);
 
         protected override Size MeasureOverride(Size availableSize)
         {

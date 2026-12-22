@@ -4,6 +4,7 @@ using Avalonia.VisualTree;
 using Passenger.App.Vcs;
 using Passenger.App.Run;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -11,7 +12,8 @@ namespace Passenger.App;
 /// line by line (<see cref="PlainTextView"/>), Escape giving the keys back to where they were: in the terminal its last
 /// command and output, in a diff its changes, in the Tests window the chosen test's result, in Problems the chosen problem,
 /// in the status bar its last message, in the editor the problems on the caret's line, what the card at the caret says and
-/// what the editor draws after and over the line (a stop's values and run time, pinned values, code a stop won't run).</summary>
+/// what the editor draws above, after and over the line (a signpost's counts, or why it has none; a stop's values and run
+/// time, pinned values, code a stop won't run).</summary>
 public partial class MainWindow
 {
     /// <summary>A thing's text to read: what it is, how it is read, and what is said where it says nothing.</summary>
@@ -101,14 +103,25 @@ public partial class MainWindow
         return LastMessage();
     }
 
-    /// <summary>What the editor draws on a line beside its text, a line of text each: the words after it (a stop's values and
-    /// run time, pinned values, a run's marks), then whether a stop's code ahead won't run it.</summary>
+    /// <summary>What the editor draws on a line beside its text, a line of text each: its signpost's words, and why it counts
+    /// none where it says so; the words after it (a stop's values and run time, pinned values, a run's marks); then whether a
+    /// stop's code ahead won't run it.</summary>
     private static string DrawnOn(Workspace.OpenDocument file, int line)
     {
         Passenger.Text.LineSpan span = file.Text.Snapshot.GetLine(line);
-        IEnumerable<string> after = file.ShownAnnotations.Where(a => a.Line == line).Select(a => a.Text.Shown);
-        bool faded = file.Faded.Any(range => range.Start < span.End && range.End > span.Start);
-        return string.Join('\n', faded ? after.Append(WindowWords.ReadNotRun.Shown) : after);
+        List<string> said = [];
+        RowAboveList rows = file.Decorations.RowsAbove;
+        if (rows.CountBefore(span.Start) is var at && at < rows.Count && rows[at] is var above && above.Offset <= span.End)
+        {
+            said.Add(string.Join(", ", above.Words.Select(word => word.Text)));
+            said.AddRange(above.Words.Select(word => word.Data is CSharp.SignpostWord count ? CSharp.Signposts.UncountedWhy(count)?.Shown : null).OfType<string>().Distinct());
+        }
+        said.AddRange(file.ShownAnnotations.Where(a => a.Line == line).Select(a => a.Text.Shown));
+        if (file.Faded.Any(range => range.Start < span.End && range.End > span.Start))
+        {
+            said.Add(WindowWords.ReadNotRun.Shown);
+        }
+        return string.Join('\n', said);
     }
 
     /// <summary>A problem as text: its kind, code and message, then where it is, by line and column, and its project.</summary>
