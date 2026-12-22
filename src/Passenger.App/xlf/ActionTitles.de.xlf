@@ -1489,827 +1489,827 @@
       </trans-unit>
       <trans-unit id="Complete">
         <source>Basic Completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einfache Vervollständigung</target>
+        <target state="translated">Einfache Vervollständigung</target>
         <note>The title of the action app.code.complete, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="QuickFix">
         <source>Show Fixes and Refactorings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Korrekturen und Refactorings anzeigen</target>
+        <target state="translated">Korrekturen und Refactorings anzeigen</target>
         <note>The title of the action app.code.quickFix, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Rename">
         <source>Rename…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umbenennen…</target>
+        <target state="translated">Umbenennen…</target>
         <note>The title of the action app.code.rename, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToDeclaration">
         <source>Go to Declaration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu Deklaration</target>
+        <target state="translated">Gehe zu Deklaration</target>
         <note>The title of the action app.code.goToDeclaration, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToImplementation">
         <source>Go to Implementation</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu Implementierung</target>
+        <target state="translated">Gehe zu Implementierung</target>
         <note>The title of the action app.code.goToImplementation, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToTypeDeclaration">
         <source>Go to Type Declaration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu Typdeklaration</target>
+        <target state="translated">Gehe zu Typdeklaration</target>
         <note>The title of the action app.code.goToTypeDeclaration, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="BaseSymbols">
         <source>Base Symbols</source>
-        <target state="translated" state-qualifier="leveraged-mt">Basissymbole</target>
+        <target state="translated">Basissymbole</target>
         <note>The title of the action app.code.baseSymbols, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DerivedSymbols">
         <source>Derived Symbols</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abgeleitete Symbole</target>
+        <target state="translated">Abgeleitete Symbole</target>
         <note>The title of the action app.code.derivedSymbols, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FindUsages">
         <source>Find Usages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwendungen suchen</target>
+        <target state="translated">Verwendungen suchen</target>
         <note>The title of the action app.code.findUsages, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowUsages">
         <source>Show Usages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwendungen anzeigen</target>
+        <target state="translated">Verwendungen anzeigen</target>
         <note>The title of the action app.code.showUsages, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="HighlightUsages">
         <source>Highlight Usages in File</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwendungen in Datei hervorheben</target>
+        <target state="translated">Verwendungen in Datei hervorheben</target>
         <note>The title of the action app.code.highlightUsages, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Reformat">
         <source>Reformat Code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Code neu formatieren</target>
+        <target state="translated">Code neu formatieren</target>
         <note>The title of the action app.code.reformat, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CodeCleanup">
         <source>Code Cleanup</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codebereinigung</target>
+        <target state="translated">Codebereinigung</target>
         <note>The title of the action app.code.cleanup, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="OrderScriptParts">
         <source>Order Script's Parts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Teile des Skripts ordnen</target>
+        <target state="translated">Teile des Skripts ordnen</target>
         <note>The title of the action app.code.orderScriptParts, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FindUnusedStepDefinitions">
         <source>Find Unused Step Definitions</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unbenutzte Schrittdefinitionen suchen</target>
+        <target state="translated">Unbenutzte Schrittdefinitionen suchen</target>
         <note>The title of the action app.code.findUnusedStepDefinitions, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="InsertStep">
         <source>Insert Step into Feature</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritt in Feature einfügen</target>
+        <target state="translated">Schritt in Feature einfügen</target>
         <note>The title of the action app.steps.insert, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ReformatWithPrettier">
         <source>Reformat with Prettier</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit Prettier neu formatieren</target>
+        <target state="translated">Mit Prettier neu formatieren</target>
         <note>The title of the action app.code.reformatWithPrettier, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FixEslintProblems">
         <source>Fix ESLint Problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">ESLint-Probleme beheben</target>
+        <target state="translated">ESLint-Probleme beheben</target>
         <note>The title of the action app.code.fixEslintProblems, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RefactorThis">
         <source>Refactor This…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Refactoring…</target>
+        <target state="translated">Refactoring…</target>
         <note>The title of the action app.code.refactorThis, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Generate">
         <source>Generate…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Generieren…</target>
+        <target state="translated">Generieren…</target>
         <note>The title of the action app.code.generate, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ExtractMethod">
         <source>Extract Method…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Methode extrahieren…</target>
+        <target state="translated">Methode extrahieren…</target>
         <note>The title of the action app.code.extractMethod, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="IntroduceVariable">
         <source>Introduce Variable…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Variable einführen…</target>
+        <target state="translated">Variable einführen…</target>
         <note>The title of the action app.code.introduceVariable, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Inline">
         <source>Inline…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Inline einfügen…</target>
+        <target state="translated">Inline einfügen…</target>
         <note>The title of the action app.code.inline, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ParameterInfo">
         <source>Parameter Info</source>
-        <target state="translated" state-qualifier="leveraged-mt">Parameterinfo</target>
+        <target state="translated">Parameterinfo</target>
         <note>The title of the action app.code.parameterInfo, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NextOverload">
         <source>Next Overload</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächste Überladung</target>
+        <target state="translated">Nächste Überladung</target>
         <note>The title of the action app.code.nextOverload, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviousOverload">
         <source>Previous Overload</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorherige Überladung</target>
+        <target state="translated">Vorherige Überladung</target>
         <note>The title of the action app.code.previousOverload, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CompletionFilter">
         <source>Completion Filter: {kind}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vervollständigungsfilter: {kind}</target>
+        <target state="translated">Vervollständigungsfilter: {kind}</target>
         <note>The title of each of the completion list's filters by kind of member; {kind} is the kind (Methods, Properties).</note>
       </trans-unit>
       <trans-unit id="SurroundWith">
         <source>Surround With…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umschließen mit…</target>
+        <target state="translated">Umschließen mit…</target>
         <note>The title of the action app.code.surroundWith, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CompleteStatement">
         <source>Complete Current Statement</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktuelle Anweisung vervollständigen</target>
+        <target state="translated">Aktuelle Anweisung vervollständigen</target>
         <note>The title of the action app.code.completeStatement, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="OptimizeUsings">
         <source>Optimize Imports</source>
-        <target state="translated" state-qualifier="leveraged-mt">Importe optimieren</target>
+        <target state="translated">Importe optimieren</target>
         <note>The title of the action app.code.optimizeUsings, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SafeDelete">
         <source>Safe Delete…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sicheres Löschen…</target>
+        <target state="translated">Sicheres Löschen…</target>
         <note>The title of the action app.code.safeDelete, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="IntroduceField">
         <source>Introduce Field…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Feld einführen…</target>
+        <target state="translated">Feld einführen…</target>
         <note>The title of the action app.code.introduceField, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="IntroduceParameter">
         <source>Introduce Parameter…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Parameter einführen…</target>
+        <target state="translated">Parameter einführen…</target>
         <note>The title of the action app.code.introduceParameter, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="EncapsulateField">
         <source>Encapsulate Field…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Feld kapseln…</target>
+        <target state="translated">Feld kapseln…</target>
         <note>The title of the action app.code.encapsulateField, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ChangeSignature">
         <source>Change Signature…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Signatur ändern…</target>
+        <target state="translated">Signatur ändern…</target>
         <note>The title of the action app.code.changeSignature, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ExtractInterface">
         <source>Extract Interface…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schnittstelle extrahieren…</target>
+        <target state="translated">Schnittstelle extrahieren…</target>
         <note>The title of the action app.code.extractInterface, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Move">
         <source>Move…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verschieben…</target>
+        <target state="translated">Verschieben…</target>
         <note>The title of the action app.code.move, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PullMembersUp">
         <source>Pull Members Up…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Member nach oben ziehen…</target>
+        <target state="translated">Member nach oben ziehen…</target>
         <note>The title of the action app.code.pullMembersUp, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PushMembersDown">
         <source>Push Members Down…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Member nach unten verschieben…</target>
+        <target state="translated">Member nach unten verschieben…</target>
         <note>The title of the action app.code.pushMembersDown, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ExtractResource">
         <source>Extract Resource…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ressource extrahieren…</target>
+        <target state="translated">Ressource extrahieren…</target>
         <note>The title of the action app.code.extractResource, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ExtractStyle">
         <source>Extract Style…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stil extrahieren…</target>
+        <target state="translated">Stil extrahieren…</target>
         <note>The title of the action app.code.extractStyle, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="QuickDocumentation">
         <source>Quick Documentation</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schnelldokumentation</target>
+        <target state="translated">Schnelldokumentation</target>
         <note>The title of the action app.code.quickDocumentation, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContextHelp">
         <source>Context Help</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kontexthilfe</target>
+        <target state="translated">Kontexthilfe</target>
         <note>The title of the action app.contextHelp, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NextError">
         <source>Next Highlighted Error</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächster hervorgehobener Fehler</target>
+        <target state="translated">Nächster hervorgehobener Fehler</target>
         <note>The title of the action app.code.nextError, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviousError">
         <source>Previous Highlighted Error</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorheriger hervorgehobener Fehler</target>
+        <target state="translated">Vorheriger hervorgehobener Fehler</target>
         <note>The title of the action app.code.previousError, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NextErrorInSolution">
         <source>Next Error in Solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächster Fehler in Projektmappe</target>
+        <target state="translated">Nächster Fehler in Projektmappe</target>
         <note>The title of the action app.code.nextErrorInSolution, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviousErrorInSolution">
         <source>Previous Error in Solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorheriger Fehler in Projektmappe</target>
+        <target state="translated">Vorheriger Fehler in Projektmappe</target>
         <note>The title of the action app.code.previousErrorInSolution, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NextOccurrence">
         <source>Next Occurrence</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächstes Vorkommen</target>
+        <target state="translated">Nächstes Vorkommen</target>
         <note>The title of the action app.find.nextOccurrence, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviousOccurrence">
         <source>Previous Occurrence</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorheriges Vorkommen</target>
+        <target state="translated">Vorheriges Vorkommen</target>
         <note>The title of the action app.find.previousOccurrence, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="InspectThis">
         <source>Inspect This…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dies untersuchen…</target>
+        <target state="translated">Symbol untersuchen…</target>
         <note>The title of the action app.hierarchy.inspectThis, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RunInspectionByName">
         <source>Run Inspection by Name…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Prüfung nach Name ausführen…</target>
+        <target state="translated">Prüfung nach Namen ausführen…</target>
         <note>The title of the action app.code.runInspectionByName, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FocusEditor">
         <source>Focus Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Editor fokussieren</target>
+        <target state="translated">Editor fokussieren</target>
         <note>The title of the action app.focusEditor, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NextRegion">
         <source>Next Region</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächster Bereich</target>
+        <target state="translated">Nächster Bereich</target>
         <note>The title of the action app.nextRegion, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviousRegion">
         <source>Previous Region</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorheriger Bereich</target>
+        <target state="translated">Vorheriger Bereich</target>
         <note>The title of the action app.previousRegion, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ReadAsText">
         <source>Read as Text</source>
-        <target state="translated" state-qualifier="leveraged-mt">Als Text lesen</target>
+        <target state="translated">Als Text lesen</target>
         <note>The title of the action app.readAsText, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ToggleBreakpoint">
         <source>Toggle Breakpoint</source>
-        <target state="translated" state-qualifier="leveraged-mt">Haltepunkt umschalten</target>
+        <target state="translated">Haltepunkt umschalten</target>
         <note>The title of the action app.debug.toggleBreakpoint, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ToggleTemporaryBreakpoint">
         <source>Toggle Temporary Breakpoint</source>
-        <target state="translated" state-qualifier="leveraged-mt">Temporären Haltepunkt umschalten</target>
+        <target state="translated">Temporären Haltepunkt umschalten</target>
         <note>The title of the action app.debug.toggleTemporaryBreakpoint, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ToggleMethodBreakpoint">
         <source>Toggle Method Breakpoint</source>
-        <target state="translated" state-qualifier="leveraged-mt">Methodenhaltepunkt umschalten</target>
+        <target state="translated">Methodenhaltepunkt umschalten</target>
         <note>The title of the action app.debug.toggleMethodBreakpoint, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ToggleSnapshotPoint">
         <source>Toggle Snapshot Point</source>
-        <target state="translated" state-qualifier="leveraged-mt">Momentaufnahmepunkt umschalten</target>
+        <target state="translated">Momentaufnahmepunkt umschalten</target>
         <note>The title of the action app.debug.toggleSnapshotPoint, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ToggleBreakpointEnabled">
         <source>Toggle Breakpoint Enabled</source>
-        <target state="translated" state-qualifier="leveraged-mt">Haltepunkt aktivieren/deaktivieren</target>
+        <target state="translated">Haltepunkt aktivieren/deaktivieren</target>
         <note>The title of the action app.debug.toggleBreakpointEnabled, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RestartToRecord">
         <source>Restart to Record</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zum Aufzeichnen neu starten</target>
+        <target state="translated">Zum Aufzeichnen neu starten</target>
         <note>The title of the action app.debug.restartToRecord, as the menus, Find Action and its tips show it: the program debugged started again, recording its calls from its start.</note>
       </trans-unit>
       <trans-unit id="StepBackToThrow">
         <source>Step Back to the Throw</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritt zurück zum Auslösen</target>
+        <target state="translated">Schritt zurück zum Auslösen der Ausnahme</target>
         <note>The title of the action app.debug.stepBackToThrow, as Find Action, its tips and the offer at a stop on an exception show it: the recorded moment the exception was thrown, shown as a past stop.</note>
       </trans-unit>
       <trans-unit id="StepBackToThrowingCall">
         <source>Step Back to the Call That Threw</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritt zurück zum auslösenden Aufruf</target>
+        <target state="translated">Schritt zurück zum auslösenden Aufruf</target>
         <note>The title of the action app.debug.stepBackToThrowingCall, as Find Action, its tips and the offer at a stop on an exception show it: the recorded call the exception was thrown in, shown as a past stop with its arguments.</note>
       </trans-unit>
       <trans-unit id="StepBack">
         <source>Step Back</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritt zurück</target>
+        <target state="translated">Schritt zurück</target>
         <note>The title of the action app.debug.stepBack, as the menus, Find Action and its tips show it: one step back through the recorded calls on the shown method's own lines (a call it made, its start, the line that called it), shown as a past stop.</note>
       </trans-unit>
       <trans-unit id="StepForward">
         <source>Step Forward</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritt vor</target>
+        <target state="translated">Schritt vor</target>
         <note>The title of the action app.debug.stepForward, as the menus, Find Action and its tips show it: one step forward through the recorded calls from a past stop shown, to the live stop past the newest.</note>
       </trans-unit>
       <trans-unit id="ShowLiveStop">
         <source>Back to Live Stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zurück zum aktuellen Halt</target>
+        <target state="translated">Zurück zum aktuellen Halt</target>
         <note>The title of the action app.debug.showLiveStop, as Find Action and the link over a recorded moment's values in the Debug window show it: the program's stop shown again in place of the moment of step back debugging shown.</note>
       </trans-unit>
       <trans-unit id="MuteBreakpoints">
         <source>Mute Breakpoints</source>
-        <target state="translated" state-qualifier="leveraged-mt">Haltepunkte stummschalten</target>
+        <target state="translated">Haltepunkte stummschalten</target>
         <note>The title of the action app.debug.muteBreakpoints, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ProfileAsyncOperations">
         <source>Profile Async Operations</source>
-        <target state="translated" state-qualifier="leveraged-mt">Profil asynchroner Vorgänge erstellen</target>
+        <target state="translated">Profil asynchroner Vorgänge erstellen</target>
         <note>The title of the action app.profiler.asyncOperations, as Find Action, the Profiler's Async page and its tips show it; checked while Profile and Attach Profiler record each async operation, the setting of that name, from the next run on.</note>
       </trans-unit>
       <trans-unit id="JustMyCode">
         <source>Just My Code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur eigenen Code</target>
+        <target state="translated">Nur eigenen Code</target>
         <note>The title of the action app.debug.justMyCode, as the menus, Find Action and its tips show it; checked while steps and stops keep to the user's own code. Just My Code is the feature's name.</note>
       </trans-unit>
       <trans-unit id="Resume">
         <source>Resume Program</source>
-        <target state="translated" state-qualifier="leveraged-mt">Programm fortsetzen</target>
+        <target state="translated">Programm fortsetzen</target>
         <note>The title of the action app.debug.resume, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ResumeFromLiveStop">
         <source>Resume Program from the Live Stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Programm ab dem aktuellen Halt fortsetzen</target>
+        <target state="translated">Programm ab dem aktuellen Halt fortsetzen</target>
         <note>Resume Program's title while a recorded moment is shown as a past stop: the program goes on from where it stopped.</note>
       </trans-unit>
       <trans-unit id="ResumeGameLoop">
         <source>Resume Game Loop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Spielschleife fortsetzen</target>
+        <target state="translated">Spielschleife fortsetzen</target>
         <note>Pause Game Loop's title while the Godot game's loop is paused.</note>
       </trans-unit>
       <trans-unit id="Pause">
         <source>Pause Program</source>
-        <target state="translated" state-qualifier="leveraged-mt">Programm anhalten</target>
+        <target state="translated">Programm anhalten</target>
         <note>The title of the action app.debug.pause, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="StepOver">
         <source>Step Over</source>
-        <target state="translated" state-qualifier="leveraged-mt">Prozedurschritt</target>
+        <target state="translated">Prozedurschritt</target>
         <note>The title of the action app.debug.stepOver, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="StepInto">
         <source>Step Into</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzelschritt</target>
+        <target state="translated">Einzelschritt</target>
         <note>The title of the action app.debug.stepInto, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SmartStepInto">
         <source>Smart Step Into</source>
-        <target state="translated" state-qualifier="leveraged-mt">Intelligenter Einzelschritt</target>
+        <target state="translated">Intelligenter Einzelschritt</target>
         <note>The title of the action app.debug.smartStepInto, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="StepOut">
         <source>Step Out</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausführen bis Rücksprung</target>
+        <target state="translated">Ausführen bis Rücksprung</target>
         <note>The title of the action app.debug.stepOut, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RunToCursor">
         <source>Run to Cursor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausführen bis Cursor</target>
+        <target state="translated">Ausführen bis Cursor</target>
         <note>The title of the action app.debug.runToCursor, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SetNextStatement">
         <source>Set Next Statement</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächste Anweisung festlegen</target>
+        <target state="translated">Nächste Anweisung festlegen</target>
         <note>The title of the action app.debug.setNextStatement, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ExtendSelection">
         <source>Extend Selection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auswahl erweitern</target>
+        <target state="translated">Auswahl erweitern</target>
         <note>The title of the action app.editor.extendSelection, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CallHierarchy">
         <source>Call Hierarchy</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufrufhierarchie</target>
+        <target state="translated">Aufrufhierarchie</target>
         <note>The title of the action app.hierarchy.calls, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="TypeHierarchy">
         <source>Type Hierarchy</source>
-        <target state="translated" state-qualifier="leveraged-mt">Typhierarchie</target>
+        <target state="translated">Typhierarchie</target>
         <note>The title of the action app.hierarchy.types, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShrinkSelection">
         <source>Shrink Selection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auswahl verkleinern</target>
+        <target state="translated">Auswahl verkleinern</target>
         <note>The title of the action app.editor.shrinkSelection, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MethodUp">
         <source>Method Up</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorherige Methode</target>
+        <target state="translated">Vorherige Methode</target>
         <note>The title of the action app.editor.methodUp, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MethodDown">
         <source>Method Down</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächste Methode</target>
+        <target state="translated">Nächste Methode</target>
         <note>The title of the action app.editor.methodDown, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NextUsage">
         <source>Next Usage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nächste Verwendung</target>
+        <target state="translated">Nächste Verwendung</target>
         <note>The title of the action app.editor.nextUsage, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PreviousUsage">
         <source>Previous Usage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorherige Verwendung</target>
+        <target state="translated">Vorherige Verwendung</target>
         <note>The title of the action app.editor.previousUsage, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToContainingDeclaration">
         <source>Go to Containing Declaration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu umschließender Deklaration</target>
+        <target state="translated">Gehe zu umschließender Deklaration</target>
         <note>The title of the action app.editor.goToContainingDeclaration, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SelectContainingDeclaration">
         <source>Select Containing Declaration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umschließende Deklaration auswählen</target>
+        <target state="translated">Umschließende Deklaration auswählen</target>
         <note>The title of the action app.editor.selectContainingDeclaration, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CodeBlockStart">
         <source>Move Caret to Code Block Start</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cursor an Codeblockanfang setzen</target>
+        <target state="translated">Cursor an Codeblockanfang setzen</target>
         <note>The title of the action app.editor.codeBlockStart, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CodeBlockEnd">
         <source>Move Caret to Code Block End</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cursor an Codeblockende setzen</target>
+        <target state="translated">Cursor an Codeblockende setzen</target>
         <note>The title of the action app.editor.codeBlockEnd, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CodeBlockStartWithSelection">
         <source>Move Caret to Code Block Start with Selection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cursor mit Auswahl an Codeblockanfang setzen</target>
+        <target state="translated">Auswahl bis Codeblockanfang erweitern</target>
         <note>The title of the action app.editor.codeBlockStartWithSelection, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CodeBlockEndWithSelection">
         <source>Move Caret to Code Block End with Selection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cursor mit Auswahl an Codeblockende setzen</target>
+        <target state="translated">Auswahl bis Codeblockende erweitern</target>
         <note>The title of the action app.editor.codeBlockEndWithSelection, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToRegion">
         <source>Go to Region</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu Region</target>
+        <target state="translated">Gehe zu Region</target>
         <note>The title of the action app.goToRegion, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="QuickImplementations">
         <source>Quick Implementations</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schnellimplementierungen</target>
+        <target state="translated">Schnellansicht der Implementierungen</target>
         <note>The title of the action app.code.quickImplementations, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ErrorDescription">
         <source>Error Description</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fehlerbeschreibung</target>
+        <target state="translated">Fehlerbeschreibung</target>
         <note>The title of the action app.code.errorDescription, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ExpressionTypeInfo">
         <source>Expression Type Info</source>
-        <target state="translated" state-qualifier="leveraged-mt">Typinfo des Ausdrucks</target>
+        <target state="translated">Typinfo des Ausdrucks</target>
         <note>The title of the action app.code.expressionTypeInfo, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowFilePath">
         <source>Show File Path</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateipfad anzeigen</target>
+        <target state="translated">Dateipfad anzeigen</target>
         <note>The title of the action app.showFilePath, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CollapseSelection">
         <source>Collapse Selection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auswahl einklappen</target>
+        <target state="translated">Auswahl einklappen</target>
         <note>The title of the action app.editor.collapseSelection, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CollapseBlock">
         <source>Collapse Block</source>
-        <target state="translated" state-qualifier="leveraged-mt">Block einklappen</target>
+        <target state="translated">Block einklappen</target>
         <note>The title of the action app.editor.collapseBlock, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PasteFromHistory">
         <source>Paste from History</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus Verlauf einfügen</target>
+        <target state="translated">Aus Verlauf einfügen</target>
         <note>The title of the action app.editor.pasteFromHistory, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CopyReference">
         <source>Copy Reference</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verweis kopieren</target>
+        <target state="translated">Codeverweis kopieren</target>
         <note>The title of the action app.copyReference, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CopyPathWithLine">
         <source>Copy Path with Line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pfad mit Zeile kopieren</target>
+        <target state="translated">Pfad mit Zeile kopieren</target>
         <note>The title of the action app.copyPathWithLine, as the menus, Find Action and its tips show it: copies a file's path and the caret's line (src/App/Program.cs:14), or the lines selected (src/App/Program.cs:10-20).</note>
       </trans-unit>
       <trans-unit id="SmartTypeCompletion">
         <source>Smart Type Completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Intelligente Typvervollständigung</target>
+        <target state="translated">Intelligente Typvervollständigung</target>
         <note>The title of the action app.code.smartTypeCompletion, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NewBranch">
         <source>New Branch…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neuer Branch…</target>
+        <target state="translated">Neuer Branch…</target>
         <note>The title of the action app.vcs.newBranch, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CommitAndPush">
         <source>Commit and Push…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Committen und pushen…</target>
+        <target state="translated">Committen und pushen…</target>
         <note>The title of the action app.vcs.commitAndPush, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="VcsOperations">
         <source>VCS Operations</source>
-        <target state="translated" state-qualifier="leveraged-mt">VCS-Vorgänge</target>
+        <target state="translated">VCS-Vorgänge</target>
         <note>The title of the action app.vcs.operations, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ForceStepInto">
         <source>Force Step Into</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzelschritt erzwingen</target>
+        <target state="translated">Einzelschritt erzwingen</target>
         <note>The title of the action app.debug.forceStepInto, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ForceStepOver">
         <source>Force Step Over</source>
-        <target state="translated" state-qualifier="leveraged-mt">Prozedurschritt erzwingen</target>
+        <target state="translated">Prozedurschritt erzwingen</target>
         <note>The title of the action app.debug.forceStepOver, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ForceRunToCursor">
         <source>Force Run to Cursor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausführen bis Cursor erzwingen</target>
+        <target state="translated">Ausführen bis Cursor erzwingen</target>
         <note>The title of the action app.debug.forceRunToCursor, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RemoveAllBreakpoints">
         <source>Remove All Breakpoints</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Haltepunkte entfernen</target>
+        <target state="translated">Alle Haltepunkte entfernen</target>
         <note>The title of the action app.debug.removeAllBreakpoints, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ExceptionSettings">
         <source>Exception Settings…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausnahmeeinstellungen…</target>
+        <target state="translated">Ausnahmeeinstellungen…</target>
         <note>The title of the action app.debug.exceptionSettings, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CancelBuild">
         <source>Cancel Build</source>
-        <target state="translated" state-qualifier="leveraged-mt">Build abbrechen</target>
+        <target state="translated">Build abbrechen</target>
         <note>The title of the action app.build.cancel, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RerunBuild">
         <source>Rerun Last Build</source>
-        <target state="translated" state-qualifier="leveraged-mt">Letzten Build erneut ausführen</target>
+        <target state="translated">Letzten Build erneut ausführen</target>
         <note>The title of the action app.build.rerun, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowExecutionPoint">
         <source>Show Execution Point</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausführungspunkt anzeigen</target>
+        <target state="translated">Ausführungspunkt anzeigen</target>
         <note>The title of the action app.debug.showExecutionPoint, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MoveStatementUp">
         <source>Move Statement Up</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anweisung nach oben verschieben</target>
+        <target state="translated">Anweisung nach oben verschieben</target>
         <note>The title of the action app.editor.moveStatementUp, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MoveStatementDown">
         <source>Move Statement Down</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anweisung nach unten verschieben</target>
+        <target state="translated">Anweisung nach unten verschieben</target>
         <note>The title of the action app.editor.moveStatementDown, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MoveElementLeft">
         <source>Move Element Left</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element nach links verschieben</target>
+        <target state="translated">Element nach links verschieben</target>
         <note>The title of the action app.editor.moveElementLeft, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MoveElementRight">
         <source>Move Element Right</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element nach rechts verschieben</target>
+        <target state="translated">Element nach rechts verschieben</target>
         <note>The title of the action app.editor.moveElementRight, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Unwrap">
         <source>Unwrap</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umschließung entfernen</target>
+        <target state="translated">Umschließung entfernen</target>
         <note>The title of the action app.editor.unwrap, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AutoIndentLines">
         <source>Auto-Indent Lines</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeilen automatisch einziehen</target>
+        <target state="translated">Zeilen automatisch einziehen</target>
         <note>The title of the action app.editor.autoIndentLines, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AttachToProcess">
         <source>Attach to Process…</source>
-        <target state="translated" state-qualifier="leveraged-mt">An Prozess anhängen…</target>
+        <target state="translated">An Prozess anhängen…</target>
         <note>The title of the action app.debug.attachToProcess, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ReattachToProcess">
         <source>Reattach to Process…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Erneut an Prozess anhängen…</target>
+        <target state="translated">Erneut an Prozess anhängen…</target>
         <note>The title of the action app.debug.reattachToProcess, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Detach">
         <source>Detach</source>
-        <target state="translated" state-qualifier="leveraged-mt">Trennen</target>
+        <target state="translated">Trennen</target>
         <note>The title of the action app.debug.detach, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ApplyHotReloadChanges">
         <source>Apply Hot Reload Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen per Hot Reload anwenden</target>
+        <target state="translated">Änderungen per Hot Reload anwenden</target>
         <note>The title of the action app.debug.applyHotReloadChanges, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Evaluate">
         <source>Evaluate Expression…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausdruck auswerten…</target>
+        <target state="translated">Ausdruck auswerten…</target>
         <note>The title of the action app.debug.evaluate, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AddToWatches">
         <source>Add to Watches</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zur Überwachung hinzufügen</target>
+        <target state="translated">Zur Überwachung hinzufügen</target>
         <note>The title of the action app.debug.addToWatches, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="QuickEvaluate">
         <source>Quick Evaluate Expression</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausdruck schnell auswerten</target>
+        <target state="translated">Ausdruck schnell auswerten</target>
         <note>The title of the action app.debug.quickEvaluate, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PinToLine">
         <source>Pin to Line</source>
-        <target state="translated" state-qualifier="leveraged-mt">An Zeile anheften</target>
+        <target state="translated">An Zeile anheften</target>
         <note>The title of the action app.debug.pinToLine, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnpinFromLine">
         <source>Unpin from Line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Von Zeile lösen</target>
+        <target state="translated">Von Zeile lösen</target>
         <note>Pin to Line's title on an expression pinned to the caret's line already.</note>
       </trans-unit>
       <trans-unit id="MarkObject">
         <source>Mark Object</source>
-        <target state="translated" state-qualifier="leveraged-mt">Objekt markieren</target>
+        <target state="translated">Objekt markieren</target>
         <note>The title of the action app.debug.markObject, as the menus, Find Action and its tips show it: gives the chosen Variables row's object a name every expression may use.</note>
       </trans-unit>
       <trans-unit id="UnmarkObject">
         <source>Unmark Object {mark}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Markierung {mark} entfernen</target>
+        <target state="translated">Markierung {mark} entfernen</target>
         <note>Mark Object's title on a row of a marked object: takes its mark ($1) off.</note>
       </trans-unit>
       <trans-unit id="ShowContextMenu">
         <source>Show Context Menu</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kontextmenü anzeigen</target>
+        <target state="translated">Kontextmenü anzeigen</target>
         <note>The title of the action app.contextMenu, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RunTests">
         <source>Run Unit Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Komponententests ausführen</target>
+        <target state="translated">Komponententests ausführen</target>
         <note>The title of the action app.tests.run, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DebugTests">
         <source>Debug Unit Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Komponententests debuggen</target>
+        <target state="translated">Komponententests debuggen</target>
         <note>The title of the action app.tests.debug, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RunAllTests">
         <source>Run All Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Tests ausführen</target>
+        <target state="translated">Alle Tests ausführen</target>
         <note>The title of the action app.tests.runAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RunTestsUntilFailure">
         <source>Run Unit Tests Until Failure</source>
-        <target state="translated" state-qualifier="leveraged-mt">Komponententests bis zum Fehlschlag ausführen</target>
+        <target state="translated">Komponententests bis zum Fehlschlag ausführen</target>
         <note>The title of the action app.tests.runUntilFailure, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RerunTests">
         <source>Rerun Unit Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Komponententests erneut ausführen</target>
+        <target state="translated">Komponententests erneut ausführen</target>
         <note>The title of the action app.tests.rerun, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RerunFailedTests">
         <source>Rerun Failed Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fehlgeschlagene Tests erneut ausführen</target>
+        <target state="translated">Fehlgeschlagene Tests erneut ausführen</target>
         <note>The title of the action app.tests.rerunFailed, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="StopTests">
         <source>Stop Unit Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Komponententests beenden</target>
+        <target state="translated">Komponententests beenden</target>
         <note>The title of the action app.tests.stop, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NewTestSession">
         <source>New Unit Test Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neue Komponententestsitzung</target>
+        <target state="translated">Neue Komponententestsitzung</target>
         <note>The title of the action app.tests.newSession, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AppendToTestSession">
         <source>Append to Unit Test Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zur Komponententestsitzung hinzufügen</target>
+        <target state="translated">Zur Komponententestsitzung hinzufügen</target>
         <note>The title of the action app.tests.appendToSession, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RunTestSession">
         <source>Run Current Unit Test Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktuelle Komponententestsitzung ausführen</target>
+        <target state="translated">Aktuelle Komponententestsitzung ausführen</target>
         <note>The title of the action app.tests.runSession, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowAllTests">
         <source>Show All Unit Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Komponententests anzeigen</target>
+        <target state="translated">Alle Komponententests anzeigen</target>
         <note>The title of the action app.tests.showAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RenameTestSession">
         <source>Rename Unit Test Session…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Komponententestsitzung umbenennen…</target>
+        <target state="translated">Komponententestsitzung umbenennen…</target>
         <note>The title of the action app.tests.renameSession, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowTestSession">
         <source>Show Current Unit Test Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktuelle Komponententestsitzung anzeigen</target>
+        <target state="translated">Aktuelle Komponententestsitzung anzeigen</target>
         <note>The title of the action app.tests.showSession, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="TestsQuickList">
         <source>Unit Test Operations</source>
-        <target state="translated" state-qualifier="leveraged-mt">Komponententestvorgänge</target>
+        <target state="translated">Komponententestvorgänge</target>
         <note>The title of the action app.tests.quickList, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="GoToTest">
         <source>Go to Test</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe zu Test</target>
+        <target state="translated">Gehe zu Test</target>
         <note>The title of the action app.goToTest, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CoverTests">
         <source>Run Unit Tests with Coverage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Komponententests mit Abdeckung ausführen</target>
+        <target state="translated">Komponententests mit Abdeckung ausführen</target>
         <note>The title of the action app.tests.cover, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CoverAllTests">
         <source>Run All Tests with Coverage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Tests mit Abdeckung ausführen</target>
+        <target state="translated">Alle Tests mit Abdeckung ausführen</target>
         <note>The title of the action app.tests.coverAll, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ClearCoverage">
         <source>Clear Coverage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abdeckung löschen</target>
+        <target state="translated">Abdeckung löschen</target>
         <note>The title of the action app.tests.clearCoverage, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ExportCoverage">
         <source>Export Coverage as Cobertura…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abdeckung als Cobertura exportieren…</target>
+        <target state="translated">Abdeckung als Cobertura exportieren…</target>
         <note>The title of the action app.tests.exportCoverage, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowDebugMemory">
         <source>Memory</source>
-        <target state="translated" state-qualifier="leveraged-mt">Arbeitsspeicher</target>
+        <target state="translated">Arbeitsspeicher</target>
         <note>The title of the action app.showDebugMemory, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowDebugSnapshots">
         <source>Snapshots</source>
-        <target state="translated" state-qualifier="leveraged-mt">Momentaufnahmen</target>
+        <target state="translated">Momentaufnahmen</target>
         <note>The title of the action app.showDebugSnapshots, as the menus, Find Action and its tips show it: the Debug window's tab of the snapshots taken.</note>
       </trans-unit>
       <trans-unit id="ShowDebugTimeline">
         <source>Timeline</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeitachse</target>
+        <target state="translated">Zeitachse</target>
         <note>The title of the action app.showDebugTimeline, as the menus, Find Action and its tips show it: the Debug window's pane of the calls recorded, over the frames.</note>
       </trans-unit>
       <trans-unit id="FindClones">
         <source>Find Code Clones</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codeklone suchen</target>
+        <target state="translated">Codeklone suchen</target>
         <note>The title of the action app.code.findClones, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FindClonesOfSelection">
         <source>Find Clones of Selection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Klone der Auswahl suchen</target>
+        <target state="translated">Klone der Auswahl suchen</target>
         <note>The title of the action app.code.findClonesOfSelection, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CompareClones">
         <source>Compare Clones Side by Side</source>
-        <target state="translated" state-qualifier="leveraged-mt">Klone nebeneinander vergleichen</target>
+        <target state="translated">Klone nebeneinander vergleichen</target>
         <note>The title of the action app.clones.compare, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ExtractClones">
         <source>Extract Method from Clones…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Methode aus Klonen extrahieren…</target>
+        <target state="translated">Methode aus Klonen extrahieren…</target>
         <note>The title of the action app.clones.extractMethod, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CreateFake">
         <source>Create Fake…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fake erstellen…</target>
+        <target state="translated">Fake erstellen…</target>
         <note>The title of the action app.code.createFake, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FillArgumentsWithDoubles">
         <source>Fill Arguments with Doubles</source>
-        <target state="translated" state-qualifier="leveraged-mt">Argumente mit Test-Doubles füllen</target>
+        <target state="translated">Argumente mit Test-Doubles füllen</target>
         <note>The title of the action app.code.fillArgumentsWithDoubles, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CalculateCodeMetrics">
         <source>Calculate Code Metrics</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codemetriken berechnen</target>
+        <target state="translated">Codemetriken berechnen</target>
         <note>The project and solution action that opens the Code Metrics report.</note>
       </trans-unit>
       <trans-unit id="ShowDependencyMap">
         <source>Show Dependency Map</source>
-        <target state="translated" state-qualifier="leveraged-mt">Abhängigkeitskarte anzeigen</target>
+        <target state="translated">Abhängigkeitskarte anzeigen</target>
         <note>The title of the action app.showDependencyMap, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContinuousTesting">
         <source>Continuous Testing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kontinuierliches Testen</target>
+        <target state="translated">Kontinuierliches Testen</target>
         <note>The title of the action app.tests.continuous, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="TestsAtLine">
         <source>Tests Running This Line…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tests, die diese Zeile ausführen…</target>
+        <target state="translated">Tests, die diese Zeile ausführen…</target>
         <note>The title of the action app.tests.atLine, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="SplitRight">
