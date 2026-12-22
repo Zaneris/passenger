@@ -323,6 +323,10 @@ tool_timeout_sec = 1800</pre>
                         call opens the folder in Passenger, starting it if need be. It never joins a window on an unrelated
                         folder, and its tools reach only the folder you have open and, once you trust it, the projects its
                         solution names beside it.</p>
+                    <h3>An agent for each worktree</h3>
+                    <p>Several agents can work at once, each in a Git worktree of its own. Passenger answers each about the
+                        code in its own worktree, even helpers that share one agent's connection, and opens no window for
+                        it. Beside you, a helper there only reads until you open that worktree in a window.</p>
                 </div>
                 <div>
                     <h3><code>--mcp FOLDER</code>: one of its own</h3>

@@ -145,6 +145,7 @@
     <li><p class="ask">Rapor sayfası neden bu kadar uzun sürüyor?</p><p>Bir çalıştırmanın profilini oluşturur ve sıcak noktaları, her birini dosyası ve satırıyla okur; ardından yavaş yolu hızlandırır ve profili yeniden oluşturur.</p></li>
     <li><p class="ask">Dün kaç sipariş geldi?</p><p>Veritabanınızı DB Güvertesi üzerinden okur: tablolarını, sütunlarını ve bir sorgunun satırlarını. Salt okunurdur, yani hiçbir satırı değiştiremez.</p></li>
     <li><p class="ask">Oyuncu zıpladıktan sonra zeminin içinden düşüyor. Neden?</p><p>Godot oyununuzu çalıştırır, duraklatır, kare kare ilerletir ve her karede oyuncunun düğümünü ve değerlerini okur.</p></li>
+    <li><p class="ask">İçe aktarmayı hızlandırmanın üç yolunu dene ve en iyisini tut.</p><p>Her biri için kendi Git worktree’sinde bir yardımcı başlatır; Passenger da her birine kodun kendi kopyası hakkında yanıt verir: neyi kim çağırıyor, artık ne derlenmiyor.</p></li>
     <li><p class="ask">Veritabanı her yeniden başladığında ödeme başarısız oluyor. Neden?</p><p>Aspire AppHost’unuzu veya compose hizmetlerinizi başlatır, her birinin günlüklerini ve izlemelerini okur ve başarısız olan hizmette hata ayıklar.</p></li>
 </ul>
 
@@ -378,6 +379,8 @@ tool_timeout_sec = 1800</pre>
                     <h3><code>--mcp-attach</code>: sizin pencereniz</h3>
                     <p>Ajan, başka bir pencere açmak yerine, kendi klasöründe veya onun içindeki bir klasörde açık olan Passenger pencerenizde çalışır. Kesme noktaları ve durmaları düzenleyicinizde, çalıştırmaları Çalıştır pencerenizde görünür ve durum çubuğu ne yaptığını adlandırır. Asla bir pencereyi öne getirmez veya klavyenizi almaz; açtığı dosyalar da sizinkilerin arkasındaki sekmelere gelir.</p>
                     <p>Passenger daha çalışmıyorken bile kurun: ajan araçlarına baştan sahiptir ve ilk çağrısı klasörü Passenger’da açar, gerekirse Passenger’ı başlatır. Asla ilgisiz bir klasördeki bir pencereye katılmaz ve araçları yalnızca açık olan klasöre ve siz güvendiğinizde çözümünün yanında adlandırdığı projelere ulaşır.</p>
+                    <h3>Her worktree için bir ajan</h3>
+                    <p>Birkaç ajan aynı anda, her biri kendi Git worktree’sinde çalışabilir. Passenger her birine kendi worktree’sindeki kod hakkında yanıt verir, bir ajanın bağlantısını paylaşan yardımcılara bile, ve bunun için pencere açmaz. Sizin yanınızda, bir yardımcı orada yalnızca okur; ta ki siz o worktree’yi bir pencerede açana kadar.</p>
                 </div>
                 <div>
                     <h3><code>--mcp FOLDER</code>: kendine ait bir pencere</h3>

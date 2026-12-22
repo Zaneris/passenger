@@ -21,6 +21,8 @@
             "It reads your database through DB Deck: its tables, their columns and a query's rows. Read-only, so it can't change a row."],
         ["The player falls through the floor after a jump. Why?",
             "It runs your Godot game, pauses it, steps it a frame at a time and reads the player's node and its values at each one."],
+        ["Try three ways to make the import faster, and keep the best.",
+            "It starts a helper for each, in a Git worktree of its own, and Passenger answers each one about its own copy of the code: who calls what, and what no longer compiles."],
         ["Checkout fails whenever the database restarts. Why?",
             "It starts your Aspire AppHost or compose services, reads each one's logs and traces, and debugs the service that fails."],
     ];

@@ -145,6 +145,7 @@
     <li><p class="ask">Warum braucht die Berichtsseite so lange?</p><p>Er untersucht einen Lauf mit dem Profiler und liest die Hotspots, jeden mit Datei und Zeile, beschleunigt dann den langsamen Pfad und untersucht den Lauf erneut.</p></li>
     <li><p class="ask">Wie viele Bestellungen sind gestern eingegangen?</p><p>Er liest deine Datenbank über das DB-Deck: ihre Tabellen, deren Spalten und die Zeilen einer Abfrage. Schreibgeschützt, er kann also keine Zeile ändern.</p></li>
     <li><p class="ask">Die Spielfigur fällt nach einem Sprung durch den Boden. Warum?</p><p>Er startet dein Godot-Spiel, pausiert es, lässt es Frame für Frame weiterlaufen und liest bei jedem den Node der Spielfigur und seine Werte.</p></li>
+    <li><p class="ask">Probier drei Wege aus, den Import schneller zu machen, und behalte den besten.</p><p>Er startet für jeden einen Helfer in einem eigenen Git-Worktree, und Passenger antwortet jedem über seine eigene Kopie des Codes: wer was aufruft und was nicht mehr kompiliert.</p></li>
     <li><p class="ask">Der Checkout schlägt fehl, sobald die Datenbank neu startet. Warum?</p><p>Er startet deinen Aspire-AppHost oder deine Compose-Dienste, liest die Protokolle und Traces jedes Dienstes und debuggt den Dienst, der fehlschlägt.</p></li>
 </ul>
 
@@ -378,6 +379,8 @@ tool_timeout_sec = 1800</pre>
                     <h3><code>--mcp-attach</code>: Dein Fenster</h3>
                     <p>Der Agent arbeitet in dem Passenger-Fenster, das du über seinem Ordner oder über einem Ordner darin geöffnet hast, statt ein weiteres zu öffnen. Seine Haltepunkte und Halts erscheinen in deinem Editor, seine Läufe in deinem Fenster „Ausführen“, und die Statusleiste nennt, was er gerade tut. Er holt nie ein Fenster nach vorn und nimmt dir nie die Tastatur weg, und die Dateien, die er öffnet, kommen in Registerkarten hinter deinen.</p>
                     <p>Richte ihn ein, bevor Passenger überhaupt läuft: Der Agent hat seine Tools von Anfang an, und sein erster Aufruf öffnet den Ordner in Passenger und startet es bei Bedarf. Er schließt sich nie einem Fenster über einem fremden Ordner an, und seine Tools erreichen nur den Ordner, den du geöffnet hast, und – sobald du ihm vertraust – die Projekte, die seine Projektmappe daneben nennt.</p>
+                    <h3>Ein Agent pro Worktree</h3>
+                    <p>Mehrere Agenten können gleichzeitig arbeiten, jeder in einem eigenen Git-Worktree. Passenger antwortet jedem über den Code in seinem Worktree, auch Helfern, die sich die Verbindung eines Agenten teilen, und öffnet dafür kein Fenster. Neben dir liest ein Helfer dort nur, bis du diesen Worktree in einem Fenster öffnest.</p>
                 </div>
                 <div>
                     <h3><code>--mcp ORDNER</code>: ein eigenes</h3>

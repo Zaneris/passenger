@@ -145,6 +145,7 @@
     <li><p class="ask">Perché la pagina dei report ci mette così tanto?</p><p>Profila un’esecuzione e legge i punti caldi, ciascuno con il suo file e la sua riga, poi velocizza il percorso lento e profila di nuovo.</p></li>
     <li><p class="ask">Quanti ordini sono arrivati ieri?</p><p>Legge il tuo database attraverso il Ponte DB: le sue tabelle, le loro colonne e le righe di una query. In sola lettura, quindi non può modificare nessuna riga.</p></li>
     <li><p class="ask">Il giocatore cade attraverso il pavimento dopo un salto. Perché?</p><p>Avvia il tuo gioco Godot, lo mette in pausa, lo fa avanzare un fotogramma alla volta e a ogni fotogramma legge il nodo del giocatore e i suoi valori.</p></li>
+    <li><p class="ask">Prova tre modi per rendere più veloce l’importazione e tieni il migliore.</p><p>Avvia un helper per ciascuno, in un worktree Git tutto suo, e Passenger risponde a ognuno sulla sua copia del codice: chi chiama cosa, e cosa non compila più.</p></li>
     <li><p class="ask">Il checkout fallisce ogni volta che il database si riavvia. Perché?</p><p>Avvia il tuo AppHost Aspire o i tuoi servizi Compose, legge i log e le tracce di ciascuno ed esegue il debug del servizio che fallisce.</p></li>
 </ul>
 
@@ -378,6 +379,8 @@ tool_timeout_sec = 1800</pre>
                     <h3><code>--mcp-attach</code>: la tua finestra</h3>
                     <p>L’agente lavora nella finestra di Passenger che hai aperto sulla sua cartella, o su una cartella al suo interno, invece di aprirne un’altra. I suoi punti di interruzione e i suoi arresti compaiono nel tuo editor, le sue esecuzioni nella tua finestra Esecuzione, e la barra di stato dice cosa sta facendo. Non porta mai una finestra in primo piano né ti toglie la tastiera, e i file che apre arrivano in schede dietro le tue.</p>
                     <p>Configuralo ancora prima che Passenger sia avviato: l’agente ha i suoi strumenti fin dall’inizio, e la sua prima chiamata apre la cartella in Passenger, avviandolo se serve. Non si unisce mai a una finestra su una cartella estranea, e i suoi strumenti raggiungono solo la cartella che hai aperto e, una volta che la consideri attendibile, i progetti che la sua soluzione indica accanto.</p>
+                    <h3>Un agente per ogni worktree</h3>
+                    <p>Più agenti possono lavorare insieme, ciascuno in un worktree Git tutto suo. Passenger risponde a ognuno sul codice del suo worktree, anche agli helper che condividono la connessione di un agente, e non apre finestre per questo. Accanto a te, un helper lì si limita a leggere finché non apri quel worktree in una finestra.</p>
                 </div>
                 <div>
                     <h3><code>--mcp CARTELLA</code>: una sua</h3>

@@ -166,6 +166,7 @@
     <li><p class="ask">Why does the report page take so long?</p><p>It profiles a run and reads the hot spots, each with its file and line, then speeds up the slow path and profiles it again.</p></li>
     <li><p class="ask">How many orders came in yesterday?</p><p>It reads your database through DB Deck: its tables, their columns and a query's rows. Read-only, so it can't change a row.</p></li>
     <li><p class="ask">The player falls through the floor after a jump. Why?</p><p>It runs your Godot game, pauses it, steps it a frame at a time and reads the player's node and its values at each one.</p></li>
+    <li><p class="ask">Try three ways to make the import faster, and keep the best.</p><p>It starts a helper for each, in a Git worktree of its own, and Passenger answers each one about its own copy of the code: who calls what, and what no longer compiles.</p></li>
     <li><p class="ask">Checkout fails whenever the database restarts. Why?</p><p>It starts your Aspire AppHost or compose services, reads each one's logs and traces, and debugs the service that fails.</p></li>
 </ul>
 
@@ -452,6 +453,10 @@ tool_timeout_sec = 1800</pre>
                         call opens the folder in Passenger, starting it if need be. It never joins a window on an unrelated
                         folder, and its tools reach only the folder you have open and, once you trust it, the projects its
                         solution names beside it.</p>
+                    <h3>An agent for each worktree</h3>
+                    <p>Several agents can work at once, each in a Git worktree of its own. Passenger answers each about the
+                        code in its own worktree, even helpers that share one agent's connection, and opens no window for
+                        it. Beside you, a helper there only reads until you open that worktree in a window.</p>
                 </div>
                 <div>
                     <h3><code>--mcp FOLDER</code>: one of its own</h3>
