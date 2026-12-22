@@ -326,7 +326,8 @@ pointer's "never" is a rule.
   through the extension's `MauiExpressionDocument`, never its `.xsg.cs`; a reference pack
   `FrameworkDependencies.TargetingPacks`, never `<framework>.Ref`.
 - `Passenger.Lsp`: the LSP client (StreamJsonRpc, whose types never leave the project); `LspDocument` (never a change
-  between a "\r\n"'s halves; sends in turn, `LanguageServer.NotifyApart`); a server's file URI
+  between a "\r\n"'s halves; sends in turn, `LanguageServer.NotifyApart`); a request a server cancels by itself is
+  asked again only in `LanguageServer.RequestAsync`; a server's file URI
   `DocumentUris.WrittenPath`; Roslyn's server's language `ServerLocales`, its load and restore lines read only through `LoaderWords` (in its own words, never
   its English alone; a reload settled by `LoadsEnded` too, a restore by `RestoreEnded`); a server title matched through `ServerTitles`,
   never by its English, its words to an agent `LspDocument.EnglishAsync`; a project-wide pull waits its project's turn
@@ -833,8 +834,8 @@ limits, never the run's. `FLAKES.md` records each CI failure's cause.
 secrets, templates, themes, Godot's user folders (`PersonsGodot` fails a run that writes the person's). It never reaches
 nuget.org (local feeds, `TestRun.Feedless`, the restore-only `tests/*Graphs`, which name every package their test apps
 resolve: a CI cache restored by key prefix hides one missing), GitHub, Open VSX, registries, symbol servers or the
-person's Passenger (`PASSENGER_START=headless`). After each window test its windows close and what they started is
-waited out (`TestsLeaveNothingBehind`); each takes its own dispatcher (`UiThread.Own`). A plain `[Fact]` using
+person's Passenger (`PASSENGER_START=headless`). After each window test its windows close, what they started is
+waited out (`TestsLeaveNothingBehind`) and the settings it left in force are put back (`ProcessSettings`); each takes its own dispatcher (`UiThread.Own`). A plain `[Fact]` using
 `HeadlessUnitTestSession.Dispatch` must not end on the session's thread (`await Task.Yield()` before throwing).
 
 **Collections** (`Collections.cs`). Window tests run one at a time on the session's thread; beside them only
