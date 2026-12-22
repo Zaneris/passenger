@@ -33,13 +33,13 @@ public static class BroughtVulnerabilities
         Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
         IReadOnlyDictionary<string, IReadOnlyList<string>> frameworks,
         VulnerabilityData known,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> offered) =>
+        IReadOnlyDictionary<string, OfferedVersions> offered) =>
         Uses(transitive, installed, known).GroupBy(u => u.Parent, StringComparer.OrdinalIgnoreCase).ToDictionary(parent => parent.Key,
             parent => (IReadOnlyList<BroughtVulnerability>)[.. parent.GroupBy(u => u.Dependency, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(dependency => dependency.Key, StringComparer.OrdinalIgnoreCase)
                 .SelectMany(dependency =>
                 {
-                    IReadOnlyList<string>? versions = offered.GetValueOrDefault(dependency.Key);
+                    OfferedVersions? versions = offered.GetValueOrDefault(dependency.Key);
                     Dictionary<string, TransitiveFix> fixes = new(PathNames.Comparer);
                     foreach (IGrouping<string, Found> project in dependency.GroupBy(u => u.Project, PathNames.Comparer))
                     {

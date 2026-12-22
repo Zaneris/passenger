@@ -132,7 +132,7 @@ public sealed partial class NuGetView
                 ProjectsShown.Installed => p.At.Count > 0,
                 ProjectsShown.NotInstalled => p.At.Count == 0,
                 ProjectsShown.WithUpdate => (row.Pinned.TryGetValue(p.Project.Path, out CentralPlace? pinned) ? [pinned.At] : p.At) is { Count: > 0 } at
-                    && InstalledVersion.Newest(versions, at) is { } newest && InstalledVersion.Move(newest, at) is PackageMove.Update or PackageMove.UpdateAndDowngrade,
+                    && Offers.Newest(at) is { } newest && InstalledVersion.Move(newest, at) is PackageMove.Update or PackageMove.UpdateAndDowngrade,
                 _ => true,
             });
         IOrderedEnumerable<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> ordered = projectOrder switch

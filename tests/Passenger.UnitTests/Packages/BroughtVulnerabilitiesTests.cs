@@ -84,7 +84,7 @@ public class BroughtVulnerabilitiesTests
         ("no offered version that resolves the advisory leaves the finding with no fix, and unread versions do not claim that", () =>
         {
             BroughtVulnerability unread = Assert.Single(Assert.Single(Attribute(One("Passenger.Doomed", Lib, new TransitiveUse(null, "1.0.0", ["Passenger.DoomedParent"])),
-                ["Passenger.DoomedParent"], new Dictionary<string, IReadOnlyList<string>>(), [])).Value);
+                ["Passenger.DoomedParent"], new Dictionary<string, OfferedVersions>(), [])).Value);
             Assert.True(unread is { Fixed: null, VersionsRead: false } && unread.ByProject.Count == 0, $"{unread}");
             BroughtVulnerability doomed = Assert.Single(Assert.Single(Attribute(One("Passenger.Doomed", Lib, new TransitiveUse(null, "1.0.0", ["Passenger.DoomedParent"])),
                 ["Passenger.DoomedParent"], Versions("Passenger.Doomed", "1.0.0"), ["Passenger.Doomed"], frameworks: null, Advise("Passenger.Doomed", "[0.0.0, 2.0.0)"))).Value);
@@ -94,7 +94,7 @@ public class BroughtVulnerabilitiesTests
     /// <summary>What the packages named bring in, each referenced by Lib, among the versions offered of those read.</summary>
     private static IReadOnlyDictionary<string, IReadOnlyList<BroughtVulnerability>> Attribute(
         Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive,
-        string[] packages, IReadOnlyDictionary<string, IReadOnlyList<string>> offered, string[] read,
+        string[] packages, IReadOnlyDictionary<string, OfferedVersions> offered, string[] read,
         Dictionary<string, IReadOnlyList<string>>? frameworks = null, VulnerabilityData? known = null) =>
         BroughtVulnerabilities.Of(transitive, Installed(packages), frameworks ?? new Dictionary<string, IReadOnlyList<string>>(PathNames()),
             known ?? Advise("System.Text.Json", "[8.0.0, 8.0.4)", "Passenger.Shared", "[1.0.0, 1.0.1)", "Passenger.Doomed", "[0.0.0, 2.0.0)", "Passenger.Vulnerable", "[1.0.0, 1.0.1)"),
@@ -103,8 +103,8 @@ public class BroughtVulnerabilitiesTests
     private static Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> One(string dependency, string project, TransitiveUse use) =>
         new(StringComparer.OrdinalIgnoreCase) { [dependency] = new(PathNames()) { [project] = [use] } };
 
-    private static Dictionary<string, IReadOnlyList<string>> Versions(string id, params string[] versions) =>
-        new(StringComparer.OrdinalIgnoreCase) { [id] = versions };
+    private static Dictionary<string, OfferedVersions> Versions(string id, params string[] versions) =>
+        new(StringComparer.OrdinalIgnoreCase) { [id] = new OfferedVersions(versions, Prereleases: false) };
 
     private static Dictionary<string, IReadOnlyList<string>> Frameworks(string project, params string[] frameworks) =>
         new(PathNames()) { [project] = frameworks };

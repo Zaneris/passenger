@@ -619,14 +619,13 @@ public sealed partial class PassengerTools
     }
 
     [McpServerTool(Name = McpTools.NugetInstall, Title = "Install or remove a package", Destructive = true), Description(
-        "Adds a package to project at a version (else the newest on the folder's enabled feeds their minimum publish age lets be chosen), or " +
-        "moves it to that version, restoring from the folder's nuget.config feeds; with remove, takes " +
-        "it out. Answers the version installed, the " +
-        "files it changed (the project, each packages.lock.json, and Directory.Packages.props under central package management), " +
+        "Adds a package to project at a version (else the newest the feeds' minimum publish age lets be chosen, a prerelease only " +
+        "where project has one), or moves it to that version, from the folder's enabled nuget.config feeds, and restores; with remove, takes " +
+        "it out. Answers the version installed, the files it changed (each packages.lock.json and Directory.Packages.props among them), " +
         "and as nuget_search says them whether that version is vulnerable, with the version that fixes it, or deprecated. " +
         "Moving one of EF Core's packages moves the project's others with it (with); another maker's provider it leaves behind " +
-        "stays as it is, said with the version that fits. With framework, a reference in that framework alone, as fixing a " +
-        "vulnerable version it gets through other packages does, the others' references as they were.")]
+        "stays as it is, said with the version that fits. With framework, a reference in that framework alone, as fixes a " +
+        "vulnerable version it gets through other packages; the others' references stay.")]
     public Task<PackageChange> NuGetInstall(string project, string id, string? version = null, bool remove = false,
         [Description("A framework the project builds for, or several separated by ;")] string? framework = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -644,18 +643,14 @@ public sealed partial class PassengerTools
         }
         AgentCall.Say($"Finding {id} on the folder's feeds");
         IPackageFeed feeds = await Session.Packages.FeedAsync(null);
-        FeedVersions? found = version is not null ? null : (await feeds.VersionsEachAsync(id, prerelease: false, cancel)).Answered();
-        IReadOnlyList<string>? offered = found?.Chosen;
-        string at = version ?? offered?.FirstOrDefault()
-            ?? (found?.Versions.FirstOrDefault() is { } young
-                ? throw new ArgumentException($"{id} {young} {found.TooNew[young].English}, and so is every version of it: name the version to take it")
-                : throw new ArgumentException($"{feeds.Name} has no package {id}"));
+        FeedVersions? found = version is not null ? null : (await feeds.VersionsEachAsync(id, prerelease: true, cancel)).Answered();
+        string at = version ?? Newest(id, found!, await Session.Packages.HadAsync(chosen, id), feeds.Name);
         AgentCall.Say(null);
         AgentCall.Follow(window.Actions.Work, FolderPackages.Changing);
         if (frameworks.Length > 0)
         {
             PackageOutcome fixing = await Session.Packages.InstallAsync(chosen, id, at, frameworks: frameworks);
-            return await WarnedAsync(new PackageChange(id, at, chosen.Name, Changed(fixing)) { Said = SaidOf(fixing, chosen, id) }, feeds, offered, cancel);
+            return await WarnedAsync(new PackageChange(id, at, chosen.Name, Changed(fixing)) { Said = SaidOf(fixing, chosen, id) }, feeds, found, cancel);
         }
         EfUpdate weighed = await window.Migrations.UpdateAsync(chosen, id, at, null, cancel);
         PackageOutcome? put = weighed.AsAsked ? await Session.Packages.InstallAsync(chosen, id, at) : null;
@@ -663,8 +658,22 @@ public sealed partial class PassengerTools
             ? new PackageChange(id, at, chosen.Name, Changed(put)) { Said = SaidOf(put, chosen, id, weighed.Said?.English) }
             : weighed.Outcome is { } made ? new PackageChange(id, at, chosen.Name, Changed(made)) { With = weighed.With.Count > 0 ? weighed.With : null, Said = weighed.Said?.English }
             : throw new RefusedException(weighed.Said ?? Refusals.SolutionClosed);
-        return await WarnedAsync(done, feeds, offered, cancel);
+        return await WarnedAsync(done, feeds, found, cancel);
     });
+
+    /// <summary>The version of a package nuget_install takes where none is named, as the project is offered them for what it
+    /// has of it; refused, saying why, where every one is a prerelease or too new to be chosen, or there is none.</summary>
+    private static string Newest(string id, FeedVersions found, IReadOnlyList<InstalledVersion> had, string feed)
+    {
+        if (found.Offered(prereleases: false).For(had).FirstOrDefault() is { } offered)
+        {
+            return offered;
+        }
+        throw new ArgumentException(new OfferedVersions(found.Versions, Prereleases: false).For(had).FirstOrDefault() is { } young
+            ? $"{id} {young} {found.TooNew[young].English}, and so is every version of it: name the version to take it"
+            : found.Versions.FirstOrDefault() is { } newest ? $"Every version of {id} is a prerelease, the newest {newest}: name the version to take it"
+            : $"{feed} has no package {id}");
+    }
 
     /// <summary>What a package change says beyond its files, after <paramref name="said"/>: that it moved the package by its
     /// central version alone, and the projects it reached that do not restore with it; null for nothing.</summary>
@@ -677,7 +686,7 @@ public sealed partial class PassengerTools
 
     /// <summary>A package put in, with what nuget_search says of its version: its gravest known advisory and the least
     /// version above it that none affects, why its owner deprecated it, and the feeds that could not say.</summary>
-    private async Task<PackageChange> WarnedAsync(PackageChange done, IPackageFeed feeds, IReadOnlyList<string>? offered, CancellationToken cancel)
+    private async Task<PackageChange> WarnedAsync(PackageChange done, IPackageFeed feeds, FeedVersions? found, CancellationToken cancel)
     {
         FolderPackages packages = Session.Packages;
         (string Id, string Version)[] put = [(done.Package, done.Version!)];
@@ -690,7 +699,8 @@ public sealed partial class PassengerTools
             string fixedIn;
             try
             {
-                fixedIn = known.FixedVersion(done.Package, done.Version!, offered ?? await feeds.VersionsAsync(done.Package, prerelease: false, cancel)) is { } fix
+                found ??= await feeds.VersionsEachAsync(done.Package, prerelease: true, cancel);
+                fixedIn = known.FixedVersion(done.Package, done.Version!, found.Answered().Offered(prereleases: false)) is { } fix
                     ? $"fixed in {fix}" : "no version without a known vulnerability is offered";
             }
             catch (Exception failed) when (FeedSet.IsFeedFailure(failed))

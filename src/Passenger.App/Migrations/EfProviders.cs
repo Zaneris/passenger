@@ -44,7 +44,7 @@ public static class EfProviders
     {
         bool prerelease = VersionOrder.IsPrerelease(asked);
         List<(string Version, string Range)> held = [];
-        foreach (string version in (await feed.VersionsEachAsync(behind.Id, prerelease, cancel)).Answered().Chosen)
+        foreach (string version in (await feed.VersionsEachAsync(behind.Id, prerelease: true, cancel)).Answered().Offered(prerelease).For(behind.Version))
         {
             if (await RangeAsync(feed, behind.Id, version, framework, cancel) is not { } range)
             {
@@ -85,7 +85,7 @@ public static class EfProviders
         CancellationToken cancel)
     {
         bool prerelease = VersionOrder.IsPrerelease(runtime);
-        IReadOnlyList<string> providers = (await feed.VersionsEachAsync(behind.Id, prerelease, cancel)).Answered().Chosen;
+        IReadOnlyList<string> providers = (await feed.VersionsEachAsync(behind.Id, prerelease: true, cancel)).Answered().Offered(prerelease).For(behind.Version);
         foreach (string version in providers.Where(v => VersionOrder.Instance.Compare(v, behind.Version) > 0))
         {
             if (await RangeAsync(feed, behind.Id, version, framework, cancel) is { } range && EfRestore.InRange(range, runtime))

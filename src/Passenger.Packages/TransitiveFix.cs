@@ -12,7 +12,7 @@ public sealed record TransitiveFix(string Id, string Version, IReadOnlyList<stri
     /// every framework with such a use, the project's whole where it references the package in none and every framework of
     /// its own (<paramref name="frameworks"/>) has one; null where no use is vulnerable or none can be fixed.</summary>
     public static TransitiveFix? Of(string id, IReadOnlyList<TransitiveUse> brought, IReadOnlyList<InstalledVersion> referenced, IReadOnlyList<string> frameworks,
-        VulnerabilityData known, IReadOnlyList<string> offered)
+        VulnerabilityData known, OfferedVersions offered)
     {
         (TransitiveUse Use, string Fix)[] fixable = [.. brought.Where(b => known.Of(id, b.Version).Count > 0)
             .Select(b => (Use: b, Fix: known.FixedVersion(id, b.Version, offered)))

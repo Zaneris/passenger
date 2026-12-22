@@ -2744,6 +2744,11 @@ Maintenez {key} pour sélectionner plusieurs filtres</target>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{projects} a déjà cette version ou une plus récente} many {{projects} ont déjà cette version ou une plus récente} other {{projects} ont déjà cette version ou une plus récente}}</target>
         <note>Part of Update in All Projects' tip, after a semicolon: the projects it leaves as they are.</note>
       </trans-unit>
+      <trans-unit id="KeptStable">
+        <source>{count, plural, one {{projects} stays} other {{projects} stay}} on stable versions while {prerelease} is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{projects} reste} many {{projects} restent} other {{projects} restent}} sur des versions stables tant que « {prerelease} » est désactivé</target>
+        <note>Part of Update in All Projects' tip, after a semicolon, and why it can't run: the projects a prerelease moves only with the check box Prerelease ({prerelease}) on.</note>
+      </trans-unit>
       <trans-unit id="ConfigUnread">
         <source>NuGet could not read the configuration: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">NuGet n’a pas pu lire la configuration : {why}</target>

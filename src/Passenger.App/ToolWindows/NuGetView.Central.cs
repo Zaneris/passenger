@@ -67,7 +67,7 @@ public sealed partial class NuGetView
             Border tag = Tagged(ToolWindowWords.NotReferencedTag);
             tag.Margin = default;
             ShownWords.Set(tag, ToolTip.TipProperty, ToolWindowWords.NotReferencedTip(place.Named));
-            Button? moving = ChosenVersion is { } chosen && InstalledVersion.Move(chosen, [place.At]) is PackageMove move and not PackageMove.None
+            Button? moving = ChosenVersion is { } chosen && MoveTo(chosen, [place.At]) is PackageMove move and not PackageMove.None
                 ? Action(Moved(move, chosen, [place.At]), putsIn: true, () => MoveCentralAsync(row, place)) : null;
             yield return new ProjectLine(name, VersionShown(Words.Verbatim(place.At.Shown ?? string.Empty), null, vulnerable: false), MarkSlot(), null, moving, null, [tag]);
         }

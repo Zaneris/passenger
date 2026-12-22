@@ -1876,6 +1876,7 @@ public sealed class McpPackagesTests : McpRig
         DeleteAtEnd(library);
         string feed = Directory.CreateDirectory(Path.Combine(library, "feed")).FullName;
         File.WriteAllBytes(Path.Combine(feed, "Passenger.Sample.1.0.0.nupkg"), StandInFeed.Package("Passenger.Sample", "1.0.0"));
+        File.WriteAllBytes(Path.Combine(feed, "Passenger.Early.1.0.0-beta.1.nupkg"), StandInFeed.Package("Passenger.Early", "1.0.0-beta.1"));
         // Only the folder feed, and restores kept out of the person's own package cache.
         File.WriteAllText(Path.Combine(library, "nuget.config"),
             "<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"local\" value=\"feed\" />\n  </packageSources>\n"
@@ -1908,6 +1909,15 @@ public sealed class McpPackagesTests : McpRig
         Assert.True(!remove.TryGetProperty("version", out JsonElement left) || left.ValueKind == JsonValueKind.Null, $"nuget_install with remove answered a version: {remove}");
         string removed = (await Call(client, McpTools.EditorText, project)).GetString()!;
         Assert.False(removed.Contains("Passenger.Sample", StringComparison.Ordinal), $"nuget_install with remove answered with the open project file still holding the package:\n{removed}");
+
+        // With no version named, a package of prereleases alone is refused naming its newest, and once the project has one it moves to its newer.
+        Dictionary<string, object?> early = new() { ["project"] = "Lib", ["id"] = "Passenger.Early" };
+        CallToolResult refused = await Result(client, McpTools.NugetInstall, early);
+        Assert.True(refused.IsError == true && Text(refused).Contains("1.0.0-beta.1", StringComparison.Ordinal), $"nuget_install of a package of prereleases alone answered: {Text(refused)}");
+        await Call(client, McpTools.NugetInstall, new(early) { ["version"] = "1.0.0-beta.1" });
+        File.WriteAllBytes(Path.Combine(feed, "Passenger.Early.1.0.0-beta.2.nupkg"), StandInFeed.Package("Passenger.Early", "1.0.0-beta.2"));
+        JsonElement newer = await Call(client, McpTools.NugetInstall, early);
+        Assert.True(newer.GetProperty("version").GetString() == "1.0.0-beta.2", $"nuget_install in a project at 1.0.0-beta.1 answered: {newer.GetRawText()}");
     }
 
 

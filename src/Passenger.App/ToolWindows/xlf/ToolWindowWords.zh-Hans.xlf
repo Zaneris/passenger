@@ -2744,6 +2744,11 @@ Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{projects} 已有此版本或更新的版本}}</target>
         <note>Part of Update in All Projects' tip, after a semicolon: the projects it leaves as they are.</note>
       </trans-unit>
+      <trans-unit id="KeptStable">
+        <source>{count, plural, one {{projects} stays} other {{projects} stay}} on stable versions while {prerelease} is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{prerelease}”关闭时，{count, plural, other {{projects} 保持使用稳定版本}}</target>
+        <note>Part of Update in All Projects' tip, after a semicolon, and why it can't run: the projects a prerelease moves only with the check box Prerelease ({prerelease}) on.</note>
+      </trans-unit>
       <trans-unit id="ConfigUnread">
         <source>NuGet could not read the configuration: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">NuGet 无法读取配置：{why}</target>

@@ -25,6 +25,9 @@ public sealed class NuGetFeedFixture : IAsyncDisposable
     public const string Gear = "Passenger.Gear";
     public const string Store = "Passenger.Store";
 
+    /// <summary>A package of prereleases alone.</summary>
+    public const string Early = "Passenger.Early";
+
     public StandInFeed Feed { get; }
 
     public NuGetFeedFixture()
@@ -40,6 +43,8 @@ public sealed class NuGetFeedFixture : IAsyncDisposable
         Feed.Add("Passenger.Other", "1.2.0");
         Feed.Add("Passenger.Third", "1.0.0");
         Feed.Add("Passenger.Third", "1.5.0");
+        Feed.Add(Early, "1.0.0-beta.1");
+        Feed.Add(Early, "1.0.0-beta.2");
         Feed.Add("Passenger.Charts", "1.0.0", (Id, "1.0.0"));
         Feed.Add(Kit, "1.0.0", ("Passenger.Other", "1.0.0"));
         Feed.Add(Gear, "1.0.0", ("Passenger.Other", "1.1.0"));
@@ -306,6 +311,8 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
                 Make().Update_in_all_projects_moves_one_package_in_every_project_referencing_an_older_version_and_one_undo_restores_them(ref shared));
             Flow.Step("update selected moves the updates chosen alone in every project and one undo restores them", () =>
                 Make().Update_selected_moves_the_updates_chosen_alone_in_every_project_and_one_undo_restores_them(ref shared));
+            Flow.Step("a project with a prerelease of a package is offered its newer versions, a stable one first, with Prerelease off", () =>
+                Make(ownFeed: true).A_project_with_a_prerelease_of_a_package_is_offered_its_newer_versions_with_prerelease_off(ref shared));
             Flow.Step("updates reports partial feed failure instead of claiming every package is current", () =>
                 Make().Updates_reports_partial_feed_failure_instead_of_claiming_every_package_is_current(ref shared));
             Flow.Step("update all stops on a refused project and undo restores the earlier success", () =>
@@ -562,7 +569,7 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         MainWindow? shared = null;
         try
         {
-            NuGetTests pinned = Make(pins: true, "1.0.0", string.Empty);
+            NuGetTests pinned = Make(pins: true, "1.0.0", string.Empty, $"{NuGetFeedFixture.Early}\" Version=\"1.0.0-beta.1");
             NuGetTests unpinned = Make(pins: false, "1.0.0", string.Empty);
             NuGetTests held = Make(pins: true, "1.1.0", $"<PackageReference Include=\"{NuGetFeedFixture.Gear}\" />");
             NuGetTests stored = Make(pins: true, "1.0.0", $"<PackageReference Include=\"{NuGetFeedFixture.Store}\" />",
@@ -676,11 +683,12 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
             $"Passenger.Third, which only Directory.Packages.props names, is listed as {alone.Version}, not tagged as one no project references");
         ShowTab(nuget, ToolWindowWords.UpdatesTab.English);
         Ui.WaitFor(() => nuget.CanUpdateAll, () => $"the Updates tab's check: [{string.Join(", ", nuget.Rows.Select(r => r.Id))}] {nuget.Status}");
-        Assert.Equal(["Passenger.Other 1.2.0", "Passenger.Third 1.5.0"], nuget.Rows.Select(r => $"{r.Id} {r.MovesTo}"));
+        Assert.Equal(["Passenger.Early 1.0.0-beta.2", "Passenger.Other 1.2.0", "Passenger.Third 1.5.0"], nuget.Rows.Select(r => $"{r.Id} {r.MovesTo}"));
         Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, ToolWindowWords.UpdateAll.English)));
         Assert.True(Changed(before).SequenceEqual(["App/packages.lock.json", "Directory.Packages.props", "Lib/packages.lock.json"]) && nuget.Rows.Count == 0
             && File.ReadAllText(CentralFile) == before["Directory.Packages.props"].Replace("\"Passenger.Other\" Version=\"1.0.0\"", "\"Passenger.Other\" Version=\"1.2.0\"", StringComparison.Ordinal)
-                .Replace("\"Passenger.Third\" Version=\"1.0.0\"", "\"Passenger.Third\" Version=\"1.5.0\"", StringComparison.Ordinal) && Locks("App", "Passenger.Other", "1.2.0"),
+                .Replace("\"Passenger.Third\" Version=\"1.0.0\"", "\"Passenger.Third\" Version=\"1.5.0\"", StringComparison.Ordinal)
+                .Replace("1.0.0-beta.1", "1.0.0-beta.2", StringComparison.Ordinal) && Locks("App", "Passenger.Other", "1.2.0"),
             $"Update All changed [{string.Join(", ", Changed(before))}] and left [{string.Join(", ", nuget.Rows.Select(r => r.Id))}] to update: {nuget.Status}\n{nuget.Log}\n{File.ReadAllText(CentralFile)}");
         MigrationsTests.UndoFromExplorer(window, lib);
         Assert.True(Changed(before).Length == 0, $"One Undo of Update All left [{string.Join(", ", Changed(before))}] changed");
@@ -1143,6 +1151,75 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
             $"Update Selected left Lib and App as\n{libNow}\n{appNow}\nsaying {nuget.Status}\n{nuget.Log}");
         Assert.True(libNow.Contains($"\"{Id}\" Version=\"1.0.1\"", StringComparison.Ordinal) && appNow.Contains($"\"{Id}\" Version=\"1.0.1\"", StringComparison.Ordinal),
             $"Update Selected moved {Id}, which was not chosen:\n{libNow}\n{appNow}");
+        MigrationsTests.UndoFromExplorer(window, lib);
+        Assert.Equal((before.Lib, before.App), (File.ReadAllText(lib), File.ReadAllText(app)));
+    }
+
+    /// <summary>With Prerelease off, a project's prerelease is offered the newest stable version above it, else its newest
+    /// prerelease, by Update All, its line, the versions to pick from and Update in All Projects; a project with a stable
+    /// version of the same package stays on it until the person picks a prerelease for it; a package of prereleases alone
+    /// already at its newest says nothing, and one the feed has no version of still leaves the check incomplete.</summary>
+    private void A_project_with_a_prerelease_of_a_package_is_offered_its_newer_versions_with_prerelease_off(ref MainWindow? shared)
+    {
+        const string Early = "Passenger.Early";
+        const string Gone = "Passenger.Gone";
+        const string Mixed = "Passenger.Mixed";
+        const string Newest = "Passenger.Newest";
+        const string Released = "Passenger.Released";
+        const string Steady = "Passenger.Steady";
+        foreach ((string id, string[] versions) in (ReadOnlySpan<(string, string[])>)[(Early, ["1.0.0-beta.1", "1.0.0-beta.2"]), (Mixed, ["1.0.0", "1.1.0-beta.1", "1.1.0-beta.2"]),
+            (Newest, ["1.0.0-beta.2", "1.0.0-beta.3"]), (Released, ["1.0.0-rc.1", "1.0.0", "1.1.0-beta.1"]), (Steady, ["1.0.0", "2.0.0-beta.1"])])
+        {
+            foreach (string version in versions)
+            {
+                feed.Add(id, version);
+            }
+        }
+        static string Items(params (string Id, string Version)[] packages) =>
+            $"<ItemGroup>{string.Concat(packages.Select(p => $"<PackageReference Include=\"{p.Id}\" Version=\"{p.Version}\" />"))}</ItemGroup>";
+        Project("Lib", Restorable, Items((Early, "1.0.0-beta.1"), (Mixed, "1.1.0-beta.1"), (Newest, "1.0.0-beta.3"), (Released, "1.0.0-rc.1")));
+        string app = Project("App", Restorable, Items((Mixed, "1.0.0"), (Steady, "1.0.0")));
+        Project("Tool", Restorable, Items((Gone, "1.0.0-beta.1")));
+        (string Lib, string App) before = (File.ReadAllText(lib), File.ReadAllText(app));
+        MainWindow window = OpenOrSwitch(ref shared);
+        NuGetView nuget = window.NuGet;
+        ShowTab(nuget, ToolWindowWords.UpdatesTab.English);
+        Ui.WaitFor(() => nuget.CanUpdateAll, () => $"the Updates tab's check: [{string.Join(", ", nuget.Rows.Select(r => r.Id))}] {nuget.Status}");
+        Assert.Equal([$"{Early} Lib 1.0.0-beta.2", $"{Mixed} Lib 1.1.0-beta.2", $"{Released} Lib 1.0.0"],
+            nuget.Rows.Select(r => $"{r.Id} {string.Join(", ", r.Moves.Select(m => $"{Path.GetFileNameWithoutExtension(m.Key)} {m.Value}"))}"));
+        Words incomplete = ToolWindowWords.CheckIncomplete(ToolWindowWords.NoVersionsFrom(Words.Verbatim(Gone), Words.Verbatim(nuget.Feed.Name)));
+        Assert.Equal(Clauses.Then(ToolWindowWords.UpdatesFound(3), incomplete).Shown, nuget.Status);
+
+        // App, on a stable version, is offered no move to the prerelease Lib's update chose, until the person picks one.
+        string update = ToolWindowWords.UpdatePackage.English;
+        string remove = ToolWindowWords.RemovePackage.English;
+        ChoosePackage(nuget, Mixed);
+        Assert.Equal(("1.1.0-beta.2", "1.1.0-beta.2, 1.1.0-beta.1, 1.0.0"), (nuget.ChosenVersion, string.Join(", ", nuget.Versions)));
+        Assert.True(Labels(nuget, "Lib").SequenceEqual([update, remove]) && Labels(nuget, "App").SequenceEqual([remove]),
+            $"At {nuget.ChosenVersion}, Lib offers [{string.Join(", ", Labels(nuget, "Lib"))}] and App, on 1.0.0, [{string.Join(", ", Labels(nuget, "App"))}]");
+        Button everywhere = nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, ToolWindowWords.UpdateInAllProjects.English));
+        Words kept = ToolWindowWords.KeptStable(1, Words.Verbatim("App"), ToolWindowWords.Prerelease);
+        Assert.True(everywhere.IsEnabled && ToolTip.GetTip(everywhere) is string tip && tip.EndsWith(kept.Shown, StringComparison.Ordinal),
+            $"Update in All Projects is {(everywhere.IsEnabled ? "enabled" : "greyed")}, saying {ToolTip.GetTip(everywhere)}, not that App stays on stable versions");
+        Choose(nuget, "1.1.0-beta.1");
+        Assert.True(Labels(nuget, "App").SequenceEqual([update, remove]), $"With 1.1.0-beta.1 picked, App offers [{string.Join(", ", Labels(nuget, "App"))}]");
+
+        Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, ToolWindowWords.UpdateAll.English)));
+        Ui.Landed(() => !nuget.IsBusy && nuget.Rows.Count == 0, $"Update All: {nuget.Status}\n{nuget.Log}");
+        Assert.True(File.ReadAllText(lib) == Moved(before.Lib, ("1.0.0-beta.1", "1.0.0-beta.2"), ("1.1.0-beta.1", "1.1.0-beta.2"), ("1.0.0-rc.1", "1.0.0")) && File.ReadAllText(app) == before.App,
+            $"Update All left Lib and App as\n{File.ReadAllText(lib)}\n{File.ReadAllText(app)}\nsaying {nuget.Status}\n{nuget.Log}");
+
+        // Every project at its newest, the package's own tab chooses Lib's prerelease and says why App keeps its version.
+        ShowTab(nuget, ToolWindowWords.PackagesTab.English);
+        Ui.Settle();
+        ChoosePackage(nuget, Mixed);
+        everywhere = nuget.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, ToolWindowWords.UpdateInAllProjects.English));
+        Assert.True(nuget.ChosenVersion == "1.1.0-beta.2" && Labels(nuget, "Lib").SequenceEqual([remove]) && Labels(nuget, "App").SequenceEqual([remove])
+            && !everywhere.IsEnabled && Equals(ToolTip.GetTip(everywhere), kept.Shown),
+            $"{Mixed} at its newest in both chooses {nuget.ChosenVersion}, Lib offering [{string.Join(", ", Labels(nuget, "Lib"))}], App [{string.Join(", ", Labels(nuget, "App"))}] "
+            + $"and Update in All Projects {(everywhere.IsEnabled ? "enabled" : "greyed")}, saying {ToolTip.GetTip(everywhere)}");
+        ChoosePackage(nuget, Steady);
+        Assert.Equal(("1.0.0", "1.0.0"), (nuget.ChosenVersion, string.Join(", ", nuget.Versions)));
         MigrationsTests.UndoFromExplorer(window, lib);
         Assert.Equal((before.Lib, before.App), (File.ReadAllText(lib), File.ReadAllText(app)));
     }

@@ -5,10 +5,10 @@ namespace Passenger.App.ToolWindows;
 
 public sealed partial class NuGetView
 {
-    /// <summary>A package's versions for one list, asked of the feed once whatever in the list needs them (its updates, its
-    /// fixes, what a referenced package brings in) and kept in <paramref name="read"/>; null where the feed did not answer,
-    /// as <paramref name="problems"/> then says.</summary>
-    private static async Task<FeedVersions?> VersionsAsync(string id, bool preview, IPackageFeed feed, Dictionary<string, FeedVersions> read,
+    /// <summary>A package's versions for one list, prereleases among them, asked of the feed once whatever in the list needs
+    /// them (its updates, its fixes, what a referenced package brings in) and kept in <paramref name="read"/>; null where the
+    /// feed did not answer, as <paramref name="problems"/> then says.</summary>
+    private static async Task<FeedVersions?> VersionsAsync(string id, IPackageFeed feed, Dictionary<string, FeedVersions> read,
         List<Words> problems, CancellationToken cancel)
     {
         if (read.TryGetValue(id, out FeedVersions? held))
@@ -17,7 +17,7 @@ public sealed partial class NuGetView
         }
         try
         {
-            FeedVersions answer = await feed.VersionsEachAsync(id, preview, cancel);
+            FeedVersions answer = await feed.VersionsEachAsync(id, prerelease: true, cancel);
             problems.AddRange(answer.Failed.Select(f => ToolWindowWords.FeedPackageProblem(Words.Verbatim(id), Words.Verbatim(f.Feed), f.Problem)));
             return read[id] = answer;
         }
@@ -31,18 +31,17 @@ public sealed partial class NuGetView
     /// <summary>The versions the feeds offer of each package a referenced package brings in vulnerable
     /// (<see cref="BroughtVulnerabilities.Wanted"/>), none too new to be chosen; a package no feed answered for is left out,
     /// as <paramref name="problems"/> then says.</summary>
-    private async Task<Dictionary<string, IReadOnlyList<string>>> OfferedAsync(Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
+    private async Task<Dictionary<string, OfferedVersions>> OfferedAsync(Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
         Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, VulnerabilityData known, Dictionary<string, FeedVersions> read,
         List<Words> problems, CancellationToken cancel)
     {
         IPackageFeed feed = Feed;
-        bool preview = prerelease.IsChecked == true;
-        Dictionary<string, IReadOnlyList<string>> offered = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, OfferedVersions> offered = new(StringComparer.OrdinalIgnoreCase);
         foreach (string id in BroughtVulnerabilities.Wanted(transitive, installed, known).Order(StringComparer.OrdinalIgnoreCase))
         {
-            if (await VersionsAsync(id, preview, feed, read, problems, cancel) is { NoneAnswered: false } answer)
+            if (await VersionsAsync(id, feed, read, problems, cancel) is { NoneAnswered: false } answer)
             {
-                offered[id] = answer.Chosen;
+                offered[id] = answer.Offered(Previews);
             }
         }
         cancel.ThrowIfCancellationRequested();
@@ -56,7 +55,7 @@ public sealed partial class NuGetView
     /// update of its own made up for it.</summary>
     private List<PackageRow> WithBrought(IReadOnlyList<PackageRow> rows, Dictionary<string, Dictionary<string, IReadOnlyList<InstalledVersion>>> installed,
         Dictionary<string, Dictionary<string, IReadOnlyList<TransitiveUse>>> transitive, VulnerabilityData known,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> offered, Dictionary<string, FeedVersions>? read = null)
+        IReadOnlyDictionary<string, OfferedVersions> offered, Dictionary<string, FeedVersions>? read = null)
     {
         IReadOnlyDictionary<string, IReadOnlyList<BroughtVulnerability>> brings = BroughtVulnerabilities.Of(transitive, installed,
             model.Projects.ToDictionary(p => p.Path, p => p.TargetFrameworks, PathNames.Comparer), known, offered);
@@ -66,13 +65,8 @@ public sealed partial class NuGetView
             if (read is not null && brings.GetValueOrDefault(id) is { } its && its.Any(b => b.ByProject.Count > 0)
                 && !marked.Any(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
             {
-                FeedVersions? versions = read.GetValueOrDefault(id);
-                marked.Add(Brought(UpdateRow(id, at), transitive) with
-                {
-                    Brings = its,
-                    AvailableVersions = versions?.Versions ?? [],
-                    TooNew = versions?.TooNew ?? new Dictionary<string, Words>(),
-                });
+                PackageRow row = Brought(UpdateRow(id, at), transitive) with { Brings = its };
+                marked.Add(read.TryGetValue(id, out FeedVersions? versions) ? Listing(row, versions) : row);
             }
         }
         return marked;

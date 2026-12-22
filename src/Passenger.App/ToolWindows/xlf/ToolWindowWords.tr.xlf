@@ -2744,6 +2744,11 @@ Birden çok filtre seçmek için {key} tuşunu basılı tutun</target>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{projects} bu sürüme veya daha yenisine sahip} other {{projects} bu sürüme veya daha yenisine sahip}}</target>
         <note>Part of Update in All Projects' tip, after a semicolon: the projects it leaves as they are.</note>
       </trans-unit>
+      <trans-unit id="KeptStable">
+        <source>{count, plural, one {{projects} stays} other {{projects} stay}} on stable versions while {prerelease} is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{prerelease}” kapalıyken {count, plural, one {{projects} kararlı sürümlerde kalır} other {{projects} kararlı sürümlerde kalır}}</target>
+        <note>Part of Update in All Projects' tip, after a semicolon, and why it can't run: the projects a prerelease moves only with the check box Prerelease ({prerelease}) on.</note>
+      </trans-unit>
       <trans-unit id="ConfigUnread">
         <source>NuGet could not read the configuration: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">NuGet yapılandırmayı okuyamadı: {why}</target>

@@ -280,7 +280,7 @@ public sealed partial class FolderPackages
         {
             return null;
         }
-        IReadOnlyList<string> offered = await (await FeedAsync(null)).VersionsAsync(id, prerelease: brought.Any(b => VersionOrder.IsPrerelease(b.Version)), cancel);
+        OfferedVersions offered = new(await (await FeedAsync(null)).VersionsAsync(id, prerelease: true, cancel), Prereleases: false);
         return TransitiveFix.Of(id, brought, [.. References(project).Where(r => r.Id.Equals(id, StringComparison.OrdinalIgnoreCase)).Select(r => r.Version)],
             project.TargetFrameworks, known, offered);
     }

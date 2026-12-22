@@ -2202,6 +2202,10 @@ Hold {key} to select multiple filters</value>
     <value>{count, plural, one {{projects} has it or a newer version} other {{projects} have it or a newer version}}</value>
     <comment>Part of Update in All Projects' tip, after a semicolon: the projects it leaves as they are.</comment>
   </data>
+  <data name="KeptStable" xml:space="preserve">
+    <value>{count, plural, one {{projects} stays} other {{projects} stay}} on stable versions while {prerelease} is off</value>
+    <comment>Part of Update in All Projects' tip, after a semicolon, and why it can't run: the projects a prerelease moves only with the check box Prerelease ({prerelease}) on.</comment>
+  </data>
   <data name="ConfigUnread" xml:space="preserve">
     <value>NuGet could not read the configuration: {why}</value>
     <comment>The Sources tab's words where NuGet could not read the nuget.config files, and why, as NuGet says it.</comment>

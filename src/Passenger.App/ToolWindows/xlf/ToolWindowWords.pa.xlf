@@ -2744,6 +2744,11 @@ Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{projects} ਵਿੱਚ ਇਹ ਜਾਂ ਨਵਾਂ ਵਰਜ਼ਨ ਹੈ} other {{projects} ਵਿੱਚ ਇਹ ਜਾਂ ਨਵਾਂ ਵਰਜ਼ਨ ਹੈ}}</target>
         <note>Part of Update in All Projects' tip, after a semicolon: the projects it leaves as they are.</note>
       </trans-unit>
+      <trans-unit id="KeptStable">
+        <source>{count, plural, one {{projects} stays} other {{projects} stay}} on stable versions while {prerelease} is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{prerelease}” ਬੰਦ ਰਹਿਣ ਤੱਕ {count, plural, one {{projects} ਸਥਿਰ ਵਰਜ਼ਨਾਂ ’ਤੇ ਰਹਿੰਦਾ ਹੈ} other {{projects} ਸਥਿਰ ਵਰਜ਼ਨਾਂ ’ਤੇ ਰਹਿੰਦੇ ਹਨ}}</target>
+        <note>Part of Update in All Projects' tip, after a semicolon, and why it can't run: the projects a prerelease moves only with the check box Prerelease ({prerelease}) on.</note>
+      </trans-unit>
       <trans-unit id="ConfigUnread">
         <source>NuGet could not read the configuration: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">NuGet ਕੌਨਫਿਗਰੇਸ਼ਨ ਨਹੀਂ ਪੜ੍ਹ ਸਕਿਆ: {why}</target>

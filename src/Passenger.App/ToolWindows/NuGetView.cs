@@ -43,6 +43,10 @@ public sealed record PackageRow(string Id, string Version, string Description, s
     public IEnumerable<IReadOnlyList<InstalledVersion>> Movable =>
         Installed.Values.Concat(Pinned.Values.Concat(Unreferenced).Select(p => (IReadOnlyList<InstalledVersion>)[p.At]));
 
+    /// <summary>Every version there is of it: what moves it (<see cref="Movable"/>), and what projects get through others.</summary>
+    public IEnumerable<InstalledVersion> Had =>
+        Movable.SelectMany(at => at).Concat(Transitive.Values.SelectMany(u => u).Select(u => new InstalledVersion(u.Framework, u.Version)));
+
     /// <summary>Whether projects get it only through others, none referencing it.</summary>
     public bool IsTransitive => !IsInstalled && Transitive.Count > 0;
 
@@ -582,8 +586,8 @@ public sealed partial class NuGetView : DockPanel
             {
                 Tell(ToolWindowWords.SearchingFeed(FeedShown(feed.Name)));
                 FeedSearch answer = feed is FeedSet set
-                    ? await set.SearchEachAsync(Query.Trim(), prerelease.IsChecked == true, cancel.Token)
-                    : new FeedSearch(await feed.SearchAsync(Query.Trim(), prerelease.IsChecked == true, cancel.Token), [], 0);
+                    ? await set.SearchEachAsync(Query.Trim(), Previews, cancel.Token)
+                    : new FeedSearch(await feed.SearchAsync(Query.Trim(), Previews, cancel.Token), [], 0);
                 found = [.. answer.Packages.Select(h => Standing(Brought(new PackageRow(h.Id, h.Version, h.Description, h.Authors, h.Downloads,
                     installed.TryGetValue(h.Id, out Dictionary<string, IReadOnlyList<InstalledVersion>>? have) ? have : new Dictionary<string, IReadOnlyList<InstalledVersion>>())
                 { Feeds = h.Feeds, HeldBack = h.HeldBack }, transitive), central))];
@@ -598,7 +602,7 @@ public sealed partial class NuGetView : DockPanel
             VulnerabilityData? audited = auditing is { IsCompletedSuccessfully: true } ? auditing.Result : null;
             // Listed before a feed is asked: what the audit knows a referenced package brings in, its fixes once the feeds say.
             found = Marked(audited is not null && Query.Trim().Length == 0
-                ? WithBrought(found, installed, transitive, audited, new Dictionary<string, IReadOnlyList<string>>()) : found, audited ?? VulnerabilityData.None);
+                ? WithBrought(found, installed, transitive, audited, new Dictionary<string, OfferedVersions>()) : found, audited ?? VulnerabilityData.None);
             if (Query.Trim().Length == 0)
             {
                 Tell(Counted(found, audited));
@@ -678,7 +682,7 @@ public sealed partial class NuGetView : DockPanel
             return;
         }
         List<Words> problems = [];
-        IReadOnlyDictionary<string, IReadOnlyList<string>>? offered = Query.Trim().Length > 0 ? null
+        IReadOnlyDictionary<string, OfferedVersions>? offered = Query.Trim().Length > 0 ? null
             : await OfferedAsync(installed, transitive, known, new(StringComparer.OrdinalIgnoreCase), problems, cancel.Token);
         if (cancel.IsCancellationRequested || asking != cancel)
         {
@@ -939,8 +943,8 @@ public sealed partial class NuGetView : DockPanel
             }
             else
             {
-                FeedVersions answer = (await Feed.VersionsEachAsync(row.Id, prerelease.IsChecked == true, cancel.Token)).Answered();
-                found = answer.Versions;
+                FeedVersions answer = (await Feed.VersionsEachAsync(row.Id, prerelease: true, cancel.Token)).Answered();
+                found = new OfferedVersions(answer.Versions, Previews).Listed(row.Had);
                 tooNew = answer.TooNew;
             }
         }
@@ -958,11 +962,11 @@ public sealed partial class NuGetView : DockPanel
         }
         versions = found;
         // A version too new for the feeds' minimum publish age is listed to be picked, never picked for the person.
-        IReadOnlyList<string> offered = tooNew.Count == 0 ? versions : [.. versions.Where(v => !tooNew.ContainsKey(v))];
+        OfferedVersions offered = new(tooNew.Count == 0 ? versions : [.. versions.Where(v => !tooNew.ContainsKey(v))], Previews);
         VulnerabilityData known = Known;
         string? vulnerable = row.AuditedVersions.Where(v => known.Of(row.Id, v).Count > 0).OrderByDescending(v => v, VersionOrder.Instance).FirstOrDefault();
         string? fix = vulnerable is null ? null : known.FixedVersion(row.Id, vulnerable, offered);
-        ChosenVersion = PickedOf(row) ?? row.UpdateVersion ?? fix ?? Taken(row, offered) ?? offered.FirstOrDefault() ?? row.Version;
+        ChosenVersion = PickedOf(row) ?? row.UpdateVersion ?? fix ?? Taken(row, offered) ?? offered.For([.. row.Had]).FirstOrDefault() ?? row.Version;
         ComboBox picker = new ToolDropDown { Name = "Versions", ItemsSource = versions, SelectedItem = ChosenVersion, VerticalAlignment = VerticalAlignment.Center };
         picker[ShownWords.NameProperty] = ToolWindowWords.VersionOf(Words.Verbatim(row.Id));
         StackPanel vulnerabilities = new() { Spacing = Gaps.Normal };
@@ -1029,10 +1033,19 @@ public sealed partial class NuGetView : DockPanel
         await chosen;
     }
 
-    /// <summary>The newest version a project referencing the package, or a central version moving it alone, takes, every
-    /// framework's range or floating version allowing it; null where none does.</summary>
-    private static string? Taken(PackageRow row, IReadOnlyList<string> offered) =>
-        row.Movable.Select(at => InstalledVersion.Newest(offered, at)).OfType<string>().Max(VersionOrder.Instance);
+    /// <summary>The newest version chosen for a project referencing the package, or a central version moving it alone, every
+    /// framework's range or floating version taking it; null where none is.</summary>
+    private static string? Taken(PackageRow row, OfferedVersions offered) =>
+        row.Movable.Select(offered.Newest).OfType<string>().Max(VersionOrder.Instance);
+
+    /// <summary>The versions listed for the package chosen (<see cref="Versions"/>), as each project is offered them.</summary>
+    private OfferedVersions Offers => new(versions, Previews);
+
+    /// <summary>What a move of a project's references to the version chosen is (<see cref="InstalledVersion.Move"/>): none for
+    /// a prerelease they are not offered, unless the person picked it.</summary>
+    private PackageMove MoveTo(string version, IReadOnlyList<InstalledVersion> at) =>
+        VersionOrder.IsPrerelease(version) && !version.Equals(picked?.Version, StringComparison.OrdinalIgnoreCase)
+            && !Offers.For(at).Contains(version, StringComparer.OrdinalIgnoreCase) ? PackageMove.None : InstalledVersion.Move(version, at);
 
     /// <summary>The version the person picked of a package, as its versions now offer it; null where they picked none of it,
     /// or its versions no longer offer what they picked.</summary>
@@ -1101,7 +1114,7 @@ public sealed partial class NuGetView : DockPanel
         {
             // Versions the same advisories affect have the same least version above them that none affects.
             string newest = told[i].Versions.OrderByDescending(v => v, VersionOrder.Instance).First();
-            said.Children.Add(Vulnerability(told[i].Advisories, told[i].Versions, known.FixedVersion(row.Id, newest, versions), first: i == 0));
+            said.Children.Add(Vulnerability(told[i].Advisories, told[i].Versions, known.FixedVersion(row.Id, newest, Offers), first: i == 0));
         }
         said.IsVisible = said.Children.Count > 0;
     }
@@ -1304,7 +1317,7 @@ public sealed partial class NuGetView : DockPanel
             ProjectLabel name = new() { VerticalAlignment = VerticalAlignment.Center };
             name.Show(project);
             // Beside the mark: the one click to a fix of a vulnerable version brought in, of this package or of one it brings in.
-            TransitiveFix[] fixable = [.. ((TransitiveFix?[])[pinned is null ? TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, versions) : null,
+            TransitiveFix[] fixable = [.. ((TransitiveFix?[])[pinned is null ? TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, Offers) : null,
                 .. row.Brings.Select(b => b.ByProject.GetValueOrDefault(project.Path))]).OfType<TransitiveFix>().DistinctBy(f => f.Id, StringComparer.OrdinalIgnoreCase)];
             Button[] fixing = [.. fixable.Select(fix =>
             {
@@ -1328,7 +1341,7 @@ public sealed partial class NuGetView : DockPanel
             }
             else
             {
-                if (ChosenVersion is { } chosen && InstalledVersion.Move(chosen, moved) is PackageMove move and not PackageMove.None)
+                if (ChosenVersion is { } chosen && MoveTo(chosen, moved) is PackageMove move and not PackageMove.None)
                 {
                     Words? outside = moved.FirstOrDefault(v => !v.Takes(chosen))?.Given is { } given
                         ? ToolWindowWords.OutsideGiven(Words.Verbatim(chosen), Words.Verbatim(given), project.Name) : null;

@@ -292,6 +292,12 @@ public sealed partial class FolderPackages
         return [Resolved(place.At, restored.VersionsOf(id))];
     }
 
+    /// <summary>What a project has of a package, which decides the versions it is offered (<see cref="OfferedVersions"/>): its
+    /// references' versions, else its central version, else those it gets through others; none where it has none of it.</summary>
+    public async Task<IReadOnlyList<InstalledVersion>> HadAsync(ProjectModel project, string id) =>
+        await StandingAsync(project, id, []) is { Length: > 0 } at ? at
+            : [.. ((await BroughtAsync(project)).GetValueOrDefault(id) ?? []).Select(u => new InstalledVersion(u.Framework, u.Version))];
+
     /// <summary>Under central package management, the rest of EF Core's set among the updates, moved with a project's moves
     /// of it in one change, so a stop between projects never leaves the set half moved (its central versions are the
     /// folder's, whichever project references each); none otherwise.</summary>

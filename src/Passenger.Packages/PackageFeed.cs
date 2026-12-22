@@ -124,6 +124,9 @@ public sealed record FeedVersions(IReadOnlyList<string> Versions, IReadOnlyList<
     /// <summary>The versions that may be chosen for the person, newest first: those not <see cref="TooNew"/>.</summary>
     public IReadOnlyList<string> Chosen => TooNew.Count == 0 ? Versions : [.. Versions.Where(v => !TooNew.ContainsKey(v))];
 
+    /// <summary>The versions that may be chosen for the person (<see cref="Chosen"/>), as each project is offered them.</summary>
+    public OfferedVersions Offered(bool prereleases) => new(Chosen, prereleases);
+
     /// <summary>Whether every feed asked failed, so the answer says nothing of the package.</summary>
     public bool NoneAnswered { get; init; }
 
