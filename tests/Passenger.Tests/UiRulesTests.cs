@@ -2068,6 +2068,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             {
                 english.Name(name);
             }
+            List<(string Words, Avalonia.Automation.AutomationLiveSetting Live)> heard = AccessibilityTests.Listen(window);
             foreach (Passenger.App.Docking.ToolWindow tool in window.DockHost.Windows.ToList())
             {
                 window.DockHost.Show(tool.Id);
@@ -2080,7 +2081,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             {
                 settings.Page = page;
                 Ui.Settle();
-                english.Read($"Settings | {page}", settings);
+                // A live template's row is heard by its abbreviation too, a keyword as often as not.
+                english.Read($"Settings | {page}", settings, page == SettingsDialog.LiveTemplatesPage ? Passenger.App.CSharp.LiveTemplates.BuiltIn.Select(t => t.Abbreviation) : []);
             }
             settings.Close();
             settings = null;
@@ -2122,6 +2124,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     Ui.Settle();
                 }
             }
+            english.Hear(heard.Select(h => h.Words));
             Assert.True(dialogs == PseudoDialogs.Length, $"Only {dialogs} of the {PseudoDialogs.Length} dialogs opened");
             Assert.True(english.Found.Count == 0, $"{english.Found.Count} places show English in the pseudo-locale, where every word of Passenger's "
                 + $"reads accented and bracketed: say each through a resource's Words, or a name the code shows as written as Words.Verbatim:\n{string.Join("\n", english.Found)}");

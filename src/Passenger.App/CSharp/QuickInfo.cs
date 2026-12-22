@@ -375,7 +375,7 @@ internal sealed class QuickInfo
         popups.Grow(hoverCard, read: true, atHead => OfferFix(late, offset, atHead));
         if (byKey)
         {
-            popups.Tell(late.Row.Text.Shown, Urgency.Polite, late);
+            popups.Tell(late.Row.Text, Urgency.Polite, late);
         }
 
         // Dropped with the question it was asked beside.

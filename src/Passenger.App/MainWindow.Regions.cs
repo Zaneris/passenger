@@ -42,8 +42,8 @@ public partial class MainWindow
             Words = ["Previous Pane", "Previous Area", "Focus Previous"],
         });
         // A tool window opened over the editors from its edge tab, or put away from there, is told as a region entered is.
-        Dock.PeekChanged += (_, e) => announcer.Tell((e.Over ? WindowWords.ToolWindowOver(e.Window.Title)
-            : e.Window.IsShown ? WindowWords.ToolWindowRegion(e.Window.Title) : WindowWords.ToolWindowHidden(e.Window.Title)).Shown, Urgency.Polite, regionTold);
+        Dock.PeekChanged += (_, e) => announcer.Tell(e.Over ? WindowWords.ToolWindowOver(e.Window.Title)
+            : e.Window.IsShown ? WindowWords.ToolWindowRegion(e.Window.Title) : WindowWords.ToolWindowHidden(e.Window.Title), Urgency.Polite, regionTold);
     }
 
     /// <summary>The regions shown now, in their order.</summary>
@@ -97,7 +97,7 @@ public partial class MainWindow
             Region region = regions[next];
             if (region.TakeKeys())
             {
-                announcer.Tell(region.Said.Shown, Urgency.Polite, regionTold);
+                announcer.Tell(region.Said, Urgency.Polite, regionTold);
                 return;
             }
         }

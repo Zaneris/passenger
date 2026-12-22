@@ -3177,6 +3177,11 @@ Vuoi rinominarlo comunque in {name}, lasciando {count, plural, one {quel punto c
         <target state="translated" state-qualifier="leveraged-mt">{words}, elemento {at, number} di {count, number}</target>
         <note>A list's chosen item as a screen reader is told it; {words} the item, {at} its place from one, {count} how many there are.</note>
       </trans-unit>
+      <trans-unit id="CompletionClosed">
+        <source>Completion closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Completamento codice chiuso</target>
+        <note>What a screen reader is told as the completion list goes away with nothing taken from it.</note>
+      </trans-unit>
       <trans-unit id="ListCounted">
         <source>{count, plural, one {# item} other {# items}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# elemento} many {# di elementi} other {# elementi}}</target>

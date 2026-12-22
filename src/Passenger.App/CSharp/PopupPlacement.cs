@@ -132,13 +132,13 @@ internal sealed class PopupPlacement
 
     /// <summary>Tells a screen reader what a popup says (<see cref="Announcer.Tell"/>), words about one thing that changes
     /// (<paramref name="about"/>: a list's choice) in place of those it told before and not yet heard.</summary>
-    public void Tell(string words, Urgency urgency, object about) => Announcer.Of(TopLevel.GetTopLevel(layer))?.Tell(words, urgency, about);
+    public void Tell(Words words, Urgency urgency, object about) => Announcer.Of(TopLevel.GetTopLevel(layer))?.Tell(words, urgency, about);
 
     /// <summary>Whether what a popup last said is yet to be heard (<see cref="Announcer.Gathers"/>).</summary>
     public bool Telling(object about) => Announcer.Of(TopLevel.GetTopLevel(layer))?.Gathers(about) == true;
 
     /// <summary>Tells a screen reader what changed by itself in a popup, once it has stood (<see cref="Announcer.TellOnceStood"/>).</summary>
-    public void TellOnceStood(Func<string?> words, object about) => Announcer.Of(TopLevel.GetTopLevel(layer))?.TellOnceStood(words, about);
+    public void TellOnceStood(Func<Words?> words, object about) => Announcer.Of(TopLevel.GetTopLevel(layer))?.TellOnceStood(words, about);
 
     /// <summary>A list's choice as it is said: its words, its kind where it has one, and where it stands in the list.</summary>
     public static Words Chosen(Words words, Words? kind, int at, int count) =>
@@ -929,12 +929,12 @@ internal sealed class PopupPlacement
     {
         if (popup.ChosenAt >= 0)
         {
-            hearing?.Tell(() => $"{popup.Title.Shown}, {ChoiceSaid(popup)}", Urgency.Polite);
+            hearing?.Tell(() => Clauses.Beside(popup.Title, ChoiceSaid(popup)), Urgency.Polite);
         }
     }
 
-    private static string ChoiceSaid(ChoicePopup popup) =>
-        Chosen(Words.Verbatim(popup.Titles[popup.ChosenAt]), Words.Verbatim(popup.Details[popup.ChosenAt]), popup.ChosenAt, popup.Titles.Count).Shown;
+    private static Words ChoiceSaid(ChoicePopup popup) =>
+        Chosen(Words.Verbatim(popup.Titles[popup.ChosenAt]), Words.Verbatim(popup.Details[popup.ChosenAt]), popup.ChosenAt, popup.Titles.Count);
 
     /// <summary>A search popup of places opened under the line whose top is at a point of the editor (Show Usages'), as a
     /// list of choices opens there: the row chosen handed on, or null where it was given up.</summary>

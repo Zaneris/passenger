@@ -252,7 +252,7 @@ public partial class MainWindow
             status.ShowWork(change, work.Latest);
             ShowStop();
         };
-        work.Told += (_, told) => announcer.Tell(told.Said.Shown, told.Succeeded ? Urgency.Polite : Urgency.Assertive);
+        work.Told += (_, told) => announcer.Tell(told.Said, told.Succeeded ? Urgency.Polite : Urgency.Assertive);
         AddEditing();
         actions.Add(new IdeAction(A.ShowDebugMemory, ActionTitles.ShowDebugMemory, ActionGroups.ToolWindows, context =>
         {

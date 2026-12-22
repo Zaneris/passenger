@@ -125,7 +125,7 @@ public sealed class StatusBar
         {
             ShownWords.Set(text, TextBlock.TextProperty, said);
         }
-        Heard(said?.Shown, urgency);
+        Heard(said, urgency);
     }
 
     /// <summary>Whether what it says is an error, a warning or neither, as its icon shows it.</summary>
@@ -139,11 +139,11 @@ public sealed class StatusBar
     public void Say(Words said, ProblemSeverity? severity, StatusPlace? more = null, Urgency urgency = Urgency.Polite)
     {
         Show(said, severity, more);
-        Heard(said.Shown, severity == ProblemSeverity.Error ? Urgency.Assertive : urgency);
+        Heard(said, severity == ProblemSeverity.Error ? Urgency.Assertive : urgency);
     }
 
     /// <summary>What is said heard, the status bar's words marked as read so.</summary>
-    private void Heard(string? said, Urgency urgency)
+    private void Heard(Words? said, Urgency urgency)
     {
         Announcer.Live(text, urgency);
         announcer.Tell(said, urgency);
@@ -215,7 +215,7 @@ public sealed class StatusBar
         {
             Show(change.Work.Stage, null, null);
             Announcer.Live(text, Urgency.Polite);
-            announcer.TellStage(change.Work.Stage.Shown);
+            announcer.TellStage(change.Work.Stage);
         }
         else if (standing is { } stood && ReferenceEquals(stood.Said, change.Work.Stage))
         {

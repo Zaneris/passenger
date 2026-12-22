@@ -340,7 +340,7 @@ internal sealed class ParameterInfo
         told = (signature, parameter);
         if (said is not null)
         {
-            popups.Tell(said.Shown, Urgency.Polite, card);
+            popups.Tell(said, Urgency.Polite, card);
         }
     }
 

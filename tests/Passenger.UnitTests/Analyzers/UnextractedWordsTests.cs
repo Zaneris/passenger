@@ -97,6 +97,9 @@ public class UnextractedWordsTests
         ("System.DateTime at = default; System.Console.WriteLine(at.ToString(\"T\"));", null, null),
         ("ListBox l = new() { ItemsSource = new[] { name, \"Open Files\" } };", "\"Open Files\" is an item a control lists", null),
         ("Words w = Numbers.Words(3); Words v = ForAgents.Said();", null, null),
+        ("_ = 0; } sealed class Peer : Avalonia.Automation.Peers.AutomationPeer { protected override string? GetNameCore() => \"Closed list\";",
+            "\"Closed list\" is what a screen reader is answered by GetNameCore", null),
+        ("_ = 0; } sealed class Peer(Words said) : Avalonia.Automation.Peers.AutomationPeer { protected override string? GetNameCore() => said.Shown; string? Of() => \"Closed list\";", null, null),
         ("string said = Numbers.Said(3); Words w = said;", "Numbers.Said's English for agents and logs reaches words a person reads by way of said", null),
         ("string said = Kind.Failed.ToString(); Words w = said;", "Kind.Failed.ToString(), an enum's value named in English, reaches words a person reads by way of said", null),
         ("string[] listed = [name, \"Open every file\"]; ListBox l = new() { ItemsSource = listed };", "\"Open every file\" reaches words a person reads by way of listed", null),
@@ -142,6 +145,10 @@ public class UnextractedWordsTests
             public class Button : Avalonia.AvaloniaObject { public static readonly Avalonia.AvaloniaProperty ContentProperty = new(); public object? Content { get; set; } }
             public class ListBox : Avalonia.AvaloniaObject { public System.Collections.IEnumerable? ItemsSource { get; set; } }
             public static class ToolTip { public static void SetTip(Avalonia.AvaloniaObject control, object? tip) { } }
+        }
+        namespace Avalonia.Automation.Peers
+        {
+            public abstract class AutomationPeer { protected virtual string? GetNameCore() => null; }
         }
         namespace Passenger.Core
         {

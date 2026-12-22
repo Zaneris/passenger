@@ -279,8 +279,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             quiet.Say(QuietSaid());
             past.Say(PastSaid());
             string? before = recalled.Said;
-            recalled.Say(RecalledSaid());
-            if (recalled.Said is { } now && now != before)
+            Words? now = RecalledSaid();
+            recalled.Say(now);
+            if (recalled.Said is { } shown && shown != before)
             {
                 Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(now, Urgency.Polite, recalled);
             }

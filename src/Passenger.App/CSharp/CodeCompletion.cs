@@ -206,14 +206,14 @@ internal sealed partial class CodeCompletion
             hearing.Tell(Said, moving ? Urgency.Assertive : Urgency.Polite);
         }
 
-        string Said()
+        Words Said()
         {
             if (completion.Selected is not { } row)
             {
-                return string.Empty;
+                return Words.Verbatim(string.Empty);
             }
             Words said = PopupPlacement.Chosen(Words.Verbatim(row.Item.Label), KindWords(row.Item), completion.ChosenAt, completion.Rows.Count);
-            return (opening ? AssistWords.CompletionTold(said) : said).Shown;
+            return opening ? AssistWords.CompletionTold(said) : said;
         }
     }
 
@@ -245,7 +245,7 @@ internal sealed partial class CodeCompletion
             return;
         }
         documentationAsked = null;
-        popups.Tell(CardHolds ? itemCard.Text : AssistWords.NoDocumentationFor(Words.Verbatim(item.Label)).Shown, Urgency.Polite, itemCard);
+        popups.Tell(CardHolds ? itemCard.Text : AssistWords.NoDocumentationFor(Words.Verbatim(item.Label)), Urgency.Polite, itemCard);
     }
 
     /// <summary>What a kind of item is called, said after its name.</summary>
@@ -1212,7 +1212,7 @@ internal sealed partial class CodeCompletion
         popups.HideBeside(itemCard);
         if (shown && !committed)
         {
-            popups.Tell("Completion closed", Urgency.Polite, completion);
+            popups.Tell(AssistWords.CompletionClosed, Urgency.Polite, completion);
         }
         Closed?.Invoke(this, EventArgs.Empty);
     }

@@ -9,8 +9,8 @@ namespace Passenger.Tests;
 
 /// <summary>English a window shows in the pseudo-locale, where every word of Passenger's reads accented and bracketed: a
 /// word outside brackets, of plain letters, that Passenger's own English says somewhere (a word of a .resx under src/), in
-/// what a window shows (a text, a tip, a field's placeholder, an accessible name, a tree's row as a screen reader hears
-/// it, a list's items), but for code (an editor's, or words in the code's font), what a person typed, a path, a file's
+/// what a window shows (a text, a tip, a field's placeholder, an accessible name, a list's items) and what a screen reader
+/// hears of it (each control's name, help and status, a tree's row's among them; what the window tells), but for code (an editor's, or words in the code's font), what a person typed, a path, a file's
 /// name, an identifier, a word in capitals (an acronym, initials, a placeholder) and names given as names (a folder's, its
 /// Git history's, a product's), each taken out before the words are read wherever it stands whole, never inside a longer
 /// word or number.</summary>
@@ -34,14 +34,28 @@ internal sealed partial class PseudoEnglish
         }
     }
 
-    /// <summary>Reads everything <paramref name="within"/> shows, each finding named by <paramref name="where"/>.</summary>
-    public void Read(string where, Visual within)
+    /// <summary>Reads everything <paramref name="within"/> shows, each finding named by <paramref name="where"/>, the names of
+    /// <paramref name="here"/> taken as names there alone.</summary>
+    public void Read(string where, Visual within, params IEnumerable<string> here)
     {
+        string[] apart = [.. here];
         foreach ((Control control, string what, string text) in Shown(within))
+        {
+            if (English(apart.Aggregate(text, WithoutWhole)) is { Length: > 0 } english && told.Add(text))
+            {
+                Found.Add($"{where}: {control.GetType().Name} {control.Name} {what} \"{text}\" ({english})");
+            }
+        }
+    }
+
+    /// <summary>Reads words a screen reader was told (<see cref="Passenger.App.Announcer"/>), which no window shows.</summary>
+    public void Hear(IEnumerable<string> words)
+    {
+        foreach (string text in words)
         {
             if (English(text) is { Length: > 0 } english && told.Add(text))
             {
-                Found.Add($"{where}: {control.GetType().Name} {control.Name} {what} \"{text}\" ({english})");
+                Found.Add($"Told a screen reader: \"{text}\" ({english})");
             }
         }
     }
@@ -97,8 +111,7 @@ internal sealed partial class PseudoEnglish
     {
         foreach (Control control in within.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible && c.Bounds.Width > 0))
         {
-            if (control.FindAncestorOfType<Passenger.Editor.CodeEditor>(includeSelf: true) is not null
-                || control.TryFindResource(Passenger.Editor.CodeFonts.Key, out object? code) && Equals(code, Avalonia.Controls.Documents.TextElement.GetFontFamily(control)))
+            if (control.FindAncestorOfType<Passenger.Editor.CodeEditor>(includeSelf: true) is not null || IsCode(control))
             {
                 continue;
             }
@@ -118,10 +131,15 @@ internal sealed partial class PseudoEnglish
             {
                 yield return (control, "name", name);
             }
-            if (control is ListBoxItem && ItemsControl.ItemsControlFromItemContainer(control) is Passenger.App.TreeList
-                && Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(control).GetName() is { Length: > 0 } heard)
+            Avalonia.Automation.Peers.AutomationPeer peer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(control);
+            foreach ((string what, string? heard) in ((string, string?)[])[("name", peer.GetName()), ("help", peer.GetHelpText()), ("status", peer.GetItemStatus())])
             {
-                yield return (control, "row as a reader hears it", heard);
+                if (heard is { Length: > 0 })
+                {
+                    // A row is heard by all it shows, its code among them (a live template's abbreviation).
+                    yield return (control, $"{what} as a reader hears it", control.GetVisualDescendants().OfType<TextBlock>().Where(IsCode)
+                        .Aggregate(heard, (rest, code) => code.Text is { Length: > 0 } written ? WithoutWhole(rest, written) : rest));
+                }
             }
             if (control is ItemsControl { ItemsSource: IEnumerable<string> items })
             {
@@ -132,6 +150,10 @@ internal sealed partial class PseudoEnglish
             }
         }
     }
+
+    /// <summary>Whether a control draws its text in the code's font.</summary>
+    private static bool IsCode(Control control) =>
+        control.TryFindResource(Passenger.Editor.CodeFonts.Key, out object? code) && Equals(code, Avalonia.Controls.Documents.TextElement.GetFontFamily(control));
 
     /// <summary>Text outside the brackets the pseudo-locale says Passenger's words in, nested ones counted.</summary>
     private static string Outside(string text)

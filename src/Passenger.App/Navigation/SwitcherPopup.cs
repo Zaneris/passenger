@@ -109,8 +109,8 @@ public sealed class SwitcherPopup : SearchPopup<SwitcherRow>
         {
             return;
         }
-        string choice = PopupPlacement.Chosen(Words.Verbatim(row.Name), Words.Verbatim(row.Said), Chosen(), Rows.Count).Shown;
-        announcer.Tell(told ? choice : $"{Title.Shown}, {choice}", urgency, this);
+        Words choice = PopupPlacement.Chosen(Words.Verbatim(row.Name), Words.Verbatim(row.Said), Chosen(), Rows.Count);
+        announcer.Tell(told ? choice : Clauses.Beside(Title, choice), urgency, this);
         told = true;
     }
 

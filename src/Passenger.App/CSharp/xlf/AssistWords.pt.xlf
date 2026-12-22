@@ -3177,6 +3177,11 @@ Renomear para {name} mesmo assim, deixando {count, plural, one {o local como est
         <target state="translated" state-qualifier="leveraged-mt">{words}, item {at, number} de {count, number}</target>
         <note>A list's chosen item as a screen reader is told it; {words} the item, {at} its place from one, {count} how many there are.</note>
       </trans-unit>
+      <trans-unit id="CompletionClosed">
+        <source>Completion closed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Autocompletar fechado</target>
+        <note>What a screen reader is told as the completion list goes away with nothing taken from it.</note>
+      </trans-unit>
       <trans-unit id="ListCounted">
         <source>{count, plural, one {# item} other {# items}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# item} many {# de itens} other {# itens}}</target>

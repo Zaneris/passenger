@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App;
@@ -37,6 +38,7 @@ public sealed class LiveText : TextBlock
 /// keys (a notification, an agent's question), a popup at the code (<see cref="CSharp.PopupPlacement.Tell"/>). Words told
 /// within a moment are gathered and heard once each, the most
 /// urgent way they were told, in the order told; a stage that changes only its numbers (a progress tick) is not heard.
+/// It takes Words, never a string, so words written in the code for a reader alone, which no window shows, fail the build.
 /// Each is heard through the window's one announcing region, a live region its words are put in, whose name change
 /// Avalonia's bridges turn into the system's own: UI Automation's LiveRegionChanged on Windows, AXLiveRegionChanged with an
 /// announcement on macOS; on Linux its AT-SPI bridge sends only the region's new name, as a property change. UI thread
@@ -63,11 +65,11 @@ public sealed class Announcer
         VerticalAlignment = VerticalAlignment.Bottom,
     };
 
-    private readonly List<(string Words, Urgency Urgency, object? About)> told = [];
+    private readonly List<(Words Words, Urgency Urgency, object? About)> told = [];
     private readonly Debounce later;
 
     /// <summary>What changed by itself and has yet to stand, and what asks its words once it has.</summary>
-    private (Func<string?> Words, object About)? changed;
+    private (Func<Words?> Words, object About)? changed;
     private readonly Debounce stood;
 
     /// <summary>The last stage heard with its numbers left out, which a tick of it is not heard against.</summary>
@@ -91,7 +93,7 @@ public sealed class Announcer
         }, unheld: "what a screen reader is told draws nothing");
         stood = new Debounce(Standing, () =>
         {
-            (Func<string?> Words, object About)? now = changed;
+            (Func<Words?> Words, object About)? now = changed;
             changed = null;
             Tell(now?.Words(), Urgency.Polite, now?.About);
             return Task.CompletedTask;
@@ -128,10 +130,10 @@ public sealed class Announcer
     /// <summary>Tells the person <paramref name="words"/>, heard within a moment unless said already then. Words
     /// <paramref name="about"/> one thing that changes (a list's choice) stand in place of those told of it and not yet
     /// heard, so only how it stands is heard.</summary>
-    public void Tell(string? words, Urgency urgency, object? about = null)
+    public void Tell(Words? words, Urgency urgency, object? about = null)
     {
         UiThread.Check();
-        if (string.IsNullOrWhiteSpace(words))
+        if (words is null || string.IsNullOrWhiteSpace(words.Shown))
         {
             return;
         }
@@ -157,7 +159,7 @@ public sealed class Announcer
     /// <summary>Tells what changed by itself <paramref name="about"/> one thing (rows that joined an open list) once it has
     /// stood a moment, by its <paramref name="words"/> then, null for nothing to tell any more; words told of it meanwhile
     /// (the person moved in the list) stand in its place.</summary>
-    public void TellOnceStood(Func<string?> words, object about)
+    public void TellOnceStood(Func<Words?> words, object about)
     {
         UiThread.Check();
         changed = (words, about);
@@ -165,9 +167,9 @@ public sealed class Announcer
     }
 
     /// <summary>Tells a work's stage, unless it is the stage heard last with only its numbers changed.</summary>
-    public void TellStage(string stage)
+    public void TellStage(Words stage)
     {
-        string shape = string.Concat(stage.Where(c => !char.IsAsciiDigit(c)));
+        string shape = string.Concat(stage.Shown.Where(c => !char.IsAsciiDigit(c)));
         if (stageHeard == shape)
         {
             return;
@@ -180,7 +182,7 @@ public sealed class Announcer
     public static void TellOpened(Window opened)
     {
         string? words = AutomationProperties.GetHelpText(opened);
-        Of(opened.Owner as TopLevel)?.Tell(string.IsNullOrWhiteSpace(words) ? opened.Title : $"{opened.Title}. {words}", Urgency.Polite);
+        Of(opened.Owner as TopLevel)?.Tell(string.IsNullOrWhiteSpace(words) ? opened.Title : Words.Joined(". ", opened.Title ?? string.Empty, words), Urgency.Polite);
     }
 
     /// <summary>Words heard, or told and still gathered, in the language before, which none reads any more.</summary>
@@ -195,8 +197,9 @@ public sealed class Announcer
     private void Hear()
     {
         List<(string Words, Urgency Urgency)> heard = [];
-        foreach ((string words, Urgency urgency, _) in told)
+        foreach ((Words said, Urgency urgency, _) in told)
         {
+            string words = said.Shown;
             int same = heard.FindIndex(h => h.Words == words);
             if (same < 0)
             {

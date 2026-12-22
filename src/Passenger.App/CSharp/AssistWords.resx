@@ -2543,6 +2543,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>{words}, item {at, number} of {count, number}</value>
     <comment>A list's chosen item as a screen reader is told it; {words} the item, {at} its place from one, {count} how many there are.</comment>
   </data>
+  <data name="CompletionClosed" xml:space="preserve">
+    <value>Completion closed</value>
+    <comment>What a screen reader is told as the completion list goes away with nothing taken from it.</comment>
+  </data>
   <data name="ListCounted" xml:space="preserve">
     <value>{count, plural, one {# item} other {# items}}</value>
     <comment>What a screen reader is told of an open list once more rows have joined it by themselves, its chosen item told before: how many it has now.</comment>

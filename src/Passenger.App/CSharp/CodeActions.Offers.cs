@@ -237,7 +237,7 @@ internal sealed partial class CodeActions
             if (listed.Count == 0 && coming is not null)
             {
                 // A list of no rows yet is heard by what it says is coming.
-                popups.Tell(coming.Shown, Urgency.Polite, popup);
+                popups.Tell(coming, Urgency.Polite, popup);
             }
             if (later is not null)
             {

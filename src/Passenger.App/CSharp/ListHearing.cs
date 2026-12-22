@@ -1,3 +1,5 @@
+using Passenger.Core;
+
 namespace Passenger.App.CSharp;
 
 /// <summary>What a screen reader hears of a list open at the code, the one rule for completion's and every list of choices:
@@ -8,13 +10,13 @@ namespace Passenger.App.CSharp;
 internal sealed class ListHearing(PopupPlacement popups, object list, Func<int> count)
 {
     /// <summary>The choice as it was last told, asked again where its rows change before it is heard.</summary>
-    private (Func<string> Words, Urgency Urgency)? told;
+    private (Func<Words> Words, Urgency Urgency)? told;
 
     /// <summary>How many rows the person knows of.</summary>
     private int known;
 
     /// <summary>Tells the list's choice.</summary>
-    public void Tell(Func<string> choice, Urgency urgency)
+    public void Tell(Func<Words> choice, Urgency urgency)
     {
         told = (choice, urgency);
         known = count();
@@ -38,7 +40,7 @@ internal sealed class ListHearing(PopupPlacement popups, object list, Func<int> 
         }
     }
 
-    private string? Counted()
+    private Words? Counted()
     {
         int now = count();
         if (now == 0 || now == known)
@@ -46,6 +48,6 @@ internal sealed class ListHearing(PopupPlacement popups, object list, Func<int> 
             return null;
         }
         known = now;
-        return AssistWords.ListCounted(now).Shown;
+        return AssistWords.ListCounted(now);
     }
 }

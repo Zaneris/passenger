@@ -33,7 +33,7 @@ public partial class MainWindow
         }
         else if (bar.Bar.IsKeyboardFocusWithin)
         {
-            announcer.Tell(NavigationBar.Said.Shown, Urgency.Polite, regionTold);
+            announcer.Tell(NavigationBar.Said, Urgency.Polite, regionTold);
         }
     }
 

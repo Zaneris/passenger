@@ -788,7 +788,7 @@ public partial class FindBar : UserControl
         told = said;
         toldOf = shown.Document.Snapshot;
         ShownWords.Set(Count, TextBlock.TextProperty, said);
-        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said.Shown, urgency);
+        Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(said, urgency);
     }
 
     /// <summary>What Replace All came to while it stands, or null once the text it left is no longer the one shown.</summary>
