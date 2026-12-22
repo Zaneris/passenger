@@ -148,7 +148,8 @@ holds a rule, its failure names the way through, so the line here says the rule 
   Marketplace. A control drawing its own colours reads `Tokens.Brush`/`Find` as it draws and follows `Tokens.Follow`,
   its words' family `TextElement.GetFontFamily`, never a named one; the typefaces are `WindowFonts.Key` and
   `CodeFonts.Key`, the code's size `AppSettings.CodeSize()`, never `EditorFontSize`; no access keys; no font is carried
-  for a language's script, and a language no installed face draws (`ScriptFonts.Lacking`) is never in force.
+  for a language's script, and a language no installed face draws (`ScriptFonts.Lacking`) is never in force. The forms of letters languages
+  share follow the language in force alone (`UiLanguage.Letters`, `LetterForms`), never a culture named beside them.
   UiRulesTests fails a colour or non-zero CornerRadius outside `Theme/`, an unmapped Fluent key
   (`Theme/FluentKeys.axaml`) and a colour short of WCAG AA on what Tokens.axaml says it is read on.
 - **Words a person reads come from resources**: a `.resx` beside its home class makes them `Words` (`.Shown` for the
