@@ -556,7 +556,8 @@ pointer's "never" is a rule.
   explicit test runs only where named (`TestController.Choice.Named`).
 - **The rest.** `Packages` is every package change's one path, one command of Undo and one Local History set over its
   own files (`LocalHistory.Over`, never `During`); `CentralWrites` under central package management, never dotnet add
-  package; credentials only to their host, by URL, never name (`FeedCredentialHosts`), the Windows account only through
+  package; a package a project is pinned to moves by its central version alone (`FolderPackages.MoveCentralAsync`); the
+  projects a change reaches (`ReachedAsync`) are restored together, locked mode off for that restore alone (`LockUse`); credentials only to their host, by URL, never name (`FeedCredentialHosts`), the Windows account only through
   `FeedClient.SignInAsync`, sign-ins and refusals through `FeedSignIns`; a nuget.config read only past
   `NuGetSettings.RefuseTooDeep`; what a package brings in vulnerable `BroughtVulnerabilities` (`TransitiveFix.Of`,
   `NuGetView.WithBrought`). `SolutionEdits`/`ProjectEdits` change files as text, never `dotnet sln`/`add reference`;
