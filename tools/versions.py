@@ -2,10 +2,10 @@
 """Every pin of the repository read where it lives (a supported program's in tools/supported-versions.json), against the
 newest release on the channel it follows, asked of its maker's own data: nuget.org, npm, crates.io and Unity's registry,
 GitHub for actions, Vim, Docker and Godot, .NET's, Node.js's and Unity's release indexes, each image's registry, Google's
-Android repository and Rust's channel. A pre-release pin is said to have left its channel once its line is released. tools/versions.json holds the holds (why, the
-day last reasoned, which --check takes for 60 days, and the version held below, the line followed or the pin gone with)
-and the upstream fixes the repository waits on, each said as it ships; each ecosystem's advisories are asked of every
-pinned version, which --check fails on through any hold (#3002).
+Android repository and Rust's channel. A pre-release pin has left its channel once its line is released. tools/versions.json
+says each hold (why, the day last reasoned, taken for 60 days, and the version held below, the line followed, the pin gone
+with or the release of Passenger's waited for) and each upstream fix waited on, said as it ships; each ecosystem's
+advisories are asked of every pinned version, which --check fails on through any hold (#3002).
     just versions            # the table: each pin, where it lives, its newest, and whether it is held and why
     just versions --check    # fails on a newer release no hold covers, an expired hold, a known vulnerability
     just versions --pins     # the pins alone, where each lives, asking nothing (ToolsRulesTests reads them)"""
@@ -619,6 +619,14 @@ def held(pin, best, holds, today, newest_of):
     return None, ""
 
 
+def lifted(holds):
+    """The holds kept until right after a release of Passenger's own (after) that is out: each is to be lifted and its pin
+    moved, which a line it follows would otherwise call newest for ever."""
+    waiting = [hold for hold in holds if "after" in hold]
+    out = version_key(github("repos/Zaneris/passenger/releases/latest")["tag_name"].lstrip("v")) if waiting else None
+    return [hold for hold in waiting if out >= version_key(hold["after"])]
+
+
 def main(arguments):
     global TOKEN
     listed = pins()
@@ -673,9 +681,12 @@ def main(arguments):
     if "advisories" in vulnerable:
         rows.append(("advisories", "", "", vulnerable["advisories"][0], ""))
         failing.append(None)
+    ended = lifted(holds)
     for hold in holds:
-        if not any(p.name == hold["pin"] for p in listed):
-            rows.append((hold["pin"], "", "", "a hold on no pin the tool reads: take it out", "tools/versions.json"))
+        word = ("a hold on no pin the tool reads: take it out" if not any(p.name == hold["pin"] for p in listed)
+                else f"a hold until right after {hold['after']}, which is out: move the pin and take it out" if hold in ended else None)
+        if word:
+            rows.append((hold["pin"], "", "", word, "tools/versions.json"))
             failing.append(None)
     widths = [max(len(r[i]) for r in rows) for i in range(3)]
     for row in sorted(rows):
@@ -683,7 +694,7 @@ def main(arguments):
     if failing:
         print("to look at:")
         for row in sorted(r for r in rows if any(p is not None and p.name == r[0] for p in failing) or r[0] == "advisories"
-                          or r[3].startswith("a hold on no pin")):
+                          or r[3].startswith("a hold ")):
             print(f"  {row[0]}: {row[1]} -> {row[2] or '?'}: {row[3]} ({row[4]})")
     for entry, word in upstream(data["upstream"]):
         print(f"upstream {entry['item']}: {word} ({entry['for']})")

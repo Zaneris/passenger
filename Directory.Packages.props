@@ -11,7 +11,7 @@
          reaches nuget.org for them. -->
     <AvaloniaTemplatesVersion>12.2.2</AvaloniaTemplatesVersion>
     <!-- Avalonia 11's last release, for the previewer's test of an app still on it (tests/AvaloniaGraphs). -->
-    <AvaloniaOlderVersion>11.3.23</AvaloniaOlderVersion>
+    <AvaloniaOlderVersion>11.3.24</AvaloniaOlderVersion>
     <!-- The first Avalonia 12, which Passenger's hooks into an Avalonia app are compiled against (src/AvaloniaHooks.props),
          so they call nothing an app on any Avalonia 12 lacks. -->
     <AvaloniaOldestVersion>12.0.0</AvaloniaOldestVersion>

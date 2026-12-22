@@ -1,5 +1,5 @@
 {
-  "$comment": "tools/versions.py's holds and upstream fixes. A hold names a pin as just versions --pins names it, why it stays, the day that was last reasoned (just versions --check fails 60 days after), and either the version it holds below (a release at or past it ends the hold) or the line it follows (its newest is asked within it). An upstream item is an issue or pull request a workaround of the repository waits on, with what it is for, and, where a package carries the fix, the package and the version taken, whose build commit a merged fix is looked for in; one whose workaround is gone says when and what showed it (done), and is asked no more.",
+  "$comment": "tools/versions.py's holds and upstream fixes. A hold names a pin as just versions --pins names it, why it stays, the day that was last reasoned (just versions --check fails 60 days after), and either the version it holds below (a release at or past it ends the hold) or the line it follows (its newest is asked within it); one kept only until right after a release of Passenger's names it (after), and just versions --check fails once that release is out. An upstream item is an issue or pull request a workaround of the repository waits on, with what it is for, and, where a package carries the fix, the package and the version taken, whose build commit a merged fix is looked for in; one whose workaround is gone says when and what showed it (done), and is asked no more.",
   "holds": [
     {
       "pin": "nuget:Avalonia (AvaloniaOlderVersion)",
@@ -301,6 +301,13 @@
         "pin": "dotnet:sdk",
         "newest": "11.0.101"
       }
+    },
+    {
+      "pin": "nuget:Microsoft.Diagnostics.NETCore.Client",
+      "why": "0.2.756701, published on 2026-12-22 as 0.5.9 was being prepared, waits for the move right after 0.5.9, which needs nothing of it: the debugger's attach and the profiler's recording keep the 0.2.750501 their tests ran on; held below 0.3.0, so a later 0.2 build waits with it",
+      "reasoned": "2026-12-22",
+      "below": "0.3.0",
+      "after": "0.5.9"
     },
     {
       "pin": "nuget:Microsoft.Build",
