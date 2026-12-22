@@ -1544,7 +1544,7 @@ public partial class MainWindow : IdeWindow
     {
         string? named = FolderNamed;
         OpenDocument? shown = Editors.ShownInMain;
-        Words? file = shown is null ? null : shown.OfNoFile ? Words.Verbatim(shown.Title) : Editors.NameOf(shown);
+        Words? file = shown is null ? null : shown.OfNoFile ? shown.Titled : Editors.NameOf(shown);
         this[ShownWords.TitleProperty] = file is null ? named is null ? Passenger.App.Welcome.WelcomeWords.WelcomeTitle : Words.Verbatim(named)
             : named is null ? file : WindowWords.TitleWithFile(Words.Verbatim(named), file);
         FollowInDiscord();

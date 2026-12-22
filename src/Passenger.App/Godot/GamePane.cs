@@ -50,12 +50,12 @@ public sealed partial class GamePane : Border, IOwnKeys
     private readonly Banner stoppedBanner = Banner.Wrapping();
     private readonly Image stoppedPicture = new() { Stretch = Avalonia.Media.Stretch.Uniform };
 
-    public GamePane(string empty)
+    public GamePane(Words empty)
     {
         Focusable = true;
         // A control draws nothing without one, so the pointer over the game would pass through to what lies under the pane.
         Background = Avalonia.Media.Brushes.Transparent;
-        words = new EmptyState { Text = empty };
+        words = new EmptyState(empty);
         content.Children.Add(words);
         stoppedView.Children.Add(stoppedBanner);
         stoppedView.Children.Add(stoppedPicture);
@@ -80,7 +80,7 @@ public sealed partial class GamePane : Border, IOwnKeys
     }
 
     /// <summary>What it says while it holds no game and none was refused it.</summary>
-    public string Empty { get; set; }
+    public Words Empty { get; set; }
 
     /// <summary>What it says now, while it holds no game; null while one draws over it.</summary>
     public string? Said => words.IsVisible ? words.Text : null;
@@ -112,12 +112,12 @@ public sealed partial class GamePane : Border, IOwnKeys
     }
 
     /// <summary>Says why a game draws in a window of its own, where one asked for this was refused it.</summary>
-    public void Refused(string why)
+    public void Refused(Words why)
     {
         UiThread.Check();
         if (game is null)
         {
-            words.Text = why;
+            words.Say(why);
             words.IsVisible = true;
         }
     }
@@ -438,7 +438,7 @@ public sealed partial class GamePane : Border, IOwnKeys
         game = null;
         window = 0;
         held = null;
-        words.Text = Empty;
+        words.Say(Empty);
         words.IsVisible = true;
     }
 

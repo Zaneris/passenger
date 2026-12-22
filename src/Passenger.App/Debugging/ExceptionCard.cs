@@ -42,7 +42,7 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
     private readonly Words thrown;
 
     /// <summary>The method whose catch takes the exception, null where none does or none is known.</summary>
-    private readonly string? caughtIn;
+    private readonly Words? caughtIn;
 
     /// <summary>The catch's place as a stack frame of it reads, found as a frame's is (<see cref="ConsoleLinks"/>), so the
     /// method named a link to it; null where the debugger could not place the catch.</summary>
@@ -94,10 +94,11 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         actions.Children.Add(CloseLink);
         thrown = DebugController.Thrown(exception);
         ShownWords.Set(thrownRow, ToolTip.TipProperty, Words.Verbatim(DebugController.FullType(exception)));
-        caughtIn = exception.CaughtIn is { } catches ? catches.MethodWords?.Said.Shown ?? catches.Method : null;
+        caughtIn = exception.CaughtIn is { } catches ? catches.MethodWords?.Said ?? Words.Verbatim(catches.Method) : null;
         caughtFrame = exception.CaughtIn is { Path: { } path, Line: { } line } caught ? string.Create(CultureInfo.InvariantCulture, $"   at {caught.Method}() in {path}:line {line}") : null;
         rest.Children.Add(thrownRow);
         ShowThrown();
+        ShownWords.Follow(this, ShowThrown);
         for (DapExceptionDetails? inner = details?.InnerException?.FirstOrDefault(); inner is not null; inner = inner.InnerException?.FirstOrDefault())
         {
             rest.Children.Add(Caption(DebuggingWords.InnerExceptionCaption));
@@ -237,7 +238,8 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
     {
         thrownRow.Children.Clear();
         string said = thrown.Shown;
-        int at = caughtIn is { Length: > 0 } method ? said.IndexOf(method, StringComparison.Ordinal) : -1;
+        string method = caughtIn?.Shown ?? string.Empty;
+        int at = method.Length > 0 ? said.IndexOf(method, StringComparison.Ordinal) : -1;
         if (at < 0 || caughtFrame is null || links.In(caughtFrame).FirstOrDefault(l => l.Target is FileLink) is not { Target: FileLink file } place)
         {
             TextBlock words = new WrappingWords { Classes = { StyleClasses.Error } };
@@ -248,7 +250,7 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         Button link = new()
         {
             Classes = { StyleClasses.Link },
-            Content = new WrappingWords { Text = caughtIn },
+            Content = new WrappingWords { Text = method },
             HorizontalAlignment = HorizontalAlignment.Left,
         };
         ShownWords.Set(link, ToolTip.TipProperty, Words.Verbatim(caughtFrame.Substring(place.Start, place.Length)));
@@ -260,7 +262,7 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         thrownRow.Children.Add(new WrapPanel
         {
             Orientation = Orientation.Horizontal,
-            Children = { Thrown(said[..at]), link, Thrown(said[(at + caughtIn!.Length)..]) },
+            Children = { Thrown(said[..at]), link, Thrown(said[(at + method.Length)..]) },
         });
     }
 

@@ -661,8 +661,11 @@ public sealed class TelemetryView : IDisposable
     private static List<(Words, Control)> Events(JsonElement data, bool thrownShown) => [.. AspireJson.Array(data, "events")
         .Where(item => item.ValueKind == JsonValueKind.Object)
         .Select(item => (Words.Verbatim(JsonMembers.Value(item, "name") is { ValueKind: JsonValueKind.String } name ? name.GetString() ?? string.Empty : string.Empty),
-            (Control)DetailsTables.Words(Words.Verbatim(string.Join('\n', ((string?[])[Nanoseconds(item, "timeUnixNano") is { } at ? Moments.Words(at, MomentParts.Exact).Shown : null])
-                .OfType<string>().Concat(Pairs(item, thrownShown ? StackTrace : null)))), code: true)))];
+            (Control)DetailsTables.Words(EventWords(Nanoseconds(item, "timeUnixNano"), string.Join('\n', Pairs(item, thrownShown ? StackTrace : null))), code: true)))];
+
+    /// <summary>When an event came, over the attributes it was written with, each where it has any.</summary>
+    private static Words EventWords(DateTimeOffset? at, string pairs) => at is not { } came ? Words.Verbatim(pairs)
+        : pairs.Length == 0 ? Moments.Words(came, MomentParts.Exact) : Clauses.Below(Moments.Words(came, MomentParts.Exact), Words.Verbatim(pairs));
 
     /// <summary>The attribute OpenTelemetry writes an exception's stack trace in, .NET's ToString of it.</summary>
     private const string StackTrace = "exception.stacktrace";

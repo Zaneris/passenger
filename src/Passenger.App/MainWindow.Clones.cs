@@ -291,7 +291,7 @@ public partial class MainWindow
         });
         string leftTitle = left.Shown(Folder);
         string rightTitle = right.Shown(Folder);
-        string title = WindowWords.ClonesCompared(Path.GetFileName(left.Path), Line(left), Path.GetFileName(right.Path), Line(right)).Shown;
+        Words title = WindowWords.ClonesCompared(Path.GetFileName(left.Path), Line(left), Path.GetFileName(right.Path), Line(right));
         ShowDiff(new DiffContent(title, $"clones\n{leftTitle}\n{rightTitle}", right.Path, null,
             () => Diffs.ForFile(title, diff, mine, null, (Words.Verbatim(leftTitle), Words.Verbatim(rightTitle)), left.Path, right.Path, (null, null))));
     }

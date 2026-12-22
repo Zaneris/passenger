@@ -53,6 +53,7 @@ public sealed class LiveTemplatesPane : ListPane
         RestoreButton = ToolButtons.Of(IconKeys.Rollback, SettingsWords.RestoreDefault, () => Restore());
         ReusedRows.Use(list, RowView);
         list.SelectionChanged += (_, _) => ShowChosen();
+        ShownWords.Follow(this, ShowChosen);
 
         ShortcutBox = new TextBox();
         DescriptionBox = new TextBox();

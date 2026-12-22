@@ -59,6 +59,12 @@ public sealed class Timeline : Control, IOwnKeys
         stretch = new Stretch(this) { IsHitTestVisible = false };
         VisualChildren.Add(stretch);
         Tokens.Follow(this, Restyle);
+        // Its lanes' names and ticks, drawn again.
+        ShownWords.Follow(this, () =>
+        {
+            Called();
+            Restyle();
+        });
         axis.Zoomed += (_, _) =>
         {
             tipped = null;
@@ -78,25 +84,6 @@ public sealed class Timeline : Control, IOwnKeys
                 e.Handled = true;
             }
         });
-    }
-
-    /// <summary>Its lanes' names and ticks drawn again in the language put in force, while it is shown.</summary>
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        UiLanguage.Changed += FollowLanguage;
-    }
-
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        UiLanguage.Changed -= FollowLanguage;
-        base.OnDetachedFromVisualTree(e);
-    }
-
-    private void FollowLanguage(object? sender, EventArgs e)
-    {
-        Called();
-        Restyle();
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

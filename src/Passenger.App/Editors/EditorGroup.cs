@@ -710,7 +710,7 @@ public sealed class EditorGroup : DockPanel
         // Its decorations are the file's, which every editor showing it reads.
         Editor.Show(document.Text, selections, scroll, document.SoftWrap, document.Decorations);
         Editor.Highlighter = document.Highlighter;
-        AutomationProperties.SetName(Editor, document.Title);
+        ShownWords.SetName(Editor, document.Titled);
         Gutter.Show(document);
         FollowReadOnly(document);
         ShowBanner(document);
@@ -761,7 +761,7 @@ public sealed class EditorGroup : DockPanel
             tables.Refused += (_, why) => area.Refuse(why);
         }
         tables.Show(file);
-        AutomationProperties.SetName(tables.View, document.Title);
+        ShownWords.SetName(tables.View, document.Titled);
     }
 
     /// <summary>The page of a Godot project over its project.godot's editor (its bar whichever shows), or none for any other file.</summary>
@@ -1076,14 +1076,13 @@ public sealed class EditorGroup : DockPanel
         void Paint(EditorTab tab)
         {
             OpenDocument document = tab.Document;
-            // A tool window's tab says its window's words, again as the language changes.
-            ShownWords.Set(name, TextBlock.TextProperty, document.Tool?.Window.Title ?? Words.Verbatim(document.Title));
+            ShownWords.Set(name, TextBlock.TextProperty, document.Titled);
             told.Text = area.ToldApart(document);
             told.IsVisible = told.Text is not null;
             icon.DataKey = document.IconKey;
             icon.ForegroundKey = document.IconBrushKey;
-            ShownWords.Set(border, ToolTip.TipProperty, document.Tool?.Window.Title ?? (document.DatabaseTab is not null ? Words.Verbatim(document.Title)
-                : document.Follows ? EditorWords.FollowsCommitChoice(Words.Verbatim(document.Path)) : Words.Verbatim(document.Path)));
+            ShownWords.Set(border, ToolTip.TipProperty, document.Tool is not null || document.DatabaseTab is not null ? document.Titled
+                : document.Follows ? EditorWords.FollowsCommitChoice(Words.Verbatim(document.Path)) : Words.Verbatim(document.Path));
             border.Classes.Set(StyleClasses.Follows, document.Follows);
             border.Classes.Set(StyleClasses.Modified, document.IsModified || document.HasPending);
             Database.DatabaseMark mark = area.MarkOf?.Invoke(document) ?? Database.DatabaseMark.None;

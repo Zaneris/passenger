@@ -361,7 +361,7 @@ public sealed class BreakpointPopup : UserControl
                 Spacing = Gaps.Wide,
                 Children =
                 {
-                    new TextBlock { Text = breakpoint.Location, Classes = { StyleClasses.PaneTitle } },
+                    new TextBlock { [ShownWords.TextProperty] = breakpoint.Named, Classes = { StyleClasses.PaneTitle } },
                     Properties,
                     DialogFooter.Row(DialogFooter.Listed(more, done), remove),
                 },

@@ -213,6 +213,25 @@ public sealed partial class SettingsDialog
             }, RowWords(action, shown), action.Id);
             keymapActions[action.Id] = listed;
         }
+        ShownWords.Follow(this, SortKeymap);
+    }
+
+    /// <summary>The actions' rows put in their names' order in the language now in force, on the page where it shows.</summary>
+    private void SortKeymap()
+    {
+        Option[] sorted = [.. options.Where(o => o.Action is not null).OrderBy(o => TitleOf(o.Action!).Shown, Collation.Shown)];
+        int next = 0;
+        for (int i = 0; i < options.Count; i++)
+        {
+            if (options[i].Action is not null)
+            {
+                options[i] = sorted[next++];
+            }
+        }
+        if (Page == KeymapPage)
+        {
+            ShowPage();
+        }
     }
 
     /// <summary>The keymap drop-down: another keymap shows its own shortcuts with the person's kept over it, and Reset

@@ -22,7 +22,7 @@ public partial class MainWindow
     private Godot.GamePane MakeGamePane()
     {
         Godot.GamePane pane = new(Refusals.NoGameInWindow(place: PlacePath.Of(Passenger.App.Run.RunConfigurations.Place, LaunchWords.StartsLabel),
-            keys: Actions.Shortcut(AppActions.GameKeys) ?? ActionTitles.GameKeys).Shown);
+            keys: Actions.Shortcut(AppActions.GameKeys) ?? ActionTitles.GameKeys));
         pane.KeysAsked += (_, _) => TakeKeysFromGame();
         // A layered game hears every key but those that take its keys back.
         pane.Keeps = e => AppActions.Keymap().ShortcutsFor(AppActions.KeysIn(AppActions.GameKeys))
@@ -66,7 +66,7 @@ public partial class MainWindow
             OperatingSystem.IsMacOS(), windows is not null, Godot.GameLayer.Hosts, GamePane.Game is { State: not LiveAppState.Ended } holding ? holding.Name : null);
         if (holds == Godot.GamePaneHolds.Nothing)
         {
-            GamePane.Refused((why ?? Refusals.GameNotEmbeddedHere).Shown);
+            GamePane.Refused(why ?? Refusals.GameNotEmbeddedHere);
             status.Text = Godot.GodotWording.DrawsInOwnWindow(plan.Name, why ?? Words.Verbatim(string.Empty));
             return plan;
         }

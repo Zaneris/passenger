@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Charts;
@@ -17,19 +16,8 @@ public sealed class ValueAxis : Control
     {
         this.chart = chart;
         Tokens.Follow(this, InvalidateVisual);
+        ShownWords.Follow(this, InvalidateVisual);
         chart.Scale.Changed += (_, _) => InvalidateVisual();
-    }
-
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        UiLanguage.Changed += LanguageChanged;
-    }
-
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        UiLanguage.Changed -= LanguageChanged;
-        base.OnDetachedFromVisualTree(e);
     }
 
     public override void Render(DrawingContext context)
@@ -40,6 +28,4 @@ public sealed class ValueAxis : Control
         double footAt = chart.TranslatePoint(new Point(0, foot), this)?.Y ?? foot;
         chart.Scale.DrawAxis(context, this, Tokens.Brush(this, ValueScale.Colour), right, topAt, footAt, Math.Max(1, right));
     }
-
-    private void LanguageChanged(object? sender, EventArgs e) => InvalidateVisual();
 }

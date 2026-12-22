@@ -5046,12 +5046,12 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>A diff's tab as the workspace names it: a diff of its file, never the file's own tab.</summary>
-    private string DiffNamed(OpenDocument tab) => $"diff of {Relative(tab.Path)} ({tab.Diff!.Shown.Title})";
+    private string DiffNamed(OpenDocument tab) => $"diff of {Relative(tab.Path)} ({tab.Diff!.Shown.Title.English})";
 
     /// <summary>The active tab as the workspace names it, with its caret: a file's at its path, a diff's as a diff of its
     /// file, any other tab of no file (a tool window's, a table's) by its title alone, naming no file.</summary>
     private string ActiveNamed(OpenDocument active, TextPosition caret) =>
-        active is { Diff: null, OfNoFile: true } ? $"{active.Title} (a tab of no file)"
+        active is { Diff: null, OfNoFile: true } ? $"{active.Titled.English} (a tab of no file)"
         : string.Create(CultureInfo.InvariantCulture, $"{(active.Diff is null ? Relative(active.Path) : DiffNamed(active))}:{caret.Line + 1}:{caret.Column + 1}");
 
     /// <summary>The workspace as it stands; with <paramref name="inside"/>, a folder or file, only the projects, run

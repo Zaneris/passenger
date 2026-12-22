@@ -583,7 +583,7 @@ public partial class MainWindow
         }
         if (vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Moved is { } moved)
         {
-            return show(SubmoduleDiff(path, moved, "HEAD", VcsWords.HeadAndYours(Path.GetFileName(path)).Shown, (Words.Verbatim("HEAD"), VcsWords.YourVersionReadOnly)));
+            return show(SubmoduleDiff(path, moved, "HEAD", VcsWords.HeadAndYours(Path.GetFileName(path)), (Words.Verbatim("HEAD"), VcsWords.YourVersionReadOnly)));
         }
         ModeChange? mode = vcs.Changes.FirstOrDefault(c => PathNames.Same(c.Path, path))?.Mode;
         if (await vcs.BinaryChangeAsync(path) is { } binary)
@@ -606,8 +606,8 @@ public partial class MainWindow
             diff = await BackgroundWork.Run(() => FileDiff.Compare(head ?? string.Empty, text));
         }
         diff = diff.StoringBreaksAlike(await breaksAlike);
-        string[] besides = [.. new[] { (await encoding)?.Shown, mode?.Said.Shown }.OfType<string>()];
-        return show(LocalDiff(path, open, mine, diff, "HEAD", note: besides.Length == 0 ? null : string.Join("; ", besides), again: () => ShowDiffAsync(path), noFile: noFile,
+        Words[] besides = [.. new[] { await encoding, mode?.Said }.OfType<Words>()];
+        return show(LocalDiff(path, open, mine, diff, "HEAD", note: besides.Length == 0 ? null : besides.Aggregate((first, then) => Clauses.Then(first, then)), again: () => ShowDiffAsync(path), noFile: noFile,
             leftPlace: noFile == MergeSide.Left ? null : VersionPlace("HEAD", path)));
     }
 
@@ -625,7 +625,7 @@ public partial class MainWindow
 
     /// <summary>A version's text (the last commit's, a branch's, a revision's), or another file's (Compare With, named by
     /// <paramref name="other"/>), beside the file's where Settings opens diffs (<see cref="LocalDiff"/>).</summary>
-    private IDiffHost OpenLocalDiff(string path, OpenDocument? open, TextDocument mine, FileDiff diff, string version, string? other = null, string? note = null,
+    private IDiffHost OpenLocalDiff(string path, OpenDocument? open, TextDocument mine, FileDiff diff, string version, string? other = null, Words? note = null,
         Func<Task<IDiffHost?>>? again = null, MergeSide? noFile = null, string? leftPlace = null) =>
         ShowDiff(LocalDiff(path, open, mine, diff, version, other, note, again, noFile, leftPlace));
 
@@ -633,7 +633,7 @@ public partial class MainWindow
     /// <paramref name="note"/> said after the differences, <paramref name="again"/> how it is asked for afresh,
     /// <paramref name="noFile"/> the side whose version has no such file, <paramref name="leftPlace"/> where the left
     /// side's lines are (<see cref="DiffView.Places"/>).</summary>
-    private DiffContent LocalDiff(string path, OpenDocument? open, TextDocument mine, FileDiff diff, string version, string? other = null, string? note = null,
+    private DiffContent LocalDiff(string path, OpenDocument? open, TextDocument mine, FileDiff diff, string version, string? other = null, Words? note = null,
         Func<Task<IDiffHost?>>? again = null, MergeSide? noFile = null, string? leftPlace = null)
     {
         // Closed while the differences were read, the file's text is one nothing would save: it is shown, not edited.
@@ -642,7 +642,7 @@ public partial class MainWindow
             open = null;
         }
         Words mineTitle = other is null ? VcsWords.YourVersion : Words.Verbatim(InFolder(path));
-        string title = (other is null ? VcsWords.VersionAndYours(Path.GetFileName(path), version) : VcsWords.FilesCompared(Path.GetFileName(other), Path.GetFileName(path))).Shown;
+        Words title = other is null ? VcsWords.VersionAndYours(Path.GetFileName(path), version) : VcsWords.FilesCompared(Path.GetFileName(other), Path.GetFileName(path));
         (Words Left, Words Right) titles = (Words.Verbatim(version), open is not null ? mineTitle : VcsWords.ReadOnlySide(mineTitle));
         return new DiffContent(title, $"{version}\n{other ?? path}\n{path}", path, open, () =>
         {
@@ -670,7 +670,7 @@ public partial class MainWindow
 
     /// <summary>A submodule's move as its diff shows it, read-only: the commit recorded beside the one it moved to, each as
     /// git writes a submodule's line, the commits it moved past below the latter as git's submodule log lists them.</summary>
-    private DiffContent SubmoduleDiff(string path, SubmoduleMove moved, string version, string title, (Words Left, Words Right) titles)
+    private DiffContent SubmoduleDiff(string path, SubmoduleMove moved, string version, Words title, (Words Left, Words Right) titles)
     {
         string before = moved.From is { } from ? $"Subproject commit {from}\n" : string.Empty;
         string after = moved.To is { } to ? $"Subproject commit {to}\n" + string.Concat(moved.Commits.Select(c => $"  {(c.Back ? '<' : '>')} {c.Subject}\n")) : string.Empty;
@@ -707,7 +707,7 @@ public partial class MainWindow
         string? parent = commit.Parents.Count > 0 ? commit.Parents[0] : null;
         if (file.Moved is { } moved)
         {
-            return ShowDiff(SubmoduleDiff(file.Path, moved, commit.Hash, VcsWords.CommitDiffTitle(file.Name, commit.Short, commit.Subject).Shown,
+            return ShowDiff(SubmoduleDiff(file.Path, moved, commit.Hash, VcsWords.CommitDiffTitle(file.Name, commit.Short, commit.Subject),
                 (parent is null ? VcsWords.BeforeFirstCommit : GitHashes.Short(parent), commit.Short)));
         }
         string before = parent is null || file.Kind is ChangeKind.Added ? string.Empty : (await session.Vcs.VersionAsync(parent, file.From ?? file.Path, file.Path))?.Text ?? string.Empty;
@@ -717,7 +717,7 @@ public partial class MainWindow
         TextDocument mine = new(after);
         TextSnapshot text = mine.Snapshot;
         FileDiff diff = await BackgroundWork.Run(() => FileDiff.Compare(before, text));
-        return ShowDiff(new DiffContent($"{file.Name}: {commit.Short} {commit.Subject}", $"{commit.Hash}\n{file.From ?? file.Path}\n{file.Path}", file.Path, null,
+        return ShowDiff(new DiffContent(VcsWords.CommitDiffTitle(file.Name, commit.Short, commit.Subject), $"{commit.Hash}\n{file.From ?? file.Path}\n{file.Path}", file.Path, null,
             () => Diffs.ForFile(file.Name, diff, mine, null, (leftTitle, commit.Short), file.From ?? file.Path, file.Path,
                 (noFile == MergeSide.Left ? null : VersionPlace(GitHashes.Short(parent)!, file.From ?? file.Path), noFile == MergeSide.Right ? null : VersionPlace(commit.Short, file.Path)),
                 noFile)));
@@ -977,7 +977,7 @@ public partial class MainWindow
         ShowToolWindow(ToolWindowIds.Git);
         GitWindow.ShowLog();
         await GitLog.SelectHashAsync(lines[line].Hash);
-        status.Text = $"{lines[line].Short} {lines[line].Summary} ({lines[line].Author}, {Moments.Words(lines[line].Time, MomentParts.Long).Shown})";
+        status.Text = Clauses.Then(Words.Verbatim($"{lines[line].Short} {lines[line].Summary}"), Clauses.Beside(Words.Verbatim(lines[line].Author), Moments.Words(lines[line].Time, MomentParts.Long)));
     }
 
     /// <summary>The gutter menu where no breakpoint is, or on a line holding lambdas: the line's breakpoints given first, a

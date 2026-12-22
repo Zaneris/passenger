@@ -25,7 +25,7 @@ public sealed class DiffPanes(Func<DiffHighlighting> chosen, Action<DiffHighligh
     /// <paramref name="mine"/> on the right in <paramref name="rightPath"/>'s, editable while it is <paramref name="open"/>'s
     /// own text; <paramref name="noFile"/> the side whose version has no such file, shown saying so; <paramref name="places"/>
     /// where each side's lines are (<see cref="DiffView.Places"/>).</summary>
-    public DiffView ForFile(string name, FileDiff diff, TextDocument mine, OpenDocument? open, (Words Left, Words Right) titles,
+    public DiffView ForFile(Words name, FileDiff diff, TextDocument mine, OpenDocument? open, (Words Left, Words Right) titles,
         string leftPath, string rightPath, (string? Left, string? Right) places, MergeSide? noFile = null)
     {
         DiffView view = new(name, diff, mine, editable: open is not null, titles, chosen(), noFile) { Source = rightPath, Places = places };

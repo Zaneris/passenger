@@ -1,0 +1,236 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Styling;
+using Passenger.App;
+using Passenger.App.Containers;
+using Passenger.App.Settings;
+using Passenger.App.Tables;
+using Passenger.App.Workspace;
+using Passenger.Core;
+using SkiaSharp;
+
+namespace Passenger.Tests;
+
+/// <summary>A window changed as it stands, to light as the system turns at sunset or to a theme or a language chosen in
+/// Settings, draws what a window started in it draws, whatever it shows: each of a few windows is opened in a window
+/// started so, and in one started in the dark, Passenger's theme and English that is changed with it open, and the two
+/// pictures compared. A colour, a size or a word read once and kept, or drawn and not drawn again, differs.</summary>
+public sealed class LiveChangesTests : IDisposable
+{
+    private readonly string folder = TestFolders.Create("live-changes-");
+
+    public LiveChangesTests()
+    {
+        File.WriteAllText(Path.Combine(folder, "plan.md"), "# Plan\n\n## Two weeks\n\nWater the two benches, `slowly`.\n\n| Bench | Days |\n|---|---|\n| North | 2 |\n");
+        File.WriteAllText(Path.Combine(folder, "Bench.cs"), "namespace Greenhouse;\n\n/// <summary>A bench.</summary>\npublic sealed class Bench\n{\n    public int Days { get; init; } = 2;\n\n    public bool Due(int since) => since >= Days;\n}\n");
+        File.WriteAllText(Path.Combine(folder, "Greenhouse.csproj"), TestProjects.Console());
+        TestGit.Init(folder);
+        // A moment told by its date, whenever the pictures are taken.
+        TestGit.Run(folder, "commit", "-q", "--amend", "--no-edit", "--date", "2026-10-05T09:12:00+00:00");
+    }
+
+    public void Dispose() => TestFolders.Delete(folder);
+
+    /// <summary>What a person changes a window to: each put in force and its place given back by the first.</summary>
+    private static readonly (string What, Action Put)[] Changes =
+    [
+        ("dark, Passenger's theme and English", () => Wear(ThemeVariant.Dark, null, UiLanguage.English)),
+        ("light", () => Wear(ThemeVariant.Light, null, UiLanguage.English)),
+        ("Cubicle", () => Wear(ThemeVariant.Dark, "Cubicle", UiLanguage.English)),
+        ("German", () => Wear(ThemeVariant.Dark, null, UiLanguage.Of("de", LanguageSetting.Carried)!)),
+    ];
+
+    private static void Wear(ThemeVariant variant, string? look, UiLanguage language)
+    {
+        Themes.UseVariant(Application.Current!, variant);
+        Themes.Apply(Application.Current!, look is null ? null : SourcedTheme.BuiltIn(look), null);
+        UiLanguage.Put(language);
+    }
+
+    [AvaloniaFact]
+    public void A_window_changed_to_a_theme_or_a_language_draws_what_one_started_in_it_draws()
+    {
+        string pictures = TestFolders.Create("live-changes-pictures-");
+        List<string> differing = [];
+        // A caret between blinks would be a difference.
+        using IDisposable steady = SystemMotion.StandIn(new MotionAsked(false, CaretBlink.Steady));
+        try
+        {
+            for (int at = 1; at < Changes.Length; at++)
+            {
+                int to = at;
+                Changes[to].Put();
+                Walk((name, shown, _) => Take(shown, Started(name, to)));
+            }
+            Changes[0].Put();
+            Walk((name, shown, apart) =>
+            {
+                for (int to = 1; to < Changes.Length; to++)
+                {
+                    Changes[to].Put();
+                    Ui.Settle();
+                    Compare(name, shown, to, "as it showed");
+                    Changes[0].Put();
+                    Ui.Settle();
+                    if (apart is not { } thing)
+                    {
+                        continue;
+                    }
+                    // Out of the window as the change comes, then shown again.
+                    thing.Hide();
+                    Ui.Settle();
+                    Changes[to].Put();
+                    Ui.Settle();
+                    thing.Show();
+                    Ui.Settle();
+                    Compare(name, shown, to, "while it was hidden");
+                    Changes[0].Put();
+                    Ui.Settle();
+                }
+            });
+        }
+        finally
+        {
+            Themes.Apply(Application.Current!, null, null);
+        }
+        Assert.True(differing.Count == 0, "A window changed as it stands draws otherwise than one started so, so a person whose theme or language changes sees "
+            + $"colours, places or words of the one before (a token through Tokens.Follow or its resource, words through ShownWords; pictures in {pictures}):\n{string.Join("\n", differing)}");
+        TestFolders.Delete(pictures);
+
+        string Started(string name, int to) => Path.Combine(pictures, $"{name} started in {Changes[to].What}.png");
+
+        void Compare(string name, Control shown, int to, string how)
+        {
+            string changed = Path.Combine(pictures, $"{name} changed to {Changes[to].What} {how}.png");
+            Take(shown, changed);
+            if (Differing(changed, Started(name, to)) is { Count: > EdgePixels } apart)
+            {
+                differing.Add($"{name}, changed to {Changes[to].What} {how}: {apart.Count} pixels in {apart.Within}");
+            }
+        }
+    }
+
+    /// <summary>Opens a window as the process stands and shows each thing in it in turn, handing each its name, what is
+    /// pictured (the window, a popup alone) and, for a tool window, how it is hidden and shown again.</summary>
+    private void Walk(Action<string, Control, (Action Hide, Action Show)?> at)
+    {
+        // So high that a commit's details fit in every look: their scrollbar, once shown, may wrap them so that it stays.
+        MainWindow window = Ui.OpenFolder(folder, width: 1100, height: 960, languageServer: false, autosaves: false,
+            engine: new Passenger.App.Containers.ContainerEngine(cli: Path.Combine(folder, "no-docker")));
+        try
+        {
+            window.OpenFile(Path.Combine(folder, "Bench.cs"));
+            window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(7, 20));
+            Ui.Settle();
+            at("a C# file", window, null);
+            OpenDocument annotated = window.EditorArea.Active!;
+            Task annotating = window.ToggleAnnotationsAsync(annotated);
+            Ui.Landed(() => annotating.IsCompleted && annotated.GutterAnnotations.Count > 0, "the file's annotations");
+            at("a file's annotations", window, null);
+            Task closing = window.ToggleAnnotationsAsync(annotated);
+            Ui.Landed(() => closing.IsCompleted, "the annotations closed");
+            foreach (string id in (string[])[ToolWindowIds.Structure, ToolWindowIds.Tests, ToolWindowIds.Commit, ToolWindowIds.Git])
+            {
+                window.DockHost.Show(id);
+                Ui.Settle();
+                if (id == ToolWindowIds.Git)
+                {
+                    // Its commit chosen, whose details say its date.
+                    Ui.Landed(() => window.GitLog.Rows.Count > 0, "the log");
+                    Task choosing = window.GitLog.SelectHashAsync(window.GitLog.Rows[0].Commit.Hash);
+                    Ui.Landed(() => choosing.IsCompleted && window.GitLog.Details.Length > 0, "the commit's details");
+                }
+                at(id, window, (() => window.DockHost.Hide(id), () => window.DockHost.Show(id)));
+                window.DockHost.Hide(id);
+                Ui.Settle();
+            }
+            foreach (string popup in (string[])[AppActions.FindInFiles, AppActions.GoToFile])
+            {
+                Ui.Press(window, Ui.Shortcut(popup));
+                window.KeyTextInput("be");
+                Ui.Settle();
+                at(popup, PopupFrame.FrameOf(window.Popups.Open ?? throw new InvalidOperationException($"{popup} opened no popup"))!, null);
+                Ui.Press(window, "ESCAPE");
+            }
+            SettingsDialog settings = window.ShowSettings();
+            Ui.Settle();
+            foreach (string page in (string[])[SettingsDialog.LayoutPage, SettingsDialog.EditorPage, SettingsDialog.KeymapPage, SettingsDialog.LiveTemplatesPage])
+            {
+                settings.Page = page;
+                Ui.Settle();
+                at($"Settings' {page.Replace('/', ' ')}", settings, (() => settings.Page = SettingsDialog.Appearance, () => settings.Page = page));
+            }
+            settings.Close();
+            Ui.Settle();
+            ShowTable(at);
+        }
+        finally
+        {
+            window.Close();
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>A tool window's table of dates, whose words the grid lays out and draws itself.</summary>
+    private static void ShowTable(Action<string, Control, (Action Hide, Action Show)?> at)
+    {
+        TableColumn<DateTimeOffset>[] columns = [new(ContainerWords.StatsContainer, day => Moments.Words(day, MomentParts.Long).Shown)];
+        ColumnTitles titles = ColumnTitles.Of("*", [columns[0].Title]);
+        CellGrid grid = CellGrid.Under(titles);
+        grid.Table = new ListedTable<DateTimeOffset>(columns, [.. Enumerable.Range(5, 4).Select(day => new DateTimeOffset(2026, 10, day, 9, 12, 0, TimeSpan.Zero))]);
+        DockPanel table = new() { Children = { titles, grid } };
+        Window window = new() { Width = 500, Height = 200, Content = table };
+        window.Show();
+        Ui.Settle();
+        at("a table", window, (() => window.Content = null, () => window.Content = table));
+        window.Close();
+        Ui.Settle();
+    }
+
+    /// <summary>The most pixels a picture differs in from another of the same window, a few of an edge drawn again.</summary>
+    private const int EdgePixels = 8;
+
+    /// <summary>Pictures a window, or a part of one, as it is drawn.</summary>
+    private static void Take(Control shown, string path)
+    {
+        TopLevel window = TopLevel.GetTopLevel(shown)!;
+        using Avalonia.Media.Imaging.WriteableBitmap frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("The window has drawn no frame.");
+        frame.Save(path, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+        if (shown == window)
+        {
+            return;
+        }
+        PixelRect part = PixelRect.FromRect(new Rect(shown.TranslatePoint(default, window)!.Value, shown.Bounds.Size), window.RenderScaling);
+        using SKBitmap whole = SKBitmap.Decode(path);
+        using SKBitmap cut = new();
+        Assert.True(whole.ExtractSubset(cut, SKRectI.Create(part.X, part.Y, part.Width, part.Height)), $"{shown.Name} lies outside its window at {part}");
+        using FileStream file = File.Create(path);
+        cut.Encode(file, SKEncodedImageFormat.Png, 100);
+    }
+
+    /// <summary>How many pixels two pictures plainly differ in, and the least box they lie in: every one where their sizes differ.</summary>
+    private static (int Count, SKRectI Within) Differing(string one, string other)
+    {
+        using SKBitmap first = SKBitmap.Decode(one);
+        using SKBitmap second = SKBitmap.Decode(other);
+        if (first.Width != second.Width || first.Height != second.Height)
+        {
+            return (first.Width * first.Height, new SKRectI(0, 0, first.Width, first.Height));
+        }
+        SKColor[] a = first.Pixels;
+        SKColor[] b = second.Pixels;
+        int count = 0;
+        SKRectI within = SKRectI.Empty;
+        for (int i = 0; i < a.Length; i++)
+        {
+            if (Math.Max(Math.Abs(a[i].Red - b[i].Red), Math.Max(Math.Abs(a[i].Green - b[i].Green), Math.Abs(a[i].Blue - b[i].Blue))) >= 24)
+            {
+                SKRectI pixel = SKRectI.Create(i % first.Width, i / first.Width, 1, 1);
+                within = count++ == 0 ? pixel : SKRectI.Union(within, pixel);
+            }
+        }
+        return (count, within);
+    }
+}

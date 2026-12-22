@@ -1,6 +1,7 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -20,13 +21,7 @@ public static class NumberBoxes
     {
         box.FormatString = format;
         box.NumberFormat = UiLanguage.InForce.Formats.NumberFormat;
-        void Follow(object? sender, EventArgs e) => box.NumberFormat = UiLanguage.InForce.Formats.NumberFormat;
-        box.AttachedToVisualTree += (_, _) =>
-        {
-            Follow(null, EventArgs.Empty);
-            UiLanguage.Changed += Follow;
-        };
-        box.DetachedFromVisualTree += (_, _) => UiLanguage.Changed -= Follow;
+        ShownWords.Follow(box, () => box.NumberFormat = UiLanguage.InForce.Formats.NumberFormat);
         // The keys are in the field its template holds, which a screen reader hears by the box's name.
         box.TemplateApplied += (_, e) =>
         {

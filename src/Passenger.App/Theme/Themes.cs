@@ -130,6 +130,33 @@ public static class Themes
     /// <summary>The theme in force gave another default layout.</summary>
     public static event EventHandler? LayoutChanged;
 
+    /// <summary>Runs <paramref name="changed"/> as the theme in force gives another layout or other fonts while <paramref
+    /// name="shown"/> is in a window, and as it is put in one once it gave others meanwhile (a page of Settings not shown):
+    /// what says a theme's default says the new one's.</summary>
+    public static void FollowDefaults(Visual shown, Action changed)
+    {
+        (ThemeLayout? Layout, ThemeFonts Fonts) said = (Layout, Fonts);
+        void Say(object? sender, EventArgs e)
+        {
+            if (!ReferenceEquals(said.Layout, Layout) || said.Fonts != Fonts)
+            {
+                said = (Layout, Fonts);
+                changed();
+            }
+        }
+        shown.AttachedToVisualTree += (_, _) =>
+        {
+            LayoutChanged += Say;
+            FontsChanged += Say;
+            Say(null, EventArgs.Empty);
+        };
+        shown.DetachedFromVisualTree += (_, _) =>
+        {
+            LayoutChanged -= Say;
+            FontsChanged -= Say;
+        };
+    }
+
     /// <summary>Puts a theme and a scheme in force over those before, each fetched first where it is not kept.</summary>
     public static void Apply(Application app, SourcedTheme? look, SourcedTheme? scheme)
     {

@@ -173,6 +173,32 @@ public sealed class ShownWords
         }
     }
 
+    /// <summary>Runs <paramref name="changed"/> as the language in force changes while <paramref name="shown"/> is in a window,
+    /// and as it is put in one once the language changed while it was in none (a tool window's tab not shown): what it says
+    /// without a property of its own to hold the words (drawn, measured, or made of a row's), drawn or made again.</summary>
+    public static void Follow(Visual shown, Action changed)
+    {
+        UiLanguage said = UiLanguage.InForce;
+        void Say(object? sender, EventArgs e)
+        {
+            if (said != UiLanguage.InForce)
+            {
+                said = UiLanguage.InForce;
+                changed();
+            }
+        }
+        shown.AttachedToVisualTree += (_, _) =>
+        {
+            UiLanguage.Changed += Say;
+            Say(null, EventArgs.Empty);
+        };
+        shown.DetachedFromVisualTree += (_, _) => UiLanguage.Changed -= Say;
+        if (shown.IsAttachedToVisualTree())
+        {
+            UiLanguage.Changed += Say;
+        }
+    }
+
     /// <summary>The control's kept words said in the language now in force, though it is in no window: a drop-down's choice
     /// in a list not open, whose words its closed box and a screen reader read where it stands.</summary>
     public static void SayNow(AvaloniaObject target)

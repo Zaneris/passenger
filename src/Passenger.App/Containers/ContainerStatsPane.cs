@@ -108,6 +108,14 @@ public sealed class ContainerStatsPane : DockPanel
         Children.Add(charts);
         tablePlace = new DockPanel { Children = { titles, table }, IsVisible = false };
         Children.Add(new Panel { Children = { tablePlace, waiting } });
+        // Its lines' words and numbers, which a stopped container's no reading would write again.
+        ShownWords.Follow(this, () =>
+        {
+            if (latest.Count > 0)
+            {
+                Lay();
+            }
+        });
     }
 
     /// <summary>The grid the lines are drawn in.</summary>

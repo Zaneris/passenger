@@ -78,7 +78,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     public Guid Connection => connection.Id;
     public DatabaseTable Table { get; }
     public string Database { get; }
-    public string Title => Containers.ContainerSecrets.InSaid($"{Table.Name} · {Now.Name}");
+    public Words Title => Words.Verbatim(Containers.ContainerSecrets.InSaid($"{Table.Name} · {Now.Name}"));
 
     public Words ShownAs => DatabaseWords.ShownAsTable;
 
@@ -614,7 +614,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
     public Control Make()
     {
         CellGrid cells = new() { Name = "DatabaseTabResults" };
-        Avalonia.Automation.AutomationProperties.SetName(cells, Title);
+        ShownWords.SetName(cells, Title);
         grid = cells;
         ToolDropDown columns = new() { Name = "DatabaseFilterColumn", [ShownWords.NameProperty] = DatabaseWords.FilterColumnName, [ShownWords.TipProperty] = DatabaseWords.FilterColumnName };
         ComboBoxItem[] comparisons = [.. new[] { (DatabaseFilters.Contains, DatabaseWords.FilterContains), (DatabaseFilters.EqualTo, DatabaseWords.FilterEqualsChoice),

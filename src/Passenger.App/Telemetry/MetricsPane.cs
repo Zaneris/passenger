@@ -414,10 +414,10 @@ public sealed class MetricsPane : DockPanel
             {
                 chart.Line.Add(instrument.Value);
             }
-            string words = instrument.Said.Shown;
-            if (chart.Value.Text != words)
+            Words words = instrument.Said;
+            if (chart.Value.Text != words.Shown)
             {
-                chart.Value.Text = words;
+                ShownWords.Set(chart.Value, TextBlock.TextProperty, words);
             }
         }
         if (came)

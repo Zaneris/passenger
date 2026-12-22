@@ -43,24 +43,17 @@ public abstract class DropDown : ComboBox
     /// <summary>Styled as the drop-down it is.</summary>
     protected override Type StyleKeyOverride => typeof(ComboBox);
 
+    protected DropDown() => ShownWords.Follow(this, SayChoices);
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        UiLanguage.Changed += FollowLanguage;
         SayChoices();
     }
 
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnDetachedFromVisualTree(e);
-        UiLanguage.Changed -= FollowLanguage;
-    }
-
-    private void FollowLanguage(object? sender, EventArgs e) => SayChoices();
-
     /// <summary>Each choice's words said now, and the chosen one's shown closed as Avalonia shows a choice's words, where
-    /// no template of its own shows it.</summary>
-    private void SayChoices()
+    /// no template of its own shows it: as a choice is given other words too.</summary>
+    internal void SayChoices()
     {
         foreach (ComboBoxItem choice in Items.OfType<ComboBoxItem>())
         {

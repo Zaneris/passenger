@@ -98,6 +98,7 @@ public sealed partial class CellGrid : Control, IOwnKeys
         vertical.PropertyChanged += OnScrollBarChanged;
         horizontal.PropertyChanged += OnScrollBarChanged;
         Tokens.Follow(this, Restyle);
+        ShownWords.Follow(this, SayAgain);
         ContextRequested += (_, e) =>
         {
             ShowMenu(e.TryGetPosition(this, out Point at) ? at : null);

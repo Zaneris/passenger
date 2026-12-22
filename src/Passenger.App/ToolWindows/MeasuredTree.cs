@@ -158,8 +158,7 @@ public sealed class MeasuredTree<TNode>
         ]);
         MeasuredTrees.Copies.AddOrUpdate(List, () => Chosen is { } chosen ? Copied(chosen) : null);
         // Its rows' words are said in the language in force, which may change while it shows them.
-        List.AttachedToVisualTree += (_, _) => UiLanguage.Changed += SayAgain;
-        List.DetachedFromVisualTree += (_, _) => UiLanguage.Changed -= SayAgain;
+        ShownWords.Follow(List, ListAgain);
     }
 
     /// <summary>The tree's rows.</summary>
@@ -395,9 +394,6 @@ public sealed class MeasuredTree<TNode>
         Relist();
         Listed?.Invoke(this, EventArgs.Empty);
     }
-
-    /// <summary>The rows listed again in the language now in force, as they stood.</summary>
-    private void SayAgain(object? sender, EventArgs e) => ListAgain();
 
     /// <summary>The rows shown again from the top, each open row's under it, the node chosen chosen again.</summary>
     private void Relist()

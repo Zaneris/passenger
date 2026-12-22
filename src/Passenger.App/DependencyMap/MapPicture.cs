@@ -79,23 +79,11 @@ public sealed class MapPicture : GraphPicture<MapNode>, IOwnKeys
         Layer.Children.Add(carrier);
         Layer.Children.Add(marks);
         Tokens.Follow(this, Restyle);
+        ShownWords.Follow(this, FollowLanguage);
     }
 
-    /// <summary>Its nodes named again in the language put in force, while it is shown or as it comes back to the window.</summary>
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        UiLanguage.Changed += FollowLanguage;
-        FollowLanguage(this, EventArgs.Empty);
-    }
-
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        UiLanguage.Changed -= FollowLanguage;
-        base.OnDetachedFromVisualTree(e);
-    }
-
-    private void FollowLanguage(object? sender, EventArgs e)
+    /// <summary>Its nodes named again in the language put in force, unless it was laid out in it since.</summary>
+    private void FollowLanguage()
     {
         if (graph is not null && namedIn != UiLanguage.InForce)
         {

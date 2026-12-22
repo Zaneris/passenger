@@ -59,8 +59,8 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <summary>The side the other is levelled with: the one last scrolled (<see cref="DiffLines.Leads"/>).</summary>
     private CodeEditor leader;
     private bool softWrap;
-    private string? separators;
-    private string? note;
+    private Words? separators;
+    private Words? note;
 
     /// <summary>What each side is, above it.</summary>
     private readonly (Words Left, Words Right) named;
@@ -73,7 +73,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     /// <param name="editable">Whether the right side is the open file, which can be edited and have changes put back.</param>
     /// <param name="titles">What the sides are, above them: the last commit and the file by default.</param>
     /// <param name="highlighting">How differences inside changed lines are marked: words by default.</param>
-    public DiffView(string name, FileDiff diff, TextDocument mine, bool editable, (Words Left, Words Right)? titles = null,
+    public DiffView(Words name, FileDiff diff, TextDocument mine, bool editable, (Words Left, Words Right)? titles = null,
         DiffHighlighting highlighting = DiffHighlighting.Words, MergeSide? noFile = null)
     {
         Subject = name;
@@ -799,7 +799,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
     /// <summary>What else differs than the lines, which the count says after theirs: the file's encoding or byte order
     /// mark and its mode, as their changes say them.</summary>
-    public string? Note
+    public Words? Note
     {
         get => note;
         set
@@ -814,7 +814,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     public string Said => count.Text ?? string.Empty;
 
     /// <summary>What is compared, as the bar names it.</summary>
-    public string Subject { get; }
+    public Words Subject { get; }
 
     /// <summary>The differences as plain text (Read as Text): what the bar says of them, then each change by where it stands
     /// on both sides, the lines the left side has marked "-" and those the right has "+".</summary>
@@ -850,9 +850,10 @@ public sealed class DiffView : DockPanel, IOwnKeys
 
     private void Count()
     {
-        string lines = (highlighting == DiffHighlighting.None ? VcsWords.HighlightingOff : VcsWords.DifferencesCount(Hunks.Count)).Shown;
-        string[] besides = [.. new[] { separators, note }.OfType<string>()];
-        count.Text = besides.Length == 0 ? lines : string.Join("; ", Hunks.Count == 0 && highlighting != DiffHighlighting.None ? besides : [lines, .. besides]);
+        Words lines = highlighting == DiffHighlighting.None ? VcsWords.HighlightingOff : VcsWords.DifferencesCount(Hunks.Count);
+        Words[] besides = [.. new[] { separators, note }.OfType<Words>()];
+        Words[] said = besides.Length > 0 && Hunks.Count == 0 && highlighting != DiffHighlighting.None ? besides : [lines, .. besides];
+        ShownWords.Set(count, TextBlock.TextProperty, said.Aggregate((first, then) => Clauses.Then(first, then)));
     }
 
     /// <summary>Says how the lines alike on both sides changed their separators, worked out off the window's thread; a
@@ -860,7 +861,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private async Task ShowSeparatorsAsync(FileDiff diff)
     {
         int generation = ++separating;
-        string? changed = (await BackgroundWork.Run(() => diff.SeparatorChanges()))?.Shown;
+        Words? changed = await BackgroundWork.Run(() => diff.SeparatorChanges());
         if (generation == separating)
         {
             separators = changed;

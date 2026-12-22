@@ -58,16 +58,16 @@ public sealed partial class CellGrid
         grid.VisualChildren.Add(grid.ring);
         titles.HoldRowRoom();
         titles.Laid += (_, _) => grid.InvalidateVisual();
-        // Its rows' words are said in the language in force, which may change while it shows them.
-        grid.AttachedToVisualTree += (_, _) => UiLanguage.Changed += grid.SayAgain;
-        grid.DetachedFromVisualTree += (_, _) => UiLanguage.Changed -= grid.SayAgain;
         return grid;
     }
 
-    /// <summary>The rows' words laid out again in the language now in force.</summary>
-    private void SayAgain(object? sender, EventArgs e)
+    /// <summary>The cells' words laid out again in the language now in force, a tool window's columns fitted to them.</summary>
+    private void SayAgain()
     {
+        texts.Clear();
         ForgetRowTexts();
+        fitted.Clear();
+        FitColumns();
         InvalidateVisual();
         accessibleText?.Follow(again: true);
     }

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Passenger.Editor;
 
 namespace Passenger.App.Vcs;
 
@@ -12,7 +13,7 @@ public sealed class DiffWindow : IdeWindow, IDiffHost
     public DiffWindow(DiffContent shown, DiffView view)
     {
         Shown = shown;
-        Title = shown.Title;
+        this[ShownWords.TitleProperty] = shown.Title;
         Width = 1200;
         Height = 760;
         MinWidth = 600;

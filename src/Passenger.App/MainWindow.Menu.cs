@@ -38,8 +38,8 @@ public partial class MainWindow
         Closed += (_, _) => UiLanguage.Changed -= follow;
     }
 
-    /// <summary>The menu bar, the action buttons' tips and the signposts said again in the language put in force, as
-    /// Settings previews or applies it.</summary>
+    /// <summary>The menu bar, the action buttons' tips, the signposts and Git's annotations said again in the language put in
+    /// force, as Settings previews or applies it.</summary>
     private void FollowLanguage()
     {
         if (menuBar is not null)
@@ -47,6 +47,7 @@ public partial class MainWindow
             BuildMenuBar();
         }
         signposts?.FollowLanguage();
+        session.Vcs.FollowLanguage();
         foreach (Visual within in (Visual[])[this, .. OwnedWindows])
         {
             ActionTips.Follow(within);

@@ -29,7 +29,18 @@ public abstract class ValueChart : Control
     protected ValueChart(bool fromZero)
     {
         Scale = new ValueScale { FromZero = fromZero };
-        Tokens.Follow(this, Restyled);
+        Tokens.Follow(this, () =>
+        {
+            // A theme may give another font, whose words are as wide as they are.
+            Scale.Remeasure();
+            InvalidateMeasure();
+            Restyled();
+        });
+        ShownWords.Follow(this, () =>
+        {
+            Scale.Remeasure();
+            FollowLanguage();
+        });
     }
 
     /// <summary>The chart's one scale: its range, its values' words and its axis.</summary>
@@ -121,26 +132,13 @@ public abstract class ValueChart : Control
         TipReading(-1, again: false);
     }
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        UiLanguage.Changed += LanguageChanged;
-    }
-
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        UiLanguage.Changed -= LanguageChanged;
         Column?.Leave(this);
         base.OnDetachedFromVisualTree(e);
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => HeardAs is null ? (Peer = new ChartPeer(this, this)) : base.OnCreateAutomationPeer();
-
-    private void LanguageChanged(object? sender, EventArgs e)
-    {
-        Scale.Remeasure();
-        FollowLanguage();
-    }
 
     /// <summary>The tip names the reading, as words made only as the reading named changes (or the one named moved).</summary>
     private void TipReading(int reading, bool again)

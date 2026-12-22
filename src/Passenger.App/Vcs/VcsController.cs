@@ -1069,6 +1069,17 @@ public sealed class VcsController : IDisposable
         }
     }
 
+    /// <summary>Every annotated file's labels made again in the language put in force: each names its commit's day.</summary>
+    public void FollowLanguage()
+    {
+        UiThread.Check();
+        foreach ((OpenDocument document, Tracked tracked) in documents)
+        {
+            tracked.Blame?.ForgetLabels();
+            Relabel(document);
+        }
+    }
+
     /// <summary>A file's text as its save would write it (its encoding, byte order mark and CR breaks), off the window's
     /// thread.</summary>
     private static Task<byte[]> StoredAsync(OpenDocument document, TextSnapshot text)

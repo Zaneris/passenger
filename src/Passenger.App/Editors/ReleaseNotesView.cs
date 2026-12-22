@@ -57,6 +57,7 @@ public sealed class ReleaseNotesView : ScrollViewer
         page.Children.Insert(0, hero);
         headed = 1;
         Content = page;
+        ShownWords.Follow(this, () => Lay());
     }
 
     private readonly OpenDocument document;
@@ -75,14 +76,11 @@ public sealed class ReleaseNotesView : ScrollViewer
     /// <summary>How many of the page's first controls are its head, which a language put in force leaves as they are.</summary>
     private int headed;
 
-    /// <summary>The language the page's notes were laid in.</summary>
-    private UiLanguage laidIn = UiLanguage.English;
-
     /// <summary>Each version's notes laid beneath the page's head, in the language in force: the version's own (the tab's text
     /// where they can no longer be read), then each earlier version's whose file still reads; the versions laid.</summary>
     private List<string> Lay()
     {
-        laidIn = UiLanguage.InForce;
+        UiLanguage laidIn = UiLanguage.InForce;
         List<Markdown.Block> blocks = [.. Markdown.Parse(notes.Read(laidIn) ?? document.Text.Snapshot.ToString())];
         List<string> laid = [version];
         foreach (ReleaseNotes before in earlier)
@@ -96,31 +94,6 @@ public sealed class ReleaseNotesView : ScrollViewer
         page.Children.RemoveRange(headed, page.Children.Count - headed);
         Markdown.Render(blocks, page, browse);
         return laid;
-    }
-
-    /// <summary>The notes laid again in the language put in force while the page was away or as it is shown.</summary>
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        UiLanguage.Changed += FollowLanguage;
-        if (laidIn != UiLanguage.InForce)
-        {
-            Lay();
-        }
-    }
-
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        UiLanguage.Changed -= FollowLanguage;
-        base.OnDetachedFromVisualTree(e);
-    }
-
-    private void FollowLanguage(object? sender, EventArgs e)
-    {
-        if (laidIn != UiLanguage.InForce)
-        {
-            Lay();
-        }
     }
 
     /// <summary>Moves through the page by an editor's move, whichever keys the keymap gives it: a line start or the

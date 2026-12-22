@@ -237,8 +237,9 @@ public sealed class RequestsView : DockPanel
             TextBlock verb = Tags.WordsOf(method);
             verb.Text = request.Method;
             verb.Resource(TextBlock.ForegroundProperty, ref methodColour, EndpointsView.MethodColour(request.Method));
-            string time = request.Milliseconds is { } ms ? EndpointWords.Milliseconds(Numbers.Words(ms, 0)).Shown : "…";
-            outcome.Text = $"{(request.Status is { } status ? status.ToString(CultureInfo.InvariantCulture) : "…")}  {time}";
+            // With a space of its own, so two part it from the time.
+            Words answered = Words.Verbatim($"{(request.Status is { } status ? status.ToString(CultureInfo.InvariantCulture) : "…")} ");
+            ShownWords.Set(outcome, TextBlock.TextProperty, Clauses.Apart(answered, request.Milliseconds is { } ms ? EndpointWords.Milliseconds(Numbers.Words(ms, 0)) : Words.Verbatim("…")));
             outcome.Resource(TextBlock.ForegroundProperty, ref outcomeColour, request.Error is not null || request.Status >= 500 ? TokenKeys.Error : null);
             repeated.IsVisible = request.HasRepeats;
             path.Text = request.Path + request.Query;

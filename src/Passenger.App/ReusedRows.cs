@@ -10,6 +10,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.LogicalTree;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -32,7 +33,25 @@ public static class ReusedRows
 
     /// <summary>A strip of tabs, or any items control whose items stand in plain presenters: each item's row is made once,
     /// the first time a presenter shows it, and handed it as its DataContext.</summary>
-    public static void Use(ItemsControl strip, Func<Control> tab) => strip.ItemTemplate = new Kept(tab);
+    public static void Use(ItemsControl strip, Func<Control> tab)
+    {
+        strip.ItemTemplate = new Kept(tab);
+        FollowLanguage(strip);
+    }
+
+    /// <summary>What has a row show its item again (<see cref="Showing{T}"/>).</summary>
+    private static readonly AttachedProperty<Action?> ShowsAgainProperty = AvaloniaProperty.RegisterAttached<Control, Action?>("ShowsAgain", typeof(ReusedRows));
+
+    /// <summary>A list's rows, a drop-down's closed one too, show their items again as the language in force changes: what a
+    /// row writes of its item's words is a string of its own. Heard by the list alone, so a row scrolled into it hears of
+    /// nothing.</summary>
+    private static void FollowLanguage(ItemsControl list) => ShownWords.Follow(list, () =>
+    {
+        foreach (Control row in list.GetVisualDescendants().OfType<Control>().ToList())
+        {
+            row.GetValue(ShowsAgainProperty)?.Invoke();
+        }
+    });
 
     /// <summary>A list's containers given a template of the list's own whose presenter holds a row made once (<see
     /// cref="Holder"/>), the theme's template with its chosen mark (<see cref="ChosenMark.Template"/>; the drop-down's binding
@@ -43,6 +62,7 @@ public static class ReusedRows
         Style style = new(x => x.OfType<TContainer>());
         style.Setters.Add(new Setter(TemplatedControl.TemplateProperty, ChosenMark.Template(() => new Holder(row()), foreground)));
         list.Styles.Add(style);
+        FollowLanguage(list);
     }
 
     /// <summary>Whether a list's row is one made here, held in its container's presenter (<see cref="Holder"/>).</summary>
@@ -164,8 +184,9 @@ public static class ReusedRows
     }
 
     /// <summary>Has a row made once show each item its list hands it: <paramref name="show"/> is given the item as it
-    /// becomes the row's DataContext, as the row comes back into view after its item changed unseen, and at each change
-    /// the item tells of while the row is shown, so a row the list let go of holds nothing it showed.</summary>
+    /// becomes the row's DataContext, as the row comes back into view after its item changed unseen, at each change the
+    /// item tells of while the row is shown, so a row the list let go of holds nothing it showed, and as the language in
+    /// force changes.</summary>
     public static Control Showing<T>(this Control row, Action<T> show)
         where T : class
     {
@@ -257,6 +278,7 @@ public static class ReusedRows
         {
             this.row = row;
             this.show = show;
+            row.SetValue(ShowsAgainProperty, row.GetValue(ShowsAgainProperty) + Show);
             row.DataContextChanged += (_, _) => Show();
             row.AttachedToVisualTree += (_, _) =>
             {

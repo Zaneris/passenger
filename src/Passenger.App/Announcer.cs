@@ -82,8 +82,7 @@ public sealed class Announcer
         UiThread.Check();
         Live(region, Urgency.Polite);
         // What was told in one language is never heard in another: a change of language takes it away.
-        region.AttachedToVisualTree += (_, _) => Passenger.Core.UiLanguage.Changed += Forget;
-        region.DetachedFromVisualTree += (_, _) => Passenger.Core.UiLanguage.Changed -= Forget;
+        ShownWords.Follow(region, Forget);
         if (root is DockPanel)
         {
             // Along the foot of a dialog's page, whose last child takes the room left.
@@ -206,7 +205,7 @@ public sealed class Announcer
     }
 
     /// <summary>Words heard, or told and still gathered, in the language before, which none reads any more.</summary>
-    private void Forget(object? sender, EventArgs e)
+    private void Forget()
     {
         told.Clear();
         changed.Clear();

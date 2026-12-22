@@ -55,6 +55,13 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
         return new BlameLabels(current, line => LabelOf(line, label), held);
     }
 
+    /// <summary>Lets go of the labels made, for them to be made again in the language now in force.</summary>
+    public void ForgetLabels()
+    {
+        labels.Clear();
+        held = null;
+    }
+
     private string LabelOf(BlameLine line, Func<BlameLine, string> label) =>
         labels.TryGetValue(line.Hash, out string? made) ? made : labels[line.Hash] = label(line);
 

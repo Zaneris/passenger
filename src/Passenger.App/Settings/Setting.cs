@@ -147,13 +147,29 @@ public sealed class NumberSetting(Func<AppSettings, double> get, Func<AppSetting
             Value = (decimal)get(now), Minimum = (decimal)min, Maximum = (decimal)max, Increment = (decimal)step, MaxWidth = OptionRow.NumberWidth,
             HorizontalAlignment = HorizontalAlignment.Stretch,
         }, places: step < 1 ? 1 : 0);
+        // A value not given is the theme's, where it gives one, until the box is given one.
+        bool themes = given is not null && same is null && !given(now);
+        bool following = false;
         number.ValueChanged += (_, e) =>
         {
-            if (e.NewValue is { } next)
+            if (!following && e.NewValue is { } next)
             {
+                themes = false;
                 change(s => set(s, (double)next));
             }
         };
+        if (themes)
+        {
+            Themes.FollowDefaults(number, () =>
+            {
+                if (themes)
+                {
+                    following = true;
+                    number.Value = (decimal)get(now);
+                    following = false;
+                }
+            });
+        }
         return number;
     }
 
@@ -289,12 +305,18 @@ public sealed class ThemedChoiceSetting<T>(Func<AppSettings, T?> own, Func<AppSe
 {
     public override Control Editor(AppSettings now, Action<Func<AppSettings, AppSettings>> change)
     {
-        T themes = inForce(set(now, null));
+        Words Themed() => SettingsWords.ThemeDefault(NameOf(inForce(set(now, null))));
+        ComboBoxItem[] offered = DropDown.Choices([Themed(), .. choices.Select(c => c.Name)]);
         FormDropDown box = new()
         {
-            ItemsSource = DropDown.Choices([SettingsWords.ThemeDefault(NameOf(themes)), .. choices.Select(c => c.Name)]),
+            ItemsSource = offered,
             SelectedIndex = own(now) is { } chosen ? 1 + choices.Select(c => c.Value).ToList().IndexOf(chosen) : 0,
         };
+        Themes.FollowDefaults(box, () =>
+        {
+            ShownWords.SetContent(offered[0], Themed());
+            box.SayChoices();
+        });
         box.SelectionChanged += (_, _) => change(s => set(s, box.SelectedIndex > 0 ? choices[box.SelectedIndex - 1].Value : null));
         return box;
     }
