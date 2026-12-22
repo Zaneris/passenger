@@ -54,7 +54,7 @@
       </trans-unit>
       <trans-unit id="InspectionStopped">
         <source>Run Inspection by Name stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Prüfung nach Name ausführen“ wurde beendet</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Prüfung nach Namen ausführen“ wurde beendet</target>
         <note>The status bar as a run of one rule over the solution is stopped.</note>
       </trans-unit>
       <trans-unit id="ReadingRules">
