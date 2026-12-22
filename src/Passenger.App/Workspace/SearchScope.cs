@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Passenger.App.State;
 using Passenger.Core;
+using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.App.Workspace;
@@ -203,7 +204,7 @@ public sealed record FindSettingsState : IStateDocument<FindSettingsState>
 }
 
 /// <summary>What Find in Files keeps for a folder: the scope chosen, the project, directory and named scope the popup
-/// showed, and the directories searched lately, the latest first.</summary>
+/// showed, the directories searched lately, the latest first, and what was looked for last (null for nothing yet).</summary>
 public sealed record FindScopeState : IStateDocument<FindScopeState>
 {
     public const int RecentLimit = 15;
@@ -218,12 +219,16 @@ public sealed record FindScopeState : IStateDocument<FindScopeState>
 
     public List<string> RecentDirectories { get; init; } = [];
 
+    public SearchQuery? Query { get; init; }
+
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
-    /// <summary>A scope this build does not have is the solution, and a recent directory blank or twice is left out.</summary>
+    /// <summary>A scope this build does not have is the solution, a recent directory blank or twice is left out, and a search
+    /// for nothing is none.</summary>
     public FindScopeState Clamped() => this with
     {
         Scope = Enum.IsDefined(Scope) ? Scope : SearchScopeKind.Solution,
         RecentDirectories = [.. (RecentDirectories ?? []).Where(d => !string.IsNullOrWhiteSpace(d)).Distinct(StringComparer.Ordinal).Take(RecentLimit)],
+        Query = Query is { Text.Length: > 0 } ? Query : null,
     };
 }

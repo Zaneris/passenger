@@ -107,10 +107,11 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
 
     private Task? searching;
 
+    /// <param name="opensOn">What is looked for as it opens, searched for at once where it is anything.</param>
     /// <param name="parseOptions">What a C# file's preview is parsed with: its project's symbols.</param>
     /// <param name="ligatures">Settings' Enable ligatures, which the matched lines and the preview follow.</param>
     public FindInFilesPopup(Func<SearchQuery, SearchScope, Action<IReadOnlyList<SearchMatch>>, CancellationToken, Task<FilesFound>> search, Func<string, TextSnapshot?> textOf,
-        Func<string, CSharpParseOptions> parseOptions, bool replace, string? initial, FindChoices choices, bool ligatures)
+        Func<string, CSharpParseOptions> parseOptions, bool replace, SearchQuery opensOn, FindChoices choices, bool ligatures)
     {
         this.search = search;
         this.textOf = textOf;
@@ -118,10 +119,11 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         projects = choices.Projects;
         Width = PopupFrame.Widest;
         query = SearchBox.InPopup(NameOf(replace), NavigationWords.TextToFind);
-        query.Text = initial ?? string.Empty;
+        query.Text = opensOn.Text;
         matchCase = OptionToggles.Of(OptionToggles.MatchCase);
         words = OptionToggles.Of(OptionToggles.Words);
         regex = OptionToggles.Of(OptionToggles.Regex);
+        (matchCase.IsChecked, words.IsChecked, regex.IsChecked) = (opensOn.MatchCase, opensOn.WholeWords, opensOn.Regex);
         DockPanel find = new() { Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Small) };
         StackPanel toggles = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Hair, Margin = new Thickness(Gaps.Small, 0, 0, 0), Children = { matchCase, words, regex } };
         DockPanel.SetDock(toggles, Dock.Right);

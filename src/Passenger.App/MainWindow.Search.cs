@@ -22,9 +22,9 @@ public partial class MainWindow
 
     private (Task Until, TaskCompletionSource Reached)? holdFindEvery;
 
-    /// <summary>Find in Files (Ctrl+Shift+F) or, with replace, Replace in Files (Ctrl+Shift+H), seeded with the
-    /// selection's word, in the scope given (from the Solution view), else the one chosen last; while either is open, the
-    /// one open turned to the other, keeping what it was asked, its scope and its matches.</summary>
+    /// <summary>Find in Files (Ctrl+Shift+F) or, with replace, Replace in Files (Ctrl+Shift+H), opened on what
+    /// <see cref="FindStart"/> says, in the scope given (from the Solution view), else the one chosen last; while either is
+    /// open, the one open turned to the other, keeping what it was asked, its scope and its matches.</summary>
     public Navigation.FindInFilesPopup? ShowFindInFiles(bool replace, SearchScope? on = null)
     {
         if (Folder is null)
@@ -39,14 +39,15 @@ public partial class MainWindow
             return open;
         }
         Navigation.FindChoices choices = new(on ?? KeptScope(), SearchedProjects, session.FindScope.RecentDirectories, ScopeNames(), findSettings.RecentFileMasks, ScopeWords, Folder);
-        Navigation.FindInFilesPopup popup = new((query, scope, came, cancellation) => SearchFiles(query, scope, cancellation, FileSearch.MostMatches, came: came), Editors.TextOf, path => Editors.ParseOptions(path), replace, navigator.SelectedWord(), choices, settings.Ligatures)
+        Navigation.FindInFilesPopup popup = new((query, scope, came, cancellation) => SearchFiles(query, scope, cancellation, FileSearch.MostMatches, came: came), Editors.TextOf, path => Editors.ParseOptions(path), replace, FindStart(), choices, settings.Ligatures)
         {
             ProjectNameOf = Editors.ProjectNameOf,
         };
         TakeEditorSettings(popup.Preview, EditorSettingsTaken.Guides);
-        popup.ScopeChanged += (_, scope) => KeepFindScope(scope, closing: false);
-        // However it closes: a match chosen, Escape, a click outside.
-        popup.DetachedFromVisualTree += (_, _) => KeepFindScope(popup.Scope, closing: true);
+        popup.ScopeChanged += (_, scope) => KeepFindScope(scope);
+        ProjectSession searched = session;
+        // However it closes: a match chosen, Escape, a click outside; the folder left under it keeps nothing in the next.
+        popup.DetachedFromVisualTree += (_, _) => WhileBound(searched, () => KeepFindScope(popup.Scope, popup.Query));
         popup.ReplaceRequested += (_, asked) => IdeErrors.Observe(ReplaceAllAsync(popup, asked));
         popup.FindWindowRequested += (_, asked) =>
         {
@@ -71,6 +72,12 @@ public partial class MainWindow
         });
         return popup;
     }
+
+    /// <summary>What Find in Files opens on: what a search in the text shown starts from (<see cref="FindBar.Seeding"/>), looked
+    /// for as it is written, else what was looked for last in the folder, with the choices it was looked for with.</summary>
+    private SearchQuery FindStart() =>
+        CaretShown is { } editor && FindBar.Seeding(editor) is { } at ? new SearchQuery(editor.Document.Snapshot.GetText(at))
+            : session.FindScope.Query ?? new SearchQuery(string.Empty);
 
     /// <summary>A search's matches in a tab of the Find window, to go back to, as the popup lists them: a row a line, its
     /// matches marked, counted with the "+" of a search that stopped short and what it said of where; with the keys where
@@ -170,9 +177,11 @@ public partial class MainWindow
     };
 
     /// <summary>Keeps what the popup shows (with the folder, and the mask for every folder, while the window keeps
-    /// state); as it closes, its directory and mask go to the top of those used lately.</summary>
-    private void KeepFindScope(SearchScope scope, bool closing)
+    /// state); as it closes, what it looked for (<paramref name="closed"/>, null while it is open) is the folder's last,
+    /// unless it was nothing, and its directory and mask go to the top of those used lately.</summary>
+    private void KeepFindScope(SearchScope scope, SearchQuery? closed = null)
     {
+        bool closing = closed is not null;
         string? directory = string.IsNullOrWhiteSpace(scope.Directory) ? null : scope.Directory.Trim();
         FindScopeState last = session.FindScope;
         session.FindScope = last with
@@ -181,6 +190,7 @@ public partial class MainWindow
             Project = scope.Project ?? last.Project,
             Directory = directory ?? last.Directory,
             Named = scope.Named ?? last.Named,
+            Query = closed is { Text.Length: > 0 } ? closed : last.Query,
         };
         findSettings = findSettings with { FileMask = string.IsNullOrWhiteSpace(scope.Mask) ? null : scope.Mask.Trim(), Recursive = scope.Recursive };
         if (closing && scope.Kind == SearchScopeKind.Directory && directory is not null)

@@ -162,8 +162,8 @@ public sealed class FindInFilesTests : IDisposable
 
     /// <summary>Find in Files searches and replaces only in the scope chosen: a directory scope inside node_modules or
     /// bin is searched though the folder's search passes over it, Find and Replace in Files turn the open popup to each
-    /// other keeping what it was asked and found, its preview shows nothing until a match is chosen, the popup closed is let
-    /// go with its preview and the file it showed, a match far along a long line stands bold in sight in its rows and its
+    /// other keeping what it was asked and found, it opens on what Find in the file starts from, else on the folder's last
+    /// search, its preview shows nothing until a match is chosen, the popup closed is let go with its preview and the file it showed, a match far along a long line stands bold in sight in its rows and its
     /// preview, and the matches it keeps in the Find window end a name too long for its row in an ellipsis.</summary>
     [AvaloniaFact]
     public void Find_in_files_searches_and_replaces_only_in_the_scope_chosen_and_lets_go_once_closed()
@@ -176,6 +176,7 @@ public sealed class FindInFilesTests : IDisposable
             scope.Step("matches in files of one name are told apart by their folders as their tabs are", t => t.Matches_in_files_of_one_name_are_told_apart_by_their_folders_as_their_tabs_are(scope));
             scope.Step("where the Find window lists nothing Next and Previous Occurrence step through the problems Problems lists", t => t.Where_the_find_window_lists_nothing_next_and_previous_occurrence_step_through_the_problems_problems_lists(scope));
             scope.Step("Next and Previous Occurrence step through the Find window's matches from the editor wrapping and opening their groups", t => t.Next_and_previous_occurrence_step_through_the_find_windows_matches_from_the_editor_wrapping_and_opening_their_groups(scope));
+            scope.Step("Find in Files opens on what Find in the file would and with nothing to start from on the folder's last search", t => t.Find_in_files_opens_on_what_find_in_the_file_would_and_with_nothing_to_start_from_on_the_folders_last_search(scope));
             scope.Step("Find and Replace in Files turn the open popup to each other keeping what it was asked and found", t => t.Find_and_replace_in_files_turn_the_open_popup_to_each_other_keeping_what_it_was_asked_and_found(scope));
         }
         using (SharedScope narrow = new(MainWindow.SmallestWidth, 768))
@@ -1417,6 +1418,86 @@ public sealed class FindInFilesTests : IDisposable
     /// <summary>The files a popup's matches are in, from the folder, each once, in order.</summary>
     private static string[] Found(FindInFilesPopup popup, string root) =>
         [.. popup.Matches.Select(m => Path.GetRelativePath(root, m.Path)).Distinct().Order(StringComparer.Ordinal)];
+
+    /// <summary>Find in Files and Replace in Files open on what Find in the file does: a selection on one line as it is,
+    /// several words too, looked for with no choice on, else the word the caret is in. With neither (several lines chosen,
+    /// the caret beside no word), as after the first match gone to is deleted, they open on the folder's last search with
+    /// its choices, searched for and chosen whole, so that typing replaces it (#3474).</summary>
+    private void Find_in_files_opens_on_what_find_in_the_file_would_and_with_nothing_to_start_from_on_the_folders_last_search(SharedScope scope)
+    {
+        MainWindow window = OpenOrSwitch(scope);
+        window.OpenFile(Path.Combine(folder, "Beta.cs"));
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        string beta = editor.Document.Snapshot.ToString();
+        int things = beta.IndexOf("things", StringComparison.Ordinal);
+        (string Where, TextRange Chosen, string? Starts)[] starts =
+        [
+            ("several words of a line chosen", new TextRange(beta.IndexOf("count of", StringComparison.Ordinal), "count of things".Length), "count of things"),
+            ("a part of a word chosen", new TextRange(things, 4), "thin"),
+            ("the caret inside a word", new TextRange(things + 2, 0), "things"),
+            ("two lines chosen", new TextRange(things, "things\nclass".Length), null),
+        ];
+        SearchQuery last = new(string.Empty);
+        foreach ((string where, TextRange chosen, string? word) in starts)
+        {
+            foreach (string action in (string[])[AppActions.FindInFiles, AppActions.ReplaceInFiles])
+            {
+                editor.Select(chosen);
+                SearchQuery expected = word is null ? last : new SearchQuery(word);
+                FindInFilesPopup popup = Opened(action);
+                Assert.True(popup.Query == expected && popup.Matches.Count > 0, $"With {where}, {action} opened on {popup.Query} with {popup.Matches.Count} matches, not on {expected} searched for");
+                Ui.Press(window, "ESCAPE");
+                last = expected;
+            }
+            if (word is not null)
+            {
+                editor.Select(chosen);
+                Ui.Press(window, Ui.Shortcut(AppActions.Find));
+                Assert.True(window.EditorArea.FindBar.CurrentQuery.Text == word, $"With {where}, Find in the file opened on '{window.EditorArea.FindBar.CurrentQuery.Text}', where Find in Files opened on '{word}'");
+                Ui.Press(window, "ESCAPE");
+            }
+        }
+
+        FindInFilesPopup searched = Opened(AppActions.FindInFiles);
+        (searched.MatchCase, searched.Words) = (true, true);
+        Ui.Search(searched, "count");
+        SearchQuery asked = searched.Query;
+        Ui.Press(window, "ENTER");
+        editor = window.EditorArea.CodeEditor;
+        Assert.True(window.EditorArea.Active?.Name == "Alpha.cs" && editor.Document.Snapshot.GetText(editor.Selections.Primary.Range) == "count", "The first match was not gone to and chosen");
+        Ui.Press(window, "DELETE");
+        FindInFilesPopup again = Opened(AppActions.FindInFiles);
+        Assert.True(again.Query == asked && again.Matches.Count > 0, $"With the match gone to deleted, Find in Files opened on {again.Query} with {again.Matches.Count} matches, not on the last search, {asked}, again");
+        window.KeyTextInput("class");
+        Ui.Settle();
+        SearchQuery typed = asked with { Text = "class" };
+        Assert.True(again.Query == typed, $"Typing over the last search left {again.Query}, where it is chosen whole for the keys to replace");
+        Ui.Press(window, "ESCAPE");
+
+        // The editor behind a tab of no text keeps its file and its caret, which starts nothing there.
+        window.OpenFile(Path.Combine(folder, "Beta.cs"));
+        Ui.Settle();
+        window.EditorArea.CodeEditor.Select(new TextRange(things + 2, 0));
+        string bytes = Path.Combine(folder, "bytes.bin");
+        File.WriteAllBytes(bytes, [0, 1, 2, 0]);
+        window.OpenFile(bytes);
+        Ui.Settle();
+        Assert.False(window.EditorArea.Active?.HoldsText ?? true, "The file of bytes opened as text");
+        Ui.Press(window, Ui.Shortcut(AppActions.FindInFiles));
+        SearchQuery behind = Assert.IsType<FindInFilesPopup>(window.Popup).Query;
+        Assert.True(behind == typed, $"With a tab of no text in front, Find in Files opened on {behind}, from the file behind it, not on the last search, {typed}");
+        Ui.Press(window, "ESCAPE");
+
+        FindInFilesPopup Opened(string action)
+        {
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Press(window, Ui.Shortcut(action));
+            FindInFilesPopup opened = Assert.IsType<FindInFilesPopup>(window.Popup);
+            Ui.WaitFor(() => opened.Searching.IsCompleted, $"the search {action} opened on");
+            return opened;
+        }
+    }
 
     /// <summary>Replace in Files' keys with Find in Files open turn the popup open to it in place: the query, its options,
     /// the scope, the mask and the matches stay as they were, searched no more, the replacement row coming under the

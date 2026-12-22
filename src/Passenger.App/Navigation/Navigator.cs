@@ -402,8 +402,9 @@ public sealed class Navigator
         NavigateTo(path, ServerPlaces.PositionOf(Editors, path, place.Range.Start));
     }
 
-    /// <summary>What a search starts from: the editor's selection, if it is one word.</summary>
-    public string? SelectedWord()
+    /// <summary>What Go to Symbol and Go to Everything start from: the editor's selection where it is one word, as a name
+    /// is; null for any other, which names no symbol or file.</summary>
+    private string? SelectedWord()
     {
         if (Editors.Active is null)
         {

@@ -384,9 +384,9 @@ public partial class FindBar : UserControl
         }, DispatcherPriority.Loaded);
     }
 
-    /// <summary>What the bar's query is seeded from: the selection when it is on one line, or the word under the caret;
-    /// null for neither.</summary>
-    private static TextRange? Seeding(CodeEditor editor)
+    /// <summary>What a search of text starts from in an editor, the bar's and Find in Files' alike: the selection when it is
+    /// on one line, as it is, or the word under the caret; null for neither.</summary>
+    internal static TextRange? Seeding(CodeEditor editor)
     {
         TextSnapshot text = editor.Document.Snapshot;
         Selection primary = editor.Selections.Primary;

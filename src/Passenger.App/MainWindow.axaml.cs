@@ -1576,7 +1576,7 @@ public partial class MainWindow : IdeWindow
     /// <summary>The status bar's caret and Vim mode words worded again, as <see cref="caretWords"/> runs it.</summary>
     private void UpdateCaret() => status.ShowCaret(CaretShown);
 
-    /// <summary>The editor whose caret the status bar words: the one shown, while it shows text.</summary>
+    /// <summary>The editor whose caret the status bar words and Find in Files starts from: the one shown, while it shows text.</summary>
     private CodeEditor? CaretShown => Editors.Active is { HoldsText: true } ? Editors.CodeEditor : null;
 
     private void OnProjectClicked(object? sender, RoutedEventArgs e) => ShowProjectMenu();
