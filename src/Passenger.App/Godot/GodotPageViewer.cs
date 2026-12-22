@@ -29,15 +29,9 @@ public sealed class GodotPageViewer
     {
         shows.Add(true, GodotWording.PageChoice, "ShowGodotPage");
         shows.Add(false, GodotWording.TextChoice, "ShowGodotText");
-        Bar = ToolWindows.ToolBars.OverEditor(new DockPanel
-        {
-            Margin = new Thickness(Gaps.Normal, 0),
-            Children =
-            {
-                new Border { [DockPanel.DockProperty] = Dock.Right, Child = said, Margin = new Thickness(Gaps.Wide, 0, 0, 0) },
-                shows,
-            },
-        });
+        // What the page says of itself gives way before the choice does.
+        ToolWindows.ToolFlow.SetFills(said, new ToolWindows.ToolLayout.Fills(0, Own: true));
+        Bar = ToolWindows.ToolBars.OverEditor(ToolWindows.ToolBars.Flow(shows, ToolWindows.ToolFlow.Spring(), said));
         Bar.IsVisible = false;
         shows.Chosen += (_, page) => Choose(page);
         Body = new ScrollViewer

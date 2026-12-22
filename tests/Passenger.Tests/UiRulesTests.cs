@@ -2144,6 +2144,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             }
             ReadCompletionLists(window, lists, english);
             english.Hear(heard.Select(h => h.Words));
+            A_merged_logs_words_give_way_before_its_sources_toggles();
             Assert.True(dialogs == PseudoDialogs.Length, $"Only {dialogs} of the {PseudoDialogs.Length} dialogs opened");
             Assert.True(english.Found.Count == 0, $"{english.Found.Count} places show English in the pseudo-locale, where every word of Passenger's "
                 + $"reads accented and bracketed: say each through a resource's Words, or a name the code shows as written as Words.Verbatim:\n{string.Join("\n", english.Found)}");
@@ -2192,6 +2193,32 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 }
             }
             Ui.Press(window, "ESCAPE");
+        }
+    }
+
+    /// <summary>Over a narrow log of several sources (an AppHost's resources, a Compose project's services) its words end in
+    /// an ellipsis before any source's toggle gives a letter, and toggles with no room in one row take another.</summary>
+    private static void A_merged_logs_words_give_way_before_its_sources_toggles()
+    {
+        TextBlock note = new() { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, [ShownWords.TextProperty] = Passenger.App.Aspire.AspireWords.LiveBounded };
+        Passenger.App.ToolWindows.MergedLog log = new("pseudoLogFind", note);
+        Window shown = new() { Width = 310, Height = 300, Content = log };
+        shown.Show();
+        try
+        {
+            foreach (string[] sources in (string[][])[["api", "sensors"], ["api", "sensors", "messaging", "frontend", "warehouse", "scheduler"]])
+            {
+                log.Offer([.. sources.Select(source => (source, source))], forget: true);
+                Ui.Settle();
+                string[] cut = [.. log.Toggles.Where(t => t.GetVisualDescendants().OfType<TextBlock>().Any(w => w.Bounds.Width < 1 || w.TextLayout.TextLines.Any(line => line.HasCollapsed))
+                    || Placed(shown, t).Right > shown.Width || Placed(shown, t).Width < 1).Select(t => $"{t.Content} at {Placed(shown, t)}")];
+                Assert.True(cut.Length == 0 && log.Toggles.Count == sources.Length, $"Over a log {shown.Width} wide of {sources.Length} sources, their toggles are cut "
+                    + $"({string.Join("; ", cut)}), where its words ({note.Text}, given {note.Bounds.Width:0.#}) give way first and a row takes those with no room");
+            }
+        }
+        finally
+        {
+            shown.Close();
         }
     }
 
