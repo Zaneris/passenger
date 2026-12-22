@@ -74,7 +74,7 @@
       </trans-unit>
       <trans-unit id="FollowSystemContrastLabel">
         <source>Use High Contrast while the system asks for it</source>
-        <target state="translated" state-qualifier="leveraged-mt">High Contrast verwenden, solange das System danach fragt</target>
+        <target state="translated">Hohen Kontrast verwenden, solange das System ihn anfordert</target>
         <note>Settings row label: FollowSystemContrast.</note>
       </trans-unit>
       <trans-unit id="ThemeLabel">
@@ -109,72 +109,72 @@
       </trans-unit>
       <trans-unit id="MainMenuLookLabel">
         <source>Main menu</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hauptmenü</target>
+        <target state="translated">Hauptmenü</target>
         <note>Settings row label: MainMenuLook.</note>
       </trans-unit>
       <trans-unit id="MainMenuLookNote">
         <source>File, Edit, View and the rest behind one button on the toolbar, or side by side as a menu bar. Those the bar has no room for go behind the button after them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Datei, Bearbeiten, Ansicht und die übrigen Menüs hinter einer Schaltfläche auf der Symbolleiste oder nebeneinander als Menüleiste. Menüs, für die auf der Leiste kein Platz ist, stehen hinter der Schaltfläche nach ihnen.</target>
+        <target state="translated">Datei, Bearbeiten, Ansicht und die übrigen Menüs hinter einer Schaltfläche auf der Symbolleiste oder nebeneinander als Menüleiste. Menüs, für die auf der Leiste kein Platz ist, stehen hinter der Schaltfläche an ihrem Ende.</target>
         <note>Settings row note: MainMenuLook.</note>
       </trans-unit>
       <trans-unit id="ToolbarLabel">
         <source>Toolbar</source>
-        <target state="translated" state-qualifier="leveraged-mt">Symbolleiste</target>
+        <target state="translated">Symbolleiste</target>
         <note>Settings row label: Toolbar.</note>
       </trans-unit>
       <trans-unit id="ToolbarNote">
         <source>At the title bar's two ends, or in a row of its own under it that starts at the left: New Item, Open, Save, Undo, Redo, the run buttons and the branch.</source>
-        <target state="translated" state-qualifier="leveraged-mt">An den beiden Enden der Titelleiste oder in einer eigenen Zeile darunter, die links beginnt: Neues Element, Öffnen, Speichern, Rückgängig, Wiederholen, die Schaltflächen zum Ausführen und der Branch.</target>
+        <target state="translated">An den beiden Enden der Titelleiste oder in einer eigenen Zeile darunter, die links beginnt: Neues Element, Öffnen, Speichern, Rückgängig, Wiederholen, die Schaltflächen zum Ausführen und der Branch.</target>
         <note>Settings row note on Windows and Linux: Toolbar.</note>
       </trans-unit>
       <trans-unit id="ToolbarNoteInTitleBar">
         <source>At the title bar's two ends, or in a row that starts at its left: New Item, Open, Save, Undo, Redo, the run buttons and the branch, the search at its right.</source>
-        <target state="translated" state-qualifier="leveraged-mt">An den beiden Enden der Titelleiste oder in einer Zeile, die an ihrem linken Ende beginnt: Neues Element, Öffnen, Speichern, Rückgängig, Wiederholen, die Schaltflächen zum Ausführen und der Branch, die Suche rechts.</target>
+        <target state="translated">An den beiden Enden der Titelleiste oder in einer Zeile, die an ihrem linken Ende beginnt: Neues Element, Öffnen, Speichern, Rückgängig, Wiederholen, die Schaltflächen zum Ausführen und der Branch, die Suche rechts.</target>
         <note>Settings row note on macOS, whose title bar holds the row: Toolbar.</note>
       </trans-unit>
       <trans-unit id="EditorTabsLabel">
         <source>Editor tabs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Editor-Registerkarten</target>
+        <target state="translated">Editor-Registerkarten</target>
         <note>Settings row label: EditorTabs.</note>
       </trans-unit>
       <trans-unit id="EditorTabsNote">
         <source>Where each editor's tabs stand: a row across its top, or a column down its left or right side, which fits more of them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wo die Registerkarten jedes Editors stehen: in einer Zeile über ihm oder in einer Spalte an seiner linken oder rechten Seite, in die mehr von ihnen passen.</target>
+        <target state="translated">Wo die Registerkarten jedes Editors stehen: in einer Zeile über ihm oder in einer Spalte an seiner linken oder rechten Seite, in die mehr von ihnen passen.</target>
         <note>Settings row note: EditorTabs.</note>
       </trans-unit>
       <trans-unit id="ToolWindowLookLabel">
         <source>Tool windows</source>
-        <target state="translated" state-qualifier="leveraged-mt">Toolfenster</target>
+        <target state="translated">Toolfenster</target>
         <note>Settings row label: ToolWindowLook.</note>
       </trans-unit>
       <trans-unit id="ToolWindowLookNote">
         <source>How tool windows are named and gone between: by their icons on the stripes down the window's sides, or by tabs with their names, no stripe standing: a place's windows along its foot, and a hidden one along the window's edge, a click on which opens it over the editors until you work elsewhere. A drag on an icon, a tab or a header moves the window.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie Toolfenster benannt werden und wie man zwischen ihnen wechselt: über ihre Symbole auf den Leisten an den Seiten des Fensters oder über Registerkarten mit ihren Namen, ohne Leisten: die Fenster eines Bereichs an seinem unteren Rand und ein ausgeblendetes am Rand des Fensters, das sich per Klick über den Editoren öffnet, bis du anderswo arbeitest. Ziehen an einem Symbol, einer Registerkarte oder einer Kopfzeile verschiebt das Fenster.</target>
+        <target state="translated">Woran du Toolfenster erkennst und wie du zwischen ihnen wechselst: über Symbole auf den Leisten an den Seiten des Fensters oder, ganz ohne Leisten, über Registerkarten mit ihren Namen. Die Registerkarten stehen am unteren Rand eines Bereichs, die von ausgeblendeten Toolfenstern am Rand des Fensters. Ein Klick darauf öffnet das Toolfenster über den Editoren, bis du anderswo arbeitest. Du verschiebst ein Toolfenster, indem du sein Symbol, seine Registerkarte oder seine Kopfzeile ziehst.</target>
         <note>Settings row note: ToolWindowLook.</note>
       </trans-unit>
       <trans-unit id="ClosedToolWindowsLabel">
         <source>Closed tool windows</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geschlossene Toolfenster</target>
+        <target state="translated">Geschlossene Toolfenster</target>
         <note>Settings row label: ClosedToolWindows.</note>
       </trans-unit>
       <trans-unit id="ClosedToolWindowsNote">
         <source>Whether a tool window closed by its × keeps its icon on the stripe (or its tab, under titled tabs), or leaves until it is opened again from {place}, Find Action or its keys. Hide always keeps it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ob ein mit seinem × geschlossenes Toolfenster sein Symbol auf der Leiste behält (bei „Registerkarten mit Titel“ seine Registerkarte) oder verschwindet, bis es über {place}, „Aktion suchen“ oder seine Tasten wieder geöffnet wird. „Ausblenden“ behält es immer.</target>
+        <target state="translated">Ob ein mit seinem × geschlossenes Toolfenster sein Symbol auf der Leiste behält (bei „Registerkarten mit Titel“ seine Registerkarte) oder verschwindet, bis es über {place}, „Aktion suchen“ oder seine Tasten wieder geöffnet wird. „Ausblenden“ behält es immer.</target>
         <note>Settings row note: ClosedToolWindows; {place} is the menu that opens a tool window (View | Tool Windows).</note>
       </trans-unit>
       <trans-unit id="WideLayoutLabel">
         <source>Wide layout</source>
-        <target state="translated" state-qualifier="leveraged-mt">Breites Layout</target>
+        <target state="translated">Breites Layout</target>
         <note>Settings row label: WideLayout.</note>
       </trans-unit>
       <trans-unit id="FindResultsLabel">
         <source>Find in Files results</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ergebnisse von „In Dateien suchen“</target>
+        <target state="translated">Ergebnisse von „In Dateien suchen“</target>
         <note>Settings row label: FindResults.</note>
       </trans-unit>
       <trans-unit id="FindResultsNote">
         <source>Where Find in Files' matches stay once one is gone to: in its popup, which closes, or kept in the Find window as well, a tab of their own to go back to; kept there, the places Go to Declaration, Go to Implementation and the like find to choose from are listed there too. Open in Find Window in the popup puts the matches there either way.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wo die Treffer von „In Dateien suchen“ bleiben, sobald man zu einem davon gegangen ist: in ihrem Popup, das sich schließt, oder zusätzlich im Fenster „Suchen“ behalten, auf einer eigenen Registerkarte, zu der man zurückkehren kann; dort behalten, werden auch die Stellen, die „Gehe zu Deklaration“, „Gehe zu Implementierung“ und Ähnliche zur Auswahl finden, dort aufgeführt. „Im Fenster ‚Suchen‘ öffnen“ im Popup legt die Treffer in jedem Fall dorthin.</target>
+        <target state="translated">Wo die Treffer von „In Dateien suchen“ bleiben, wenn du zu einem davon gehst: nur im Popup, das sich dabei schließt, oder zusätzlich im Fenster „Suchen“, auf einer eigenen Registerkarte, zu der du zurückkehren kannst. Dort stehen dann auch die Stellen, die „Gehe zu Deklaration“, „Gehe zu Implementierung“ und ähnliche Befehle zur Auswahl finden. „Im Fenster ‚Suchen‘ öffnen“ im Popup legt die Treffer in jedem Fall dort ab.</target>
         <note>Settings row note: FindResults.</note>
       </trans-unit>
       <trans-unit id="PlainFolderIconsLabel">
@@ -199,22 +199,22 @@
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
         <source>Colors of states</source>
-        <target state="translated" state-qualifier="leveraged-mt">Farben der Zustände</target>
+        <target state="translated">Farben der Zustände</target>
         <note>Settings row label: StatePalette.</note>
       </trans-unit>
       <trans-unit id="StatePaletteNote">
         <source>The colors tests' results, changes (in a diff, the gutter and the lists of changed files) and signatures take. Color-blind safe: passed and added in blue, changed and running in orange, failed and conflicts in vermilion, new files in purple, told apart without red and green, each as clear on its ground as the theme's own. Each state has a shape, sign or letter of its own as well.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Farben von Testergebnissen, Änderungen (in einem Diff, im Indikatorrand und in den Listen geänderter Dateien) und Signaturen. „Sicher bei Farbenblindheit“: bestanden und hinzugefügt in Blau, geändert und laufend in Orange, fehlgeschlagen und Konflikte in Zinnoberrot, neue Dateien in Violett, ohne Rot und Grün unterscheidbar, jede auf ihrem Grund so deutlich wie die eigenen des Designs. Jeder Zustand hat zudem eine eigene Form, ein eigenes Zeichen oder einen eigenen Buchstaben.</target>
+        <target state="translated">Die Farben von Testergebnissen, Änderungen (in einem Diff, im Indikatorrand und in den Listen geänderter Dateien) und Signaturen. „Für Farbenblinde geeignet“: bestanden und hinzugefügt in Blau, geändert und laufend in Orange, fehlgeschlagen und Konflikte in Zinnoberrot, neue Dateien in Violett. Diese Farben sind ohne Rot und Grün unterscheidbar und auf ihrem Hintergrund so deutlich wie die des Designs. Jeder Zustand hat außerdem eine eigene Form, ein eigenes Zeichen oder einen eigenen Buchstaben.</target>
         <note>Settings row note: StatePalette.</note>
       </trans-unit>
       <trans-unit id="SoundCuesLabel">
         <source>Play sound cues</source>
-        <target state="translated" state-qualifier="leveraged-mt">Audiohinweise abspielen</target>
+        <target state="translated">Audiohinweise abspielen</target>
         <note>Settings row label: SoundCues.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNote">
         <source>Short sounds for what the caret comes to and for what ends, each turned on below. While a screen reader runs, they play only while the system says one does (VoiceOver, Narrator, NVDA, JAWS or Orca), so a person who sees the screen hears none.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kurze Töne für das, worauf der Cursor trifft, und für das, was endet, jeweils unten eingeschaltet. Solange eine Bildschirmsprachausgabe läuft, spielen sie nur, während das System dies meldet (VoiceOver, Sprachausgabe, NVDA, JAWS oder Orca), sodass niemand sie hört, der den Bildschirm sieht.</target>
+        <target state="translated">Kurze Töne für das, worauf der Cursor trifft, und für das, was endet. Jeder wird unten einzeln eingeschaltet. Bei „Mit Bildschirmsprachausgabe“ sind sie nur zu hören, während das System eine meldet (VoiceOver, Sprachausgabe, NVDA, JAWS oder Orca). Wer den Bildschirm sieht, hört also keine.</target>
         <note>Settings row note: SoundCues.</note>
       </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupLabel">
@@ -614,7 +614,7 @@
       </trans-unit>
       <trans-unit id="CodeFoldingPageAbout">
         <source>Fold by default: what folds as a file opens. A file keeps the folds it was closed with, after a restart too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Standardmäßig einklappen: was beim Öffnen einer Datei eingeklappt wird. Eine Datei behält die Einklappungen, mit denen sie geschlossen wurde, auch nach einem Neustart.</target>
+        <target state="translated">Standardmäßig einklappen: was beim Öffnen einer Datei eingeklappt wird. Was beim Schließen einer Datei eingeklappt war, bleibt es, auch nach einem Neustart.</target>
         <note>Settings: what the page Editor | Code Folding is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="FoldImportsLabel">
@@ -1214,7 +1214,7 @@
       </trans-unit>
       <trans-unit id="SoundCuesNever">
         <source>Play sound cues is Never</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Audiohinweise abspielen“ steht auf „Nie“</target>
+        <target state="translated">„Audiohinweise abspielen“ steht auf „Nie“</target>
         <note>Why a sound cue's row is greyed: the cues play never.</note>
       </trans-unit>
       <trans-unit id="VimModeOff">
@@ -1299,12 +1299,12 @@
       </trans-unit>
       <trans-unit id="FollowSystemContrastNote">
         <source>While the system asks for high contrast (a Windows contrast theme, macOS's Increase contrast, GNOME's High Contrast), {theme} shows in the chosen theme's and color scheme's place, dark or light as the system is, and they come back once it no longer asks.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Solange das System hohen Kontrast anfordert (ein Kontrastdesign von Windows, „Kontrast erhöhen“ von macOS, „Hoher Kontrast“ von GNOME), wird {theme} anstelle des gewählten Designs und Farbschemas angezeigt, dunkel oder hell wie das System, und diese kehren zurück, sobald es nicht mehr danach fragt.</target>
+        <target state="translated">Solange das System hohen Kontrast anfordert (ein Kontrastdesign von Windows, „Kontrast erhöhen“ von macOS, „Hoher Kontrast“ von GNOME), wird {theme} anstelle des gewählten Designs und Farbschemas angezeigt, dunkel oder hell wie das System. Danach gilt wieder deine Auswahl.</target>
         <note>Settings row note: FollowSystemContrast; {theme} is the high-contrast theme's name.</note>
       </trans-unit>
       <trans-unit id="WideLayoutNote">
         <source>The left and right tool windows run the window's whole height, the bottom ones between them, so the lists at the sides show more. Once the window is wide, it takes this layout while it is more than {from, number} times as wide as it is high, as on an ultrawide screen, and goes back once it is less than {until, number} times as wide, so half an ultrawide screen keeps the other. Each layout keeps its own sizes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die linken und rechten Toolfenster reichen über die ganze Höhe des Fensters, die unteren dazwischen, sodass die Listen an den Seiten mehr zeigen. Sobald das Fenster breit ist, übernimmt es dieses Layout, solange es mehr als {from, number}-mal so breit wie hoch ist, wie auf einem Ultrawide-Bildschirm, und kehrt zurück, sobald es weniger als {until, number}-mal so breit ist, sodass ein halber Ultrawide-Bildschirm das andere behält. Jedes Layout behält seine eigenen Größen.</target>
+        <target state="translated">Die linken und rechten Toolfenster reichen über die ganze Höhe des Fensters, die unteren stehen dazwischen. So zeigen die Listen an den Seiten mehr. Bei „Sobald das Fenster breit ist“ gilt dieses Layout, wenn das Fenster mehr als {from, number}-mal so breit wie hoch ist, etwa auf einem Ultrawide-Bildschirm, und endet erst, wenn es weniger als {until, number}-mal so breit ist. Auf einem halben Ultrawide-Bildschirm bleibt es also beim anderen Layout. Jedes Layout behält seine eigenen Größen.</target>
         <note>Settings row note: WideLayout; {from} and {until} are the window's width over its height.</note>
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNote">
@@ -1399,52 +1399,52 @@
       </trans-unit>
       <trans-unit id="SoundOnErrorLineLabel">
         <source>An error on the caret's line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Fehler in der Zeile des Cursors</target>
+        <target state="translated">Ein Fehler in der Zeile des Cursors</target>
         <note>A sound cue's row on the Accessibility page: what it plays for.</note>
       </trans-unit>
       <trans-unit id="SoundOnWarningLineLabel">
         <source>A warning on the caret's line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine Warnung in der Zeile des Cursors</target>
+        <target state="translated">Eine Warnung in der Zeile des Cursors</target>
         <note>A sound cue's row on the Accessibility page: what it plays for.</note>
       </trans-unit>
       <trans-unit id="SoundOnBreakpointLineLabel">
         <source>A breakpoint on the caret's line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Haltepunkt in der Zeile des Cursors</target>
+        <target state="translated">Ein Haltepunkt in der Zeile des Cursors</target>
         <note>A sound cue's row on the Accessibility page: what it plays for.</note>
       </trans-unit>
       <trans-unit id="SoundOnFoldedLineLabel">
         <source>A folded region at the caret's line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein eingeklappter Bereich in der Zeile des Cursors</target>
+        <target state="translated">Ein eingeklappter Bereich in der Zeile des Cursors</target>
         <note>A sound cue's row on the Accessibility page: what it plays for.</note>
       </trans-unit>
       <trans-unit id="SoundOnChangedLineLabel">
         <source>A line changed since the last commit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine seit dem letzten Commit geänderte Zeile</target>
+        <target state="translated">Eine seit dem letzten Commit geänderte Zeile</target>
         <note>A sound cue's row on the Accessibility page: what it plays for.</note>
       </trans-unit>
       <trans-unit id="SoundOnBuildEndLabel">
         <source>A build passing or failing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Build ist erfolgreich oder schlägt fehl</target>
+        <target state="translated">Ein Build ist erfolgreich oder schlägt fehl</target>
         <note>A sound cue's row on the Accessibility page: what it plays for.</note>
       </trans-unit>
       <trans-unit id="SoundOnTestsEndLabel">
         <source>A test run passing or failing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Testlauf ist erfolgreich oder schlägt fehl</target>
+        <target state="translated">Ein Testlauf ist erfolgreich oder schlägt fehl</target>
         <note>A sound cue's row on the Accessibility page: what it plays for.</note>
       </trans-unit>
       <trans-unit id="SoundOnDebuggerStopLabel">
         <source>The debugger stopping</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Debugger hält an</target>
+        <target state="translated">Der Debugger hält an</target>
         <note>A sound cue's row on the Accessibility page: what it plays for.</note>
       </trans-unit>
       <trans-unit id="SoundOnTerminalFailureLabel">
         <source>A command in the terminal failing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Befehl im Terminal schlägt fehl</target>
+        <target state="translated">Ein Befehl im Terminal schlägt fehl</target>
         <note>A sound cue's row on the Accessibility page: what it plays for.</note>
       </trans-unit>
       <trans-unit id="SoundOnSaveRefusedLabel">
         <source>A save refused</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Speichern wird abgelehnt</target>
+        <target state="translated">Speichern wird abgelehnt</target>
         <note>A sound cue's row on the Accessibility page: what it plays for.</note>
       </trans-unit>
       <trans-unit id="EditorConfigSaysOver">
@@ -1514,7 +1514,7 @@
       </trans-unit>
       <trans-unit id="FollowSystemContrastWords">
         <source>high contrast accessibility increase contrast contrast themes low vision aaa colour color blind windows macos gnome</source>
-        <target state="translated" state-qualifier="leveraged-mt">hoher kontrast kontrast barrierefreiheit bedienungshilfen kontrast erhöhen kontrastdesign kontrastdesigns sehbehinderung farbenblind farbenblindheit farbe windows macos gnome</target>
+        <target state="translated">hoher kontrast kontrast barrierefreiheit bedienungshilfen kontrast erhöhen kontrastdesign kontrastdesigns sehbehinderung farbenblind farbenblindheit farbe windows macos gnome</target>
         <note>Settings' search: the words that find the row “Use High Contrast while the system asks for it”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ThemeWords">
@@ -1534,37 +1534,37 @@
       </trans-unit>
       <trans-unit id="MainMenuLookWords">
         <source>show main menu as a menu bar hamburger button file edit view toolbar ribbon menus layout arrangement</source>
-        <target state="translated" state-qualifier="leveraged-mt">hauptmenü als menüleiste anzeigen menü hamburger schaltfläche datei bearbeiten ansicht symbolleiste menüband menüs layout anordnung</target>
+        <target state="translated">hauptmenü als menüleiste anzeigen menü hamburger schaltfläche datei bearbeiten ansicht symbolleiste menüband menüs layout anordnung</target>
         <note>Settings' search: the words that find the row “Main menu”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ToolbarWords">
         <source>toolbar row title bar buttons new open save undo redo run debug search standard layout arrangement</source>
-        <target state="translated" state-qualifier="leveraged-mt">symbolleiste zeile titelleiste schaltflächen neu öffnen speichern rückgängig wiederholen ausführen debuggen suche standard layout anordnung</target>
+        <target state="translated">symbolleiste zeile titelleiste schaltflächen neu öffnen speichern rückgängig wiederholen ausführen debuggen suche standard layout anordnung</target>
         <note>Settings' search: the words that find the row “Toolbar”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EditorTabsWords">
         <source>editor tabs tab well strip placement position vertical side left right top layout arrangement</source>
-        <target state="translated" state-qualifier="leveraged-mt">editor registerkarten registerkarte reiter leiste platzierung position vertikal seitlich links rechts oben layout anordnung</target>
+        <target state="translated">editor registerkarten registerkarte reiter leiste platzierung position vertikal seitlich links rechts oben layout anordnung</target>
         <note>Settings' search: the words that find the row “Editor tabs”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ToolWindowLookWords">
         <source>tool windows docked tabs titles names stripe icons wells side bottom panels layout arrangement</source>
-        <target state="translated" state-qualifier="leveraged-mt">toolfenster angedockt registerkarten reiter titel namen leiste symbole seitlich unten bereiche layout anordnung</target>
+        <target state="translated">toolfenster angedockt registerkarten reiter titel namen leiste symbole seitlich unten bereiche layout anordnung</target>
         <note>Settings' search: the words that find the row “Tool windows”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ClosedToolWindowsWords">
         <source>tool windows close closed hide remove declutter stripe icons wells view menu reopen layout arrangement</source>
-        <target state="translated" state-qualifier="leveraged-mt">toolfenster schließen geschlossen ausblenden entfernen aufräumen leiste symbole ansicht menü wieder öffnen layout anordnung</target>
+        <target state="translated">toolfenster schließen geschlossen ausblenden entfernen aufräumen leiste symbole ansicht menü wieder öffnen layout anordnung</target>
         <note>Settings' search: the words that find the row “Closed tool windows”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WideLayoutWords">
         <source>wide widescreen ultrawide layout full height tall side tool windows sidebars bottom panel between aspect ratio arrangement</source>
-        <target state="translated" state-qualifier="leveraged-mt">breit breitbild ultrabreit layout volle höhe hoch seitlich toolfenster seitenleisten unten bereich dazwischen seitenverhältnis anordnung</target>
+        <target state="translated">breit breitbild ultrabreit layout volle höhe hoch seitlich toolfenster seitenleisten unten bereich dazwischen seitenverhältnis anordnung</target>
         <note>Settings' search: the words that find the row “Wide layout”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FindResultsWords">
         <source>find in files search results matches occurrences find window docked keep kept popup tool window layout arrangement</source>
-        <target state="translated" state-qualifier="leveraged-mt">in dateien suchen suche ergebnisse suchergebnisse treffer vorkommen suchfenster angedockt behalten popup toolfenster layout anordnung</target>
+        <target state="translated">in dateien suchen suche ergebnisse suchergebnisse treffer vorkommen suchfenster angedockt behalten popup toolfenster layout anordnung</target>
         <note>Settings' search: the words that find the row “Find in Files results”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="PlainFolderIconsWords">
@@ -1579,62 +1579,62 @@
       </trans-unit>
       <trans-unit id="StatePaletteWords">
         <source>colour color blind blindness deuteranopia protanopia tritanopia red green palette diff test passed failed added changed conflict git accessibility</source>
-        <target state="translated" state-qualifier="leveraged-mt">farbe farben zustände farbenblind farbenblindheit farbsehschwäche rot-grün-schwäche deuteranopie protanopie tritanopie rot grün palette diff test bestanden fehlgeschlagen hinzugefügt geändert konflikt barrierefreiheit</target>
+        <target state="translated">farbe farben zustände farbenblind farbenblindheit farbsehschwäche rot-grün-schwäche deuteranopie protanopie tritanopie rot grün palette diff test bestanden fehlgeschlagen hinzugefügt geändert konflikt barrierefreiheit</target>
         <note>Settings' search: the words that find the row “Colours of states”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoundCuesWords">
         <source>sound cue audio signal beep tone screen reader voiceover narrator nvda jaws orca accessibility blind</source>
-        <target state="translated" state-qualifier="leveraged-mt">audiohinweise audiohinweis ton töne akustisch signal signalton hinweiston piepton klang audio bildschirmleser screenreader bildschirmsprachausgabe sprachausgabe barrierefreiheit blind</target>
+        <target state="translated">audiohinweise audiohinweis ton töne akustisch signal signalton hinweiston piepton klang audio bildschirmleser screenreader bildschirmsprachausgabe sprachausgabe barrierefreiheit blind</target>
         <note>Settings' search: the words that find the row “Play sound cues”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoundOnErrorLineWords">
         <source>error problem line caret</source>
-        <target state="translated" state-qualifier="leveraged-mt">fehler problem zeile cursor</target>
+        <target state="translated">fehler problem zeile cursor</target>
         <note>Settings' search: the words that find the sound cue row “An error on the caret's line”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoundOnWarningLineWords">
         <source>warning problem line caret</source>
-        <target state="translated" state-qualifier="leveraged-mt">warnung problem zeile cursor</target>
+        <target state="translated">warnung problem zeile cursor</target>
         <note>Settings' search: the words that find the sound cue row “A warning on the caret's line”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoundOnBreakpointLineWords">
         <source>breakpoint debugger line caret</source>
-        <target state="translated" state-qualifier="leveraged-mt">haltepunkt debugger zeile cursor</target>
+        <target state="translated">haltepunkt debugger zeile cursor</target>
         <note>Settings' search: the words that find the sound cue row “A breakpoint on the caret's line”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoundOnFoldedLineWords">
         <source>fold folded folding collapsed region line caret</source>
-        <target state="translated" state-qualifier="leveraged-mt">gliederung eingeklappt einklappen zugeklappt region zeile cursor</target>
+        <target state="translated">gliederung eingeklappt einklappen zugeklappt region zeile cursor</target>
         <note>Settings' search: the words that find the sound cue row “A folded region at the caret's line”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoundOnChangedLineWords">
         <source>change changed modified added git diff line caret</source>
-        <target state="translated" state-qualifier="leveraged-mt">änderung geändert modifiziert hinzugefügt diff commit zeile cursor</target>
+        <target state="translated">änderung geändert modifiziert hinzugefügt diff commit zeile cursor</target>
         <note>Settings' search: the words that find the sound cue row “A line changed since the last commit”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoundOnBuildEndWords">
         <source>build passed failed succeeded end finished</source>
-        <target state="translated" state-qualifier="leveraged-mt">build erstellen erfolgreich fehlgeschlagen ende beendet abgeschlossen</target>
+        <target state="translated">build erstellen erfolgreich fehlgeschlagen ende beendet abgeschlossen</target>
         <note>Settings' search: the words that find the sound cue row “A build passing or failing”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoundOnTestsEndWords">
         <source>tests test run passed failed end finished</source>
-        <target state="translated" state-qualifier="leveraged-mt">tests test testlauf bestanden fehlgeschlagen ende beendet abgeschlossen</target>
+        <target state="translated">tests test testlauf bestanden fehlgeschlagen ende beendet abgeschlossen</target>
         <note>Settings' search: the words that find the sound cue row “A test run passing or failing”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoundOnDebuggerStopWords">
         <source>debugger stop stopped breakpoint hit exception step paused</source>
-        <target state="translated" state-qualifier="leveraged-mt">debugger anhalten angehalten haltepunkt erreicht ausnahme schritt pausiert</target>
+        <target state="translated">debugger anhalten angehalten haltepunkt erreicht ausnahme schritt pausiert</target>
         <note>Settings' search: the words that find the sound cue row “The debugger stopping”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoundOnTerminalFailureWords">
         <source>terminal shell command failed exit status code error</source>
-        <target state="translated" state-qualifier="leveraged-mt">terminal shell befehl fehlgeschlagen exitcode beendigungsstatus fehler</target>
+        <target state="translated">terminal shell befehl fehlgeschlagen exitcode beendigungsstatus fehler</target>
         <note>Settings' search: the words that find the sound cue row “A command in the terminal failing”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SoundOnSaveRefusedWords">
         <source>save saving refused read-only held locked write failed</source>
-        <target state="translated" state-qualifier="leveraged-mt">speichern verweigert abgelehnt schreibgeschützt gesperrt schreiben fehlgeschlagen</target>
+        <target state="translated">speichern verweigert abgelehnt schreibgeschützt gesperrt schreiben fehlgeschlagen</target>
         <note>Settings' search: the words that find the sound cue row “A save refused”, after the words that find every sound cue's row, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ReopenProjectsOnStartupWords">
@@ -2284,107 +2284,107 @@
       </trans-unit>
       <trans-unit id="MainMenuLookButtonChoice">
         <source>Behind a button</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hinter einer Schaltfläche</target>
+        <target state="translated">Hinter einer Schaltfläche</target>
         <note>Settings | Main menu: the name of the choice Button.</note>
       </trans-unit>
       <trans-unit id="MainMenuLookMenuBarChoice">
         <source>Menu bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">Menüleiste</target>
+        <target state="translated">Menüleiste</target>
         <note>Settings | Main menu: the name of the choice MenuBar.</note>
       </trans-unit>
       <trans-unit id="ToolbarTitleBarChoice">
         <source>At the title bar's ends</source>
-        <target state="translated" state-qualifier="leveraged-mt">An den Enden der Titelleiste</target>
+        <target state="translated">An den Enden der Titelleiste</target>
         <note>Settings | Toolbar: the name of the choice TitleBar.</note>
       </trans-unit>
       <trans-unit id="ToolbarRowChoice">
         <source>In a row</source>
-        <target state="translated" state-qualifier="leveraged-mt">In einer Zeile</target>
+        <target state="translated">In einer Zeile</target>
         <note>Settings | Toolbar: the name of the choice Row.</note>
       </trans-unit>
       <trans-unit id="EditorTabsTopChoice">
         <source>Top</source>
-        <target state="translated" state-qualifier="leveraged-mt">Oben</target>
+        <target state="translated">Oben</target>
         <note>Settings | Editor tabs: the name of the choice Top.</note>
       </trans-unit>
       <trans-unit id="EditorTabsLeftChoice">
         <source>Left</source>
-        <target state="translated" state-qualifier="leveraged-mt">Links</target>
+        <target state="translated">Links</target>
         <note>Settings | Editor tabs: the name of the choice Left.</note>
       </trans-unit>
       <trans-unit id="EditorTabsRightChoice">
         <source>Right</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rechts</target>
+        <target state="translated">Rechts</target>
         <note>Settings | Editor tabs: the name of the choice Right.</note>
       </trans-unit>
       <trans-unit id="ToolWindowLookStripeIconsChoice">
         <source>Stripe icons</source>
-        <target state="translated" state-qualifier="leveraged-mt">Leistensymbole</target>
+        <target state="translated">Leistensymbole</target>
         <note>Settings | Tool windows: the name of the choice StripeIcons.</note>
       </trans-unit>
       <trans-unit id="ToolWindowLookTitledTabsChoice">
         <source>Titled tabs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Registerkarten mit Titel</target>
+        <target state="translated">Registerkarten mit Titel</target>
         <note>Settings | Tool windows: the name of the choice TitledTabs.</note>
       </trans-unit>
       <trans-unit id="ClosedToolWindowsKeepIconsChoice">
         <source>Keep their icons or tabs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Symbole oder Registerkarten behalten</target>
+        <target state="translated">Symbole oder Registerkarten behalten</target>
         <note>Settings | Closed tool windows: the name of the choice KeepIcons.</note>
       </trans-unit>
       <trans-unit id="ClosedToolWindowsLeaveStripeChoice">
         <source>Leave until opened again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bis zum erneuten Öffnen entfernen</target>
+        <target state="translated">Bis zum erneuten Öffnen entfernen</target>
         <note>Settings | Closed tool windows: the name of the choice LeaveStripe.</note>
       </trans-unit>
       <trans-unit id="WideLayoutOnceWideChoice">
         <source>Once the window is wide</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sobald das Fenster breit ist</target>
+        <target state="translated">Sobald das Fenster breit ist</target>
         <note>Settings | Wide layout: the name of the choice OnceWide.</note>
       </trans-unit>
       <trans-unit id="WideLayoutAlwaysChoice">
         <source>Always</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immer</target>
+        <target state="translated">Immer</target>
         <note>Settings | Wide layout: the name of the choice Always.</note>
       </trans-unit>
       <trans-unit id="WideLayoutNeverChoice">
         <source>Never</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nie</target>
+        <target state="translated">Nie</target>
         <note>Settings | Wide layout: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="FindResultsPopupChoice">
         <source>In its popup</source>
-        <target state="translated" state-qualifier="leveraged-mt">In ihrem Popup</target>
+        <target state="translated">Im Popup</target>
         <note>Settings | Find in Files results: the name of the choice Popup.</note>
       </trans-unit>
       <trans-unit id="FindResultsFindWindowChoice">
         <source>Kept in the Find window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Im Fenster „Suchen“ behalten</target>
+        <target state="translated">Im Fenster „Suchen“ behalten</target>
         <note>Settings | Find in Files results: the name of the choice FindWindow.</note>
       </trans-unit>
       <trans-unit id="StatePaletteThemeChoice">
         <source>The theme's own</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die des Designs</target>
+        <target state="translated">Die des Designs</target>
         <note>Settings | Colours of states: the name of the choice Theme.</note>
       </trans-unit>
       <trans-unit id="StatePaletteColourBlindSafeChoice">
         <source>Color-blind safe</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sicher bei Farbenblindheit</target>
+        <target state="translated">Für Farbenblinde geeignet</target>
         <note>Settings | Colours of states: the name of the choice ColourBlindSafe.</note>
       </trans-unit>
       <trans-unit id="SoundCuesWithScreenReaderChoice">
         <source>While a screen reader runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bei laufender Bildschirmsprachausgabe</target>
+        <target state="translated">Mit Bildschirmsprachausgabe</target>
         <note>Settings | Play sound cues: the name of the choice WithScreenReader.</note>
       </trans-unit>
       <trans-unit id="SoundCuesAlwaysChoice">
         <source>Always</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immer</target>
+        <target state="translated">Immer</target>
         <note>Settings | Play sound cues: the name of the choice Always.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNeverChoice">
         <source>Never</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nie</target>
+        <target state="translated">Nie</target>
         <note>Settings | Play sound cues: the name of the choice Never.</note>
       </trans-unit>
       <trans-unit id="MarkFixesAllChoice">
@@ -2574,7 +2574,7 @@
       </trans-unit>
       <trans-unit id="CueWords">
         <source>sound cue audio signal {cue}</source>
-        <target state="translated" state-qualifier="leveraged-mt">audiohinweis audiohinweise ton akustisches signal signalton hinweiston klang {cue}</target>
+        <target state="translated">audiohinweis audiohinweise ton akustisches signal signalton hinweiston klang {cue}</target>
         <note>Settings' search: the words that find every sound cue's row, then the cue's own ({cue}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="FoldingWords">
@@ -2719,17 +2719,17 @@
       </trans-unit>
       <trans-unit id="SettingsTitle">
         <source>Settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einstellungen</target>
+        <target state="translated">Einstellungen</target>
         <note>The Settings window's title.</note>
       </trans-unit>
       <trans-unit id="SearchSettings">
         <source>Search settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einstellungen suchen</target>
+        <target state="translated">Einstellungen suchen</target>
         <note>Settings: the search field over the pages, its accessible name and placeholder.</note>
       </trans-unit>
       <trans-unit id="ClearSearch">
         <source>Clear Search</source>
-        <target state="translated" state-qualifier="leveraged-mt">Suche zurücksetzen</target>
+        <target state="translated">Suche zurücksetzen</target>
         <note>Settings: the link under "Nothing matches" in the page's place, where a search keeps no setting, which empties the search.</note>
       </trans-unit>
       <trans-unit id="ThenAnother">
@@ -2739,32 +2739,32 @@
       </trans-unit>
       <trans-unit id="MergeMainMenuWithWindowTitleLabel">
         <source>Merge main menu with window title</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hauptmenü mit Fenstertitel zusammenführen</target>
+        <target state="translated">Hauptmenü mit Fenstertitel zusammenführen</target>
         <note>Settings row label: Merge main menu with window title (Linux).</note>
       </trans-unit>
       <trans-unit id="MergeMainMenuWithWindowTitleWords">
         <source>title bar window header toolbar decorations frame caption buttons minimize maximize close system linux</source>
-        <target state="translated" state-qualifier="leveraged-mt">titelleiste fenster kopfzeile symbolleiste hauptmenü fensterdekorationen dekorationen rahmen schaltflächen minimieren maximieren schließen system</target>
+        <target state="translated">titelleiste fenster kopfzeile symbolleiste hauptmenü fensterdekorationen dekorationen rahmen schaltflächen minimieren maximieren schließen system</target>
         <note>Settings' search: the words that find the row “Merge main menu with window title”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MergeTitleOwnFrame">
         <source>The window draws its own frame, through Avalonia's window decorations for X11; turn this off to have the window manager's title bar over the toolbar.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Fenster zeichnet seinen eigenen Rahmen über die Fensterdekorationen von Avalonia für X11; schalte dies aus, damit die Titelleiste des Fenstermanagers über der Symbolleiste steht.</target>
+        <target state="translated">Das Fenster zeichnet seinen eigenen Rahmen über die Fensterdekorationen von Avalonia für X11; schalte dies aus, damit die Titelleiste des Fenstermanagers über der Symbolleiste steht.</target>
         <note>Settings row note: Merge main menu with window title, where the desktop allows it.</note>
       </trans-unit>
       <trans-unit id="MergeTitleNotInWsl">
         <source>Not supported in WSL</source>
-        <target state="translated" state-qualifier="leveraged-mt">In WSL nicht unterstützt</target>
+        <target state="translated">In WSL nicht unterstützt</target>
         <note>Settings row note: Merge main menu with window title, greyed under WSL.</note>
       </trans-unit>
       <trans-unit id="MergeTitleNoDesktop">
         <source>Not supported for an undefined desktop environment</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bei unbekannter Desktopumgebung nicht unterstützt</target>
+        <target state="translated">Bei unbekannter Desktopumgebung nicht unterstützt</target>
         <note>Settings row note: Merge main menu with window title, greyed where the desktop does not say what it is.</note>
       </trans-unit>
       <trans-unit id="MergeTitleTiling">
         <source>Not supported for tiling window managers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bei kachelnden Fenstermanagern nicht unterstützt</target>
+        <target state="translated">Bei kachelnden Fenstermanagern nicht unterstützt</target>
         <note>Settings row note: Merge main menu with window title, greyed under a tiling window manager.</note>
       </trans-unit>
       <trans-unit id="OpenProjectInLabel">
@@ -3024,342 +3024,342 @@
       </trans-unit>
       <trans-unit id="AppearancePage">
         <source>Appearance</source>
-        <target state="translated" state-qualifier="leveraged-mt">Darstellung</target>
+        <target state="translated">Darstellung</target>
         <note>Settings: the name of the page Appearance in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="AppearancePageAbout">
         <source>The theme, its colors and fonts, and how large the window draws</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Design, seine Farben und Schriftarten und wie groß das Fenster gezeichnet wird</target>
+        <target state="translated">Das Design, seine Farben und Schriftarten und wie groß das Fenster gezeichnet wird</target>
         <note>Settings: what the page Appearance is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="LayoutPage">
         <source>Layout</source>
-        <target state="translated" state-qualifier="leveraged-mt">Layout</target>
+        <target state="translated">Layout</target>
         <note>Settings: the name of the page Appearance | Layout in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="LayoutPageAbout">
         <source>Where the main menu, editor tabs and tool windows stand, and how a wide window lays them out</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wo Hauptmenü, Editor-Registerkarten und Toolfenster stehen und wie ein breites Fenster sie anordnet</target>
+        <target state="translated">Wo Hauptmenü, Editor-Registerkarten und Toolfenster stehen und wie ein breites Fenster sie anordnet</target>
         <note>Settings: what the page Appearance | Layout is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="AccessibilityPage">
         <source>Accessibility</source>
-        <target state="translated" state-qualifier="leveraged-mt">Barrierefreiheit</target>
+        <target state="translated">Barrierefreiheit</target>
         <note>Settings: the name of the page Accessibility in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="AccessibilityPageAbout">
         <source>High Contrast, colors that tell states apart, and sounds that mark what happens</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hoher Kontrast, Farben, die Zustände unterscheiden, und Töne, die anzeigen, was geschieht</target>
+        <target state="translated">Hoher Kontrast, Farben, die Zustände unterscheiden, und Töne, die anzeigen, was geschieht</target>
         <note>Settings: what the page Accessibility is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="GeneralPage">
         <source>General</source>
-        <target state="translated" state-qualifier="leveraged-mt">Allgemein</target>
+        <target state="translated">Allgemein</target>
         <note>Settings: the name of the page General in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="GeneralPageAbout">
         <source>Passenger's language, what it does as it starts and closes, and its updates</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Sprache von Passenger, was es beim Starten und Schließen tut, und seine Updates</target>
+        <target state="translated">Die Sprache von Passenger, was es beim Starten und Schließen tut, und seine Updates</target>
         <note>Settings: what the page General is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="TrustPage">
         <source>Trusted Folders</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vertrauenswürdige Ordner</target>
+        <target state="translated">Vertrauenswürdige Ordner</target>
         <note>Settings: the name of the page General | Trusted Folders in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="TrustPageAbout">
         <source>The folders you said to trust or not: a folder's code runs only once you trust it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Ordner, denen du vertraut hast oder nicht: Der Code eines Ordners wird erst ausgeführt, wenn du ihm vertraust</target>
+        <target state="translated">Die Ordner, denen du vertraust oder nicht vertraust: Der Code eines Ordners wird erst ausgeführt, wenn du ihm vertraust</target>
         <note>Settings: what the page General | Trusted Folders is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="DiscordPage">
         <source>Discord</source>
-        <target state="translated" state-qualifier="leveraged-mt">Discord</target>
+        <target state="translated">Discord</target>
         <note>Settings: the name of the page General | Discord in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="DiscordPageAbout">
         <source>What Discord shows your friends of what you work on</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was Discord deinen Freunden von deiner Arbeit zeigt</target>
+        <target state="translated">Was Discord deinen Freunden von deiner Arbeit zeigt</target>
         <note>Settings: what the page General | Discord is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="DiagnosticsPage">
         <source>Diagnostics</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diagnose</target>
+        <target state="translated">Diagnose</target>
         <note>Settings: the name of the page General | Diagnostics in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="DiagnosticsPageAbout">
         <source>What Passenger's logs keep, for finding out what went wrong</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was die Protokolle von Passenger festhalten, um herauszufinden, was schiefgelaufen ist</target>
+        <target state="translated">Was die Protokolle von Passenger festhalten, um herauszufinden, was schiefgelaufen ist</target>
         <note>Settings: what the page General | Diagnostics is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="KeymapPage">
         <source>Keymap</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tastenzuordnung</target>
+        <target state="translated">Tastenzuordnung</target>
         <note>Settings: the name of the page Keymap in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="KeymapPageAbout">
         <source>The keys and mouse shortcuts that run each action, from the keymap you choose</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Tastenkombinationen und Mauskombinationen, die jede Aktion ausführen, aus der gewählten Tastenzuordnung</target>
+        <target state="translated">Die Tasten- und Mauskombinationen für jede Aktion, ausgehend von der gewählten Tastenzuordnung</target>
         <note>Settings: what the page Keymap is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="EditorPage">
         <source>Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Editor</target>
+        <target state="translated">Editor</target>
         <note>Settings: the name of the page Editor in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="EditorPageAbout">
         <source>How code looks in the editor: its font, line numbers, whitespace and braces, and what the mouse does</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie Code im Editor aussieht: Schriftart, Zeilennummern, Leerraum und Klammern, und was die Maus tut</target>
+        <target state="translated">Wie Code im Editor aussieht: Schriftart, Zeilennummern, Leerraum und Klammern, und was die Maus tut</target>
         <note>Settings: what the page Editor is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="TypingPage">
         <source>Typing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eingabe</target>
+        <target state="translated">Eingabe</target>
         <note>Settings: the name of the page Editor | Typing in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="TypingPageAbout">
         <source>What the editor does as you type: Vim mode, closing tags and brackets, a method's parentheses</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was der Editor beim Tippen für dich tut: Vim-Modus, schließende Tags und Klammern, die Klammern einer Methode</target>
+        <target state="translated">Was der Editor beim Tippen für dich tut: Vim-Modus, Tags und Klammern schließen, die Klammern einer Methode</target>
         <note>Settings: what the page Editor | Typing is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="AnalysisPage">
         <source>Analysis and Hints</source>
-        <target state="translated" state-qualifier="leveraged-mt">Analyse und Hinweise</target>
+        <target state="translated">Analyse und Hinweise</target>
         <note>Settings: the name of the page Editor | Analysis and Hints in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="AnalysisPageAbout">
         <source>Checking the code as you work, and the hints, signposts and documentation shown beside it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Prüfung des Codes während der Arbeit sowie die Hinweise, Wegweiser und Dokumentation daneben</target>
+        <target state="translated">Die Prüfung des Codes während der Arbeit sowie die Hinweise, Wegweiser und Dokumentation daneben</target>
         <note>Settings: what the page Editor | Analysis is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="CodeFoldingPage">
         <source>Code Folding</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codegliederung</target>
+        <target state="translated">Codegliederung</target>
         <note>Settings: the name of the page Editor | Code Folding in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="SavingPage">
         <source>Saving</source>
-        <target state="translated" state-qualifier="leveraged-mt">Speichern</target>
+        <target state="translated">Speichern</target>
         <note>Settings: the name of the page Editor | Saving in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="SavingPageAbout">
         <source>When files are saved, and what is tidied as they are</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wann Dateien gespeichert werden und was dabei aufgeräumt wird</target>
+        <target state="translated">Wann Dateien gespeichert werden und was dabei aufgeräumt wird</target>
         <note>Settings: what the page Editor | Saving is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="CodeStylePage">
         <source>Code Style</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codestil</target>
+        <target state="translated">Codestil</target>
         <note>Settings: the name of the page Editor | Code Style in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="CSharpCodeStylePage">
         <source>C#</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#</target>
+        <target state="translated">C#</target>
         <note>Settings: the name of the page Editor | Code Style | C# in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="CSharpCodeStylePageAbout">
         <source>Which formatter lays C# out, and laying a statement or block out as you type it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Welcher Formatierer C# formatiert, und das Formatieren einer Anweisung oder eines Blocks während der Eingabe</target>
+        <target state="translated">Welcher Formatierer C# formatiert, und das Formatieren einer Anweisung oder eines Blocks während der Eingabe</target>
         <note>Settings: what the page Editor | Code Style | C# is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="XamlCodeStylePage">
         <source>XAML</source>
-        <target state="translated" state-qualifier="leveraged-mt">XAML</target>
+        <target state="translated">XAML</target>
         <note>Settings: the name of the page Editor | Code Style | XAML in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="XamlCodeStylePageAbout">
         <source>How Reformat Code lays out .axaml and .xaml files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie „Code neu formatieren“ .axaml- und .xaml-Dateien formatiert</target>
+        <target state="translated">Wie „Code neu formatieren“ .axaml- und .xaml-Dateien formatiert</target>
         <note>Settings: what the page Editor | Code Style | XAML is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="GDScriptCodeStylePage">
         <source>GDScript</source>
-        <target state="translated" state-qualifier="leveraged-mt">GDScript</target>
+        <target state="translated">GDScript</target>
         <note>Settings: the name of the page Editor | Code Style | GDScript in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="GDScriptCodeStylePageAbout">
         <source>How Reformat Code lays out scripts, by Godot's style guide</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie „Code neu formatieren“ Skripts nach dem Styleguide von Godot formatiert</target>
+        <target state="translated">Wie „Code neu formatieren“ Skripts nach dem Styleguide von Godot formatiert</target>
         <note>Settings: what the page Editor | Code Style | GDScript is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="SqlCodeStylePage">
         <source>SQL</source>
-        <target state="translated" state-qualifier="leveraged-mt">SQL</target>
+        <target state="translated">SQL</target>
         <note>Settings: the name of the page Editor | Code Style | SQL in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="SqlCodeStylePageAbout">
         <source>How Reformat Code writes SQL's keywords</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie „Code neu formatieren“ die Schlüsselwörter von SQL schreibt</target>
+        <target state="translated">Wie „Code neu formatieren“ die Schlüsselwörter von SQL schreibt</target>
         <note>Settings: what the page Editor | Code Style | SQL is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="LiveTemplatesPage">
         <source>Live Templates</source>
-        <target state="translated" state-qualifier="leveraged-mt">Live-Vorlagen</target>
+        <target state="translated">Live-Vorlagen</target>
         <note>Settings: the name of the page Editor | Live Templates in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="LiveTemplatesPageAbout">
         <source>Snippets a short name expands into as you type, and where each is offered</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codeausschnitte, zu denen sich ein kurzer Name beim Tippen erweitert, und wo jeder angeboten wird</target>
+        <target state="translated">Codeausschnitte, die du beim Tippen über einen kurzen Namen einfügst, und wo jeder angeboten wird</target>
         <note>Settings: what the page Editor | Live Templates is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="PostfixPage">
         <source>Postfix Completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Postfix-Vervollständigung</target>
+        <target state="translated">Postfix-Vervollständigung</target>
         <note>Settings: the name of the page Editor | Postfix Completion in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="PostfixPageAbout">
         <source>Templates that wrap the expression before a dot as you type the template's name after it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorlagen, die den Ausdruck vor einem Punkt umschließen, während du danach den Namen der Vorlage tippst</target>
+        <target state="translated">Vorlagen, die den Ausdruck vor einem Punkt umschließen, während du danach den Namen der Vorlage tippst</target>
         <note>Settings: what the page Editor | Postfix Completion is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="ExplorerPage">
         <source>Explorer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Explorer</target>
+        <target state="translated">Explorer</target>
         <note>Settings: the name of the page Explorer in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="ExplorerPageAbout">
         <source>How the Explorer opens files, follows the editor, and shows files and folders</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie der Explorer Dateien öffnet, dem Editor folgt und Dateien und Ordner anzeigt</target>
+        <target state="translated">Wie der Explorer Dateien öffnet, dem Editor folgt und Dateien und Ordner anzeigt</target>
         <note>Settings: what the page Explorer is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="TerminalPage">
         <source>Terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">Terminal</target>
+        <target state="translated">Terminal</target>
         <note>Settings: the name of the page Terminal in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="TerminalPageAbout">
         <source>The shell the Terminal starts, its font and cursor, and copying from it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Shell, die das Terminal startet, seine Schriftart und sein Cursor und das Kopieren daraus</target>
+        <target state="translated">Die Shell, die das Terminal startet, seine Schriftart und sein Cursor und das Kopieren daraus</target>
         <note>Settings: what the page Terminal is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="VersionControlPage">
         <source>Version Control</source>
-        <target state="translated" state-qualifier="leveraged-mt">Versionskontrolle</target>
+        <target state="translated">Versionskontrolle</target>
         <note>Settings: the name of the page Version Control in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="VersionControlPageAbout">
         <source>Where diffs open and how they show differences, and what a checkout does with your changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wo Diffs geöffnet werden und wie sie Unterschiede zeigen, und was ein Auschecken mit deinen Änderungen macht</target>
+        <target state="translated">Wo Diffs geöffnet werden und wie sie Unterschiede zeigen, und was beim Auschecken mit deinen Änderungen geschieht</target>
         <note>Settings: what the page Version Control is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="BuildRunDebugPage">
         <source>Build, Run and Debug</source>
-        <target state="translated" state-qualifier="leveraged-mt">Build, Ausführen, Debuggen</target>
+        <target state="translated">Build, Ausführen, Debuggen</target>
         <note>Settings: the name of the page Build, Run and Debug in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="BuildPage">
         <source>Build</source>
-        <target state="translated" state-qualifier="leveraged-mt">Build</target>
+        <target state="translated">Build</target>
         <note>Settings: the name of the page Build, Run and Debug | Build in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="BuildPageAbout">
         <source>When the Build window opens, and when a build's end brings it forward</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wann sich das Fenster „Build“ öffnet und wann das Ende eines Builds es in den Vordergrund holt</target>
+        <target state="translated">Wann sich das Fenster „Build“ öffnet und wann das Ende eines Builds es in den Vordergrund holt</target>
         <note>Settings: what the page Build, Run and Debug | Build is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="RunPage">
         <source>Run</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ausführen</target>
+        <target state="translated">Ausführen</target>
         <note>Settings: the name of the page Build, Run and Debug | Run in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="RunPageAbout">
         <source>Starting a configuration again, the browser a web app opens in, and the consoles</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das erneute Starten einer Konfiguration, der Browser, in dem sich eine Web-App öffnet, und die Konsolen</target>
+        <target state="translated">Das erneute Starten einer Konfiguration, der Browser, in dem sich eine Web-App öffnet, und die Konsolen</target>
         <note>Settings: what the page Build, Run and Debug | Run is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="DebuggerPage">
         <source>Debugger</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debugger</target>
+        <target state="translated">Debugger</target>
         <note>Settings: the name of the page Build, Run and Debug | Debugger in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="DebuggerPageAbout">
         <source>What a stop does: coming to the front, its timing, the code it won't run</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was bei einem Halt geschieht: das Fenster im Vordergrund, die Laufzeit bis dahin, der Code, der nicht ausgeführt wird</target>
+        <target state="translated">Was bei einem Halt geschieht: ob Passenger in den Vordergrund kommt, wie lange das Programm lief und welcher Code nicht mehr ausgeführt wird</target>
         <note>Settings: what the page Build, Run and Debug | Debugger is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="HotReloadPage">
         <source>Hot Reload</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hot Reload</target>
+        <target state="translated">Hot Reload</target>
         <note>Settings: the name of the page Build, Run and Debug | Hot Reload in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="HotReloadPageAbout">
         <source>Changes applied to a running program as you save, debugged or not</source>
-        <target state="translated" state-qualifier="leveraged-mt">Änderungen, die beim Speichern auf ein laufendes Programm angewendet werden, ob debuggt oder nicht</target>
+        <target state="translated">Änderungen, die beim Speichern auf ein laufendes Programm angewendet werden, ob debuggt oder nicht</target>
         <note>Settings: what the page Build, Run and Debug | Hot Reload is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="TestsPage">
         <source>Unit Tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Komponententests</target>
+        <target state="translated">Komponententests</target>
         <note>Settings: the name of the page Build, Run and Debug | Unit Tests in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="TestsPageAbout">
         <source>Running again, as you save, the tests that run what you changed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beim Speichern die Tests erneut ausführen, die das Geänderte ausführen</target>
+        <target state="translated">Beim Speichern die Tests erneut ausführen, die den geänderten Code durchlaufen</target>
         <note>Settings: what the page Build, Run and Debug | Unit Tests is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="LanguagesPage">
         <source>Languages and Frameworks</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sprachen und Frameworks</target>
+        <target state="translated">Sprachen und Frameworks</target>
         <note>Settings: the name of the page Languages and Frameworks in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="DockerPage">
         <source>Docker</source>
-        <target state="translated" state-qualifier="leveraged-mt">Docker</target>
+        <target state="translated">Docker</target>
         <note>Settings: the name of the page Languages and Frameworks | Docker in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="DockerPageAbout">
         <source>Dockerfiles' image tags and checks, and on Windows the container engine</source>
-        <target state="translated" state-qualifier="leveraged-mt">Image-Tags und Prüfungen von Dockerfiles, unter Windows auch die Container-Engine</target>
+        <target state="translated">Image-Tags und Prüfungen von Dockerfiles, unter Windows auch die Container-Engine</target>
         <note>Settings: what the page Languages and Frameworks | Docker is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="GodotPage">
         <source>Godot</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot</target>
+        <target state="translated">Godot</target>
         <note>Settings: the name of the page Languages and Frameworks | Godot in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="GodotPageAbout">
         <source>The Godot games run on, a running game's values, its tests, and Godot's editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Godot, auf dem Spiele laufen, die Werte eines laufenden Spiels, seine Tests und der Godot-Editor</target>
+        <target state="translated">Die Godot-Installation, mit der Spiele laufen, die Werte eines laufenden Spiels, seine Tests und der Godot-Editor</target>
         <note>Settings: what the page Languages and Frameworks | Godot is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="WebPage">
         <source>Web</source>
-        <target state="translated" state-qualifier="leveraged-mt">Web</target>
+        <target state="translated">Web</target>
         <note>Settings: the name of the page Languages and Frameworks | Web in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="WebPageAbout">
         <source>What the web's language servers, ESLint and Prettier run on, and what may be downloaded</source>
-        <target state="translated" state-qualifier="leveraged-mt">Worauf die Sprachserver des Webs, ESLint und Prettier laufen, und was heruntergeladen werden darf</target>
+        <target state="translated">Womit die Sprachserver fürs Web, ESLint und Prettier laufen, und was heruntergeladen werden darf</target>
         <note>Settings: what the page Languages and Frameworks | Web is for, under its link on the page above it.</note>
       </trans-unit>
       <trans-unit id="EslintPage">
         <source>ESLint</source>
-        <target state="translated" state-qualifier="leveraged-mt">ESLint</target>
+        <target state="translated">ESLint</target>
         <note>Settings: the name of the page Languages and Frameworks | Web | ESLint in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="EslintPageAbout">
         <source>The ESLint package a project's files are checked with, and fixing them as you save</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das ESLint-Paket, mit dem die Dateien eines Projekts geprüft werden, und ihre Korrektur beim Speichern</target>
+        <target state="translated">Das ESLint-Paket, mit dem die Dateien eines Projekts geprüft werden, und ihre Korrektur beim Speichern</target>
         <note>Settings: what the page Languages and Frameworks | Web | ESLint is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="PrettierPage">
         <source>Prettier</source>
-        <target state="translated" state-qualifier="leveraged-mt">Prettier</target>
+        <target state="translated">Prettier</target>
         <note>Settings: the name of the page Languages and Frameworks | Web | Prettier in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="PrettierPageAbout">
         <source>The Prettier package a project's files are laid out with, and when it runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Prettier-Paket, mit dem die Dateien eines Projekts formatiert werden, und wann es ausgeführt wird</target>
+        <target state="translated">Das Prettier-Paket, mit dem die Dateien eines Projekts formatiert werden, und wann es ausgeführt wird</target>
         <note>Settings: what the page Languages and Frameworks | Web | Prettier is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="AgentsPage">
         <source>Agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">Agenten</target>
+        <target state="translated">Agenten</target>
         <note>Settings: the name of the page Agents in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="AgentsPageAbout">
         <source>Connecting AI agents to Passenger, and how to set up each one</source>
-        <target state="translated" state-qualifier="leveraged-mt">KI-Agents mit Passenger verbinden und wie jeder einzelne eingerichtet wird</target>
+        <target state="translated">KI-Agenten mit Passenger verbinden und jeden einzelnen einrichten</target>
         <note>Settings: what the page Agents is for, under its heading.</note>
       </trans-unit>
       <trans-unit id="ToolDisabledChoice">
