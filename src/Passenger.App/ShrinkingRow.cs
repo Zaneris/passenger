@@ -144,8 +144,8 @@ public sealed class ShrinkingRow : PartsRow
                 keeping++;
             }
         }
+        (double, double, double, double) told = (LeastWidth, KeptWidth, WholeWidth, LeastFirstWhole);
         KeptWidth = kept + Spacing * Math.Max(0, keeping - 1);
-        double wholeBefore = WholeWidth;
         WholeWidth = total + Spacing * Math.Max(0, Children.Count(c => c.IsVisible) - 1);
         lister?.Measure(new Size(double.PositiveInfinity, availableSize.Height));
         double listerWidth = lister?.DesiredSize.Width ?? 0;
@@ -173,14 +173,12 @@ public sealed class ShrinkingRow : PartsRow
         double gaps = Spacing * Math.Max(0, shown - 1);
         least += gaps;
         LeastFirstWhole = least + firstCut;
-        double leastBefore = LeastWidth;
         // At its least every child that goes has gone, so its lister shows, where one may.
         bool listsAtLeast = lister is not null && staying < shown;
         LeastWidth = staysLeast + (listsAtLeast ? listerWidth : 0) + Spacing * Math.Max(0, staying + (listsAtLeast ? 1 : 0) - 1);
-        if (Parent is ToolbarRow holder && (LeastWidth != leastBefore || (holder.KeepsStartWhole && WholeWidth != wholeBefore)))
+        if (told != (LeastWidth, KeptWidth, WholeWidth, LeastFirstWhole))
         {
-            // Measured again alone, as a widget's words grew, the row keeps the room given before until its holder hears of it.
-            holder.InvalidateMeasure();
+            TellHolder();
         }
         // Those that go whole go, last first, before another is cut below its least; of tabs, those out of sight.
         double listed = 0;
@@ -319,6 +317,25 @@ public sealed class ShrinkingRow : PartsRow
             (this.GetVisualParent() as Layoutable)?.InvalidateArrange();
         }
         return new Size(cut >= 0 ? availableSize.Width : widths.Sum() + gaps + listed, height);
+    }
+
+    /// <summary>What deals the room to this row by its widths, one of which has changed, deals it again: a row it stands in or
+    /// is held by a part of (<see cref="RowIn"/>), a toolbar's or a tool window's bar. Measured again alone, as its words
+    /// changed with the language, the row would keep the room given before, as it asks no other than that.</summary>
+    private void TellHolder()
+    {
+        for (Visual? at = this.GetVisualParent(); at is not null; at = at.GetVisualParent())
+        {
+            if (at is ShrinkingRow or ToolbarRow or ToolWindows.ToolFlow)
+            {
+                ((Layoutable)at).InvalidateMeasure();
+                return;
+            }
+            if (at is not (Avalonia.Controls.Presenters.ContentPresenter or Avalonia.Controls.Presenters.ItemsPresenter or ContentControl or ItemsControl or Panel { Children.Count: 1 }))
+            {
+                return;
+            }
+        }
     }
 
     /// <summary>The room a child just measured takes less than it was cut to, given to those before it that are cut, the

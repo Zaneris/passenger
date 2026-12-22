@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Docking;
@@ -48,6 +49,10 @@ public sealed class ToolHeaderTests : IDisposable
             ResetDock(window);
             Flow.Step("at Cubicles own width the Explorers header stands whole in every carried language",
                 () => At_Cubicles_own_width_the_Explorers_header_stands_whole_in_every_carried_language(window));
+            window.ApplySettings(defaults);
+            ResetDock(window);
+            Flow.Step("at its places first width every tool windows header gives way in one order in every language the same changed to it as laid out anew",
+                () => At_its_places_first_width_every_tool_windows_header_gives_way_in_one_order_in_every_language_the_same_changed_to_it_as_laid_out_anew(window));
         }
         finally
         {
@@ -228,6 +233,80 @@ public sealed class ToolHeaderTests : IDisposable
         }
     }
 
+    /// <summary>Each tool window in its own place at the width that place first opens at, under Passenger's own theme and
+    /// under Cubicle, the language changed as it stands to each carried one and to the pseudo-locale, whose words run longer:
+    /// its header's parts are apart, inside it and uncut, Options among them; its title gives a letter only once what Options
+    /// holds too (Hide, Close, the pin) has gone; and laid out anew, as in a window started so, it stands the same (#3464).</summary>
+    private static void At_its_places_first_width_every_tool_windows_header_gives_way_in_one_order_in_every_language_the_same_changed_to_it_as_laid_out_anew(MainWindow window)
+    {
+        DockHost dock = window.DockHost;
+        List<string> wrong = [];
+        HashSet<string> held = [];
+        int cutTitles = 0;
+        try
+        {
+            foreach (string? look in (string?[])[null, "Cubicle"])
+            {
+                window.ApplySettings(window.Settings with { Look = look is null ? null : SourcedTheme.BuiltIn(look) });
+                ResetDock(window);
+                foreach (ToolAnchor[] places in (ToolAnchor[][])[[ToolAnchor.LeftTop, ToolAnchor.RightTop, ToolAnchor.BottomLeft], [ToolAnchor.LeftBottom, ToolAnchor.RightBottom, ToolAnchor.BottomRight]])
+                {
+                    ToolWindow[][] there = [.. places.Select(place => dock.Windows.Where(w => w.Anchor == place && w.Mode == ToolMode.Docked).ToArray())];
+                    for (int at = 0; at < there.Max(windows => windows.Length); at++)
+                    {
+                        foreach (ToolWindow open in dock.Windows.Where(w => w.IsShown).ToList())
+                        {
+                            dock.Hide(open.Id);
+                        }
+                        ToolWindow[] shown = [.. there.Where(windows => at < windows.Length).Select(windows => windows[at])];
+                        foreach (ToolWindow tool in shown)
+                        {
+                            dock.Show(tool.Id);
+                            held.Add(tool.Id);
+                        }
+                        foreach (string tag in LanguageSetting.Carried.Select(c => c.Name).Append(UiLanguage.PseudoTag))
+                        {
+                            UiLanguage.Put(UiLanguage.Of(tag, LanguageSetting.Carried)!);
+                            Ui.Settle();
+                            string[] changed = [.. shown.Select(Stands)];
+                            foreach (Layoutable part in shown.SelectMany(tool => HeaderOf(tool).GetSelfAndVisualDescendants()).OfType<Layoutable>())
+                            {
+                                part.InvalidateMeasure();
+                            }
+                            Ui.Settle();
+                            foreach ((ToolWindow tool, string was) in shown.Zip(changed))
+                            {
+                                string where = $"{tool.Id} in {tag} under {look ?? "Passenger's own theme"}, {HeaderOf(tool).Bounds.Width:0} wide";
+                                wrong.AddRange(Apart(HeaderOf(tool), where));
+                                if (Stands(tool) is var anew && anew != was)
+                                {
+                                    wrong.Add($"{where}, stood [{was}] as the language changed, and stands [{anew}] laid out anew");
+                                }
+                                TextBlock title = Parts(HeaderOf(tool)).OfType<TextBlock>().First();
+                                Control[] left = Whole(title) ? [] : [.. Parts(HeaderOf(tool)).Where(p => ShrinkingRow.GetHeldElsewhere(p) && Reachable(p))];
+                                cutTitles += Whole(title) ? 0 : 1;
+                                if (left.Length > 0)
+                                {
+                                    wrong.Add($"{where}, cuts its title '{title.Text}' while {string.Join(" and ", left.Select(Name))} stands, which Options holds too");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+        }
+        Assert.True(held.Count > 20 && cutTitles > 0, $"Only {held.Count} tool windows were shown in their places, {cutTitles} titles short of room");
+        Assert.True(wrong.Count == 0, $"{wrong.Count} headers stand wrong at their first width: {string.Join("; ", wrong.Take(12))}");
+    }
+
+    /// <summary>How a header stands: each of its parts by its name, where it is drawn, or gone.</summary>
+    private static string Stands(ToolWindow tool) => string.Join(", ", Parts(HeaderOf(tool)).Where(p => p.IsVisible)
+        .Select(p => $"{Name(p)} {(Reachable(p) ? $"{Placed(p, HeaderOf(tool)).X:0.#} to {Placed(p, HeaderOf(tool)).Right:0.#}" : "gone")}"));
+
     /// <summary>Whether a header's title is drawn whole, no word of it cut.</summary>
     private static bool Whole(TextBlock title) => title.IsEffectivelyVisible && title.TextLayout.TextLines.All(l => !l.HasCollapsed) && title.Bounds.Width >= title.TextLayout.Width - 0.5;
 
@@ -354,7 +433,7 @@ public sealed class ToolHeaderTests : IDisposable
         {
             wrong.Add($"{where}: its title is gone");
         }
-        if (!shown.Any(p => p.Name == "Options"))
+        if (!shown.Any(p => p.Name == DockingWords.Options.Shown))
         {
             wrong.Add($"{where}: its Options are gone");
         }
@@ -435,7 +514,7 @@ public sealed class ToolHeaderTests : IDisposable
         PaneOf(tool).GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.ToolHeader));
 
     private static Button OptionsOf(ToolWindow tool) =>
-        HeaderOf(tool).GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) as string == "Options");
+        HeaderOf(tool).GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) as string == DockingWords.Options.Shown);
 
     private static DockPanel PaneOf(ToolWindow tool) =>
         tool.Content.GetVisualAncestors().OfType<DockPanel>().First(p => p.Classes.Contains(StyleClasses.ToolPane));
