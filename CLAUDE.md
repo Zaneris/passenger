@@ -391,7 +391,8 @@ pointer's "never" is a rule.
   the display scale is one `InterfaceScale` transform per window. The code a build writes is `BuiltProject.Made`, never
   a walk of `obj`; an inspected app is waited for through `Looking`, never a fixed sleep. A window tells the person only
   through its `Announcer` (live words a `LiveText`; what changes by itself `TellOnceStood`, a list open at the code
-  `ListHearing`), a control drawing its own text through `AccessibleTextPeer`, a
+  `ListHearing`, a list's choice moved from its field `ListKeys.ChosenSaid`; a dialog has its own), what takes the keys, a
+  press or a choice has a name (`HeardFaults`), a field's its `FormRows.Label`, a row's box is said by `RowPeer.Ticks`, a control drawing its own text through `AccessibleTextPeer`, a
   peer's change through `PeerChanges.Tell`; every tree is a `TreeList` taken by `TreeKeys.Attach`; motion, contrast and
   screen readers are read only through `SystemMotion`, `SystemContrast` and `ScreenReaders`; the person is called only
   through `MainWindow.CallPerson`.
