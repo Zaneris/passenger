@@ -59,7 +59,7 @@
       </trans-unit>
       <trans-unit id="ChooseLanguageIn">
         <source>choose a language in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">eine Sprache unter {place} auszuwählen</target>
+        <target state="translated">eine Sprache unter {place} auszuwählen</target>
         <note>The status bar: what a click on words about the language Passenger is read in does, {place} Settings | General | Language.</note>
       </trans-unit>
       <trans-unit id="NoteThenOver">
@@ -69,7 +69,7 @@
       </trans-unit>
       <trans-unit id="LookLabel">
         <source>Theme</source>
-        <target state="translated" state-qualifier="leveraged-mt">Design</target>
+        <target state="translated">Design</target>
         <note>Settings row label: Look.</note>
       </trans-unit>
       <trans-unit id="FollowSystemContrastLabel">
@@ -79,32 +79,32 @@
       </trans-unit>
       <trans-unit id="ThemeLabel">
         <source>Dark or light</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dunkel oder hell</target>
+        <target state="translated">Dunkel oder hell</target>
         <note>Settings row label: Theme.</note>
       </trans-unit>
       <trans-unit id="WindowFontFamilyLabel">
         <source>Font family</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schriftart</target>
+        <target state="translated">Schriftart</target>
         <note>Settings row label: WindowFontFamily.</note>
       </trans-unit>
       <trans-unit id="WindowFontFamilyNote">
         <source>The font of the window's words: menus, tool windows, tabs, dialogs and popups. The system font is Segoe UI on Windows, San Francisco on macOS and the desktop's sans-serif on Linux. Code keeps the editor's font.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Schriftart der Texte des Fensters: Menüs, Toolfenster, Registerkarten, Dialogfelder und Popups. Die Systemschriftart ist Segoe UI unter Windows, San Francisco unter macOS und die serifenlose Schrift des Desktops unter Linux. Code behält die Schriftart des Editors.</target>
+        <target state="translated">Die Schriftart für alle Texte im Fenster: Menüs, Toolfenster, Registerkarten, Dialogfelder und Popups. Die Systemschriftart ist Segoe UI unter Windows, San Francisco unter macOS und die serifenlose Schriftart des Desktops unter Linux. Für Code gilt weiterhin die Schriftart des Editors.</target>
         <note>Settings row note: WindowFontFamily.</note>
       </trans-unit>
       <trans-unit id="DisplayScaleLabel">
         <source>Display scale</source>
-        <target state="translated" state-qualifier="leveraged-mt">Anzeigeskalierung</target>
+        <target state="translated">Anzeigeskalierung</target>
         <note>Settings row label: DisplayScale.</note>
       </trans-unit>
       <trans-unit id="DisplayScaleNote">
         <source>How large the window draws everything: menus, tool windows, tabs, dialogs, popups, editors and icons, on top of the system's own display scaling. 100% is Passenger's own size; 125% or 150% suits a dense screen, and 80% or 90% fits more on a large one. It {least}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie groß das Fenster alles darstellt: Menüs, Toolfenster, Registerkarten, Dialogfelder, Popups, Editoren und Symbole, zusätzlich zur Anzeigeskalierung des Systems. 100 % ist die eigene Größe von Passenger; 125 % oder 150 % passt zu einem Bildschirm mit hoher Pixeldichte, 80 % oder 90 % zeigt mehr auf einem großen. Die Anzeigeskalierung {least}.</target>
+        <target state="translated">Wie groß das Fenster alles darstellt: Menüs, Toolfenster, Registerkarten, Dialogfelder, Popups, Editoren und Symbole, zusätzlich zur Anzeigeskalierung des Systems. 100 % ist die normale Größe von Passenger; 125 % oder 150 % eignen sich für Bildschirme mit hoher Pixeldichte, und mit 80 % oder 90 % passt auf einen großen Bildschirm mehr. Die Anzeigeskalierung {least}.</target>
         <note>Settings row note: DisplayScale; {least} is the clause DisplayScaleLeast, saying how low the display scale goes and why, said here of the display scale (“It”).</note>
       </trans-unit>
       <trans-unit id="DisplayScaleLeast">
         <source>goes no lower than {least}: below it the smallest words lose their letters' shapes on a screen the system does not scale</source>
-        <target state="translated" state-qualifier="leveraged-mt">geht nicht unter {least}: darunter verlieren die kleinsten Wörter auf einem Bildschirm, den das System nicht skaliert, die Form ihrer Buchstaben</target>
+        <target state="translated">lässt sich nicht unter {least} stellen: Darunter verlieren die Buchstaben der kleinsten Texte auf einem Bildschirm, den das System nicht skaliert, ihre Form</target>
         <note>A clause said of the display scale, in its Settings note (after “It”) and in an agent's refusal of a smaller one (after the setting's name, the scale refused and the place of its row); {least} is the least scale, as 75%; a screen the system does not scale is one at the system's own 100%.</note>
       </trans-unit>
       <trans-unit id="MainMenuLookLabel">
@@ -234,12 +234,12 @@
       </trans-unit>
       <trans-unit id="ChordWaitSecondsLabel">
         <source>Wait for a shortcut's second key</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auf zweite Taste einer Tastenkombination warten</target>
+        <target state="translated">Wartezeit für die zweite Taste einer Tastenkombination</target>
         <note>Settings row label: ChordWaitSeconds.</note>
       </trans-unit>
       <trans-unit id="ChordWaitSecondsNote">
         <source>How long the first key of a shortcut of two keys waits for the second before it is forgotten, the status bar saying what the second can run meanwhile.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie lange die erste Taste einer Tastenkombination aus zwei Tasten auf die zweite wartet, bevor sie vergessen wird; die Statusleiste zeigt währenddessen, was die zweite ausführen kann.</target>
+        <target state="translated">Wie lange Passenger nach der ersten Taste einer Tastenkombination aus zwei Tasten auf die zweite wartet. Währenddessen zeigt die Statusleiste, was sich mit der zweiten Taste ausführen lässt.</target>
         <note>Settings row note: ChordWaitSeconds.</note>
       </trans-unit>
       <trans-unit id="CheckForUpdatesLabel">
@@ -284,12 +284,12 @@
       </trans-unit>
       <trans-unit id="ColourSchemeLabel">
         <source>Color scheme</source>
-        <target state="translated" state-qualifier="leveraged-mt">Farbschema</target>
+        <target state="translated">Farbschema</target>
         <note>Settings row label: ColourScheme.</note>
       </trans-unit>
       <trans-unit id="ColourSchemeNote">
         <source>The colors the code is drawn in: the theme's own, or a code color scheme's, Dark or Light as the theme is. The editor keeps the theme's background.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Farben, in denen der Code dargestellt wird: die des Designs oder die eines Code-Farbschemas, dunkel oder hell wie das Design. Der Editor behält den Hintergrund des Designs.</target>
+        <target state="translated">Die Farben, in denen der Code dargestellt wird: die des Designs oder die eines Code-Farbschemas, dunkel oder hell wie das Design. Der Editor behält den Hintergrund des Designs.</target>
         <note>Settings row note: ColourScheme.</note>
       </trans-unit>
       <trans-unit id="EditorFontFamilyLabel">
@@ -1259,7 +1259,7 @@
       </trans-unit>
       <trans-unit id="PostfixOff">
         <source>Postfix completion is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Postfix-Vervollständigung ist ausgeschaltet</target>
+        <target state="translated">Die Postfix-Vervollständigung ist ausgeschaltet</target>
         <note>Why the Postfix Completion page's autopopup box and its templates are greyed.</note>
       </trans-unit>
       <trans-unit id="ToolPackageNotManual">
@@ -1269,17 +1269,17 @@
       </trans-unit>
       <trans-unit id="NothingToRestore">
         <source>Only a built-in template you changed goes back to how Passenger carries it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur eine geänderte integrierte Vorlage kehrt zu dem zurück, wie Passenger sie mitbringt</target>
+        <target state="translated">Auf die mit Passenger gelieferte Fassung zurücksetzen lässt sich nur eine integrierte Vorlage, die du geändert hast</target>
         <note>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</note>
       </trans-unit>
       <trans-unit id="NoShortcutGiven">
         <source>Press the shortcut first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Drücke zuerst das Tastenkürzel</target>
+        <target state="translated">Gib zuerst die Kombination ein</target>
         <note>Why OK is greyed in the dialog that takes a keyboard or mouse shortcut: none is pressed in its field yet.</note>
       </trans-unit>
       <trans-unit id="SecondStrokeOff">
         <source>Second stroke is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der zweite Tastenanschlag ist ausgeschaltet</target>
+        <target state="translated">„Zweiter Tastenanschlag“ ist ausgeschaltet</target>
         <note>Why a keyboard shortcut's second keystroke field is greyed: the box beside it, which makes the shortcut a chord, is off.</note>
       </trans-unit>
       <trans-unit id="ReorderAttributesOff">
@@ -1294,7 +1294,7 @@
       </trans-unit>
       <trans-unit id="HighContrastInstead">
         <source>The system asks for high contrast, so {theme} shows in its place</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das System fordert hohen Kontrast an, daher wird stattdessen {theme} angezeigt</target>
+        <target state="translated">Im System ist hoher Kontrast eingestellt, daher wird stattdessen {theme} angezeigt</target>
         <note>Why the theme row is greyed while the system asks for high contrast; {theme} is the high-contrast theme's name.</note>
       </trans-unit>
       <trans-unit id="FollowSystemContrastNote">
@@ -1474,12 +1474,12 @@
       </trans-unit>
       <trans-unit id="KeymapChordsItBegins">
         <source>the chords it begins</source>
-        <target state="translated" state-qualifier="leveraged-mt">die Tastenfolgen, die mit ihr beginnen</target>
+        <target state="translated">die Tastenfolgen, die mit ihr beginnen</target>
         <note>Settings | Typing | Vim mode's Ctrl keys: what the keymap does with a key that begins chords, after 'Keymap: '.</note>
       </trans-unit>
       <trans-unit id="KeymapNothing">
         <source>nothing</source>
-        <target state="translated" state-qualifier="leveraged-mt">nichts</target>
+        <target state="translated">nichts</target>
         <note>Settings | Typing | Vim mode's Ctrl keys: what the keymap does with a key it binds to nothing, after 'Keymap: '.</note>
       </trans-unit>
       <trans-unit id="ProgramNamesNone">
@@ -1519,17 +1519,17 @@
       </trans-unit>
       <trans-unit id="ThemeWords">
         <source>colour color theme dark light system sync os appearance mode</source>
-        <target state="translated" state-qualifier="leveraged-mt">farbe farben design dunkel hell system synchronisieren darstellung erscheinungsbild modus dunkelmodus hellmodus</target>
+        <target state="translated">farbe farben design dunkel hell system synchronisieren darstellung erscheinungsbild modus dunkelmodus hellmodus</target>
         <note>Settings' search: the words that find the row “Dark or light”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WindowFontFamilyWords">
         <source>font family typeface ui interface window words system segoe san francisco inter</source>
-        <target state="translated" state-qualifier="leveraged-mt">schrift schriftart schriftfamilie oberfläche benutzeroberfläche fenster texte system</target>
+        <target state="translated">schrift schriftart schriftfamilie oberfläche benutzeroberfläche fenster texte system</target>
         <note>Settings' search: the words that find the row “Font family”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="DisplayScaleWords">
         <source>display scale zoom font size bigger larger smaller interface ui accessibility dpi hidpi 4k monitor percent</source>
-        <target state="translated" state-qualifier="leveraged-mt">anzeigeskalierung skalierung anzeige zoom vergrößern verkleinern schriftgröße größer kleiner oberfläche benutzeroberfläche barrierefreiheit bildschirm monitor prozent auflösung</target>
+        <target state="translated">anzeigeskalierung skalierung anzeige zoom vergrößern verkleinern schriftgröße größer kleiner oberfläche benutzeroberfläche barrierefreiheit bildschirm monitor prozent auflösung</target>
         <note>Settings' search: the words that find the row “Display scale”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="MainMenuLookWords">
@@ -1654,7 +1654,7 @@
       </trans-unit>
       <trans-unit id="ChordWaitSecondsWords">
         <source>keymap shortcut chord prefix first second key keystroke wait time timeout slow accessibility</source>
-        <target state="translated" state-qualifier="leveraged-mt">tastenzuordnung tastenkombination akkord präfix erste zweite taste tastenanschlag warten zeit zeitlimit langsam barrierefreiheit</target>
+        <target state="translated">tastenzuordnung tastenkombination akkord präfix erste zweite taste tastenanschlag warten zeit zeitlimit langsam barrierefreiheit</target>
         <note>Settings' search: the words that find the row “Wait for a shortcut's second key”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CheckForUpdatesWords">
@@ -2269,17 +2269,17 @@
       </trans-unit>
       <trans-unit id="ThemeSystemChoice">
         <source>System</source>
-        <target state="translated" state-qualifier="leveraged-mt">System</target>
+        <target state="translated">System</target>
         <note>Settings | Dark or light: the name of the choice System.</note>
       </trans-unit>
       <trans-unit id="ThemeDarkChoice">
         <source>Dark</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dunkel</target>
+        <target state="translated">Dunkel</target>
         <note>Settings | Dark or light: the name of the choice Dark.</note>
       </trans-unit>
       <trans-unit id="ThemeLightChoice">
         <source>Light</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hell</target>
+        <target state="translated">Hell</target>
         <note>Settings | Dark or light: the name of the choice Light.</note>
       </trans-unit>
       <trans-unit id="MainMenuLookButtonChoice">
@@ -2534,7 +2534,7 @@
       </trans-unit>
       <trans-unit id="UnitSeconds">
         <source>seconds</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sekunden</target>
+        <target state="translated">Sekunden</target>
         <note>Settings: the unit after a number of seconds (Chord wait, Save when idle for).</note>
       </trans-unit>
       <trans-unit id="UnitMinutes">
@@ -2564,12 +2564,12 @@
       </trans-unit>
       <trans-unit id="LookWords">
         <source>colour color theme look palette source repository passenger-themes {themes}</source>
-        <target state="translated" state-qualifier="leveraged-mt">farbe farben design designs aussehen erscheinungsbild palette quelle repository {themes}</target>
+        <target state="translated">farbe farben design designs aussehen erscheinungsbild palette quelle repository {themes}</target>
         <note>Settings' search: the words that find the row “Theme”, then the names of the themes Passenger once carried ({themes}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ColourSchemeWords">
         <source>colour color scheme syntax highlighting code colours editor keywords strings comments {scheme}</source>
-        <target state="translated" state-qualifier="leveraged-mt">farbschema farbe farben syntaxhervorhebung hervorhebung code editor schlüsselwörter zeichenfolgen kommentare {scheme}</target>
+        <target state="translated">farbschema farbe farben syntaxhervorhebung hervorhebung code editor schlüsselwörter zeichenfolgen kommentare {scheme}</target>
         <note>Settings' search: the words that find the row “Colour scheme”, then the name of the scheme Passenger once carried ({scheme}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CueWords">
@@ -2729,7 +2729,7 @@
       </trans-unit>
       <trans-unit id="SearchKeymap">
         <source>Action name or shortcut</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktion oder Tasten</target>
+        <target state="translated">Aktion oder Tasten</target>
         <note>Settings: the search field over the pages while the Keymap page shows, its accessible name and placeholder, saying it finds an action by its name or by a shortcut's keys. Short: the field is about 25 letters wide.</note>
       </trans-unit>
       <trans-unit id="ClearSearch">
@@ -2739,7 +2739,7 @@
       </trans-unit>
       <trans-unit id="ThenAnother">
         <source>{before}, {next}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{before}, {next}</target>
+        <target state="translated">{before}, {next}</target>
         <note>Settings: a list of the rows a page holds, under its link on the page above it: one row's name, a comma, then the next.</note>
       </trans-unit>
       <trans-unit id="MergeMainMenuWithWindowTitleLabel">
@@ -2889,12 +2889,12 @@
       </trans-unit>
       <trans-unit id="PostfixWords">
         <source>postfix templates completion expression dot autopopup</source>
-        <target state="translated" state-qualifier="leveraged-mt">postfix postfix-vervollständigung vorlagen vervollständigung ausdruck punkt automatisch</target>
+        <target state="translated">postfix postfix-vervollständigung vorlagen vervollständigung ausdruck punkt automatisch</target>
         <note>Settings' search: the words that find the page Postfix Completion beside its templates' names and descriptions, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="LiveTemplatesWords">
         <source>live templates c# shortcut abbreviation snippet expand tab surround with generation availability mnemonic variables macros</source>
-        <target state="translated" state-qualifier="leveraged-mt">live-vorlagen livevorlagen vorlagen codeausschnitt ausschnitt abkürzung kürzel erweitern tab umschließen mit generierung verfügbarkeit variablen makros</target>
+        <target state="translated">live-vorlagen livevorlagen vorlagen codeausschnitt ausschnitt abkürzung kürzel erweitern tab umschließen mit generierung verfügbarkeit variablen makros</target>
         <note>Settings' search: the words that find the page Live Templates beside its templates' abbreviations and descriptions, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenBuildWindowOnBuildLabel">
@@ -3684,227 +3684,227 @@
       </trans-unit>
       <trans-unit id="SecondStroke">
         <source>Second stroke</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zweiter Tastenanschlag</target>
+        <target state="translated">Zweiter Tastenanschlag</target>
         <note>Settings | Keymap | Find Shortcut: the check box that makes the shortcut a chord of two keystrokes.</note>
       </trans-unit>
       <trans-unit id="SecondStrokeColon">
         <source>Second stroke:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zweiter Tastenanschlag:</target>
+        <target state="translated">Zweiter Tastenanschlag:</target>
         <note>The Keyboard Shortcut dialog: the check box that makes the shortcut a chord of two keystrokes, before the second's field.</note>
       </trans-unit>
       <trans-unit id="ClearFiltering">
         <source>Clear Filtering</source>
-        <target state="translated" state-qualifier="leveraged-mt">Filter aufheben</target>
+        <target state="translated">Filter aufheben</target>
         <note>Settings | Keymap: the × on the shortcut the page is narrowed to, its tip and name.</note>
       </trans-unit>
       <trans-unit id="FindActionsByShortcut">
         <source>Find Actions by Shortcut</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktionen nach Tastenkombination suchen</target>
+        <target state="translated">Aktionen nach Tastenkombination suchen</target>
         <note>Settings | Keymap: the button at the page's top whose popup narrows the page to a shortcut pressed.</note>
       </trans-unit>
       <trans-unit id="FindShortcut">
         <source>Find Shortcut</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tastenkombination suchen</target>
+        <target state="translated">Tastenkombination suchen</target>
         <note>Settings | Keymap: the title of Find Actions by Shortcut's popup.</note>
       </trans-unit>
       <trans-unit id="ActionColumn">
         <source>Action</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktion</target>
+        <target state="translated">Aktion</target>
         <note>Settings | Keymap: the title of the actions' list's column of their names.</note>
       </trans-unit>
       <trans-unit id="ShortcutsColumn">
         <source>Shortcuts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tastenkombinationen</target>
+        <target state="translated">Tastenkombinationen</target>
         <note>Settings | Keymap: the title of the actions' list's column of their shortcuts.</note>
       </trans-unit>
       <trans-unit id="KeymapWords">
         <source>keymap keymaps preset keyboard shortcuts keys bindings visual studio vs code vscode intellij idea emacs</source>
-        <target state="translated" state-qualifier="leveraged-mt">tastenzuordnung tastenzuordnungen tastaturbelegung tastatur tastenkombinationen tastenkürzel kürzel tasten vorlage voreinstellung</target>
+        <target state="translated">tastenzuordnung tastenzuordnungen tastaturbelegung tastatur tastenkombinationen tastenkürzel kürzel tasten vorlage voreinstellung</target>
         <note>Settings' search: the words that find the keymap's choice at the Keymap page's top, beside the keymaps' names, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="KeymapRowWords">
         <source>{group} {shortcuts} keymap shortcut</source>
-        <target state="translated" state-qualifier="leveraged-mt">{group} {shortcuts} tastenzuordnung tastenkombination tastenkürzel</target>
+        <target state="translated">{group} {shortcuts} tastenzuordnung tastenkombination tastenkürzel</target>
         <note>Settings' search: the words that find an action's row on the Keymap page beside its title: its group ({group}) and its shortcuts ({shortcuts}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="Warning">
         <source>Warning</source>
-        <target state="translated" state-qualifier="leveraged-mt">Warnung</target>
+        <target state="translated">Warnung</target>
         <note>Settings | Keymap: the title of the question asked where a shortcut given is already another action's.</note>
       </trans-unit>
       <trans-unit id="ShortcutConflict">
         <source>This shortcut is already assigned to other actions. Do you want to remove the other assignments?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Tastenkombination ist bereits anderen Aktionen zugewiesen. Möchtest du die anderen Zuweisungen entfernen?</target>
+        <target state="translated">Diese Tastenkombination ist bereits anderen Aktionen zugewiesen. Möchtest du die anderen Zuweisungen entfernen?</target>
         <note>Settings | Keymap: the question asked where a shortcut given is already another action's; Remove takes it from them.</note>
       </trans-unit>
       <trans-unit id="EditShortcuts">
         <source>Edit Shortcuts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tastenkombinationen bearbeiten</target>
+        <target state="translated">Tastenkombinationen bearbeiten</target>
         <note>Settings | Keymap: the tip of an action's … button, which opens its menu of shortcuts.</note>
       </trans-unit>
       <trans-unit id="AddKeyboardShortcut">
         <source>Add Keyboard Shortcut</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tastenkombination hinzufügen</target>
+        <target state="translated">Tastenkombination hinzufügen</target>
         <note>Settings | Keymap: an action's menu item opening the Keyboard Shortcut dialog.</note>
       </trans-unit>
       <trans-unit id="AddMouseShortcut">
         <source>Add Mouse Shortcut</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mauskombination hinzufügen</target>
+        <target state="translated">Mauskombination hinzufügen</target>
         <note>Settings | Keymap: an action's menu item opening the Mouse Shortcut dialog.</note>
       </trans-unit>
       <trans-unit id="RemoveShortcut">
         <source>Remove {shortcut}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{shortcut} entfernen</target>
+        <target state="translated">{shortcut} entfernen</target>
         <note>Settings | Keymap: an action's menu item taking one of its shortcuts off it, {shortcut} as shown (⌘K, ⌘C).</note>
       </trans-unit>
       <trans-unit id="RemoveAllShortcuts">
         <source>Remove All Shortcuts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Tastenkombinationen entfernen</target>
+        <target state="translated">Alle Tastenkombinationen entfernen</target>
         <note>Settings | Keymap: an action's menu item taking every shortcut off it.</note>
       </trans-unit>
       <trans-unit id="ResetShortcuts">
         <source>Reset Shortcuts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tastenkombinationen zurücksetzen</target>
+        <target state="translated">Tastenkombinationen zurücksetzen</target>
         <note>Settings | Keymap: an action's menu item giving back the keymap's own shortcuts for it.</note>
       </trans-unit>
       <trans-unit id="ShortcutWasOthers">
         <source>{shortcut} was {action}'s</source>
-        <target state="translated" state-qualifier="leveraged-mt">{shortcut} gehörte zu „{action}“</target>
+        <target state="translated">{shortcut} gehörte zu „{action}“</target>
         <note>Settings | Keymap: under the keymap's choice, a shortcut a change took from another action, {action} its title.</note>
       </trans-unit>
       <trans-unit id="TakenThen">
         <source>{before}; {next}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{before}; {next}</target>
+        <target state="translated">{before}; {next}</target>
         <note>Settings | Keymap: the shortcuts a change took from other actions, one after another (ShortcutWasOthers).</note>
       </trans-unit>
       <trans-unit id="ShortcutsTaken">
         <source>{taken}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{taken}.</target>
+        <target state="translated">{taken}.</target>
         <note>Settings | Keymap: the sentence under the keymap's choice saying which shortcuts a change took from other actions (TakenThen).</note>
       </trans-unit>
       <trans-unit id="MainMenu">
         <source>Main Menu</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hauptmenü</target>
+        <target state="translated">Hauptmenü</target>
         <note>Settings | Keymap's shortcut dialogs: the first step of where an action is in the main menu (Main Menu | Code | Comment).</note>
       </trans-unit>
       <trans-unit id="EditorActions">
         <source>Editor Actions</source>
-        <target state="translated" state-qualifier="leveraged-mt">Editoraktionen</target>
+        <target state="translated">Editoraktionen</target>
         <note>Settings | Keymap's shortcut dialogs: where an editor's own action is.</note>
       </trans-unit>
       <trans-unit id="OtherActions">
         <source>Other</source>
-        <target state="translated" state-qualifier="leveraged-mt">Andere</target>
+        <target state="translated">Andere</target>
         <note>Settings | Keymap's shortcut dialogs: where an action in no menu and not the editor's is.</note>
       </trans-unit>
       <trans-unit id="KeyboardShortcutTitle">
         <source>Keyboard Shortcut</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tastenkombination</target>
+        <target state="translated">Tastenkombination</target>
         <note>The Keyboard Shortcut dialog's title (Settings | Keymap's Add Keyboard Shortcut).</note>
       </trans-unit>
       <trans-unit id="MouseShortcutTitle">
         <source>Mouse Shortcut</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mauskombination</target>
+        <target state="translated">Mauskombination</target>
         <note>The Mouse Shortcut dialog's title (Settings | Keymap's Add Mouse Shortcut).</note>
       </trans-unit>
       <trans-unit id="ClickHere">
         <source>Click or double-click here with the modifiers held</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier mit gedrückten Zusatztasten klicken oder doppelklicken</target>
+        <target state="translated">Hier mit gedrückten Zusatztasten klicken oder doppelklicken</target>
         <note>The Mouse Shortcut dialog: the words in the box a click is pressed into.</note>
       </trans-unit>
       <trans-unit id="AlreadyAssigned">
         <source>Already assigned to:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bereits zugewiesen an:</target>
+        <target state="translated">Bereits zugewiesen an:</target>
         <note>The Keyboard and Mouse Shortcut dialogs: over the actions the shortcut pressed already runs.</note>
       </trans-unit>
       <trans-unit id="InPlace">
         <source> in {where}</source>
-        <target state="translated" state-qualifier="leveraged-mt"> unter {where}</target>
+        <target state="translated"> unter {where}</target>
         <note>The Keyboard and Mouse Shortcut dialogs: after an action's title, where it is (InMainMenu, EditorActions, OtherActions); it begins with the space after the title.</note>
       </trans-unit>
       <trans-unit id="SetSpecialKeys">
         <source>Set shortcuts with {keys} keys</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tastenkombinationen mit den Tasten {keys} festlegen</target>
+        <target state="translated">Tastenkombinationen mit {keys} festlegen</target>
         <note>Settings | Keymap's shortcut fields: the tip of the + that sets a key the field passes on (Enter, Escape, Tab), {keys} those keys as shown, apart by commas.</note>
       </trans-unit>
       <trans-unit id="SetKey">
         <source>Set {key}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{key} festlegen</target>
+        <target state="translated">{key} festlegen</target>
         <note>Settings | Keymap's shortcut fields: a menu item of the + that sets that key, {key} as shown.</note>
       </trans-unit>
       <trans-unit id="Add">
         <source>Add</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hinzufügen</target>
+        <target state="translated">Hinzufügen</target>
         <note>Settings: a button that adds what is written beside it to a list (a theme source).</note>
       </trans-unit>
       <trans-unit id="Refresh">
         <source>Refresh</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktualisieren</target>
+        <target state="translated">Aktualisieren</target>
         <note>Settings | Appearance | Theme sources: the button that reads every source again.</note>
       </trans-unit>
       <trans-unit id="ThemeSourcePlaceholder">
         <source>A folder, owner/repository or https:// address</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Ordner, owner/repository oder eine https://-Adresse</target>
+        <target state="translated">Ordner, owner/repository oder https://-Adresse</target>
         <note>Settings | Appearance | Theme sources: what the empty box for a source to add shows.</note>
       </trans-unit>
       <trans-unit id="VsCodeThemesLabel">
         <source>VS Code themes</source>
-        <target state="translated" state-qualifier="leveraged-mt">VS Code-Designs</target>
+        <target state="translated">VS Code-Designs</target>
         <note>Settings row label: VS Code themes (Appearance).</note>
       </trans-unit>
       <trans-unit id="VsCodeThemesWords">
         <source>theme themes vscode vs code visual studio code open vsx openvsx extension vsix colour color dracula monokai one dark solarized github</source>
-        <target state="translated" state-qualifier="leveraged-mt">design designs farbdesign farbdesigns farbe farben farbschema erweiterung erweiterungen dunkel hell</target>
+        <target state="translated">design designs farbdesign farbdesigns farbe farben farbschema erweiterung erweiterungen dunkel hell</target>
         <note>Settings' search: the words that find the row “VS Code themes”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="VsCodeThemesNote">
         <source>Color themes made for VS Code, from Open VSX, most downloaded first. Passenger reaches Open VSX only while this is open; a theme you choose is shown at once, kept so it works offline, and follows the window and the code's colors at AA contrast.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für VS Code erstellte Farbdesigns von Open VSX, die am häufigsten heruntergeladenen zuerst. Passenger greift nur auf Open VSX zu, solange dies geöffnet ist; ein ausgewähltes Design wird sofort angezeigt, gespeichert, damit es offline funktioniert, und bestimmt die Farben des Fensters und des Codes mit AA-Kontrast.</target>
+        <target state="translated">Für VS Code erstellte Farbdesigns von Open VSX, die am häufigsten heruntergeladenen zuerst. Passenger greift nur auf Open VSX zu, solange diese Liste geöffnet ist. Ein ausgewähltes Design wird sofort angezeigt und gespeichert, damit es offline funktioniert. Es bestimmt die Farben des Fensters und des Codes, mit AA-Kontrast.</target>
         <note>Settings row note: VS Code themes.</note>
       </trans-unit>
       <trans-unit id="ThemeSourcesLabel">
         <source>Theme sources</source>
-        <target state="translated" state-qualifier="leveraged-mt">Designquellen</target>
+        <target state="translated">Designquellen</target>
         <note>Settings row label: Theme sources (Appearance), and the accessible name of its list.</note>
       </trans-unit>
       <trans-unit id="ThemeSourceToAdd">
         <source>Theme source to add</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hinzuzufügende Designquelle</target>
+        <target state="translated">Hinzuzufügende Designquelle</target>
         <note>Settings | Appearance | Theme sources: the accessible name of the box a source to add is written in.</note>
       </trans-unit>
       <trans-unit id="ThemeSourcesWords">
         <source>theme themes colour color scheme source sources repository github folder address url add remove refresh passenger-themes</source>
-        <target state="translated" state-qualifier="leveraged-mt">design designs farbe farben farbschema quelle quellen repository ordner adresse hinzufügen entfernen aktualisieren</target>
+        <target state="translated">design designs farbe farben farbschema quelle quellen repository ordner adresse hinzufügen entfernen aktualisieren</target>
         <note>Settings' search: the words that find the row “Theme sources”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ThemeSourcesNote">
         <source>Where themes and code color schemes come from. Passenger reads a source only when you look at its themes, choose one or refresh. A theme you choose is kept, so it works offline; Refresh takes a newer copy.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Woher Designs und Code-Farbschemas kommen. Passenger liest eine Quelle nur, wenn du ihre Designs ansiehst, eines auswählst oder aktualisierst. Ein ausgewähltes Design wird gespeichert, damit es offline funktioniert; „Aktualisieren“ holt eine neuere Kopie.</target>
+        <target state="translated">Woher Designs und Code-Farbschemas kommen. Passenger liest eine Quelle nur, wenn du ihre Designs ansiehst, eines auswählst oder aktualisierst. Ein ausgewähltes Design wird gespeichert, damit es offline funktioniert; „Aktualisieren“ holt eine neuere Kopie.</target>
         <note>Settings row note: Theme sources.</note>
       </trans-unit>
       <trans-unit id="SourceNotAdded">
         <source>This source is not added: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Quelle wurde nicht hinzugefügt: {why}</target>
+        <target state="translated">Diese Quelle wurde nicht hinzugefügt: {why}</target>
         <note>Settings | Appearance | Theme sources: why the words written name no source, {why} the reason as read.</note>
       </trans-unit>
       <trans-unit id="SourceIsPassengers">
         <source>{source} names Passenger's own themes, listed always</source>
-        <target state="translated" state-qualifier="leveraged-mt">{source} nennt die eigenen Designs von Passenger, die immer aufgeführt sind</target>
+        <target state="translated">{source} steht für die eigenen Designs von Passenger, die immer aufgeführt sind</target>
         <note>Settings | Appearance | Theme sources: why a source written is not added, it being Passenger's own.</note>
       </trans-unit>
       <trans-unit id="SourceListedAlready">
         <source>{source} is listed already</source>
-        <target state="translated" state-qualifier="leveraged-mt">{source} ist bereits aufgeführt</target>
+        <target state="translated">{source} ist bereits aufgeführt</target>
         <note>Settings | Appearance | Theme sources: why a source written is not added again.</note>
       </trans-unit>
       <trans-unit id="NamedSourceNotAdded">
         <source>{source} is not added: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{source} wurde nicht hinzugefügt: {why}</target>
+        <target state="translated">{source} wurde nicht hinzugefügt: {why}</target>
         <note>Settings | Appearance | Theme sources: why a source could not be added, {why} what reading it came to.</note>
       </trans-unit>
       <trans-unit id="SourceUnread">
         <source>{source} could not be read: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{source} konnte nicht gelesen werden: {why}</target>
+        <target state="translated">{source} konnte nicht gelesen werden: {why}</target>
         <note>Settings | Appearance | Theme sources: a source Refresh could not read, {why} what reading it came to.</note>
       </trans-unit>
       <trans-unit id="LineThenLine">
@@ -3916,12 +3916,12 @@
       </trans-unit>
       <trans-unit id="EveryThemeKept">
         <source>Every kept theme is as its source has it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jedes gespeicherte Design entspricht seiner Quelle</target>
+        <target state="translated">Jedes gespeicherte Design entspricht seiner Quelle</target>
         <note>Settings | Appearance | Theme sources: what Refresh came to where no kept theme had changed.</note>
       </trans-unit>
       <trans-unit id="ThemesTakenAnew">
         <source>{count, plural, one {# kept theme taken anew from its source} other {# kept themes taken anew from their sources}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# gespeichertes Design neu aus seiner Quelle übernommen} other {# gespeicherte Designs neu aus ihren Quellen übernommen}}</target>
+        <target state="translated">{count, plural, one {# gespeichertes Design neu aus seiner Quelle übernommen} other {# gespeicherte Designs neu aus ihren Quellen übernommen}}</target>
         <note>Settings | Appearance | Theme sources: what Refresh came to, how many kept themes it took again.</note>
       </trans-unit>
       <trans-unit id="TrustedFoldersLabel">
@@ -3951,7 +3951,7 @@
       </trans-unit>
       <trans-unit id="SourceColumn">
         <source>Source</source>
-        <target state="translated" state-qualifier="leveraged-mt">Quelle</target>
+        <target state="translated">Quelle</target>
         <note>Settings | Appearance | Theme sources: the title of the table's column of sources (a folder, a GitHub repository or an address).</note>
       </trans-unit>
       <trans-unit id="TrustedColumn">
@@ -3971,417 +3971,417 @@
       </trans-unit>
       <trans-unit id="AvailabilityTitle">
         <source>Availability configuration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verfügbarkeit konfigurieren</target>
+        <target state="translated">Verfügbarkeit konfigurieren</target>
         <note>The title of the dialog choosing where a live template is offered (Settings | Live Templates).</note>
       </trans-unit>
       <trans-unit id="OrderPopular">
         <source>Popular</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beliebt</target>
+        <target state="translated">Beliebt</target>
         <note>Settings | VS Code themes: the order of most downloaded first.</note>
       </trans-unit>
       <trans-unit id="OrderTopRated">
         <source>Top rated</source>
-        <target state="translated" state-qualifier="leveraged-mt">Am besten bewertet</target>
+        <target state="translated">Am besten bewertet</target>
         <note>Settings | VS Code themes: the order of best rated first.</note>
       </trans-unit>
       <trans-unit id="OrderNewest">
         <source>Newest</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neueste</target>
+        <target state="translated">Neueste</target>
         <note>Settings | VS Code themes: the order of newest first.</note>
       </trans-unit>
       <trans-unit id="OrderName">
         <source>Name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Name</target>
+        <target state="translated">Name</target>
         <note>Settings | VS Code themes: the order by name.</note>
       </trans-unit>
       <trans-unit id="VsCodeThemesOrder">
         <source>Order of VS Code themes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Reihenfolge der VS Code-Designs</target>
+        <target state="translated">Reihenfolge der VS Code-Designs</target>
         <note>Settings | VS Code themes: the accessible name of the order's drop-down.</note>
       </trans-unit>
       <trans-unit id="ExplorerRowTip">
         <source>{theme}: {about}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{theme}: {about}</target>
+        <target state="translated">{theme}: {about}</target>
         <note>Settings | VS Code themes: the tip of a theme's row, its name then what the row says of it.</note>
       </trans-unit>
       <trans-unit id="BrowseVsCodeThemes">
         <source>Browse VS Code Themes</source>
-        <target state="translated" state-qualifier="leveraged-mt">VS Code-Designs durchsuchen</target>
+        <target state="translated">VS Code-Designs durchsuchen</target>
         <note>Settings | VS Code themes: the button opening the explorer of Open VSX's themes.</note>
       </trans-unit>
       <trans-unit id="SearchVsCodeThemes">
         <source>Search VS Code themes</source>
-        <target state="translated" state-qualifier="leveraged-mt">VS Code-Designs suchen</target>
+        <target state="translated">VS Code-Designs suchen</target>
         <note>Settings | VS Code themes: the accessible name of the search field.</note>
       </trans-unit>
       <trans-unit id="SearchVsCodeThemesPlaceholder">
         <source>Search by name, publisher or words</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach Name, Herausgeber oder Begriffen suchen</target>
+        <target state="translated">Name, Herausgeber oder Begriffe</target>
         <note>Settings | VS Code themes: what the empty search field shows.</note>
       </trans-unit>
       <trans-unit id="ShowMore">
         <source>Show More</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mehr anzeigen</target>
+        <target state="translated">Mehr anzeigen</target>
         <note>Settings | VS Code themes: the button listing the next themes Open VSX has.</note>
       </trans-unit>
       <trans-unit id="SearchingOpenVsx">
         <source>Searching Open VSX…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Open VSX wird durchsucht…</target>
+        <target state="translated">Open VSX wird durchsucht…</target>
         <note>Settings | VS Code themes: while a search runs.</note>
       </trans-unit>
       <trans-unit id="OpenVsxUnsearched">
         <source>Open VSX could not be searched: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Open VSX konnte nicht durchsucht werden: {why}</target>
+        <target state="translated">Open VSX konnte nicht durchsucht werden: {why}</target>
         <note>Settings | VS Code themes: a search that failed, {why} as Open VSX's answer said.</note>
       </trans-unit>
       <trans-unit id="OpenVsxNone">
         <source>Open VSX lists no color theme for these words</source>
-        <target state="translated" state-qualifier="leveraged-mt">Open VSX führt kein Farbdesign für diese Begriffe</target>
+        <target state="translated">Open VSX führt kein Farbdesign für diese Begriffe</target>
         <note>Settings | VS Code themes: a search that found nothing.</note>
       </trans-unit>
       <trans-unit id="OpenVsxFound">
         <source>{themes, plural, one {# color theme} other {# color themes}} from {extensions, plural, one {# extension} other {# extensions}} on Open VSX</source>
-        <target state="translated" state-qualifier="leveraged-mt">{themes, plural, one {# Farbdesign} other {# Farbdesigns}} aus {extensions, plural, one {# Erweiterung} other {# Erweiterungen}} auf Open VSX</target>
+        <target state="translated">{themes, plural, one {# Farbdesign} other {# Farbdesigns}} aus {extensions, plural, one {# Erweiterung} other {# Erweiterungen}} auf Open VSX</target>
         <note>Settings | VS Code themes: what a search found.</note>
       </trans-unit>
       <trans-unit id="FetchingTheme">
         <source>Fetching {theme} from Open VSX…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{theme} wird von Open VSX abgerufen…</target>
+        <target state="translated">{theme} wird von Open VSX abgerufen…</target>
         <note>Settings | VS Code themes: while a chosen theme is downloaded.</note>
       </trans-unit>
       <trans-unit id="ThemeDark">
         <source>Dark</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dunkel</target>
+        <target state="translated">Dunkel</target>
         <note>Settings | VS Code themes: a theme's row, a dark theme.</note>
       </trans-unit>
       <trans-unit id="ThemeLight">
         <source>Light</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hell</target>
+        <target state="translated">Hell</target>
         <note>Settings | VS Code themes: a theme's row, a light theme.</note>
       </trans-unit>
       <trans-unit id="ExtensionBy">
         <source>{extension} by {publisher}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{extension} von {publisher}</target>
+        <target state="translated">{extension} von {publisher}</target>
         <note>Settings | VS Code themes: a theme's row, the extension holding it and its publisher.</note>
       </trans-unit>
       <trans-unit id="Downloads">
         <source>{count} downloads</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count} Downloads</target>
+        <target state="translated">{count} Downloads</target>
         <note>Settings | VS Code themes: a theme's row, how many times its extension was downloaded, written short (12K, 1.2M).</note>
       </trans-unit>
       <trans-unit id="Rated">
         <source>rated {rating}</source>
-        <target state="translated" state-qualifier="leveraged-mt">bewertet mit {rating}</target>
+        <target state="translated">bewertet mit {rating}</target>
         <note>Settings | VS Code themes: a theme's row, its extension's rating out of 5.</note>
       </trans-unit>
       <trans-unit id="AboutThen">
         <source>{before} · {next}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{before} · {next}</target>
+        <target state="translated">{before} · {next}</target>
         <note>Settings | VS Code themes: a theme's row, what it says of the theme one after another.</note>
       </trans-unit>
       <trans-unit id="AddFromFile">
         <source>Add from File…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus Datei hinzufügen…</target>
+        <target state="translated">Aus Datei hinzufügen…</target>
         <note>Settings | Appearance: the button adding a theme from a file.</note>
       </trans-unit>
       <trans-unit id="SameAsTheme">
         <source>Same as theme</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie das Design</target>
+        <target state="translated">Wie das Design</target>
         <note>Settings | Appearance | Colour scheme: the choice of the theme's own code colours.</note>
       </trans-unit>
       <trans-unit id="ReadingSources">
         <source>Reading {sources}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lesen von {sources}…</target>
+        <target state="translated">Lesen von {sources}…</target>
         <note>Settings | Appearance: while theme sources are read, naming them.</note>
       </trans-unit>
       <trans-unit id="AddCodeColourScheme">
         <source>Add Code Color Scheme</source>
-        <target state="translated" state-qualifier="leveraged-mt">Code-Farbschema hinzufügen</target>
+        <target state="translated">Code-Farbschema hinzufügen</target>
         <note>Settings | Appearance | Add from File…: the file picker's title for a code colour scheme.</note>
       </trans-unit>
       <trans-unit id="AddTheme">
         <source>Add Theme</source>
-        <target state="translated" state-qualifier="leveraged-mt">Design hinzufügen</target>
+        <target state="translated">Design hinzufügen</target>
         <note>Settings | Appearance | Add from File…: the file picker's title for a theme.</note>
       </trans-unit>
       <trans-unit id="ThemeFileTypes">
         <source>Passenger and VS Code themes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Designs von Passenger und VS Code</target>
+        <target state="translated">Designs von Passenger und VS Code</target>
         <note>Settings | Appearance | Add from File…: the file picker's kind of file (*.json, *.vsix).</note>
       </trans-unit>
       <trans-unit id="NotKeptYet">
         <source>{source}, not kept yet</source>
-        <target state="translated" state-qualifier="leveraged-mt">{source}, noch nicht gespeichert</target>
+        <target state="translated">{source}, noch nicht gespeichert</target>
         <note>Settings | Appearance: under a theme chosen whose source is not yet read, naming the source.</note>
       </trans-unit>
       <trans-unit id="PlaceStatements">
         <source>C# statements</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#-Anweisungen</target>
+        <target state="translated">C#-Anweisungen</target>
         <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
       </trans-unit>
       <trans-unit id="PlaceStatementsLong">
         <source>In C# where statement is allowed</source>
-        <target state="translated" state-qualifier="leveraged-mt">In C#, wo eine Anweisung zulässig ist</target>
+        <target state="translated">In C#, wo eine Anweisung zulässig ist</target>
         <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
       </trans-unit>
       <trans-unit id="PlaceTypeMembers">
         <source>C# type members</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#-Typmember</target>
+        <target state="translated">C#-Typmember</target>
         <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
       </trans-unit>
       <trans-unit id="PlaceTypeMembersLong">
         <source>In C# where type member declaration is allowed</source>
-        <target state="translated" state-qualifier="leveraged-mt">In C#, wo eine Typmemberdeklaration zulässig ist</target>
+        <target state="translated">In C#, wo eine Typmemberdeklaration zulässig ist</target>
         <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
       </trans-unit>
       <trans-unit id="PlaceTypesAndNamespaces">
         <source>C# types and namespaces</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#-Typen und -Namespaces</target>
+        <target state="translated">C#-Typen und -Namespaces</target>
         <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
       </trans-unit>
       <trans-unit id="PlaceTypesAndNamespacesLong">
         <source>In C# where namespace declaration is allowed</source>
-        <target state="translated" state-qualifier="leveraged-mt">In C#, wo eine Namespacedeklaration zulässig ist</target>
+        <target state="translated">In C#, wo eine Namespacedeklaration zulässig ist</target>
         <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
       </trans-unit>
       <trans-unit id="PlaceExpressions">
         <source>C# expressions</source>
-        <target state="translated" state-qualifier="leveraged-mt">C#-Ausdrücke</target>
+        <target state="translated">C#-Ausdrücke</target>
         <note>Settings | Live Templates: a place a template is offered, short, as its Availability says it.</note>
       </trans-unit>
       <trans-unit id="PlaceExpressionsLong">
         <source>In C# where expression is allowed</source>
-        <target state="translated" state-qualifier="leveraged-mt">In C#, wo ein Ausdruck zulässig ist</target>
+        <target state="translated">In C#, wo ein Ausdruck zulässig ist</target>
         <note>Settings | Live Templates | Availability configuration: a place a template is offered.</note>
       </trans-unit>
       <trans-unit id="PlaceLineStart">
         <source>At line start</source>
-        <target state="translated" state-qualifier="leveraged-mt">Am Zeilenanfang</target>
+        <target state="translated">Am Zeilenanfang</target>
         <note>Settings | Live Templates: a place a template is offered, at a line's start.</note>
       </trans-unit>
       <trans-unit id="PlaceEverywhere">
         <source>Everywhere</source>
-        <target state="translated" state-qualifier="leveraged-mt">Überall</target>
+        <target state="translated">Überall</target>
         <note>Settings | Live Templates: a place a template is offered, everywhere.</note>
       </trans-unit>
       <trans-unit id="Nowhere">
         <source>nowhere</source>
-        <target state="translated" state-qualifier="leveraged-mt">nirgends</target>
+        <target state="translated">nirgends</target>
         <note>Settings | Live Templates: a template's Availability where it is offered nowhere.</note>
       </trans-unit>
       <trans-unit id="PlacesAndMore">
         <source>{first}, {second}, and {more, plural, other {# more…}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first}, {second} und {more, plural, one {# weitere…} other {# weitere…}}</target>
+        <target state="translated">{first}, {second} und {more, plural, one {# weitere…} other {# weitere…}}</target>
         <note>Settings | Live Templates: a template's Availability where it is offered in more than three places, the first two named.</note>
       </trans-unit>
       <trans-unit id="NoTemplateChosen">
         <source>No template is chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Vorlage ausgewählt</target>
+        <target state="translated">Keine Vorlage ausgewählt</target>
         <note>Settings | Live Templates: the template editor's words while no template is chosen.</note>
       </trans-unit>
       <trans-unit id="NewTemplate">
         <source>New Template</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neue Vorlage</target>
+        <target state="translated">Neue Vorlage</target>
         <note>Settings | Live Templates: the + button's tip.</note>
       </trans-unit>
       <trans-unit id="CloneTemplate">
         <source>Clone And Edit Template</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorlage klonen und bearbeiten</target>
+        <target state="translated">Vorlage klonen und bearbeiten</target>
         <note>Settings | Live Templates: the copy button's tip.</note>
       </trans-unit>
       <trans-unit id="DeleteTemplate">
         <source>Delete Template</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorlage löschen</target>
+        <target state="translated">Vorlage löschen</target>
         <note>Settings | Live Templates: the − button's tip.</note>
       </trans-unit>
       <trans-unit id="RestoreDefault">
         <source>Restore Default</source>
-        <target state="translated" state-qualifier="leveraged-mt">Standard wiederherstellen</target>
+        <target state="translated">Standard wiederherstellen</target>
         <note>Settings | Live Templates: the button giving a built-in template its shipped form back.</note>
       </trans-unit>
       <trans-unit id="Reformat">
         <source>Reformat</source>
-        <target state="translated" state-qualifier="leveraged-mt">Neu formatieren</target>
+        <target state="translated">Neu formatieren</target>
         <note>Settings | Live Templates: the Options check box that lays a template's lines out as the code it goes in.</note>
       </trans-unit>
       <trans-unit id="ReformatTip">
         <source>Its lines indented as the code it goes in, a tab in its text the file's indentation; otherwise it goes in as written</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Zeilen der Vorlage werden wie der Code eingerückt, in den sie eingefügt wird, und ein Tabulator in ihrem Text wird zum Einzug der Datei; andernfalls wird sie wie geschrieben eingefügt</target>
+        <target state="translated">Die Zeilen der Vorlage werden so eingerückt wie der Code, in den sie eingefügt wird, und ein Tabulator im Vorlagentext wird zum Einzug der Datei. Andernfalls wird die Vorlage unverändert eingefügt</target>
         <note>Settings | Live Templates: the tip of the Reformat check box.</note>
       </trans-unit>
       <trans-unit id="UseGeneration">
         <source>Generation</source>
-        <target state="translated" state-qualifier="leveraged-mt">Generierung</target>
+        <target state="translated">Generierung</target>
         <note>Settings | Live Templates | Use in: a template typed by its shortcut.</note>
       </trans-unit>
       <trans-unit id="UseSurround">
         <source>Surround</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umschließen</target>
+        <target state="translated">Umschließen</target>
         <note>Settings | Live Templates | Use in: a template surrounding a selection (Surround With).</note>
       </trans-unit>
       <trans-unit id="UseBoth">
         <source>Both</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beides</target>
+        <target state="translated">Beides</target>
         <note>Settings | Live Templates | Use in: both.</note>
       </trans-unit>
       <trans-unit id="Mnemonic">
         <source>Mnemonic</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kennziffer</target>
+        <target state="translated">Kennziffer</target>
         <note>Settings | Live Templates: the label and name of the box of a Surround With template's digit.</note>
       </trans-unit>
       <trans-unit id="MnemonicOneDigit">
         <source>Mnemonic could be single digit only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Kennziffer kann nur eine einzelne Ziffer sein</target>
+        <target state="translated">Die Kennziffer kann nur eine einzelne Ziffer sein</target>
         <note>Settings | Live Templates: what the Mnemonic box says of more than one digit.</note>
       </trans-unit>
       <trans-unit id="EditVariables">
         <source>Edit variables</source>
-        <target state="translated" state-qualifier="leveraged-mt">Variablen bearbeiten</target>
+        <target state="translated">Variablen bearbeiten</target>
         <note>Settings | Live Templates: the button opening its variables' dialog, and that dialog's title.</note>
       </trans-unit>
       <trans-unit id="TemplateText">
         <source>Template text</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorlagentext</target>
+        <target state="translated">Vorlagentext</target>
         <note>Settings | Live Templates: the accessible name of the template's text box.</note>
       </trans-unit>
       <trans-unit id="TemplateShortcut">
         <source>Shortcut</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kürzel</target>
+        <target state="translated">Kürzel</target>
         <note>Settings | Live Templates: the label of the template's shortcut (abbreviation) box.</note>
       </trans-unit>
       <trans-unit id="Description">
         <source>Description</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beschreibung</target>
+        <target state="translated">Beschreibung</target>
         <note>Settings | Live Templates and Postfix Completion: the label of a template's description.</note>
       </trans-unit>
       <trans-unit id="TemplateOptions">
         <source>Options</source>
-        <target state="translated" state-qualifier="leveraged-mt">Optionen</target>
+        <target state="translated">Optionen</target>
         <note>Settings | Live Templates: the label of the template's options (Reformat).</note>
       </trans-unit>
       <trans-unit id="Availability">
         <source>Availability</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verfügbarkeit</target>
+        <target state="translated">Verfügbarkeit</target>
         <note>Settings | Live Templates: the label of where a template is offered.</note>
       </trans-unit>
       <trans-unit id="UseIn">
         <source>Use in</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwenden für</target>
+        <target state="translated">Verwenden für</target>
         <note>Settings | Live Templates: the label of how a template is used (Generation, Surround, Both).</note>
       </trans-unit>
       <trans-unit id="NoVariables">
         <source>No variables</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Variablen</target>
+        <target state="translated">Keine Variablen</target>
         <note>Settings | Live Templates: what a template with no variables says beside Edit variables.</note>
       </trans-unit>
       <trans-unit id="BuiltInTurnedOff">
         <source>A built-in template is turned off by its check box, so it can be turned on again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine integrierte Vorlage wird über ihr Kontrollkästchen ausgeschaltet, damit sie wieder eingeschaltet werden kann</target>
+        <target state="translated">Eine integrierte Vorlage lässt sich nicht löschen, nur über ihr Kontrollkästchen ausschalten, damit du sie wieder einschalten kannst</target>
         <note>Settings | Live Templates: why Delete Template is greyed for a built-in template.</note>
       </trans-unit>
       <trans-unit id="TemplateOnTip">
         <source>On: turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein: ausschalten</target>
+        <target state="translated">Eingeschaltet: zum Ausschalten klicken</target>
         <note>Settings | Live Templates: the tip of a template's box while it is on.</note>
       </trans-unit>
       <trans-unit id="TemplateOffTip">
         <source>Off: turn it on</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aus: einschalten</target>
+        <target state="translated">Ausgeschaltet: zum Einschalten klicken</target>
         <note>Settings | Live Templates: the tip of a template's box while it is off.</note>
       </trans-unit>
       <trans-unit id="EnablePostfix">
         <source>Enable postfix completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Postfix-Vervollständigung aktivieren</target>
+        <target state="translated">Postfix-Vervollständigung aktivieren</target>
         <note>Settings | Postfix Completion: the check box turning postfix templates on.</note>
       </trans-unit>
       <trans-unit id="PostfixInAutopopup">
         <source>Show postfix templates in completion autopopup</source>
-        <target state="translated" state-qualifier="leveraged-mt">Postfix-Vorlagen im automatisch geöffneten Vervollständigungspopup anzeigen</target>
+        <target state="translated">Postfix-Vorlagen in der automatisch geöffneten Codevervollständigung anzeigen</target>
         <note>Settings | Postfix Completion: the check box showing postfix templates in the completion list as it opens itself.</note>
       </trans-unit>
       <trans-unit id="PostfixBefore">
         <source>Before</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vorher</target>
+        <target state="translated">Vorher</target>
         <note>Settings | Postfix Completion: the label of what a template is typed after.</note>
       </trans-unit>
       <trans-unit id="PostfixAfter">
         <source>After</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nachher</target>
+        <target state="translated">Nachher</target>
         <note>Settings | Postfix Completion: the label of what a template makes of it.</note>
       </trans-unit>
       <trans-unit id="PostfixDescription">
         <source>{description}{kind, select, statement {, where the expression is a whole statement.} other {.}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{description}{kind, select, statement {, wo der Ausdruck eine ganze Anweisung ist.} other {.}}</target>
+        <target state="translated">{description}{kind, select, statement {, wenn der Ausdruck eine ganze Anweisung ist.} other {.}}</target>
         <note>Settings | Postfix Completion: a template's description as a sentence, saying where its expression must be a whole statement.</note>
       </trans-unit>
       <trans-unit id="MoveUp">
         <source>Up</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach oben</target>
+        <target state="translated">Nach oben</target>
         <note>The Edit variables dialog: the button moving the chosen variable up.</note>
       </trans-unit>
       <trans-unit id="MoveDown">
         <source>Down</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nach unten</target>
+        <target state="translated">Nach unten</target>
         <note>The Edit variables dialog: the button moving the chosen variable down.</note>
       </trans-unit>
       <trans-unit id="Editable">
         <source>Editable</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bearbeitbar</target>
+        <target state="translated">Bearbeitbar</target>
         <note>The Edit variables dialog: the check box making a variable one the person types over.</note>
       </trans-unit>
       <trans-unit id="ChangeMacro">
         <source>Change macro</source>
-        <target state="translated" state-qualifier="leveraged-mt">Makro ändern</target>
+        <target state="translated">Makro ändern</target>
         <note>The Edit variables dialog: the button choosing the variable's macro.</note>
       </trans-unit>
       <trans-unit id="Done">
         <source>Done</source>
-        <target state="translated" state-qualifier="leveraged-mt">Fertig</target>
+        <target state="translated">Fertig</target>
         <note>The Edit variables dialog: the button closing it with the changes.</note>
       </trans-unit>
       <trans-unit id="Parameter">
         <source>Parameter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Parameter</target>
+        <target state="translated">Parameter</target>
         <note>The Edit variables dialog: the label of a macro's parameter.</note>
       </trans-unit>
       <trans-unit id="NoMacroSelected">
         <source>No macro selected</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Makro ausgewählt</target>
+        <target state="translated">Kein Makro ausgewählt</target>
         <note>The Edit variables dialog: what the macro's place says while the variable has none.</note>
       </trans-unit>
       <trans-unit id="ChooseMacro">
         <source>Choose macro</source>
-        <target state="translated" state-qualifier="leveraged-mt">Makro auswählen</target>
+        <target state="translated">Makro auswählen</target>
         <note>The title of the dialog choosing a variable's macro.</note>
       </trans-unit>
       <trans-unit id="ThemeNotUsed">
         <source>{theme} from {extension} is not used: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{theme} aus {extension} wird nicht verwendet: {why}</target>
+        <target state="translated">{theme} aus {extension} wird nicht verwendet: {why}</target>
         <note>Settings | VS Code themes: a chosen theme that could not be used, {why} what reading it came to.</note>
       </trans-unit>
       <trans-unit id="ThemeShown">
         <source>{theme} from {extension} {version} is shown; Apply keeps it as your theme</source>
-        <target state="translated" state-qualifier="leveraged-mt">{theme} aus {extension} {version} wird angezeigt; „Übernehmen“ behält es als dein Design</target>
+        <target state="translated">{theme} aus {extension} {version} wird angezeigt; „Übernehmen“ behält es als dein Design</target>
         <note>Settings | VS Code themes: a chosen theme shown before Apply, {version} its extension's version.</note>
       </trans-unit>
       <trans-unit id="ChooseThemeIn">
         <source>choose a theme in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ein Design unter {place} auszuwählen</target>
+        <target state="translated">ein Design unter {place} auszuwählen</target>
         <note>The status bar: what a click on words about a theme does, {place} Settings | Appearance.</note>
       </trans-unit>
       <trans-unit id="NoMacroListed">
         <source>(No macro)</source>
-        <target state="translated" state-qualifier="leveraged-mt">(Kein Makro)</target>
+        <target state="translated">(Kein Makro)</target>
         <note>Choose macro's first row: no macro, the variable left empty.</note>
       </trans-unit>
       <trans-unit id="TemplateNoName">
         <source>&lt;No Name&gt;</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;Kein Name&gt;</target>
+        <target state="translated">&lt;Kein Name&gt;</target>
         <note>A live template in Settings' list that has neither a shortcut nor a description.</note>
       </trans-unit>
       <trans-unit id="TemplateListedDescription">
         <source>({description})</source>
-        <target state="translated" state-qualifier="leveraged-mt">({description})</target>
+        <target state="translated">({description})</target>
         <note>A live template's description after its shortcut in Settings' list.</note>
       </trans-unit>
       <trans-unit id="OfferAgentsLabel">
