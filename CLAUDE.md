@@ -39,7 +39,8 @@ just notices               # fail naming any carried package the notices miss
 just versions [--check]    # every pin and supported program against its maker's newest stable
 just mcp [FOLDER]          # Passenger as an MCP server over a folder, from a clone of the last build
 just mcp-call FOLDER TOOL [JSON]  # one MCP tool over a folder (a worktree) from the shell, its server kept
-just site-shots [--language TAG]... [SCENE...]  # site/images/<scene>-<dark|light>.webp retaken (macOS, cwebp)
+just site-shots [--language TAG]... [--at-once N] [--compare-starts] [SCENE...]  # site/images/<scene>-<dark|light>.webp
+                           # retaken, several scenes at once (macOS, cwebp)
 just site [--check | --widths [W...]]  # passenger-ide.net built into site/ from site-src; --check writes nothing
 just words [--check]       # translations brought in step; --check, a release's gate, fails on any unfinished, on
                            # a unit an agent marked as a person's review, and on one left in English
@@ -66,7 +67,8 @@ artifacts/bin/Passenger.App/debug/Passenger . --file src/Passenger.App/App.axaml
 
 Steps: `--key` (as a US keyboard types it: `shift+4` is `$`), `--type` (one input, so completion opens only on a trigger
 typed alone), `--click`, `--right-click`, `--middle-click`, `--hover X,Y` (logical units), `--click-name NAME` (a
-control's name, else an action's id run as Find Action runs it; exit 2 if neither, naming the nearest ids), `--drag[-hold]`, `--wait MS`, `--picture PATH` (a picture partway),
+control's name, else an action's id run as Find Action runs it; exit 2 if neither, naming the nearest ids), `--drag[-hold]`, `--wait MS`,
+`--wait-for still|paused|ELEMENT` (what a step brings, `no ELEMENT`, `ELEMENT{Property>=N}`), `--picture PATH` (a picture partway),
 `--set-language TAG`, `--set-theme T`, `--set-look`, `--set-scheme`, `--window-buttons`, `--untrusted`,
 `--agent COMMAND` (an agent in the Terminal's Agent tab), `--offer-agents`; a step after one that opens a dialog goes to
 the dialog. State is kept only where PASSENGER_SETTINGS names a folder (short on macOS: a socket path holds 103 bytes);
