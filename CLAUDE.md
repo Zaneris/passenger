@@ -100,7 +100,7 @@ holds a rule, its failure names the way through, so the line here says the rule 
 - **No Avalonia Accelerate** (TreeDataGrid, DevTools: `DeveloperTools.TakeOut`); Avalonia.Controls.WebView, MIT, is
   allowed (#1078).
 - **A supported program's version is written once**, in `tools/supported-versions.json` (code reads the generated
-  `SupportedVersions`; ToolsRulesTests holds every other place to it); Aspire's lines through `AspireVersions` (`SupportedVersions.Aspire`), its pins held to `tested`; holds stay in `tools/versions.json`.
+  `SupportedVersions`; ToolsRulesTests holds every other place to it); Aspire's lines through `AspireVersions` (`SupportedVersions.Aspire`), its pins held to `tested`; holds stay in `tools/versions.json`, one until right after a release naming it in `after`.
 - **Every dependency, icon or asset has an open-source licence and an entry in `THIRD_PARTY_NOTICES.md`** in the same
   change (`just notices`; a new SPDX text in `tools/Passenger.Notices/Licenses`; a package inside Roslyn's server in its
   table). MIT first. The owner's exceptions: Visual Studio Telemetry and Utilities.Internal inside Roslyn's server, and
@@ -437,7 +437,8 @@ pointer's "never" is a rule.
   Rename box opens only through `CodeActions.AskRename`; a list or card a person asks for at a place is a `LatestAsk` (a later
   ask of its kind lets the waiting one go; it opens only while its place stands), Show Fixes opening at once in a
   project `CSharpService.HasCompiled` hasn't seen compile, its server's parts joining; a refactoring's check of what it is asked `RefactoringChecks`;
-  every Go to list ranks through `GoToRank`, completion through `CompletionRanking` (CompletionRankingTests); what Show
+  every Go to list ranks through `GoToRank`, completion through `CompletionRanking` (CompletionRankingTests), what an item of Passenger's own
+  is said by `CompletionItem.Said` (`Detail` is a server's alone); what Show
   Fixes, the bulb and `code_actions` offer `CodeActions.OffersAsync` (a fix by the problem it answers, never the
   server's `quickfix` kind), an action's edit `CodeActions.ApplyEditAsync`, a server's command `ServerCommands`, its
   edits `WorkspaceEdits`; a file's usings tidied only by the extension's `TidyUsings`, never the server's code-action
