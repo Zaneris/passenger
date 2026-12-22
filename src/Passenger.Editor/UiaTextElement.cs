@@ -20,7 +20,8 @@ namespace Passenger.Editor.UiAutomation;
 /// <summary>A control drawing its own text (the code editor, the terminal) as UI Automation reads it on Windows: a document
 /// with the text pattern, its ranges (<see cref="UiaTextRange"/>) read from <see cref="AccessibleText"/> as asked, and the
 /// caret's line as its value. Avalonia's bridge has no text pattern, so the control's peer is Avalonia's own for a native
-/// window, held over the control (<see cref="UiaTextWindow"/>), whose element this is: focus and text are one element.
+/// window (<see cref="UiaWindowPeer"/>), held over the control (<see cref="UiaTextWindow"/>), whose element this is: focus
+/// and text are one element.
 /// UI Automation asks on threads of its own; each answer is read on the UI thread, where the control is. A client keeps
 /// the element and its ranges as long as it likes, so they hold the control only weakly, answering
 /// UIA_E_ELEMENTNOTAVAILABLE once it is let go of.</summary>
@@ -32,13 +33,8 @@ internal sealed partial class UiaTextElement :
     ITextProvider2,
     IValueProvider
 {
-    /// <summary>Avalonia's peer for a native window within its own, which its Windows bridge hands UI Automation as that
-    /// window's element; made by its name, as Avalonia keeps it internal (held by UiaTextTests).</summary>
-    internal static readonly ConstructorInfo? WindowPeer = typeof(ControlAutomationPeer).Assembly
-        .GetType("Avalonia.Controls.Automation.Peers.InteropAutomationPeer")?.GetConstructor([typeof(IPlatformHandle)]);
-
-    /// <summary>Avalonia's Windows bridge's element for a peer, made by name for the same reason (held by
-    /// UiaTextTests): an element's neighbours in Avalonia's tree are its.</summary>
+    /// <summary>Avalonia's Windows bridge's element for a peer, made by name, as Avalonia keeps it internal (held
+    /// by UiaTextTests): an element's neighbours in Avalonia's tree are its.</summary>
     internal static readonly MethodInfo? NodeOf = Type.GetType("Avalonia.Win32.Automation.AutomationNode, Avalonia.Win32.Automation")
         ?.GetMethod("GetOrCreate", BindingFlags.Public | BindingFlags.Static, [typeof(AutomationPeer)]);
 
@@ -102,16 +98,27 @@ internal sealed partial class UiaTextElement :
     /// Passenger's in which UI Automation finds this element; null where the control stands in none, Avalonia no longer
     /// has that peer, or Windows made no window (logged), so the control's own peer answers.</summary>
     [SupportedOSPlatform("windows")]
-    public static AutomationPeer? PeerFor(Control owner, AccessibleText text)
+    public static AutomationPeer? PeerFor(Control owner, AccessibleText text) =>
+        UiaWindowPeer.IsThere && UiaTextWindow.HandleOf(owner) != 0 && Hosted(owner, text) is { window: { } window } element ? element.PeerOver(window) : null;
+
+    /// <summary>Avalonia's peer for a native window, over the window UI Automation finds this element by; null where Avalonia
+    /// has no such peer.</summary>
+    [SupportedOSPlatform("windows")]
+    internal AutomationPeer? PeerOver(UiaTextWindow found)
     {
-        if (WindowPeer is not { } made || UiaTextWindow.HandleOf(owner) == 0 || Hosted(owner, text) is not { window: { } window } element)
+        if (UiaWindowPeer.Over(found.Inner) is not { } over)
         {
             return null;
         }
-        AutomationPeer peer = (AutomationPeer)made.Invoke([new PlatformHandle(window.Handle, "HWND")]);
-        element.peer = new WeakReference<AutomationPeer>(peer);
-        return peer;
+        peer = new WeakReference<AutomationPeer>(over);
+        _ = new Hearing(Owner);
+        return over;
     }
+
+    /// <summary>Hears the control shown and hidden, as Avalonia's peer of any control does, and has its parent's peer list
+    /// its children again: the peer for a native window knows no control, so a view hidden would stay in the tree and one
+    /// shown since the tree was last read never come into it. Kept by the control's own events.</summary>
+    private sealed class Hearing(Control owner) : ControlAutomationPeer(owner);
 
     /// <summary>An element with a window of its own for UI Automation to find it by, listening; null where Windows made no
     /// window, which is logged, the control's own peer answering a reader then.</summary>
@@ -244,18 +251,18 @@ internal sealed partial class UiaTextElement :
 
     public int GetIsReadOnly() => OnUi(() => Text.IsReadOnly) ? 1 : 0;
 
-    /// <summary>The element of the peer's parent (<paramref name="step"/> 0) or of a peer beside it in its parent's, as UI
-    /// Automation calls it; zero for none.</summary>
+    /// <summary>The element of the peer of the control holding the control (<paramref name="step"/> 0), or of a peer beside
+    /// the control's in that one's list, as UI Automation calls it; zero for none.</summary>
     private nint Neighbour(int step)
     {
-        if (Peer is not { } own || NodeOf is null || ParentPeer(own) is not { } parent)
+        if (Peer is not { } own || NodeOf is null || Owner.FindAncestorOfType<Control>() is not { } holder)
         {
             return 0;
         }
-        AutomationPeer? found = parent;
+        AutomationPeer? found = ControlAutomationPeer.CreatePeerForElement(holder);
         if (step != 0)
         {
-            IReadOnlyList<AutomationPeer> children = parent.GetChildren();
+            IReadOnlyList<AutomationPeer> children = found.GetChildren();
             int at = children.Select((child, i) => ReferenceEquals(child, own) ? i : -1).FirstOrDefault(i => i >= 0, -1);
             found = at >= 0 && at + step >= 0 && at + step < children.Count ? children[at + step] : null;
         }
@@ -273,21 +280,6 @@ internal sealed partial class UiaTextElement :
         {
             Marshal.Release(unknown);
         }
-    }
-
-    /// <summary>The peer's parent: the peer of the nearest control holding the control, which takes it as its child as
-    /// it lists its children.</summary>
-    private AutomationPeer? ParentPeer(AutomationPeer own)
-    {
-        if (own.GetParent() is { } parent)
-        {
-            return parent;
-        }
-        if (Owner.FindAncestorOfType<Control>() is { } holder)
-        {
-            ControlAutomationPeer.CreatePeerForElement(holder).GetChildren();
-        }
-        return own.GetParent();
     }
 
     private AutomationPeer? Peer => peer is not null && peer.TryGetTarget(out AutomationPeer? kept) ? kept : null;

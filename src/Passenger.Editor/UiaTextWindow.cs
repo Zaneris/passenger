@@ -12,6 +12,7 @@ namespace Passenger.Editor.UiAutomation;
 /// <summary>The window of Passenger's own UI Automation finds a <see cref="UiaTextElement"/> by: a child of the window
 /// holding its control, laid over the control and kept there through every layout, never drawn (wholly transparent),
 /// passing every click through to the window beneath and the keys back to it; WM_GETOBJECT answered with the element.
+/// Avalonia's peer for a native window is given a window inside it (<see cref="Inner"/>).
 /// Taken out of the window while its control is out of it, as UI Automation reads it only where it stands, and taken down
 /// once its control is let go of (<see cref="LetGo"/>). UI thread only.</summary>
 [SupportedOSPlatform("windows")]
@@ -71,6 +72,7 @@ internal sealed unsafe partial class UiaTextWindow
         parent = Aside();
         Handle = Made(LayeredStyle | TransparentStyle | NoActivateStyle, ChildStyle | ClipSiblingsStyle, parent);
         SetLayeredWindowAttributes(Handle, 0, 0, AlphaLayered);
+        Inner = Made(NoActivateStyle, ChildStyle, Handle);
         windows[Handle] = this;
         Provider = Uia.Of<IRawElementProviderSimple>(element);
         Control owner = element.Owner;
@@ -83,6 +85,11 @@ internal sealed unsafe partial class UiaTextWindow
 
     /// <summary>The window's handle; zero once Windows took it down.</summary>
     public nint Handle { get; private set; }
+
+    /// <summary>A window inside this one, never shown, whose handle is what Avalonia's peer for a native window is given:
+    /// its Windows bridge takes the window holding the handle it is given for the element's, as Avalonia puts each native
+    /// control in a window of its own. Taken down by Windows with this one.</summary>
+    public nint Inner { get; }
 
     /// <summary>The element as UI Automation calls it, a reference this window holds until it is taken down.</summary>
     public nint Provider { get; private set; }
