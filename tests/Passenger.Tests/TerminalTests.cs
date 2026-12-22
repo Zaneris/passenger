@@ -1706,9 +1706,10 @@ public sealed class TerminalTests
             Ui.WaitFor(() => run.Ended.IsCompleted, "the program's end");
             Assert.True(Processes.Gone(run.ProcessId), $"Stop left the program running: {Processes.Describe(run.ProcessId)}");
             Assert.True(Processes.Gone(child), $"Stop left the program's child running: {Processes.Describe(child)}");
-            // SIGKILL's, as a shell gives it, on macOS and Linux; Windows' is what TerminateProcess was given.
-            WaitForLine(run.Session, l => OperatingSystem.IsWindows() ? l.StartsWith("Process finished with exit code ", StringComparison.Ordinal) : l == "Process finished with exit code 137 (SIGKILL).",
-                "its tab saying it was ended");
+            Assert.Equal(StopWay.Asked, run.Stopped);
+            // SIGINT's, as a shell gives it, on macOS and Linux; Windows' is Ctrl+C's own.
+            int code = OperatingSystem.IsWindows() ? unchecked((int)0xC000013A) : 128 + 2;
+            WaitForLine(run.Session, l => l == LaunchWords.ProcessFinished(ExitCodes.Words(code)).Shown, "its tab saying how it ended");
             Assert.False(window.IsRunning || window.FindControl<Button>("StopButton")!.IsEnabled, "The window says the stopped program still runs");
             window.Close();
         });

@@ -356,7 +356,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         view.Session = null;
         foreach (TerminalTab tab in closing)
         {
-            tab.Run?.Stop();
+            tab.Run?.End();
         }
         return Task.WhenAll(closing.Select(tab => tab.Session.DisposeAsync().AsTask()));
     }
@@ -401,7 +401,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     /// <summary>A shell's tab closed as its × closes it, what runs in it stopped.</summary>
     private void CloseByPerson(TerminalTab tab)
     {
-        tab.Run?.Stop();
+        tab.Run?.End();
         Close(tab);
     }
 

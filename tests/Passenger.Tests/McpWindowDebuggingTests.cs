@@ -145,7 +145,10 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
         string output = ran.GetProperty("output").GetString()!;
         Assert.True(ran.GetProperty("stillRunning").GetBoolean() && output.Contains("red at the third row's fifth column", StringComparison.Ordinal),
             $"The run in the terminal was answered without the program waiting for its key in its tab: {ran}");
-        Assert.Equal("Stopped", Unasked(window, client, McpTools.Stop).GetString());
+        string stopped = Unasked(window, client, McpTools.Stop).GetString()!;
+        Assert.True(stopped.StartsWith("Stopped", StringComparison.Ordinal) && window.RunInTerminal is { Stopped: global::Passenger.App.Run.StopWay.Asked }
+            && stopped.Contains(ExitCodes.Said(OperatingSystem.IsWindows() ? unchecked((int)0xC000013A) : 128 + 2), StringComparison.Ordinal),
+            $"An agent's stop did not ask the program to end, or did not say how it ended: {stopped}");
         WaitFor(() => window.RunInTerminal is { IsRunning: false }, "the program in the terminal to end");
 
         Asked(window, client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 1 });

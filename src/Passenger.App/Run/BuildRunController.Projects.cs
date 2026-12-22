@@ -68,7 +68,10 @@ public sealed partial class BuildRunController
         if (IsRunningConfiguration(chosen.Name))
         {
             work.Say(LaunchWords.EndingLastStart(chosen.Name));
-            await EndProjectsAsync(chosen.Name);
+            if (!await EndsAsync(EndProjectsAsync(chosen.Name), work))
+            {
+                return Canceled(work, chosen.Name);
+            }
             if (session.IsEnded)
             {
                 return Refusals.SolutionClosed;
@@ -246,7 +249,7 @@ public sealed partial class BuildRunController
                         if (launched.Plan?.Dashboard == dashboards[i])
                         {
                             // Debug's own Stop of the session takes it down (DebugController.StopAsync).
-                            Keep(Take(ref dashboards[i]), ended, () => false, said => launched.Console.Say(said));
+                            Keep(Take(ref dashboards[i]), ended, () => launched.Session?.EndedAsAsked == true, said => launched.Console.Say(said));
                         }
                     }
                 }
@@ -375,7 +378,7 @@ public sealed partial class BuildRunController
             {
                 return (null, [], named.IndexOfAny(['/', '\\']) >= 0 ? LaunchWords.ProgramNotFound(named) : LaunchWords.ProgramNotOnPath(named));
             }
-            return (ChildProcesses.Command(program, words.Skip(1), folder), [], null);
+            return (ChildProcesses.TakesAsking(ChildProcesses.Command(program, words.Skip(1), folder)), [], null);
         }
         work.Say(LaunchWords.ReadingPackage(session.Configurations.NameOf(part)));
         (NodePackage? package, NodeRuntime node, IReadOnlyList<Words> needs) = await PackageReadAsync(top, part.Project);
@@ -390,6 +393,10 @@ public sealed partial class BuildRunController
         (ProcessStartInfo? start, Words? problem) = part.Kind == RunPartKind.Install
             ? ScriptRuns.Install(package, node)
             : ScriptRuns.Start(package, part.Script, CommandLine.Split(part.Arguments), node);
+        if (start is not null && part.Kind == RunPartKind.Script)
+        {
+            ChildProcesses.TakesAsking(start);
+        }
         return (start, needs, problem);
     }
 
@@ -452,7 +459,9 @@ public sealed partial class BuildRunController
     {
         if (ShownOwnPart() is { } part)
         {
+            stops++;
             part.Stop();
+            SayStopping(part);
             return;
         }
         StopConsole();
@@ -477,12 +486,10 @@ public sealed partial class BuildRunController
     /// containers taken down), else what the console runs.</summary>
     public void StopConsole()
     {
-        if (ShownOverConsole() is { } part)
-        {
-            part.Stop();
-            return;
-        }
-        session.Runner.Stop();
+        stops++;
+        IRunningProgram stopping = ShownOverConsole() is { } part ? part : session.Runner;
+        stopping.Stop();
+        SayStopping(stopping);
     }
 
     /// <summary>The part of a run of several parts the Run window shows whose console is the window's own, or null.</summary>
@@ -540,8 +547,12 @@ public sealed partial class BuildRunController
             bool hotReloaded = session.Debug.Running.Any(r => r.Name == part.Name);
             if (part.IsRunning)
             {
+                int asked = stops;
                 part.Stop();
-                await part.Ended;
+                if (!await EndsAsync(part.Ended, work) || stops != asked)
+                {
+                    return false;
+                }
             }
             part.Console.Clear();
             Words? refused;
@@ -688,7 +699,10 @@ public sealed partial class BuildRunController
         {
             parts.Say(LaunchWords.RestartingToApply(running.Name));
             running.Stop();
-            await running.Ended;
+            if (!await EndsAsync(running.Ended, work))
+            {
+                return false;
+            }
             BuiltEdits? edits = null;
             (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(its.Project, null, work, reading: () =>
             {
@@ -744,7 +758,10 @@ public sealed partial class BuildRunController
         using (work)
         using (BackgroundWork.Scope())
         {
-            await session.Debug.StopAsync(name);
+            if (!await EndsAsync(session.Debug.StopAsync(name), work))
+            {
+                return StoppedRestarting(name);
+            }
             BuiltEdits? edits = null;
             try
             {
@@ -761,7 +778,7 @@ public sealed partial class BuildRunController
                 Words? refused = await LaunchDebuggedAsync(configuration, plan with { Name = name, Copy = new GameCopy(profile.Name, place) }, work, Take(ref edits), copies: profile.Name);
                 if (refused is null && session.Debug.Tabs.FirstOrDefault(t => t.Name == name && t.Plan?.Dashboard == plan.Dashboard) is { } tab)
                 {
-                    Keep(plan.Dashboard, DebugEnded(session.Debug.SessionNamed(name)), () => false, said => tab.Console.Say(said));
+                    Keep(plan.Dashboard, DebugEnded(session.Debug.SessionNamed(name)), () => tab.Session?.EndedAsAsked == true, said => tab.Console.Say(said));
                 }
                 else
                 {

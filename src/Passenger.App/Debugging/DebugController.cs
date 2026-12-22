@@ -384,7 +384,7 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>Starts a program the debugger asks for in a tab of the Terminal window named for the session (the window's
     /// own), for a configuration that uses the terminal; without it such a program runs in the Console.</summary>
-    public Func<string, RunInTerminalArguments, Task<Run.TerminalRun>>? RunInTerminal { get; init; }
+    public Func<Run.LaunchPlan, RunInTerminalArguments, Task<Run.TerminalRun>>? RunInTerminal { get; init; }
 
     /// <summary>The folder open, which the Debug console names its files from.</summary>
     public string? Folder { get; init; }
@@ -985,7 +985,7 @@ public sealed partial class DebugController : IDisposable
             return DebuggingWords.DebuggingStopped(plan.Name);
         }
         Func<RunInTerminalArguments, Task<Run.TerminalRun>>? inTerminal = !elsewhere && place is null && plan.Console == Run.ConsoleKind.Terminal && RunInTerminal is { } run
-            ? arguments => Run.GodotConsole.RunAsync(plan, arguments, asked => run(plan.Name, asked))
+            ? arguments => Run.GodotConsole.RunAsync(plan, arguments, asked => run(plan, asked))
             : null;
         bool hotReloadOn = HotReloadOn();
         // A program on this machine debugged with Hot Reload runs its update handlers as each update lands, through Passenger's hook.
@@ -1268,7 +1268,7 @@ public sealed partial class DebugController : IDisposable
     {
         UiThread.Check();
         Func<RunInTerminalArguments, Task<Run.TerminalRun>>? inTerminal = plan.Console == Run.ConsoleKind.Terminal && RunInTerminal is { } run
-            ? arguments => Run.GodotConsole.RunAsync(plan, arguments, asked => run(plan.Name, asked))
+            ? arguments => Run.GodotConsole.RunAsync(plan, arguments, asked => run(plan, asked))
             : null;
         InProcessEnd end = new($"GDScript adapter of {plan.Name}");
         Godot.GodotScriptAdapter adapter = new(game, end, null);
@@ -2054,7 +2054,7 @@ public sealed partial class DebugController : IDisposable
         }
         if (tab.IsLive)
         {
-            await EndAsync(tab);
+            await EndAsync(tab, now: true);
         }
         // Its program's output followed from outside goes with it, ended or not, as does its run's dashboard.
         StopFollowing(tab);
@@ -2132,11 +2132,14 @@ public sealed partial class DebugController : IDisposable
             : Task.CompletedTask;
     }
 
-    /// <summary>Stop on one tab: the program the debugger started ends, at once while the debugger still waits for its
+    public Task StopAsync(DebugTab tab) => StopAsync(tab, now: false);
+
+    /// <summary>Stop on one tab: the program the debugger started is asked to end, a second Stop ending it
+    /// (<see cref="DebugSession.StopAsync"/>), or ends at once with <paramref name="now"/> and while the debugger still waits for its
     /// runtime; one it is still attaching to is let go, running on, as nothing of the session has reached it, as is one
     /// another program keeps (<see cref="DebugTab.StopLetsGo"/>) unless Hot Reload changed it; one Passenger started through
     /// another (<see cref="DebugTab.FollowedStarts"/>) ends with that one, at any point.</summary>
-    public async Task StopAsync(DebugTab tab)
+    public async Task StopAsync(DebugTab tab, bool now)
     {
         UiThread.Check();
         tab.OpeningStopped = true;
@@ -2154,8 +2157,6 @@ public sealed partial class DebugController : IDisposable
             await session.DetachAsync();
             return;
         }
-        // A program the debugger ends takes its run's dashboard down with it.
-        OwnDashboard(tab)?.Dispose();
         if (session.State == DebugState.Starting)
         {
             stoppedStarting.Add(session);
@@ -2165,7 +2166,9 @@ public sealed partial class DebugController : IDisposable
                 return;
             }
         }
-        await session.StopAsync();
+        await session.StopAsync(now);
+        // A program the debugger ends takes its run's dashboard down with it, once it has ended.
+        OwnDashboard(tab)?.Dispose();
     }
 
     /// <summary>Ends the programs of these tabs as a start in their place does (<see cref="EndAsync(DebugTab)"/>), done once
@@ -2177,7 +2180,7 @@ public sealed partial class DebugController : IDisposable
         {
             return kept;
         }
-        await Task.WhenAll([.. tabs.Where(t => t.IsLive).Select(EndAsync)]);
+        await Task.WhenAll([.. tabs.Where(t => t.IsLive).Select(t => EndAsync(t))]);
         return null;
     }
 
@@ -2187,9 +2190,10 @@ public sealed partial class DebugController : IDisposable
 
     /// <summary>Ends a tab's program as another session takes its place, or its tab closes, or the folder is left: one the
     /// debugger attached to is let go, running on, as Detach does, unless Hot Reload changed it, whose runtime would then
-    /// hold it for good; that one, one it started and one Passenger started through another, stop, as Stop stops them.</summary>
-    private Task EndAsync(DebugTab tab) =>
-        tab.Session is { Attached: true, State: DebugState.Running or DebugState.Paused } attached && !HotReloadChanged(attached) && !tab.FollowedStarts ? attached.DetachAsync() : StopAsync(tab);
+    /// hold it for good; that one, one it started and one Passenger started through another, stop, as Stop stops them, at once
+    /// with <paramref name="now"/> (its tab or its folder closes).</summary>
+    private Task EndAsync(DebugTab tab, bool now = false) =>
+        tab.Session is { Attached: true, State: DebugState.Running or DebugState.Paused } attached && !HotReloadChanged(attached) && !tab.FollowedStarts ? attached.DetachAsync() : StopAsync(tab, now);
 
     /// <summary>The run of services Detach acts on (a container run: whole, its containers left running, or the chosen one of
     /// its services), the window's: whether it takes Detach given where it runs and the session chosen, why it cannot now,
@@ -2263,7 +2267,7 @@ public sealed partial class DebugController : IDisposable
     {
         UiThread.Check();
         ending = true;
-        return Task.WhenAll([.. view.Sessions.Where(t => t.IsLive).Select(EndAsync), .. running.Select(r => r.Session.StopAsync())]);
+        return Task.WhenAll([.. view.Sessions.Where(t => t.IsLive).Select(t => EndAsync(t, now: true)), .. running.Select(r => r.Session.StopAsync())]);
     }
 
     /// <summary>The debugger's actions, on the active editor's caret and the session of the debugger <paramref name="current"/>
@@ -3329,6 +3333,7 @@ public sealed partial class DebugController : IDisposable
         DebugState.Paused when session.StoppedShortOf is int line => DebuggingWords.PausedShortOf(name, StopReasonWords(session.StopReason), (line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)),
         DebugState.Paused when stoppedOn is { } thread => DebuggingWords.PausedForOn(name, StopReasonWords(session.StopReason), thread),
         DebugState.Paused => DebuggingWords.PausedFor(name, StopReasonWords(session.StopReason)),
+        DebugState.Running when session.Stopped == Run.StopWay.Asked => Run.ProgramStop.Stopping,
         DebugState.Running when session.Progress is { } busy => DebuggingWords.WaitsForDebugger(name, busy),
         DebugState.Running when session.Records && session.RecordsFromStart => DebuggingWords.RunningRecorded(name),
         DebugState.Running => DebuggingWords.Running(name),

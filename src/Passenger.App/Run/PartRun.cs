@@ -102,6 +102,8 @@ public sealed class PartRun : INamedRun, IDisposable
 
     public bool WasStopped => Runner.WasStopped;
 
+    public StopWay? Stopped => Runner.Stopped;
+
     public void Stop()
     {
         if (stopContainers is { } down)
@@ -110,6 +112,16 @@ public sealed class PartRun : INamedRun, IDisposable
             return;
         }
         Runner.Stop();
+    }
+
+    public void End()
+    {
+        if (stopContainers is { } down)
+        {
+            down();
+            return;
+        }
+        Runner.End();
     }
 
     /// <summary>Whether it shows the Run window's own console, a Compose part's.</summary>

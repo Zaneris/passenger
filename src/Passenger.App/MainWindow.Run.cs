@@ -549,10 +549,10 @@ public partial class MainWindow
         return problem;
     }
 
-    /// <summary>Starts in a tab of the Terminal window, named for the configuration being debugged, the program the debugger
-    /// asks for (its runInTerminal request): held at its start by the variables the debugger gives it until the debugger
+    /// <summary>Starts in a tab of the Terminal window, named for the configuration being debugged, the plan's program as the
+    /// debugger asks for it (its runInTerminal request): held at its start by the variables the debugger gives it until the debugger
     /// has hold of it.</summary>
-    private Task<TerminalRun> RunForDebugger(string name, Dap.RunInTerminalArguments arguments)
+    private Task<TerminalRun> RunForDebugger(LaunchPlan plan, Dap.RunInTerminalArguments arguments)
     {
         if (arguments.Args is not [string program, ..])
         {
@@ -561,7 +561,7 @@ public partial class MainWindow
         IEnumerable<string> rest = arguments.Args.Skip(1);
         // A program named without a folder (a .dll's "dotnet") is the one the IDE builds with, or one on the PATH.
         System.Diagnostics.ProcessStartInfo start = ChildProcesses.Command(program is "dotnet" ? Core.Dotnet.Host(arguments.Cwd ?? Folder) : program, rest, arguments.Cwd ?? Folder, arguments.Env);
-        return ShowInTerminal(name, start);
+        return ShowInTerminal(plan.Name, plan.Asked(start));
     }
 
     /// <summary>Runs a program in a tab of the Terminal window and shows the window on it: the tab first, so a window opened

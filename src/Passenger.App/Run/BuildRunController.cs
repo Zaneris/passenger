@@ -1614,7 +1614,7 @@ public sealed partial class BuildRunController
                 WatchBindings(inspected, null);
                 string program = GodotConsole.Program(plan, plan.Program);
                 // What the run says of itself goes with its status, the terminal's tab being the program's own.
-                Words? refused = await RunInTerminalAsync(chosen.Name, watched ? DotnetStart(Watch(plan), plan.WorkingDirectory) : ChildProcesses.Command(program, plan.Arguments, plan.WorkingDirectory), variables,
+                Words? refused = await RunInTerminalAsync(chosen.Name, watched ? DotnetStart(Watch(plan), plan.WorkingDirectory) : plan.Asked(ChildProcesses.Command(program, plan.Arguments, plan.WorkingDirectory)), variables,
                     plan.Notes.Aggregate(running, (said, note) => Clauses.Then(said, note)), work);
                 if (refused is null && session.InTerminal is { } inTerminal)
                 {
@@ -1740,7 +1740,10 @@ public sealed partial class BuildRunController
         List<BuiltEdits?> each = [edits, .. Enumerable.Range(2, count - 1).Select(_ => edits is null ? null : session.Debug.Copied(edits))];
         try
         {
-            await EndCopyRunsAsync(chosen.Name);
+            if (!await EndsAsync(EndCopyRunsAsync(chosen.Name), work))
+            {
+                return Said(Canceled(work, chosen.Name));
+            }
             bool inTerminal = plan.Console == ConsoleKind.Terminal;
             EndPartRuns(ended: true);
             PartRun[] tabs = inTerminal ? [] : [.. Enumerable.Range(1, count).Select(copy => CopyTab(chosen, copy))];
@@ -1850,7 +1853,7 @@ public sealed partial class BuildRunController
     /// held at its runtime's start until the debugger attaches, so each of its modules takes Edit and Continue as it loads.</summary>
     private static ProcessStartInfo StartOf(LaunchPlan plan, bool held, string? program = null)
     {
-        ProcessStartInfo start = ChildProcesses.Command(program ?? plan.Program, plan.Arguments, plan.WorkingDirectory, plan.Environment);
+        ProcessStartInfo start = plan.Asked(ChildProcesses.Command(program ?? plan.Program, plan.Arguments, plan.WorkingDirectory, plan.Environment));
         if (held)
         {
             ChildProcesses.WithVariables(start, HeldStart.Variables(changeable: true));
@@ -2116,7 +2119,10 @@ public sealed partial class BuildRunController
         {
             parts.Say(LaunchWords.RestartingToApply(copy.Name));
             copy.Stop();
-            await copy.Ended;
+            if (!await EndsAsync(copy.Ended, work))
+            {
+                return false;
+            }
             BuiltEdits? edits = null;
             (LaunchPlan? plan, Words? problem, _) = await PrepareAsync(chosen, null, work, reading: () =>
             {
@@ -2228,7 +2234,10 @@ public sealed partial class BuildRunController
         if (copies)
         {
             work.Say(LaunchWords.EndingCopies(doing, chosen.Name));
-            await Task.WhenAll(EndCopyRunsAsync(chosen.Name), EndPartRunsAsync(chosen.Name));
+            if (!await EndsAsync(Task.WhenAll(EndCopyRunsAsync(chosen.Name), EndPartRunsAsync(chosen.Name)), work))
+            {
+                return Canceled(work, chosen.Name);
+            }
             if (session.IsEnded)
             {
                 return Refusals.SolutionClosed;
@@ -2243,7 +2252,10 @@ public sealed partial class BuildRunController
             }
             Task<int> ended = session.RunProgram.Ended;
             session.RunProgram.Stop();
-            await ended;
+            if (!await EndsAsync(ended, work))
+            {
+                return Canceled(work, chosen.Name);
+            }
             if (session.IsEnded)
             {
                 return Refusals.SolutionClosed;
@@ -2253,7 +2265,12 @@ public sealed partial class BuildRunController
         if (debugging.Count > 0)
         {
             work.Say(LaunchWords.EndingDebugging(doing, chosen.Name));
-            if (await session.Debug.EndAsync(debugging) is { } kept)
+            Task<Words?> ending = session.Debug.EndAsync(debugging);
+            if (!await EndsAsync(ending, work))
+            {
+                return Canceled(work, chosen.Name);
+            }
+            if (await ending is { } kept)
             {
                 return kept;
             }
@@ -2265,12 +2282,43 @@ public sealed partial class BuildRunController
         return answer == RunAgain.Stop ? LaunchWords.StoppedNotStarted(chosen.Name) : null;
     }
 
-    /// <summary>Ends what the Run console (or the terminal's tab) has, done once its end has landed.</summary>
-    private async Task EndInConsoleAsync()
+    /// <summary>Ends what the Run console (or the terminal's tab) has, done once its end has landed; false where Stop was
+    /// pressed meanwhile, which ends it at once and starts nothing in its place.</summary>
+    private async Task<bool> EndInConsoleAsync()
     {
         Task<int> ended = session.RunProgram.Ended;
+        int asked = stops;
         StopRun();
         await ended;
+        return stops == asked;
+    }
+
+    /// <summary>How often a person or an agent has pressed Stop: a restart waiting for its program's end goes no further where
+    /// one came meanwhile.</summary>
+    private int stops;
+
+    /// <summary>Waits for a program's end, asked for so that a start may take its place, as long as the program shuts down:
+    /// false where the start was stopped first.</summary>
+    private static async Task<bool> EndsAsync(Task ended, Working work)
+    {
+        try
+        {
+            await ended.WaitAsync(work.Stopping);
+            return true;
+        }
+        catch (OperationCanceledException) when (work.Stopping.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Says in the status bar that a program asked to end is ending, which Stop again ends at once.</summary>
+    private void SayStopping(IRunningProgram stopping)
+    {
+        if (stopping is { IsRunning: true, Stopped: StopWay.Asked })
+        {
+            parts.Say(ProgramStop.Stopping);
+        }
     }
 
     /// <summary>dotnet watch starts in the program's working folder, which its first build makes for a project never built:
@@ -2724,10 +2772,14 @@ public sealed partial class BuildRunController
         {
             if (RunsInConsole || session.ContainerRun is { IsStopped: false })
             {
-                await EndInConsoleAsync();
+                bool goesOn = await EndInConsoleAsync();
                 if (session.IsEnded)
                 {
                     return Refusals.SolutionClosed;
+                }
+                if (!goesOn)
+                {
+                    return Said(StoppedRestarting(chosen.Name));
                 }
             }
             return await RunAsync(scene: SceneOf(chosen));
@@ -2847,8 +2899,9 @@ public sealed partial class BuildRunController
         {
             return await RestartDebuggedCopyAsync(configuration, arguments, tab, own.Copy);
         }
+        int asked = stops;
         await session.Debug.StopAsync(configuration.Name);
-        return await DebugAsync(configuration, arguments);
+        return stops == asked ? await DebugAsync(configuration, arguments) : StoppedRestarting(configuration.Name);
     }
 
     /// <summary>One copy of a game debugged beside others restarted alone: its session stopped, the game built again, and the
@@ -2863,7 +2916,10 @@ public sealed partial class BuildRunController
         using (work)
         using (BackgroundWork.Scope())
         {
-            await session.Debug.StopAsync(tab);
+            if (!await EndsAsync(session.Debug.StopAsync(tab), work))
+            {
+                return StoppedRestarting(tab.Name);
+            }
             BuiltEdits? edits = null;
             try
             {
@@ -2952,7 +3008,7 @@ public sealed partial class BuildRunController
             if (refused is null && session.Debug.Tabs.FirstOrDefault(t => t.Name == plan.Name && t.Plan?.Dashboard == dashboard) is { } tab)
             {
                 // Debug's own Stop of the session takes it down (DebugController.StopAsync).
-                Keep(Take(ref dashboard), DebugEnded(session.Debug.SessionNamed(plan.Name)), () => false, said => tab.Console.Say(said));
+                Keep(Take(ref dashboard), DebugEnded(session.Debug.SessionNamed(plan.Name)), () => tab.Session?.EndedAsAsked == true, said => tab.Console.Say(said));
             }
             return refused;
         }
@@ -3589,6 +3645,7 @@ public sealed partial class BuildRunController
     /// started (its snapshot taken or not) and the build.</summary>
     public void Stop()
     {
+        stops++;
         parts.Work.Stop();
         IdeErrors.Observe(session.Debug.StopAsync());
         IdeErrors.Observe(StopRest());
@@ -3600,17 +3657,28 @@ public sealed partial class BuildRunController
     /// them), an app on a device has ended there, and a start on one it stopped has taken out what it had put in.</summary>
     public Task StopAllAsync()
     {
+        stops++;
         parts.Work.Stop();
         Task debugged = session.Debug.StopAllAsync();
         return Task.WhenAll(debugged, StopRest(), session.EndedOnDevicesAsync());
     }
 
+    /// <summary>The programs of this machine Run started that a Stop now ends, each by its name: the one in the Run window or
+    /// the terminal, the copies and the parts beside it, and each AppHost.</summary>
+    public IReadOnlyList<(string Name, IRunningProgram Program)> StoppedPrograms =>
+    [
+        .. session.RunProgram.IsRunning && session.ContainerRun is not { IsStopped: false } ? [(ran, session.RunProgram)] : Array.Empty<(string, IRunningProgram)>(),
+        .. copyRuns.Where(c => c.Run.IsRunning).Select(c => (c.Run.Name, (IRunningProgram)c.Run)),
+        .. partRuns.Where(p => p.IsRunning && p.Runner != session.Runner).Select(p => (p.Name, (IRunningProgram)p)),
+        .. session.Aspire.Apps.Where(a => a.Runner.IsRunning).Select(a => (a.Name, (IRunningProgram)a.Runner)),
+    ];
+
     /// <summary>What every Stop ends besides the debugger's: a container run (done once its containers are down), Run's
     /// program in the Run window or the terminal (done once its end has landed), Profile's, and the build.</summary>
     private Task StopRest()
     {
-        // The Run window's run ends now (Run's or Profile's), and what runs that ended by themselves kept.
-        foreach (RunDashboard collected in session.Dashboards.Where(d => d.Kept || d == parts.Views.RunWindow.Dashboard).ToList())
+        // What runs that ended by themselves kept, and Profile's; Run's collects to its program's end, which takes it down (Keep).
+        foreach (RunDashboard collected in session.Dashboards.Where(d => d.Kept || d == parts.Views.RunWindow.Dashboard && !session.RunProgram.IsRunning).ToList())
         {
             collected.Dispose();
         }
@@ -3620,6 +3688,10 @@ public sealed partial class BuildRunController
         session.RunProgram.Stop();
         Task copies = EndCopyRunsAsync();
         Task partsRun = EndPartRunsAsync();
+        foreach ((_, IRunningProgram stopping) in StoppedPrograms)
+        {
+            SayStopping(stopping);
+        }
         session.Profiled?.Kill();
         session.Builder.Stop();
         Task played = parts.StopInEditor?.Invoke() ?? Task.CompletedTask;

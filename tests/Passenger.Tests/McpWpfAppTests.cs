@@ -22,6 +22,10 @@ public sealed class McpWpfAppTests : McpRig
         await Flow.StepAsync("an agent runs a windows forms app clicks its button and menu item types into it and reads its designer lines", An_agent_runs_a_windows_forms_app_clicks_its_button_and_menu_item_types_into_it_and_reads_its_designer_lines);
     }
 
+    /// <summary>Stop closed the app's window, as a person closes it, and the app exited by itself, which its answer says.</summary>
+    private static void ClosedAsAsked(string stopped) =>
+        Assert.True(stopped.Contains(ExitCodes.Said(0), StringComparison.Ordinal), $"The app did not end by its window's close: {stopped}");
+
     private async Task An_agent_runs_a_wpf_app_sees_it_clicks_its_button_types_into_it_and_reads_its_failed_bindings()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "WPF runs on Windows alone");
@@ -94,7 +98,7 @@ public sealed class McpWpfAppTests : McpRig
             failed.GetProperty("nearest").EnumerateArray().Single().GetString()));
         Assert.StartsWith("MainWindow.xaml:", failed.GetProperty("place").GetString(), StringComparison.Ordinal);
 
-        await Call(client, McpTools.Stop);
+        ClosedAsAsked(Text(await Call(client, McpTools.Stop)));
     }
 
     private async Task An_agent_runs_a_windows_forms_app_clicks_its_button_and_menu_item_types_into_it_and_reads_its_designer_lines()
@@ -160,6 +164,6 @@ public sealed class McpWpfAppTests : McpRig
         JsonElement masked = await Call(client, McpTools.AppDetails, new() { ["control"] = "#Secret" });
         Assert.False(masked.ToString().Contains("hunter2", StringComparison.Ordinal), $"The password box's details showed an agent its text: {masked}");
 
-        await Call(client, McpTools.Stop);
+        ClosedAsAsked(Text(await Call(client, McpTools.Stop)));
     }
 }

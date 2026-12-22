@@ -27,6 +27,9 @@ public sealed partial class SuspendedLaunch : IDisposable
     /// <summary>What lets a program started on a desktop of its own run (<see cref="OwnDesktop"/>), which .NET's start did not make.</summary>
     private Action? resumeOwn;
 
+    /// <summary>The name of the desktop of its own a program was started on, where it was.</summary>
+    private string? desktop;
+
     /// <summary>On macOS, a kqueue told of the program's exit with its status, which the system keeps for it whoever reaps
     /// it: the runtime's platform layer in the debugger's own libraries (dbgshim's, and the DAC's that mscordbi waits on
     /// the program through) reaps it with waitpid as it sees it end, so a waitpid of ours that comes after (a busy machine
@@ -188,6 +191,8 @@ public sealed partial class SuspendedLaunch : IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StartSuspended = true,
+            // So a Ctrl+Break asking it to end reaches it and what it starts alone (AskToEnd).
+            CreateNewProcessGroup = true,
         };
         foreach ((string key, string value) in variables)
         {
@@ -200,6 +205,7 @@ public sealed partial class SuspendedLaunch : IDisposable
             {
                 InitialThreadId = OnlyThread(own.Process),
                 resumeOwn = own.Resume,
+                desktop = own.Desktop,
             };
         }
         Process held = Process.Start(start) ?? throw new DebuggerException(DebuggerWords.DidNotStart(program));
@@ -398,6 +404,10 @@ public sealed partial class SuspendedLaunch : IDisposable
             exitHandle = -1;
         }
     }
+
+    /// <summary>Asks the program to end as Ctrl+C in its console does (<see cref="ChildProcesses.AskStarted"/>); false where
+    /// nothing is there to hear it.</summary>
+    public bool AskToEnd() => ChildProcesses.AskStarted(ProcessId, desktop);
 
     public void Kill()
     {

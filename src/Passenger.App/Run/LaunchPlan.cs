@@ -229,8 +229,19 @@ public sealed partial record LaunchPlan
     public bool OnOwnDesktop => OwnDesktop || UnseenApps.TakesOwnDesktop(this);
 
     /// <summary>The start of the plan's program through ChildProcesses, on a desktop of its own where the plan says so
-    /// (<see cref="OnOwnDesktop"/>).</summary>
-    public System.Diagnostics.ProcessStartInfo Start() => Placed(Passenger.Core.ChildProcesses.Command(Program, Arguments, WorkingDirectory));
+    /// (<see cref="OnOwnDesktop"/>), which Stop asks to end where it takes that (<see cref="TakesAsking"/>).</summary>
+    public System.Diagnostics.ProcessStartInfo Start() => Asked(Placed(Passenger.Core.ChildProcesses.Command(Program, Arguments, WorkingDirectory)));
+
+    /// <summary>Whether it runs tests, whose run's own Stop ends their program.</summary>
+    public bool Tests { get; init; }
+
+    /// <summary>Whether Stop asks its program to end before it ends it (<see cref="ProgramStop"/>): every program of this
+    /// machine but a game engine's, which has a way out of its own, an app the system starts for Passenger, and tests'.</summary>
+    public bool TakesAsking => !Tests && Godot is null && Unity is null && Device is null && MacCatalyst is null && Package is null;
+
+    /// <summary>A start of the plan's program made one Stop asks to end, where it takes that (<see cref="TakesAsking"/>).</summary>
+    public System.Diagnostics.ProcessStartInfo Asked(System.Diagnostics.ProcessStartInfo start) =>
+        TakesAsking ? Passenger.Core.ChildProcesses.TakesAsking(start) : start;
 
     /// <summary>A start of the plan's program (its own, or what runs it, as dotnet watch) on a desktop of its own where the
     /// plan says so (<see cref="OnOwnDesktop"/>), else as it was.</summary>

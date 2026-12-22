@@ -925,7 +925,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             }
             program = OwnProcess.Of(await held);
 
-            Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
+            Assert.StartsWith("Stopped", (await Call(client, McpTools.Stop)).GetString());
             Assert.True(await Waiting.Within(debugging, TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken),
                 $"debug_start still waited for the program {TimeSpan.FromSeconds(15).Scaled().TotalSeconds} s after the agent's stop{Said()}");
             CallToolResult stopped = await debugging;

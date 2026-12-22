@@ -508,7 +508,7 @@ public sealed class ProfilerCommands
         }
         catch (Exception failed) when (failed is ProfilingException or OperationCanceledException)
         {
-            tab.Stop();
+            tab.End();
             throw;
         }
     }
@@ -1403,7 +1403,7 @@ public sealed record ProfiledProgram(ProfilingSession Run, string Name, string F
     {
         if (Terminal is { } tab)
         {
-            tab.Stop();
+            tab.End();
         }
         else
         {

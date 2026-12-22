@@ -44,6 +44,7 @@ public sealed partial class BuildRunController
         {
             return Said(problem!);
         }
+        ChildProcesses.TakesAsking(start);
         Words running = notes.Aggregate(LaunchWords.RunningScript(chosen.Name, ScriptRuns.Said(package, chosen.Script, extra), PathNames.Shown(package.Folder, session.Folder)),
             (said, note) => Clauses.Then(said, note));
         ran = chosen.Name;

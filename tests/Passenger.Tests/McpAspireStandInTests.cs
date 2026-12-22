@@ -213,7 +213,7 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         Assert.True(ended.GetProperty("state").GetString()!.Contains("failed", StringComparison.Ordinal), $"The agent was not told why: {ended}");
         Assert.Equal(0, ended.GetProperty("resources").GetArrayLength());
         Assert.Contains(dropped.GetProperty("runConfigurations").EnumerateArray(), item => item.GetString() == StandInAppHost.Configuration);
-        Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
+        Assert.StartsWith("Stopped", (await Call(client, McpTools.Stop)).GetString());
         Assert.Empty(resources.Errors);
     }
 
@@ -308,7 +308,7 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         Assert.Equal(2, trace.GetProperty("spans").GetArrayLength());
         string askedTrace = Assert.Single(dashboard.Requests.Skip(beforeTrace)).PathAndQuery;
         Assert.True(askedTrace.StartsWith($"/api/telemetry/traces/{TraceId}?", StringComparison.Ordinal) && askedTrace.EndsWith("&resource=api", StringComparison.Ordinal), askedTrace);
-        Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
+        Assert.StartsWith("Stopped", (await Call(client, McpTools.Stop)).GetString());
         Assert.Empty(resources.Errors);
     }
 
@@ -329,7 +329,7 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
         Assert.True(refused.IsError == true && Text(refused).Contains("loopback", StringComparison.Ordinal), $"{elsewhere}: {Text(refused)}");
         Assert.DoesNotContain(File.ReadAllText(project.DashboardKeyFile), Text(refused), StringComparison.Ordinal);
         Assert.Empty(dashboard.Requests);
-        Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
+        Assert.StartsWith("Stopped", (await Call(client, McpTools.Stop)).GetString());
         Assert.Empty(resources.Errors);
         JsonElement connections = default;
         Assert.True(await Waiting.UntilAsync(async () => !(connections = await Call(client, McpTools.Database)).GetProperty("connections").EnumerateArray()
@@ -403,7 +403,7 @@ public sealed class McpAspireStandInTests(StandInAppHostPool pool) : McpRig, ICl
             CallToolResult metrics = await Result(client, McpTools.Telemetry, new() { ["kind"] = "metrics", ["resource"] = $"{host}::apiservice-{second}" });
             Assert.True(metrics.IsError == true && Text(metrics).Contains(Passenger.App.Refusals.PausedInDebugger("apiservice", "metrics").English, StringComparison.Ordinal),
                 $"telemetry's metrics of the replica paused in the debugger answered: {Text(metrics)}");
-            Assert.Equal("Stopped", (await Call(client, McpTools.Stop)).GetString());
+            Assert.StartsWith("Stopped", (await Call(client, McpTools.Stop)).GetString());
             Assert.Empty(resources.Errors);
         }
         finally

@@ -580,6 +580,11 @@ public partial class ManagedDebugger
                 // Its process answers nothing since its debugging failed: no continue, which would throw, is asked of it.
                 return;
             }
+            if (_runsToItsEnd && MayStop(e))
+            {
+                Continue(clearVariables: false);
+                return;
+            }
             if (FailsHandling is { } failed && e.GetType().Name == failed + EventSuffix)
             {
                 throw new DebuggerException(DebuggerWords.HandlingHeld(failed));

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using System.Text;
 using System.Text.Json.Serialization;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -2313,9 +2314,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
     }
 
-    [McpServerTool(Name = McpTools.Stop, Title = "Stop", Destructive = false), Description("Stops whatever runs or is debugged, as Stop All does, a " +
-        "container run's containers taken down; with session or resource, that one alone. With detach, lets go of the program " +
-        "the debugger attached to instead, as Detach does: its breakpoints are taken out and it runs on.")]
+    [McpServerTool(Name = McpTools.Stop, Title = "Stop", Destructive = false), Description("Stops what runs or is debugged, containers a run " +
+        "brought up too; with session or resource, that one alone. A program is asked to end, then ended after 35 s or at a second " +
+        "stop. With detach, the program the debugger attached to runs on, let go of.")]
     public Task<string> Stop(string? session = null, string? resource = null, bool detach = false, CancellationToken cancel = default) => detach
         ? resource is null ? DebugDetach(session, cancel) : throw new ModelContextProtocol.McpException("Detach lets go of a debugged program: name its session, not a resource")
         : OnUi(cancel, async () =>
@@ -2329,8 +2330,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             if (PartNamed(resource) is { } part)
             {
                 part.Stop();
-                await part.Ended;
-                return $"Stopped {part.Name}, its run's other parts running on";
+                await part.Ended.WaitAsync(cancel);
+                return $"Stopped {part.Name}, its run's other parts running on{await HowEndedAsync([(part.Name, part)])}";
             }
             if (await ComposeTargetAsync(resource, null, starts: false, cancel) is { Service: { } service })
             {
@@ -2351,15 +2352,39 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         if (session is not null)
         {
             ToolWindows.DebugTab tab = TabFor(session)!;
-            await Session.Debug.StopAsync(tab);
+            DebugSession? debugged = tab.Session;
+            await Session.Debug.StopAsync(tab).WaitAsync(cancel);
             // A session's app on a device ends there after the session.
             await Session.EndedOnDevicesAsync(tab.Name);
-            return $"Stopped {tab.Name}";
+            return $"Stopped {tab.Name}{(debugged is { Attached: false } ? HowEnded(tab.Name, debugged.Stopped, debugged.ExitCode) : string.Empty)}";
         }
         Words? idle = Builds.WhyNotStop();
+        IReadOnlyList<(string, IRunningProgram)> stopping = Builds.StoppedPrograms;
+        List<(string Name, DebugSession Session)> debugging = [.. Session.Debug.Tabs.Where(t => t is { IsLive: true, Session.Attached: false }).Select(t => (t.Name, t.Session!))];
         await Builds.StopAllAsync().WaitAsync(cancel);
-        return idle is null ? "Stopped" : $"{idle.English}, so nothing was stopped";
+        return idle is null ? $"Stopped{await HowEndedAsync(stopping)}{string.Concat(debugging.Select(d => HowEnded(d.Name, d.Session.Stopped, d.Session.ExitCode)))}"
+            : $"{idle.English}, so nothing was stopped";
     });
+
+    /// <summary>How each program a stop ended came to its end (<see cref="HowEnded"/>), a sentence each.</summary>
+    private static async Task<string> HowEndedAsync(IEnumerable<(string Name, IRunningProgram Program)> stopped)
+    {
+        StringBuilder said = new();
+        foreach ((string name, IRunningProgram program) in stopped)
+        {
+            said.Append(HowEnded(name, program.Stopped, await program.Ended));
+        }
+        return said.ToString();
+    }
+
+    /// <summary>How a stopped program came to its end: by itself as it was asked to, with its exit code, or ended, still
+    /// running at its limit or at once.</summary>
+    private static string HowEnded(string name, StopWay? way, int? code) => way switch
+    {
+        StopWay.Asked => $". {name} shut down as asked{(code is { } own ? $", with {ExitCodes.Said(own)}" : string.Empty)}",
+        StopWay.Overran => $". {name} still ran {Durations.Said(ProgramStop.Limit)} after it was asked to end, so it was ended",
+        _ => $". {name} was ended at once",
+    };
 
     // Unit tests
 

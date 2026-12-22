@@ -375,6 +375,7 @@ public partial class MainWindow
             WorkingDirectory = start.WorkingDirectory ?? running.Folder ?? Environment.CurrentDirectory,
             Environment = new Dictionary<string, string>(start.Environment),
             RunsOn = start.Framework,
+            Tests = true,
         };
         ShowToolWindow(ToolWindowIds.Debug);
         Debugging.DebugLaunch launched = await running.Debug.StartAdditionalAsync(plan, cancel, tab => testHosts.Add(tab), work.Of(AppActions.RunTests));

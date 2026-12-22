@@ -38,7 +38,7 @@ public sealed record SessionSetup(
     WarmServer? WarmServer,
     ToolViews Views,
     Func<IReadOnlyList<string>, CancellationToken, Task<BuildOutcome>> BuildForTests,
-    Func<string, Dap.RunInTerminalArguments, Task<TerminalRun>> RunForDebugger,
+    Func<LaunchPlan, Dap.RunInTerminalArguments, Task<TerminalRun>> RunForDebugger,
     Func<Settings.AppSettings> Settings,
     ActionWork Work,
     Func<Containers.ContainerEngine> Engine)
@@ -2980,7 +2980,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Problems.Clear();
         parts.Add(("the Aspire applications", Aspire.DisposeAsync().AsTask()));
         parts.Add(("git", Vcs.EndGitAsync()));
-        RunProgram.Stop();
+        RunProgram.End();
         Builder.Stop();
         parts.Add(("the builds' MSBuild nodes", Builder.EndNodesAsync()));
         Packages.Stop();

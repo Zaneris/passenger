@@ -233,6 +233,7 @@ public sealed class DebugSession
             IdeLog.Write(IdeLog.Debugger, $"[{name}] {line.English}");
             console(line);
         };
+        say = log;
         errorsHeard = adapter.HearErrors(line =>
         {
             lock (errors)
@@ -474,6 +475,22 @@ public sealed class DebugSession
     /// <summary>Set once Stop, or a start in the session's place, asks the debugger to end the program.</summary>
     private bool endAsked;
 
+    /// <summary>Says a line in the session's console and the debugger's log.</summary>
+    private readonly Action<Words> say;
+
+    /// <summary>Whether Stop asks the program to end before the debugger ends it: one the debugger launched on this machine,
+    /// where its plan takes that (<see cref="Run.LaunchPlan.TakesAsking"/>).</summary>
+    private bool asks;
+
+    /// <summary>Stop of the program, once pressed; null before.</summary>
+    private Run.ProgramStop? stop;
+
+    /// <summary>What <see cref="Over"/> tells.</summary>
+    private readonly TaskCompletionSource over = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>How Stop is ending the program, or ended it; null where none came.</summary>
+    public Run.StopWay? Stopped => stop?.Way;
+
     /// <summary>The program, when it runs in a tab of the Terminal window rather than the adapter's console: where it reads
     /// and writes, and how it ended, which the adapter cannot tell of a program it did not start on macOS and Linux.</summary>
     public Run.TerminalRun? Terminal { get; private set; }
@@ -558,7 +575,7 @@ public sealed class DebugSession
             Unseen = plan.OnOwnDesktop ? true : null,
             FirstCall = firstCall,
         }, justMyCode, symbolServers, hotReload, own), breakpoints, lines, log, output, runInTerminal, columns, starting, elsewhere, place,
-            profilesItself: RecorderRegion.ProfilerNamedStarting(plan.Environment));
+            profilesItself: RecorderRegion.ProfilerNamedStarting(plan.Environment), asks: plan.TakesAsking && !elsewhere && place is null);
     }
 
     /// <summary>Starts the adapter (a 32-bit program's in the 32-bit host in <paramref name="x86Host"/>) and attaches it to a
@@ -645,7 +662,7 @@ public sealed class DebugSession
     private static async Task<DebugSession> StartAsync(Func<Task<AdapterEnd>> start, Words program, string request, object arguments, BreakpointStore breakpoints, BuiltLines lines,
         Action<Words> log, Action<OutputEvent> output, Func<RunInTerminalArguments, Task<Run.TerminalRun>>? runInTerminal, Func<string, int, string?, int?, int?>? columns,
         Action<DebugSession>? starting, bool elsewhere, AdapterPlace? place, bool quiet = false, DebugEngine engine = DebugEngine.Managed, bool heldForDebugger = false, RecorderRegion? recorder = null,
-        bool profilesItself = false, bool functionsWorker = false)
+        bool profilesItself = false, bool functionsWorker = false, bool asks = false)
     {
         UiThread.Check();
         // A Stop meanwhile finds the tab still opening, which its session closes.
@@ -668,6 +685,7 @@ public sealed class DebugSession
             ProfilesItself = profilesItself,
             FunctionsWorker = functionsWorker,
             recorder = recorder,
+            asks = asks,
         };
         session.JustMyCode = session.justMyCodeSent = arguments is LaunchArguments { JustMyCode: false } or AttachArguments { JustMyCode: false } ? false : true;
         IdeLog.Write(IdeLog.Debugger, $"[{session.connection.Name}] {request} {program.English}");
@@ -747,7 +765,7 @@ public sealed class DebugSession
         }
         catch
         {
-            await session.StopAsync();
+            await session.StopAsync(now: true);
             session.recorder?.Dispose();
             throw;
         }
@@ -817,12 +835,90 @@ public sealed class DebugSession
         }
     }
 
+    /// <summary>Stop, done once the session is over: the program the debugger launched is asked to end, as Ctrl+C in its
+    /// console asks, let go on from a stop and stopped no more, and ended at a second Stop or its limit
+    /// (<see cref="Run.ProgramStop"/>); any other, one still starting, or with <paramref name="now"/>, is ended
+    /// (<see cref="EndAsync"/>).</summary>
+    public Task StopAsync(bool now = false)
+    {
+        UiThread.Check();
+        if (State == DebugState.Ended || now || programEnded || !asks || State == DebugState.Starting)
+        {
+            return EndAsync();
+        }
+        stop ??= new Run.ProgramStop(Ask, () => IdeErrors.Observe(EndAsync()), say, over.Task);
+        stop.Press();
+        return over.Task;
+    }
+
+    private bool Ask()
+    {
+        EndedAsAsked = true;
+        IdeErrors.Observe(AskAsync());
+        return true;
+    }
+
+    /// <summary>Has the adapter ask the program to end and let it run to it, one in the terminal asked there; one that cannot
+    /// be asked is ended.</summary>
+    private async Task AskAsync()
+    {
+        bool asked = await RunsToItsEndAsync(askedHere: Terminal is not null);
+        if (State != DebugState.Ended && disconnected is null && (!asked || Terminal is { IsRunning: true } terminal && !terminal.AskToEnd()))
+        {
+            stop!.End();
+        }
+    }
+
+    /// <summary>Lets a program Passenger started and the debugger attached to run on to its end, from a stop and stopped no
+    /// more, for what started it to ask it to end: the session ends with it. False where the debugger cannot, or it is no such
+    /// session's to say (one still starting, one let go or ended).</summary>
+    public async Task<bool> LetRunToItsEndAsync()
+    {
+        UiThread.Check();
+        if (State is not (DebugState.Running or DebugState.Paused) || disconnected is not null || Engine != DebugEngine.Managed || Elsewhere)
+        {
+            return false;
+        }
+        EndedAsAsked = true;
+        return await RunsToItsEndAsync(askedHere: true);
+    }
+
+    /// <summary>Has the adapter let the program run to its end, and ask it to end unless it is <paramref name="askedHere"/>;
+    /// whether it did.</summary>
+    private async Task<bool> RunsToItsEndAsync(bool askedHere)
+    {
+        try
+        {
+            if (!(await connection.RequestAsync<TerminateResponse>(DapCommands.Terminate, new TerminateArguments(AskedByClient: askedHere ? true : null))).Asked)
+            {
+                return false;
+            }
+        }
+        catch (DapException)
+        {
+            // Refused, or the adapter gone, the program with it.
+            return false;
+        }
+        if (State == DebugState.Paused)
+        {
+            setGoing = Stopwatch.GetTimestamp();
+            SetState(DebugState.Running);
+        }
+        else if (State != DebugState.Ended)
+        {
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+        return true;
+    }
+
+    /// <summary>Done once the session is over, its adapter gone with it.</summary>
+    public Task Over => over.Task;
+
     /// <summary>Ends the program and the adapter. A program that will not go is killed with the adapter; one in the terminal
     /// that is stopped, rather than at its own end, goes with all it started. Once the adapter has said the program ended,
     /// the session is ended as the window shows it, the adapter's own end waited for after.</summary>
-    public async Task StopAsync()
+    private async Task EndAsync()
     {
-        UiThread.Check();
         if (State == DebugState.Ended)
         {
             return;
@@ -834,7 +930,7 @@ public sealed class DebugSession
             // Windows finds a tree only from its root while it runs, which the debugger's terminate would end first.
             if (OperatingSystem.IsWindows())
             {
-                Terminal!.Stop();
+                Terminal!.End();
             }
             else
             {
@@ -853,7 +949,7 @@ public sealed class DebugSession
         {
             if (stopping && !OperatingSystem.IsWindows())
             {
-                terminal.Stop();
+                terminal.End();
             }
             await TerminalEnd(terminal);
         }
@@ -963,6 +1059,7 @@ public sealed class DebugSession
     public Task CloseAsync(bool letGo = true)
     {
         UiThread.Check();
+        over.TrySetResult();
         return closed ? Task.CompletedTask
             : Attached && letGo && State != DebugState.Ended ? EndProcessesAsync(ClosingLetGo + TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1.5), terminate: false, letGoWithin: ClosingLetGo)
             : EndProcessesAsync(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
@@ -1102,7 +1199,7 @@ public sealed class DebugSession
         if (disconnected is null && Terminal is { IsRunning: true } terminal)
         {
             log(DebuggingWords.EndedLeftInTerminal(terminal.Name, terminal.ProcessId.ToString(CultureInfo.InvariantCulture)));
-            terminal.Stop();
+            terminal.End();
         }
         if (launched is not { } program)
         {
@@ -2353,6 +2450,7 @@ public sealed class DebugSession
     private void End(int? exitCode)
     {
         Ended(exitCode);
+        over.TrySetResult();
         if (!closed)
         {
             closed = true;

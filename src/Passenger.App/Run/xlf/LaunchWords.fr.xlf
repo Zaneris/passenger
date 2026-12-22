@@ -3592,6 +3592,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{what} de Spectre.Console</target>
         <note>What a program run with a console of pipes needs a terminal for, as the offer to run it in the Terminal names it: something of Spectre.Console's ({what}, in its own words: selection prompt, live display) that cannot show without one.</note>
       </trans-unit>
+      <trans-unit id="Stopping">
+        <source>Stopping as {key} does; press Stop again to end it at once</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arrêt en cours, comme avec {key} ; appuyez de nouveau sur « Arrêter » pour y mettre fin immédiatement</target>
+        <note>A Run or Debug console's line, and the status bar's, as Stop asks the program to end and waits for it to shut down by itself. {key} is the key that interrupts a program in a terminal as this system shows it (⌃C, Ctrl+C); Stop is Passenger's own action, its name as the toolbar says it.</note>
+      </trans-unit>
+      <trans-unit id="StoppedAtLimit">
+        <source>It had not ended {limit} after Stop asked it to, so Passenger ended it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{limit} après la demande de « Arrêter », il s’exécutait toujours : Passenger y a mis fin</target>
+        <note>A Run or Debug console's line where a program had not shut down in the time Stop gives it: {limit} is that time (35 s). Stop is Passenger's own action, its name as the toolbar says it.</note>
+      </trans-unit>
       <trans-unit id="ProcessFinished">
         <source>Process finished with {code}.</source>
         <target state="translated" state-qualifier="leveraged-mt">Processus terminé avec {code}.</target>

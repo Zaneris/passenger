@@ -21,6 +21,7 @@ public static partial class OwnDesktop
     private const uint UnicodeEnvironment = 0x400;
     private const uint ExtendedStartupInfo = 0x80000;
     private const uint NoWindow = 0x08000000;
+    private const uint NewProcessGroup = 0x200;
     private static readonly nint HandleList = 0x20002;
     private static int made;
 
@@ -72,7 +73,8 @@ public static partial class OwnDesktop
                     },
                     AttributeList = attributes,
                 };
-                uint flags = Suspended | UnicodeEnvironment | ExtendedStartupInfo | (start.CreateNoWindow ? NoWindow : 0);
+                uint flags = Suspended | UnicodeEnvironment | ExtendedStartupInfo | (start.CreateNoWindow ? NoWindow : 0)
+                    | (start.CreateNewProcessGroup ? NewProcessGroup : 0);
                 string? folder = string.IsNullOrEmpty(start.WorkingDirectory) ? null : start.WorkingDirectory;
                 if (!CreateProcessW(null, commandLine, 0, 0, true, flags, environment, folder, ref info, out ProcessInformation started))
                 {
@@ -83,7 +85,7 @@ public static partial class OwnDesktop
                     Kernel32.CloseHandle(handle);
                 }
                 theirs.Clear();
-                return Taken(start, started, desktop, suspended, input, output, error);
+                return Taken(start, started, desktop, name, suspended, input, output, error);
             }
             finally
             {
@@ -121,7 +123,7 @@ public static partial class OwnDesktop
 
     /// <summary>A program just started suspended, taken on: its job, its desktop closed as it ends, its streams, and let
     /// run unless it is to stay held.</summary>
-    private static OwnDesktopStart Taken(ProcessStartInfo start, ProcessInformation started, nint desktop, bool suspended, nint input, nint output, nint error)
+    private static OwnDesktopStart Taken(ProcessStartInfo start, ProcessInformation started, nint desktop, string name, bool suspended, nint input, nint output, nint error)
     {
         Process process = Process.GetProcessById(started.ProcessId);
         // Held by its handle, as a child .NET starts is, so its id stays its own and its kill finds it after it has ended.
@@ -151,7 +153,7 @@ public static partial class OwnDesktop
         StreamWriter writer = new(new FileStream(new SafeFileHandle(input, ownsHandle: true), FileAccess.Write, 1), start.StandardInputEncoding ?? encoding) { AutoFlush = true };
         StreamReader? read = Reader(output, start.RedirectStandardOutput, start.StandardOutputEncoding ?? ChildEncoding.OfSystem);
         StreamReader? errors = Reader(error, start.RedirectStandardError, start.StandardErrorEncoding ?? ChildEncoding.OfSystem);
-        return new OwnDesktopStart(process, writer, read, errors, resume);
+        return new OwnDesktopStart(process, writer, read, errors, resume) { Desktop = name };
     }
 
     /// <summary>A stream the program writes, read: its reader where its start redirected it, else read to its end and dropped.</summary>
@@ -299,6 +301,9 @@ public sealed class OwnDesktopStart(Process process, StreamWriter input, StreamR
     public StreamWriter Input { get; } = input;
     public StreamReader? Output { get; } = output;
     public StreamReader? Error { get; } = error;
+
+    /// <summary>The name of the desktop made for it.</summary>
+    public required string Desktop { get; init; }
 
     /// <summary>Lets a program started suspended run its first instruction; nothing for one already running.</summary>
     public void Resume() => resume();

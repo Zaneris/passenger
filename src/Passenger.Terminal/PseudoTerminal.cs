@@ -20,6 +20,9 @@ internal interface IPseudoTerminal : IDisposable
 
     int ExitCode { get; }
 
+    /// <summary>The signal that ended the program on macOS and Linux, once it has ended; 0 for any other end.</summary>
+    int ExitSignal { get; }
+
     /// <summary>Lets the program begin, once something reads its output: a program started held waits until then.</summary>
     void LetRun();
 
@@ -56,6 +59,8 @@ internal static class PseudoTerminals
         public bool HasExited => connection.WaitForExit(0);
 
         public int ExitCode => connection.ExitCode;
+
+        public int ExitSignal => connection.ExitSignal;
 
         public void LetRun()
         {

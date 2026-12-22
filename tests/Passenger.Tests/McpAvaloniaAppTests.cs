@@ -459,7 +459,7 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
             JsonElement failures = Unasked(window, client, McpTools.AppBindingErrors);
             Assert.True(failures.EnumerateArray().Any(f => f.GetProperty("app").GetString() == "BindingErrorsApp" && f.GetProperty("path").GetString() == "Nmae"),
                 $"The first app's failed binding was not listed under its name: {failures}");
-            Assert.Equal("Stopped", Unasked(window, client, McpTools.Stop).GetString());
+            Assert.StartsWith("Stopped", Unasked(window, client, McpTools.Stop).GetString());
             WaitFor(() => !window.Debugger.IsDebugging, "both apps to end");
         }
         finally

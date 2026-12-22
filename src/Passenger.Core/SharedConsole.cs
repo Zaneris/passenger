@@ -44,6 +44,30 @@ public static unsafe partial class SharedConsole
     /// where the process has none.</summary>
     public static bool InUtf8() => SetConsoleOutputCP(Utf8CodePage) && SetConsoleCP(Utf8CodePage);
 
+    /// <summary>Sends Ctrl+Break to the console process group <paramref name="group"/> leads, a program started in one of its
+    /// own that shares this process's console, with what it started there: no other process on the console hears it, and a
+    /// group so made hears no Ctrl+C. False where that program is not on this console, its group gone among them.</summary>
+    public static bool Break(int group) => Holds((uint)group) && GenerateConsoleCtrlEvent(CtrlBreak, (uint)group);
+
+    /// <summary>Whether a process is attached to this process's console.</summary>
+    private static bool Holds(uint process)
+    {
+        uint[] attached = new uint[64];
+        while (true)
+        {
+            uint count;
+            fixed (uint* into = attached)
+            {
+                count = GetConsoleProcessList(into, (uint)attached.Length);
+            }
+            if (count <= attached.Length)
+            {
+                return attached.AsSpan(0, (int)count).Contains(process);
+            }
+            attached = new uint[count * 2];
+        }
+    }
+
     /// <summary>Attaches the process to a console with no window: a holder's (<c>cmd /c pause</c>, started with none), taken
     /// once it has written, then ended. The process's standard handles stay as they were. False where none could be made.</summary>
     private static bool Make()
@@ -112,6 +136,10 @@ public static unsafe partial class SharedConsole
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial uint GetConsoleProcessList(uint* processes, uint count);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GenerateConsoleCtrlEvent(uint signal, uint group);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
