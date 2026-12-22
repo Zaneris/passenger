@@ -295,7 +295,7 @@ pointer's "never" is a rule.
 - `Passenger.Text`: the rope, `TextDocument`, editing commands as pure functions to an `EditPlan`, `FileText`; an XML
   value `XmlEntities`, never `SecurityElement.Escape`; a place held by an anchor (`AnchorAt`), never your own
   `TextEditing.Map*`; a line's ends and indent `TextNavigation`; `TextRange.Trimmed`; `BackslashEscapes.Read`;
-  `TextEdit.Applied`; what two texts share `TextSnapshot.AlikeWith`; Find in Files' reads `FileSearch` (`FileSummaries`,
+  `TextEdit.Applied`; what two texts share `TextSnapshot.AlikeWith`; what a text search starts from `FindBar.Seeding`; Find in Files' reads `FileSearch` (`FileSummaries`,
   `MatchFilter.MayHold`).
 - `Passenger.Editor`: `CodeEditor`, `Keymap`, `EditorActions`; a range drawn on a row `CodeEditor.Across`; a tab's width
   `Advances.TabFrom`, never a fixed width; Ctrl+wheel or a pinch over a view that zooms `WheelZoom` (the code's size, or Markdown's through `MarkdownSizes` over
