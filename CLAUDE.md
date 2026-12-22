@@ -153,8 +153,8 @@ holds a rule, its failure names the way through, so the line here says the rule 
   (`Theme/FluentKeys.axaml`) and a colour short of WCAG AA on what Tokens.axaml says it is read on.
 - **Words a person reads come from resources**: a `.resx` beside its home class makes them `Words` (`.Shown` for the
   person, `.English` for agents, logs and comparisons; PSG0012–PSG0017, another program's words passing only where
-  `[VerbatimWords(why)]` marks the place); a control's or tip's through `ShownWords`/`TrimmedTip`, kept in state
-  `KeptWords`, a console's own line `OutputView.Say`; a failure a `RefusedException` or `IWordedFailure` (.NET's own
+  `[VerbatimWords(why)]` marks the place); a control's or tip's through `ShownWords`/`TrimmedTip`, a view making its own words following the language through
+  `ShownWords.Follow`, never `UiLanguage.Changed` (LiveChangesTests), kept in state `KeptWords`, a console's own line `OutputView.Say`; a failure a `RefusedException` or `IWordedFailure` (.NET's own
   through `SystemFailures.Of`, never its `.Message`); words crossing a process are keyed (`DapMessage`, the extension's
   `Wording`, `InContainer.LineOf`, `DesignerSays`, `InspectorSays`); a place in the window `PlacePath.Of`; a number,
   while, size or moment `Numbers.Words`, `Durations.Words`, `Sizes.Words`, `Moments.Words`; an enum's name
@@ -397,7 +397,8 @@ pointer's "never" is a rule.
   through its `Announcer` (live words a `LiveText`; what changes by itself `TellOnceStood`, a list open at the code
   `ListHearing`, a list's choice moved from its field `ListKeys.ChosenSaid`; a dialog has its own), what takes the keys, a
   press or a choice has a name (`HeardFaults`), a field's its `FormRows.Label`, a row's box is said by `RowPeer.Ticks`, a control drawing its own text through `AccessibleTextPeer`, a
-  peer's change through `PeerChanges.Tell`; every tree is a `TreeList` taken by `TreeKeys.Attach`; motion, contrast and
+  peer's change through `PeerChanges.Tell`; every tree is a `TreeList` taken by `TreeKeys.Attach`; a row that matters stays in sight as its view shrinks by
+  `HeldInSight` (a list's by `ChosenInSight`); what says a theme's default follows `Themes.FollowDefaults`; motion, contrast and
   screen readers are read only through `SystemMotion`, `SystemContrast` and `ScreenReaders`; the person is called only
   through `MainWindow.CallPerson`.
 - **Editors.** `EditorArea`: a file in two windows is one `OpenDocument`; a file opens through
