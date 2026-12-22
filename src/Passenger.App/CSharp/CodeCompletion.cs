@@ -62,6 +62,55 @@ internal sealed partial class CodeCompletion
         };
         completion.Swatch = item => open?.Own?.Swatch(item);
         completion.Filters.Changed += (_, _) => Filter();
+        // The language and the look, by the editors: the list itself is told of a look at each layer it is put on, as placing does.
+        ShownWords.Follow(context.Editors, PlaceSoon);
+        Tokens.Follow(context.Editors, PlaceSoon);
+        // The editor moves under an open list as a bar over it comes or goes (a file's found to have no outline), or by a look.
+        completion.LayoutUpdated += (_, _) =>
+        {
+            if (EditorsPlace != placedBy)
+            {
+                PlaceSoon();
+            }
+        };
+    }
+
+    /// <summary>Where the editor stood in its window as the open list was last placed.</summary>
+    private Point? placedBy;
+
+    /// <summary>Where the editor stands in its window, one place whichever layer the list is on.</summary>
+    private Point? EditorsPlace => TopLevel.GetTopLevel(Editor) is { } window ? Editor.TranslatePoint(default, window) : null;
+
+    /// <summary>Whether the open list is about to be placed again.</summary>
+    private bool placing;
+
+    /// <summary>The open list placed again, its chosen item described again, by its rows' size and its line's place in the
+    /// language, the look and the window as they now stand: once what is under way is done, a layout among it, since
+    /// placing lays out.</summary>
+    private void PlaceSoon()
+    {
+        if (placing || !completion.IsVisible)
+        {
+            return;
+        }
+        placing = true;
+        UiThread.Post(() =>
+        {
+            placing = false;
+            if (completion.IsVisible && filtered is { } shown)
+            {
+                PlaceAt(shown.List.Start);
+                IdeErrors.Observe(DescribeSelected());
+            }
+        });
+    }
+
+    /// <summary>The list placed under its line, by where the editor stands now.</summary>
+    private void PlaceAt(int start)
+    {
+        placedBy = EditorsPlace;
+        completion.Within(popups.Widest);
+        popups.Place(completion, start, above: false);
     }
 
     /// <summary>The list opened over the caret.</summary>
@@ -870,8 +919,7 @@ internal sealed partial class CodeCompletion
         {
             Opened?.Invoke(this, EventArgs.Empty);
         }
-        completion.Within(popups.Widest);
-        popups.Place(completion, narrowing.List.Start, above: false);
+        PlaceAt(narrowing.List.Start);
         if (opening)
         {
             TellChosen(opening: true);

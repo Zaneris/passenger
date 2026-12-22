@@ -9,6 +9,7 @@ using Passenger.App.Settings;
 using Passenger.App.Tables;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 using SkiaSharp;
 
 namespace Passenger.Tests;
@@ -26,6 +27,7 @@ public sealed class LiveChangesTests : IDisposable
         File.WriteAllText(Path.Combine(folder, "plan.md"), "# Plan\n\n## Two weeks\n\nWater the two benches, `slowly`.\n\n| Bench | Days |\n|---|---|\n| North | 2 |\n");
         File.WriteAllText(Path.Combine(folder, "Bench.cs"), "namespace Greenhouse;\n\n/// <summary>A bench.</summary>\npublic sealed class Bench\n{\n    public int Days { get; init; } = 2;\n\n    public bool Due(int since) => since >= Days;\n}\n");
         File.WriteAllText(Path.Combine(folder, "Greenhouse.csproj"), TestProjects.Console());
+        File.WriteAllText(Path.Combine(folder, ".editorconfig"), "root = true\n\n[*.md]\nindent_style = space\n");
         TestGit.Init(folder);
         // A moment told by its date, whenever the pictures are taken.
         TestGit.Run(folder, "commit", "-q", "--amend", "--no-edit", "--date", "2026-10-05T09:12:00+00:00");
@@ -115,6 +117,76 @@ public sealed class LiveChangesTests : IDisposable
         }
     }
 
+    /// <summary>An open completion list stands at its line however the editor moves in the window: as a bar over it goes, found
+    /// to have nothing to show once the file is read, or here as its tabs come to stand at its side; with room for it in the
+    /// editor, and in one a tool window leaves so low that it stands over that window too.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_open_completion_list_stays_at_its_line_as_the_editor_moves(bool low)
+    {
+        // So wide that the list has its room right of its line wherever the editor stands, never moved in from the window's edge.
+        MainWindow window = Ui.OpenFolder(folder, width: 1700, height: low ? MainWindow.SmallestHeight : 720, languageServer: false, autosaves: false);
+        try
+        {
+            window.ApplySettings(window.Settings with { EditorTabs = EditorTabsPlace.Top });
+            if (low)
+            {
+                window.DockHost.Show(ToolWindowIds.Run);
+                Ui.Settle();
+            }
+            OpenList(window);
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Point stood = Corner();
+            Assert.True(window.Assist.CompletionPlace is { } opened && opened.Bottom > stood.Y + editor.Bounds.Height == low,
+                $"The list opened at {window.Assist.CompletionPlace} over an editor at {stood}, {editor.Bounds.Height:0.#} high: {(low ? "it had room there" : "it had none")}, so what was to be checked was not");
+            (double X, double Y) apart = FromLine();
+            Assert.True(apart.Y is >= 0 and < 10, $"The list opened {apart.Y:0.#} from its line");
+            Moved("The editor moved", () => window.ApplySettings(window.Settings with { EditorTabs = EditorTabsPlace.Left }));
+            // Both at once, so the list is placed for the look before the window is laid out with the editor elsewhere.
+            Moved("The editor moved as the look changed", () =>
+            {
+                window.ApplySettings(window.Settings with { EditorTabs = EditorTabsPlace.Top });
+                Changes[1].Put();
+            });
+
+            void Moved(string how, Action change)
+            {
+                stood = Corner();
+                change();
+                Ui.Settle();
+                Assert.True(Corner() != stood, $"{how}, yet it stood where it had, so nothing was checked");
+                (double X, double Y) now = FromLine();
+                Assert.True(Math.Abs(now.X - apart.X) < 1 && now.Y is >= 0 and < 10, $"{how}, and its open list stands {now} from its line, where it stood {apart}");
+            }
+
+            Point Corner() => editor.TranslatePoint(default, window)!.Value;
+
+            // How far right of the caret the list starts, and how far under the caret's line, or over it, it stands.
+            (double X, double Y) FromLine()
+            {
+                Rect list = window.Assist.CompletionPlace ?? throw new InvalidOperationException("No list is open.");
+                Point line = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value;
+                return (list.X - line.X, Math.Max(list.Top - line.Y - editor.LineHeight, line.Y - list.Bottom));
+            }
+        }
+        finally
+        {
+            Changes[0].Put();
+            window.Close();
+            Ui.Settle();
+        }
+    }
+
+    /// <summary>Opens the .editorconfig's list of keys, items of Passenger's own.</summary>
+    private void OpenList(MainWindow window)
+    {
+        window.OpenFile(Path.Combine(folder, ".editorconfig"));
+        window.EditorArea.CodeEditor.GoTo(new Passenger.Text.TextPosition(3, 0));
+        window.Perform(AppActions.Complete);
+        Ui.Landed(() => window.Assist.CompletionDetails.Any(row => row.Detail.Length > 0), "the .editorconfig's keys");
+    }
+
     /// <summary>Opens a window as the process stands and shows each thing in it in turn, handing each its name, the
     /// window it is pictured in and, for a tool window, how it is hidden and shown again.</summary>
     private void Walk(Action<string, Window, (Action Hide, Action Show)?> at)
@@ -149,6 +221,10 @@ public sealed class LiveChangesTests : IDisposable
                 window.DockHost.Hide(id);
                 Ui.Settle();
             }
+            // A list of Passenger's own items, each with its words, and the card beside it.
+            OpenList(window);
+            at("a completion list", window, null);
+            Ui.Press(window, "ESCAPE");
             foreach (string popup in (string[])[AppActions.FindInFiles, AppActions.GoToFile])
             {
                 Ui.Press(window, Ui.Shortcut(popup));
