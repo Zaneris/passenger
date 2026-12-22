@@ -38,7 +38,7 @@ public sealed class SettingsStore : IDisposable
             UiThread.Post(ReadAgain);
             return true;
         });
-        document.Wrote += Saw;
+        document.Wrote += Writing;
     }
 
     /// <summary>Settings kept in a state folder's settings.json.</summary>
@@ -158,13 +158,14 @@ public sealed class SettingsStore : IDisposable
         disposed = true;
         if (document is not null)
         {
-            document.Wrote -= Saw;
+            document.Wrote -= Writing;
         }
         watched?.Dispose();
     }
 
-    /// <summary>settings.json as this process just wrote it, on the writing thread: no change for a look to read again.</summary>
-    private void Saw(FileStamp stamp) => watched?.Saw(stamp);
+    /// <summary>settings.json as this process is about to write it, on the writing thread: no change for a look to read again,
+    /// however late the system tells of it.</summary>
+    private void Writing(FileStamp stamp) => watched?.Writing(stamp);
 
     /// <summary>settings.json as it is on disk now, when another Passenger changed it.</summary>
     private void ReadAgain()

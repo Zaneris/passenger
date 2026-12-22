@@ -1194,6 +1194,33 @@ public sealed partial class Git
         return RunAsync(Root, [.. signer?.Signing.Before ?? [], .. arguments], environment: given, asker: signer?.Asker);
     }
 
+    /// <summary>What git keeps of what the tree is in the middle of, all that <see cref="MergeStateAsync"/> reads: a merge that
+    /// changes no file, or its end, moves nothing else.</summary>
+    private static readonly string[] MergeKept =
+    [
+        "MERGE_MSG", "MERGE_HEAD", "REBASE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD",
+        .. ((string[])["rebase-merge", "rebase-apply"]).SelectMany(folder => ((string[])["head-name", "onto", "stopped-sha", "done"]).Select(name => System.IO.Path.Combine(folder, name))),
+    ];
+
+    /// <summary>What says the repository's state moved, as it is now (<see cref="GitState.Held"/>), with its linked worktrees,
+    /// what the tree is in the middle of, where its working tree's own <c>.git</c> leads, and the working tree that
+    /// <paramref name="from"/>, the folder it was opened from, is found in now: two alike have nothing between them to read.
+    /// Off the window's thread.</summary>
+    public UInt128 StateHeld(string from)
+    {
+        try
+        {
+            string own = System.IO.Path.Combine(Root, ".git");
+            return GitState.Held(((string[])[GitDir, CommonDir]).Distinct(PathNames.Comparer), [LinkedWorktreesStamp, File.Exists(own) ? File.ReadAllText(own) : string.Empty,
+                WorkspaceTrust.WorkTreeOf(from) ?? string.Empty, .. MergeKept.Select(name => Read(name) is { } kept ? $"{name} {kept}" : name)]);
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            // Changing as it was looked at: like no other, so what is heard is read.
+            return (UInt128)System.Diagnostics.Stopwatch.GetTimestamp();
+        }
+    }
+
     /// <summary>The branches, remotes and tags the log shows and the commit each names, as a hash of git's bytes for them
     /// read off the caller's thread: with HEAD's commit, what changes when the history does (a commit, a checkout, a
     /// fetch), and not when a file is saved or stashed.</summary>

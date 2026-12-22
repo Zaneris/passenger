@@ -95,7 +95,8 @@ public sealed class SystemWatchesTests : IDisposable
             string last = TestFolders.Write(folders[199], "Last.dll", "last");
             Ui.WaitFor(() => watched[7].Heard.Contains(seventh) && watched[199].Heard.Contains(last),
                 () => $"each folder to hear the file written in it, where the seventh heard {string.Join(", ", watched[7].Heard)} and the last {string.Join(", ", watched[199].Heard)}");
-            Assert.True(watched.Where((_, i) => i is not 7 and not 199).All(w => w.Heard.IsEmpty), "A folder heard what was written in another folder of its stream");
+            // Its own making it may hear, which a busy machine tells of once it is watched.
+            Assert.True(watched.Zip(folders).All(each => each.First.Heard.All(path => PathNames.Within(path, each.Second))), "A folder heard what was written in another folder of its stream");
 
             Directory.Delete(Path.Combine(apart, "package42"), recursive: true);
             Ui.WaitFor(() => watched[42].Heard.Contains(folders[42]), () => $"the folder deleted to be heard gone, where it heard {string.Join(", ", watched[42].Heard)}");

@@ -1,5 +1,6 @@
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Vcs;
 using Passenger.Workspace;
 
 namespace Passenger.App.Vcs;
@@ -21,14 +22,6 @@ public sealed class GitWatcher : WatchedTree
 
     /// <summary>Raised on the UI thread when HEAD, the index or the refs changed.</summary>
     public event EventHandler? Moved;
-
-    /// <summary>Whether a name in Git's folder is that of a folder its refs are kept in: refs, or a reftable repository's
-    /// tables (Git 2.45's reftable, which writes nothing else as a commit or a checkout moves a ref).</summary>
-    public static bool HoldsRefs(ReadOnlySpan<char> name) => name is "refs" or "reftable";
-
-    /// <summary>Whether a name in Git's folder says Git's state moved when what it names changes: HEAD, the index, packed
-    /// refs, or a folder its refs are kept in (<see cref="HoldsRefs"/>).</summary>
-    public static bool Moves(ReadOnlySpan<char> name) => name is "HEAD" or "index" or "packed-refs" || HoldsRefs(name);
 
     /// <summary>Whether a path below Git's (common) folder is the folder git keeps linked worktrees in, or one worktree's own
     /// there: each is watched where every folder is watched on its own.</summary>
@@ -74,13 +67,13 @@ public sealed class GitWatcher : WatchedTree
     protected override bool Kept(string path)
     {
         ReadOnlySpan<char> parts = PathNames.Below(path, Top);
-        return parts.IsEmpty ? path == Top : HoldsRefs(First(parts)) || HoldsWorktrees(parts);
+        return parts.IsEmpty ? path == Top : GitState.HoldsRefs(First(parts)) || HoldsWorktrees(parts);
     }
 
-    /// <summary>A change to what says Git's state moved (<see cref="Moves"/>), or to the folder itself, where changes lost or a
+    /// <summary>A change to what says Git's state moved (<see cref="GitState.Moves"/>), or to the folder itself, where changes lost or a
     /// failed watch are noted: anything may have moved then.</summary>
     protected override Notice Noticed(string path, bool created) =>
-        path == Top || Moves(First(PathNames.Below(path, Top))) || WorktreeMoves(PathNames.Below(path, Top))
+        path == Top || GitState.Moves(First(PathNames.Below(path, Top))) || WorktreeMoves(PathNames.Below(path, Top))
             ? new Notice(Takes: true, Counts: false, Canonical: null) : default;
 
     protected override void Take(string path, bool created, Notice notice) => moved = true;

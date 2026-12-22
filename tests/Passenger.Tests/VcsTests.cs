@@ -345,6 +345,7 @@ public sealed partial class VcsTests : IDisposable
             scope.Step("coming back to the window reads no last commit text again and head moved elsewhere moves every files bars in one read", t => t.Coming_back_to_the_window_reads_no_last_commit_text_again_and_head_moved_elsewhere_moves_every_files_bars_in_one_read(scope));
             scope.Step("a program writing in the folder without pause has the status read a second apart and its writes git ignores none", t => t.A_program_writing_in_the_folder_without_pause_has_the_status_read_a_second_apart_and_its_writes_git_ignores_none(scope));
         }
+        Flow.StepApart<VcsTests>("what the window did or read itself shows at once and costs nothing as the system tells of it late", t => t.What_the_window_did_or_read_itself_shows_at_once_and_costs_nothing_as_the_system_tells_of_it_late());
         Flow.StepApart<VcsTests>("a folder holding a second repository lists and commits each from the commit windows tab of it", t => t.A_folder_holding_a_second_repository_lists_and_commits_each_from_the_commit_windows_tab_of_it());
     }
 
@@ -4266,7 +4267,7 @@ public sealed partial class VcsTests : IDisposable
         Task opened = window.Vcs.RefreshAsync();
         Ui.Landed(() => opened.IsCompleted && window.Vcs.Branch == "main", "the working tree read");
 
-        HearAll("opened");
+        HearAll(window, "opened");
         long reads = window.Vcs.StatusReads;
         Write(log, 60);
         Assert.True(window.Vcs.StatusReads == reads, $"Sixty writes of a log git ignores had the status read {window.Vcs.StatusReads - reads} times");
@@ -4283,25 +4284,13 @@ public sealed partial class VcsTests : IDisposable
 
         string late = Path.Combine(folder, "logs", "late.txt");
         File.WriteAllText(late, "late\n");
-        HearAll("written");
+        HearAll(window, "written");
         Ui.Hold(TimeSpan.FromSeconds(2), "a quiet spell past the pause between reads");
         (reads, long paused) = (window.Vcs.StatusReads, window.Vcs.PausedReads);
         // Moved in as it is, so it comes as one change, where one made and then written may come as two.
         File.Move(late, Path.Combine(folder, "late.txt"));
         Ui.WaitFor(() => window.Vcs.Changes.Any(c => c.Name == "late.txt"), "the file written after a quiet spell listed");
         Assert.True(window.Vcs.StatusReads > reads && window.Vcs.PausedReads == paused, "The first change after a quiet spell waited for the pause between reads");
-
-        // What changed until now heard of, as the system tells of changes in their order: this one, which git ignores, last.
-        void HearAll(string last)
-        {
-            bool heard = false;
-            EventHandler<FolderChanges> hears = (_, changes) => heard |= changes.Lost || changes.Paths.Any(path => Path.GetFileName(path) == last);
-            window.FolderWatcher!.Changed += hears;
-            File.WriteAllText(Path.Combine(folder, "logs", last), "\n");
-            Ui.WaitFor(() => heard, $"the window to hear of {last}, and so of all that changed before it");
-            window.FolderWatcher.Changed -= hears;
-            Ui.Settle();
-        }
 
         // A program's writes, 50 ms apart, then the window's work landed.
         static void Write(string path, int times)
@@ -4313,6 +4302,69 @@ public sealed partial class VcsTests : IDisposable
             }
             Ui.Settle();
         }
+    }
+
+    /// <summary>With the system's word of changes held back, as a busy machine's comes seconds late, the branches panel has at
+    /// once a branch the window made and a worktree another program added, which Open Worktree… just read; the word of both,
+    /// once it comes, has nothing read again; and what another program does after it is read, a merge of no file's too.</summary>
+    private void What_the_window_did_or_read_itself_shows_at_once_and_costs_nothing_as_the_system_tells_of_it_late()
+    {
+        File.WriteAllText(Path.Combine(folder, ".gitignore"), "logs/\n");
+        Git("add", ".gitignore");
+        Git("commit", "-q", "-m", "Logs ignored");
+        string added = Path.Combine(TestFolders.Create("git-late-"), "w");
+        MainWindow window = Open();
+        try
+        {
+            window.Perform(AppActions.ShowGit);
+            HearAll(window, "opened");
+            long reads;
+            using (window.FolderWatcher!.HoldBack())
+            {
+                Assert.True(Ui.Await(window.Vcs.NewBranchAtAsync("late", "HEAD"), "the branch made").Succeeded, window.Status);
+                Ui.Landed(() => window.GitBranches.Branches.Any(b => b.Name == "late"), "the branch it made in the branches panel, the system's word of it held back");
+                Git("worktree", "add", "-q", "-b", "w", added);
+                Assert.True(window.Perform(AppActions.Worktrees), window.Status);
+                Ui.WaitFor(() => window.Popup is WorktreesPopup, () => $"Open Worktree's list: the status bar says \"{window.Status}\"");
+                Ui.Press(window, "ESCAPE");
+                Ui.Landed(() => window.GitBranches.Worktrees.Any(w => !w.IsMain), "the worktree its list just read in the branches panel, the system's word of it held back");
+                Ui.WaitFor(() => window.FolderWatcher.HeldBack > 0, "the system to tell of the changes held back");
+                reads = window.Vcs.StatusReads;
+            }
+            IReadOnlyList<FolderChanges> heard = HearAll(window, "late");
+            // Changes the system dropped, as a Mac far behind does, may have been anything's: they are read again, rightly.
+            Assert.True(window.Vcs.StatusReads == reads || heard.Any(changes => changes.Lost || changes.Overflowed),
+                $"The system's late word of what the window had read already had the status read {window.Vcs.StatusReads - reads} times more, told of {string.Join("; ", heard.SelectMany(changes => changes.Paths))}");
+
+            // Another program's change is read, a merge that changes no file and its end too, which leave the index as it was.
+            TestGit.Run(added, "commit", "-q", "--allow-empty", "-m", "Made in the worktree");
+            Git("merge", "-q", "-s", "ours", "--no-commit", "w");
+            Ui.WaitFor(() => window.Vcs.Merge.Operation == MergeOperation.Merge, "another program's merge, which changes no file, to be shown under way");
+            Git("merge", "--abort");
+            Ui.WaitFor(() => window.Vcs.Merge.Operation == MergeOperation.None, "its end to be shown");
+            reads = window.Vcs.StatusReads;
+            Git("commit", "-q", "--allow-empty", "-m", "Made outside");
+            Ui.WaitFor(() => window.Vcs.StatusReads > reads, "another program's commit read as the system tells of it");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>What changed until now heard of by the window, as the system tells of changes in their order: a file made last
+    /// in logs, which git is to ignore. What it heard.</summary>
+    private IReadOnlyList<FolderChanges> HearAll(MainWindow window, string last)
+    {
+        List<FolderChanges> all = [];
+        EventHandler<FolderChanges> hears = (_, changes) => all.Add(changes);
+        window.FolderWatcher!.Changed += hears;
+        Directory.CreateDirectory(Path.Combine(folder, "logs"));
+        File.WriteAllText(Path.Combine(folder, "logs", last), "\n");
+        Ui.WaitFor(() => all.Any(changes => changes.Lost || changes.Paths.Any(path => Path.GetFileName(path) == last)), $"the window to hear of {last}, and so of all that changed before it");
+        Ui.Settle();
+        window.FolderWatcher.Changed -= hears;
+        return all;
     }
 
     private static IReadOnlyList<ChangeMark> Bars(MainWindow window, string name) =>

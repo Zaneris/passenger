@@ -98,6 +98,7 @@ public sealed class SettingsTests : IDisposable
     {
         Flow.StepApart<SettingsTests>("a change to settings json the watcher lost is followed as it overflows and as the window comes in front", t => t.A_change_to_settings_json_the_watcher_lost_is_followed_as_it_overflows_and_as_the_window_comes_in_front());
         Flow.StepApart<SettingsTests>("the windows own change to settings json is not read back as the window comes in front", t => t.The_windows_own_change_to_settings_json_is_not_read_back_as_the_window_comes_in_front());
+        Flow.StepApart<SettingsTests>("a file its owner writes is told as moved by no look whenever it comes", t => t.A_file_its_owner_writes_is_told_as_moved_by_no_look_whenever_it_comes());
         Flow.StepApart<SettingsTests>("a change to settings json kept as a link is followed each time the window comes in front", t => t.A_change_to_settings_json_kept_as_a_link_is_followed_each_time_the_window_comes_in_front());
         Flow.StepApart<SettingsTests>("a shortcut set in the keymap runs its action and one taken from another action leaves it", t => t.A_shortcut_set_in_the_keymap_runs_its_action_and_one_taken_from_another_action_leaves_it());
         Flow.StepApart<SettingsTests>("a shortcut kept under an actions former id stays reset once reset and read again", t => t.A_shortcut_kept_under_an_actions_former_id_stays_reset_once_reset_and_read_again());
@@ -1520,6 +1521,37 @@ public sealed class SettingsTests : IDisposable
             deaf.Dispose();
             store.Release();
             window.Close();
+        }
+    }
+
+    /// <summary>A watched file its owner puts in place itself is told as moved by no look, neither one that comes between its
+    /// saying so and the file's coming, as a watch the system is behind with looks again and again, nor any after; another
+    /// program's write of it is told.</summary>
+    private void A_file_its_owner_writes_is_told_as_moved_by_no_look_whenever_it_comes()
+    {
+        string file = TestFolders.Write(TestFolders.Create("watched-file-"), "kept.json", "before\n");
+        int told = 0;
+        using WatchedFile watched = new(file, "A test's file", _ =>
+        {
+            Interlocked.Increment(ref told);
+            return true;
+        }, asSeen: true);
+        using IDisposable deaf = watched.Deaf();
+        string coming = TestFolders.Write(Path.GetDirectoryName(file)!, "coming.json", "its owner's\n");
+        watched.Writing(FileStamp.Of(coming)!.Value);
+        Look();
+        AtomicFile.Move(coming, file);
+        Look();
+        Look();
+        Assert.True(told == 0, $"A file its owner wrote was told as moved {told} times");
+        File.WriteAllText(file, "another program's\n");
+        Look();
+        Assert.True(told == 1, $"Another program's write of the file was told {told} times, not once");
+
+        void Look()
+        {
+            watched.Fail();
+            Ui.Settle();
         }
     }
 
