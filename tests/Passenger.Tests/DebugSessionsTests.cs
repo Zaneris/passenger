@@ -754,7 +754,7 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
     /// for good), and whether the place still runs as given.</summary>
     private static AdapterPlace Here(bool follow, Func<Task<bool>>? running = null)
     {
-        return new AdapterPlace(arguments => ChildProcesses.DotnetCommand([DebugSession.AdapterPath, .. arguments]), TestFolders.Create("place-symbols-"),
+        return new AdapterPlace(arguments => ChildProcesses.HelperCommand(DebugSession.AdapterPath, arguments), TestFolders.Create("place-symbols-"),
             Passenger.App.Containers.ContainerPaths.None, "here")
         {
             Output = follow ? () => ChildProcesses.DotnetCommand([Debugging.Helpers.Debuggees.Program("DebuggableConsoleApp")]) : null,
