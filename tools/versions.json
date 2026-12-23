@@ -728,6 +728,18 @@
       "for": "every scrollbar's thumb a ScrollThumb of Passenger's own, as Track's thumb drifts from the pointer under layout rounding"
     },
     {
+      "item": "AvaloniaUI/Avalonia#23262",
+      "for": "a wheel's notch moving Avalonia's own ScrollViewer a fixed 50 px whatever the system says, so the Explorer, the Git window's lists, What's New and Settings scroll apart from the editor, with no workaround made (#3526)"
+    },
+    {
+      "item": "AvaloniaUI/Avalonia#23328",
+      "for": "the parent of a control hidden and shown again told to a screen reader before its parent's children are read (PeerPlaces, dropped once a release Passenger takes has the fix)"
+    },
+    {
+      "item": "ionide/FsAutoComplete#1580",
+      "for": "a save or a close told to F#'s server alone, and a text told again where the server says nothing of it, as it loses what comes close together (LanguageServer.NotifyAlone, LspDocument.TellAgainAsync, looked at again once a release has the fix)"
+    },
+    {
       "item": "AvaloniaUI/Avalonia.Headless.Integrations#3",
       "for": "the repository's own tests held to xunit.v3 3.2"
     },
