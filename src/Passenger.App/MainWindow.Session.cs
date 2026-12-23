@@ -261,6 +261,8 @@ public partial class MainWindow
     private bool LeaveFolder(bool gone = false)
     {
         KeepWorkspace();
+        // A folder gone keeps nothing where it was.
+        leftOpen = gone ? session.State?.Workspace.Value : null;
         if (!Editors.CloseAll(keepUnsaved: gone) && !gone)
         {
             return false;

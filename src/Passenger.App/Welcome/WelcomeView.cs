@@ -21,7 +21,8 @@ namespace Passenger.App.Welcome;
 /// lately (each with what it opens as), newest first and narrowed as a search is typed. Up and Down
 /// choose one from the search box or the list, Enter opens it, and Delete (Backspace on the Mac) or its menu removes it.
 /// One gone from disk is marked, and the window says so when it is opened (<see cref="Say"/>). Where the window's own
-/// folder went, that is said at the top, over the other worktrees of its repository (<see cref="Offer"/>).</summary>
+/// folder went, that is said at the top, with Open There where it is known to be elsewhere now, over the other worktrees of
+/// its repository (<see cref="Offer"/>).</summary>
 public sealed class WelcomeView : UserControl
 {
     private readonly TextBox search;
@@ -111,6 +112,15 @@ public sealed class WelcomeView : UserControl
             () => Chosen?.Invoke(this, chosen), () => RevealRequested?.Invoke(this, chosen), () => RemoveRequested?.Invoke(this, chosen)));
         empty = new EmptyState();
         left = new WrappingWords { IsVisible = false, Margin = new Thickness(0, 0, 0, Gaps.Wide) };
+        MovedButton = new Button
+        {
+            Classes = { StyleClasses.Link },
+            [ShownWords.ContentProperty] = WelcomeWords.OpenThere,
+            IsVisible = false,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 0, 0, Gaps.Wide),
+        };
+        MovedButton.Click += (_, _) => MovedRequested?.Invoke(this, EventArgs.Empty);
         left.Bind(TextBlock.ForegroundProperty, left.GetResourceObservable(TokenKeys.Warning));
         offered = new WrappingWords { Classes = { StyleClasses.WelcomeSection }, IsVisible = false, Margin = new Thickness(0, 0, 0, Gaps.Normal) };
         worktrees = new ListBox { Classes = { StyleClasses.Tree, StyleClasses.WelcomeList, StyleClasses.WelcomeWorktrees }, IsVisible = false };
@@ -127,7 +137,7 @@ public sealed class WelcomeView : UserControl
         });
 
         Page page = new() { Classes = { StyleClasses.WelcomePage } };
-        foreach (Control top in (Control[])[hero, left, offered, worktrees, actions, bar, notice])
+        foreach (Control top in (Control[])[hero, left, MovedButton, offered, worktrees, actions, bar, notice])
         {
             DockPanel.SetDock(top, Dock.Top);
             page.Children.Add(top);
@@ -229,6 +239,12 @@ public sealed class WelcomeView : UserControl
     /// <summary>One of the worktrees offered (<see cref="Offer"/>), by Enter or a double-click.</summary>
     public event EventHandler<WorktreeRow>? WorktreeChosen;
 
+    /// <summary>Open There: the window's folder gone, where it is now.</summary>
+    public event EventHandler? MovedRequested;
+
+    /// <summary>Open There, under what is said of the folder gone, there while its new place is known.</summary>
+    public Button MovedButton { get; }
+
     /// <summary>The New Solution button, for a click on it.</summary>
     public Button NewSolutionButton { get; }
 
@@ -295,25 +311,42 @@ public sealed class WelcomeView : UserControl
     /// <summary>The worktrees offered, in the order shown.</summary>
     public IReadOnlyList<WorktreeRow> Offered => worktrees.ItemsSource as IReadOnlyList<WorktreeRow> ?? [];
 
-    /// <summary>Says that the window's folder is <paramref name="gone"/>, and offers the other worktrees of the repository it
-    /// was in under <paramref name="heading"/>, the first chosen and given the keys the empty search had; none hides them.</summary>
-    public void Offer(Words? gone, Words? heading, IReadOnlyList<WorktreeRow> rows)
+    /// <summary>Says that the window's folder is <paramref name="gone"/>, and offers it where it is now where it <paramref
+    /// name="moved"/>, and the other worktrees of the repository it was in under <paramref name="heading"/>, the first chosen
+    /// but under Open There; what is offered first is given the keys the empty search had. None hides them.</summary>
+    public void Offer(Words? gone, bool moved, Words? heading, IReadOnlyList<WorktreeRow> rows)
     {
+        MovedButton.IsVisible = moved;
+        ShownWords.Set(MovedButton, AutomationProperties.HelpTextProperty, gone);
         left[ShownWords.TextProperty] = gone;
         left.IsVisible = gone is not null;
         offered[ShownWords.TextProperty] = heading;
         ShownWords.Set(worktrees, AutomationProperties.NameProperty, heading);
         offered.IsVisible = worktrees.IsVisible = rows.Count > 0;
         worktrees.ItemsSource = rows;
-        worktrees.SelectedIndex = rows.Count > 0 ? 0 : -1;
-        if (rows.Count > 0 && search.IsKeyboardFocusWithin && Query.Length == 0)
+        worktrees.SelectedIndex = rows.Count > 0 && !moved ? 0 : -1;
+        if (!search.IsKeyboardFocusWithin || Query.Length > 0)
+        {
+            return;
+        }
+        if (moved)
+        {
+            FocusSearch();
+        }
+        else if (rows.Count > 0)
         {
             Dispatcher.UIThread.Post(() => ListKeys.Hold(worktrees), DispatcherPriority.Loaded);
         }
     }
 
-    /// <summary>The keys go to the search, as the screen opens.</summary>
-    public void FocusSearch() => Dispatcher.UIThread.Post(() => search.Focus(), DispatcherPriority.Loaded);
+    /// <summary>The keys go to the search as the screen opens, or to Open There while it is offered.</summary>
+    public void FocusSearch() => Dispatcher.UIThread.Post(() =>
+    {
+        if (!MovedButton.IsVisible || !MovedButton.Focus(NavigationMethod.Tab))
+        {
+            search.Focus();
+        }
+    }, DispatcherPriority.Loaded);
 
     private void Filter()
     {

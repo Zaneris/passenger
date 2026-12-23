@@ -88,6 +88,8 @@ public sealed class FolderWatcher : WatchedTree
 
     protected override string Shown => "The folder's watcher";
 
+    protected override bool HearsAbove => true;
+
     /// <summary>A file Passenger is saving: its events in the next moments are its content changing, not a new file.
     /// The saves heard of longer ago than that are let go here, so the watcher keeps only its last moments' saves.</summary>
     private void OnWriting(string path)

@@ -2836,6 +2836,11 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
         <target state="translated" state-qualifier="leveraged-mt">Le worktree {name} a disparu : {path} n’existe plus</target>
         <note>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</note>
       </trans-unit>
+      <trans-unit id="FolderMoved">
+        <source>{path} was renamed or moved: it is now {now}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} a été renommé ou déplacé : c’est maintenant {now}</target>
+        <note>The status bar and the Welcome screen as the folder the window showed was renamed or moved by another program: where it was, and where it is now.</note>
+      </trans-unit>
       <trans-unit id="KeptUnsaved">
         <source>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} n’existe plus. Un fichier encore ouvert ici contient des modifications non enregistrées : enregistrez-le ailleurs pour les conserver.} other {{path} n’existe plus. # fichiers encore ouverts ici contiennent des modifications non enregistrées : enregistrez-les ailleurs pour les conserver.}}</target>

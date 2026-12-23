@@ -109,6 +109,11 @@ The solutions, projects and folders you open are listed here</source>
         <target state="translated" state-qualifier="leveraged-mt">移除缺失项</target>
         <note>A link beside the Welcome page's Recent solutions heading, there while any of them is marked Missing: takes all of those marked off the list.</note>
       </trans-unit>
+      <trans-unit id="OpenThere">
+        <source>Open There</source>
+        <target state="translated" state-qualifier="leveraged-mt">在新位置打开</target>
+        <note>A link on the Welcome page under what it says of the window's folder renamed or moved by another program (FolderMoved): opens the folder where it is now.</note>
+      </trans-unit>
       <trans-unit id="OtherWorktrees">
         <source>Other worktrees of {repository}</source>
         <target state="translated" state-qualifier="leveraged-mt">{repository} 的其他工作树</target>

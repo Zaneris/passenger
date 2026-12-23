@@ -122,7 +122,7 @@ public partial class MainWindow
         }
         if (left is not null)
         {
-            LeaveBehind(went.Path);
+            LeaveBehind(went!.Path);
         }
         if (!LeaveFolder(gone: left is not null))
         {

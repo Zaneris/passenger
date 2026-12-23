@@ -11,7 +11,7 @@ namespace Passenger.App.Workspace;
 /// that it dropped changes among them. On macOS that is an FSEvents stream of Passenger's own whose callback only queues
 /// what it is given, so a reader held up never has the system drop the stream's events, as the system allows a process 512
 /// and every program together 1,024; on Windows .NET's watcher, each with a handle and a buffer of its own. Linux's inotify
-/// watches each folder alone, so there a folder is watched on its own. A <see cref="WatchedTree"/>'s alone.</summary>
+/// watches each folder alone, so there a folder is watched on its own. A <see cref="WatchedTree"/>'s, and on Windows a <see cref="WatchedFile"/>'s, alone.</summary>
 internal sealed unsafe partial class SharedWatch : IDisposable
 {
     private const string CoreServices = "/System/Library/Frameworks/CoreServices.framework/CoreServices";
@@ -393,7 +393,7 @@ internal sealed unsafe partial class SharedWatch : IDisposable
 
     /// <summary>One of .NET's watchers on Windows, of the folder and all below it, its events read into FSEvents' flags: a
     /// rename as the old name gone and the new one moved in, its buffer's overflow as a drop, any other error as the watch
-    /// failed.</summary>
+    /// failed. The folder itself renamed or moved is said by another, of the folder it is in (<see cref="Above"/>).</summary>
     [VerbatimWords("the system's word about a folder's watch, which the watcher acts on and the log names")]
     private sealed class WindowsWatcher(string top) : Source(top)
     {
@@ -402,6 +402,7 @@ internal sealed unsafe partial class SharedWatch : IDisposable
         private static readonly TimeSpan Overlap = TimeSpan.FromSeconds(1);
 
         private FileSystemWatcher? watcher;
+        private FileSystemWatcher? above;
 
         protected override void Begin()
         {
@@ -446,10 +447,51 @@ internal sealed unsafe partial class SharedWatch : IDisposable
                 made.Dispose();
                 throw new IOException($"Windows would not watch {Top}: {error.Message}", error);
             }
+            above = Above();
+        }
+
+        /// <summary>A watcher of the folder the watched one is in, for its going alone: Windows says nothing of a folder renamed or
+        /// moved to the watch of it, which follows it under its new name. A handle and a page of memory, woken only as a folder is
+        /// made, renamed or deleted right there; null at a disk's root, or where that folder may not be watched.</summary>
+        private FileSystemWatcher? Above()
+        {
+            if (Path.GetDirectoryName(Top) is not { } parent)
+            {
+                return null;
+            }
+            FileSystemWatcher? made = null;
+            try
+            {
+                made = new FileSystemWatcher(parent, Path.GetFileName(Top)) { NotifyFilter = NotifyFilters.DirectoryName, InternalBufferSize = 4 * 1024 };
+                made.Renamed += (_, e) =>
+                {
+                    if (PathNames.Same(e.OldFullPath, Top))
+                    {
+                        Failing();
+                    }
+                };
+                made.Deleted += (_, _) => Failing();
+                made.Error += (_, _) =>
+                {
+                    if (!Directory.Exists(Top))
+                    {
+                        Failing();
+                    }
+                };
+                made.EnableRaisingEvents = true;
+                return made;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                made?.Dispose();
+                IdeErrors.Write($"{Top} is not heard renamed or moved, as Windows would not watch the folder it is in: {error.Message}");
+                return null;
+            }
         }
 
         protected override void End()
         {
+            above?.Dispose();
             watcher?.Dispose();
             Reading.Clear();
         }

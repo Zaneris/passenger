@@ -172,6 +172,18 @@ public partial class MainWindow
             Opened += shown;
             return;
         }
+        IdeErrors.Observe(AnswersTrustAsync(folder));
+    }
+
+    /// <summary>Asks whether the person trusts a folder about to open, so it opens on what its .passenger keeps, which is read
+    /// for a trusted folder alone; false where they closed the question unanswered. True unasked where a folder opened there
+    /// would ask nothing.</summary>
+    private Task<bool> AsksTrustFirstAsync(string folder) =>
+        WorkspaceTrust.Trusts(folder) || AgentsOwn || (keepsWorkspace && Store().Trust.Value.Answered(folder)) ? Task.FromResult(true) : AnswersTrustAsync(folder);
+
+    /// <summary>The trust question asked over the window and its answer taken: whether there was one, or nobody was asked.</summary>
+    private async Task<bool> AnswersTrustAsync(string folder)
+    {
         AskingTrust?.Close();
         WorkspaceTrustDialog dialog;
         try
@@ -181,7 +193,7 @@ public partial class MainWindow
         catch (AgentRefusedException)
         {
             // Opened by an agent's action, which asks the person nothing: the banner offers Trust Folder.
-            return;
+            return true;
         }
         AskingTrust = dialog;
         dialog.Closed += (_, _) =>
@@ -207,7 +219,8 @@ public partial class MainWindow
                     break;
             }
         };
-        IdeErrors.Observe(dialog.ShowDialog(this));
+        await dialog.ShowDialog(this);
+        return dialog.Answered is not null || WorkspaceTrust.Trusts(folder);
     }
 
     /// <summary>Trusts a folder, with every folder under it, one in a Git repository with the whole repository

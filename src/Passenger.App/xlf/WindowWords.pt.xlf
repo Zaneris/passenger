@@ -2836,6 +2836,11 @@ A codificação “{encoding}” não aceita alguns caracteres do texto, o prime
         <target state="translated" state-qualifier="leveraged-mt">A worktree {name} não está mais lá: {path} não existe mais</target>
         <note>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</note>
       </trans-unit>
+      <trans-unit id="FolderMoved">
+        <source>{path} was renamed or moved: it is now {now}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} foi renomeado ou movido: agora é {now}</target>
+        <note>The status bar and the Welcome screen as the folder the window showed was renamed or moved by another program: where it was, and where it is now.</note>
+      </trans-unit>
       <trans-unit id="KeptUnsaved">
         <source>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} não existe mais. Um arquivo ainda aberto aqui tem alterações não salvas: salve-o em outro lugar para mantê-las.} other {{path} não existe mais. # arquivos ainda abertos aqui têm alterações não salvas: salve-os em outro lugar para mantê-las.}}</target>

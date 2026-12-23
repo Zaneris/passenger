@@ -1,4 +1,5 @@
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.App.Workspace;
 
@@ -60,7 +61,7 @@ public sealed class WatchedFile : IDisposable
     /// it while that is not there; null for none.</summary>
     private readonly Lock arming = new();
     private string? watching;
-    private FileSystemWatcher? watcher;
+    private IDisposable? watcher;
 
     /// <summary>Whether the watcher failed, under <see cref="arming"/>: its folder deleted or moved ends it on every system, so
     /// the look its failure asks for arms another, even where a folder of that name is there again by then.</summary>
@@ -136,6 +137,12 @@ public sealed class WatchedFile : IDisposable
             {
                 return false;
             }
+            if (OperatingSystem.IsWindows())
+            {
+                watcher = Shared(folder, name);
+                Interlocked.Increment(ref held);
+                return true;
+            }
             FileSystemWatcher made = new(folder, name)
             {
                 NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Size | NotifyFilters.CreationTime,
@@ -162,6 +169,26 @@ public sealed class WatchedFile : IDisposable
             IdeErrors.Write($"{owner}: {Path} is not watched for changes ({error.Message}), only looked at as a window comes in front");
             return false;
         }
+    }
+
+    /// <summary>The file watched on Windows, through a watcher the process shares (<see cref="SharedWatch"/>): one of its own on a
+    /// folder inside the open one (a .passenger) would be a handle there, for which Windows refuses every program the open
+    /// folder's rename or move.</summary>
+    private SharedWatch Shared(string folder, string name)
+    {
+        SharedWatch? made = null;
+        made = new SharedWatch(folder, recursive: false, heard =>
+        {
+            if (heard.Kind is FolderEventKind.Dropped or FolderEventKind.Gone or FolderEventKind.Failed)
+            {
+                Failed(made, lost: heard.Kind == FolderEventKind.Dropped, deafToo: false);
+            }
+            else if (System.IO.Path.GetFileName(heard.Path.AsSpan()).Equals(name, StringComparison.OrdinalIgnoreCase))
+            {
+                Heard(made);
+            }
+        });
+        return made;
     }
 
     /// <summary>Lets go of the system's watcher, under <see cref="arming"/>.</summary>
@@ -212,7 +239,7 @@ public sealed class WatchedFile : IDisposable
 
     /// <summary>What a watcher said of the file, unless the watch is deaf: the file looked at, off the watcher's own thread
     /// where the look may watch another folder.</summary>
-    private void Heard(FileSystemWatcher from)
+    private void Heard(IDisposable? from)
     {
         if (Volatile.Read(ref deaf) != 0)
         {
@@ -238,7 +265,7 @@ public sealed class WatchedFile : IDisposable
     /// <summary>A watcher's failure (the current one's where <paramref name="from"/> is null), unless the watch is deaf: the
     /// file looked at off the watcher's thread, the look arming another watcher where this one is the watch's and ended,
     /// which a word that it only <paramref name="lost"/> changes does not say.</summary>
-    private void Failed(FileSystemWatcher? from, bool lost, bool deafToo)
+    private void Failed(IDisposable? from, bool lost, bool deafToo)
     {
         if (!deafToo && Volatile.Read(ref deaf) != 0)
         {

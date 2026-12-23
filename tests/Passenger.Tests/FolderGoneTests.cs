@@ -50,6 +50,18 @@ public sealed class FolderGoneTests : IDisposable
             t => t.A_folder_in_no_repository_gone_is_named_on_the_Welcome_screen_with_nothing_offered());
         Flow.StepApart<FolderGoneTests>("a persons worktree removed is not made again to keep what the window had open there nor added to where something of it is left",
             t => t.A_persons_worktree_removed_is_not_made_again_to_keep_what_the_window_had_open_there_nor_added_to_where_something_of_it_is_left());
+        Flow.StepApart<FolderGoneTests>("a folder renamed by another program is said where it is now and opens there",
+            t => t.A_folder_renamed_by_another_program_is_said_where_it_is_now_and_opens_there());
+        Flow.StepApart<FolderGoneTests>("a folder moved elsewhere by another program is told gone",
+            t => t.A_folder_moved_elsewhere_by_another_program_is_told_gone());
+        Flow.StepApart<FolderGoneTests>("a worktree git moved is offered where it is now beside the others",
+            t => t.A_worktree_git_moved_is_offered_where_it_is_now_beside_the_others());
+        Flow.StepApart<FolderGoneTests>("a worktree opened where it is now is trusted as its repository only by gits own word",
+            t => t.A_worktree_opened_where_it_is_now_is_trusted_as_its_repository_only_by_gits_own_word());
+        Flow.StepApart<FolderGoneTests>("what a folder kept in its passenger folder is what it opens on once renamed nothing being written where it was",
+            t => t.What_a_folder_kept_in_its_passenger_folder_is_what_it_opens_on_once_renamed_nothing_being_written_where_it_was());
+        Flow.StepApart<FolderGoneTests>("a folder whose folder above was renamed is said where it is now",
+            t => t.A_folder_whose_folder_above_was_renamed_is_said_where_it_is_now());
     }
 
     internal void A_removed_worktrees_window_names_it_on_the_Welcome_screen_and_opens_its_solution_in_the_worktree_chosen_there()
@@ -334,11 +346,162 @@ public sealed class FolderGoneTests : IDisposable
         static string[] Left(string folder) => Directory.Exists(folder) ? Directory.GetFileSystemEntries(folder, "*", SearchOption.AllDirectories) : [];
     }
 
-    /// <summary>A window on the solution of the worktree that is to go, its repository read.</summary>
-    private MainWindow OnWorktree()
+    internal void A_folder_renamed_by_another_program_is_said_where_it_is_now_and_opens_there()
+    {
+        string plain = Path.GetDirectoryName(TestFolders.Write(root, "plain/App.slnx", "<Solution />\n"))!;
+        TestFolders.Write(root, "beside/App.slnx", "<Solution />\n");
+        MainWindow window = Ui.OpenFolder(Path.Combine(plain, "App.slnx"), languageServer: false);
+        string renamed = Path.Combine(root, "renamed");
+        // The window is never brought to the front meanwhile: what tells it is the system's word alone.
+        Directory.Move(plain, renamed);
+        Left(window, WindowWords.FolderMoved(path: RecentRow.Home(plain), now: RecentRow.Home(renamed)));
+        Ui.WaitFor(() => window.Welcome.MovedButton is { IsEffectivelyVisible: true, IsFocused: true }, "the folder's new place offered with the keys");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.WorkspaceModel?.OpenedAs is { } opened && PathNames.Same(opened, Path.Combine(renamed, "App.slnx")),
+            () => $"the solution the window had, where its folder is now: it has {window.WorkspaceModel?.OpenedAs ?? "nothing"} open");
+        Assert.False(window.Welcome.MovedButton.IsVisible, "The folder's new place is offered still with it open");
+    }
+
+    internal void A_folder_moved_elsewhere_by_another_program_is_told_gone()
+    {
+        string plain = Path.GetDirectoryName(TestFolders.Write(root, "plain/Notes.txt", "a note\n"))!;
+        string elsewhere = Directory.CreateDirectory(Path.Combine(root, "elsewhere")).FullName;
+        MainWindow window = Ui.OpenFolder(plain, languageServer: false);
+        Directory.Move(plain, Path.Combine(elsewhere, "plain"));
+        Left(window, WindowWords.RecentGone(RecentRow.Home(plain)));
+        Assert.False(window.Welcome.MovedButton.IsVisible, "A folder moved to nobody knows where is offered there");
+    }
+
+    internal void A_worktree_git_moved_is_offered_where_it_is_now_beside_the_others()
+    {
+        // On the worktree's own folder, as Windows moves none with one watched inside it.
+        MainWindow window = OnWorktree(whole: true);
+        string moved = Path.Combine(Directory.CreateDirectory(Path.Combine(root, "elsewhere")).FullName, "orders");
+        TestGit.Run(Main, "worktree", "move", Gone, moved);
+        string said = WindowWords.FolderMoved(path: RecentRow.Home(Gone), now: RecentRow.Home(moved)).Shown;
+        Ui.WaitFor(() => window.Folder is null && window.Welcome.Left == said, () => $"the window to say where its worktree is now: it shows {window.Folder}, and says \"{window.Welcome.Left}\"");
+        Offers(window, Main, Other);
+        Ui.Click(window.Welcome.MovedButton);
+        Ui.WaitFor(() => window.Folder is { } shown && PathNames.Same(shown, moved) && window.Vcs.Branch == "orders", () => $"the worktree open where it is now: the window shows {window.Folder ?? "nothing"}");
+    }
+
+    /// <summary>With the repository trusted: a worktree git moved opens trusted where git lists it; one renamed behind git's back,
+    /// which git lists where it was, is offered where it is and asked about as any other folder.</summary>
+    internal void A_worktree_opened_where_it_is_now_is_trusted_as_its_repository_only_by_gits_own_word()
+    {
+        string moved = Path.Combine(root, "moved");
+        string renamed = Path.Combine(root, "renamed");
+        using IDisposable asked = WorkspaceTrust.Ask(root);
+        MainWindow window = OnWorktree(whole: true, trusted: true);
+        try
+        {
+            TestGit.Run(Main, "worktree", "move", Gone, moved);
+            OpensThere(moved, asks: false);
+            Assert.True(WorkspaceTrust.Trusts(moved), "A worktree of a trusted repository, moved by git, is asked about anew");
+            Directory.Move(moved, renamed);
+            OpensThere(renamed, asks: true);
+            Assert.False(WorkspaceTrust.Trusts(renamed), "A worktree git does not list where it is now was trusted as its repository is");
+        }
+        finally
+        {
+            WorkspaceTrust.TakeBack(Main);
+            WorkspaceTrust.TakeBack(Gone);
+            WorkspaceTrust.TakeBack(moved);
+        }
+
+        void OpensThere(string now, bool asks)
+        {
+            Ui.WaitFor(() => window.Folder is null && window.Welcome.MovedButton.IsEffectivelyVisible, () => $"the folder offered at {now}: the window shows {window.Folder}, and says \"{window.Welcome.Left}\"");
+            Ui.Click(window.Welcome.MovedButton);
+            if (asks)
+            {
+                Ui.ClickButton(Asking(window), WorkspaceTrustDialog.Untrusted);
+            }
+            Ui.WaitFor(() => window.Folder is { } shown && PathNames.Same(shown, now), () => $"the folder open at {now}: the window shows {window.Folder ?? "nothing"}");
+        }
+    }
+
+    /// <summary>On the person's own state, which keeps what the window had open in the folder's .passenger: renamed, the folder is
+    /// asked about before it opens, as it is read for a trusted folder alone, and opens on the files it had; the question
+    /// closed unanswered leaves it offered. Nothing is made again at the old place.</summary>
+    internal void What_a_folder_kept_in_its_passenger_folder_is_what_it_opens_on_once_renamed_nothing_being_written_where_it_was()
+    {
+        string plain = Path.GetDirectoryName(TestFolders.Write(root, "plain/Notes.txt", "a note\n"))!;
+        TestFolders.Write(root, "plain/Order.cs", "class Order;\n");
+        string renamed = Path.Combine(root, "renamed");
+        string settings = TestFolders.Create("folder-gone-state-");
+        using IDisposable persons = StateStore.TakeAsPersons(settings);
+        using IDisposable asked = WorkspaceTrust.Ask(root);
+        try
+        {
+            WorkspaceTrust.Trust(plain);
+            MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings, StartsLanguageServer = false };
+            window.Show();
+            window.KeepLayout();
+            window.OpenFolder(plain);
+            Ui.WaitFor(() => Directory.Exists(Path.Combine(plain, PassengerFolder.Name)), "the folder's .passenger made");
+            window.OpenFile(Path.Combine(plain, "Notes.txt"));
+            window.OpenFile(Path.Combine(plain, "Order.cs"));
+            Ui.Settle();
+            StateStore.LandWaiting();
+            Directory.Move(plain, renamed);
+            Left(window, WindowWords.FolderMoved(path: RecentRow.Home(plain), now: RecentRow.Home(renamed)));
+
+            Ui.Click(window.Welcome.MovedButton);
+            Asking(window).Close();
+            Ui.Settle();
+            Assert.True(window.Folder is null && window.Welcome.MovedButton.IsEffectivelyVisible, "The question closed unanswered opened the folder, or left it offered no more");
+            Ui.Click(window.Welcome.MovedButton);
+            Ui.ClickButton(Asking(window), WorkspaceTrustDialog.Trust);
+            Ui.WaitFor(() => window.Folder is { } shown && PathNames.Same(shown, renamed) && window.EditorArea.Documents.Count == 2,
+                () => $"the folder open on the files it had: the window shows {window.Folder ?? "nothing"} with {string.Join(", ", window.EditorArea.Documents.Select(d => d.Path))}");
+            Assert.All(window.EditorArea.Documents, d => Assert.True(PathNames.Within(d.Path, renamed), $"{d.Path} came back where the folder was"));
+            Assert.True(PathNames.Same(window.EditorArea.ActiveFile!.Path, Path.Combine(renamed, "Order.cs")), $"{window.EditorArea.ActiveFile.Path} is in front, not the file that was");
+            window.Close();
+            StateStore.LandWaiting();
+            Assert.False(Directory.Exists(plain), "The folder was made again where it was, to keep the window's state in it");
+        }
+        finally
+        {
+            WorkspaceTrust.TakeBack(plain);
+            WorkspaceTrust.TakeBack(renamed);
+            TestFolders.Delete(settings);
+        }
+    }
+
+    /// <summary>The trust question the window asks before a folder opens.</summary>
+    private static WorkspaceTrustDialog Asking(MainWindow window)
+    {
+        Ui.WaitFor(() => window.AskingTrust is { IsVisible: true }, "the trust question");
+        Assert.True(window.Folder is null, "The folder opened before the person was asked of its trust, so not on what it keeps");
+        return window.AskingTrust!;
+    }
+
+    internal void A_folder_whose_folder_above_was_renamed_is_said_where_it_is_now()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            // Windows renames no folder with one watched inside it.
+            return;
+        }
+        string plain = Path.GetDirectoryName(TestFolders.Write(root, "above/shop/plain/Notes.txt", "a note\n"))!;
+        MainWindow window = Ui.OpenFolder(plain, languageServer: false);
+        Directory.Move(Path.Combine(root, "above"), Path.Combine(root, "renamed"));
+        Left(window, WindowWords.FolderMoved(path: RecentRow.Home(plain), now: RecentRow.Home(Path.Combine(root, "renamed", "shop", "plain"))));
+        Assert.True(window.Welcome.MovedButton.IsVisible, "The folder's new place is not offered");
+    }
+
+    /// <summary>A window on the solution of the worktree that is to go, its repository read; on its own folder where
+    /// <paramref name="whole"/>, the repository and it trusted by the person where <paramref name="trusted"/>.</summary>
+    private MainWindow OnWorktree(bool whole = false, bool trusted = false)
     {
         MakeWorktrees();
-        MainWindow window = Ui.OpenFolder(Path.Combine(Gone, Below), languageServer: false);
+        if (trusted)
+        {
+            WorkspaceTrust.Trust(Main);
+            WorkspaceTrust.Trust(Gone);
+        }
+        MainWindow window = Ui.OpenFolder(whole ? Gone : Path.Combine(Gone, Below), languageServer: false);
         Ui.WaitFor(() => window.Vcs.Branch == "orders", "the worktree's repository read");
         return window;
     }

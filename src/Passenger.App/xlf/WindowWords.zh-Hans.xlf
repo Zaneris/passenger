@@ -2836,6 +2836,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">工作树 {name} 已不在：{path} 已不存在</target>
         <note>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</note>
       </trans-unit>
+      <trans-unit id="FolderMoved">
+        <source>{path} was renamed or moved: it is now {now}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} 已被重命名或移动：现在是 {now}</target>
+        <note>The status bar and the Welcome screen as the folder the window showed was renamed or moved by another program: where it was, and where it is now.</note>
+      </trans-unit>
       <trans-unit id="KeptUnsaved">
         <source>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{path} 已不存在。此处仍打开的 # 个文件有未保存的更改：请将其保存到其他位置以保留更改。}}</target>

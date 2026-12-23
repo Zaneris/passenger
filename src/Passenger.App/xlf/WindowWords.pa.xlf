@@ -2836,6 +2836,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <target state="translated" state-qualifier="leveraged-mt">worktree {name} ਹੁਣ ਨਹੀਂ ਹੈ: {path} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ</target>
         <note>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</note>
       </trans-unit>
+      <trans-unit id="FolderMoved">
+        <source>{path} was renamed or moved: it is now {now}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{path} ਦਾ ਨਾਂ ਬਦਲਿਆ ਗਿਆ ਜਾਂ ਉਸਨੂੰ ਲਿਜਾਇਆ ਗਿਆ: ਇਹ ਹੁਣ {now} ਹੈ</target>
+        <note>The status bar and the Welcome screen as the folder the window showed was renamed or moved by another program: where it was, and where it is now.</note>
+      </trans-unit>
       <trans-unit id="KeptUnsaved">
         <source>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{path} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀ ਇੱਕ ਫ਼ਾਈਲ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਉਹਨਾਂ ਨੂੰ ਰੱਖਣ ਲਈ ਫ਼ਾਈਲ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ।} other {{path} ਹੁਣ ਮੌਜੂਦ ਨਹੀਂ ਹੈ। ਇੱਥੇ ਅਜੇ ਵੀ ਖੁੱਲ੍ਹੀਆਂ # ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਅਜਿਹੇ ਬਦਲਾਅ ਹਨ ਜੋ ਸੰਭਾਲੇ ਨਹੀਂ ਗਏ: ਉਹਨਾਂ ਨੂੰ ਰੱਖਣ ਲਈ ਫ਼ਾਈਲਾਂ ਨੂੰ ਕਿਤੇ ਹੋਰ ਸੰਭਾਲੋ।}}</target>

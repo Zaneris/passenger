@@ -2269,6 +2269,10 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <value>The worktree {name} is gone: {path} no longer exists</value>
     <comment>The status bar and the Welcome screen as the Git worktree the window showed was removed, moved or deleted by another program.</comment>
   </data>
+  <data name="FolderMoved" xml:space="preserve">
+    <value>{path} was renamed or moved: it is now {now}</value>
+    <comment>The status bar and the Welcome screen as the folder the window showed was renamed or moved by another program: where it was, and where it is now.</comment>
+  </data>
   <data name="KeptUnsaved" xml:space="preserve">
     <value>{count, plural, one {{path} no longer exists. A file still open here has changes that were not saved: save it elsewhere to keep them.} other {{path} no longer exists. # files still open here have changes that were not saved: save them elsewhere to keep them.}}</value>
     <comment>A banner over the window's middle where the folder open was removed from disk with files changed and not saved, which stay open in their tabs; {path} is the folder's path, {count} how many files.</comment>

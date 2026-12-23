@@ -41,6 +41,9 @@ public abstract class WatchedTree : IDisposable
     private readonly object gate = new();
     private readonly Dictionary<string, Watch> watches = new(StringComparer.Ordinal);
 
+    /// <summary>The system's watches of the folders above the top (<see cref="HearsAbove"/>), under <see cref="gate"/>.</summary>
+    private readonly List<Watch> above = [];
+
     /// <summary>How many holds on the watcher's hearing nothing are let go of not yet (<see cref="Deaf"/>).</summary>
     private int deaf;
 
@@ -170,6 +173,10 @@ public abstract class WatchedTree : IDisposable
     /// <summary>Whether the walks that make the record hold no background work, nor what waits behind them until it runs: a
     /// folder nothing the window shows waits on, whose walk on a cold disk can go on for minutes.</summary>
     protected virtual bool WalksApart => false;
+
+    /// <summary>Whether the top is told gone as a folder above it moves, taking it along: where each folder is watched on its own
+    /// the top's watch follows it unsaid (Linux), so those above are watched too; elsewhere the system says so.</summary>
+    protected virtual bool HearsAbove => false;
 
     /// <summary>The watcher as the IDE's log names it.</summary>
     protected virtual string Shown => $"The watcher of {Top}";
@@ -383,6 +390,7 @@ public abstract class WatchedTree : IDisposable
         Start(Top, recursive: !eachFolder);
         FollowWalk(() =>
         {
+            HearAbove();
             List<string> written = [];
             Record(() => WatchFrom(Top, written: since is { } from ? (from, written) : null));
             walked?.Invoke(written);
@@ -415,8 +423,9 @@ public abstract class WatchedTree : IDisposable
         lock (gate)
         {
             disposed = true;
-            stopped = [.. watches.Values];
+            stopped = [.. watches.Values, .. above];
             watches.Clear();
+            above.Clear();
         }
         stopped.ForEach(w => w.Dispose());
     }
@@ -923,13 +932,78 @@ public abstract class WatchedTree : IDisposable
         }
         if (source.Path == Top && error is DirectoryNotFoundException)
         {
-            lock (gate)
-            {
-                topWent = true;
-            }
+            Went();
+            return;
         }
         // A watch that failed: what it would have heard is not known.
         Lose(overflow: false);
+    }
+
+    /// <summary>The top's own watch ended or followed it away, the folder moved or deleted: all in it is lost.</summary>
+    private void Went()
+    {
+        lock (gate)
+        {
+            topWent = true;
+        }
+        Lose(overflow: false);
+    }
+
+    /// <summary>Watches each folder above the top for its own move alone (<see cref="HearsAbove"/>), up to the home folder or the
+    /// first that is not the person's, which none of their programs moves: a few watches, which wake only as something is made
+    /// or deleted right in those folders. One that can't be watched is left to the window's look as it comes in front.</summary>
+    private void HearAbove()
+    {
+        if (!HearsAbove || FolderWatching.SharesWatches)
+        {
+            return;
+        }
+        string below = Top;
+        foreach (string at in FoldersUp.From(Path.GetDirectoryName(Top) ?? string.Empty).TakeWhile(at => !PathNames.Within(ShellPath.Home, at)))
+        {
+            Watch watch = new(at);
+            bool kept;
+            lock (gate)
+            {
+                kept = !disposed;
+                if (kept)
+                {
+                    above.Add(watch);
+                }
+            }
+            if (!kept)
+            {
+                watch.Dispose();
+                return;
+            }
+            try
+            {
+                FileSystemWatcher made = new(at, Path.GetFileName(below)) { NotifyFilter = NotifyFilters.DirectoryName };
+                watch.Watcher = made;
+                made.Error += (_, _) =>
+                {
+                    if (!IsDeaf && !Directory.Exists(Top))
+                    {
+                        Went();
+                    }
+                };
+                made.EnableRaisingEvents = true;
+                if (IsDisposed)
+                {
+                    made.Dispose();
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+                // The watcher was disposed meanwhile.
+                return;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                IdeErrors.Write($"{Shown} does not hear {at} moved: {error.Message}");
+            }
+            below = at;
+        }
     }
 
     /// <summary>Changes which folders are watched off the thread that saw why, after those already asked for, held as
@@ -1557,6 +1631,14 @@ public abstract class WatchedTree : IDisposable
         {
             Unwatch(Top);
             Start(Top, recursive: !eachFolder);
+            List<Watch> followed;
+            lock (gate)
+            {
+                followed = [.. above];
+                above.Clear();
+            }
+            followed.ForEach(w => w.Dispose());
+            HearAbove();
         });
         Lose(overflow: false);
     }

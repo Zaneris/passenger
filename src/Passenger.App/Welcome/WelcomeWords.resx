@@ -97,6 +97,10 @@ The solutions, projects and folders you open are listed here</value>
     <value>Remove Missing</value>
     <comment>A link beside the Welcome page's Recent solutions heading, there while any of them is marked Missing: takes all of those marked off the list.</comment>
   </data>
+  <data name="OpenThere" xml:space="preserve">
+    <value>Open There</value>
+    <comment>A link on the Welcome page under what it says of the window's folder renamed or moved by another program (FolderMoved): opens the folder where it is now.</comment>
+  </data>
   <data name="OtherWorktrees" xml:space="preserve">
     <value>Other worktrees of {repository}</value>
     <comment>The Welcome page's heading over a Git repository's worktrees to open, where the worktree the window showed was removed from disk; {repository} is the repository's folder name.</comment>
