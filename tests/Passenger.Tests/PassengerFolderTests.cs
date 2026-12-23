@@ -244,8 +244,15 @@ public sealed class PassengerFolderTests : IDisposable
         persons.Close();
         Assert.True(File.ReadAllText(Path.Combine(Kept, ProjectState.CommitFile)).Contains("One.cs", StringComparison.Ordinal) && !File.Exists(Path.Combine(StatePlace, ProjectState.CommitFile)),
             "One.cs, held back, is not kept in the folder's .passenger, or is kept in the state folder");
-        Assert.True(File.Exists(Path.Combine(StatePlace, "agentTools.json")) && !File.Exists(Path.Combine(Kept, "agentTools.json")),
+        string allowed = Path.Combine(StatePlace, "agentTools.json");
+        Assert.True(File.Exists(allowed) && !File.Exists(Path.Combine(Kept, "agentTools.json")),
             "The tools the person allowed agents are not kept in the state folder alone, so a folder could bring its own leave");
+
+        // One allowed always while the tool acting in an engine's editor was Godot's alone stands under its name now.
+        File.WriteAllText(allowed, new JsonObject { ["version"] = 1, ["allowed"] = new JsonArray("godot_editor", Passenger.App.Mcp.McpTools.Edit) }.ToJsonString());
+        MainWindow again = Keeping(folder);
+        Assert.Equal([Passenger.App.Mcp.McpTools.EngineEditor, Passenger.App.Mcp.McpTools.Edit], again.Session.State!.AgentTools.Value.Allowed);
+        again.Close();
 
         MainWindow agents = new() { Width = 1200, Height = 800, StateFolder = settings };
         agents.Show();

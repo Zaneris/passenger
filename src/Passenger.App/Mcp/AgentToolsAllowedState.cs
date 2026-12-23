@@ -12,6 +12,22 @@ public sealed record AgentToolsAllowedState : IStateDocument<AgentToolsAllowedSt
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned];
 
+    /// <summary>The name the tool acting in an engine's editor had while it reached Godot's alone, which its allowance was kept by.</summary>
+    private const string FormerEngineEditor = "godot_editor";
+
+    /// <summary>An allowance kept under a tool's former name is kept under its name now, once.</summary>
+    public static void Renamed(JsonObject document)
+    {
+        string allowed = StateFile.Options.PropertyNamingPolicy!.ConvertName(nameof(Allowed));
+        if (document[allowed] is not JsonArray keys || !keys.Any(IsFormer))
+        {
+            return;
+        }
+        document[allowed] = new JsonArray([.. keys.Select(key => IsFormer(key) ? JsonValue.Create(McpTools.EngineEditor) : key?.DeepClone())]);
+
+        static bool IsFormer(JsonNode? key) => key is JsonValue text && text.TryGetValue(out string? name) && name == FormerEngineEditor;
+    }
+
     public static IReadOnlyList<string> Sets => [nameof(Allowed)];
 
     public AgentToolsAllowedState Clamped() => this with { Allowed = [.. (Allowed ?? []).Where(k => !string.IsNullOrWhiteSpace(k)).Distinct(StringComparer.Ordinal)] };
