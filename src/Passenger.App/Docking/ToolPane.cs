@@ -16,9 +16,10 @@ namespace Passenger.App.Docking;
 /// to and Hide in a menu, a hide button) over its content. The header drags the window elsewhere. In a narrow one, it
 /// gives way as it is read, from its end back: what follows the title narrows first (a view switch's words, its tabs
 /// going behind Hidden Tabs but the open one, <see cref="ToolWindows.ToolTabs.Row"/>); then Close and Hide go, Options holding
-/// both, before the title gives a letter (before what follows it narrows, where Close stands beside the pin); then the title
-/// narrows down to a few letters, then what follows it goes whole, then the window's own buttons go: nothing is cut or drawn
-/// over another (<see cref="ToolbarRow"/>), and the place is never narrower than that (<see cref="LeastWidth"/>).</summary>
+/// both, before the title gives a letter (before what follows it narrows, where that names the view shown, <see
+/// cref="NamesView"/>, or Close stands beside the pin); then the title narrows down to a few letters, then what follows it
+/// goes whole, then the window's own buttons go: nothing is cut or drawn over another (<see cref="ToolbarRow"/>), and the
+/// place is never narrower than that (<see cref="LeastWidth"/>).</summary>
 internal sealed class ToolPane : DockPanel
 {
     private readonly DockHost host;
@@ -335,9 +336,17 @@ internal sealed class ToolPane : DockPanel
         set
         {
             close.IsVisible = value;
-            headerRow.KeepsStartWhole = value && AutoHides;
+            KeepStart();
         }
     }
+
+    /// <summary>Whether what follows the title is a view chooser, one button naming the view shown (the Explorer's), which
+    /// is read to know what the window shows; tabs with no room go behind Hidden Tabs instead.</summary>
+    private bool NamesView => tools.Content is Button;
+
+    /// <summary>What Options holds too goes before what follows the title gives a letter where that names the view shown, or
+    /// where Close stands beside the pin.</summary>
+    private void KeepStart() => headerRow.KeepsStartWhole = NamesView || (Closes && AutoHides);
 
     /// <summary>Whether it stands over the editors beside its edge (<see cref="DockHost.Peek"/>): its header then offers
     /// Dock, as its Options menu and a double click on it do, which puts the window in its place.</summary>
@@ -378,7 +387,7 @@ internal sealed class ToolPane : DockPanel
             {
                 hide.Content = value ? pinGlyph : hideGlyph;
                 ActionTips.Set(hide, AppActions.HideToolWindow, value ? DockingWords.AutoHide : DockingWords.Hide);
-                headerRow.KeepsStartWhole = value && Closes;
+                KeepStart();
             }
         }
     }
@@ -437,6 +446,7 @@ internal sealed class ToolPane : DockPanel
             tools.Content = window.HeaderTools;
         }
         tools.IsVisible = tools.Content is not null;
+        KeepStart();
         if (own is not null)
         {
             buttons.Children.Remove(own);

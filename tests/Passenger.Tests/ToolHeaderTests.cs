@@ -241,8 +241,8 @@ public sealed class ToolHeaderTests : IDisposable
 
     /// <summary>Each tool window in its own place at the width that place first opens at, under Passenger's own theme and
     /// under Cubicle, the language changed as it stands to each carried one and to the pseudo-locale, whose words run longer:
-    /// its header's parts are apart, inside it and uncut, Options among them; its title gives a letter only once what Options
-    /// holds too (Hide, Close, the pin) has gone; and laid out anew, as in a window started so, it stands the same (#3464).</summary>
+    /// its header's parts are apart, inside it and uncut, Options among them; its title, and the name of its view where it has a
+    /// chooser of one, give a letter only once what Options holds too (Hide, Close, the pin) has gone; and laid out anew, as in a window started so, it stands the same (#3464).</summary>
     private static void At_its_places_first_width_every_tool_windows_header_gives_way_in_one_order_in_every_language_the_same_changed_to_it_as_laid_out_anew(MainWindow window)
     {
         DockHost dock = window.DockHost;
@@ -294,6 +294,12 @@ public sealed class ToolHeaderTests : IDisposable
                                 if (left.Length > 0)
                                 {
                                     wrong.Add($"{where}, cuts its title '{title.Text}' while {string.Join(" and ", left.Select(Name))} stands, which Options holds too");
+                                }
+                                // A view chooser's words are read to know what the window shows.
+                                if (tool.HeaderTools is Button view && view.GetVisualDescendants().OfType<TextBlock>().First() is var named && !Whole(named)
+                                    && Parts(HeaderOf(tool)).Any(p => ShrinkingRow.GetHeldElsewhere(p) && Reachable(p)))
+                                {
+                                    wrong.Add($"{where}, cuts its view's name '{named.Text}' while what Options holds too stands");
                                 }
                             }
                         }
