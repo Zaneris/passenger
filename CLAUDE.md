@@ -581,22 +581,24 @@ menu row of a name and a muted detail `MenuChoice.Detailed`.
   AppHost keeping no user secrets makes its own first; a Functions app runs through `func start`
   (`FunctionsHost`); deploy logins are read from each tool's files, never by running a cloud CLI; metrics only while
   shown.
-- **DB Deck.** Whatever differs by kind of database is its engine's (`Database/Engines`, one class a kind: its words part
-  and its `.Driver.cs`; `kind.Engine`), never a switch on `DatabaseKind` (DatabaseRulesTests). A driver `HeldReads.Drivers` names moves only with its proof
-  that it sends a text as one statement: its pin is the version proven (DatabaseRulesTests). `DatabaseController` reads
-  one thing at a time (`Refusals.DatabaseBusy`); a table's partitions are
-  known only through `DatabasePartitions` (the tree, completion's catalog, an agent's `database`, `SchemaReads`), a
-  partition standing under its table, never among the tables, and a key one row naming its columns; a cell's value
-  `DatabaseClient.Cell` (SQL Server's geography, geometry and hierarchyid read from their bytes by `SqlServerClrTypes`,
-  [MS-SSCLRT], never `GetValue`, which loads Microsoft.SqlServer.Types, not open-source and not carried); a SQL name `SqlNames`; a found connection string's secrets `DatabaseKinds.MarkFound` (XPO's
+- **DB Deck.** Whatever differs by kind of database is its engine's (`Database/Engines`, one class a kind: its words
+  part and its `.Driver.cs`; `kind.Engine`), never a switch on `DatabaseKind` (DatabaseRulesTests). A driver
+  `HeldReads.Drivers` names moves only with its proof that it sends a text as one statement: its pin is the version
+  proven (DatabaseRulesTests). `DatabaseController` reads one thing at a time (`Refusals.DatabaseBusy`); a table's
+  partitions are known only through `DatabasePartitions` (the tree, completion's catalog, an agent's `database`,
+  `SchemaReads`), a partition standing under its table, never among the tables, and a key one row naming its columns;
+  a cell's value `DatabaseClient.Cell` (SQL Server's geography, geometry and hierarchyid read from their bytes by
+  `SqlServerClrTypes`, [MS-SSCLRT], never `GetValue`, which loads Microsoft.SqlServer.Types, not open-source and not
+  carried); a SQL name `SqlNames`; a found connection string's secrets `DatabaseKinds.MarkFound` (XPO's
   `DatabaseKinds.Xpo`); an in-process database is held to `DatabaseReach`; a DuckDB path made the folder's by
   `SqlText.Rooted`, a read-only connection through `DatabaseClient.BeginReadOnlyAsync`, never ACCESS_MODE; an agent
   reads only through `database`, read-only (`SqlText.EffectOf`, `SqlText.ReadSurely`, `HeldReads`), connecting only
   where `MainWindow.WhyNotAgentsConnection` lets it; a database file in the folder `DatabaseFiles`; a cloud sign-in is
-  kept only in `SystemCredentials`, joined in `CloudSignIns.SignedInAsync`, its server checked by `SignInServers` before
-  anything is asked of the cloud, its SSL `DatabaseSsl.ForSignIn`, Azure SQL's token `SqlEntra.OpenAsync`; an IBM
-  Netezza connection is made only by `NetezzaTransfers.Connection`, which refuses its server this machine's files, its
-  driver moved only once NetezzaTransfersTests pass on every system.
+  kept only in `SystemCredentials`, joined in `CloudSignIns.SignedInAsync`, any login (a kept secret, a cloud's, one
+  the system lends) read or sent only past `LoginServers.Check`, which holds it to the server the person saved it for
+  (#3181), its SSL `DatabaseSsl.ForSignIn`, Azure SQL's token `SqlEntra.OpenAsync`; an IBM Netezza connection is made
+  only by `NetezzaTransfers.Connection`, which refuses its server this machine's files, its driver moved only once
+  NetezzaTransfersTests pass on every system.
 - **Web apps' data.** The Requests window reads only while someone looks; Migrations runs dotnet ef in the environment
   `MigrationsController.EnvironmentOf` decides, given as ASPNETCORE_ENVIRONMENT and DOTNET_ENVIRONMENT, never
   `--environment`, a run's environment `AspNetCoreVariables.RunEnvironment`; Endpoints sends nothing but on Test or
