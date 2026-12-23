@@ -35,6 +35,7 @@ public sealed class McpBuildNodesTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("the msbuild nodes a build leaves for the next end with passenger (true)", () => new McpBuildNodesTests(restored), t => t.The_msbuild_nodes_a_build_leaves_for_the_next_end_with_passenger(true));
         await Flow.StepApartAsync("nothing a build of passengers starts runs on under its salt once passenger ends", () => new McpBuildNodesTests(restored), t => t.Nothing_a_build_of_passengers_starts_runs_on_under_its_salt_once_passenger_ends());
         await Flow.StepApartAsync("the project host leaves nothing in the temporary folder passenger was given once it ends", () => new McpBuildNodesTests(restored), t => t.The_project_host_leaves_nothing_in_the_temporary_folder_passenger_was_given_once_it_ends());
+        await Flow.StepApartAsync("projects load where msbuild reaches none of its nodes, and no node is left", () => new McpBuildNodesTests(restored), t => t.Projects_load_where_msbuild_reaches_none_of_its_nodes_and_no_node_is_left());
     }
 
     /// <summary>The MSBuild nodes a build of Passenger's leaves for its next build, which no other build takes up, end with
@@ -103,17 +104,7 @@ public sealed class McpBuildNodesTests : McpRig, IClassFixture<RestoredFolders>
         {
             ChildProcesses.Kill(passenger);
             own.ForEach(process => process.Kill());
-            if (client is not null)
-            {
-                try
-                {
-                    await client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
-                }
-                catch (Exception gone) when (gone is IOException or TimeoutException or ObjectDisposedException or OperationCanceledException or InvalidOperationException)
-                {
-                    // The server is gone, as the test made it.
-                }
-            }
+            await LeaveAsync(client);
         }
     }
 
@@ -161,17 +152,7 @@ public sealed class McpBuildNodesTests : McpRig, IClassFixture<RestoredFolders>
             {
                 OwnProcess.Of(id).Kill();
             }
-            if (client is not null)
-            {
-                try
-                {
-                    await client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
-                }
-                catch (Exception gone) when (gone is IOException or TimeoutException or ObjectDisposedException or OperationCanceledException or InvalidOperationException)
-                {
-                    // The server is gone.
-                }
-            }
+            await LeaveAsync(client);
         }
 
         static bool IsNode(string command) => command.Contains("/nodemode:1", StringComparison.Ordinal);
@@ -198,17 +179,128 @@ public sealed class McpBuildNodesTests : McpRig, IClassFixture<RestoredFolders>
         finally
         {
             ChildProcesses.Kill(passenger);
-            if (client is not null)
+            await LeaveAsync(client);
+        }
+    }
+
+    /// <summary>Two projects that do not reference each other both load where MSBuild can reach no node it starts (#3509), the
+    /// project host building them by itself and the window saying so; on Windows none of those nodes goes on once the
+    /// projects are loaded. Each node is shut by a startup hook, which holds the pipe the node would be reached at.</summary>
+    private async Task Projects_load_where_msbuild_reaches_none_of_its_nodes_and_no_node_is_left()
+    {
+        Assert.SkipWhen(Environment.ProcessorCount / 2 < 2, $"The project host starts MSBuild nodes from four processors on, and this machine has {Environment.ProcessorCount}");
+        string two = Path.Combine(await TakeFolderAsync(), "apart");
+        Write("apart/Two.slnx", "<Solution>\n  <Project Path=\"A/A.csproj\" />\n  <Project Path=\"B/B.csproj\" />\n</Solution>\n");
+        foreach (string name in new[] { "A", "B" })
+        {
+            Write($"apart/{name}/{name}.csproj", TestProjects.Library());
+            Write($"apart/{name}/Code.cs", "public class Code\n{\n    public Missing Field;\n#if AGAIN\n    public Missing Another;\n#endif\n}\n");
+        }
+        await Restore.RunAsync(two);
+        string hook = Path.Combine(two, "ShutNode.dll");
+        TestProjects.CompileLibrary(hook, ShutNode, "the startup hook letting no one reach an MSBuild node");
+        string shut = Path.Combine(two, "shut");
+        Directory.CreateDirectory(shut);
+        int[] Shut() => [.. Directory.EnumerateFiles(shut).Select(f => int.Parse(Path.GetFileName(f), System.Globalization.CultureInfo.InvariantCulture))];
+        Process passenger = StartPassenger(["--mcp", two], environment: new() { [RuntimeVariables.StartupHooks] = hook, [ShutVariable] = shut });
+        McpClient? client = null;
+        try
+        {
+            client = await Connect(passenger, ["--mcp", two]);
+            await LoadedAsync(1);
+            int tried = Shut().Length;
+            Assert.True(tried > 0, "MSBuild started no node to build the two projects beside each other, so there was none it could not reach");
+            foreach (string name in new[] { "A", "B" })
             {
-                try
+                Write($"apart/{name}/{name}.csproj", TestProjects.Library("<DefineConstants>$(DefineConstants);AGAIN</DefineConstants>"));
+            }
+            await LoadedAsync(2);
+            Assert.True(Shut().Length == tried, $"MSBuild reached none of the {tried} nodes it started, and the project host had it start {Shut().Length - tried} more for the next round");
+            string banner = Text(await Call(client, McpTools.AppTree, new() { ["app"] = "ide", ["filter"] = "#NodesBanner/TextBlock" }));
+            Assert.True(banner.Contains(WindowWords.NodesUnreached.English, StringComparison.Ordinal), $"The window does not say that MSBuild reaches none of its nodes: {banner}");
+            if (OperatingSystem.IsWindows())
+            {
+                int[] left = [.. Shut().Where(id => !Processes.Gone(id))];
+                Assert.True(left.Length == 0, $"{left.Length} of the {Shut().Length} nodes MSBuild started and did not reach went on once the projects had loaded: {string.Join("; ", left.Select(Processes.Describe))}");
+            }
+        }
+        finally
+        {
+            ChildProcesses.Kill(passenger);
+            await LeaveAsync(client);
+            if (!OperatingSystem.IsWindows())
+            {
+                // The socket each node held, which one killed leaves.
+                Array.ForEach(Shut(), id => File.Delete(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"/tmp/MSBuild{id}")));
+            }
+        }
+
+        async Task LoadedAsync(int errors)
+        {
+            foreach (string name in new[] { "A", "B" })
+            {
+                JsonElement found = default;
+                int Errors() => found.EnumerateArray().Count(d => d.TryGetProperty("code", out JsonElement code) && code.GetString() == "CS0246");
+                await Until(async () =>
                 {
-                    await client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
+                    found = await Call(client!, McpTools.Diagnostics, new() { ["path"] = $"{name}/Code.cs" });
+                    return Errors() == errors;
+                }, $"{name}, one of two projects that do not reference each other, to load as it is written where MSBuild reaches none of its nodes");
+            }
+        }
+    }
+
+    /// <summary>The folder a shut node names itself in, by its process's id.</summary>
+    private const string ShutVariable = "SHUT_NODES";
+
+    /// <summary>A startup hook that keeps an MSBuild node from being reached: the node's process makes the pipe MSBuild
+    /// connects to before the node can, and holds it: on Windows with no one let in, elsewhere with each connection ended.</summary>
+    private const string ShutNode = """
+        using System;
+        using System.IO;
+        using System.IO.Pipes;
+
+        internal static class StartupHook
+        {
+            public static void Initialize()
+            {
+                if (!Environment.CommandLine.Contains("/nodemode:1", StringComparison.Ordinal))
+                {
+                    return;
                 }
-                catch (Exception gone) when (gone is IOException or TimeoutException or ObjectDisposedException or OperationCanceledException or InvalidOperationException)
+                string shut = Environment.GetEnvironmentVariable("SHUT_NODES");
+                // Past what any build tries for, no more nodes that hold a pipe: each other is waited 30 s for, which holds a runaway back.
+                if (Directory.GetFiles(shut).Length >= 50)
                 {
-                    // The server is gone.
+                    Environment.Exit(1);
+                }
+                using NamedPipeServerStream held = OperatingSystem.IsWindows()
+                    ? NamedPipeServerStreamAcl.Create("MSBuild" + Environment.ProcessId, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, new PipeSecurity())
+                    : new NamedPipeServerStream("/tmp/MSBuild" + Environment.ProcessId, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                File.WriteAllText(Path.Combine(shut, Environment.ProcessId.ToString()), string.Empty);
+                while (true)
+                {
+                    held.WaitForConnection();
+                    held.Disconnect();
                 }
             }
+        }
+        """;
+
+    /// <summary>Lets go of a step's client, whose server the step ended.</summary>
+    private static async Task LeaveAsync(McpClient? client)
+    {
+        if (client is null)
+        {
+            return;
+        }
+        try
+        {
+            await client.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
+        }
+        catch (Exception gone) when (gone is IOException or TimeoutException or ObjectDisposedException or OperationCanceledException or InvalidOperationException)
+        {
+            // The server is gone.
         }
     }
 

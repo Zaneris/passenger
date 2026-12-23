@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Microsoft.Win32.SafeHandles;
 
@@ -13,11 +12,8 @@ namespace Passenger.Core;
 /// is walked through, what it started ended; one it will not open at all (ended, or another user's) is passed over, and
 /// the walk never ends Passenger itself.</summary>
 [SupportedOSPlatform("windows")]
-internal static partial class ProcessTree
+internal static class ProcessTree
 {
-    /// <summary>The exit code a process ended here is given, as .NET's own kill gives it.</summary>
-    private const int Killed = -1;
-
     /// <summary>The longest a walk waits, all told, for the processes it ended to be gone before it lists what they
     /// started: Windows ends a process after the call that ends it returns, and one part-way through starting another
     /// may still start it.</summary>
@@ -30,7 +26,7 @@ internal static partial class ProcessTree
         Deadline waited = Deadline.In(Waits.Of(EndingWait));
         if (Kernel32.BeganAt(root) is not { } began)
         {
-            _ = TerminateProcess(root, Killed);
+            _ = Kernel32.TerminateProcess(root, Kernel32.Killed);
             return;
         }
         List<SafeProcessHandle> held = [];
@@ -100,7 +96,7 @@ internal static partial class ProcessTree
         {
             if (endable)
             {
-                _ = TerminateProcess(process, Killed);
+                _ = Kernel32.TerminateProcess(process, Kernel32.Killed);
                 ending.Add(process);
             }
         }
@@ -136,8 +132,4 @@ internal static partial class ProcessTree
             _ = Kernel32.WaitForSingleObject(process, (uint)Math.Ceiling(waited.Left.TotalMilliseconds));
         }
     }
-
-    [LibraryImport("kernel32.dll", EntryPoint = "TerminateProcess")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool TerminateProcess(SafeProcessHandle process, int exitCode);
 }

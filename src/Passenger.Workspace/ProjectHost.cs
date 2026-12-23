@@ -130,6 +130,10 @@ public sealed class ProjectHost : IAsyncDisposable
         }
     }
 
+    /// <summary>The milliseconds a node of the host's waits for MSBuild to connect the first time, well past the 30 s MSBuild
+    /// tries for: a round that reaches none leaves none for long, and a node once reached waits for its work without end.</summary>
+    private const string NodeWaits = "120000";
+
     /// <summary>A host on the runtime Passenger runs on (<see cref="ChildProcesses.HelperCommand"/>), or on the machine's
     /// newest, a prerelease too (<paramref name="onMachine"/>).</summary>
     private static async Task<ProjectHost> StartOnAsync(string folder, bool onMachine, CancellationToken cancel)
@@ -186,6 +190,8 @@ public sealed class ProjectHost : IAsyncDisposable
         start.Environment[RuntimeVariables.Root] = installation;
         // The newest runtime there is, a prerelease too, for a host on the machine's and for what MSBuild starts.
         start.Environment[RuntimeVariables.RollForwardToPrerelease] = "1";
+        // A node MSBuild can't reach ends by itself: the host can't end one that runs with more rights than its own.
+        start.Environment.TryAdd(MSBuildNames.NodeConnectionTimeout, NodeWaits);
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
@@ -358,12 +364,14 @@ public sealed class ProjectHost : IAsyncDisposable
         try
         {
             await GiveProgramsAsync(projects, cancel).ConfigureAwait(false);
-            return await AskAsync<BuildDone>(
+            BuildDone done = await AskAsync<BuildDone>(
                 HostMethods.Build,
-                new BuildParams(projects, properties) { Each = each, First = first },
+                new BuildParams(projects, properties) { Each = each, First = first, Alone = ProjectHosts.Nodes != NodeReach.Reached },
                 partial => built(BuiltProject.Read(partial)),
                 cancel).ConfigureAwait(false)
                 ?? throw new ProjectHostFailed(ProjectHostWords.NoAnswerBuilds);
+            ProjectHosts.Told(done.Nodes);
+            return done;
         }
         finally
         {
@@ -716,6 +724,24 @@ public static class ProjectHosts
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static readonly List<ProjectHost> Running = [];
+
+    private static int nodes;
+
+    /// <summary>Whether the hosts' MSBuild reaches the nodes it starts, as the first host whose MSBuild did not said: what
+    /// stops one stops each, which has this process's rights, so each is asked to build alone from then on.</summary>
+    public static NodeReach Nodes => (NodeReach)Volatile.Read(ref nodes);
+
+    /// <summary>A host's MSBuild did not reach a node it started (<see cref="Nodes"/>). Raised once, on any thread.</summary>
+    public static event Action? NodesUnreached;
+
+    /// <summary>Takes what a host says of its nodes as it ends a round.</summary>
+    internal static void Told(NodeReach said)
+    {
+        if (said != NodeReach.Reached && Interlocked.CompareExchange(ref nodes, (int)said, (int)NodeReach.Reached) == (int)NodeReach.Reached)
+        {
+            NodesUnreached?.Invoke();
+        }
+    }
 
     /// <summary>The host for a folder's SDK: one running already, else one started for it, which a folder deleted since,
     /// or one not trusted (<see cref="WorkspaceTrust"/>), whose projects MSBuild would run, is refused

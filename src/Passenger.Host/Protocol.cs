@@ -401,12 +401,32 @@ public sealed record BuildParams(IReadOnlyList<string> Projects, IReadOnlyDictio
     /// <summary>How many projects at the front must finish before the others start, for the file shown.</summary>
     public int First { get; init; }
 
+    /// <summary>Whether the host builds in its own process alone, as another host's MSBuild reached no node it started.</summary>
+    public bool Alone { get; init; }
+
     /// <summary>The global properties some projects take beyond <see cref="Properties"/>, by path: the configuration and
     /// platform a build gives each.</summary>
     public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? Each { get; init; }
 }
 
-public sealed record BuildDone(int Built, double Seconds);
+public sealed record BuildDone(int Built, double Seconds, NodeReach Nodes = NodeReach.Reached);
+
+/// <summary>Whether MSBuild reaches the nodes it starts, the processes that build projects beside each other.</summary>
+public enum NodeReach
+{
+    /// <summary>As far as the host knows: none it started was out of reach.</summary>
+    Reached,
+
+    /// <summary>One it started was not, for a reason the host does not know.</summary>
+    Unreached,
+
+    /// <summary>One it started was not, as it runs with other rights than the host's.</summary>
+    OtherRights,
+
+    /// <summary>One it started was not, as the system lets the host open no pipe made for its user alone, not even its own:
+    /// it runs with restricted rights, as in a sandbox.</summary>
+    Restricted,
+}
 
 /// <summary>A project's design-time builds as Roslyn's server takes them (a JSON array of its ProjectFileInfo, one a target
 /// framework, carried as its bytes), what they read (the project file, its imports outside the SDK and package folders and those it would import

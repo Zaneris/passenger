@@ -106,7 +106,7 @@ public sealed class Server(Replies replies, HostReady ready)
             Interlocked.Increment(ref count);
             replies.Partial(id, built);
         }, cancel);
-        return new BuildDone(count, Stopwatch.GetElapsedTime(began).TotalSeconds);
+        return new BuildDone(count, Stopwatch.GetElapsedTime(began).TotalSeconds, DesignTimeBuilds.Reach);
     }
 
     /// <summary>Held until cancelled, which answers the request as cancelled.</summary>

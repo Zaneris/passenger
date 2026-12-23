@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.IO.Pipes;
+using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Build.Evaluation;
@@ -60,6 +62,12 @@ internal static class DesignTimeBuilds
     private static TaskCompletionSource unheld = Completed();
     private static TaskCompletionSource idle = Completed();
 
+    private static volatile NodeReach reach;
+
+    /// <summary>Whether MSBuild reaches the nodes it starts here. Once it did not, each session builds in the host's own
+    /// process alone, one project at a time, for as long as the host lives.</summary>
+    public static NodeReach Reach => reach;
+
     /// <summary>Builds the projects asked, handing each over as it is built. Cancelled, it starts no other project and
     /// cancels the builds running, so the session ends at once for the next request's.</summary>
     public static async Task Run(BuildParams asked, Action<BuiltProject> built, CancellationToken cancel)
@@ -70,7 +78,8 @@ internal static class DesignTimeBuilds
         }
     }
 
-    /// <summary>Returns the projects left for another session only when another window needs its turn.</summary>
+    /// <summary>Returns the projects left for another session: where another window needs its turn, or where MSBuild reached
+    /// no node it started, whose end ends every build of the session (<see cref="Reach"/>).</summary>
     private static async Task<BuildParams?> RunSession(
         BuildParams asked,
         Action<BuiltProject> built,
@@ -98,51 +107,66 @@ internal static class DesignTimeBuilds
             BuildParameters parameters = new(collection)
             {
                 EnableNodeReuse = false,
-                MaxNodeCount = Math.Max(Environment.ProcessorCount / 2, 1),
+                MaxNodeCount = asked.Alone || reach != NodeReach.Reached ? 1 : Math.Max(Environment.ProcessorCount / 2, 1),
                 Loggers = [diagnostics],
             };
             EvaluationContext context = EvaluationContext.Create(EvaluationContext.SharingPolicy.Shared);
             HashSet<(int Id, long Began)> before = SessionProcesses.Running();
+            using Nodes nodes = new(parameters, cancel);
+            ConcurrentDictionary<string, bool> landed = new(StringComparer.Ordinal);
             BuildManager.DefaultBuildManager.BeginBuild(parameters);
             HostLog.Building(diagnostics.Writing);
             try
             {
-                using CancellationTokenRegistration stopping = cancel.Register(BuildManager.DefaultBuildManager.CancelAllSubmissions);
+                using CancellationTokenRegistration stopping = nodes.Stopping.Register(BuildManager.DefaultBuildManager.CancelAllSubmissions);
                 if (asked.First > 0 && asked.First < asked.Projects.Count)
                 {
                     await BuildAll(asked.Projects.Take(asked.First)).ConfigureAwait(false);
                     // Reuse the nodes unless that would hold another window behind the whole solution.
-                    if (Volatile.Read(ref waiting) > 0)
+                    if (!nodes.Unreached && Volatile.Read(ref waiting) > 0)
                     {
                         return asked with { Projects = [.. asked.Projects.Skip(asked.First)], First = 0 };
                     }
-                    await BuildAll(asked.Projects.Skip(asked.First)).ConfigureAwait(false);
+                    if (!nodes.Unreached)
+                    {
+                        await BuildAll(asked.Projects.Skip(asked.First)).ConfigureAwait(false);
+                    }
                 }
                 else
                 {
                     await BuildAll(asked.Projects).ConfigureAwait(false);
                 }
-                return null;
+                return nodes.Unreached ? Unlanded() : null;
 
                 Task BuildAll(IEnumerable<string> projects) => Parallel.ForEachAsync(
                     projects,
-                    new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount, CancellationToken = cancel },
-                    async (path, _) => built(await Build(
-                        path,
-                        collection,
-                        context,
-                        Own(path),
-                        diagnostics,
-                        cancel).ConfigureAwait(false)));
+                    new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount, CancellationToken = nodes.Stopping },
+                    async (path, _) =>
+                    {
+                        BuiltProject project = await Build(path, collection, context, Own(path), diagnostics, nodes).ConfigureAwait(false);
+                        // One the session's end took with it is built by the next.
+                        if (!nodes.Unreached)
+                        {
+                            landed[path] = true;
+                            built(project);
+                        }
+                    });
+            }
+            catch (OperationCanceledException) when (nodes.Unreached && !cancel.IsCancellationRequested)
+            {
+                return Unlanded();
             }
             finally
             {
                 HostLog.Building(null);
-                BuildManager.DefaultBuildManager.EndBuild();
-                // A referenced project's output or a file changed before the next request: nothing of this one is reused.
-                BuildManager.DefaultBuildManager.ResetCaches();
-                SessionProcesses.WaitOut(before);
+                End(before, nodes);
             }
+
+            BuildParams Unlanded() => asked with
+            {
+                Projects = [.. asked.Projects.Where(p => !landed.ContainsKey(p))],
+                First = asked.Projects.Take(asked.First).Count(p => !landed.ContainsKey(p)),
+            };
 
             Dictionary<string, string> Own(string path) => asked.Each?.ContainsKey(path) == true
                 ? new(HostProperties.Of(global, asked.Each, path), StringComparer.OrdinalIgnoreCase) : global;
@@ -151,6 +175,89 @@ internal static class DesignTimeBuilds
         {
             Session.Release();
         }
+    }
+
+    /// <summary>Ends MSBuild's session, with nothing of it left for the next and no process it started
+    /// (<see cref="SessionProcesses"/>), whatever MSBuild ends it with.</summary>
+    private static void End(HashSet<(int Id, long Began)> before, Nodes nodes)
+    {
+        try
+        {
+            BuildManager.DefaultBuildManager.EndBuild();
+        }
+        catch (BuildAbortedException) when (nodes.Unreached)
+        {
+            // Said once more, where the session's builds have said it.
+        }
+        finally
+        {
+            // A referenced project's output or a file changed before the next request: nothing of this one is reused.
+            BuildManager.DefaultBuildManager.ResetCaches();
+            if (SessionProcesses.WaitOut(before, nodes.Unreached) && reach == NodeReach.Unreached)
+            {
+                reach = NodeReach.OtherRights;
+                HostLog.Write("The processes MSBuild did not reach run with other rights than this one");
+            }
+        }
+    }
+
+    /// <summary>A session's nodes. One MSBuild started and could not reach ends the session's builds, which MSBuild would else
+    /// leave waiting for ever where they come after that one, and each session from then on does without
+    /// (<see cref="Reach"/>).</summary>
+    private sealed class Nodes(BuildParameters parameters, CancellationToken cancel) : IDisposable
+    {
+        private readonly CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        private int unreached;
+
+        /// <summary>Cancelled as the session's request is, and once a node was not reached.</summary>
+        public CancellationToken Stopping => stop.Token;
+
+        /// <summary>Whether MSBuild could not reach a node it started for the session.</summary>
+        public bool Unreached => Volatile.Read(ref unreached) != 0;
+
+        /// <summary>A build of the session ended, with what MSBuild ended it where it threw: a node not reached is told by the
+        /// program MSBuild names as the one it started, which its words name in every language.</summary>
+        public void Ended(Exception? thrown)
+        {
+            if (parameters.MaxNodeCount > 1 && thrown is not null && thrown.Message.Contains(parameters.NodeExeLocation, StringComparison.Ordinal)
+                && Interlocked.Exchange(ref unreached, 1) == 0)
+            {
+                // Before anything that may fail: the next session is one without nodes, or it would end as this one did.
+                reach = NodeReach.Unreached;
+                if (!OpensOwnPipe())
+                {
+                    reach = NodeReach.Restricted;
+                }
+                HostLog.Write("MSBuild reached none of the processes it started to build projects beside each other"
+                    + (reach == NodeReach.Restricted ? ", as this process runs with restricted rights: the system lets it open no pipe made for its user alone, not even its own" : string.Empty)
+                    + $". Design-time builds run in this process alone from now on, one at a time: {thrown.Message}");
+                stop.Cancel();
+            }
+        }
+
+        /// <summary>Whether this process opens a pipe it made as MSBuild's nodes make theirs (off Windows a socket in /tmp).</summary>
+        private static bool OpensOwnPipe()
+        {
+            string name = $"{(OperatingSystem.IsWindows() ? string.Empty : "/tmp/")}passenger-host-{Guid.NewGuid():N}";
+            try
+            {
+                using NamedPipeServerStream made = new(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                using NamedPipeClientStream opened = new(".", name, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                opened.Connect(TimeSpan.FromSeconds(1));
+                return true;
+            }
+            catch (Exception refused) when (refused is UnauthorizedAccessException or SocketException { SocketErrorCode: SocketError.AccessDenied })
+            {
+                return false;
+            }
+            catch (Exception failed) when (failed is IOException or SocketException or TimeoutException)
+            {
+                // Not opened for a reason of its own, which says nothing of rights.
+                return true;
+            }
+        }
+
+        public void Dispose() => stop.Dispose();
     }
 
     /// <summary>Holds XAML-generating design-time builds off for a build of the IDE's own until <paramref name="release"/>
@@ -237,7 +344,7 @@ internal static class DesignTimeBuilds
     }
 
     private static async Task<BuiltProject> Build(string path, ProjectCollection collection, EvaluationContext context, Dictionary<string, string> global, DiagnosticLogger diagnostics,
-        CancellationToken cancel)
+        Nodes nodes)
     {
         long began = DateTime.UtcNow.Ticks;
         Stamp file = Stamps.Project(path);
@@ -278,7 +385,7 @@ internal static class DesignTimeBuilds
                 .Select(Stamps.File)];
             foreach (Project project in each)
             {
-                (ProjectInstance instance, IReadOnlyList<BuildDiagnostic> logged, string? ended) = await BuildAsync(path, project, diagnostics, cancel).ConfigureAwait(false);
+                (ProjectInstance instance, IReadOnlyList<BuildDiagnostic> logged, string? ended) = await BuildAsync(path, project, diagnostics, nodes).ConfigureAwait(false);
                 said.AddRange(logged.Where(d => !said.Contains(d)));
                 // A .resx whose class the build wrote has it written again as it changes.
                 looked.AddRange(StronglyTyped(instance).Select(r => Stamps.File(PathOf(r, directory))));
@@ -320,7 +427,7 @@ internal static class DesignTimeBuilds
     /// WPF's runs as a build runs it, after the references and before Compile's own targets, so it reads what a build's read
     /// and leaves a build's output up to date. One that generates XAML's output (<see cref="Generating"/>) or a class takes
     /// its turn with the IDE's own builds (<see cref="HoldAsync"/>).</summary>
-    private static async Task<(ProjectInstance Built, IReadOnlyList<BuildDiagnostic> Logged, string? Ended)> BuildAsync(string path, Project project, DiagnosticLogger diagnostics, CancellationToken cancel)
+    private static async Task<(ProjectInstance Built, IReadOnlyList<BuildDiagnostic> Logged, string? Ended)> BuildAsync(string path, Project project, DiagnosticLogger diagnostics, Nodes nodes)
     {
         ProjectInstance instance = project.CreateProjectInstance();
         if (!instance.Targets.ContainsKey(MSBuildNames.Compile) || !instance.Targets.ContainsKey(MSBuildNames.CoreCompile))
@@ -334,7 +441,7 @@ internal static class DesignTimeBuilds
             .. typed ? [MSBuildNames.PrepareResourceNames, MSBuildNames.ResGen] : (string[])[],
             MSBuildNames.Compile, MSBuildNames.CoreCompile,
         ];
-        using IDisposable? turn = typed || Generating.Any(instance.Targets.ContainsKey) ? await TurnAsync(project.FullPath, cancel).ConfigureAwait(false) : null;
+        using IDisposable? turn = typed || Generating.Any(instance.Targets.ContainsKey) ? await TurnAsync(project.FullPath, nodes.Stopping).ConfigureAwait(false) : null;
         // A program's project, and those of the programs it references, are in this process's memory alone: no other node has them.
         HostServices? inMemory = null;
         if (ProgramFiles.IsProgram(path))
@@ -358,6 +465,7 @@ internal static class DesignTimeBuilds
             }
         }, null);
         BuildResult result = await done.Task.ConfigureAwait(false);
+        nodes.Ended(result.Exception);
         string? ended = diagnostics.Ended(submission.SubmissionId) ?? (result.Exception is { } thrown ? $"MSBuild ended the build ({thrown.Message.TrimEnd('.')})" : null);
         return (result.ProjectStateAfterBuild ?? instance, diagnostics.Take(submission.SubmissionId), ended);
     }

@@ -371,7 +371,8 @@ pointer's "never" is a rule.
 - `Passenger.Host`: MSBuild in a process per SDK and global.json (`ProjectHosts`, `DesignTimeBuilds`): a design-time
   build's global properties reach every build it runs, so never `UseAppHost=false`; a load problem crosses the server
   only through `ProjectDiagnostic.Logged`/`Read`; `hold` keeps design-time builds off while Passenger builds; a stale
-  analyzer project's build is offered, never run (`AnalyzerBuilds.Stale`); file-based programs `ProgramFiles`.
+  analyzer project's build is offered, never run (`AnalyzerBuilds.Stale`); file-based programs `ProgramFiles`; whether
+  MSBuild reaches its nodes is `ProjectHosts.Nodes`, a round's left nodes ended only by `SessionProcesses`.
 - `Passenger.Vcs`, `Passenger.Workspace`, `Passenger.Packages`: UI-free. Text edited in place: `JsonText`, `TomlTables`,
   `YamlScalars`, `CSharpLiterals`. Every git call but a clone goes through `Git.RunAsync<T>`, paths on git's input,
   never its command line; git in a folder that is gone answers `Git.Gone`, never "git is not installed"; git's questions

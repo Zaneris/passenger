@@ -39,5 +39,8 @@ public static class HiddenBanner
     /// <summary>The banner naming the solution above a folder, by the folder and the solution.</summary>
     public const string SolutionAbove = "solutionAbove";
 
+    /// <summary>The banner saying MSBuild reaches no node it starts, by what it says of why, in English.</summary>
+    public const string Nodes = "nodes";
+
     public static string Key(string banner, string said) => $"{banner}:{said}";
 }

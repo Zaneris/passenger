@@ -13,6 +13,9 @@ public static class MSBuildNames
     /// salt.</summary>
     public const string NodeHandshakeSalt = "MSBUILDNODEHANDSHAKESALT";
 
+    /// <summary>How long a node waits for the build that started it to connect, in milliseconds; 15 minutes where unset.</summary>
+    public const string NodeConnectionTimeout = "MSBUILDNODECONNECTIONTIMEOUT";
+
     /// <summary>"0" keeps a build out of MSBuild's server, by MSBuild's own switch.</summary>
     public const string UseServer = "MSBUILDUSESERVER";
 

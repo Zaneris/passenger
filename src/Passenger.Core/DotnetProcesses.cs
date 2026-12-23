@@ -181,7 +181,7 @@ public static partial class DotnetProcesses
         {
             // .NET's HasExited takes a process Windows will not open for one that has ended.
             using SafeProcessHandle process = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation | Kernel32.Synchronize, false, (uint)id);
-            return process.IsInvalid ? Marshal.GetLastPInvokeError() == AccessDenied : Kernel32.WaitForSingleObject(process, 0) == WaitTimeout;
+            return process.IsInvalid ? Marshal.GetLastPInvokeError() == Kernel32.AccessDenied : Kernel32.WaitForSingleObject(process, 0) == WaitTimeout;
         }
         try
         {
@@ -762,7 +762,7 @@ public static partial class DotnetProcesses
                     continue;
                 }
                 if (Kernel32.ExecutableOf(opened) is { } program
-                    && RemoteShells.Runs([program, .. DotnetProcess.Words(WindowsCommandLine(opened) ?? string.Empty).Skip(1)]))
+                    && RemoteShells.Runs([program, .. DotnetProcess.Words(Kernel32.CommandLineOf(opened) ?? string.Empty).Skip(1)]))
                 {
                     return true;
                 }
@@ -1240,10 +1240,7 @@ public static partial class DotnetProcesses
 
     // Windows: the process opened for limited queries, which a process of another user allows unless it is protected.
 
-    private const uint TokenQuery = 0x0008;
-    private const int AccessDenied = 5;
     private const uint WaitTimeout = 0x102;
-    private const int ProcessCommandLineInformation = 60;
 
     /// <summary>A process's parent, where it began no later than the process (<see cref="Kernel32.BeganUnder"/>).</summary>
     private static int? ParentWindows(int id)
@@ -1276,7 +1273,7 @@ public static partial class DotnetProcesses
         string? executable = Kernel32.ExecutableOf(process);
         string name = executable is not null ? Path.GetFileName(executable) : string.Create(CultureInfo.InvariantCulture, $"{id}");
         (string user, bool mine) = Owner(process);
-        return new DotnetProcess(id, name, WindowsCommandLine(process) ?? string.Empty, user, mine) { ExecutablePath = executable };
+        return new DotnetProcess(id, name, Kernel32.CommandLineOf(process) ?? string.Empty, user, mine) { ExecutablePath = executable };
     }
 
     /// <summary>Whether a process runs as a 32-bit program on 64-bit Windows (an x86 program's apphost, or the x86 dotnet);
@@ -1291,33 +1288,9 @@ public static partial class DotnetProcesses
         return !process.IsInvalid && Kernel32.Runs32Bit(process) == true;
     }
 
-    /// <summary>The command line as the program was given it (NtQueryInformationProcess, Windows 8.1 on): a UNICODE_STRING
-    /// pointing into the buffer after it.</summary>
-    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static unsafe string? WindowsCommandLine(SafeProcessHandle process)
-    {
-        uint needed = 0;
-        _ = Kernel32.NtQueryInformationProcess(process, ProcessCommandLineInformation, null, 0, &needed);
-        if (needed == 0)
-        {
-            return null;
-        }
-        byte[] buffer = new byte[needed];
-        fixed (byte* into = buffer)
-        {
-            if (Kernel32.NtQueryInformationProcess(process, ProcessCommandLineInformation, into, needed, &needed) != 0)
-            {
-                return null;
-            }
-            ushort bytes = *(ushort*)into;
-            char* text = *(char**)(into + IntPtr.Size);
-            return text is null ? null : new string(text, 0, bytes / sizeof(char));
-        }
-    }
-
     private static (string User, bool Mine) Owner(SafeProcessHandle process)
     {
-        if (!OperatingSystem.IsWindows() || !OpenProcessToken(process, TokenQuery, out SafeAccessTokenHandle token))
+        if (!OperatingSystem.IsWindows() || !Kernel32.OpenProcessToken(process, Kernel32.TokenQuery, out SafeAccessTokenHandle token))
         {
             return (string.Empty, false);
         }
@@ -1353,8 +1326,4 @@ public static partial class DotnetProcesses
     [LibraryImport("dbghelp.dll", EntryPoint = "MiniDumpWriteDump", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool MiniDumpWriteDump(SafeProcessHandle process, uint id, SafeFileHandle file, uint type, IntPtr exception, IntPtr stream, IntPtr callback);
-
-    [LibraryImport("advapi32.dll", EntryPoint = "OpenProcessToken")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool OpenProcessToken(SafeProcessHandle process, uint access, out SafeAccessTokenHandle token);
 }

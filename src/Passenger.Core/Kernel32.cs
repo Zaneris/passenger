@@ -1,11 +1,12 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 
 namespace Passenger.Core;
 
-/// <summary>Windows' calls that more than one place makes, each declared once (kernel32's, and ntdll's beneath it), and
+/// <summary>Windows' calls that more than one place makes, each declared once (kernel32's, ntdll's beneath it and advapi32's), and
 /// what a process says of itself through them. Those that set the last error say it through
 /// <see cref="Marshal.GetLastPInvokeError"/>.</summary>
 [SupportedOSPlatform("windows")]
@@ -20,6 +21,9 @@ public static partial class Kernel32
     /// <summary>OpenProcess's SYNCHRONIZE, to wait for the process.</summary>
     public const uint Synchronize = 0x100000;
 
+    /// <summary>OpenProcessToken's TOKEN_QUERY.</summary>
+    public const uint TokenQuery = 0x0008;
+
     /// <summary>GetStdHandle's and SetStdHandle's STD_INPUT_HANDLE, STD_OUTPUT_HANDLE and STD_ERROR_HANDLE.</summary>
     public const int StdInputHandle = -10;
     public const int StdOutputHandle = -11;
@@ -33,6 +37,12 @@ public static partial class Kernel32
 
     /// <summary>NtQueryInformationProcess's ProcessBasicInformation.</summary>
     private const int ProcessBasicInformation = 0;
+
+    /// <summary>NtQueryInformationProcess's ProcessCommandLineInformation.</summary>
+    private const int ProcessCommandLineInformation = 60;
+
+    /// <summary>ERROR_ACCESS_DENIED.</summary>
+    public const int AccessDenied = 5;
 
     /// <summary>TH32CS_SNAPPROCESS.</summary>
     private const uint SnapProcesses = 0x2;
@@ -125,6 +135,46 @@ public static partial class Kernel32
         return QueryFullProcessImageName(process, 0, buffer, &length) ? new string(buffer, 0, (int)length) : null;
     }
 
+    /// <summary>Whether a process has other rights than this one, as a pipe made for its user alone tells them: what it makes
+    /// belongs to another owner (an elevated process's to the administrators), or its token is kept from this process. False
+    /// where Windows says neither, the process gone.</summary>
+    public static bool HasOtherRights(SafeProcessHandle process)
+    {
+        if (!OpenProcessToken(process, TokenQuery, out SafeAccessTokenHandle token))
+        {
+            return Marshal.GetLastPInvokeError() == AccessDenied;
+        }
+        using (token)
+        {
+            using WindowsIdentity its = new(token.DangerousGetHandle());
+            using WindowsIdentity own = WindowsIdentity.GetCurrent();
+            return its.Owner != own.Owner;
+        }
+    }
+
+    /// <summary>The command line as the program was given it (NtQueryInformationProcess, Windows 8.1 on): a UNICODE_STRING
+    /// pointing into the buffer after it.</summary>
+    public static unsafe string? CommandLineOf(SafeProcessHandle process)
+    {
+        uint needed = 0;
+        _ = NtQueryInformationProcess(process, ProcessCommandLineInformation, null, 0, &needed);
+        if (needed == 0)
+        {
+            return null;
+        }
+        byte[] buffer = new byte[needed];
+        fixed (byte* into = buffer)
+        {
+            if (NtQueryInformationProcess(process, ProcessCommandLineInformation, into, needed, &needed) != 0)
+            {
+                return null;
+            }
+            ushort bytes = *(ushort*)into;
+            char* text = *(char**)(into + IntPtr.Size);
+            return text is null ? null : new string(text, 0, bytes / sizeof(char));
+        }
+    }
+
     [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static unsafe partial bool QueryFullProcessImageName(SafeProcessHandle process, uint flags, char* name, uint* size);
@@ -136,12 +186,23 @@ public static partial class Kernel32
     [LibraryImport("kernel32.dll", EntryPoint = "OpenProcess", SetLastError = true)]
     public static partial SafeProcessHandle OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint id);
 
+    /// <summary>The exit code a process Passenger ends is given, as .NET's own kill gives it.</summary>
+    public const int Killed = -1;
+
+    [LibraryImport("kernel32.dll", EntryPoint = "TerminateProcess")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool TerminateProcess(SafeProcessHandle process, int exitCode);
+
     [LibraryImport("kernel32.dll", EntryPoint = "WaitForSingleObject")]
     public static partial uint WaitForSingleObject(SafeProcessHandle process, uint milliseconds);
 
     [LibraryImport("kernel32.dll", EntryPoint = "GetProcessTimes")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetProcessTimes(SafeProcessHandle process, out long creation, out long exit, out long kernel, out long user);
+
+    [LibraryImport("advapi32.dll", EntryPoint = "OpenProcessToken", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool OpenProcessToken(SafeProcessHandle process, uint access, out SafeAccessTokenHandle token);
 
     [LibraryImport("ntdll.dll", EntryPoint = "NtQueryInformationProcess")]
     public static unsafe partial int NtQueryInformationProcess(SafeProcessHandle process, int kind, byte* information, uint length, uint* returned);
