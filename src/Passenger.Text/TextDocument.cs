@@ -81,8 +81,11 @@ public sealed class TextDocument
     /// version, so the document reads as unmodified again.</summary>
     private long savedAt;
 
-    public TextDocument(string text = "")
+    /// <param name="text">The text as loaded.</param>
+    /// <param name="version">Where the count of its changes begins (<see cref="Version"/>).</param>
+    public TextDocument(string text = "", int version = 0)
     {
+        Version = version;
         Snapshot = TextSnapshot.From(text);
         saved = Snapshot;
         LineEnding = DetectLineEnding(text);

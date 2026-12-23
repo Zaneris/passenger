@@ -40,8 +40,11 @@ public sealed record ServerStart(ProcessStartInfo? Process, string Folder, strin
 /// so each push is told the version it answers as it arrives (<see cref="LspDocument.Pushed"/>): each text that changed, in
 /// order (<see cref="EachText"/>, the Dockerfile server's), or the latest once it has rested <see cref="Rest"/> (a debounce,
 /// YAML's and TypeScript's), one before answering no text known, but a clean one where the server then pushes nothing for a
-/// clean text (<see cref="QuietWhenClean"/>, TypeScript's); else (<see cref="Latest"/>) the latest sent.</summary>
-public sealed record PushPace(bool EachText, TimeSpan Rest, bool QuietWhenClean = false)
+/// clean text (<see cref="QuietWhenClean"/>, TypeScript's); else (<see cref="Latest"/>) the latest sent. One that names
+/// each push's version, pushes several for a text as it finds more and says once it is done with it
+/// (<see cref="SaysWhenDone"/>, F#'s) has answered the text only then, is told each text whole, again where it says nothing
+/// of it, and of a save or a close alone.</summary>
+public sealed record PushPace(bool EachText, TimeSpan Rest, bool QuietWhenClean = false, bool SaysWhenDone = false)
 {
     public static readonly PushPace Latest = new(false, TimeSpan.Zero);
 }

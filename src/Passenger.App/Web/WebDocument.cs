@@ -257,6 +257,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
         this.native = native;
         Lsp = started.Open(document.Path, document.Text, LanguageId);
         Lsp.DiagnosticsPushed += OnPushed;
+        Lsp.Analyzed += OnAnalyzed;
         if (native is not null)
         {
             Lsp.Laying = cancel => Volatile.Read(ref laid) is { } layout ? native.TellAsync(started.Server, layout, cancel) : Task.CompletedTask;
@@ -340,6 +341,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
         if (Lsp is { } lsp)
         {
             lsp.DiagnosticsPushed -= OnPushed;
+            lsp.Analyzed -= OnAnalyzed;
             lsp.Dispose();
         }
         Lsp = null;
@@ -404,8 +406,8 @@ public sealed class WebDocument : IServerDocument, IDisposable
 
     /// <summary>A push from the server, on its thread: taken on the window's, if it answers the text as it stands (the
     /// version it answers told as it arrived, <see cref="LspDocument.Pushed"/>), which lets the file's checks go unless it
-    /// came sooner after the text than its server answers one (a clean push is shown for any text); one for a text typed
-    /// over leaves them held for the next.</summary>
+    /// came sooner after the text than its server answers one (a clean push is shown for any text) or its server says when it
+    /// is done with one (<see cref="OnAnalyzed"/>); one for a text typed over leaves them held for the next.</summary>
     private void OnPushed(object? sender, EventArgs e)
     {
         if (sender is LspDocument lsp)
@@ -419,7 +421,7 @@ public sealed class WebDocument : IServerDocument, IDisposable
                     if (version == document.Text.Version)
                     {
                         Show(pushed);
-                        if (Stopwatch.GetElapsedTime(sentAt, arrived) >= (session?.Pushes.Rest ?? TimeSpan.Zero))
+                        if (session?.Pushes.SaysWhenDone != true && Stopwatch.GetElapsedTime(sentAt, arrived) >= (session?.Pushes.Rest ?? TimeSpan.Zero))
                         {
                             PushLanded();
                         }
@@ -428,6 +430,16 @@ public sealed class WebDocument : IServerDocument, IDisposable
             });
         }
     }
+
+    /// <summary>The server is done with a version, on its thread: the file's checks are let go where it is the text's as it
+    /// stands, after the pushes before it are shown.</summary>
+    private void OnAnalyzed(object? sender, int version) => UiThread.Post(() =>
+    {
+        if (sender == Lsp && version == document.Text.Version)
+        {
+            PushLanded();
+        }
+    });
 
     private void Pull(TimeSpan delay)
     {

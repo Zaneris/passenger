@@ -31,6 +31,8 @@ public sealed class FSharpTests
             () => An_FSharp_file_of_a_folder_not_trusted_is_coloured_and_says_why_no_server_answers(window, folder));
         Flow.Step(nameof(Once_trusted_a_type_error_shows_as_it_is_typed_and_a_member_completes),
             () => Once_trusted_a_type_error_shows_as_it_is_typed_and_a_member_completes(window));
+        Flow.Step(nameof(A_save_between_two_keys_loses_neither_at_the_server), () => A_save_between_two_keys_loses_neither_at_the_server(window));
+        Flow.Step(nameof(A_file_closed_and_opened_again_shows_its_error), () => A_file_closed_and_opened_again_shows_its_error(window));
         Flow.Step(nameof(Go_to_Declaration_lands_in_the_library_and_a_rename_reaches_both_projects),
             () => Go_to_Declaration_lands_in_the_library_and_a_rename_reaches_both_projects(window, folder));
         Flow.Step(nameof(Reformat_Code_lays_a_line_out_through_the_folders_Fantomas), () => Reformat_Code_lays_a_line_out_through_the_folders_Fantomas(window));
@@ -72,6 +74,7 @@ public sealed class FSharpTests
         Marker error = program.Markers.First(m => m.Kind == MarkerKind.Error);
         Assert.Equal("\"text\"", editor.Document.Snapshot.GetText(error.Range.Start, error.Range.Length));
         Assert.Contains("string", error.Message, StringComparison.Ordinal);
+        Answered(program);
 
         editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.ToString().IndexOf("let broken", StringComparison.Ordinal), "let broken: int = \"text\"".Length, string.Empty)]);
         window.KeyTextInput("let first = Pricing");
@@ -82,6 +85,66 @@ public sealed class FSharpTests
         Ui.Press(window, "ENTER");
         Assert.Equal("let first = Pricing.total", editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line));
         Ui.WaitFor(() => !program.Markers.Any(m => m.Kind == MarkerKind.Error), () => $"no error left once the line is whole, among {Marks(program)}", Limits.Server);
+        Answered(program);
+    }
+
+    /// <summary>The server's answer for the text as it stands was taken as it came, where a wait for it given up leaves it
+    /// named as missing.</summary>
+    private static void Answered(OpenDocument document)
+    {
+        Ui.Settle();
+        Assert.True(document.Unanswered.Count == 0,
+            $"{Path.GetFileName(document.Path)} still lacks the answer of {string.Join(", ", document.Unanswered)}, though it marked the text: the file's check, and an agent's diagnostics, wait out their limit after every edit");
+    }
+
+    /// <summary>The server takes a save and the change sent with it in any order, and would go on with the text the save found: the
+    /// error after many such saves is still marked where it stands.</summary>
+    private static void A_save_between_two_keys_loses_neither_at_the_server(MainWindow window)
+    {
+        OpenDocument program = window.EditorArea.Active!;
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "let first = Pricing.total");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("let sum2 = ");
+        for (int round = 0; round < 12; round++)
+        {
+            window.KeyTextInput("1");
+            Ui.Run(window, AppActions.SaveAll, settle: false);
+            window.KeyTextInput("+");
+        }
+        window.KeyTextInput("\"text\"");
+        // F# marks the string and the plus before it.
+        string Marked() => string.Join(", ", program.Markers.Where(m => m.Kind == MarkerKind.Error).Select(m => editor.Document.Snapshot.GetText(m.Range.Start, m.Range.Length)));
+        Ui.WaitFor(() => Marked() == "+, \"text\"", () => $"the string added to the numbers marked, where the marks stand on [{Marked()}]", Limits.Server);
+        Answered(program);
+        string added = "\nlet sum2 = " + string.Concat(Enumerable.Repeat("1+", 12)) + "\"text\"";
+        editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.ToString().IndexOf(added, StringComparison.Ordinal), added.Length, string.Empty)]);
+        Ui.WaitFor(() => Marked().Length == 0, () => $"no error left once its line is gone, among {Marks(program)}", Limits.Server);
+    }
+
+    /// <summary>The server takes a save, a close and an open in any order and says nothing of a version lower than the last it had,
+    /// so either would leave the file opened again unmarked.</summary>
+    private static void A_file_closed_and_opened_again_shows_its_error(MainWindow window)
+    {
+        OpenDocument first = window.EditorArea.Active!;
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "let first = Pricing.total");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("let again: int = \"text\"");
+        Ui.WaitFor(() => first.Markers.Any(m => m.Kind == MarkerKind.Error), () => $"the type error typed, among {Marks(first)}", Limits.Server);
+        Ui.Run(window, AppActions.SaveAll);
+        Assert.True(window.EditorArea.Close(first));
+        Ui.Settle();
+        Assert.Null(window.OpenFile(first.Path));
+        OpenDocument program = window.EditorArea.Active!;
+        Assert.NotSame(first, program);
+        Ui.WaitFor(() => program.Markers.Any(m => m.Kind == MarkerKind.Error),
+            () => $"the error of the file opened again, which the server found at a version it takes as later than the last, among {Marks(program)}", Limits.Server);
+        Answered(program);
+        editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        editor.ApplyEdits([new TextEdit(editor.Document.Snapshot.ToString().IndexOf("\nlet again", StringComparison.Ordinal), "\nlet again: int = \"text\"".Length, string.Empty)]);
+        Ui.WaitFor(() => !program.Markers.Any(m => m.Kind == MarkerKind.Error), () => $"no error left once its line is gone, among {Marks(program)}", Limits.Server);
     }
 
     private static void Go_to_Declaration_lands_in_the_library_and_a_rename_reaches_both_projects(MainWindow window, string folder)

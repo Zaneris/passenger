@@ -32,6 +32,12 @@ public sealed class McpFSharpTests : McpRig
         JsonElement place = Assert.Single(declared.EnumerateArray());
         Assert.Equal((Path.Combine("Lib", "Pricing.fs"), 6, 9), (place.GetProperty("path").GetString(), place.GetProperty("line").GetInt32(), place.GetProperty("column").GetInt32()));
 
+        // An edit is answered as it stands, by the server's own word that it is done with it, not once a wait for it is given up.
+        await Call(client, McpTools.Edit, new() { ["path"] = Path.Combine("App", "Program.fs"), ["oldText"] = "let broken: int = \"text\"", ["newText"] = "let mended = 1\nlet worse: bool = \"text\"" });
+        JsonElement[] edited = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = Path.Combine("App", "Program.fs") })).EnumerateArray()];
+        Assert.Equal([7], edited.Where(found => found.GetProperty("severity").GetString() == "error").Select(found => found.GetProperty("line").GetInt32()));
+        Assert.DoesNotContain(edited, found => found.GetProperty("line").GetInt32() == 1);
+
         CallToolResult unloaded = await Result(client, McpTools.Diagnostics, new() { ["path"] = Path.Combine("Broken", "Tool.fs") });
         Assert.True(unloaded.IsError == true && Text(unloaded).Contains("The F# language server could not load Broken", StringComparison.Ordinal)
             && Text(unloaded).Contains("so it checks none of its files, Tool.fs among them", StringComparison.Ordinal),

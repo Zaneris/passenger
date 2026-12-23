@@ -41,7 +41,8 @@ internal static class FSharpServer
         ServerStart start = new(process, folder, logFolder, ClientCapabilities.Web, settings)
         {
             Configuration = section => section is null or "FSharp" ? settings : null,
-            Pushes = new PushPace(EachText: false, TimeSpan.FromMilliseconds(200)),
+            // Its first push for a text may hold what it parsed alone, none of the type errors that follow.
+            Pushes = new PushPace(EachText: false, TimeSpan.Zero, SaysWhenDone: true),
         };
         LanguageSession session = await LanguageSession.StartAsync(start, cancel);
         try

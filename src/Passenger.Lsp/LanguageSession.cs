@@ -17,6 +17,7 @@ public sealed class LanguageSession : IAsyncDisposable, IDocumentHost
         Server = server;
         Pushes = pushes;
         server.DiagnosticsPublished += OnPublished;
+        server.DocumentAnalyzed += OnAnalyzed;
     }
 
     public LanguageServer Server { get; }
@@ -62,14 +63,17 @@ public sealed class LanguageSession : IAsyncDisposable, IDocumentHost
     /// <summary>VS Code's servers are asked (they say <c>diagnosticProvider</c>); TypeScript's sends them as it finds them.</summary>
     bool IDocumentHost.PullsDiagnostics => Server.Provides("diagnosticProvider");
 
-    private void OnPublished(object? sender, PublishDiagnosticsParams published)
+    private void OnPublished(object? sender, PublishDiagnosticsParams published) => Named(published.Uri)?.Publish(published);
+
+    private void OnAnalyzed(object? sender, VersionedTextDocumentIdentifier done) => Named(done.Uri)?.Done(done.Version);
+
+    /// <summary>The open document a message of the server's names.</summary>
+    private LspDocument? Named(string uri)
     {
-        LspDocument? document;
         lock (documents)
         {
-            documents.TryGetValue(DocumentUris.ToPath(published.Uri), out document);
+            return documents.GetValueOrDefault(DocumentUris.ToPath(uri));
         }
-        document?.Publish(published);
     }
 
     /// <summary>Closes the documents, on the caller's thread as they are its, then ends the server without holding it.</summary>
@@ -85,6 +89,7 @@ public sealed class LanguageSession : IAsyncDisposable, IDocumentHost
             document.Dispose();
         }
         Server.DiagnosticsPublished -= OnPublished;
+        Server.DocumentAnalyzed -= OnAnalyzed;
         await Server.DisposeAsync().ConfigureAwait(false);
     }
 }

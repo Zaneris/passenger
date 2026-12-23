@@ -405,6 +405,10 @@ public sealed class LanguageServer : IAsyncDisposable
     /// TypeScript's); raised on any thread.</summary>
     public event EventHandler<PublishDiagnosticsParams>? DiagnosticsPublished;
 
+    /// <summary>The server is done with a version of a document, its diagnostics all pushed
+    /// (<see cref="PushPace.SaysWhenDone"/>); raised on any thread, after the pushes that came before.</summary>
+    public event EventHandler<VersionedTextDocumentIdentifier>? DocumentAnalyzed;
+
     /// <summary>A message of the server's own beyond the protocol (ESLint's <c>eslint/status</c>, <c>eslint/noLibrary</c>,
     /// <c>eslint/noConfig</c>, <c>eslint/probeFailed</c>, <c>eslint/openDoc</c>): a request among them is answered at once
     /// with nothing. Raised on any thread.</summary>
@@ -1226,7 +1230,11 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>Sends a notification whose parameters are made and written off the caller's thread (a document's whole text
     /// as it opens), in its place among the sends all the same: whatever is sent after it, from any thread, goes after it.
     /// Dropped as <see cref="Notify"/> drops one the server can no longer take.</summary>
-    internal void NotifyApart(string method, Func<object> parameters)
+    internal void NotifyApart(string method, Func<object> parameters) =>
+        TakeTurn(method, () => NotifyOrDropAsync(method, parameters(), ownTurn: true));
+
+    /// <summary>Makes a send of a notification's in its turn, off the caller's thread, the turn over once it ends.</summary>
+    private void TakeTurn(string method, Func<Task> send)
     {
         Changing(method);
         Task sent;
@@ -1236,10 +1244,61 @@ public sealed class LanguageServer : IAsyncDisposable
             turn = sent = BackgroundWork.Run(async () =>
             {
                 await before.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-                await NotifyOrDropAsync(method, parameters(), ownTurn: true).ConfigureAwait(false);
+                await send().ConfigureAwait(false);
             });
         }
         UnawaitedWork.Observe(sent);
+    }
+
+    /// <summary>How long a document's save or close sent alone waits for the server's word on what came before it, and what
+    /// follows it for its word on it: longer than it takes to begin on a message, not on a whole check of a long file.</summary>
+    private static readonly TimeSpan AloneWithin = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>The version of each document the server last said it is done with (<see cref="DocumentAnalyzed"/>), by its path.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> doneWith = new(PathNames.Comparer);
+
+    /// <summary>Whether the server last said it is done with this version of a document.</summary>
+    internal bool IsDoneWith(string uri, int version) => doneWith.TryGetValue(DocumentUris.ToPath(uri), out int done) && done == version;
+
+    /// <summary>Sends a document's save or close alone: once the server is done with its version last sent, and with what is sent
+    /// after waiting until it is done with this too, each for <see cref="AloneWithin"/> at most. A server that takes messages
+    /// sent together in any order (F#'s) else puts back the text a save or a close found over a change that came with it.</summary>
+    internal void NotifyAlone(string method, object parameters, string uri, int version) => TakeTurn(method, async () =>
+    {
+        string path = DocumentUris.ToPath(uri);
+        await DoneAsync(path, version, null).ConfigureAwait(false);
+        await DoneAsync(path, null, () => NotifyOrDropAsync(method, parameters, ownTurn: true)).ConfigureAwait(false);
+    });
+
+    /// <summary>Waits until the server is done with a version of a document, or, with none given, makes a send and waits for its
+    /// next word on the document whatever its version; <see cref="AloneWithin"/> at most.</summary>
+    private async Task DoneAsync(string path, int? version, Func<Task>? send)
+    {
+        TaskCompletionSource said = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Said(object? sender, VersionedTextDocumentIdentifier done)
+        {
+            if ((version is null || done.Version == version) && PathNames.Same(DocumentUris.ToPath(done.Uri), path))
+            {
+                said.TrySetResult();
+            }
+        }
+        DocumentAnalyzed += Said;
+        try
+        {
+            if (send is not null)
+            {
+                await send().ConfigureAwait(false);
+            }
+            // One being ended is waited on for nothing, so a folder closes at once however many files were open.
+            if (!disposing && (version is null || !doneWith.TryGetValue(path, out int done) || done != version))
+            {
+                await Task.WhenAny(said.Task, Task.Delay(Waits.Of(AloneWithin))).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            DocumentAnalyzed -= Said;
+        }
     }
 
     /// <summary>A request made in its turn (<see cref="InTurn"/>): its own task, once it is made.</summary>
@@ -1430,6 +1489,15 @@ public sealed class LanguageServer : IAsyncDisposable
         : sent ? $"sent messages in the last {Durations.Said(over)}"
         : owed is not null ? $"waits on Passenger's answer to its {owed}"
         : null;
+
+    /// <summary>Whether the server did nothing over the stretch from now (<see cref="Working"/>), once it has passed.</summary>
+    internal async Task<bool> RestsAsync(TimeSpan over)
+    {
+        long since = Stopwatch.GetTimestamp();
+        TimeSpan used = ProcessorTime();
+        await Task.Delay(over).ConfigureAwait(false);
+        return Working(ProcessorTime() - used, Stopwatch.GetElapsedTime(since), messages.LastHeard > since, null) is null;
+    }
 
     private async Task AnswerAsync()
     {
@@ -1902,6 +1970,18 @@ public sealed class LanguageServer : IAsyncDisposable
                 case "error" when JsonMembers.Text(JsonMembers.Object(data, "AdditionalData"), "Project") is { } project:
                     owner.ProjectLoadSaid(project, new ServerProjectLoad(ServerProjectState.Failed, JsonMembers.Text(data, "Message")));
                     break;
+            }
+        }
+
+        /// <summary>F#'s word that it is done with a version of a document.</summary>
+        [JsonRpcMethod(LspMethods.FSharpDocumentAnalyzed)]
+        public void FSharpDocumentAnalyzed(JsonElement said)
+        {
+            if (Owner is { } owner && JsonMembers.Object(said, "textDocument") is { } document && JsonMembers.Text(document, "uri") is { } uri
+                && JsonMembers.Number(document, "version") is { } version)
+            {
+                owner.doneWith[DocumentUris.ToPath(uri)] = version;
+                owner.DocumentAnalyzed?.Invoke(owner, new VersionedTextDocumentIdentifier(uri, version));
             }
         }
 

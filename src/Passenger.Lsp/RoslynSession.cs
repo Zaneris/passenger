@@ -890,6 +890,12 @@ public sealed class LspDocument : IDisposable
         DiagnosticsPushed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>The server is done with a version of the text, every diagnostic it finds in it pushed
+    /// (<see cref="PushPace.SaysWhenDone"/>); raised on any thread, with the version.</summary>
+    public event EventHandler<int>? Analyzed;
+
+    internal void Done(int version) => Analyzed?.Invoke(this, version);
+
     /// <summary>The diagnostics the server last pushed and the version they answer (none for the text now before any came).</summary>
     public (IReadOnlyList<Diagnostic> Diagnostics, int Version) Pushed
     {
@@ -984,7 +990,21 @@ public sealed class LspDocument : IDisposable
     /// diagnostics is asked for (<see cref="DiagnosticsAsync(DiagnosticPull, CancellationToken)"/>).</summary>
     public bool IsLibraryCode => MetadataAsSource.ReadsDocument(Uri);
 
-    public void Saved() => Server.Notify(LspMethods.DidSave, new DidSaveTextDocumentParams(new TextDocumentIdentifier(Uri)));
+    public void Saved() => Tell(LspMethods.DidSave, new DidSaveTextDocumentParams(new TextDocumentIdentifier(Uri)));
+
+    /// <summary>Tells the server of the document's save or close, alone where it takes what it is told at once in any order
+    /// (<see cref="PushPace.SaysWhenDone"/>, <see cref="LanguageServer.NotifyAlone"/>).</summary>
+    private void Tell(string method, object told)
+    {
+        if (session.Pushes.SaysWhenDone)
+        {
+            Server.NotifyAlone(method, told, Uri, Volatile.Read(ref sent));
+        }
+        else
+        {
+            Server.Notify(method, told);
+        }
+    }
 
     public void Dispose()
     {
@@ -997,7 +1017,7 @@ public sealed class LspDocument : IDisposable
         session.Forget(this);
         if (!Server.HasExited)
         {
-            Server.Notify(LspMethods.DidClose, new DidCloseTextDocumentParams(new TextDocumentIdentifier(Uri)));
+            Tell(LspMethods.DidClose, new DidCloseTextDocumentParams(new TextDocumentIdentifier(Uri)));
             if (IsRazor)
             {
                 // Razor's own word that the file closed, so it lets go of its HTML too.
@@ -1755,11 +1775,16 @@ public sealed class LspDocument : IDisposable
     {
         ServerLines before = ServerLines.Of(e.Before);
         ServerLines.After(e);
-        if (Server.TakesWholeTexts)
+        if (Server.TakesWholeTexts || session.Pushes.SaysWhenDone)
         {
-            // A server that takes only whole texts (Godot's) reads a change's text as the document's.
+            // A server that takes only whole texts (Godot's) reads a change's text as the document's; one that may lose a change (F#'s) has it all in the next.
             Sent(e.Version, changed: !session.Pushes.EachText || Changes(e));
-            Server.Notify(LspMethods.DidChange, new DidChangeTextDocumentParams(new VersionedTextDocumentIdentifier(Uri, e.Version), [new(null, e.After.ToString())]));
+            TellWhole(e.Version, e.After);
+            if (session.Pushes.SaysWhenDone)
+            {
+                // Not held: nothing waits on a text being told again.
+                UnawaitedWork.Observe(BackgroundWork.Unheld(() => TellAgainAsync(e.Version, e.After)));
+            }
             return;
         }
         List<TextDocumentContentChangeEvent> changes = [];
@@ -1777,6 +1802,33 @@ public sealed class LspDocument : IDisposable
         }
         Sent(e.Version, changed: !session.Pushes.EachText || Changes(e));
         Server.Notify(LspMethods.DidChange, new DidChangeTextDocumentParams(new VersionedTextDocumentIdentifier(Uri, e.Version), changes));
+    }
+
+    private void TellWhole(int version, TextSnapshot text) =>
+        Server.NotifyApart(LspMethods.DidChange, () => new DidChangeTextDocumentParams(new VersionedTextDocumentIdentifier(Uri, version), [new(null, text.ToString())]));
+
+    /// <summary>How long a server rests before a text it said nothing of is told again, and how many times at most.</summary>
+    private static readonly TimeSpan ToldAgainAfter = TimeSpan.FromSeconds(1);
+    private const int ToldAgainAtMost = 3;
+
+    /// <summary>Tells the server the text again where it rests and has said nothing of it, as F#'s loses one of two changes that
+    /// come at once now and then, and would go on with the text before until the next key. One still at work is waited for, as a
+    /// long file's check begins again with each text told.</summary>
+    private async Task TellAgainAsync(int version, TextSnapshot text)
+    {
+        for (int told = 0; told < ToldAgainAtMost;)
+        {
+            bool rested = await Server.RestsAsync(Waits.Of(ToldAgainAfter)).ConfigureAwait(false);
+            if (Volatile.Read(ref closed) || Volatile.Read(ref sent) != version || Server.HasExited || Server.IsDoneWith(Uri, version))
+            {
+                return;
+            }
+            if (rested)
+            {
+                TellWhole(version, text);
+                told++;
+            }
+        }
     }
 
     /// <summary>Whether a change leaves the text otherwise than it was, as a server pushing once a text pushes only then.</summary>

@@ -301,10 +301,15 @@ public sealed class OpenDocument : Observable
     {
     }
 
+    /// <summary>The version the next file opened begins at, above every one a closed file reached: a language server that
+    /// keeps a file's last version (FsAutoComplete) says nothing of what it finds in a lower one, so a file opened again
+    /// would stand unmarked. On the UI thread.</summary>
+    private static int nextVersion;
+
     private OpenDocument(string path, FileText file, Language language, CSharpParseOptions? options)
     {
         Path = path;
-        Text = new TextDocument(file.Text);
+        Text = new TextDocument(file.Text, nextVersion);
         Text.HoldToThread();
         Decorations = new DocumentDecorations(Text);
         Decorations.Changed += (_, kind) =>
@@ -951,6 +956,7 @@ public sealed class OpenDocument : Observable
     public void Close()
     {
         closed = true;
+        nextVersion = Math.Max(nextVersion, Text.Version + 1);
         Diff?.LetGo();
         Tool?.LetGo();
         DatabaseTab?.Dispose();
