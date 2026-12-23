@@ -46,6 +46,8 @@ public sealed class PassengerFolderTests : IDisposable
     {
         Flow.StepApart<PassengerFolderTests>("a repositorys documents are kept in its passenger folder from its top which git leaves out and come back", t => t.A_repositorys_documents_are_kept_in_its_passenger_folder_from_its_top_which_git_leaves_out_and_come_back());
         Flow.StepApart<PassengerFolderTests>("an earlier Passengers documents move in once with their paths from the top and their secrets left in the state folder", t => t.An_earlier_Passengers_documents_move_in_once_with_their_paths_from_the_top_and_their_secrets_left_in_the_state_folder());
+        Flow.StepApart<PassengerFolderTests>("a Passenger nobody sees moves nothing in and makes no passenger folder which the persons own then does",
+            t => t.A_Passenger_nobody_sees_moves_nothing_in_and_makes_no_passenger_folder_which_the_persons_own_then_does());
         Flow.StepApart<PassengerFolderTests>("what the Commit window holds back is kept there where an agents own Passenger reads it and what the person allows agents stays in the state folder",
             t => t.What_the_commit_window_holds_back_is_kept_there_where_an_agents_own_Passenger_reads_it_and_what_the_person_allows_agents_stays_in_the_state_folder());
         Flow.StepApart<PassengerFolderTests>("a folder opened below the top keeps its documents under folders in the tops passenger folder", t => t.A_folder_opened_below_the_top_keeps_its_documents_under_folders_in_the_tops_passenger_folder());
@@ -227,6 +229,34 @@ public sealed class PassengerFolderTests : IDisposable
         Assert.True((kept.Path, kept.Line) == (Path.Combine(folder, "One.cs"), 4), $"The breakpoint came back at {kept.Path}:{kept.Line}");
         Assert.True(second.EditorArea.Documents.Any(d => d.Path == Path.Combine(folder, "One.cs")), "One.cs, open as the folder was left, did not open again");
         second.Close();
+    }
+
+    /// <summary>An agent's or a screenshot's Passenger, on the person's state with every folder trusted, leaves what an earlier
+    /// Passenger kept where it is, however it is asked to move it: the person's window moves it in as it is by then.</summary>
+    private void A_Passenger_nobody_sees_moves_nothing_in_and_makes_no_passenger_folder_which_the_persons_own_then_does()
+    {
+        TestGit.Init(folder);
+        void Keep(int line) => TestFolders.Write(StatePlace, ProjectState.BreakpointsFile, new JsonObject
+        {
+            ["version"] = 1, ["breakpoints"] = new JsonArray(new JsonObject { ["path"] = Path.Combine(folder, "One.cs"), ["line"] = line }),
+        }.ToJsonString());
+        Keep(3);
+        using (StateStore.TakeAsPersons(settings, seen: false))
+        {
+            MainWindow agents = new() { Width = 1200, Height = 800, StateFolder = settings };
+            agents.Show();
+            agents.OpenFolder(folder);
+            Ui.WaitFor(() => agents.Questions.Repository is not null, "the repository's answers read");
+            Ui.Settle();
+            agents.Close();
+            Assert.False(Directory.Exists(Kept), "A Passenger nobody sees made the folder's .passenger");
+            PassengerFolder.MoveIn(settings, folder, new PassengerPlace(folder, Kept));
+            Assert.False(Directory.Exists(Kept) || File.Exists(Path.Combine(StatePlace, PassengerFolder.MovedFile)), "A Passenger nobody sees moved the person's documents into the folder's .passenger");
+        }
+        Keep(4);
+        MainWindow persons = Keeping(folder);
+        Assert.Equal(4, Assert.Single(persons.Debugger.Breakpoints.All).Line);
+        persons.Close();
     }
 
     /// <summary>A file unticked in the Commit window is kept held back in the folder's .passenger, and a window keeping none of

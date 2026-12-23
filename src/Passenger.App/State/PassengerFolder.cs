@@ -39,13 +39,18 @@ public static class PassengerFolder
 
     /// <summary>The place a folder's documents are kept in its .passenger as a window on the store at <paramref name="root"/>
     /// keeps them, made with its <see cref="Ignore"/>, an earlier Passenger's documents moved in once (<see cref="MoveIn"/>);
-    /// null where the folder keeps them in the state folder: the store keeps none in folders, the folder is not trusted, or
-    /// its top may not or cannot have one. Off the window's thread.</summary>
+    /// null where the folder keeps them in the state folder: the store keeps none in folders, the folder is not trusted, its
+    /// top may not or cannot have one, or none is made yet and nobody sees this Passenger, which makes none. Off the window's
+    /// thread.</summary>
     public static PassengerPlace? Placed(string root, string folder)
     {
         if (Possible(root, folder) is not { } place || !Directory.Exists(place.Top))
         {
             return null;
+        }
+        if (!StateStore.MovesIntoFoldersAt(root))
+        {
+            return KeptIn(root, folder);
         }
         try
         {
@@ -218,9 +223,14 @@ public static class PassengerFolder
     /// <summary>Copies an earlier Passenger's documents of a folder from its place in the state folder into its .passenger,
     /// once: each the place has not yet, its paths written from the top, the person's consent (what its requests may send)
     /// left out, and the state folder's place then marked moved (<see cref="MovedFile"/>), nothing there deleted, so an
-    /// earlier Passenger still opens on what it kept. A document that does not read is left where it is.</summary>
+    /// earlier Passenger still opens on what it kept. A document that does not read is left where it is. A Passenger nobody
+    /// sees moves nothing (<see cref="StateStore.MovesIntoFoldersAt"/>).</summary>
     public static void MoveIn(string root, string folder, PassengerPlace place)
     {
+        if (!StateStore.MovesIntoFoldersAt(root))
+        {
+            return;
+        }
         string kept = ProjectState.FolderOf(root, folder);
         string moved = Path.Join(kept, MovedFile);
         if (!Directory.Exists(kept) && !File.Exists(kept + ".json") || File.Exists(moved))

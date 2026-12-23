@@ -239,7 +239,7 @@ public sealed class StateStore
 
     /// <summary>A folder's own documents held as <see cref="Hold"/> holds them, those the person arranged in the folder's
     /// .passenger where the store keeps them there and the folder is trusted: made, with an earlier Passenger's documents
-    /// moved in, off the window's thread first (<see cref="PassengerFolder.Placed"/>).</summary>
+    /// moved in, in a Passenger the person sees, off the window's thread first (<see cref="PassengerFolder.Placed"/>).</summary>
     public async Task<ProjectState> HoldAsync(string folder)
     {
         UiThread.Check();
@@ -261,31 +261,40 @@ public sealed class StateStore
         return documents;
     }
 
-    /// <summary>The state folders taken as the person's own by a test (<see cref="TakeAsPersons"/>), canonical.</summary>
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> TakenAsPersons = new(PathNames.Comparer);
+    /// <summary>The state folders taken as the person's own by a test (<see cref="TakeAsPersons"/>), canonical, with how many
+    /// holds each has and how many of those take the Passenger for one nobody sees.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Holds, int Unseen)> TakenAsPersons = new(PathNames.Comparer);
 
     /// <summary>Whether the store at a folder keeps a folder's own documents in the folder's .passenger: the person's own
     /// (<see cref="IsPersons"/>), never one an agent's, a test's or a launched Passenger's own state names, which keeps them
     /// beside the rest. On any thread.</summary>
     public static bool KeepsInFoldersAt(string root) => IsPersons(root) || TakenAsPersons.ContainsKey(PathNames.Canonical(Path.GetFullPath(root)));
 
+    /// <summary>Whether this Passenger makes a folder's .passenger, and moves an earlier Passenger's documents in, for the
+    /// store at a folder: one the person sees alone, as what an agent's or a screenshot's moved would be old by the time the
+    /// person opens the folder. On any thread.</summary>
+    public static bool MovesIntoFoldersAt(string root) =>
+        TakenAsPersons.TryGetValue(PathNames.Canonical(Path.GetFullPath(root)), out (int Holds, int Unseen) taken) ? taken.Unseen == 0 : !PassengerApp.ShowsNoWindow;
+
     /// <summary>A test's stand-in: the state folder <paramref name="root"/> taken as the person's own while the hold lasts,
-    /// so the windows keeping state there keep each folder's documents in its .passenger.</summary>
-    public static IDisposable TakeAsPersons(string root)
+    /// so the windows keeping state there keep each folder's documents in its .passenger; <paramref name="seen"/> false, by a
+    /// Passenger nobody sees.</summary>
+    public static IDisposable TakeAsPersons(string root, bool seen = true)
     {
         string taken = PathNames.Canonical(Path.GetFullPath(root));
-        TakenAsPersons.AddOrUpdate(taken, 1, (_, holds) => holds + 1);
-        return new PersonsHold(taken);
+        int unseen = seen ? 0 : 1;
+        TakenAsPersons.AddOrUpdate(taken, (1, unseen), (_, held) => (held.Holds + 1, held.Unseen + unseen));
+        return new PersonsHold(taken, unseen);
     }
 
     /// <summary>A state folder's hold as the person's own, let go once.</summary>
-    private sealed class PersonsHold(string taken) : IDisposable
+    private sealed class PersonsHold(string taken, int unseen) : IDisposable
     {
         private int ended;
 
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref ended, 1) == 0 && TakenAsPersons.AddOrUpdate(taken, 0, (_, holds) => holds - 1) <= 0)
+            if (Interlocked.Exchange(ref ended, 1) == 0 && TakenAsPersons.AddOrUpdate(taken, (0, 0), (_, held) => (held.Holds - 1, held.Unseen - unseen)).Holds <= 0)
             {
                 TakenAsPersons.TryRemove(taken, out _);
             }
