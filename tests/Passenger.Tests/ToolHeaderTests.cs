@@ -51,6 +51,9 @@ public sealed class ToolHeaderTests : IDisposable
                 () => At_Cubicles_own_width_the_Explorers_header_stands_whole_in_every_carried_language(window));
             window.ApplySettings(defaults);
             ResetDock(window);
+            Flow.Step("a view choosers name is cut last and stands at a width as it did whichever way its side is dragged to it",
+                () => A_view_choosers_name_is_cut_last_and_stands_at_a_width_as_it_did_whichever_way_its_side_is_dragged_to_it(window));
+            ResetDock(window);
             Flow.Step("at its places first width every tool windows header gives way in one order in every language the same changed to it as laid out anew",
                 () => At_its_places_first_width_every_tool_windows_header_gives_way_in_one_order_in_every_language_the_same_changed_to_it_as_laid_out_anew(window));
         }
@@ -242,7 +245,7 @@ public sealed class ToolHeaderTests : IDisposable
     /// <summary>Each tool window in its own place at the width that place first opens at, under Passenger's own theme and
     /// under Cubicle, the language changed as it stands to each carried one and to the pseudo-locale, whose words run longer:
     /// its header's parts are apart, inside it and uncut, Options among them; its title, and the name of its view where it has a
-    /// chooser of one, give a letter only once what Options holds too (Hide, Close, the pin) has gone; and laid out anew, as in a window started so, it stands the same (#3464).</summary>
+    /// chooser of one, give a letter only once what Options holds too (Hide, Close, the pin) has gone, the view's last; and laid out anew, as in a window started so, it stands the same (#3464).</summary>
     private static void At_its_places_first_width_every_tool_windows_header_gives_way_in_one_order_in_every_language_the_same_changed_to_it_as_laid_out_anew(MainWindow window)
     {
         DockHost dock = window.DockHost;
@@ -297,9 +300,9 @@ public sealed class ToolHeaderTests : IDisposable
                                 }
                                 // A view chooser's words are read to know what the window shows.
                                 if (tool.HeaderTools is Button view && view.GetVisualDescendants().OfType<TextBlock>().First() is var named && !Whole(named)
-                                    && Parts(HeaderOf(tool)).Any(p => ShrinkingRow.GetHeldElsewhere(p) && Reachable(p)))
+                                    && (title.Bounds.Width > ShrinkingRow.GetLeast(title) + 0.5 || Parts(HeaderOf(tool)).Any(p => ShrinkingRow.GetHeldElsewhere(p) && Reachable(p))))
                                 {
-                                    wrong.Add($"{where}, cuts its view's name '{named.Text}' while what Options holds too stands");
+                                    wrong.Add($"{where}, cuts its view's name '{named.Text}' beside its title {title.Bounds.Width:0} wide and {Buttons(tool)}");
                                 }
                             }
                         }
@@ -313,6 +316,57 @@ public sealed class ToolHeaderTests : IDisposable
         }
         Assert.True(held.Count > 20 && cutTitles > 0, $"Only {held.Count} tool windows were shown in their places, {cutTitles} titles short of room");
         Assert.True(wrong.Count == 0, $"{wrong.Count} headers stand wrong at their first width: {string.Join("; ", wrong.Take(12))}");
+    }
+
+    /// <summary>In Italian, whose title and view name together have no room at the side's first width, the Explorer's side
+    /// dragged narrower step by step and back: Hide goes first, then the title gives way down to its few letters, its whole
+    /// words in its tip, and only then is the view's name cut; and at each width the header stands as it did on the way there,
+    /// so nothing jumps to and fro as a divider rests where it changes (#3524).</summary>
+    private static void A_view_choosers_name_is_cut_last_and_stands_at_a_width_as_it_did_whichever_way_its_side_is_dragged_to_it(MainWindow window)
+    {
+        try
+        {
+            UiLanguage.Put(UiLanguage.Of("it", LanguageSetting.Carried)!);
+            Ui.Settle();
+            ToolWindow explorer = window.DockHost[ToolWindowIds.Explorer];
+            TextBlock title = Parts(HeaderOf(explorer)).OfType<TextBlock>().First();
+            TextBlock view = window.ExplorerView.ViewSwitchButton.GetVisualDescendants().OfType<TextBlock>().First();
+            double[] narrower = [.. Enumerable.Range(0, 28).Select(step => 400.0 - (step * 10))];
+            Dictionary<double, string> stood = [];
+            List<string> wrong = [];
+            (int titles, int views, int drag) = (0, 0, 0);
+            foreach (double width in (double[])[.. narrower, .. narrower.Reverse()])
+            {
+                DragSide(window, width, drag++);
+                double at = window.DockHost.ColumnDefinitions[1].ActualWidth;
+                string stands = Stands(explorer);
+                if (!stood.TryAdd(at, stands) && stood[at] != stands)
+                {
+                    wrong.Add($"{at:0} wide it stood [{stood[at]}] and, dragged back there, stands [{stands}]");
+                }
+                bool holds = Parts(HeaderOf(explorer)).Any(p => ShrinkingRow.GetHeldElsewhere(p) && Reachable(p));
+                bool least = title.Bounds.Width <= ShrinkingRow.GetLeast(title) + 0.5;
+                titles += Whole(title) ? 0 : 1;
+                views += Reachable(view) && !Whole(view) ? 1 : 0;
+                if ((!Whole(title) && holds) || (Reachable(view) && !Whole(view) && (holds || !least)))
+                {
+                    wrong.Add($"{at:0} wide it stands [{stands}], its title {(Whole(title) ? "whole" : "cut")}, its view's name {(Whole(view) ? "whole" : "cut")}");
+                }
+                if (titles == 1 && !Whole(title))
+                {
+                    Ui.Hover(title);
+                    Ui.WaitFor(() => ToolTip.GetIsOpen(title), "the tip of the title cut short");
+                    Assert.Equal(TrimmedTip.Parted(title.Text!), ToolTip.GetTip(title) as string);
+                    Ui.Hover(window.EditorArea);
+                    titles++;
+                }
+            }
+            Assert.True(wrong.Count == 0 && titles > 1 && views > 0, $"With its title cut {titles} times and its view's name {views}, the Explorer's header gives way out of order: {string.Join("; ", wrong)}");
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+        }
     }
 
     /// <summary>How a header stands: each of its parts by its name, where it is drawn, or gone.</summary>

@@ -14,19 +14,18 @@ namespace Passenger.App.Docking;
 
 /// <summary>One place's window: its header (title, its own action's button, a tree's Expand All and Collapse All, Move
 /// to and Hide in a menu, a hide button) over its content. The header drags the window elsewhere. In a narrow one, it
-/// gives way as it is read, from its end back: what follows the title narrows first (a view switch's words, its tabs
-/// going behind Hidden Tabs but the open one, <see cref="ToolWindows.ToolTabs.Row"/>); then Close and Hide go, Options holding
-/// both, before the title gives a letter (before what follows it narrows, where that names the view shown, <see
-/// cref="NamesView"/>, or Close stands beside the pin); then the title narrows down to a few letters, then what follows it
-/// goes whole, then the window's own buttons go: nothing is cut or drawn over another (<see cref="ToolbarRow"/>), and the
-/// place is never narrower than that (<see cref="LeastWidth"/>).</summary>
+/// gives way as it is read, from its end back: the tabs after the title go behind Hidden Tabs but the open one
+/// (<see cref="ToolWindows.ToolTabs.Row"/>); then Close and Hide go, Options holding both (first, where Close stands beside
+/// the pin); then the title narrows down to a few letters, then what follows it goes whole, then the window's own buttons go.
+/// The name of the view shown (<see cref="NamesView"/>) is cut only once Close and Hide have gone and the title is at its
+/// least. Nothing is drawn over another (<see cref="ToolbarRow"/>), nor the place narrower than all that
+/// (<see cref="LeastWidth"/>).</summary>
 internal sealed class ToolPane : DockPanel
 {
     private readonly DockHost host;
     private readonly TextBlock title = new() { Classes = { StyleClasses.ToolTitle }, VerticalAlignment = VerticalAlignment.Center };
     private readonly ContentControl body = new();
-    // What the window puts after its title (its tabs, the Explorer's view switch) narrows before the title does, down to its
-    // own least (a switch's few letters, the open tab and Hidden Tabs), then goes whole once the title is at its least.
+    // What the window puts after its title goes whole once the title is at its least and it at its own (a switch's few letters, the open tab and Hidden Tabs).
     private readonly ContentControl tools = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0), [ShrinkingRow.GoesWholeProperty] = true };
     private readonly Border header;
     private readonly ToolbarRow headerRow;
@@ -345,8 +344,13 @@ internal sealed class ToolPane : DockPanel
     private bool NamesView => tools.Content is Button;
 
     /// <summary>What Options holds too goes before what follows the title gives a letter where that names the view shown, or
-    /// where Close stands beside the pin.</summary>
-    private void KeepStart() => headerRow.KeepsStartWhole = NamesView || (Closes && AutoHides);
+    /// where Close stands beside the pin; and the name of the view is cut last, once the title is at its least.</summary>
+    private void KeepStart()
+    {
+        headerRow.KeepsStartWhole = NamesView || (Closes && AutoHides);
+        ShrinkingRow.SetKeepsWidth(tools, NamesView);
+        ShrinkingRow.SetLeast(tools, NamesView ? ((Button)tools.Content!).MinWidth : 0);
+    }
 
     /// <summary>Whether it stands over the editors beside its edge (<see cref="DockHost.Peek"/>): its header then offers
     /// Dock, as its Options menu and a double click on it do, which puts the window in its place.</summary>
