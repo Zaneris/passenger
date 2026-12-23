@@ -28,6 +28,41 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-23
+
+- `StopTests`' `Stop_lets_a_program_debugged_shut_down_and_ends_one_that_does_not`, step 4, CI 51235641663 (Windows
+  report shard 4), at 111d4750e: "The program did not end by being asked: Ended". **A race in the IDE**: Ctrl+Break's
+  own event from the runtime held the program by the time the debugger let it run on, which let it go in the event's
+  place and failed with access denied as the program went, so Stop took it for one that cannot be asked (9 of 60 asks on
+  the Windows VM, none of 100 since; 25ff59e9d, #3507).
+- `AspireStandInTests`' `An_Aspire_services_restart_replica_and_profile_act_on_its_own_program_saying_what_failed`, step
+  7, the same run (Linux report shard 3): "Waited 240 s for Run without Debugger of the second replica to say what it
+  did (StandIn.AppHost: apiservice-bbbbbbbb stopped)". **A race in the IDE**: the restart was done and had said so, then
+  the debug session of the program before ended and its "stopped" replaced those words for good. With that session held
+  to end last the old code fails so every time (fixed in 12c093a2c, #3507).
+- `FolderWatchBytesTests`'
+  `What_a_file_change_and_a_childs_kill_cost_stays_the_same_as_the_folder_and_the_machine_grow`, step 1, the same run
+  (Windows report shard 1): "allocated 708 KB on its way into Go to File, against 563 KB among 2,000". **The test**,
+  nothing of the folder's size: Windows tells twice of a file written in place, and each telling may start a git, some
+  156 KB (20 of 45 files on the Windows VM, none of 45 moved in whole). The file is moved in whole (58baa2ee9, #3507).
+- `DebuggerTests`' `A_debug_session_ends_whole_however_it_ends_leaving_nothing_running`, the same run (Linux report
+  shard 6) and 49009087803: "left programs' runtime files in the run's temporary folder". **A race in the IDE**: Linux
+  shows no environment of a process for a moment as it execs, so 74 of 1,500 children on the Ubuntu VM were not followed
+  from their start, and the debugger killed 848 ms after its own had its files taken by nobody (51812cedb, #3015).
+- `MobileHeadEditsTests`' `A_heads_edits_are_named_and_made_as_one_step_of_Undo_…`, step 2, CI 50821907288 and
+  50892064217 (macOS report shard 1), and 49016381573 before them; by its like, `MauiCatalystTests` there and in
+  49568749716: "The process cannot access the file '….png' because it is being used by another process" (MAUIR0005,
+  MAUIR0001). **A race in the IDE**: its question of what an app's heads need had MAUI's Resizetizer draw the app's
+  images into obj beside the build that drew them (215b1d491, #3016).
+- `DebuggerTests`' `A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops`, step 5, CI
+  49016381573 and 49635237319 (macOS report shard 2): "The file '…/Tools/obj/Tools.csproj.nuget.g.props' already
+  exists". **The test**: it restored its projects by their folder's /var spelling, a link to /private/var, one of them
+  reached by its real path too. The folder is canonical since 18f9496b7 (#3017).
+- `DatabaseTests`' `The_database_window_finds_explores_and_opens_a_folders_databases`, step 26, CI 49635237319 (Linux
+  report shard 2) and 50412302710 (Linux report shard 4): DB Deck's "Folder files" stood where stock.duckdb was
+  expected. **The test waited wrong**: it waited for any DuckDB connection, which "Folder files" is too, offered while
+  no database file is found; the finds' order is fixed. It waits for the file by name since 18f9496b7 (#3135).
+
 ## 2026-12-22
 
 - `MauiSimulatorTests`' `A_maui_apps_ios_head_debugged_on_a_simulator_stops_in_its_page_and_its_xaml_steps_evaluates_and_takes_a_hot_reload_edit_its_update_handler_called`,
