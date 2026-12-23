@@ -48,6 +48,7 @@ public sealed class UnsavedTextTests : IDisposable
         Flow.StepApart<UnsavedTextTests>("a file deleted since is said over the editors and its text brings it back", t => t.A_file_deleted_since_is_said_over_the_editors_and_its_text_brings_it_back());
         Flow.StepApart<UnsavedTextTests>("a folder gone with the text open says so once it is back", t => t.A_folder_gone_with_the_text_open_says_so_once_it_is_back());
         Flow.StepApart<UnsavedTextTests>("a folder renamed with the text open says so where it is now", t => t.A_folder_renamed_with_the_text_open_says_so_where_it_is_now());
+        Flow.StepApart<UnsavedTextTests>("a DB Deck consoles text is offered back wherever its consoles are kept and never written beside them", t => t.A_consoles_text_is_offered_back_wherever_its_consoles_are_kept_and_never_written_beside_them());
         Flow.StepApart<UnsavedTextTests>("text Local History does not keep holds up the sessions end with a question", t => t.Text_Local_History_does_not_keep_holds_up_the_sessions_end_with_a_question());
         Flow.StepApart<UnsavedTextTests>("text saved undone or let go of is offered to nobody and its content goes at once", t => t.Text_saved_undone_or_let_go_of_is_offered_to_nobody_and_its_content_goes_at_once());
         Flow.StepApart<UnsavedTextTests>("text another Passenger still holds is offered only once it has ended", t => t.Text_another_Passenger_still_holds_is_offered_only_once_it_has_ended());
@@ -159,6 +160,60 @@ public sealed class UnsavedTextTests : IDisposable
         Said(window);
         Assert.Equal(OnDisk, Text(window));
         window.Close();
+    }
+
+    /// <summary>A query typed in a DB Deck console and never saved is offered back as a file's text is, its consoles kept in the
+    /// state folder or in the folder's .passenger, which is shared: nothing of the text is written there.</summary>
+    private void A_consoles_text_is_offered_back_wherever_its_consoles_are_kept_and_never_written_beside_them()
+    {
+        const string saved = "SELECT 1;\n";
+        string kept = ProjectState.FolderOf(state, Folder);
+        Cases.Each<(string Path, bool Console)>(
+        [
+            (Path.Combine(root, PassengerFolder.Name, "folders", "shop", "consoles", "Shop.sql"), true),
+            (Path.Combine(kept + "-other", "consoles", "Shop.sql"), false),
+            (Path.Combine(root, "elsewhere", PassengerFolder.Name, "consoles", "Shop.sql"), false),
+            (Path.Combine(Folder, PassengerFolder.Name, "database.json"), false),
+            (Path.Combine(Folder, "consoles", "Shop.sql"), false),
+        ], row => Assert.Equal(row.Console, Passenger.App.Database.DatabaseState.IsConsole(row.Path, Folder, kept)));
+        foreach (string place in new[] { kept, Path.Combine(Folder, PassengerFolder.Name) })
+        {
+            string console = PathNames.Canonical(TestFolders.Write(Path.Combine(place, "consoles"), "Shop.sql", saved));
+            MainWindow window = Open(console);
+            File.SetAttributes(console, FileAttributes.ReadOnly);
+            Type(window);
+            Ui.CloseAsSessionEnds(window);
+            Assert.False(window.IsVisible, $"The session's end was held up by a question about the console in {place}, whose text is kept");
+            Ui.Settle();
+            Assert.Equal(saved, File.ReadAllText(console));
+            Assert.DoesNotContain(Directory.GetFiles(Folder, "*", SearchOption.AllDirectories), f => File.ReadAllText(f).Contains("typed ", StringComparison.Ordinal));
+
+            // With no tab of it, said over the editors by its name alone; Compare shows it beside the console now.
+            window = Open();
+            Ui.Landed(() => window.UnsavedSaid is not null, "the console's text said over the editors");
+            Assert.DoesNotContain("consoles", window.UnsavedSaid!, StringComparison.Ordinal);
+            Ui.ClickButton(window, EditorWords.CompareUnsaved.Shown);
+            HistoryTab history = window.LocalHistoryWindow.Shown!;
+            Ui.Landed(() => history.Selected is { IsUnsaved: true } && history.Diff is not null, "the console's text beside the console now");
+            Assert.Equal(("typed " + saved, saved), (history.Diff!.Left.Document.Snapshot.ToString(), history.Diff.Right.Document.Snapshot.ToString()));
+
+            window.OpenFile(console);
+            Said(window);
+            window.Confirm = (_, _, _) => Task.FromResult(false);
+            Ui.Click(Link(window, "PutUnsavedBackLink"));
+            Ui.Landed(() => window.EditorArea.ActiveGroup.BannerText is null, "the banner gone once the query is back");
+            Assert.True(Text(window) == "typed " + saved && window.EditorArea.Active!.IsModified, $"Put back, the console holds, changed {window.EditorArea.Active!.IsModified}:\n{Text(window)}");
+            File.SetAttributes(console, FileAttributes.Normal);
+            Ui.Run(window, AppActions.Save);
+            Ui.Settle();
+            Assert.Equal("typed " + saved, File.ReadAllText(console));
+            window.Close();
+            window = Open(console);
+            Ui.Await(window.LocalHistory!.UnsavedAsync(), "the texts never saved");
+            Ui.Settle();
+            Assert.Null(window.EditorArea.Active!.LeftUnsaved);
+            window.Close();
+        }
     }
 
     private void Text_Local_History_does_not_keep_holds_up_the_sessions_end_with_a_question()

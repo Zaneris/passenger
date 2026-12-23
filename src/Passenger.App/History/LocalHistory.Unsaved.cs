@@ -54,7 +54,7 @@ public sealed partial class LocalHistory
     /// the history keeps nothing of, nor while it keeps nothing new.</summary>
     public Task<bool> KeepUnsaved(string path, UnsavedEdit edit)
     {
-        if (!Records(path))
+        if (!keepsNew || !KeepsUnsaved(path))
         {
             return Task.FromResult(false);
         }

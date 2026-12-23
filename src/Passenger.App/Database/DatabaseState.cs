@@ -15,6 +15,22 @@ public sealed record DatabaseState : IStateDocument<DatabaseState>
     /// <summary>The folder a folder's consoles are kept in, beside its connections.</summary>
     public const string ConsolesFolder = "consoles";
 
+    /// <summary>Whether a file is a console of an open folder's, wherever its consoles are kept: in what the state folder keeps
+    /// of it (<paramref name="kept"/>), or in the .passenger of the folder or of one above it. Read off the path alone.</summary>
+    public static bool IsConsole(string path, string folder, string kept)
+    {
+        if (Path.GetDirectoryName(path) is not { } consoles || Path.GetFileName(consoles) != ConsolesFolder || Path.GetDirectoryName(consoles) is not { } place)
+        {
+            return false;
+        }
+        string? at = place;
+        while (at is not null && Path.GetFileName(at) != PassengerFolder.Name)
+        {
+            at = Path.GetDirectoryName(at);
+        }
+        return PathNames.Same(place, kept) || Path.GetDirectoryName(at) is { } top && PathNames.Within(folder, top);
+    }
+
     public List<KeptConnection> Connections { get; init; } = [];
 
     /// <summary>The host keys the person trusted for each tunnel, by its connection's id or a found connection's key after

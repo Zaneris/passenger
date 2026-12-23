@@ -145,7 +145,7 @@ public partial class MainWindow
     }
 
     /// <summary>Show History: a file's or folder's versions in a tab of the Local History window (the one open for it, if
-    /// any); null, with why in the status bar, for one outside the open folder.</summary>
+    /// any); null, with why in the status bar, for one outside the open folder that is no DB Deck console of it.</summary>
     public HistoryTab? ShowLocalHistory(string path)
     {
         if (session.LocalHistory is not { } history || Folder is not { } folder)
@@ -154,7 +154,7 @@ public partial class MainWindow
             return null;
         }
         string full = PathNames.Canonical(path);
-        if (!PathNames.Within(full, folder))
+        if (!PathNames.Within(full, folder) && !history.KeepsUnsaved(full))
         {
             status.Text = WindowWords.NotInOpenFolder(Path.GetFileName(full));
             return null;

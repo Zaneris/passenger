@@ -82,7 +82,8 @@ public partial class MainWindow
             document.LeftUnsaved = document.HoldsText ? leftTexts.FirstOrDefault(left => PathNames.Same(left.Path, document.Path)) : null;
         }
         UnsavedBanner.Say(UnshownText is { } left && session.Folder is { } folder
-            ? WindowWords.UnsavedIn(PathNames.Shown(left.Path, folder), Moments.Words(left.Time, MomentParts.InSentence)) : null);
+            // A console lies where Passenger keeps the folder's things, a place that says nothing: its name does.
+            ? WindowWords.UnsavedIn(session.LocalHistory?.IsConsole(left.Path) == true ? Path.GetFileName(left.Path) : PathNames.Shown(left.Path, folder), Moments.Words(left.Time, MomentParts.InSentence)) : null);
     }
 
     private void AnswerUnsaved(UnsavedText? left, UnsavedAnswer answer)
