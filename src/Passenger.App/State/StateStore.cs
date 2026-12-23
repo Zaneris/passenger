@@ -321,6 +321,7 @@ public sealed class StateStore
         }
         projects.Remove(folder);
         held.Documents.Flush();
+        held.Documents.Dispose();
     }
 
     /// <summary>The folders whose documents the store holds now.</summary>
@@ -357,7 +358,7 @@ public sealed class StateStore
 /// .http requests may take, the tools its agents are always allowed, DB Deck's trusted host keys and sign-ins' servers), and
 /// what the person last looked for, what ran on its connections, the consoles last used and their parameters' values. No layout: every folder opens on the
 /// person's one (<see cref="StateStore.Layout"/>); the layout.json an earlier Passenger kept is passed over.</summary>
-public sealed class ProjectState
+public sealed class ProjectState : IDisposable
 {
     /// <summary>The files of <see cref="ProjectModels"/>, <see cref="ProjectBuilds"/> and <see cref="Workspace"/>.</summary>
     private const string ModelsFile = "projectModels.json", BuildsFile = "projectBuilds.json";
@@ -559,6 +560,23 @@ public sealed class ProjectState
     /// trusted for their tunnels and the servers their cloud sign-ins belong to: the person's trust and data, kept in the state folder apart from
     /// <see cref="Database"/> where that is kept in the folder's .passenger, and the same document elsewhere.</summary>
     public StateDocument<Passenger.App.Database.DatabaseState> DatabaseApart { get; }
+
+    /// <summary>DB Deck's connections followed as others change their file in the folder's .passenger, for every window that has
+    /// the folder open; null where they are kept in the state folder, which only the person's own windows write.</summary>
+    public FollowedDocument<Passenger.App.Database.DatabaseState>? DatabaseFollowed =>
+        placed is null ? null : databaseFollowed ??= new(Database, "DB Deck's connections");
+
+    private FollowedDocument<Passenger.App.Database.DatabaseState>? databaseFollowed;
+
+    /// <summary>Looks again whether a file others write too moved since it was last read, as a window comes in front.</summary>
+    public void LookAgain() => databaseFollowed?.LookAgain();
+
+    /// <summary>Lets go of the files followed, as the last window holding the folder's documents lets them go.</summary>
+    public void Dispose()
+    {
+        databaseFollowed?.Dispose();
+        databaseFollowed = null;
+    }
 
     /// <summary>The publish profile each project last published with, which Publish Again publishes it with.</summary>
     public StateDocument<Run.PublishState> Publish { get; }

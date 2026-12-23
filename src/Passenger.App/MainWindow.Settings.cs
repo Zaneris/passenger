@@ -74,6 +74,7 @@ public partial class MainWindow
         {
             settingsStore.LookAgain();
             repository?.LookAgain();
+            session.State?.LookAgain();
             SystemMotion.LookAgain();
             SystemWheel.LookAgain();
             SystemContrast.LookAgain();

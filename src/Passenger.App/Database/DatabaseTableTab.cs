@@ -134,13 +134,17 @@ public sealed class DatabaseTableTab : IDatabaseTab
     private DatabaseSource Now => (owner.Find(connection.Id) ?? connection).In(Database);
 
     public bool Matches(DatabaseSource chosen, string database, DatabaseTable table) => connection.Id == chosen.Id && Database == database && Table == table;
-    private bool Valid => !disposed && owner.Find(connection.Id) is { } now && now.Kind == connection.Kind && now.ConnectionString == connection.ConnectionString;
+    private bool Valid => !disposed && owner.Find(connection.Id) is { } now && now.Kind == connection.Kind && now.ConnectionString == connection.ConnectionString
+        && now.Tunnel?.Host == connection.Tunnel?.Host && now.Tunnel?.Port == connection.Tunnel?.Port;
     private event EventHandler? Changed;
 
     /// <summary>Why the table takes no change: its connection marked read-only, or no primary key to find a row again by.</summary>
     public Words? WhyNotEdited => Now.Mark == DatabaseMark.ReadOnly ? Refusals.ReadOnlyConnection(Now.Name)
         : !Now.Engine.EditsRows ? Refusals.NoRowEdits(Now.Engine.Title)
         : schema is not null && !schema.Columns.Any(c => c.Primary) ? Refusals.NoPrimaryKey(Table.ToString()) : null;
+
+    /// <summary>Whether its connection is to stay as it is: changes wait to be written, or something runs on it.</summary>
+    public bool HoldsConnection => !edits.IsEmpty || operation is not null;
 
     private Words? Busy => operation is not null || !Valid ? Refusals.DatabaseBusy : null;
 
@@ -419,10 +423,9 @@ public sealed class DatabaseTableTab : IDatabaseTab
             Say(why);
             return;
         }
-        Edit(PendingEdits.None);
         said = DatabaseWords.ChangesReverted;
         tell(said);
-        Follow();
+        Edit(PendingEdits.None);
     }
 
     /// <summary>Drops the changes not yet written for good, as the tab closes without them.</summary>
@@ -432,6 +435,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         done.Clear();
         undone.Clear();
         Follow();
+        owner.TakeFile();
     }
 
     /// <summary>Takes back the last change not yet written, or makes again the last taken back.</summary>
@@ -445,6 +449,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         (redo ? done : undone).Push(edits);
         edits = (redo ? undone : done).Pop();
         Follow();
+        owner.TakeFile();
     }
 
     /// <summary>Chooses the empty row's first cell that may be written and opens it for writing.</summary>
@@ -540,6 +545,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         undone.Clear();
         edits = next;
         Follow();
+        owner.TakeFile();
     }
 
     /// <summary>Says why what the person asked was refused, as the window says every refusal.</summary>
@@ -606,6 +612,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         {
             operation = null;
             Follow();
+            owner.TakeFile();
         }
     }
 

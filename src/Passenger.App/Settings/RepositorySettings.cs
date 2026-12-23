@@ -30,7 +30,7 @@ public sealed class RepositorySettings : IDisposable
     public const string FileName = "settings.json";
 
     private readonly StateDocument<RepositorySettingsState> document;
-    private readonly WatchedFile watched;
+    private readonly FollowedDocument<RepositorySettingsState> followed;
     private readonly KeptPaths where;
 
     private RepositorySettings(KeptPaths where, bool writes)
@@ -39,12 +39,8 @@ public sealed class RepositorySettings : IDisposable
         Writes = writes;
         File = Path.Join(Top, PassengerFolder.Name, FileName);
         document = new StateDocument<RepositorySettingsState>(File, gone: () => where.Gone, unwritten: !writes);
-        watched = new WatchedFile(File, "Repository settings", _ =>
-        {
-            UiThread.Post(ReadAgain);
-            return true;
-        }, makesFolder: false);
-        document.Wrote += Saw;
+        followed = new(document, "Repository settings");
+        followed.Changed += (_, e) => Changed?.Invoke(this, e);
     }
 
     /// <summary>The repository settings of a trusted folder, read off the window's thread; null for one not trusted.</summary>
@@ -208,22 +204,7 @@ public sealed class RepositorySettings : IDisposable
     }
 
     /// <summary>Looks again whether the file moved since it was last read, as a window comes in front.</summary>
-    public void LookAgain() => watched.LookAgain();
+    public void LookAgain() => followed.LookAgain();
 
-    public void Dispose()
-    {
-        document.Wrote -= Saw;
-        watched.Dispose();
-    }
-
-    /// <summary>The file as this window just wrote it, on the writing thread: no change for a look to read again.</summary>
-    private void Saw(FileStamp stamp) => watched.Saw(stamp);
-
-    private void ReadAgain()
-    {
-        if (document.Reread())
-        {
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
-    }
+    public void Dispose() => followed.Dispose();
 }

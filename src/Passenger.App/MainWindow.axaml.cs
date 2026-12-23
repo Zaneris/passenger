@@ -1181,8 +1181,8 @@ public partial class MainWindow : IdeWindow
     private void SayStateNews()
     {
         List<(Words Said, string Kept)> said = [.. State.StateFile.TakeUnsaid(StateFolder),
-            .. repository is { } set ? State.StateFile.TakeUnsaid(Path.GetDirectoryName(set.File)!)
-                : heldFolder is { Documents.InFolder: true } held ? State.StateFile.TakeUnsaid(held.Documents.Place) : []];
+            .. repository is { } set ? State.StateFile.TakeUnsaid(Path.GetDirectoryName(set.File)!) : [],
+            .. heldFolder is { Documents.InFolder: true } held ? State.StateFile.TakeUnsaid(held.Documents.Place) : []];
         if (said.Count > 0)
         {
             Say(said.Skip(1).Aggregate(said[0].Said, (all, next) => Clauses.Then(all, next.Said)), SetAsidePlace(said[0].Kept));
@@ -1279,7 +1279,7 @@ public partial class MainWindow : IdeWindow
             branches.Favorites = branchFavorites;
         }
         session.Keep(opening);
-        database?.Keep(opening.Database, opening.DatabaseApart, state!.DatabaseLogins);
+        database?.Keep(opening.Database, opening.DatabaseApart, state!.DatabaseLogins, opening.DatabaseFollowed);
         WorkspaceState kept = opening.Workspace.Value;
         if (kept.UnloadedProjects.Count > 0)
         {

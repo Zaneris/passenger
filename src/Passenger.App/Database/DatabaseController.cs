@@ -11,7 +11,7 @@ namespace Passenger.App.Database;
 /// <summary>A window's database connections, those found in the open folder and those made by hand (kept for the folder,
 /// their secrets in the system's credential store), and the reads the explorer asks of them, one at a time, each holding
 /// a <see cref="Working"/>. Nothing connects until the person asks: finding connections reads only the folder's files.</summary>
-public sealed class DatabaseController(ActionWork work, Action<Words> say, Action<Words> refuse)
+public sealed partial class DatabaseController(ActionWork work, Action<Words> say, Action<Words> refuse)
 {
     /// <summary>The service the system's credential store keeps each connection's secret parts under, by its id.</summary>
     public const string CredentialService = "Passenger database connection";
@@ -337,6 +337,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         apart = null;
         logins = null;
         waiting.Clear();
+        FollowFile(null);
         unkept = new DatabaseState();
         made.Clear();
         found = [];
@@ -358,10 +359,12 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
 
     /// <summary>Takes in the connections kept for the folder, with what ran on them and the person's trust for them kept
     /// apart (<paramref name="aside"/>, the same document where they are kept together), and where every connection's login
-    /// belongs (<paramref name="servers"/>); their secrets stay in the system's store until one is opened.</summary>
-    public void Keep(StateDocument<DatabaseState> state, StateDocument<DatabaseState> aside, StateDocument<LoginServersState> servers)
+    /// belongs (<paramref name="servers"/>); their secrets stay in the system's store until one is opened. What others change
+    /// in their file from then on is taken in too, where it is <paramref name="followed"/>.</summary>
+    public void Keep(StateDocument<DatabaseState> state, StateDocument<DatabaseState> aside, StateDocument<LoginServersState> servers, FollowedDocument<DatabaseState>? followed)
     {
         UiThread.Check();
+        FollowFile(followed);
         kept = state;
         apart = aside;
         logins = servers;
@@ -370,15 +373,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             return;
         }
         made.Clear();
-        made.AddRange(State.Connections.Select(connection => new DatabaseSource(connection.Name, connection.Kind, folder)
-        {
-            Id = connection.Id,
-            ConnectionString = connection.ConnectionString,
-            SecretKept = true,
-            Mark = connection.Mark,
-            Tunnel = connection.Tunnel,
-            SignIn = connection.SignIn,
-        }));
+        made.AddRange(State.Connections.Select(connection => AsMade(connection, folder)));
         foreach ((string path, Guid id) in State.Consoles)
         {
             consoles.TryAdd(path, new SqlConsole(path) { Connection = id });
@@ -396,6 +391,17 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         IdeErrors.Observe(JudgeAsync());
         Changed?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>A connection made by hand as the folder keeps it, its secrets left in the system's store.</summary>
+    private static DatabaseSource AsMade(KeptConnection connection, string folder) => new(connection.Name, connection.Kind, folder)
+    {
+        Id = connection.Id,
+        ConnectionString = connection.ConnectionString,
+        SecretKept = true,
+        Mark = connection.Mark,
+        Tunnel = connection.Tunnel,
+        SignIn = connection.SignIn,
+    };
 
     /// <summary>What a connection's database holds, for a console's completion: read once the connection was opened this
     /// session (completion never opens one), kept until a run or a refresh may have changed it; null where it is not.</summary>
@@ -710,6 +716,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         ended(said);
         say(said);
         Changed?.Invoke(this, EventArgs.Empty);
+        TakeFile();
         return true;
     }
 
@@ -740,6 +747,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         using Working working = started;
         using IDisposable signingIn = AllowEntra(working);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
+        using IDisposable used = Using(source.Connection);
         await HoldAsync(source.Connection);
         string file = Path.GetFileName(choice.Path);
         bool ended = false;
@@ -816,6 +824,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         using Working working = started;
         using IDisposable signingIn = AllowEntra(working);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
+        using IDisposable used = Using(source);
         await HoldAsync(source);
         bool ended = false;
         Words said;
@@ -855,19 +864,22 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         return done ? null : said;
     }
 
-    /// <summary>The connections kept for the folder, written as they change; a window keeping no state keeps them for its
-    /// session alone, so a found connection's settings stand through a refresh there too.</summary>
+    /// <summary>The connections kept for the folder, written as they change, one whose change in the file waits as the file has
+    /// it; a window keeping no state keeps them for its session alone, so a found connection's settings stand through a
+    /// refresh there too.</summary>
     private void Keep()
     {
+        IReadOnlyList<DatabaseSource> settled = [.. found.Where(f => !waitingFound.Contains(f.FoundKey))];
         SetState((State with
         {
-            Connections = [.. made.Select(source => new KeptConnection(source.Id, source.Name, source.Kind, source.ConnectionString, source.Mark, source.Tunnel, source.SignIn))],
+            Connections = [.. made.Select(source => waitingMade.TryGetValue(source.Id, out KeptConnection? written) ? written
+                : new KeptConnection(source.Id, source.Name, source.Kind, source.ConnectionString, source.Mark, source.Tunnel, source.SignIn)).OfType<KeptConnection>()],
             Consoles = consoles.Values.Where(c => c.Connection is { } id && made.Any(m => m.Id == id)).ToDictionary(c => c.Path, c => c.Connection!.Value),
             ManualCommit = [.. consoles.Values.Where(c => c.Manual).Select(c => c.Path)],
-            FoundMarks = new Dictionary<string, DatabaseMark>(State.FoundMarks.Where(m => !found.Any(f => f.FoundKey == m.Key))
-                .Concat(found.Where(f => f.Mark != DatabaseMark.None).Select(f => KeyValuePair.Create(f.FoundKey, f.Mark)))),
-            FoundSettings = new Dictionary<string, FoundSetting>(State.FoundSettings.Where(m => !found.Any(f => f.FoundKey == m.Key))
-                .Concat(found.Where(f => f.Over.Length > 0 || f.Tunnel is not null || f.SignIn is not null)
+            FoundMarks = new Dictionary<string, DatabaseMark>(State.FoundMarks.Where(m => !settled.Any(f => f.FoundKey == m.Key))
+                .Concat(settled.Where(f => f.Mark != DatabaseMark.None).Select(f => KeyValuePair.Create(f.FoundKey, f.Mark)))),
+            FoundSettings = new Dictionary<string, FoundSetting>(State.FoundSettings.Where(m => !settled.Any(f => f.FoundKey == m.Key))
+                .Concat(settled.Where(f => f.Over.Length > 0 || f.Tunnel is not null || f.SignIn is not null)
                     .Select(f => KeyValuePair.Create(f.FoundKey, new FoundSetting(f.Over, f.Tunnel, f.SignIn))))),
         }).Clamped());
     }
@@ -886,6 +898,10 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     public void SetMark(DatabaseSource source, DatabaseMark mark)
     {
         UiThread.Check();
+        if (waitingMade.GetValueOrDefault(source.Id) is { } written)
+        {
+            waitingMade[source.Id] = written with { Mark = mark };
+        }
         int at = made.FindIndex(s => s.Id == source.Id);
         if (at >= 0)
         {
@@ -973,6 +989,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         console.Ran(console.Results, said);
         say(said);
         Changed?.Invoke(this, EventArgs.Empty);
+        TakeFile();
         return ended;
     }
 
@@ -983,6 +1000,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         console.Stop();
         LetGo(console);
         console.Raise();
+        TakeFile();
     }
 
     /// <summary>Adds a connection made by hand, kept for the folder, its secrets in the system's store (said where they are
@@ -1017,6 +1035,9 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     public void Replace(DatabaseSource original, DatabaseSource replacement)
     {
         UiThread.Check();
+        // The person's own edit stands over what the file changed meanwhile.
+        waitingMade.Remove(original.Id);
+        waitingFound.Remove(original.FoundKey);
         if (original.Found is not null)
         {
             (DatabaseSource given, bool overLasting) = KeptOver(original with
@@ -1059,6 +1080,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     public void Remove(DatabaseSource source)
     {
         UiThread.Check();
+        waitingMade.Remove(source.Id);
         made.RemoveAll(s => s.Id == source.Id);
         found = [.. found.Where(s => s.Id != source.Id)];
         asked.RemoveAll(s => s.Id == source.Id);
@@ -1510,6 +1532,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             running = null;
             say(Said);
             Changed?.Invoke(this, EventArgs.Empty);
+            TakeFile();
         }
     }
 }

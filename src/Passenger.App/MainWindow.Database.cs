@@ -28,6 +28,7 @@ public partial class MainWindow
             ByAgent = () => AgentActs,
             AskServer = AskLoginServerAsync,
             SignInToEntra = AskForDatabaseTokenAsync,
+            HoldsEdits = connection => Editors.TabDocuments.Any(d => d.DatabaseTable is { HoldsConnection: true } table && table.Connection == connection),
         };
         Docking.ToolWindow shown = new(ToolWindowIds.Database, ToolWindowTitles.Database, IconKeys.Database, () =>
         {

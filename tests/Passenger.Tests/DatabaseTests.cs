@@ -2035,7 +2035,7 @@ public sealed partial class DatabaseTests
     }
 
     /// <summary>Writes a cell as the person does: chosen, opened for writing, its text and Enter.</summary>
-    private static void Write(MainWindow window, CellGrid grid, (int Row, int Column) cell, string text)
+    internal static void Write(MainWindow window, CellGrid grid, (int Row, int Column) cell, string text)
     {
         grid.Choose(cell, cell);
         Assert.True(grid.BeginWriting(), $"The cell {cell} could not be written");

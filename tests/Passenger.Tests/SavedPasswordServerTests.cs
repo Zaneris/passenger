@@ -78,8 +78,9 @@ public sealed class SavedPasswordServerTests : IDisposable
                 Answered(window);
                 Assert.True(second.Given(Password), $"The server the person agreed to was not given the password: {window.Database.Said.English}");
                 Assert.False(third.Crossed("ann"), "Agreeing to the server shown sent the password to the one the file named by then");
-                Assert.Null(Row(window, "Shop").Waits);
+                Ui.WaitFor(() => Row(window, "Shop").Waits?.English == Refusals.SignInForAnotherServer(Words.Verbatim("Shop"), At(third), At(second)).English, "the row to say that the server the file names by then waits");
                 Change(connection => Moved(connection, third, second));
+                Ui.WaitFor(() => Row(window, "Shop").Waits is null, "the server agreed to, named by the file again, to wait for nothing");
                 Reopen(ref window, _ => { });
                 Unasked(window, "Shop");
             });
