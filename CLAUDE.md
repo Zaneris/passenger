@@ -240,7 +240,8 @@ holds a rule, its failure names the way through, so the line here says the rule 
   lies, open or not, `ReadOnlyFiles`): an action on it greys with `Refusals.ReadOnly`, an agent's change is refused up
   front, and why is said through `OpenDocument.Refused` and `CodeEditor.ReadOnlyWhy`.
 - **State is a `StateDocument`** in the one `StateStore` (versioned, `Clamped`, merged, locked across processes, read
-  off the UI thread), never a file of its own, and opened `unwritten` in a window keeping no state; a cache path is
+  off the UI thread), never a file of its own, and opened `unwritten` in a window keeping no state, one of a
+  `.passenger` followed as others write it only through `FollowedDocument`; a cache path is
   `StateStore.Cache`/`CacheIn`; a renamed key moves in `IStateDocument.Renamed`. A new setting: an `AppSettings`
   property, its row and range in `Declared` at its place among its page's rows, a line in `MainWindow.Follow` or
   `SettingsStore.InForce`, a look's in `SettingsPreview.Over` and `MainWindow.OnPreviewChanged` instead; a row
@@ -599,10 +600,11 @@ pointer's "never" is a rule.
 - **DB Deck.** Whatever differs by kind of database is its engine's (`Database/Engines`, one class a kind: its words
   part and its `.Driver.cs`; `kind.Engine`), never a switch on `DatabaseKind` (DatabaseRulesTests). A driver
   `HeldReads.Drivers` names moves only with its proof that it sends a text as one statement: its pin is the version
-  proven (DatabaseRulesTests). `DatabaseController` reads one thing at a time (`Refusals.DatabaseBusy`); a table's
-  partitions are known only through `DatabasePartitions` (the tree, completion's catalog, an agent's `database`,
-  `SchemaReads`), a partition standing under its table, never among the tables, and a key one row naming its columns;
-  a cell's value `DatabaseClient.Cell` (SQL Server's geography, geometry and hierarchyid read from their bytes by
+  proven (DatabaseRulesTests). `DatabaseController` reads one thing at a time (`Refusals.DatabaseBusy`), and takes in
+  a connection its shared file changed only through `TakeIn`, never under work on it (`Using`); a table's partitions
+  are known only through `DatabasePartitions` (the tree, completion's catalog, an agent's `database`, `SchemaReads`),
+  a partition standing under its table, never among the tables, and a key one row naming its columns; a cell's value
+  `DatabaseClient.Cell` (SQL Server's geography, geometry and hierarchyid read from their bytes by
   `SqlServerClrTypes`, [MS-SSCLRT], never `GetValue`, which loads Microsoft.SqlServer.Types, not open-source and not
   carried); a SQL name `SqlNames`; a found connection string's secrets `DatabaseKinds.MarkFound` (XPO's
   `DatabaseKinds.Xpo`); an in-process database is held to `DatabaseReach`; a host, port or user given to ssh is
