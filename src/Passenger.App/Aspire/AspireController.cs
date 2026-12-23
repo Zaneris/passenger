@@ -2020,7 +2020,15 @@ public sealed class AspireAppRun : ServiceRun
             {
                 if ((start.DebugTab?.Session ?? start.Debugged) is { State: not DebugState.Ended } own)
                 {
-                    await own.Over.WaitAsync(cancel);
+                    try
+                    {
+                        await own.Over.WaitAsync(limit, cancel);
+                    }
+                    catch (TimeoutException)
+                    {
+                        // A debugger that hangs holds no restart back: the service runs again.
+                        IdeLog.Write(IdeLog.Debugger, $"The session of {((IRunService)start).Name} had not ended {Durations.Said(limit)} after its next start");
+                    }
                 }
             }
         }
