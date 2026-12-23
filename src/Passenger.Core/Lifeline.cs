@@ -191,21 +191,23 @@ internal static partial class Lifeline
         }
     }
 
-    /// <summary>Puts a child that has started, and so its group, on the watchdog's list, with the command it was started
-    /// as.</summary>
-    public static void Adopt(Process process, string command) => AdoptGroup(process.Id, command);
+    /// <summary>Puts a child that has started, and so its group, on the watchdog's list, with the start that made it and the
+    /// command it was started as.</summary>
+    public static void Adopt(Process process, ProcessStartInfo start, string command) => AdoptGroup(process.Id, start, command);
 
     /// <summary>Puts a process group that leads itself on the watchdog's list: a child's, or a program the terminal started
     /// in its pseudo-terminal. Its leader's runtime files are followed at once, not at the next look through the groups,
-    /// so a leader killed within a second of its start leaves them no more than one killed later; its command line is read
-    /// where it is not given.</summary>
-    public static void AdoptGroup(int group, string? command = null)
+    /// so a leader killed within a second of its start leaves them no more than one killed later: where its environment can't
+    /// be read yet, as on Linux partway through its exec, in the folder its <paramref name="start"/> gave it until a look
+    /// reads it. Its command line is read where it is not given.</summary>
+    public static void AdoptGroup(int group, ProcessStartInfo start, string? command = null)
     {
         if (OperatingSystem.IsWindows())
         {
             return;
         }
-        RuntimeFiles? leader = Followable(group);
+        string temporary = start.Environment.TryGetValue("TMPDIR", out string? given) && given is { Length: > 0 } ? given : DotnetProcesses.RuntimeTemporary;
+        RuntimeFiles? leader = Followable(group, temporary);
         command = leader is null ? null : command ?? DotnetProcesses.Describe(group)?.CommandLine;
         lock (Gate)
         {
@@ -662,10 +664,11 @@ internal static partial class Lifeline
 
     private static readonly LookRoom Room = new();
 
-    /// <summary>A process's runtime files, where the watchdog can be told them, a line each; null where they cannot be read.
-    /// Read outside the gate, as a process's environment is a call into the system.</summary>
-    private static RuntimeFiles? Followable(int id) =>
-        RuntimeFiles.Of(id) is { } files && !files.Paths.Any(path => path.Contains('\n', StringComparison.Ordinal)) ? files : null;
+    /// <summary>A process's runtime files, where the watchdog can be told them, a line each; null where they cannot be read
+    /// and no <paramref name="temporary"/> folder is given for them. Read outside the gate, as a process's environment is a
+    /// call into the system.</summary>
+    private static RuntimeFiles? Followable(int id, string? temporary = null) =>
+        RuntimeFiles.Of(id, temporary) is { } files && !files.Paths.Any(path => path.Contains('\n', StringComparison.Ordinal)) ? files : null;
 
     /// <summary>Follows a process's runtime files, told to the watchdog, unless they are followed already: those of an
     /// earlier process of its id are struck off as it is found gone, and those it named before it exec'd the program it

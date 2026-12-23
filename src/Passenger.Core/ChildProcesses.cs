@@ -402,7 +402,7 @@ public static partial class ChildProcesses
         {
             givenBack?.Invoke();
         }
-        Lifeline.Adopt(process, command);
+        Lifeline.Adopt(process, start, command);
         // An id the IDE ended before, whose end went untold (its process disposed first), is another child's now.
         EndedHere.TryRemove(process.Id, out _);
         Started?.Invoke(null, new ChildStart(process.Id, command, start.WorkingDirectory) { Start = start });
@@ -475,7 +475,7 @@ public static partial class ChildProcesses
     /// <see cref="Kill"/> then ends it with all it started; <see cref="Exited"/> logs its end.</summary>
     public static void Adopt(int processId, ProcessStartInfo start)
     {
-        Lifeline.AdoptGroup(processId);
+        Lifeline.AdoptGroup(processId, start);
         EndedHere.TryRemove(processId, out _);
         Started?.Invoke(null, new ChildStart(processId, Display(start), start.WorkingDirectory) { Start = start });
     }

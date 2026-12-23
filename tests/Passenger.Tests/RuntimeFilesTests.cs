@@ -20,6 +20,7 @@ public sealed class RuntimeFilesTests(ITestOutputHelper output)
     {
         await Flow.StepApartAsync("a program the run starts keeps its socket and pipes in the runs folder and once killed leaves none anywhere", () => new RuntimeFilesTests(output), t => t.A_program_the_run_starts_keeps_its_socket_and_pipes_in_the_runs_folder_and_once_killed_leaves_none_anywhere());
         await Flow.StepApartAsync("a program a debug session launched and stop ended leaves no socket or pipe", () => new RuntimeFilesTests(output), t => t.A_program_a_debug_session_launched_and_stop_ended_leaves_no_socket_or_pipe());
+        await Flow.StepApartAsync("a program whose environment cannot be read killed by another as it starts leaves no socket", () => new RuntimeFilesTests(output), t => t.A_program_whose_environment_cannot_be_read_killed_by_another_as_it_starts_leaves_no_socket());
         await Flow.StepApartAsync("a program one of passengers started apart and another killed leaves no socket or pipe", () => new RuntimeFilesTests(output), t => t.A_program_one_of_passengers_started_apart_and_another_killed_leaves_no_socket_or_pipe());
     }
 
@@ -60,6 +61,41 @@ public sealed class RuntimeFilesTests(ITestOutputHelper output)
         Assert.True(await Waiting.UntilAsync(() => !files.Paths.Any(File.Exists), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken),
             $"The program the debugger ended left [{string.Join(", ", files.Paths.Where(File.Exists))}]");
         Assert.True(persons.Length == 0, $"The program's runtime made [{string.Join(", ", persons)}] in the person's temporary folder {TestRun.PersonsTemporary}");
+    }
+
+    /// <summary>A program killed by another right after its start, its environment not to be read then, as Linux shows none
+    /// partway through an exec, leaves nothing in the temporary folder its start gave it. A shell stands in for it, whose
+    /// environment macOS withholds as a system program's and Linux as that of a file its user may run and not read, the
+    /// socket its runtime would leave made here.</summary>
+    private async Task A_program_whose_environment_cannot_be_read_killed_by_another_as_it_starts_leaves_no_socket()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows' runtime pipes go with their process");
+        string folder = TestFolders.Create("unread-");
+        try
+        {
+            string shell = "/bin/sh";
+            if (OperatingSystem.IsLinux())
+            {
+                shell = Path.Combine(folder, "sh");
+                File.Copy("/bin/sh", shell);
+                File.SetUnixFileMode(shell, UnixFileMode.UserExecute);
+            }
+            ProcessStartInfo start = ChildProcesses.Command(shell, ["-c", "read line"]);
+            start.RedirectStandardInput = true;
+            start.Environment["TMPDIR"] = folder;
+            using Process program = ChildProcesses.Start(start);
+            Assert.SkipWhen(RuntimeFiles.Of(program.Id) is not null, "This user may read every program's environment");
+            RuntimeFiles files = RuntimeFiles.Of(program.Id, folder) ?? throw new InvalidOperationException($"Process {program.Id} could not be read");
+            File.WriteAllText(files.Socket, string.Empty);
+
+            OwnProcess.Of(program).Kill(alone: true, waited: true);
+            Assert.True(await Waiting.UntilAsync(() => !File.Exists(files.Socket), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken),
+                $"The program killed as it started left {files.Socket}: its runtime's files were followed only once its environment read");
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
+        }
     }
 
     /// <summary>A program that one Passenger started puts in a session of its own, as Aspire's orchestrator detaches and runs
