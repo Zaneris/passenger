@@ -17,10 +17,13 @@ namespace Passenger.App;
 public sealed class ProjectLabel : DockPanel
 {
     private readonly RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
+    private readonly TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
 
-    public ProjectLabel()
+    /// <param name="cutInMiddle">Whether a name with no room keeps its first letters and its end, which tell apart projects
+    /// whose names begin alike, listed side by side.</param>
+    public ProjectLabel(bool cutInMiddle = false)
     {
+        name.TextTrimming = ListRow.CutOf(cutInMiddle);
         SetDock(icon, Dock.Left);
         Children.Add(icon);
         Children.Add(name);

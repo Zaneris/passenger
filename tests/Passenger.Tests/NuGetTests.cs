@@ -1541,10 +1541,16 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
     }
 
     /// <summary>A project pinning the vulnerable 1.0.0 ("[1.0.0]") has it shown as 1.0.0 and marked, is offered the fix as
-    /// an Update and nothing for 1.0.0 itself, and the Update pins 1.0.1, never turning the pin into a minimum.</summary>
+    /// an Update and nothing for 1.0.0 itself, and the Update pins 1.0.1, never turning the pin into a minimum. At the
+    /// window's least width each project's name stands whole over what its line holds, that in one column under them all.</summary>
     private void A_pinned_version_is_shown_audited_and_compared_as_that_version_and_an_update_keeps_it_pinned(ref MainWindow? shared)
     {
         Project("Lib", TestProjects.Framework, $"  <ItemGroup>\n    <PackageReference Include=\"{Id}\" Version=\"[1.0.0]\" />\n  </ItemGroup>\n");
+        string[] alike = ["Greenhouse.AccessControl.Contracts.Abstractions", "Greenhouse.AccessControl.Controllers.Abstractions"];
+        foreach (string named in alike)
+        {
+            Project(named, TestProjects.Framework, string.Empty);
+        }
         MainWindow window = OpenOrSwitch(ref shared);
         NuGetView nuget = window.NuGet;
         Ui.Landed(() => nuget.Selected?.Id == Id && nuget.Versions.Count == 3, $"{Id} listed as installed, and its versions: {nuget.Status}");
@@ -1559,6 +1565,20 @@ public sealed class NuGetTests : IClassFixture<NuGetFeedFixture>, IDisposable
         Assert.True(LeftOf(nuget, install) == LeftOf(nuget, Action(nuget, "Lib", "Update")!) && LeftOf(nuget, appVersion) == LeftOf(nuget, libVersion),
             $"App's Install starts at {LeftOf(nuget, install)} and its version at {LeftOf(nuget, appVersion)}, Lib's Update at {LeftOf(nuget, Action(nuget, "Lib", "Update")!)} "
             + $"and its version at {LeftOf(nuget, libVersion)}, so the project lines' versions and buttons stand in no one column");
+
+        double wide = window.Width;
+        window.Width = MainWindow.SmallestWidth;
+        Ui.Settle();
+        foreach (string named in (string[])["App", "Lib", .. alike])
+        {
+            Control name = Line(nuget, named)!.Children[0];
+            TextBlock version = Line(nuget, named)!.Children.OfType<TextBlock>().First();
+            Assert.False(TrimmedTip.IsCutShort(name.GetVisualDescendants().OfType<TextBlock>().Single()), $"At {window.Width} wide {named}'s name is cut {name.Bounds.Width:0} wide in its line's {Line(nuget, named)!.Bounds.Width:0}");
+            Assert.True(version.Bounds.Top >= name.Bounds.Bottom && LeftOf(nuget, version) == LeftOf(nuget, libVersion),
+                $"At {window.Width} wide {named}'s version stands at {version.Bounds}, not under its name at {name.Bounds} in the column of Lib's, at {LeftOf(nuget, libVersion)}");
+        }
+        window.Width = wide;
+        Ui.Settle();
 
         Choose(nuget, "1.0.0");
         Assert.True(Labels(nuget, "Lib").SequenceEqual(["Remove"]), $"The version Lib pins is offered as [{string.Join(", ", Labels(nuget, "Lib"))}]");

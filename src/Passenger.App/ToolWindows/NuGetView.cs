@@ -389,10 +389,10 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
     private Words? WhyNot(bool putsIn) => model.IsBusy ? Refusals.PackageChangeUnderWay : putsIn && model.IsAuditing ? Refusals.VulnerabilitiesUnread : null;
 
     /// <summary>The chosen package's line per project, among its details; null while none is chosen.</summary>
-    private StackPanel? ProjectsPanel => details.Children.OfType<StackPanel>().FirstOrDefault(p => p.Name == "projects");
+    private PackageProjects? ProjectsPanel => details.Children.OfType<PackageProjects>().FirstOrDefault();
 
     /// <summary>The chosen package's line per project, its header aside.</summary>
-    private IEnumerable<Panel> ProjectLines => ProjectsPanel?.Children.OfType<Panel>().Where(line => line != projectsHeader) ?? [];
+    private IEnumerable<Panel> ProjectLines => ProjectsPanel?.Children.OfType<PackageProjectLine>() ?? [];
 
     /// <summary>One of the window's actions asked for by its button.</summary>
     public event EventHandler<string>? ActionRequested;
@@ -1010,7 +1010,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             details.Children.Add(Warned("BroughtVulnerability", new StackPanel { Children = { new WrappingWords { [ShownWords.TextProperty] = BroughtWords(row.Brings) } } }));
         }
         details.Children.Add(deprecated);
-        StackPanel projects = new() { Name = "projects", Spacing = Gaps.Tight, Margin = new Thickness(0, Gaps.Normal, 0, 0) };
+        PackageProjects projects = new() { Name = "projects", Spacing = Gaps.Tight, Margin = new Thickness(0, Gaps.Normal, 0, 0) };
         // Its lines' buttons share their columns' widths (Slot).
         Grid.SetIsSharedSizeScope(projects, true);
         details.Children.Add(projects);
@@ -1303,7 +1303,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
                     ? ToolWindowWords.VulnerabilityBroughtFor(Words.Verbatim(bad.Version), Words.Verbatim(framework), by, severity, address)
                     : ToolWindowWords.VulnerabilityBrought(Words.Verbatim(bad.Version), by, severity, address)));
             }
-            ProjectLabel name = new() { VerticalAlignment = VerticalAlignment.Center };
+            ProjectLabel name = new(cutInMiddle: true) { VerticalAlignment = VerticalAlignment.Center };
             name.Show(project);
             // Beside the mark: the one click to a fix of a vulnerable version brought in, of this package or of one it brings in.
             TransitiveFix[] fixable = [.. ((TransitiveFix?[])[pinned is null ? TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, Offers) : null,
@@ -1366,14 +1366,18 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
             }
             lines.Add(new ProjectLine(name, version, mark, fixSlot, moving, removing, tags));
         }
-        // Each kind of button in a column of its own (Slot), a kind no line has taking no room, the tags after them.
+        // The mark and each kind of button in a column of its own (Slot), one no line has taking no room, the tags after them.
+        bool marks = lines.Any(l => l.Mark.Children.Count > 0);
         bool fixes = lines.Any(l => l.Fix is not null);
         bool moves = lines.Any(l => l.Move is not null);
         bool removes = lines.Any(l => l.Remove is not null);
         foreach ((ProjectLabel name, TextBlock version, Panel mark, Control? fix, Button? move, Button? remove, List<Control> tags) in lines)
         {
-            ToolFlow.SetFills(name, new ToolLayout.Fills(100, 220));
-            ToolFlow line = new() { Spacing = Gaps.Normal, Children = { name, version, mark } };
+            PackageProjectLine line = new() { Children = { name, version } };
+            if (marks)
+            {
+                line.Children.Add(mark);
+            }
             if (fixes)
             {
                 line.Children.Add(Slot(FixColumn, fix));
@@ -1397,7 +1401,7 @@ public sealed partial class NuGetView : DockPanel, IPackageWindow
     /// <summary>A line's version, in the warning's colour where it is vulnerable.</summary>
     private static TextBlock VersionShown(Words shown, Words? told, bool vulnerable)
     {
-        TextBlock version = new() { [ShownWords.TextProperty] = shown, Width = 110, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock version = new() { [ShownWords.TextProperty] = shown, MaxWidth = 110, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         ShownWords.Set(version, ToolTip.TipProperty, told);
         version.Bind(TextBlock.ForegroundProperty, version.GetResourceObservable(vulnerable ? TokenKeys.Warning : TokenKeys.TextMuted));
         return version;

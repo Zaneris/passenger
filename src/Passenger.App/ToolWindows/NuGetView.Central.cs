@@ -62,7 +62,7 @@ public sealed partial class NuGetView
     {
         foreach (CentralPlace place in row.Unreferenced)
         {
-            ProjectLabel name = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            ProjectLabel name = new(cutInMiddle: true) { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
             name.ShowFile(place.File, row.Unreferenced.Count == 1 ? Path.GetFileName(place.File) : PathNames.Shown(place.File, model.Sources.Root));
             Border tag = Tagged(ToolWindowWords.NotReferencedTag);
             tag.Margin = default;
