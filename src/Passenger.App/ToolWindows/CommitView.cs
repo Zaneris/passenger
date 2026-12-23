@@ -245,7 +245,9 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private readonly Button continueRebase;
     private readonly Button skipCommit;
     private readonly Button abort;
-    private string? beforeAmend;
+
+    /// <summary>The message Amend put in the box as it was ticked, and what the box held before; null while it gave none.</summary>
+    private (string? Before, string? Given)? amendGave;
 
     /// <summary>The merge's message the box was given, taken away again if the merge ends some other way.</summary>
     private string? prefilled;
@@ -706,13 +708,12 @@ public sealed class CommitView : DockPanel, IOwnKeys
     }
 
     /// <summary>Amend checked starts from the last commit's message, unless something is typed before git answers or Amend
-    /// is unchecked by then, and unchecked gives back what was typed.</summary>
+    /// is unchecked by then, and unchecked takes that message away again; what was written over it since stays.</summary>
     private async Task AmendChangedAsync()
     {
         if (amend.IsChecked == true)
         {
             string? typed = message.Text;
-            beforeAmend = typed;
             string? read;
             try
             {
@@ -728,12 +729,16 @@ public sealed class CommitView : DockPanel, IOwnKeys
             if (read is { } last && (typed ?? string.Empty).Trim().Length == 0 && amend.IsChecked == true && message.Text == typed)
             {
                 message.Text = last;
+                amendGave = (typed, message.Text);
             }
         }
-        else if (beforeAmend is not null)
+        else if (amendGave is { } gave)
         {
-            message.Text = beforeAmend;
-            beforeAmend = null;
+            amendGave = null;
+            if (message.Text == gave.Given)
+            {
+                message.Text = gave.Before;
+            }
         }
         UpdateButtons();
         LookForLostMoves();
@@ -1012,7 +1017,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             Committed?.Invoke(this, (vcs, Message));
         }
-        beforeAmend = null;
+        amendGave = null;
         amend.IsChecked = false;
         message.Text = string.Empty;
         signTurned = false;

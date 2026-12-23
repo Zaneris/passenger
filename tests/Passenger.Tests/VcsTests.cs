@@ -697,7 +697,8 @@ public sealed partial class VcsTests : IDisposable
     }
 
     /// <summary>Amend's last-commit message, read while the person types or unticks Amend, never replaces what was typed
-    /// meanwhile nor lands once Amend is off.</summary>
+    /// meanwhile nor lands once Amend is off; and Amend unticked takes away the message it gave, from a box nothing was ever
+    /// typed in too, and nothing the person wrote in its place.</summary>
     private void Amends_last_message_read_late_keeps_what_was_typed_meanwhile_and_lands_nowhere_once_amend_is_off(SharedScope scope)
     {
         MainWindow window = OpenOrSwitch(scope);
@@ -725,6 +726,22 @@ public sealed partial class VcsTests : IDisposable
         Ui.Settle();
         Assert.False(commit.Amend);
         Assert.True(commit.Message.Length == 0, $"The last commit's message landed in the box after Amend was unticked: it reads \"{commit.Message}\"");
+
+        string last = Ui.Await(window.Vcs.LastMessageAsync(), "the last commit's message")!;
+        // A window just opened has a box with no text at all, not even an empty one.
+        commit.Message = null!;
+        Ui.ClickButton(commit, "Amend");
+        Ui.Landed(() => commit.Message == last, "Amend's message, the last commit's");
+        Ui.ClickButton(commit, "Amend");
+        Ui.Settle();
+        Assert.True(commit.Message.Length == 0, $"Amend unticked left the last commit's message in a box nothing was typed in: it reads \"{commit.Message}\"");
+
+        Ui.ClickButton(commit, "Amend");
+        Ui.Landed(() => commit.Message == last, "Amend's message again");
+        commit.Message = "Written while amending";
+        Ui.ClickButton(commit, "Amend");
+        Ui.Settle();
+        Assert.True(commit.Message == "Written while amending", $"Amend unticked took what was written since it was ticked: the box reads \"{commit.Message}\"");
     }
 
     /// <summary>Ticking the Commit window's Unversioned Files of 20,000 new files counts its rows once, as for 200, and the
