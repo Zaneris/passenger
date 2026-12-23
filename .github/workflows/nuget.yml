@@ -1,0 +1,53 @@
+# Passenger's packages on nuget.org (nuget/), by hand only (Actions > NuGet > Run workflow). nuget.org trusts this file by
+# its name and its environment, both named in the owner's policy there, and hands it a key that lasts an hour, so no key is
+# kept here. A run packs and logs in; it pushes only where that is asked for, as nuget.org deletes no version once pushed.
+name: NuGet
+
+on:
+  workflow_dispatch:
+    inputs:
+      push:
+        description: Push the packages to nuget.org, which never deletes a version
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nuget
+
+jobs:
+  push:
+    runs-on: ubuntu-26.04
+    environment: nuget
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: .NET
+        uses: ./.github/actions/dotnet
+
+      - name: Pack
+        run: |
+          for package in nuget/*/*.nuspec; do dotnet pack "$package" -o packed; done
+          ls -l packed
+
+      - name: Log in to nuget.org
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: Zaneris
+
+      # dotnet nuget push takes its key as an argument alone; this one ends within the hour, on a machine of the job's own.
+      - name: Push, where asked
+        env:
+          KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          PUSH: ${{ inputs.push }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::nuget.org gave no key"; exit 1; }
+          if [ "$PUSH" != true ]; then echo "nuget.org trusts this workflow: a key came, and nothing was pushed"; exit 0; fi
+          dotnet nuget push 'packed/*.nupkg' --api-key "$KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
