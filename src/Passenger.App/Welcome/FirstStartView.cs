@@ -53,6 +53,9 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     /// <summary>The picture cards' fit to the view, every picture question's.</summary>
     private CardRowsFit fit;
 
+    /// <summary>The width the view has for a row of cards.</summary>
+    private double room;
+
     /// <param name="titleOf">An action's title, as the window's actions name it.</param>
     public FirstStartView(Func<AppSettings> now, Action<Func<AppSettings, AppSettings>> change, Func<string, Words> titleOf)
     {
@@ -314,6 +317,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
             {
                 Add(Tile(KnownAs(keymap), PresetWords(keymap), null, settings.Keymap == keymap, () => ChooseKeymap(keymap), KeysOf(settings with { Keymap = keymap })));
             }
+            Apply();
         }
         system.IsVisible = Shown == Screen.DarkOrLight;
         ShownWords.Set(systemWords, TextBlock.TextProperty, SystemWords());
@@ -374,16 +378,16 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     private void FitTo(Size view)
     {
         Thickness margin = page.Margin;
-        double roomWidth = Math.Max(0, view.Width - margin.Left - margin.Right);
+        room = Math.Max(0, view.Width - margin.Left - margin.Right);
         double roomHeight = Math.Max(0, view.Height - margin.Top - margin.Bottom);
         // The small choice under dark or light's cards takes its place on that question alone.
         double small = system.MinHeight + system.Margin.Top + system.Margin.Bottom;
-        double width = roomWidth;
+        double width = room;
         for (int round = 0; round < 2; round++)
         {
             if (Shown == Screen.Theme)
             {
-                shape = ShapeOf(Math.Min(fit.Across > 0 ? fit.Width : roomWidth / Math.Max(1, Looks.Count), FirstStartPictures.Widest));
+                shape = ShapeOf(Math.Min(fit.Across > 0 ? fit.Width : room / Math.Max(1, Looks.Count), FirstStartPictures.Widest));
             }
             if (shape is not { } known)
             {
@@ -392,7 +396,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
             page.Width = width;
             page.Measure(new Size(view.Width, double.PositiveInfinity));
             double others = page.DesiredSize.Height - margin.Top - margin.Bottom - tiles.DesiredSize.Height - (Small?.DesiredSize.Height ?? 0);
-            fit = CardFit.Of([(Looks.Count, others), (Variants, others + small)], roomWidth, roomHeight, Gap, known,
+            fit = CardFit.Of([(Looks.Count, others), (Variants, others + small)], room, roomHeight, Gap, known,
                 FirstStartPictures.Widest + known.Inset, FirstStartPictures.Least + known.Inset);
             width = fit.RowWidth(Gap);
         }
@@ -418,9 +422,52 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         return found;
     }
 
-    /// <summary>The question's tiles laid as the view's fit says: a picture question's cards at the fit, a keymap's tiles
-    /// across the page's width.</summary>
-    private void Apply() => tiles.Fit = Shown == Screen.Keymap ? default : fit;
+    /// <summary>The question's tiles laid as the view's fit says: a picture question's cards at the fit, a keymap's tiles as
+    /// wide as their words need, their row past the page's sides alike where it is the wider, so the heading stands still.</summary>
+    private void Apply()
+    {
+        bool keys = Shown == Screen.Keymap;
+        bool fitted = room > 0 && Tiles.Count > 0;
+        tiles.Fit = !keys ? fit : fitted ? KeysFit() : default;
+        tiles.Margin = keys && fitted ? new Thickness(-Math.Max(0, tiles.Fit.RowWidth(Gap) - page.Width) / 2, 0) : default;
+    }
+
+    /// <summary>The keymaps' tiles in the fewest even rows that show every word whole, sharing the page's width where that
+    /// is more than their words need.</summary>
+    private CardRowsFit KeysFit()
+    {
+        double least = Tiles.Max(LeastWidth);
+        int across = Tiles.Count;
+        for (int rows = 2; across > 1 && Across(room, across) < least; rows++)
+        {
+            across = (Tiles.Count + rows - 1) / rows;
+        }
+        return new CardRowsFit(across, Math.Min(Across(room, across), Math.Max(least, Across(page.Width, across))));
+
+        static double Across(double width, int across) => Math.Max(0, (width - ((across - 1) * Gap)) / across);
+    }
+
+    /// <summary>The least width a tile shows its words whole in, measured with each held to its own least. Every part is
+    /// asked again both times, as one whose measure is valid gives its last size whatever changed inside it.</summary>
+    private static double LeastWidth(Button tile)
+    {
+        tile.Measure(Size.Infinity);
+        Layoutable[] parts = [tile, .. tile.GetVisualDescendants().OfType<Layoutable>()];
+        WrappingWords[] words = [.. parts.OfType<WrappingWords>().Where(w => w.IsVisible)];
+        foreach (WrappingWords one in words)
+        {
+            one.MaxWidth = one.LeastWidth;
+        }
+        Array.ForEach(parts, part => part.InvalidateMeasure());
+        tile.Measure(Size.Infinity);
+        double least = Math.Ceiling(tile.DesiredSize.Width);
+        foreach (WrappingWords one in words)
+        {
+            one.ClearValue(MaxWidthProperty);
+        }
+        Array.ForEach(parts, part => part.InvalidateMeasure());
+        return least;
+    }
 
     /// <summary>A question's tiles in rows of <see cref="Fit"/>'s across, each as wide as it says, every row centered in a
     /// full row's width and as tall as its tallest tile, rows a gap apart; with none fitted, every tile in one row across

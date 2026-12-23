@@ -47,15 +47,26 @@ public sealed class WrappingWords : TextBlock
         }
     }
 
+    /// <summary>The least width the words show whole in, broken wherever they may break: their widest word's.</summary>
+    public double LeastWidth
+    {
+        get
+        {
+            using TextLayout broken = Laid(Text, TextAlignment.Left, TextTrimming.None, new Size(1, double.PositiveInfinity));
+            return Math.Ceiling(broken.TextLines.Max(line => line.Width));
+        }
+    }
+
     protected override TextLayout CreateTextLayout(string? text)
     {
         if (Inlines is { Count: > 0 })
         {
             return base.CreateTextLayout(text);
         }
-        Size room = GetMaxSizeFromConstraint();
-        return new TextLayout(text, new Typeface(FontFamily, FontStyle, FontWeight, FontStretch, FontVariations), FontSize, Foreground,
-            IsMeasureValid ? TextAlignment : TextAlignment.Left, TextWrapping, TextTrimming, TextDecorations, FlowDirection, room.Width, room.Height,
-            LineHeight, LetterSpacing, MaxLines, FontFeatures);
+        return Laid(text, IsMeasureValid ? TextAlignment : TextAlignment.Left, TextTrimming, GetMaxSizeFromConstraint());
     }
+
+    private TextLayout Laid(string? text, TextAlignment alignment, TextTrimming trimming, Size room) =>
+        new(text, new Typeface(FontFamily, FontStyle, FontWeight, FontStretch, FontVariations), FontSize, Foreground, alignment, TextWrapping, trimming,
+            TextDecorations, FlowDirection, room.Width, room.Height, LineHeight, LetterSpacing, MaxLines, FontFeatures);
 }
