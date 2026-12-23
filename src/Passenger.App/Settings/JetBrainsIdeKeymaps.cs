@@ -16,6 +16,7 @@ public static class JetBrainsIdeKeymaps
     public const string Variable = "PASSENGER_JETBRAINS_IDE";
 
     private static readonly Dictionary<string, Loaded?> Kept = new(PathNames.Comparer);
+    private static readonly object KeptGate = new();
     private static readonly string[] ModifierOrder = ["meta", "control", "alt", "shift"];
 
     /// <summary>The keymap with its built-in parent's shortcuts under the actions it lists, where that parent can be read
@@ -119,7 +120,7 @@ public static class JetBrainsIdeKeymaps
         }
     }
 
-    /// <summary>The install's keymaps, read once for its path.</summary>
+    /// <summary>The install's keymaps, read once for its path; asks at once wait for that one read.</summary>
     private static Loaded? Load(string ide)
     {
         if (!FoundPaths.Askable(ide) || !Directory.Exists(ide))
@@ -127,11 +128,14 @@ public static class JetBrainsIdeKeymaps
             return null;
         }
         string canonical = PathNames.Canonical(ide);
-        if (Kept.TryGetValue(canonical, out Loaded? kept))
+        lock (KeptGate)
         {
-            return kept;
+            if (Kept.TryGetValue(canonical, out Loaded? kept))
+            {
+                return kept;
+            }
+            return Kept[canonical] = Loaded.Read(canonical);
         }
-        return Kept[canonical] = Loaded.Read(canonical);
     }
 
     /// <summary>The product-info.json an install keeps, on a Mac under Contents/Resources.</summary>

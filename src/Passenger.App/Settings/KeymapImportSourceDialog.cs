@@ -14,6 +14,7 @@ public sealed class KeymapImportSourceDialog : IdeWindow
     private readonly ListBox list;
     private readonly EmptyState empty = new(ImportWords.NoKeymapsFound);
     private readonly TextBlock problem = new WrappingWords { Classes = { StyleClasses.Error }, IsVisible = false };
+    private bool choosing;
 
     public KeymapImportSourceDialog(IReadOnlyList<FoundKeymap> found)
     {
@@ -74,8 +75,13 @@ public sealed class KeymapImportSourceDialog : IdeWindow
 
     private void ChooseListed()
     {
+        if (choosing)
+        {
+            return;
+        }
         if (list.SelectedItem is FoundKeymap chosen)
         {
+            choosing = true;
             IdeErrors.Observe(ChooseListedAsync(chosen));
         }
     }
@@ -84,8 +90,15 @@ public sealed class KeymapImportSourceDialog : IdeWindow
     /// be read from the install.</summary>
     private async Task ChooseListedAsync(FoundKeymap chosen)
     {
-        IntelliJKeymap keymap = await BackgroundWork.Run(() => JetBrainsIdeKeymaps.Resolved(chosen.Product, chosen.Keymap));
-        Close(keymap);
+        try
+        {
+            IntelliJKeymap keymap = await BackgroundWork.Run(() => JetBrainsIdeKeymaps.Resolved(chosen.Product, chosen.Keymap));
+            Close(keymap);
+        }
+        finally
+        {
+            choosing = false;
+        }
     }
 
     private async Task ChooseFileAsync()

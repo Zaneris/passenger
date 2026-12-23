@@ -6,8 +6,8 @@ namespace Passenger.UnitTests.Import;
 
 /// <summary>A Rider install's built-in keymaps read under a custom keymap: a parent Passenger has no preset for still
 /// names its own parent, an action the custom file does not list keeps the parent's shortcut, a listed action replaces
-/// it, and a built-in keymap listing the same action more than once is read. A test names the install, so it never reads
-/// the person's.</summary>
+/// it, a built-in keymap listing the same action more than once is read, and several reads at once share that one read.
+/// A test names the install, so it never reads the person's.</summary>
 public sealed class JetBrainsIdeKeymapsTests : IDisposable
 {
     private readonly string ide = PathNames.Canonical(Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"jetbrains-ide-{Guid.NewGuid():N}")).FullName);
@@ -61,6 +61,18 @@ public sealed class JetBrainsIdeKeymapsTests : IDisposable
             [new IntelliJKeymapAction("GotoAction", ["meta alt shift F24"])], []);
         IntelliJKeymap resolved = JetBrainsIdeKeymaps.Resolved("Rider2026.3", file);
         Assert.Equal(["control shift R"], ShortcutsOf(resolved, "RunClass"));
+    }
+
+    /// <summary>Several reads of the same install at once, as a second click on Import Keymap starts, each get the
+    /// built-in parent's shortcuts.</summary>
+    [Fact]
+    public async Task Several_reads_of_the_same_install_at_once_each_get_the_built_in_parents_shortcuts()
+    {
+        IntelliJKeymap file = new("IntelliJ copy", "Mac OS X 10.5+",
+            [new IntelliJKeymapAction("GotoAction", ["meta alt shift F24"])], []);
+        Task<IntelliJKeymap>[] asks = [.. Enumerable.Range(0, 8).Select(_ => BackgroundWork.Run(() => JetBrainsIdeKeymaps.Resolved("Rider2026.3", file)))];
+        IntelliJKeymap[] resolved = await Task.WhenAll(asks);
+        Assert.All(resolved, keymap => Assert.Equal(["control shift R"], ShortcutsOf(keymap, "RunClass")));
     }
 
     private void WriteIde()
