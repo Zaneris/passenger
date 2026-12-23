@@ -321,7 +321,8 @@ public class InterpreterTests(ITestOutputHelper testOutputHelper)
         (string id, string? type) = await Evaluate(host, frame, "new Thread(() => { }).ManagedThreadId");
         Assert.True(type == "int" && int.TryParse(id, out int managed) && managed > 0, $"A thread made with a lambda has the managed id {id} ({type})");
         (string timer, string? timerType) = await Evaluate(host, frame, "new System.Threading.Timer(_ => { })");
-        Assert.True(timerType == "System.Threading.Timer", $"A timer made with a lambda reads {timer} ({timerType})");
+        Assert.True(timerType == "System.Threading.Timer", $"A timer made with a lambda reads {timer} ({timerType}); the engine's log ends:\n"
+            + string.Join('\n', host.EngineLog().Split('\n').TakeLast(80)));
     }
 
     private static int Line(string code) => Debuggees.Line("PassengerCases", code);
