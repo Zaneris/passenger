@@ -234,6 +234,8 @@ holds a rule, its failure names the way through, so the line here says the rule 
 - **Saves land in order.** A save Windows refuses while another program holds the file lands in the background
   (`FileText.Landed`); what hands files to another program (a build, Git, a restore, an agent) waits for it
   (`SaveAllLandedAsync`); a change writing closed files is done once its writes landed (`WorkspaceEdits.LandedAsync`).
+  Text no save took is kept only through `UnsavedTexts` and `LocalHistory.KeepUnsaved`; whether a close is the
+  system's is `SystemEnd.Ends`, never `CloseReason` alone.
 - **A file shown read-only refuses every change** (`TextDocument.IsReadOnly`, set only by `OpenDocument`; by where it
   lies, open or not, `ReadOnlyFiles`): an action on it greys with `Refusals.ReadOnly`, an agent's change is refused up
   front, and why is said through `OpenDocument.Refused` and `CodeEditor.ReadOnlyWhy`.
@@ -379,9 +381,10 @@ pointer's "never" is a rule.
 - `Passenger.Vcs`, `Passenger.Workspace`, `Passenger.Packages`: UI-free. Text edited in place: `JsonText`,
   `TomlTables`, `YamlScalars`, `CSharpLiterals`. Every git call but a clone goes through `Git.RunAsync<T>`, paths on
   git's input, never its command line; git in a folder that is gone answers `Git.Gone`, never "git is not installed";
-  git's questions `GitAskPass`, GPG's `GpgLoopback`; a revision's bytes `Git.BytesAtAsync`, never `git show` decoded
-  as UTF-8; whether git stores line breaks alike `Git.BreaksStoredAlikeAsync`, never a rule of autocrlf; a write of
-  the working tree tells its files first (`Git.Writing`); whether Git's state moved is `Git.StateHeld` over
+  git's questions `GitAskPass`, GPG's `GpgLoopback`; the repository a path lies in `ProjectSession.RepositoryAtAsync`,
+  what Git ignores of many files `ProjectSession.Ignored`; a revision's bytes `Git.BytesAtAsync`, never `git show`
+  decoded as UTF-8; whether git stores line breaks alike `Git.BreaksStoredAlikeAsync`, never a rule of autocrlf; a
+  write of the working tree tells its files first (`Git.Writing`); whether Git's state moved is `Git.StateHeld` over
   `GitState`, by what its files hold, never a time or a length; a commit's own index `Git.PrivateIndexAsync`, never a
   plain `read-tree`; Git's index moves no Commit window file nor box, and a box never stages: a staged file is tagged
   (`ChangedFileRow.ShowStaged`) and goes in as staged (`VcsController.GoesInAsStaged`, through
