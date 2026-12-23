@@ -713,7 +713,19 @@ public sealed class CommitView : DockPanel, IOwnKeys
         {
             string? typed = message.Text;
             beforeAmend = typed;
-            if (await vcs.LastMessageAsync() is { } last && (typed ?? string.Empty).Trim().Length == 0 && amend.IsChecked == true && message.Text == typed)
+            string? read;
+            try
+            {
+                read = await vcs.LastMessageAsync();
+            }
+            catch (GitUnreadException unread)
+            {
+                // Not amended with a message the person never saw.
+                vcs.Refuse(unread.Why);
+                amend.IsChecked = false;
+                return;
+            }
+            if (read is { } last && (typed ?? string.Empty).Trim().Length == 0 && amend.IsChecked == true && message.Text == typed)
             {
                 message.Text = last;
             }

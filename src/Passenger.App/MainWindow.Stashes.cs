@@ -21,8 +21,8 @@ public partial class MainWindow
             return null;
         }
         bool untracked = file.Kind is ChangeKind.Unversioned;
-        FileVersion? before = untracked || file.Kind is ChangeKind.Added ? null : await vcs.ShownVersionAsync($"{stash.Commit}^1", file.From ?? file.Path, file.Path);
-        FileVersion? after = file.Kind is ChangeKind.Deleted ? null : await vcs.ShownVersionAsync(untracked ? $"{stash.Commit}^3" : stash.Commit, file.Path, file.Path);
+        FileVersion? before = untracked || file.Kind is ChangeKind.Added ? null : await vcs.VersionAsync($"{stash.Commit}^1", file.From ?? file.Path, file.Path);
+        FileVersion? after = file.Kind is ChangeKind.Deleted ? null : await vcs.VersionAsync(untracked ? $"{stash.Commit}^3" : stash.Commit, file.Path, file.Path);
         if (before is { IsBinary: true } || after is { IsBinary: true })
         {
             status.Text = VcsWords.StashBinary(file.Name);

@@ -17,9 +17,9 @@ public partial class MainWindow
 {
     private void AddHistoryActions()
     {
-        Add(AppActions.CompareWithRevision, ActionTitles.CompareWithRevision, context => IdeErrors.Observe(ShowCompareWithRevisionAsync(Target(context, fileOnly: true)!)), 5, fileOnly: true);
-        Add(AppActions.CompareWithBranch, ActionTitles.CompareWithBranch, context => IdeErrors.Observe(ShowCompareWithBranchAsync(Target(context, fileOnly: true)!)), 6, fileOnly: true);
-        Add(AppActions.GetFromBranch, ActionTitles.GetFromBranch, context => IdeErrors.Observe(ShowGetFromBranchAsync(Target(context, fileOnly: true)!)), 7, fileOnly: true);
+        Add(AppActions.CompareWithRevision, ActionTitles.CompareWithRevision, context => ObserveGit(ShowCompareWithRevisionAsync(Target(context, fileOnly: true)!)), 5, fileOnly: true);
+        Add(AppActions.CompareWithBranch, ActionTitles.CompareWithBranch, context => ObserveGit(ShowCompareWithBranchAsync(Target(context, fileOnly: true)!)), 6, fileOnly: true);
+        Add(AppActions.GetFromBranch, ActionTitles.GetFromBranch, context => ObserveGit(ShowGetFromBranchAsync(Target(context, fileOnly: true)!)), 7, fileOnly: true);
         Add(AppActions.ShowHistory, ActionTitles.ShowHistory, context => IdeErrors.Observe(ShowHistoryAsync(Target(context, fileOnly: false)!)), 8, fileOnly: false);
         AddGitIgnoreActions();
         actions!.Add(new IdeAction(AppActions.ShowHistoryForSelection, ActionTitles.ShowHistoryForSelection, ActionGroups.Git, context =>
@@ -164,13 +164,13 @@ public partial class MainWindow
     /// opens its text of the file beside the file's.</summary>
     public Task<ChoicePopup?> ShowCompareWithBranchAsync(string path) =>
         ShowBranchesAndTagsAsync(AppActions.CompareWithBranch, VcsWords.CompareWithBranchTitle(Path.GetFileName(path)), current: true,
-            named => IdeErrors.Observe(CompareWithAsync(path, named.FullName, named.Name, path, session.Vcs.Origin(PathNames.Canonical(path)))));
+            named => ObserveGit(CompareWithAsync(path, named.FullName, named.Name, path, session.Vcs.Origin(PathNames.Canonical(path)))));
 
     /// <summary>Get from Branch or Tag: the branches and tags to choose from, as Compare with Branch or Tag lists them; the
     /// file takes the one chosen's version (<see cref="GetFromAsync"/>).</summary>
     public Task<ChoicePopup?> ShowGetFromBranchAsync(string path) =>
         ShowBranchesAndTagsAsync(AppActions.GetFromBranch, VcsWords.GetFromBranchTitle(Path.GetFileName(path)), current: false,
-            named => IdeErrors.Observe(GetFromAsync(named.FullName, named.Name, [(path, path, session.Vcs.Origin(PathNames.Canonical(path)))])));
+            named => ObserveGit(GetFromAsync(named.FullName, named.Name, [(path, path, session.Vcs.Origin(PathNames.Canonical(path)))])));
 
     /// <summary>The repository's branches and tags to choose from in a popup titled <paramref name="title"/>, each by its kind,
     /// the current branch named so, or left out without <paramref name="current"/>; the one chosen given to
@@ -225,7 +225,7 @@ public partial class MainWindow
         {
             if (chosen?.Value is HistoryCommit revision)
             {
-                IdeErrors.Observe(CompareWithAsync(path, revision.Commit.Hash, revision.Commit.Short, revision.Changes.FirstOrDefault()?.Path ?? path));
+                ObserveGit(CompareWithAsync(path, revision.Commit.Hash, revision.Commit.Short, revision.Changes.FirstOrDefault()?.Path ?? path));
             }
         });
         return popup;
@@ -242,10 +242,10 @@ public partial class MainWindow
             status.Text = session.Vcs.NoRepository;
             return null;
         }
-        FileVersion? was = await session.Vcs.ShownVersionAsync(revision, then, path);
+        FileVersion? was = await session.Vcs.VersionAsync(revision, then, path);
         if (was is null && origin is not null && !PathNames.Same(origin, then))
         {
-            was = await session.Vcs.ShownVersionAsync(revision, origin, path);
+            was = await session.Vcs.VersionAsync(revision, origin, path);
             then = origin;
         }
         if ((was is null && added ? string.Empty : was?.Text) is not { } theirs)

@@ -1088,6 +1088,10 @@
     <value>Drop…</value>
     <comment>The Stashes tab's button deleting the chosen stash; it asks first.</comment>
   </data>
+  <data name="GitCouldNotRead" xml:space="preserve">
+    <value>Git could not read this: {why}</value>
+    <comment>In a Git list's place (the log, a file's history, the stashes, what differs from a branch, a commit's message), where Git could not read what it lists; {why} is git's words, or Passenger's.</comment>
+  </data>
   <data name="NothingStashed" xml:space="preserve">
     <value>Nothing is stashed: changes put away wait here to be popped back later</value>
     <comment>The Stashes tab's words while there is no stash, above a link to Stash Changes.</comment>

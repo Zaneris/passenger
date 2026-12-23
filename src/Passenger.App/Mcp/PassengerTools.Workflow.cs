@@ -143,6 +143,7 @@ public sealed partial class PassengerTools
         string? from = change?.From is { } origin ? Named(origin) : null;
         // Git's own words for a change of mode come first, as its diff says it.
         string? mode = change?.Mode?.Unified;
+        await Session.Vcs.KnownHeadAsync(full);
         if (await Session.Vcs.BinaryChangeAsync(full) is { } binary)
         {
             return Joined(mode, binary.Same ? null : binary.Unified(name, from));

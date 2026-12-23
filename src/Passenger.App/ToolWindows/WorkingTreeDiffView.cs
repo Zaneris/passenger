@@ -92,14 +92,23 @@ public sealed class WorkingTreeDiffView : DockPanel, IOwnKeys
     {
         int load = ++loads;
         stale = false;
-        IReadOnlyList<FileChange> changed = await vcs.ChangesSinceAsync(Compared);
+        IReadOnlyList<FileChange> changed = [];
+        Words? unread = null;
+        try
+        {
+            changed = await vcs.ChangesSinceAsync(Compared);
+        }
+        catch (GitUnreadException failed)
+        {
+            unread = ToolWindowWords.GitCouldNotRead(failed.Why);
+        }
         if (load != loads)
         {
             return;
         }
         bool first = !read;
         read = true;
-        placeholder.Say(vcs.Repository is null ? vcs.NoRepository : ToolWindowWords.NoDifferences);
+        placeholder.Say(vcs.Repository is null ? vcs.NoRepository : unread ?? ToolWindowWords.NoDifferences);
         placeholder.IsVisible = changed.Count == 0;
         // The same files again leave the rows, their choice and their keys as they are.
         if (!changed.SequenceEqual(files.Files))

@@ -452,7 +452,18 @@ public sealed class BranchesPanel : DockPanel
     public async Task LoadAsync()
     {
         int load = ++loads;
-        (IReadOnlyList<BranchInfo> branches, IReadOnlyList<string> remotes) = await vcs.BranchTreeAsync();
+        (IReadOnlyList<BranchInfo> Branches, IReadOnlyList<string> Remotes) read;
+        try
+        {
+            read = await vcs.BranchTreeAsync();
+        }
+        catch (GitUnreadException unread)
+        {
+            // Those read before stay, and why they are not read again is said.
+            vcs.Refuse(unread.Why);
+            return;
+        }
+        (IReadOnlyList<BranchInfo> branches, IReadOnlyList<string> remotes) = read;
         IReadOnlyList<WorktreeInfo> worktrees = await vcs.WorktreesAsync();
         if (load != loads)
         {

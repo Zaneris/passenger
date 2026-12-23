@@ -30,14 +30,10 @@ public sealed partial class Git
     public async Task<IReadOnlyList<FileChange>> StashFilesAsync(StashInfo stash)
     {
         // A stash's commit holds the files as they were, its first parent the head it was made on, its third the new files.
-        GitResult files = await RunAsync(Root, ["diff", "--name-status", "-z", "-M", "--end-of-options", $"{stash.Commit}^1", stash.Commit, "--"]);
-        if (!files.Succeeded)
+        List<FileChange> changes = NameStatus(Sure(await RunAsync(Root, ["diff", "--name-status", "-z", "-M", "--end-of-options", $"{stash.Commit}^1", stash.Commit, "--"])).Output);
+        if (await ParentsAsync(stash.Commit) is [_, _, { } untracked, ..])
         {
-            return [];
-        }
-        List<FileChange> changes = NameStatus(files.Output);
-        if (await CommitOfAsync($"{stash.Commit}^3") is { } untracked && await FilesOfAsync(untracked) is { } kept)
-        {
+            IReadOnlyList<string> kept = await FilesOfAsync(untracked) ?? throw new GitUnreadException(GitWords.UnreadUnsaid);
             DiskNames names = new(Root);
             changes.AddRange(kept.Select(path => new FileChange(names.Full(path), ChangeKind.Unversioned)));
         }

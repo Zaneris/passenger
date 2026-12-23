@@ -1242,21 +1242,18 @@ public sealed partial class Git
         return BinaryPrimitives.ReadUInt128LittleEndian(hash);
     }
 
-    /// <summary>The branch checked out, or null on a detached head.</summary>
+    /// <summary>The branch checked out, or null on a detached head; a <see cref="GitUnreadException"/> where HEAD does not read.</summary>
     public async Task<string?> BranchAsync()
     {
-        GitResult branch = await RunAsync(Root, ["branch", "--show-current"]);
-        return branch.Succeeded && branch.Output.Trim() is { Length: > 0 } name ? name : null;
+        GitResult branch = await RunAsync(Root, ["symbolic-ref", "-q", "--short", "HEAD"], answers: [1]);
+        // 1 says HEAD, which it read, names a commit rather than a branch.
+        return branch.Code == 1 ? null : Sure(branch).Output.Trim();
     }
 
     /// <summary>The local branches, the current one first.</summary>
     public async Task<IReadOnlyList<string>> BranchesAsync()
     {
-        GitResult branches = await RunAsync(Root, ["for-each-ref", "--format=%(HEAD)%(refname:short)", "refs/heads"]);
-        if (!branches.Succeeded)
-        {
-            return [];
-        }
+        GitResult branches = Sure(await RunAsync(Root, ["for-each-ref", "--format=%(HEAD)%(refname:short)", "refs/heads"]));
         List<string> lines = [.. branches.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries)];
         return [.. lines.Where(l => l.StartsWith('*')).Select(l => l[1..]), .. lines.Where(l => !l.StartsWith('*')).Select(l => l.TrimStart(' '))];
     }
@@ -1265,11 +1262,7 @@ public sealed partial class Git
     /// Compare with Branch or Tag lists them.</summary>
     public async Task<IReadOnlyList<GitRef>> RefNamesAsync()
     {
-        GitResult refs = await RunAsync(Root, ["for-each-ref", "--format=%(HEAD)%(refname)", "refs/heads", "refs/remotes", "refs/tags"]);
-        if (!refs.Succeeded)
-        {
-            return [];
-        }
+        GitResult refs = Sure(await RunAsync(Root, ["for-each-ref", "--format=%(HEAD)%(refname)", "refs/heads", "refs/remotes", "refs/tags"]));
         List<(bool Current, GitRef Ref)> found = [];
         foreach (string line in refs.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -1294,18 +1287,16 @@ public sealed partial class Git
     /// and the remotes, which a remote branch's name begins with.</summary>
     public async Task<(IReadOnlyList<BranchInfo> Branches, IReadOnlyList<string> Remotes)> BranchTreeAsync()
     {
-        GitResult refs = await RunAsync(Root, ["for-each-ref", BranchFormat, "refs/heads", "refs/remotes", "refs/tags"]);
-        GitResult remotes = await RunAsync(Root, ["remote"]);
-        string[] named = remotes.Succeeded ? remotes.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [];
-        return (refs.Succeeded ? BranchesOf(refs.Output) : [], named);
+        GitResult refs = Sure(await RunAsync(Root, ["for-each-ref", BranchFormat, "refs/heads", "refs/remotes", "refs/tags"]));
+        return (BranchesOf(refs.Output), await RemotesAsync());
     }
 
     /// <summary>The local branches, the one committed to last first, each as <see cref="BranchTreeAsync"/> reads it. Read and
     /// parsed off the caller's thread.</summary>
     public Task<IReadOnlyList<BranchInfo>> LocalBranchesAsync() => BackgroundWork.Run<IReadOnlyList<BranchInfo>>(async () =>
     {
-        GitResult refs = await RunAsync(Root, ["for-each-ref", "--sort=-committerdate", BranchFormat, "refs/heads"]);
-        return refs.Succeeded ? BranchesOf(refs.Output) : [];
+        GitResult refs = Sure(await RunAsync(Root, ["for-each-ref", "--sort=-committerdate", BranchFormat, "refs/heads"]));
+        return BranchesOf(refs.Output);
     });
 
     /// <summary>The local branches and the remotes' branches, the one committed to last first, each as
@@ -1313,10 +1304,8 @@ public sealed partial class Git
     public Task<(IReadOnlyList<BranchInfo> Branches, IReadOnlyList<string> Remotes)> RecentBranchesAsync() =>
         BackgroundWork.Run<(IReadOnlyList<BranchInfo>, IReadOnlyList<string>)>(async () =>
         {
-            GitResult refs = await RunAsync(Root, ["for-each-ref", "--sort=-committerdate", BranchFormat, "refs/heads", "refs/remotes"]);
-            GitResult remotes = await RunAsync(Root, ["remote"]);
-            return (refs.Succeeded ? BranchesOf(refs.Output) : [],
-                remotes.Succeeded ? remotes.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : []);
+            GitResult refs = Sure(await RunAsync(Root, ["for-each-ref", "--sort=-committerdate", BranchFormat, "refs/heads", "refs/remotes"]));
+            return (BranchesOf(refs.Output), await RemotesAsync());
         });
 
     /// <summary>What a branch or tag is read as, in the fields <see cref="BranchesOf"/> takes.</summary>
@@ -1364,7 +1353,7 @@ public sealed partial class Git
         {
             using GitOutput log = await OutputOfAsync(Root, arguments);
             // A branch with no commits yet has no history to read.
-            return log.Succeeded ? Commits(log.Bytes) : [];
+            return log.Succeeded ? Commits(log.Bytes) : await UnbornAsync() ? [] : throw NotRead(log.Ran);
         });
     }
 
@@ -1397,11 +1386,12 @@ public sealed partial class Git
         return named.Succeeded ? named.Output.Trim() : null;
     }
 
-    /// <summary>The commit HEAD names, as the log reads it, or null before the first commit.</summary>
+    /// <summary>The commit HEAD names, as the log reads it, or null before the first commit; a <see cref="GitUnreadException"/>
+    /// where it does not read.</summary>
     public async Task<CommitInfo?> HeadAsync()
     {
         GitResult log = await RunAsync(Root, ["log", "-1", CommitFormat, "HEAD", "--"], answers: [NotThere]);
-        return log.Succeeded ? Commits(Encoding.UTF8.GetBytes(log.Output)).FirstOrDefault() : null;
+        return log.Succeeded ? Commits(Encoding.UTF8.GetBytes(log.Output)).FirstOrDefault() : await UnbornAsync() ? null : throw NotRead(log);
     }
 
     private const string CommitFormat = "--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%D%x1f%s%x1e";
@@ -1532,21 +1522,37 @@ public sealed partial class Git
         if (scope.IsLines)
         {
             // -L takes no pathspec: its file is whatever follows the range. The prefixes are set, whatever diff.noprefix says.
-            return await HistoriesAsync(["-c", "core.quotePath=false", "log", string.Create(CultureInfo.InvariantCulture, $"-L{scope.FirstLine + 1},{scope.LastLine + 1}:{relative}"),
+            return await HistoriesAsync(scope, ["-c", "core.quotePath=false", "log", string.Create(CultureInfo.InvariantCulture, $"-L{scope.FirstLine + 1},{scope.LastLine + 1}:{relative}"),
                 "--no-color", "--src-prefix=a/", "--dst-prefix=b/", HistoryFormat, count, "HEAD"], PatchFile);
         }
         // Literal: a name with brackets or a star is that file alone, never a pattern.
-        return await HistoriesAsync(["--literal-pathspecs", "log", .. scope.IsFolder ? Array.Empty<string>() : ["--follow"],
+        return await HistoriesAsync(scope, ["--literal-pathspecs", "log", .. scope.IsFolder ? Array.Empty<string>() : ["--follow"],
             "--name-status", "-z", "-M", HistoryFormat, count, "HEAD", "--", relative], NameStatus);
     }
 
-    /// <summary>A history's commits as git lists them, read and parsed off the caller's thread; none when git fails.</summary>
-    private Task<IReadOnlyList<HistoryCommit>> HistoriesAsync(string[] arguments, Func<string, List<FileChange>> changes) =>
+    /// <summary>A history's commits as git lists them, read and parsed off the caller's thread.</summary>
+    private Task<IReadOnlyList<HistoryCommit>> HistoriesAsync(HistoryScope scope, string[] arguments, Func<string, List<FileChange>> changes) =>
         BackgroundWork.Run<IReadOnlyList<HistoryCommit>>(async () =>
         {
             using GitOutput log = await OutputOfAsync(Root, arguments);
-            return log.Succeeded ? Histories(log.Bytes, changes) : [];
+            return log.Succeeded ? Histories(log.Bytes, changes) : await HasNoHistoryAsync(scope) ? [] : throw NotRead(log.Ran);
         });
+
+    /// <summary>Whether git has no history of what was asked, which it then fails on: before the first commit, a file the
+    /// last commit lacks, or lines past the end of its version there.</summary>
+    private async Task<bool> HasNoHistoryAsync(HistoryScope scope)
+    {
+        if (await UnbornAsync())
+        {
+            return true;
+        }
+        string path = scope.From ?? scope.Path;
+        return !scope.IsFolder && (await EntryAtAsync("HEAD", path) is null
+            || scope.IsLines && await BytesAtAsync("HEAD", path) is { } bytes && LinesOf(bytes) <= scope.FirstLine);
+
+        // As git counts them: the empty one an editor shows after a last line break is none.
+        static int LinesOf(ReadOnlySpan<byte> bytes) => bytes.Count((byte)'\n') + (bytes.Length > 0 && bytes[^1] != '\n' ? 1 : 0);
+    }
 
     private static List<HistoryCommit> Histories(ReadOnlySpan<byte> output, Func<string, List<FileChange>> changes)
     {
@@ -1690,8 +1696,7 @@ public sealed partial class Git
     /// <summary>A commit's whole message.</summary>
     public async Task<string> MessageAsync(string hash)
     {
-        GitResult show = await RunAsync(Root, ["show", "-s", "--format=%B", "--end-of-options", hash]);
-        return show.Succeeded ? show.Output.TrimEnd() : string.Empty;
+        return Sure(await RunAsync(Root, ["show", "-s", "--format=%B", "--end-of-options", hash])).Output.TrimEnd();
     }
 
     /// <summary>The files a commit changed against its first parent (all of them for the first commit, and for a merge
@@ -1700,19 +1705,20 @@ public sealed partial class Git
     {
         // Of a merge's one commit diff-tree prints nothing: it is compared with its first parent by name.
         string[] commits = commit.Parents.Count > 1 ? [commit.Parents[0], commit.Hash] : [commit.Hash];
-        GitResult files = await RunAsync(Root, ["diff-tree", "--no-commit-id", "--raw", "-r", "-z", "-M", "--root", "--end-of-options", .. commits]);
-        return files.Succeeded ? await MovedAsync(Raw(files.Output)) : [];
+        return await MovedAsync(Raw(Sure(await RunAsync(Root, ["diff-tree", "--no-commit-id", "--raw", "-r", "-z", "-M", "--root", "--end-of-options", .. commits])).Output));
     }
 
     /// <summary>Git blame for a file, line by line, over the bytes given (the editor's text, unsaved changes and all, in
     /// the file's encoding as a save would write it), so a line typed since is one not committed yet; null for a file Git
-    /// does not track. Git takes them through the file's clean filter, as it would the file on disk.</summary>
+    /// does not track, a <see cref="GitUnreadException"/> where it could not say. Git takes them through the file's clean
+    /// filter, as it would the file on disk.</summary>
     public async Task<IReadOnlyList<BlameLine>?> BlameAsync(string path, byte[] contents)
     {
         (GitResult blamed, byte[]? output) = await RunAsync(Root, ["blame", "--porcelain", "--contents", "-", "--", Relative(path)], WholeAsync, contents);
         if (!blamed.Succeeded || output is null)
         {
-            return null;
+            // Nor does it have a file's commits before the first one.
+            return await StagedBlobAsync(Relative(path)) is null || await UnbornAsync() ? null : throw NotRead(blamed);
         }
         return await BackgroundWork.Run(() => BlameLines(output));
     }
@@ -2030,7 +2036,8 @@ public sealed partial class Git
     public async Task<UpdatePlan> UpdatePlanAsync(string branch)
     {
         GitResult set = await RunAsync(Root, ["config", "-z", "--get-regexp", @"^(pull\.(rebase|ff)|branch\..*\.rebase)$"], answers: [1]);
-        return UpdatePlan.Of(set.Succeeded ? set.Output : string.Empty, branch);
+        // 1 says none is set, having read every configuration.
+        return UpdatePlan.Of(set.Code == 1 ? string.Empty : Sure(set).Output, branch);
     }
 
     /// <summary>The diff, merge and filter drivers git's configuration declares for the repository, each by its kind and
@@ -2068,10 +2075,15 @@ public sealed partial class Git
         AllOf(await DifferingAsync("HEAD"), plan.Rebase ? await RebasedAsync("@{upstream}", "HEAD") : await MergedAsync("@{upstream}"));
 
     /// <summary>How many commits the branch has that its upstream lacks, and the upstream has that it lacks; null where it
-    /// tracks none.</summary>
+    /// tracks none. Before its first commit it lacks all of them.</summary>
     public async Task<(int Ahead, int Behind)?> DivergenceAsync()
     {
         GitResult counted = await RunAsync(Root, ["rev-list", "--left-right", "--count", "HEAD...@{upstream}", "--"], answers: [NotThere]);
+        if (!counted.Succeeded && await UnbornAsync())
+        {
+            GitResult there = await RunAsync(Root, ["rev-list", "--count", "@{upstream}", "--"], answers: [NotThere]);
+            return there.Succeeded && int.TryParse(there.Output.Trim(), System.Globalization.CultureInfo.InvariantCulture, out int all) ? (0, all) : null;
+        }
         string[] counts = counted.Output.Split('\t', StringSplitOptions.TrimEntries);
         return counted.Succeeded && counts.Length == 2
             && int.TryParse(counts[0], System.Globalization.CultureInfo.InvariantCulture, out int ahead)
@@ -2081,16 +2093,17 @@ public sealed partial class Git
 
     /// <summary>Whether a file git tracks has changes not committed, staged or not.</summary>
     public async Task<bool> HasTrackedChangesAsync() =>
-        (await RunAsync(Root, ["status", "--porcelain", "--untracked-files=no"])).Output.Trim().Length > 0;
+        Sure(await RunAsync(Root, ["status", "--porcelain", "--untracked-files=no"])).Output.Trim().Length > 0;
 
     /// <summary>Every remote fetched, its branches gone from it pruned; canceled, as <see cref="FetchUpstreamAsync"/>.</summary>
     public Task<GitResult> FetchAsync(CancellationToken cancel = default, GitAsker? asker = null) => RunAsync(Root, ["fetch", "--all", "--prune"], cancel: cancel, asker: asker);
 
-    /// <summary>The last commit's message, or null before the first commit.</summary>
+    /// <summary>The last commit's message, or null before the first commit; a <see cref="GitUnreadException"/> where it does
+    /// not read.</summary>
     public async Task<string?> LastMessageAsync()
     {
         GitResult log = await RunAsync(Root, ["log", "-1", "--format=%B"], answers: [NotThere]);
-        return log.Succeeded ? log.Output.TrimEnd() : null;
+        return log.Succeeded ? log.Output.TrimEnd() : await UnbornAsync() ? null : throw NotRead(log);
     }
 
     /// <summary>Commits these files' changes and nothing else the index holds, with a message, amending the last commit when
@@ -2205,13 +2218,11 @@ public sealed partial class Git
         return !unstaged.Succeeded || kept.Length == 0 ? unstaged : await RunAsync(Root, ["update-index", "-z", "--index-info"], kept.ToString());
     });
 
-    /// <summary>The last commit's files, each by its name as git writes it with its mode and blob; none where git could not
-    /// read them.</summary>
+    /// <summary>The last commit's files, each by its name as git writes it with its mode and blob.</summary>
     private async Task<Dictionary<string, (string Mode, string Blob)>> HeadFilesAsync()
     {
         Dictionary<string, (string Mode, string Blob)> files = new(StringComparer.Ordinal);
-        GitResult tree = await RunAsync(Root, ["ls-tree", "-r", "-z", "--full-tree", "--end-of-options", "HEAD"]);
-        foreach (string entry in tree.Succeeded ? tree.Output.Split('\0') : [])
+        foreach (string entry in Sure(await RunAsync(Root, ["ls-tree", "-r", "-z", "--full-tree", "--end-of-options", "HEAD"])).Output.Split('\0'))
         {
             // "<mode> <type> <object>\t<name>": a submodule's commit is no file's blob.
             if (entry.IndexOf('\t') is > 0 and int tab && entry[..tab].Split(' ') is [{ } mode, "blob", { } blob])
@@ -2634,19 +2645,30 @@ public sealed partial class Git
     /// <summary>Whether the branch checked out tracks a remote's branch (its upstream), which a push goes to.</summary>
     public async Task<bool> TracksAsync() => await UpstreamAsync() is not null;
 
-    /// <summary>The branch the one checked out tracks, as the remote's branches are named (origin/main), or null.</summary>
+    /// <summary>The branch the one checked out tracks, as the remote's branches are named (origin/main), or null where it
+    /// tracks none, or one gone since; a <see cref="GitUnreadException"/> where git could not say.</summary>
     public async Task<string?> UpstreamAsync()
     {
-        GitResult upstream = await RunAsync(Root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], answers: [NotThere]);
-        return upstream.Succeeded && upstream.Output.Trim() is { Length: > 0 } name ? name : null;
+        if (await BranchAsync() is not { } branch)
+        {
+            return null;
+        }
+        if (await RefAsync($"refs/heads/{branch}", "%(upstream)%00%(upstream:short)") is not { } tracked)
+        {
+            if (!await UnbornAsync())
+            {
+                throw new GitUnreadException(GitWords.UnreadUnsaid);
+            }
+            // Before its first commit a branch is listed nowhere, but git names the one it will track, once that is fetched.
+            GitResult named = await RunAsync(Root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"], answers: [NotThere]);
+            return named.Succeeded ? named.Output.Trim() : null;
+        }
+        return tracked.Split('\0') is [{ Length: > 0 } full, { } name] && await RefAsync(full) is not null ? name : null;
     }
 
     /// <summary>The remotes' names.</summary>
-    public async Task<IReadOnlyList<string>> RemotesAsync()
-    {
-        GitResult remotes = await RunAsync(Root, ["remote"]);
-        return remotes.Succeeded ? remotes.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : [];
-    }
+    public async Task<IReadOnlyList<string>> RemotesAsync() =>
+        Sure(await RunAsync(Root, ["remote"])).Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     /// <summary>Pushes the branch to the one it tracks; or, given <paramref name="remote"/>, to that remote under its own
     /// name, which it tracks from then on. Canceled, as <see cref="FetchUpstreamAsync"/>.</summary>
@@ -2753,14 +2775,9 @@ public sealed partial class Git
     /// or modified where the revision has it otherwise, which git's diff, reading only what git tracks, calls deleted.</summary>
     public async Task<IReadOnlyList<FileChange>> ChangesSinceAsync(string revision)
     {
-        GitResult files = await RunAsync(Root, ["diff", "--name-status", "-z", "-M", "--end-of-options", revision, "--"]);
-        if (!files.Succeeded)
-        {
-            return [];
-        }
-        List<FileChange> changes = NameStatus(files.Output);
-        GitResult untracked = await RunAsync(Root, ["ls-files", "-z", "--others", "--exclude-standard"]);
-        if (!untracked.Succeeded || untracked.Output.Length == 0)
+        List<FileChange> changes = NameStatus(Sure(await RunAsync(Root, ["diff", "--name-status", "-z", "-M", "--end-of-options", revision, "--"])).Output);
+        GitResult untracked = Sure(await RunAsync(Root, ["ls-files", "-z", "--others", "--exclude-standard"]));
+        if (untracked.Output.Length == 0)
         {
             return changes;
         }
@@ -2804,14 +2821,15 @@ public sealed partial class Git
         return same;
     }
 
-    /// <summary>The stashes, the newest first.</summary>
+    /// <summary>The stashes, the newest first; a <see cref="GitUnreadException"/> where git could not list them.</summary>
     public async Task<IReadOnlyList<StashInfo>> StashesAsync()
     {
-        GitResult list = await RunAsync(Root, ["stash", "list", "--format=%gd%x1f%H%x1f%gs%x1f%ct"]);
-        if (!list.Succeeded)
+        // It lists none, without a word, where their ref does not read.
+        if (await StashTopAsync() is null)
         {
             return [];
         }
+        GitResult list = Sure(await RunAsync(Root, ["stash", "list", "--format=%gd%x1f%H%x1f%gs%x1f%ct"]));
         List<StashInfo> stashes = [];
         foreach (string line in list.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -2828,7 +2846,7 @@ public sealed partial class Git
     /// <summary>Puts the uncommitted changes away in a stash, new files too unless <paramref name="untracked"/> is false;
     /// the files go back to the head's. With nothing to put away, git makes no stash and exits 0 all the same: that is a
     /// failure here, in git's words.</summary>
-    public async Task<GitResult> StashAsync(string message, bool untracked = true)
+    public Task<GitResult> StashAsync(string message, bool untracked = true) => RefusingUnreadAsync(async () =>
     {
         string? before = await StashTopAsync();
         if (await UnfilteredStashAsync() is { } unfiltered)
@@ -2837,19 +2855,28 @@ public sealed partial class Git
         }
         GitResult stashed = await WritingOutAsync(StashedAsync, () => RunAsync(Root, ["stash", "push", .. untracked ? new[] { "--include-untracked" } : [],
             .. message.Length > 0 ? new[] { "-m", message } : []]));
-        if (!stashed.Succeeded || await StashTopAsync() != before)
+        if (!stashed.Succeeded || await TopNowAsync() != before)
         {
             return stashed;
         }
         return stashed.Message.Length > 0 ? new GitResult(1, string.Empty, stashed.Message) : GitResult.Refusal(GitWords.NoLocalChanges);
-    }
+
+        // Stashed by now, whatever git can say of it: another than before where it can't.
+        async Task<string?> TopNowAsync()
+        {
+            try
+            {
+                return await StashTopAsync();
+            }
+            catch (GitUnreadException)
+            {
+                return string.Empty;
+            }
+        }
+    });
 
     /// <summary>The newest stash's commit, or null with none.</summary>
-    private async Task<string?> StashTopAsync()
-    {
-        GitResult top = await RunAsync(Root, ["rev-parse", "-q", "--verify", "refs/stash"], answers: [1]);
-        return top.Succeeded ? top.Output.Trim() : null;
-    }
+    private Task<string?> StashTopAsync() => RefAsync("refs/stash");
 
     /// <summary>The stash of this one's commit where the list has it now, another program having perhaps stashed or
     /// dropped one since it was read; null once it has left the list.</summary>
@@ -2857,15 +2884,15 @@ public sealed partial class Git
 
     /// <summary>Applies a stash to the files, and with <paramref name="pop"/> drops it once it applied: the stash of its
     /// commit, wherever the list has it now, one no longer listed refused saying so.</summary>
-    public async Task<GitResult> UnstashAsync(StashInfo stash, bool pop) => await StashNowAsync(stash) is { } now
+    public Task<GitResult> UnstashAsync(StashInfo stash, bool pop) => RefusingUnreadAsync(async () => await StashNowAsync(stash) is { } now
         ? await UnfilteredUnstashAsync(now) ?? await WritingOutAsync(() => UnstashedAsync(now.Commit), () => RunAsync(Root, ["stash", pop ? "pop" : "apply", pop ? Place(now) : now.Commit]))
-        : Gone(stash);
+        : Gone(stash));
 
     /// <summary>Throws a stash away: the one of its commit, wherever the list has it now, one no longer listed refused
     /// saying so.</summary>
-    public async Task<GitResult> DropStashAsync(StashInfo stash) => await StashNowAsync(stash) is { } now
+    public Task<GitResult> DropStashAsync(StashInfo stash) => RefusingUnreadAsync(async () => await StashNowAsync(stash) is { } now
         ? await RunAsync(Root, ["stash", "drop", Place(now)])
-        : Gone(stash);
+        : Gone(stash));
 
     private static string Place(StashInfo stash) => string.Create(CultureInfo.InvariantCulture, $"stash@{{{stash.Index}}}");
 
@@ -3289,7 +3316,7 @@ public sealed partial class Git
     private static async Task<GitOutput> OutputOfAsync(string folder, IReadOnlyList<string> arguments, IReadOnlyDictionary<string, string>? environment = null)
     {
         (GitResult ran, PooledBytes? bytes) = await RunAsync(folder, arguments, PooledAsync, environment: environment);
-        return new GitOutput(ran.Succeeded, bytes);
+        return new GitOutput(ran, bytes);
     }
 
     /// <summary>What git writes, read into a buffer of the pool's as it comes, which its taker disposes.</summary>
@@ -3301,9 +3328,11 @@ public sealed partial class Git
     }
 
     /// <summary>Whether a git command succeeded and what it wrote, its bytes in a buffer of the pool's until disposed.</summary>
-    private sealed class GitOutput(bool succeeded, PooledBytes? bytes) : IDisposable
+    private sealed class GitOutput(GitResult ran, PooledBytes? bytes) : IDisposable
     {
-        public bool Succeeded => succeeded;
+        public GitResult Ran => ran;
+
+        public bool Succeeded => ran.Succeeded;
 
         public ReadOnlySpan<byte> Bytes => bytes is null ? [] : bytes.Written;
 

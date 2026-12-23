@@ -1350,6 +1350,11 @@
         <target state="translated" state-qualifier="leveraged-mt">删除…</target>
         <note>The Stashes tab's button deleting the chosen stash; it asks first.</note>
       </trans-unit>
+      <trans-unit id="GitCouldNotRead">
+        <source>Git could not read this: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git 无法读取此内容：{why}</target>
+        <note>In a Git list's place (the log, a file's history, the stashes, what differs from a branch, a commit's message), where Git could not read what it lists; {why} is git's words, or Passenger's.</note>
+      </trans-unit>
       <trans-unit id="NothingStashed">
         <source>Nothing is stashed: changes put away wait here to be popped back later</source>
         <target state="translated" state-qualifier="leveraged-mt">没有储藏：存放起来的更改会在此等待，稍后再弹出</target>

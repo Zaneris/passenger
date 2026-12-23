@@ -478,13 +478,23 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 branchFilter.Words = null;
             }
         }
-        IReadOnlyList<HistoryCommit> history = repository is null || Scope is null ? [] : await repository.HistoryAsync(Scope);
+        IReadOnlyList<HistoryCommit> history = [];
         string? filterRead = BranchFilter;
-        IReadOnlyList<CommitInfo> commits = repository is null ? []
-            : Scope is not null ? [.. history.Select(h => h.Commit)]
-            : Range is { } range ? await repository.LogAsync(revisions: [$"{range.FromRef}..{range.ToRef}"])
-            : BranchFilter is { } branch ? await repository.LogAsync(most, [branch])
-            : await repository.LogAsync(most);
+        IReadOnlyList<CommitInfo> commits = [];
+        Words? unread = null;
+        try
+        {
+            history = repository is null || Scope is null ? [] : await repository.HistoryAsync(Scope);
+            commits = repository is null ? []
+                : Scope is not null ? [.. history.Select(h => h.Commit)]
+                : Range is { } range ? await repository.LogAsync(revisions: [$"{range.FromRef}..{range.ToRef}"])
+                : BranchFilter is { } branch ? await repository.LogAsync(most, [branch])
+                : await repository.LogAsync(most);
+        }
+        catch (GitUnreadException failed)
+        {
+            unread = ToolWindowWords.GitCouldNotRead(failed.Why);
+        }
         IReadOnlySet<string> headHas = repository is null ? new HashSet<string>(StringComparer.Ordinal) : await repository.OnHeadAsync([.. commits.Select(c => c.Hash)]);
         if (readHeld is { } held)
         {
@@ -505,6 +515,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         Filter();
         string name = Scope is null ? string.Empty : Path.GetFileName(Path.TrimEndingDirectorySeparator(Scope.Path));
         placeholder.Say(repository is null ? vcs.NoRepository
+            : unread is not null ? unread
             : Range is { } compared ? ToolWindowWords.ContainsAll(compared.From, compared.To)
             : Scope is null ? ToolWindowWords.NoCommitsYet
             : Scope.IsLines ? ToolWindowWords.NoCommitChangedLines(name)
@@ -656,10 +667,24 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             return;
         }
         // A history's commit lists what it did there, which the history read with it.
-        IReadOnlyList<FileChange> changed = Scope is not null && changes.TryGetValue(commit.Hash, out IReadOnlyList<FileChange>? there)
-            ? there
-            : await repository.CommitFilesAsync(commit);
-        string message = await repository.MessageAsync(commit.Hash);
+        IReadOnlyList<FileChange> changed;
+        string message;
+        try
+        {
+            changed = Scope is not null && changes.TryGetValue(commit.Hash, out IReadOnlyList<FileChange>? there)
+                ? there
+                : await repository.CommitFilesAsync(commit);
+            message = await repository.MessageAsync(commit.Hash);
+        }
+        catch (GitUnreadException unread)
+        {
+            if (reading == showing)
+            {
+                files.Show([]);
+                ShownWords.Set(details, TextBox.TextProperty, ToolWindowWords.GitCouldNotRead(unread.Why));
+            }
+            return;
+        }
         CommitSignature? signature = (await vcs.Signatures.ReadAsync(repository, [commit.Hash])).GetValueOrDefault(commit.Hash);
         if (reading != showing)
         {

@@ -228,12 +228,22 @@ public sealed class StashesView : DockPanel
     {
         int load = ++loads;
         stale = false;
-        IReadOnlyList<StashInfo> stashes = await vcs.StashesAsync();
-        HashSet<string> open = [.. roots.Where(r => r.IsExpanded).Select(r => r.Stash.Commit)];
-        List<StashNode> made = [.. stashes.Select(s => new StashNode(s) { IsExpanded = open.Contains(s.Commit) })];
-        foreach (StashNode stash in made.Where(s => s.IsExpanded))
+        List<StashNode> made = [];
+        Words? unread = null;
+        try
         {
-            stash.Files = [.. (await vcs.StashFilesAsync(stash.Stash)).Select(f => new StashNode(stash.Stash, f))];
+            IReadOnlyList<StashInfo> stashes = await vcs.StashesAsync();
+            HashSet<string> open = [.. roots.Where(r => r.IsExpanded).Select(r => r.Stash.Commit)];
+            made = [.. stashes.Select(s => new StashNode(s))];
+            foreach (StashNode stash in made.Where(s => open.Contains(s.Stash.Commit)))
+            {
+                stash.Files = [.. (await vcs.StashFilesAsync(stash.Stash)).Select(f => new StashNode(stash.Stash, f))];
+                stash.IsExpanded = true;
+            }
+        }
+        catch (GitUnreadException failed)
+        {
+            unread = ToolWindowWords.GitCouldNotRead(failed.Why);
         }
         if (load != loads)
         {
@@ -244,8 +254,8 @@ public sealed class StashesView : DockPanel
         rows.Show([.. TreeRows<StashNode>.Shown(roots, r => r.IsExpanded ? r.Files : null)]);
         list.SelectedItem = rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit && r.File?.Path == chosen.File)
             ?? rows.FirstOrDefault(r => r.Stash.Commit == chosen.Commit) ?? rows.FirstOrDefault();
-        empty.Say(vcs.Repository is null ? vcs.NoRepository : ToolWindowWords.NothingStashed);
-        empty.Offer(vcs.Repository is null ? null : AppActions.Stash, ActionTitles.Stash);
+        empty.Say(vcs.Repository is null ? vcs.NoRepository : unread ?? ToolWindowWords.NothingStashed);
+        empty.Offer(vcs.Repository is null || unread is not null ? null : AppActions.Stash, ActionTitles.Stash);
         empty.IsVisible = roots.Count == 0;
         Lay();
     }
@@ -269,7 +279,15 @@ public sealed class StashesView : DockPanel
 
     private async Task OpenAsync(StashNode node)
     {
-        node.Files ??= [.. (await vcs.StashFilesAsync(node.Stash)).Select(f => new StashNode(node.Stash, f))];
+        try
+        {
+            node.Files ??= [.. (await vcs.StashFilesAsync(node.Stash)).Select(f => new StashNode(node.Stash, f))];
+        }
+        catch (GitUnreadException unread)
+        {
+            vcs.Refuse(unread.Why);
+            return;
+        }
         if (node.IsExpanded || !rows.Contains(node))
         {
             return;

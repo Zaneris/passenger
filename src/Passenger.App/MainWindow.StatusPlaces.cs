@@ -30,6 +30,25 @@ public partial class MainWindow
         return why;
     }
 
+    /// <summary>Observes an action that asks git first: what git could not say refuses it, in the status bar.</summary>
+    private void ObserveGit(Task asked)
+    {
+        IdeErrors.Observe(Told());
+
+        async Task Told()
+        {
+            try
+            {
+                await asked;
+            }
+            catch (Passenger.Vcs.GitUnreadException unread)
+            {
+                ActionWork.Tell(false, unread.Why);
+                Refuse(unread.Why);
+            }
+        }
+    }
+
     private void SayAs(Words said, StatusPlace? more, Urgency urgency)
     {
         if (more is null || (status.Text == said && status.Place is not null))

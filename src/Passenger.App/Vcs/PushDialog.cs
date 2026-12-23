@@ -48,6 +48,9 @@ public sealed class PushDialog : IdeWindow
     private readonly ListBox sends = new() { Classes = { StyleClasses.Tree }, Focusable = false, MaxHeight = ListRow.Height * RowsShown };
     private readonly StackPanel sendsPane;
     private readonly GitPreview whatItDoes = new();
+
+    /// <summary>Why what a push would send could not be read, as last looked up; null where it was.</summary>
+    private Words? unread;
     private readonly TextBlock problem = new WrappingWords { Classes = { StyleClasses.Error } };
     private readonly Debounce looking;
     private bool touched;
@@ -188,7 +191,16 @@ public sealed class PushDialog : IdeWindow
     {
         string asked = Remote;
         string branch = RemoteBranch;
-        PushPreview? preview = asked.Length > 0 && RefNames.WhyNot(branch, "branch") is null ? await previewOf(start.Branch, asked, branch) : null;
+        PushPreview? preview = null;
+        unread = null;
+        try
+        {
+            preview = asked.Length > 0 && RefNames.WhyNot(branch, "branch") is null ? await previewOf(start.Branch, asked, branch) : null;
+        }
+        catch (Passenger.Vcs.GitUnreadException failed)
+        {
+            unread = failed.Why;
+        }
         if (asked != Remote || branch != RemoteBranch)
         {
             return;
@@ -243,7 +255,7 @@ public sealed class PushDialog : IdeWindow
     {
         if (plan is null || looked.Preview is not { } preview)
         {
-            yield return plan is null && start.Remotes.Count > 0 && !Current ? VcsWords.ReadingRemote : VcsWords.NothingYet;
+            yield return plan is null && start.Remotes.Count > 0 && !Current ? VcsWords.ReadingRemote : unread ?? VcsWords.NothingYet;
             yield break;
         }
         (Words there, Words branch) = (Words.Verbatim($"{plan.Remote}/{plan.RemoteBranch}"), Words.Verbatim(plan.Branch));

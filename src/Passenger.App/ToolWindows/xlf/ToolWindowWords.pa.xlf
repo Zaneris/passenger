@@ -1350,6 +1350,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਡ੍ਰੌਪ ਕਰੋ…</target>
         <note>The Stashes tab's button deleting the chosen stash; it asks first.</note>
       </trans-unit>
+      <trans-unit id="GitCouldNotRead">
+        <source>Git could not read this: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git ਇਸਨੂੰ ਪੜ੍ਹ ਨਹੀਂ ਸਕਿਆ: {why}</target>
+        <note>In a Git list's place (the log, a file's history, the stashes, what differs from a branch, a commit's message), where Git could not read what it lists; {why} is git's words, or Passenger's.</note>
+      </trans-unit>
       <trans-unit id="NothingStashed">
         <source>Nothing is stashed: changes put away wait here to be popped back later</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੁਝ ਵੀ ਸਟੈਸ਼ ਨਹੀਂ ਹੈ: ਵੱਖ ਰੱਖੀਆਂ ਤਬਦੀਲੀਆਂ ਇੱਥੇ ਰਹਿੰਦੀਆਂ ਹਨ, ਤਾਂ ਜੋ ਬਾਅਦ ਵਿੱਚ ਉਨ੍ਹਾਂ ਨੂੰ ਪੌਪ ਕੀਤਾ ਜਾ ਸਕੇ</target>

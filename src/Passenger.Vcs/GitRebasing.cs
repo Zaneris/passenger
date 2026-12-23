@@ -92,7 +92,7 @@ public sealed partial class Git
         {
             return (null, GitWords.RebaseNotInHistory(Words.Verbatim(GitHashes.Short(start)), Words.Verbatim(await BranchAsync() ?? "HEAD")));
         }
-        string? onto = await CommitOfAsync($"{start}^");
+        string? onto = (await ParentsAsync(start)).FirstOrDefault();
         string range = onto is null ? "HEAD" : $"{onto}..HEAD";
         IReadOnlyList<CommitInfo> commits = await LogAsync(int.MaxValue, [range]);
         if (commits.FirstOrDefault(c => c.Parents.Count > 1) is { } merge)

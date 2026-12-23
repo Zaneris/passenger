@@ -26,13 +26,15 @@ public sealed record GitBytes(byte[]? Bytes, GitUnreadException? Unread = null)
 public sealed partial class Git
 {
     /// <summary>git's answer, thrown where it gave none.</summary>
-    private static GitResult Sure(GitResult ran) => ran.Succeeded ? ran : throw NotRead(ran);
+    private GitResult Sure(GitResult ran) => ran.Succeeded ? ran : throw NotRead(ran);
 
     /// <summary>Why git could not say, in its words, or that it did not say why (a git ended by the system, a branch it
-    /// passes over).</summary>
-    private static GitUnreadException NotRead(GitResult ran) =>
-        // It says the same of an object once for each try to read it.
-        new(ran.Why ?? (OneLine(string.Join('\n', ran.Error.Split('\n').Distinct())) is { Length: > 0 } said ? Words.Verbatim(said) : GitWords.UnreadUnsaid));
+    /// passes over); what it could not fetch into a clone that fetches as it is asked in Passenger's.</summary>
+    private GitUnreadException NotRead(GitResult ran) => ran.Error.Contains("promisor", StringComparison.OrdinalIgnoreCase) ? new(NotFetched) :
+        // It says the same of an object once for each try to read it, and of a broken ref as a warning.
+        new(ran.Why ?? (OneLine(string.Join('\n', ran.Error.Split('\n').Distinct().Select(l => l.StartsWith("warning: ", StringComparison.Ordinal) ? l[9..] : l))) is { Length: > 0 } said ? Words.Verbatim(said) : GitWords.UnreadUnsaid));
+
+    private Words NotFetched => WorkspaceTrust.Trusts(Root) ? GitWords.NotFetched : GitWords.NotFetchedUntrusted;
 
     /// <summary>Why git could not read the objects <paramref name="named"/> (a line each, as its batch takes them): a clone that
     /// fetches files as they are asked for (git clone --filter) has yet to fetch them and could not, or git's own words.</summary>
@@ -45,7 +47,7 @@ public sealed partial class Git
         }
         // Told not to fetch, git finds them missing without an error; an older one tries again and fails, a damaged object is an error.
         GitResult here = await RunAsync(Root, ["cat-file", "--batch-check"], named, new Dictionary<string, string> { [GitVariables.NoLazyFetch] = "1" }, answers: [NotThere]);
-        return here.Succeeded && here.Error.Trim().Length > 0 ? NotRead(ran) : new(WorkspaceTrust.Trusts(Root) ? GitWords.NotFetched : GitWords.NotFetchedUntrusted);
+        return here.Succeeded && (here.Error.Trim().Length > 0 || !here.Output.Contains(" missing\n", StringComparison.Ordinal)) ? NotRead(ran) : new(NotFetched);
     }
 
     /// <summary>What an operation came to, one that had to know what git could not say refused in those words.</summary>
@@ -123,6 +125,36 @@ public sealed partial class Git
         }
         return (found, unread, unread.Count > 0 ? NotRead(ran) : null);
     }
+
+    /// <summary>Whether HEAD names a branch with no commit yet; thrown where it does not read.</summary>
+    private async Task<bool> UnbornAsync()
+    {
+        GitResult head = await RunAsync(Root, ["rev-parse", "-q", "--verify", "HEAD"], answers: [1]);
+        if (head.Succeeded)
+        {
+            return false;
+        }
+        if (head.Code != 1)
+        {
+            throw NotRead(head);
+        }
+        // It exits 1 for a branch it could not read too, which HEAD's own reading then fails on.
+        Sure(await RunAsync(Root, ["symbolic-ref", "-q", "HEAD"], answers: [NotThere]));
+        return true;
+    }
+
+    /// <summary>What <paramref name="format"/> says of a ref by its full name, null where the repository has none of it.</summary>
+    private async Task<string?> RefAsync(string full, string format = "%(objectname)")
+    {
+        GitResult listed = Sure(await RunAsync(Root, ["for-each-ref", $"--format=%(refname)%00{format}", "--end-of-options", full]));
+        string? line = listed.Output.Split('\n').FirstOrDefault(l => l.StartsWith(full + "\0", StringComparison.Ordinal));
+        // One it can't read is passed over with a warning.
+        return line is not null ? line[(full.Length + 1)..] : listed.Error.Trim().Length > 0 ? throw NotRead(listed) : null;
+    }
+
+    /// <summary>A commit's parents by their hashes, none for a first commit.</summary>
+    private async Task<IReadOnlyList<string>> ParentsAsync(string commit) =>
+        [.. Sure(await RunAsync(Root, ["rev-list", "--parents", "--max-count=1", "--end-of-options", commit, "--"])).Output.Trim().Split(' ').Skip(1)];
 
     /// <summary>The index's stage-0 entries by their names as git writes them.</summary>
     private Task<Dictionary<string, (string Mode, string Blob)>> StageZeroAsync() => StagedAtAsync(0);

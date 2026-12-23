@@ -33,7 +33,8 @@ public sealed partial class Git
     {
         IReadOnlyList<string> names = await RemotesAsync();
         GitResult urls = await RunAsync(Root, ["config", "-z", "--get-regexp", @"^remote\..*\.(url|pushurl)$"], answers: [1]);
-        return Remotes.Read(names, urls.Succeeded ? urls.Output : string.Empty);
+        // 1 says none is set, having read every configuration.
+        return Remotes.Read(names, urls.Code == 1 ? string.Empty : Sure(urls).Output);
     }
 
     /// <summary>A remote added under a name, fetched from <paramref name="url"/>; nothing is fetched yet.</summary>
@@ -70,19 +71,18 @@ public sealed partial class Git
     {
         string local = $"refs/heads/{branch}";
         string there = $"refs/remotes/{remote}/{remoteBranch}";
-        if (await CommitOfAsync(there) is null)
+        if (await RefAsync(there) is null)
         {
             // Nothing of the name there yet: what no branch of the remote has goes.
             string[] fresh = [local, "--not", $"--remotes={remote}", "--"];
             using GitOutput listed = await OutputOfAsync(Root, ["log", "--topo-order", string.Create(CultureInfo.InvariantCulture, $"--max-count={most}"), CommitFormat, .. fresh]);
             GitResult counted = await RunAsync(Root, ["rev-list", "--count", .. fresh]);
-            IReadOnlyList<CommitInfo> news = listed.Succeeded ? Commits(listed.Bytes) : [];
+            IReadOnlyList<CommitInfo> news = listed.Succeeded ? Commits(listed.Bytes) : throw NotRead(listed.Ran);
             return new PushPreview(news, Count(counted.Output) ?? news.Count, false, 0);
         }
         IReadOnlyList<CommitInfo> sends = await LogAsync(most, [$"{there}..{local}"]);
         // The commits only the branch has, then those only the remote's branch has.
-        GitResult apart = await RunAsync(Root, ["rev-list", "--left-right", "--count", "--end-of-options", $"{local}...{there}", "--"], answers: [NotThere]);
-        string[] counts = apart.Succeeded ? apart.Output.Split('\t', StringSplitOptions.TrimEntries) : [];
+        string[] counts = Sure(await RunAsync(Root, ["rev-list", "--left-right", "--count", "--end-of-options", $"{local}...{there}", "--"])).Output.Split('\t', StringSplitOptions.TrimEntries);
         return new PushPreview(sends, counts.Length == 2 && Count(counts[0]) is { } ahead ? ahead : sends.Count, true, counts.Length == 2 ? Count(counts[1]) ?? 0 : 0);
     }
 

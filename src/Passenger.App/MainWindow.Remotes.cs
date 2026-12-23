@@ -25,7 +25,7 @@ public partial class MainWindow
 
     private void AddRemoteActions()
     {
-        actions!.Add(new IdeAction(AppActions.PushTo, ActionTitles.PushTo, ActionGroups.Git, _ => IdeErrors.Observe(ShowPushAsync(null, elsewhere: true)))
+        actions!.Add(new IdeAction(AppActions.PushTo, ActionTitles.PushTo, ActionGroups.Git, _ => ObserveGit(ShowPushAsync(null, elsewhere: true)))
         {
             WhyNot = context => NeedsFolder(context) ?? (session.Vcs.Repository is null ? session.Vcs.NoRepository
                 : session.Vcs.WhyNotRemote ?? (session.Vcs.Branch is null ? Refusals.Detached : null)),

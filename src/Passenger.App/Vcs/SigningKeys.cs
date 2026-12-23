@@ -22,10 +22,23 @@ public static class SigningKeys
         _ => await ListedAsync("gpg", "sec"),
     };
 
+    /// <summary>The host pushes go to, null too where git could not say: the keys found elsewhere are offered all the same.</summary>
+    private static async Task<string?> HostAsync(Git repository)
+    {
+        try
+        {
+            return await repository.PushHostAsync();
+        }
+        catch (GitUnreadException)
+        {
+            return null;
+        }
+    }
+
     private static async Task<IReadOnlyList<SigningKey>> SshAsync(Git? repository)
     {
         List<SigningKey> found = [];
-        if (repository is not null && await repository.PushHostAsync() is { } host && await OutputAsync("ssh", ["-G", "--", host]) is { } options)
+        if (repository is not null && await HostAsync(repository) is { } host && await OutputAsync("ssh", ["-G", "--", host]) is { } options)
         {
             foreach (string line in options.Split('\n', StringSplitOptions.TrimEntries))
             {

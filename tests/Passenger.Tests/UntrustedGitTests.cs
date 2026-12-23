@@ -166,7 +166,7 @@ public sealed class UntrustedGitTests : IDisposable
             Assert.False(Ran("receivepack"), "Git in a folder not trusted ran the receive-pack its remote's settings name");
         }
         Git trusted = await OpenAsync(clone);
-        await trusted.BytesAtAsync("origin/main", Path.Combine(trusted.Root, "a.txt"));
+        await Assert.ThrowsAsync<GitUnreadException>(() => trusted.BytesAtAsync("origin/main", Path.Combine(trusted.Root, "a.txt")));
         Assert.True(Ran("uploadpack"), "A partial clone's read never ran the remote's upload-pack once trusted, so the test proves nothing of the folder not trusted");
         await trusted.PushAsync(cancel: TestContext.Current.CancellationToken);
         Assert.True(Ran("receivepack"), "A push never ran the remote's receive-pack once trusted, so the test proves nothing of the folder not trusted");

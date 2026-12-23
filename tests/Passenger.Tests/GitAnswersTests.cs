@@ -68,6 +68,56 @@ public sealed class GitAnswersTests : IDisposable
         await Assert.ThrowsAsync<GitUnreadException>(git.StatusAsync);
     }
 
+    /// <summary>What git fails on, though its answer is certain, is that answer: before the first commit no file is in the last
+    /// one, no line has a commit, and a branch lacks all its upstream has; and an editor's empty last line has no history.</summary>
+    [Fact]
+    public async Task What_is_certain_is_never_said_to_be_unread()
+    {
+        CancellationToken cancel = TestContext.Current.CancellationToken;
+        string source = Path.Combine(root, "source");
+        string origin = Path.Combine(root, "origin.git");
+        string clone = Path.Combine(root, "clone");
+        await TestGit.RunAsync(root, "init", "-q", "--bare", "-b", "main", origin);
+        await TestGit.RunAsync(root, "clone", "-q", origin, clone);
+        Directory.CreateDirectory(source);
+        File.WriteAllText(Path.Combine(source, "Shop.cs"), "one\ntwo\n");
+        await TestGit.InitAsync(source);
+        await TestGit.RunAsync(source, "push", "-q", new Uri(origin).AbsoluteUri, "main");
+        await TestGit.RunAsync(clone, "fetch", "-q");
+        File.WriteAllText(Path.Combine(clone, "Mine.cs"), "mine\n");
+        await TestGit.RunAsync(clone, "add", "Mine.cs");
+
+        Git before = (await Git.OpenAsync(clone, cancel)).Tree!;
+        List<string> wrong = [];
+        await Is("a file of the last commit", "not there", async () => await before.BytesAtAsync("HEAD", Path.Combine(before.Root, "Mine.cs")) is null ? "not there" : "there");
+        await Is("a file in a folder of the last commit", "not there", async () => await before.BytesAtAsync("HEAD", Path.Combine(before.Root, "sub", "Deep.cs")) is null ? "not there" : "there");
+        await Is("a file's commits", "none", async () => await before.BlameAsync(Path.Combine(before.Root, "Mine.cs"), "mine\n"u8.ToArray()) is null ? "none" : "some");
+        await Is("the upstream", "origin/main", async () => await before.UpstreamAsync() ?? "none");
+        await Is("the commits apart", "(0, 1)", async () => $"{await before.DivergenceAsync()}");
+        Git after = (await Git.OpenAsync(source, cancel)).Tree!;
+        string shop = Path.Combine(after.Root, "Shop.cs");
+        await Is("the last line's history", "1", async () => $"{(await after.HistoryAsync(new HistoryScope(shop, FirstLine: 1, LastLine: 2))).Count}");
+        await Is("the empty line's after it", "0", async () => $"{(await after.HistoryAsync(new HistoryScope(shop, FirstLine: 2, LastLine: 2))).Count}");
+        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+
+        async Task Is(string what, string expected, Func<Task<string>> asked)
+        {
+            string said;
+            try
+            {
+                said = await asked();
+            }
+            catch (GitUnreadException unread)
+            {
+                said = $"not known ({unread.Message})";
+            }
+            if (said != expected)
+            {
+                wrong.Add($"{what}: {said}, not {expected}");
+            }
+        }
+    }
+
     private static async Task<string> Said(Git git, string name)
     {
         try
