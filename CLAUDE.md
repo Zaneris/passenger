@@ -667,7 +667,8 @@ Each names the class that handles it, whose own comments say more.
   stop's frames come from `EnumerateFramesForThread` and `TopFrame`, never `thread.ActiveFrame`, which may be hidden
   code (#1503). With Just My Code the runtime sends no first-chance event (`ThrownIn`); under load breakpoints and an
   exception's events come late (`RanOnPast`, `CatchFrame`). `Task.NotifyDebuggerOfWaitCompletion`'s breakpoint is no
-  GC-safe point. `PASSENGER_ENGINE_LOG=FILE` keeps the engine's log.
+  GC-safe point. On Windows the runtime asks the debugger of a Ctrl+C the program didn't take: `ControlCTrap` answers
+  S_FALSE, or the key is swallowed. `PASSENGER_ENGINE_LOG=FILE` keeps the engine's log.
 - **The runtime under the debugger, recorder and profiler.** .NET 9 and 10's debugger reads the bytes before
   Thread.StartCallback's precode, a bus error at times: every program recorded or run with Hot Reload carries
   Passenger's startup hook first (`ThreadStartEntry`, `UpdateHandlerHook.Placing`). The DAC faults uncaught on a method
