@@ -59,6 +59,7 @@ public sealed class LiveChangesTests : IDisposable
         // A caret between blinks would be a difference.
         using IDisposable steady = SystemMotion.StandIn(new MotionAsked(false, CaretBlink.Steady));
         // The menus in the window on every system, where Cubicle has the toolbar in a row of its own that moves what is under it.
+        bool systemMenus = MainWindow.SystemMenuBar;
         MainWindow.SystemMenuBar = false;
         try
         {
@@ -98,7 +99,7 @@ public sealed class LiveChangesTests : IDisposable
         finally
         {
             Themes.Apply(Application.Current!, null, null);
-            MainWindow.SystemMenuBar = OperatingSystem.IsMacOS();
+            MainWindow.SystemMenuBar = systemMenus;
         }
         Assert.True(differing.Count == 0, "A window changed as it stands draws otherwise than one started so, so a person whose theme or language changes sees "
             + $"colours, places or words of the one before (a token through Tokens.Follow or its resource, words through ShownWords; pictures in {pictures}):\n{string.Join("\n", differing)}");
