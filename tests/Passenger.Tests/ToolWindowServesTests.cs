@@ -48,6 +48,7 @@ public sealed class ToolWindowServesTests
         [ToolWindowIds.Requests] = ToolWindowServes.WebApps,
         [ToolWindowIds.LiveTree] = ToolWindowServes.InspectedApps,
         [ToolWindowIds.Game] = ToolWindowServes.GodotProjects,
+        [ToolWindowIds.UnityPackages] = ToolWindowServes.UnityProjects,
         [ToolWindowIds.Aspire] = ToolWindowServes.AppHosts,
         [ToolWindowIds.Migrations] = ToolWindowServes.EfCore,
         [ToolWindowIds.StepLibrary] = ToolWindowServes.StepDefinitions,
@@ -59,6 +60,7 @@ public sealed class ToolWindowServesTests
     private static readonly (string Id, string Why)[] OfAKind =
     [
         (ToolWindowIds.Game, Refusals.NoGodotProject.Shown),
+        (ToolWindowIds.UnityPackages, Refusals.NoUnityProject.Shown),
         (ToolWindowIds.Aspire, Refusals.NoAppHost.Shown),
         (ToolWindowIds.StepLibrary, Refusals.NoStepDefinitions.Shown),
         (ToolWindowIds.Endpoints, Refusals.NoWebRequests.Shown),

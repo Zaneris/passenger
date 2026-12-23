@@ -615,7 +615,7 @@ public sealed class McpReachTests : McpRig
         KeepSettings(new JsonObject { ["terminalShell"] = "/bin/sh", ["symbolServerAddresses"] = "https://symbols.example.com/" });
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         string[] named = [.. AppSettings.NamingPrograms.Select(JsonNamingPolicy.CamelCase.ConvertName).Order(StringComparer.Ordinal)];
-        Assert.Equal(["browser", "eslintPackage", "godotExecutable", "nodeInterpreter", "prettierPackage", "terminalShell"], named);
+        Assert.Equal(["browser", "eslintPackage", "godotExecutable", "nodeInterpreter", "prettierPackage", "terminalShell", "unityEditor"], named);
         Assert.All(Declared.Every.OfType<ProgramSetting>(), program => Assert.Contains(program.Member, named));
         string[] servers = [.. AppSettings.NamingServers.Select(JsonNamingPolicy.CamelCase.ConvertName).Order(StringComparer.Ordinal)];
         Assert.Equal(["symbolServerAddresses", "symbolServers"], servers);
