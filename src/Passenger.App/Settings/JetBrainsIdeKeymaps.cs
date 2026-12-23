@@ -358,7 +358,12 @@ public static class JetBrainsIdeKeymaps
             {
                 IntelliJKeymap keymap = IntelliJKeymapFile.Read(text);
                 parents[keymap.Name] = keymap.Parent;
-                own[keymap.Name] = keymap.Actions.ToDictionary(a => a.Id, a => a.Shortcuts.ToList(), StringComparer.Ordinal);
+                Dictionary<string, List<string>> actions = new(StringComparer.Ordinal);
+                foreach (IntelliJKeymapAction action in keymap.Actions)
+                {
+                    actions[action.Id] = [.. action.Shortcuts];
+                }
+                own[keymap.Name] = actions;
             }
             catch (MalformedException)
             {

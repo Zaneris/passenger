@@ -4,8 +4,8 @@ using Passenger.Core;
 namespace Passenger.UnitTests.Import;
 
 /// <summary>A Rider or IntelliJ IDEA keymap file read as those IDEs write it: its name and parent, each action's shortcuts
-/// in Passenger's notation, an action listed with none unbinding it, a shortcut Passenger has no notation for left unread,
-/// and a file that is no keymap refused.</summary>
+/// in Passenger's notation, an action listed with none unbinding it, a later listing of the same action replacing the
+/// earlier one, a shortcut Passenger has no notation for left unread, and a file that is no keymap refused.</summary>
 public sealed class IntelliJKeymapFileTests
 {
     private const string IntelliJCopy = """
@@ -59,6 +59,25 @@ public sealed class IntelliJKeymapFileTests
             """);
         Assert.Equal(["shift , shift"], ShortcutsOf(keymap, "GotoAction"));
         Assert.Equal(["alt button1 doubleClick"], ShortcutsOf(keymap, "GotoDeclaration"));
+    }
+
+    /// <summary>A later listing of the same action replaces the earlier one, as a shipped keymap writes it.</summary>
+    [Fact]
+    public void A_later_listing_of_the_same_action_replaces_the_earlier_one()
+    {
+        IntelliJKeymap keymap = IntelliJKeymapFile.Read("""
+            <keymap version="1" name="Mac OS X 10.5+" parent="$default">
+              <action id="RunClass" />
+              <action id="RunClass">
+                <keyboard-shortcut first-keystroke="control shift F10" />
+              </action>
+              <action id="RunClass">
+                <keyboard-shortcut first-keystroke="control shift R" />
+              </action>
+            </keymap>
+            """);
+        Assert.Equal(["control shift R"], ShortcutsOf(keymap, "RunClass"));
+        Assert.Single(keymap.Actions);
     }
 
     /// <summary>A shortcut Passenger has no notation for is left unread, the rest of the file still read.</summary>

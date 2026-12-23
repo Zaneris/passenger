@@ -30,7 +30,8 @@ public static class IntelliJKeymapFile
 
     private static readonly string[] ModifierOrder = ["meta", "control", "alt", "shift"];
 
-    /// <summary>The keymap a file's text holds; a text that is none throws <see cref="MalformedException"/>.</summary>
+    /// <summary>The keymap a file's text holds; a text that is none throws <see cref="MalformedException"/>. A later listing
+    /// of the same action replaces the earlier one, as a shipped keymap writes it.</summary>
     public static IntelliJKeymap Read(string text)
     {
         if (Encoding.UTF8.GetByteCount(text) > MostBytes)
@@ -62,6 +63,7 @@ public static class IntelliJKeymapFile
         {
             throw new MalformedException(ImportWords.KeymapFileNoName);
         }
+        Dictionary<string, int> at = new(StringComparer.Ordinal);
         List<IntelliJKeymapAction> actions = [];
         List<string> unreadable = [];
         foreach (XElement action in root.Elements().Where(e => e.Name.LocalName == "action"))
@@ -85,7 +87,16 @@ public static class IntelliJKeymapFile
                     unreadable.Add($"{id}: {shortcut}");
                 }
             }
-            actions.Add(new IntelliJKeymapAction(id, shortcuts));
+            IntelliJKeymapAction listed = new(id, shortcuts);
+            if (at.TryGetValue(id, out int index))
+            {
+                actions[index] = listed;
+            }
+            else
+            {
+                at[id] = actions.Count;
+                actions.Add(listed);
+            }
         }
         return new IntelliJKeymap(name, (string?)root.Attribute("parent"), actions, unreadable);
     }

@@ -5,8 +5,9 @@ using Passenger.Core;
 namespace Passenger.UnitTests.Import;
 
 /// <summary>A Rider install's built-in keymaps read under a custom keymap: a parent Passenger has no preset for still
-/// names its own parent, an action the custom file does not list keeps the parent's shortcut, and a listed action
-/// replaces it. A test names the install, so it never reads the person's.</summary>
+/// names its own parent, an action the custom file does not list keeps the parent's shortcut, a listed action replaces
+/// it, and a built-in keymap listing the same action more than once is read. A test names the install, so it never reads
+/// the person's.</summary>
 public sealed class JetBrainsIdeKeymapsTests : IDisposable
 {
     private readonly string ide = PathNames.Canonical(Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"jetbrains-ide-{Guid.NewGuid():N}")).FullName);
@@ -51,6 +52,17 @@ public sealed class JetBrainsIdeKeymapsTests : IDisposable
         Assert.Equal(["meta alt B"], ShortcutsOf(resolved, "BuildSolutionAction"));
     }
 
+    /// <summary>A built-in keymap that lists the same action more than once, as Rider's Mac keymap does, is read, the last
+    /// listing kept, so importing a custom keymap over it can go on to ask what to keep.</summary>
+    [Fact]
+    public void A_built_in_keymap_listing_an_action_more_than_once_is_read_and_keeps_the_last_listing()
+    {
+        IntelliJKeymap file = new("IntelliJ copy", "Mac OS X 10.5+",
+            [new IntelliJKeymapAction("GotoAction", ["meta alt shift F24"])], []);
+        IntelliJKeymap resolved = JetBrainsIdeKeymaps.Resolved("Rider2026.3", file);
+        Assert.Equal(["control shift R"], ShortcutsOf(resolved, "RunClass"));
+    }
+
     private void WriteIde()
     {
         File.WriteAllText(Path.Combine(ide, "product-info.json"), """{"dataDirectoryName":"Rider2026.3"}""");
@@ -60,7 +72,17 @@ public sealed class JetBrainsIdeKeymapsTests : IDisposable
         using (ZipArchive zip = ZipFile.Open(jar, ZipArchiveMode.Create))
         {
             Write(zip, "keymaps/$default.xml", Keymap("$default", null, ("Find", "control F"), ("BuildSolutionAction", "control F9")));
-            Write(zip, "keymaps/Mac OS X 10.5+.xml", Keymap("Mac OS X 10.5+", "$default"));
+            Write(zip, "keymaps/Mac OS X 10.5+.xml", """
+                <keymap version="1" name="Mac OS X 10.5+" parent="$default">
+                  <action id="RunClass" />
+                  <action id="RunClass">
+                    <keyboard-shortcut first-keystroke="control shift F10" />
+                  </action>
+                  <action id="RunClass">
+                    <keyboard-shortcut first-keystroke="control shift R" />
+                  </action>
+                </keymap>
+                """);
             Write(zip, "keymaps/Visual Studio OSX.xml", Keymap("Visual Studio OSX", "Mac OS X 10.5+"));
             Write(zip, "keymaps/ReSharper OSX.xml", Keymap("ReSharper OSX", "Visual Studio OSX"));
             Write(zip, "plugin.xml", """
